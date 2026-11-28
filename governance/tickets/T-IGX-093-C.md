@@ -31,3 +31,22 @@ Merge to development; test edits; narrow check mappings; redundant Enterprise FA
 ## Lifecycle state
 
 plan_approved
+
+## OD-AHE-07
+
+Status: APPROVED.
+Registration timestamp: 2026-11-28T18:13:49+01:00
+Approved plan digest: 7ff008d077befd929b304a6ea80713b1dafd81661c581ae8dcc60987d6cbeca7
+
+Operator and PDC-X / ENT-AUDIT-X owner accept the
+implemented FULL impact mapping.
+
+Retrospective candidate preservation authorized:
+98f3d95cb43a158dca45fbbb95c053ab720ec66f
+
+Publication and further qualification are authorized.
+Existing successful qualification evidence is retained.
+
+The previous contract digest mismatch is settled.
+Mandatory governance, independent certification and
+final integration controls remain in force.
