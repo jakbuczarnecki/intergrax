@@ -28,6 +28,35 @@ Execution register and implementation work breakdown remain in this document.
 
 
 
+## OD-AHE-08 implementation authorization (T-IGX-093-D)
+
+**APPROVED** by the Operator; repository recording time 2026-11-28T20:31:40+01:00. Exact ticket: **T-IGX-093-D**. Approved plan digest: `2cd224c44f489b04a8232b8955b08b80fdde239125efa955af4685ce4982135c`.
+
+1. **AHE-G1** execution authorization is extended to the exact T-IGX-093-D scope under OD-AHE-08.
+2. Authorization becomes effective after canonical registration and successful preflight.
+3. **AHE-W1-02** through **AHE-W1-05** are authorized for implementation and LAB qualification.
+4. Formal **W1-B01** acceptance is no longer a prerequisite for implementing **W1-B02** and **W1-B03** on the specifically authorized integration candidate.
+5. Formal **W1-B01** acceptance remains mandatory before W1 closure.
+6. **W1-B01-D** final acceptance remains gated.
+7. Combined **B01–B03** publication through PR **#815** is authorized.
+8. The canonical one-phase or narrowly scoped sub-phase per PR rule is subject to this specific Operator-approved combined-candidate exception.
+9. This exception is limited to PR **#815** and the exact approved T-IGX-093-D scope.
+10. ADAS retains canonical runtime ownership.
+11. No global publication-rule relaxation is authorized.
+12. No external-owner program modification is authorized.
+13. No direct product push bypassing PR **#815** is authorized.
+14. Mandatory CI, independent certification, formal acceptance and final integration remain required.
+15. Production activation, promotion and trusted memory publication remain prohibited.
+16. W2 and subsequent waves remain unauthorized.
+
+**ADAS_DELIVERY_RECONCILIATION:** `W1_COMBINED_CANDIDATE_AUTHORIZED_UNDER_OD-AHE-08 / FORMAL_ACCEPTANCE_PENDING`
+
+**F-AHE-05 disposition (scoped):** combined-candidate exception for PR **#815** only; global one-phase rule unchanged elsewhere.
+
+**F-AHE-08 disposition (scoped):** paired-publication reconciliation extended for combined W1-B01–B03 integration candidate under OD-AHE-08; does not close B01, B02, B03 or W1.
+
+Do not mark B01, B02, B03 or W1 CLOSED.
+
 ## OD-AHE-03 implementation approval
 
 **APPROVED** by the Operator; repository recording time 2026-11-27T15:44:43+01:00. Exact ticket: T-IGX-093-A. Approved plan digest: b4231abab9cf00ae44e72319d22a2d8f7ba0e3b5f1e62ceb86dfb3c07048f980. Paired-publication exception limited to this ticket and its seven product and four documentation paths. Architect acceptance of AHE-G1 is scoped to W1-B01-P and effective only when the required canonical publication record exists and publisher preflight passes. W1-B01-D requires a later authorization after product integration. W1-B02 and later execution remain unauthorized. No production promotion or bypass.
@@ -201,7 +230,7 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 | AHE-W1-01 (W1-B01) | PLAN_APPROVED / PENDING_PUBLICATION_RECORD_AND_PREFLIGHT | Canonical ticket: `governance/tickets/T-IGX-093-A.md`; canonical plan: `governance/tickets/plans/PLAN_T-IGX-093-A.md`; lifecycle: `plan_approved` | Roadmap package **AHE-W1-01**; W1-B01-P executable scope effective only after canonical authorization and preflight. |
 | W1–W8 (other) | PLANNED_SCOPE / EXECUTION_NOT_AUTHORIZED | W1 executable authorization: NOT_AUTHORIZED | — |
 | AHE-G0 | ACCEPTED_WITH_HISTORICAL_WAIVER | W0 closed under OD-AHE-02 | — |
-| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT | OD-AHE-03; W1-B01-P only; no later scope authorized | — |
+| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT | OD-AHE-03 (W1-B01-P); OD-AHE-08 extends scoped execution to T-IGX-093-D W1-B02–B03 on integration candidate PR #815 | — |
 
 **Closed waves:** 1 (W0). **Formally closed packages:** 3 (AHE-W0-01, AHE-W0-02, AHE-W0-03). **W0:** CLOSED.
 
@@ -266,7 +295,7 @@ These batches define planned scope. W1-B01-P has Operator-approved scope under O
 | W1-B01-P | AHE-W1-B01-P | product | `feat/ahe-w1-b01-p` | APPROVED_SCOPE / PENDING_PUBLICATION_RECORD_AND_PREFLIGHT |
 | W1-B01-D | AHE-W1-B01-D | docs | `feat/ahe-w1-b01-d` | APPROVED_SCOPE / NOT_AUTHORIZED_FOR_EXECUTION |
 
-**Paired publication procedure:** Approved under **OD-AHE-03** as a ticket-specific exception under **F-AHE-08**; the canonical ADAS rule remains unchanged for other tickets. **W1-B02** remains unauthorized until applicable **W1-B01** acceptance requirements are satisfied. Product integration does not by itself close **W1-B01**.
+**Paired publication procedure:** Approved under **OD-AHE-03** as a ticket-specific exception under **F-AHE-08**; the canonical ADAS rule remains unchanged for other tickets. **W1-B02** and **W1-B03** execution on the authorized integration candidate is permitted under **OD-AHE-08**; formal **W1-B01** acceptance remains mandatory before W1 closure (see OD-AHE-08 authorization). Product integration does not by itself close **W1-B01**.
 
 **Roadmap package:** AHE-W1-01
 
