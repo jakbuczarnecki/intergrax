@@ -35,3 +35,8 @@ Dependency version changes, monkeypatch compatibility shims, Tier-3 application 
 ## Lifecycle state
 
 in_progress
+
+## Checkpoint
+
+- 2026-11-28 EC-ACCELERATION-03: preserve the existing native-lifespan implementation and reuse the prior six passing lifecycle witnesses (four core and two FastAPI/MCP composition tests). Add two parameterized asynchronous exception-cleanup cases for plain core and MCP-mounted core. Each raises the same sentinel object inside the real ASGI lifespan context, proves owned adapter shutdown exactly once, and proves propagation of that sentinel without a replacement exception (including MCP task-group wrapping).
+- Only the two new cases were executed: **2 passed** (`lifecycle-exception-cleanup.xml`); the prior six were not repeated. These supply the previously missing explicit exception-cleanup behavior; they do not convert the separate P2C/OTLP SDK or GCA strict-runtime residuals into lifecycle failures. No runtime source, dependency, authority, CI, or governance change is included in this checkpoint. Scoped Ruff, diff checks, and normal pre-commit hooks apply; final main-checkout governance belongs to the parent publication step.

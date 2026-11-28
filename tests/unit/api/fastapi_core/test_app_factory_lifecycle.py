@@ -62,3 +62,31 @@ def test_mcp_mounted_app_runs_inner_core_lifecycle() -> None:
     with TestClient(wrapper) as client:
         assert client.get("/health").status_code == 200
     assert adapter.shutdown_calls == 1
+
+
+def _exception_leaves(error: BaseException) -> list[BaseException]:
+    if isinstance(error, BaseExceptionGroup):
+        return [leaf for nested in error.exceptions for leaf in _exception_leaves(nested)]
+    return [error]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mcp_mounted", [False, True], ids=["core", "mcp"])
+async def test_lifespan_exception_propagates_and_shuts_down_owned_adapter_once(
+    mcp_mounted: bool,
+) -> None:
+    adapter = _CountingAdapter()
+    app = create_app(ApiConfig(execution_adapter=adapter))
+    if mcp_mounted:
+        app = couple_fastapi_with_mcp(app, FastMCP("ExceptionCleanupProbe"), mount_path="/mcp")
+    sentinel = RuntimeError("lifespan-exception-cleanup-sentinel")
+
+    with pytest.raises((RuntimeError, ExceptionGroup)) as raised:
+        async with app.router.lifespan_context(app):
+            raise sentinel
+
+    assert adapter.shutdown_calls == 1
+    # MCP's task group may wrap the same exception; cleanup must not replace it.
+    leaves = _exception_leaves(raised.value)
+    assert len(leaves) == 1
+    assert leaves[0] is sentinel
