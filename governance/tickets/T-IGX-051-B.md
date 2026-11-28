@@ -56,7 +56,7 @@ Nothing was run when this ticket was drafted. One process at a time, one `uv run
 
 ## Lifecycle state
 
-plan_approved
+in_progress
 
 ## Implementer session
 
@@ -73,3 +73,123 @@ Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section g
 FIND-AF2 mapping that names this ticket: FIND-AF2-10.
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## AF-W3-BATCH-15-19 — consolidated SUPPLY qualification (2026-11-28)
+
+Actual executor: Codex under the Operator's batch-only ticket-commit/push exception. **No product implementation delta**: existing authorized mechanisms were qualified instead of reimplemented. Write set: this checkpoint only. Plan revision-2 digest `969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562` and approval remain unchanged. No new authority is inferred from proposed section-5b paths or from the 43-path live inventory.
+
+| Part | Existing implementation and current evidence | Remaining limit |
+|---|---|---|
+| A | Production install/upgrade attestation controls 01a-d: 4 PASS | In-process generated keys/stubs only; no live publisher integration |
+| B | Required trust composition, both launchers, revoked/no-target stop, recovery and lifecycle evidence sink: 12 PASS (02/03/04) | Existing A/B code includes work already delivered under T-IGX-051-N; no position 20-29 work is started here |
+| C | Trust hook before persistence/validation/registration/prepare and explicit direct-construction pass-through: 4 PASS | Direct-construction compatibility retained |
+| D | Installed-file digest controls 06a-h: 8 PASS; separate Sec-06 policy control: 1 PASS | G-05 host caller still omits required provenance; do not equate helper policy with host enforcement; documented bytecode-cache limit remains |
+| E | Tamper evidence, full-chain distinction, listing truncation and value redaction: 7 PASS | No external anchoring/backend claim |
+| F | Quota rejection, tenant normalization and foreign-lock protection: 8 PASS; legal holds in Part I below | 11, 12a and 13b remain held out under existing scope conditions |
+| G | Weak/disabled strict configuration controls 09a-e: 5 PASS | Host composition control 08/G-09 remains held out; validator existence alone is insufficient |
+| H | Script escape/parse/allowlist and sandbox-strength controls: 7 PASS; both new scripts exit 0 | Existing sandbox-policy-wiring maintenance gate exits 1; no CI/runtime strength wiring is invented |
+| I | Multi-holder holds/migration, AUDIT_EVIDENCE producer and pure composition gate: 5 PASS | No shipped worker/runtime caller of require_retention_composition; G-11 roots are outside this approved write set |
+
+Current focused merge inventory is **61 passing nodes in nine files** (60 in the eight other files plus Sec-06 separately), not an invented replay of the historical 19-ID/50-node count. Fresh RED was not manufactured for already implemented code.
+
+| NT ID | Current measured arms / disposition |
+|---|---|
+| NT-RW-SUP-01 | a-d: 4 PASS |
+| NT-RW-SUP-02 | a-d: 4 PASS |
+| NT-RW-SUP-03 | a-e: 5 PASS |
+| NT-RW-SUP-04 | a-c: 3 PASS |
+| NT-RW-SUP-05 | a-d: 4 PASS |
+| NT-RW-SUP-06 | a-h: 8 PASS |
+| NT-SEC-06-1 | 1 PASS; 1b held out (G-05) |
+| NT-RW-SUP-07 | a/b/c/e: 4 PASS; 07d NOT_APPLICABLE because NOT_CLAIMED alternative was not chosen |
+| NT-RW-SUP-08 | HELD_OUT: host D6 composition/G-09 |
+| NT-RW-SUP-09 | a-e: 5 PASS |
+| NT-RW-SUP-10 | 6 parametrized/control nodes PASS |
+| NT-RW-SUP-11 | HELD_OUT; no poisoning-default fixer authority inferred |
+| NT-RW-SUP-12 | b PASS; a HELD_OUT |
+| NT-RW-SUP-13 | a PASS; b HELD_OUT |
+| NT-RW-SUP-14 | a-c: 3 PASS |
+| NT-RW-SUP-15 | a/b: 2 PASS for producer/pure helper; shipped-root enforcement NOT_VERIFIED |
+| NT-RW-SUP-16 | a-e: 5 PASS |
+| NT-RW-SUP-17 | a-c: 3 PASS |
+| NT-RW-SUP-18 | a/b: 2 PASS |
+
+### FRZ-SEC-06 candidate — incomplete, not settled
+
+Canonical owner remains T-IGX-051-B. Exact node: `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins`. Current isolated **GREEN exit 0** at `57e8bf769a53c2858b49a48702103c0855625f67`; assertions require `require_provenance=True`, discovery on, provenance None, SecurityConfigurationError with PLUGIN_TRUST_POLICY_MISSING and `loaded == []`; discovery-off/lab controls retain their behavior. Actual test blob `811a35adf21b928ac7bfe69d89e523593a915c00`. Current log `.tmp/session/codex/af-w3-15-19/sec06/pytest.log`, SHA256 `82616ec99b585e80bac9c7b0c571d75e42e429ea57939e04fd7e235db5004125`. The broad regression deselects this exact node to avoid a duplicate GREEN.
+
+Historical prefix `459dfebc712f54eef6d9e025557930f1171c40d8`, policy-API fix `2cd836a0c4a7e9aa7c82223a8b3f77474dd7c7cf`, historical pin `aabd3925c48bce40bfa5357f39e81bdc7858f8cc`, test/pin blobs both `811a35adf21b928ac7bfe69d89e523593a915c00`. Historical RED prefix exit **1** is **STRUCTURAL**: `assert 'require_provenance' in {ep_name_conflict, on_load_failure, plugin_id_conflict, provenance, shipped_id_override}` fails because the field did not exist. It is not evidence of admitting an unattested plugin. Prefix log SHA256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`. Historical pin node PASSED inside a batch exiting 1, log SHA256 `2686c4dea8f442ce8075b1149a09a48a16877ad4ce5ba9572d2fbbabab170590`. All three historical commits were verified ancestors of the qualification head.
+
+Tracked source: `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-SEC-06`. Current host chain is `environment_wiring._bootstrap_application_security_providers -> bootstrap_security_providers -> load_security_defense_plugin_report`; the first call passes discovery only, not a required-provenance admission. NT-SEC-06-1b is absent from the merge set. `environment_wiring.py` (G-05) is not an approved SUPPLY fixer path; the existing admission parameter makes the conditional bootstrap edit unnecessary. **Host-enforcement fix SHA: ABSENT; behavioral host RED: NOT_OBTAINED; candidate NOT_READY_FOR_SETTLEMENT.** GA2R inventory/OP-B statuses are unchanged; ChatGPT's later independent settlement is not preempted.
+
+### Current full regression
+
+**1877 passed, 30 failed, 1 deselected**, exit **1**, in 516.56 seconds. Execution SHA `57e8bf769a53c2858b49a48702103c0855625f67`; end SHA `b1768eaddb01627f84f09592449e39cec386b717`. Log `.tmp/session/codex/af-w3-15-19/supply/pytest.log`, SHA256 `963937b39a30fcd454339049f7f1e5284ac2087590bab83bd25b987f0830571a`. Scoped SUPPLY write-set bytes are identical between those two commits (`git diff --quiet`, exit 0). The run includes the live RW inventory, four canonical directories and the additional section-7 files; command inventory is retained in `supply-current-paths.log`.
+
+Every remaining row below is **UNRESOLVED**, with **no controlled pre-batch replay**. The historical-node column compares IDs with the three old baseline logs only; it does not certify matching assertions, environment or current baseline reproduction. Canonical regression carrier is this ticket; XD12's domain-impact-map obligation remains with T-IGX-043-I. FRZ-PLG-05 and FRZ-EXE-02 remain owned by PT-FC1/T-IGX-043-A and are not closed by the passing installed-digest test.
+
+| Exact failing node | Expected / target | Actual / exception | ID in historical baseline log |
+|---|---|---|---|
+| `tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py::test_f35_production_bypass_count_and_constructor_rule_integrity_are_zero` | no production RuntimeEvent constructor lacking positive evidence | AssertionError: missing positive evidence at intergrax/queueing/providers/document_store/document_store_task_queue.py:_emit_queue_lifecycle_event:283 | no |
+| `tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py::test_r004_agent_registry_is_defined_exactly_once` | one canonical AgentRegistry definition | AssertionError: 4 definitions instead of 1; 3 are copied Docker runtime-context trees | no |
+| `tests/qualification/pdc_x/d1/test_d1_discovery_owner.py::test_r020_only_the_discovery_owner_scans_setuptools_entry_points` | only canonical discovery-owner scans/definitions | AssertionError: copied Docker runtime-context discovery definitions/scans enter the census | no |
+| `tests/qualification/pdc_x/d1/test_d1_discovery_owner.py::test_r020_discovery_primitives_are_defined_only_by_the_owner` | only canonical discovery-owner scans/definitions | AssertionError: copied Docker runtime-context discovery definitions/scans enter the census | no |
+| `tests/qualification/pdc_x/d6/test_d6_demo_seed_gate.py::test_d6_r027_seed_and_lab_builder_are_referenced_only_from_lab_proof_paths` | no seed/lab-builder reference outside lab/proof paths | AssertionError: seed/lab references in copied Docker runtime-context trees | no |
+| `tests/qualification/pdc_x/d6/test_d6_secrets.py::test_d6_r007_product_source_has_no_raw_secret_findings` | empty raw-secret finding list | AssertionError: critical_action_signing_wiring.py fallback/literal findings in copied Docker runtime-context trees (no value printed) | no |
+| `tests/qualification/pdc_x/d8/test_d8_artifact_ref_contract.py::test_durable_ref_carries_producer_scope_lineage_and_retention` | ref.run_id == run-1 | AssertionError: assert ('run_dddddddddddddddddddddddddddddddd' == 'run-1' - run-1 + run_dddddddddddddddddddddddddddddddd) | no |
+| `tests/qualification/pdc_x/d8/test_d8_collaborative_work_and_bundle.py::test_business_artifacts_are_read_through_the_same_governed_port` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): work-artifact-1 | no |
+| `tests/qualification/pdc_x/d8/test_d8_collaborative_work_and_bundle.py::test_business_artifact_download_uses_the_provider_url_after_authorization` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): work-artifact-1 | no |
+| `tests/qualification/pdc_x/d8/test_d8_governed_port.py::test_storage_presigned_url_tool_fails_closed_and_signs_nothing` | authorization refusal; no provider signing | RuntimeError: storage_audit_sink_not_configured | no |
+| `tests/qualification/pdc_x/d8/test_d8_retention.py::test_direct_deletion_of_evidence_is_refused_by_the_store[memory]` | ArtifactDeletionRefused; atomic preservation | Failed: DID NOT RAISE <class 'intergrax.runtime.nexus.artifacts.store_base.ArtifactDeletionRefused'> | no |
+| `tests/qualification/pdc_x/d8/test_d8_retention.py::test_direct_deletion_of_evidence_is_refused_by_the_store[sqlite]` | ArtifactDeletionRefused; atomic preservation | Failed: DID NOT RAISE <class 'intergrax.runtime.nexus.artifacts.store_base.ArtifactDeletionRefused'> | no |
+| `tests/qualification/pdc_x/d8/test_d8_retention.py::test_delete_for_run_is_atomic_when_a_protected_artifact_is_present[memory]` | ArtifactDeletionRefused; atomic preservation | Failed: DID NOT RAISE <class 'intergrax.runtime.nexus.artifacts.store_base.ArtifactDeletionRefused'> | no |
+| `tests/qualification/pdc_x/d8/test_d8_retention.py::test_delete_for_run_is_atomic_when_a_protected_artifact_is_present[sqlite]` | ArtifactDeletionRefused; atomic preservation | Failed: DID NOT RAISE <class 'intergrax.runtime.nexus.artifacts.store_base.ArtifactDeletionRefused'> | no |
+| `tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py::test_put_appends_a_new_version_instead_of_overwriting[memory]` | list contains art-1 | AssertionError: assert [] == ['art-1'] Right contains one more item: 'art-1' Full diff: + [] - [ - 'art-1', - ] | no |
+| `tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py::test_put_appends_a_new_version_instead_of_overwriting[sqlite]` | list contains art-1 | AssertionError: assert [] == ['art-1'] Right contains one more item: 'art-1' Full diff: + [] - [ - 'art-1', - ] | no |
+| `tests/qualification/pdc_x/d8/test_d8_versioning_and_durable_store.py::test_artifacts_survive_a_restart` | restart lists keep and other | AssertionError: assert set() == {'other', 'keep'} Extra items in the right set: 'other' 'keep' Full diff: + set() - { - 'keep', - 'other', - } | no |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py::test_large_tool_output_spills_to_an_artifact_reference_and_round_trips` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): spill_402a739c145c43778da9db6e355e0fd6 | no |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py::test_text_and_bytes_inputs_round_trip_identically` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): spill_0e2fdd0bf7e343f7923ba8ef1a2507d2 | no |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py::test_spilled_output_survives_restart` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): spill_c8221eaef89d4f14a8aaf4a5e04a8e36 | no |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py::test_a_reference_with_the_wrong_digest_is_rejected_on_resolve` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): spill_1fed2bba6cb44bd6b283a5d4b4ad14ad | no |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py::test_context_reference_resolves_after_real_fragment_compaction` | authorized same-run artifact resolve/download/round trip | intergrax.runtime.nexus.artifacts.governed_access.ArtifactAccessDenied: artifact access denied (run_mismatch): spill_9bc3e2a1fe5c4df08a25628ae6b68630 | no |
+| `tests/qualification/pdc_x/xd/test_xd_01_agent_model.py::test_xd01_an_unconfigured_provider_fails_closed_instead_of_defaulting` | LLMProviderNotConfiguredError | Failed: DID NOT RAISE <class 'intergrax.llm_adapters.registry.registration_contract.LLMProviderNotConfiguredError'> | no |
+| `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check` | every touched product module has a domain check | AssertionError: 1 PDC-touched product modules map to no check, e.g. ['intergrax/fastapi_core/app_factory.py'] assert ['intergrax/fastapi_core/app_factory.py'] == [] Left contains one more item: 'intergrax/fastapi_core/app_factory.py' Full diff: - [] + [ + 'intergrax/fastapi_core/app_factory.py', + ] | yes (not a new baseline proof) |
+| `tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py::test_phase5_initial_activation_build_ready_commit_serve_nexus` | reach N/N+1 activation/serving assertions | intergrax.applications._shared.roster_agent_contract_authority.StrictAgentContractAuthorityError: missing package contract authority for digest='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' contract_id='search' | yes (not a new baseline proof) |
+| `tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py::test_phase5_n_plus_one_switch_preserves_n_until_commit` | reach N/N+1 activation/serving assertions | intergrax.applications._shared.roster_agent_contract_authority.StrictAgentContractAuthorityError: missing package contract authority for digest='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' contract_id='search' | yes (not a new baseline proof) |
+| `tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py::test_phase5_failed_prepare_preserves_active_n` | reach N/N+1 activation/serving assertions | intergrax.applications._shared.roster_agent_contract_authority.StrictAgentContractAuthorityError: missing package contract authority for digest='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' contract_id='search' | yes (not a new baseline proof) |
+| `tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py::test_phase5_historical_n_resolvable_after_n_plus_one_commit` | reach N/N+1 activation/serving assertions | intergrax.applications._shared.roster_agent_contract_authority.StrictAgentContractAuthorityError: missing package contract authority for digest='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' contract_id='search' | yes (not a new baseline proof) |
+| `tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py::test_phase5_commit_projection_failure_leaves_serving_on_n` | reach N/N+1 activation/serving assertions | intergrax.applications._shared.roster_agent_contract_authority.StrictAgentContractAuthorityError: missing package contract authority for digest='sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' contract_id='search' | yes (not a new baseline proof) |
+| `tests/unit/core/plugins/test_platform_plugin_semantics.py::test_duplicate_entry_point_conflict_kind_without_behavior_change` | duplicate entry-point conflict raises Exception | Failed: DID NOT RAISE <class 'Exception'> | yes (not a new baseline proof) |
+
+Copied runtime-context trees under `applications/{governed_contractor_application,lab_application,local_workspace_application}/docker/runtime-context/` contaminate several current source-census assertions. No foreign generated tree was removed or changed. Other assertion/authority/run-scope failures are not automatically declared baseline or expected-red.
+
+| Historical comparison log | SHA256 |
+|---|---|
+| `.tmp/session/arch-freeze/w3-drafts/rw-supply/impl/s2-base-check-A.log` | `f4555acf030cffc1800895c0dcf8e5d1b3ed06e6eed702d35f3b16fb9e054c4b` |
+| `.tmp/session/arch-freeze/w3-drafts/rw-supply/impl/s2-base-check-A2.log` | `ab83021c2e105b23e5a33002edc6ea75ca7b21c985624d3d48426b523070d0bd` |
+| `.tmp/session/arch-freeze/w3-drafts/rw-supply/impl/s2-base-check-B.log` | `b2a88bff25c9b810e207882b864da4538657f8d34a19de64ca7d99f71d9959bf` |
+
+### Maintenance and common gates
+
+All gates below executed at `b1768eaddb01627f84f09592449e39cec386b717`; full logs are under `.tmp/session/codex/af-w3-15-19/gates/`.
+
+| Gate/log stem | Exit | SHA256 |
+|---|---|---|
+| docs | 0 | `1c690cec493a899963152da2476d5ace4d6d1921062e9e52995cc5900c62085c` |
+| immutable-audit | 0 | `7fc95fe232e73d6a8a5e0eb6d30ad1ec065ef8d5cfe0af1d7acc0da94d6bce7b` |
+| sandbox-wiring | 1 | `3202d87a5c327df7891f60dd69ba7040045ae9007a4376314b5198ad8b3d95f4` |
+| sandbox-strength | 0 | `23d405ad26305ebd23bf5c03056adaf80f1238f5e2a0f253730c22aa67adb87b` |
+| static-secrets | 0 | `15c0ebe3fa3e02470400346de57b6cb2a49bf3575407d18edad4b6e19a972826` |
+| iiac-activation | 1 | `d14ae3bbd95be3c124484c7b3e37a4acc8101ccf5b4dda5c7c9fad034f839b09` |
+| phase-check3 | 0 | `e3e58c660737e34518770a005782850ca6de21e55533ebc985e467e75fcca989` |
+| pre-g2 | 1 | `36befbf1b893e0236859fefacb7a2c5eb845217947c3c22cbba312dcdf1bb170` |
+| traceability | 0 | `9c974b844cda6cc7838ce1213f443405003bb451a32f188184601cf4861439f4` |
+| igx-gov-ticket | 0 | `092ceef1602fd00fafd035648a7dfcc8774b34c255764fb7aeeaf75163178715` |
+
+Sandbox wiring blocker: `tool_profile_with_sandbox must not add sandbox.exec when enable_exec_tool is false`. Its product fixer `intergrax/applications/_shared/sandbox_wiring.py` and the existing checker are outside this ticket's write authority; neither is weakened or edited. The sandbox-strength definition gate and static-secret gate pass independently.
+
+Contract metrics/string-dispatch ratchet, Ruff/format/Pyright: **not triggered** (no tracked Python or agent_run.py change). No dependency, vendor, production configuration, hooks or .github change.
+
+Batch ledger: **2191 unique nodes = 2128 PASSED / 62 FAILED / 1 SKIPPED**. There are 2193 recorded attempts because the two interrupted E05 failures were replayed for full output; completed GREEN nodes were not replayed in that resume. Detailed ledger retains each node's actual execution/end SHA, test blob, source-tree identity, result, process exit and log/hash.
+
+Disposition: **in_progress**, not complete. Blocking for full SUPPLY closure: host provenance/D6/retention composition gaps, the sandbox-wiring gate and unresolved canonical regression failures. Existing held-out conditions remain due to their canonical authority, never a waiver; no OP-B obligation is deferred beyond G2. PT-G02 plan remains required independently. `SCOPE=CLOSED` per the execution mandate; `PT-Q02=PENDING`, `G2=OPEN`, `RB2=NOT_PERFORMED`, `FRZ_PROMOTION=NONE`, `OP_B_PENDING=11`; pre-G2 exit 1 reflects those exact eleven outstanding obligations. No independent PASS or certification is claimed.
