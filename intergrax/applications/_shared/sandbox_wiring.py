@@ -1,4 +1,4 @@
-# Â© Artur Czarnecki. All rights reserved.
+# © Artur Czarnecki. All rights reserved.
 
 """Sandbox session manager wiring from environment profile (Phase H-APP.3.5)."""
 
@@ -68,7 +68,7 @@ def sandbox_required_for_posture(env: ApplicationEnvironmentProfile) -> bool:
 
 
 def product_requires_sandbox(env: ApplicationEnvironmentProfile) -> bool:
-    """AUDIT-IDEAL-11.1 â€” product hosts with side-effect tools require sandbox wiring."""
+    """AUDIT-IDEAL-11.1 — product hosts with side-effect tools require sandbox wiring."""
     if env.application_profile is not ApplicationProfile.PRODUCT:
         return False
     return _profile_has_side_effect_tools(
@@ -117,7 +117,16 @@ def tool_profile_with_sandbox(env: ApplicationEnvironmentProfile) -> ToolProfile
     profile = env.tool_profile
     sandbox_profile = env.sandbox
     if sandbox_profile is None or not sandbox_profile.enable_exec_tool:
-        return profile
+        enabled = [tool_id for tool_id in profile.enabled if tool_id != SANDBOX_EXEC_TOOL_ID]
+        bundles = [bundle_id for bundle_id in profile.enabled_bundles if bundle_id != SANDBOX_BUNDLE_ID]
+        if enabled == list(profile.enabled) and bundles == list(profile.enabled_bundles):
+            return profile
+        update: dict[str, list[str]] = {}
+        if enabled != list(profile.enabled):
+            update["enabled"] = enabled
+        if bundles != list(profile.enabled_bundles):
+            update["enabled_bundles"] = bundles
+        return profile.model_copy(update=update)
     if SANDBOX_EXEC_TOOL_ID in profile.enabled:
         return profile
     if SANDBOX_BUNDLE_ID in profile.enabled_bundles:
