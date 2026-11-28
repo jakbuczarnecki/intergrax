@@ -196,3 +196,38 @@ No `EQO_CLOSED` claim. Session E and operator OD routes unchanged.
 **EQO-W9-01:** matrix refresh only — **no** row `FULLY_MET`, **no** `EQO_CLOSED`.
 
 **Recorded:** 2026-11-21 · lane `eqo/wave-14/w9` · `Ref: governance/tickets/T-IGX-046-F.md`
+
+
+## EC-ACCELERATION-03 current evidence checkpoint
+
+Execution source: `57e8bf769a53c2858b49a48702103c0855625f67`. Historical status columns and acceptance criteria remain unchanged; development is the single train. This table supersedes obsolete separate-train absence claims in earlier checkpoint notes.
+
+| ID | Status | Current evidence and residual |
+|---|---|---|
+| C01 | PARTIALLY_MET | 186 B2 rows and exactly151 canonical tasks accounted; owner finding closure remains independent. |
+| C02 | PARTIALLY_MET | Single packet covers12 workstreams and51 findings; historical AUD8 FAIL/4 BLOCKED preserved. |
+| C03 | PARTIALLY_MET | Lifecycle6/6 reused + two new exception-cleanup cases2/2 PASS, MCP P4 5/5; P2C3/7 with exact exception witness; no fullW3 replay. |
+| C04 | PARTIALLY_MET | 18 historical layers retained; formal C05 Arch-Freeze gates remain prerequisites. |
+| C05 | PARTIALLY_MET | Canonical EDER1073 confirmed; full R1-R4 row view and proposed new-head delta published. |
+| C06 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C07 | NOT_MET | A2-002 and A4-003 formal dependencies preserved. |
+| C08 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C09 | NOT_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C10 | NOT_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C11 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C12 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C13 | NOT_VERIFIED | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C14 | PARTIALLY_MET | KR01..28 owner-root-cause accounting reused with no invented current proof or M3 settlement. |
+| C15 | NOT_VERIFIED | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C16 | NOT_VERIFIED | PR680 merge65ef1f196 is an ancestor of development; obsolete separate-train claim removed from current note. igx_gov ticket/push-fast PASS does not replace governance-fast/RB2 acceptance. |
+| C17 | NOT_VERIFIED | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C18 | PARTIALLY_MET | 1073 owner vocabulary entries already CONFIRMED; no accountable persons assigned and no new owner acceptance invented. |
+| C19 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C20 | PARTIALLY_MET | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C21 | PARTIALLY_MET | development is the single train;13 W2 records refreshed through source/provenance evidence with explicit formal residuals. |
+| C22 | NOT_VERIFIED | Existing evidence retained; no additional independently accepted criterion in this session. |
+| C23 | PARTIALLY_MET | 151 canonical task IDs have allowed status plus evidence or exact blocker; acceptance criteria unchanged. |
+| C24 | NOT_MET | FCS/M3 and independent closure are not declared. |
+| C25 | NOT_MET | Terminal EQO closure criterion remains unmet. |
+
+Evidence packet: [EC-ACCELERATION-03 self-contained report](runs/ec_acceleration_03_4dc76c0e/REPORT.md).

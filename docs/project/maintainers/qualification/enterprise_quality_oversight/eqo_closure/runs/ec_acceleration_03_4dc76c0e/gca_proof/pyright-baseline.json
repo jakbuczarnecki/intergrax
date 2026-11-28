@@ -1,0 +1,11 @@
+{
+  "include": ["baseline_launcher.py"],
+  "extraPaths": [
+    "D:/Projekty/_wt/intergrax/ec03-gca",
+    "D:/Projekty/_wt/intergrax/ec03-gca/agents",
+    "D:/Projekty/_wt/intergrax/ec03-gca/applications"
+  ],
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "basic"
+}

@@ -1,0 +1,187 @@
+{
+  "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+  "rows": [
+    {
+      "id": "C01",
+      "status": "PARTIALLY_MET",
+      "historical_note": "B-2 registry complete; terminal WB CLS band does not promote C-01",
+      "ec03_note": "186 B2 rows and exactly151 canonical tasks accounted; owner finding closure remains independent.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C02",
+      "status": "PARTIALLY_MET",
+      "historical_note": "All 12 `W3_CLS.md` terminal `DISPOSITIONED_NOT_CLOSED`; AUD column unchanged",
+      "ec03_note": "Single packet covers12 workstreams and51 findings; historical AUD8 FAIL/4 BLOCKED preserved.",
+      "evidence_ref": "W3_CONSOLIDATED_AUDIT_PACKET.json"
+    },
+    {
+      "id": "C03",
+      "status": "PARTIALLY_MET",
+      "historical_note": "Wave-13 EXE refresh WB02/03/05/08/12 logged; no FULLY_MET promotion",
+      "ec03_note": "Lifecycle6/6, MCP P4 5/5; P2C3/7 with exact exception witness; no fullW3 replay. Two new explicit exception-cleanup cases PASS with sentinel propagation and owned shutdown exactly once; six prior lifecycle witnesses reused without rerun.",
+      "evidence_ref": "W3_CONSOLIDATED_AUDIT_PACKET.json",
+      "additional_evidence_ref": "logs/lifecycle-exception-cleanup.xml"
+    },
+    {
+      "id": "C04",
+      "status": "PARTIALLY_MET",
+      "historical_note": "BLOCKED replay unchanged; status cross-ref from wave 13",
+      "ec03_note": "18 historical layers retained; formal C05 Arch-Freeze gates remain prerequisites.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C05",
+      "status": "PARTIALLY_MET",
+      "historical_note": "E-02 report only; register apply blocked",
+      "ec03_note": "Canonical EDER1073 confirmed; full R1-R4 row view and proposed new-head delta published.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C06",
+      "status": "PARTIALLY_MET",
+      "historical_note": "FRZ open count unchanged",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C07",
+      "status": "NOT_MET",
+      "historical_note": "Blocker pair unchanged",
+      "ec03_note": "A2-002 and A4-003 formal dependencies preserved.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C08",
+      "status": "PARTIALLY_MET",
+      "historical_note": "Wave-13: WB02 exit `1`; WB03/05/08/12 exit `0`; prior wave-6/10 logs for other WBs — partial only",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C09",
+      "status": "NOT_MET",
+      "historical_note": "FCS/M3 deferred (`EQO_W7_W8_DEFERRED_BLOCKERS.md`)",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C10",
+      "status": "NOT_MET",
+      "historical_note": "Train delta replay incomplete",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C11",
+      "status": "PARTIALLY_MET",
+      "historical_note": "Dossier A pinned",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C12",
+      "status": "PARTIALLY_MET",
+      "historical_note": "PASS_SCOPED documented",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C13",
+      "status": "NOT_VERIFIED",
+      "historical_note": "No new evidence",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C14",
+      "status": "PARTIALLY_MET",
+      "historical_note": "KR settlement unchanged",
+      "ec03_note": "KR01..28 owner-root-cause accounting reused with no invented current proof or M3 settlement.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C15",
+      "status": "NOT_VERIFIED",
+      "historical_note": "",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C16",
+      "status": "NOT_VERIFIED",
+      "historical_note": "#680 on rw-train @ 8e146e21 via dbaebfa8; not on development @ a0598ba3",
+      "ec03_note": "PR680 merge65ef1f196 is an ancestor of development; obsolete separate-train claim removed from current note. igx_gov ticket/push-fast PASS does not replace governance-fast/RB2 acceptance.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C17",
+      "status": "NOT_VERIFIED",
+      "historical_note": "",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C18",
+      "status": "PARTIALLY_MET",
+      "historical_note": "Proposed owners not confirmed",
+      "ec03_note": "1073 owner vocabulary entries already CONFIRMED; no accountable persons assigned and no new owner acceptance invented.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C19",
+      "status": "PARTIALLY_MET",
+      "historical_note": "IIAC record `IN_FORCE` (not EQO certification / not FRZ promotion)",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C20",
+      "status": "PARTIALLY_MET",
+      "historical_note": "Reproducibility partial",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C21",
+      "status": "PARTIALLY_MET",
+      "historical_note": "W2 train verify; #680 on rw-train, not on development",
+      "ec03_note": "development is the single train;13 W2 records refreshed through source/provenance evidence with explicit formal residuals.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C22",
+      "status": "NOT_VERIFIED",
+      "historical_note": "",
+      "ec03_note": "Existing evidence retained; no additional independently accepted criterion in this session.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C23",
+      "status": "PARTIALLY_MET",
+      "historical_note": "WBS ↔ train map",
+      "ec03_note": "151 canonical task IDs have allowed status plus evidence or exact blocker; acceptance criteria unchanged.",
+      "evidence_ref": "TASK_151_ACCOUNTING.json"
+    },
+    {
+      "id": "C24",
+      "status": "NOT_MET",
+      "historical_note": "Program closure blocked",
+      "ec03_note": "FCS/M3 and independent closure are not declared.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    },
+    {
+      "id": "C25",
+      "status": "NOT_MET",
+      "historical_note": "Terminal criterion not met",
+      "ec03_note": "Terminal EQO closure criterion remains unmet.",
+      "evidence_ref": "OPERATOR_DECISION_PACKET.md"
+    }
+  ],
+  "distribution": {
+    "PARTIALLY_MET": 15,
+    "NOT_MET": 5,
+    "NOT_VERIFIED": 5
+  },
+  "new_full_promotions": 0
+}

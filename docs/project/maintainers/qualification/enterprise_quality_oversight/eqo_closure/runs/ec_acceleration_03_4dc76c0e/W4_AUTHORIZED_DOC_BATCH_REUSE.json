@@ -1,0 +1,256 @@
+{
+  "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+  "previously_authorized_obligations": 77,
+  "owner_batches": [
+    {
+      "batch": "W2-B1",
+      "owner_ticket": "T-IGX-090-A",
+      "delivered_commit": "3a63b25e3514483f12487d1b83204a1618aca418",
+      "is_ancestor_of_current_development": true,
+      "obligation_ids": [
+        "EDER-D-0013",
+        "EDER-D-0014",
+        "EDER-D-0015",
+        "EDER-D-0016",
+        "EDER-D-0017",
+        "EDER-D-0018",
+        "EDER-D-0019",
+        "EDER-D-0020",
+        "EDER-D-0021",
+        "EDER-D-0087",
+        "EDER-D-0088",
+        "EDER-D-0089",
+        "EDER-D-0090",
+        "EDER-D-0097",
+        "EDER-D-0099",
+        "EDER-D-0104",
+        "EDER-D-0107",
+        "EDER-D-0109",
+        "EDER-D-0110",
+        "EDER-F-0062",
+        "EDER-F-0075",
+        "EDER-F-0108",
+        "EDER-F-0160",
+        "EDER-F-0180",
+        "EDER-F-0183",
+        "EDER-F-0190",
+        "EDER-F-0201",
+        "EDER-F-0211"
+      ],
+      "files": [
+        {
+          "path": "docs/project/maintainers/qualification/DUP_X_FINDINGS_REGISTER.md",
+          "approved_delivery_blob": "6fdd896602fe18463e6a0cee680827a94db42fed",
+          "current_blob": "6fdd896602fe18463e6a0cee680827a94db42fed",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/DUP_X_OPERATOR_DECISION_REGISTER.md",
+          "approved_delivery_blob": "89a075fd364feebb2853d31e5f7df61a4e6b412d",
+          "current_blob": "89a075fd364feebb2853d31e5f7df61a4e6b412d",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md",
+          "approved_delivery_blob": "fd1865dd23595606dfa5ff47211e6801d793a90f",
+          "current_blob": "fd1865dd23595606dfa5ff47211e6801d793a90f",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/EBH_6_CORE_HARDCODING_FINDINGS_REGISTER.md",
+          "approved_delivery_blob": "982be6c4df90be5294d5d30f83663ff47d8d5911",
+          "current_blob": "982be6c4df90be5294d5d30f83663ff47d8d5911",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/EBH_6_OPERATOR_DECISION_REGISTER.md",
+          "approved_delivery_blob": "30c1d3089e4f8d64a3b87088bae61da10ed9ddb0",
+          "current_blob": "30c1d3089e4f8d64a3b87088bae61da10ed9ddb0",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/EBH_7_OPERATOR_DECISION_REGISTER.md",
+          "approved_delivery_blob": "5babbbaf98a71f893d4a5d9760b54794ef932339",
+          "current_blob": "5babbbaf98a71f893d4a5d9760b54794ef932339",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W4_PARENT_RECERTIFICATION.md",
+          "approved_delivery_blob": "06eb6327c718c44161f6cee70a62e24729aee11f",
+          "current_blob": "06eb6327c718c44161f6cee70a62e24729aee11f",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md",
+          "approved_delivery_blob": "e3e5ac0e8daa2a0ac21a13ce559e93d2f2a7a259",
+          "current_blob": "e3e5ac0e8daa2a0ac21a13ce559e93d2f2a7a259",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/ent_audit_x/ANNEX_F_GAP_REGISTER.md",
+          "approved_delivery_blob": "34ead1ca5f4e4913d7180c231c5d3a2e7bf8b2a2",
+          "current_blob": "34ead1ca5f4e4913d7180c231c5d3a2e7bf8b2a2",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/historical_certification_campaign/HISTORICAL_FRZ_85_FINAL_DISPOSITION_MATRIX.json",
+          "approved_delivery_blob": "cc51b31405c634cb1f15cdd3e95c1f08995b03bd",
+          "current_blob": "cc51b31405c634cb1f15cdd3e95c1f08995b03bd",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/historical_certification_campaign/HISTORICAL_STAGE_SHA_AND_EVIDENCE_REGISTRY.md",
+          "approved_delivery_blob": "49f1db0832ac0978cdb6a8e9fc35d21b330d477e",
+          "current_blob": "49f1db0832ac0978cdb6a8e9fc35d21b330d477e",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_GAP_REGISTER.md",
+          "approved_delivery_blob": "b033b9e0cf5c0350e8fec78f139295c3702ce40b",
+          "current_blob": "b033b9e0cf5c0350e8fec78f139295c3702ce40b",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/technical/guides/ARCHITECTURE_DEBT_REGISTER.md",
+          "approved_delivery_blob": "c7c4b26ad845d1c27a06dc8cf66a2d28f7aeaa71",
+          "current_blob": "c7c4b26ad845d1c27a06dc8cf66a2d28f7aeaa71",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        }
+      ],
+      "action": "REUSE_ALREADY_DELIVERED_PATCH; do not duplicate or overwrite subsequent owner edits"
+    },
+    {
+      "batch": "W2-B2",
+      "owner_ticket": "T-IGX-090-B",
+      "delivered_commit": "aaee7211ad716f9ed8157dd2e058251e37f3e73b",
+      "is_ancestor_of_current_development": true,
+      "obligation_ids": [
+        "EDER-D-0112",
+        "EDER-D-0113",
+        "EDER-D-0114",
+        "EDER-D-0115",
+        "EDER-D-0116",
+        "EDER-D-0117",
+        "EDER-D-0118",
+        "EDER-D-0119",
+        "EDER-D-0120",
+        "EDER-D-0121",
+        "EDER-D-0122",
+        "EDER-D-0123",
+        "EDER-D-0124",
+        "EDER-D-0125",
+        "EDER-D-0126",
+        "EDER-D-0127",
+        "EDER-D-0128",
+        "EDER-D-0129",
+        "EDER-D-0130",
+        "EDER-D-0131",
+        "EDER-D-0132",
+        "EDER-D-0133",
+        "EDER-D-0134",
+        "EDER-D-0135",
+        "EDER-D-0136",
+        "EDER-D-0137",
+        "EDER-D-0138",
+        "EDER-D-0139",
+        "EDER-D-0140",
+        "EDER-D-0141",
+        "EDER-D-0142",
+        "EDER-D-0143",
+        "EDER-D-0144",
+        "EDER-D-0145",
+        "EDER-D-0146",
+        "EDER-D-0147",
+        "EDER-D-0148",
+        "EDER-D-0149",
+        "EDER-D-0150",
+        "EDER-D-0151",
+        "EDER-D-0152",
+        "EDER-D-0153",
+        "EDER-D-0154",
+        "EDER-F-0191",
+        "EDER-F-0195"
+      ],
+      "files": [
+        {
+          "path": "docs/project/architecture/BACKGROUND_TASKS.md",
+          "approved_delivery_blob": "249d096d8a87f3bf2331f311df4009f534571ee6",
+          "current_blob": "249d096d8a87f3bf2331f311df4009f534571ee6",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/plans/AGENT_DISTRIBUTION.md",
+          "approved_delivery_blob": "f4c856d273c60ab57b873f0e2d8fea9bf0363902",
+          "current_blob": "f4c856d273c60ab57b873f0e2d8fea9bf0363902",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/plans/BACKGROUND_TASKS.md",
+          "approved_delivery_blob": "ac2a5ea73e9f32c22f3041713e8c9c93be2e871d",
+          "current_blob": "ac2a5ea73e9f32c22f3041713e8c9c93be2e871d",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/platform_domain_completeness/PDC_INDEX.md",
+          "approved_delivery_blob": "90a08f059f33b95433776f6a6752cf4738d36913",
+          "current_blob": "90a08f059f33b95433776f6a6752cf4738d36913",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        }
+      ],
+      "action": "REUSE_ALREADY_DELIVERED_PATCH; do not duplicate or overwrite subsequent owner edits"
+    },
+    {
+      "batch": "W2-B3",
+      "owner_ticket": "T-IGX-090-A",
+      "delivered_commit": "3a63b25e3514483f12487d1b83204a1618aca418",
+      "is_ancestor_of_current_development": true,
+      "obligation_ids": [
+        "EDER-F-0148",
+        "EDER-F-0156",
+        "EDER-F-0226",
+        "EDER-F-0239"
+      ],
+      "files": [
+        {
+          "path": "docs/project/architecture/PROOF_RECEIPTS.md",
+          "approved_delivery_blob": "bd3f1f9e46049b6c2fabe0ad4ea6061c692b8cc0",
+          "current_blob": "bd3f1f9e46049b6c2fabe0ad4ea6061c692b8cc0",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/capabilities/architecture/EVOL_X_CHANGE_SAFETY.md",
+          "approved_delivery_blob": "92c07e7b320f9d1504d9394022b987cba5ed3d5e",
+          "current_blob": "92c07e7b320f9d1504d9394022b987cba5ed3d5e",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/capabilities/architecture/LANGCHAIN_INDEPENDENCE.md",
+          "approved_delivery_blob": "3dcfab8f92c59a34b124f52c52f995585d5292e9",
+          "current_blob": "3dcfab8f92c59a34b124f52c52f995585d5292e9",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/capabilities/architecture/MULTIPLAYER_AI.md",
+          "approved_delivery_blob": "e2173aae41ec25ced25c379795b8b3bababe515d",
+          "current_blob": "e2173aae41ec25ced25c379795b8b3bababe515d",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        },
+        {
+          "path": "docs/project/capabilities/architecture/SCENARIO_FACTORY.md",
+          "approved_delivery_blob": "0195dd1a9c5ba59ac930e813ae2f5caeb438b88f",
+          "current_blob": "98a1a8163da85f8c09f50dadcb660423280b4c54",
+          "state": "LATER_OWNER_DELTA_REQUIRES_REVIEW_NOT_OVERWRITE"
+        },
+        {
+          "path": "docs/project/maintainers/plans/ENTERPRISE_RELIABILITY_LAYER_IMPLEMENTATION_PLAN.md",
+          "approved_delivery_blob": "fcdb7a233895af44210a691c8a02e0fa301d4eab",
+          "current_blob": "fcdb7a233895af44210a691c8a02e0fa301d4eab",
+          "state": "BYTE_IDENTICAL_TO_DELIVERED_CORRECTION"
+        }
+      ],
+      "action": "REUSE_ALREADY_DELIVERED_PATCH; do not duplicate or overwrite subsequent owner edits"
+    }
+  ],
+  "finding_vs_obligation_note": "77 obligation rows are not77 distinct findings; the separate95-finding accounting retains substantive residuals and owner decisions.",
+  "new_doc_patches_needed_from_these_already_delivered_batches": 0
+}

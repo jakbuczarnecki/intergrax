@@ -1,0 +1,332 @@
+{
+  "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+  "tasks": [
+    {
+      "task_id": "EQO-W2-01",
+      "owner_tickets": [
+        "T-IGX-043-A"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-A",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-01`** | `T-IGX-043-A` / PR #680 (`PT-FC1`) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T15:17:24+01:00` (`Delegation:` yes; digest `f9c0b109\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#680` `65ef1f196` + follow-ups `9f6c737a8`, `96504af9d`, `5324d12cf` | **PRESENT** \u00b7 `agent_router.py`, `nexus_loop.py`, `nexus_host_execution.py`, `test_fc1_host_task_routing_posture.py`, `test_fc1_harness_strict_persistence_wiring.py` | **`MERGED_ON_HEAD_UNREPLAYED`** *(was `PR_OPEN`)* | Replay: `WL-K1-E-01` (`K1-A`). Open pre-G2 residuals: `OD-031=A` (`uaep_executor.py:369/386`, `K1-A`) & `OD-037-GUARD=A` (4 negative tests). `governance-fast` ACT-N11 (`KR-08`) closes post-G2 via RB-2. |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-02",
+      "owner_tickets": [
+        "T-IGX-043-G"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-G",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-02`** | `T-IGX-043-G` / PR #642 (`PT-WA`, Tier-0 import gate) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T09:59:28+01:00` (`Delegation:` yes; digest `5b7d2827\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#642` `05699b633cdb` + follow-ups `2bc18ac1a`, `f829a94f5`, `b1fdd59d7` | **PRESENT** \u00b7 `scripts/maintenance/check_intergrax_no_applications_imports.py` (`rc=0`), `test_faudit_remediation.py`, `test_wa_boundary_inversion_gate.py`, `test_wa_agent_import_rule.py` | **`MERGED_ON_HEAD_CI_AND_REPLAY_PENDING`** *(was `MERGED_GATE_PENDING`)* | Replay: `WL-K1-E-07`, `WL-K1-B-01`. Pytest `gate` mark + AST `importlib` + negative test: `WL-K1-B-04`. Pre-G2 CI wiring into `unit-tests.yml` / `run_regression_gate_ci.py` handed to `AF-CLOSE K3` (`WL-K3-05`/`10`, `OD-A4-003-CI=A`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-03",
+      "owner_tickets": [
+        "T-IGX-043-H"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-H",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-03`** | `T-IGX-043-H` / PR #654 (`PT-WB` scope & Part G / `A4-040`) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T09:37:59+01:00` (`Delegation:` yes; digest `f5f0d630\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#654` `6b94d202fb79` + `460fbafed` + **Part G `87fcaf321`** (2026-11-24, 11 files) | **PRESENT** \u00b7 `package_b_strict_production_serving_command.py`, `hosting/{boundary,profile,runtime}.py`, `test_wb_gca_hosted_strict_serving.py`, `test_wb_llm_resolver_delegation.py`, `test_wb_profile_projection.py`, `test_rw_bnd05_provider_switch_gate.py`, `test_rw_own05_duplicate_mechanisms.py` | **`MERGED_ON_HEAD_PART_G_RATIFIED_AND_2_GATE_REDS`** *(was `SCOPE_OK` / `WAIT_OPERATOR`)* | Replay: `WL-K1-E-08` (`K1-B`). 2 RW negative tests red in gate log: `NT-BND-05-2` & `NT-OWN-05-1` (`WL-K1-B-09`). `A4-040` (`043-H Part G` GCA) ratified under `OP-EC-01` (`OD-EQO-04B=A`) with Tier-3 scope in `WL-K1-C-03`. |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-04",
+      "owner_tickets": [
+        "T-IGX-043-D"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-D",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-04`** | `T-IGX-043-D` / PR #668 (`PT-FC4` skill pin durability) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T13:28:10+01:00` (`Delegation:` yes; digest `2dfe0ad9\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#668` `33a91bfdd` + `T-IGX-076-A` Pkg D `556b21649` | **PRESENT** \u00b7 `intergrax/skills/execution_pinning_persistence.py`, `tests/unit/skills/test_skill_execution_pinning_durability_guard.py`, `test_skill_execution_pinning_wiring_store_precedence.py`, `test_arch_freeze_skill_bridge_package_d.py` | **`MERGED_ON_HEAD_UNREPLAYED`** *(was `MERGED_UNREPLAYED`)* | Replay: `WL-K1-E-04` (`K1-D`). Live/Redis durability proof remains `LIVE_QUALIFICATION_ONLY` (post-G2 / PROD-Q). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-05",
+      "owner_tickets": [
+        "T-IGX-043-I"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-I",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-05`** | `T-IGX-043-I` / PR #669 + **`T-IGX-043-M`** Part E (`PT-WD` ENT-AUDIT-X) | **BOTH PRESENT** \u00b7 `043-I`: `Approved: operator-delegate @ 2026-11-18T09:48:29+01:00` (`Delegation:` yes, `plan_approved`). `043-M`: `Approved: operator @ 2026-11-23T07:30:00+01:00` (digest `d372ef70\u2026`, `in_progress \u2014 not closed`) | **YES** \u00b7 `043-I` `#669` `c2a88c344` + `1eeb79164`, `8371c57cc`, `b843b3aec`; `043-M` `eabf601f2`, `a59aa9075`, `387b11820` | **PRESENT** \u00b7 `impact_map.py`, `changed_since.py`, `runner.py`, `digests.py`, `manifest.py:61` (**91 checks**, resolving F01 85-vs-91 mismatch), plus all 4 WD test files incl. `test_wd_fast_promotion_disclosure.py` (`D01..D06` for `EQOA-A6-008`) | **`MERGED_ON_HEAD_PART_E_LANDED_UNREPLAYED`** *(was `MERGED_PARTIAL`, `043-M ABSENT`)* | Replay: `WL-K1-E-09` (`043-I`, exec `K3`) & `WL-K1-E-12` (`043-M` + ticket closure, exec `K3`). Baseline promotion (`ENTERPRISE_AUDIT_BASELINE.json`) deferred post-G2 to `T-AF2-ENT-BASELINE-PREFREEZE` (`K2` W5). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-06",
+      "owner_tickets": [
+        "T-IGX-051-D"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-051-D",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-06`** | `T-IGX-051-D` / PR #670 (`RW-RUNTIME`) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T15:17:24+01:00` (`Delegation:` yes; digest `5297254e\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#670` `cc5d2d0bd` | **PRESENT** \u00b7 `tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py`, `tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py` | **`MERGED_ON_HEAD_UNREPLAYED`** *(was `MERGED_UNREPLAYED`)* | Verification replay: `WL-K1-A-08` (`K1-A`) & `WL-K1-B-01` (`K1-B`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-07",
+      "owner_tickets": [
+        "T-IGX-043-B/E"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-043-B/E",
+          "exists": false
+        }
+      ],
+      "prior_line": "| **`EQO-W2-07`** | `T-IGX-043-B` / PR #672 + `T-IGX-043-E` / PR #677 (`PT-FC2` / `PT-FC2-E`) | **BOTH PRESENT** \u00b7 Both `Approved: operator-delegate @ 2026-11-18T09:48:29+01:00` (`Delegation:` yes; lifecycle `quality_gate`) | **YES** \u00b7 `#672` `f262edce6`, `#677` `475e34cde`, plus **B3/B4 recovery** `1de7e69ea`, `ecf45eb76`, `ea1e7407d`, `2aa74528a` | **PRESENT** \u00b7 `queue_worker_wiring.py`, `memory_wiring.py`, `production_adapters.py`, `check_production_capacity_adapters.py`, **plus recovered B3/B4:** `runtime_event_delivery_wiring.py`, `sandbox_wiring.py`, `check_sandbox_policy_wiring.py`, `test_fc2_otlp_composition_fail_closed.py`, `test_fc2_sandbox_composition_fail_closed.py` | **`MERGED_ON_HEAD_B3_B4_RECOVERED_UNREPLAYED`** *(was `MERGED_PARTIAL`, B4 `NOT_STARTED`)* | Qualification replay: `WL-K1-E-02` (`043-B`, exec `K1-A`) & `WL-K1-E-05` (`043-E`, exec `K3`). Note: Celery adapter remains documented `CELERY_BACKEND_KIND='intent_only'` (live scaler = Path B / PROD-Q). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-08",
+      "owner_tickets": [
+        "T-IGX-044-F"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-044-F",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-08`** | `T-IGX-044-F` / PR #673 (`PT-E05` IIAC validators) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-18T09:48:29+01:00` (`Delegation:` yes; digest `3b5e5d4f\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#673` `9b7eca0e9` + `00c5da6b8`, `70ccf6bc9`, `cf6460e45` | **PRESENT** \u00b7 `scripts/governance/iiac_common.py`, `scripts/governance/verify_iiac_role_separation.py`, `test_iiac_new_verifiers.py`, `test_iiac_negative_guards.py`, `test_iiac_activation_gate.py` | **`MERGED_ON_HEAD_UNREPLAYED_PENDING_RB2`** *(was `MERGED_UNREPLAYED`)* | Excluded from pre-G2 product work (`WORKLIST.md \u00a74`). RB-2 tooling readiness: `WL-K3-04`; stale `NODE_LEDGER` status: `K4`; IIAC rebind only post-G2 (`PT-Q03` / `RB-2`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-09",
+      "owner_tickets": [
+        "T-IGX-051-E"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-051-E",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-09`** | `T-IGX-051-E` / PR #674 (`RW-RECOVERY`) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-17T15:17:24+01:00` (`Delegation:` yes; digest `40040bf5\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#674` `e7dd2f0bc` + **Part D (`EX-D1-07`)** `7ff094a24` / `ec89a1df8` | **PRESENT** \u00b7 `uncertain_reconciler.py`, `store.py`, `test_rw_recovery_durable_cas_projection.py`, `test_rw_recovery_drain_wait_for_idle.py`, `test_rw_recovery_no_double_execution.py`, `test_rw_recovery_uncertain_reconciler.py` | **`MERGED_PARTIAL_PART_D_LANDED_F1_OPEN`** *(was `MERGED_PARTIAL`)* | Landed replay: `WL-K1-A-08`. Open F-1 residuals (`Q-RC-01` schedule-store ports, `Q-RC-04` 3 deferred enqueue sites, `Q-RC-03` background drain controller): **`WL-K1-A-05`, `WL-K1-A-06`, `WL-K1-A-07`** (`DW0-01=A`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-10",
+      "owner_tickets": [
+        "T-IGX-051-I"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-051-I",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-10`** | `T-IGX-051-I` / PR #675 (`A4-007` caller allowlist) | **PRESENT** \u00b7 `Approved: operator-delegate @ 2026-11-18T08:24:46+01:00` (`Delegation:` yes; digest `646fdfb5\u2026`; lifecycle `plan_approved`) | **YES** \u00b7 `#675` `4c49cf877e65` (`a766d2a7d`) | **PRESENT** \u00b7 `intergrax/applications/_shared/import_policy.py`, `test_a4007_caller_import_refusal.py`, `test_a4007_import_policy_derivation.py`, `test_a4007_migration_gate_allowlist.py` | **`MERGED_PARTIAL_2_CALLERS_OPEN_IN_K1C`** *(was `MERGED_PARTIAL`)* | Main allowlist landed; 2 outside-census callers (`wiring.py`, `agent_certification_wiring.py` \u2014 `EC7-A03` / `EDER-N-0003`) tracked in **`WL-K1-C-09`** (`Q-A7C-08` deferral retained per `OP-EC-01` `OD-TKT-META=A`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-11",
+      "owner_tickets": [
+        "T-IGX-051-B"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "T-IGX-051-B",
+          "exists": true
+        }
+      ],
+      "prior_line": "| **`EQO-W2-11`** | `T-IGX-051-B` / PR #676 + **`T-IGX-051-N`** (`RW-SUPPLY`) | **BOTH PRESENT** \u00b7 `051-B`: `Approved: operator-delegate @ 2026-11-18T08:24:46+01:00` (`plan_approved`). `051-N`: **PRESENT** *(dual-copy metadata repair authorized under `OD-TKT-META=A`)* | **YES** \u00b7 `051-B` `#676` `37fd3e984` + `24ea9525b`; `051-N` PR `#684` + `fb5b472e6`, `48d8c3117`, `b43911b06` | **PRESENT** \u00b7 `trust.py`, `admin_service.py`, `deploy_activate_pipeline.py`, `installed_digest.py`, `test_rw_supply_attestation_and_revocation.py` | **`MERGED_PARTIAL_051N_LANDED_STRICT_ROOT_OPEN`** *(was `MERGED_PARTIAL`, Parts A/B absent)* | Open strict-root composition & residuals (`EX-D1-02`, `FRZ-SEC-06`, `EX-D6-02/03`, `D6-09/11`, `EX-D6-01`, `D1-R017`, `EX-D1-03`, `EX-D8-01`): **`WL-K1-C-03` & `WL-K1-C-04`** (`K1-C B3/B4`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-12",
+      "owner_tickets": [
+        "record-2 residua"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "record-2 residua",
+          "exists": false
+        }
+      ],
+      "prior_line": "| **`EQO-W2-12`** | Record-2 residua: `F-1`, `B3`, `B4`, `F-4` (`T-IGX-043-N`), `F-5` (`T-IGX-051-N` / supply residuals) | **TICKETS PRESENT** \u00b7 `043-N`: `Approved: operator @ 2026-11-23T13:30:00+01:00` (`quality_gate`); `051-N`: present; `043-B`/`051-E`: present. *(In recovery registry, `043-J/M/N`, `051-A/C/F/G`, `052-E` are now all PRESENT; only unused `043-L`/`051-M` remain ABSENT.)* | **PARTIAL YES** \u00b7 `F-4` (`043-N`): `3e7bb5773`, `6b2273c10`, `08efdc7d6` **YES**; `B3`/`B4`: `1de7e69ea`, `ecf45eb76`, `ea1e7407d` **YES**; `F-5` (`051-N` A/B): `fb5b472e6`, `48d8c3117` **YES**; `F-1` Part D: `7ff094a24` **YES** | **PRESENT FOR LANDED SLICES** \u00b7 `tool_wiring.py`, `test_fc1_harness_strict_persistence_wiring.py` (F-4); `runtime_event_delivery_wiring.py`, `sandbox_wiring.py`, `test_fc2_{otlp,sandbox}_composition_fail_closed.py` (B3/B4); `trust.py`/`admin_service.py` (F-5 A/B) | **`PARTIALLY_LANDED_F4_B3_B4_051N_ON_HEAD_F1_F5_OPEN`** *(was `NOT_MERGED` / `ABSENT_TICKET`)* | Landed replays: `WL-K1-E-13` (F-4), `WL-K1-E-02` (B3/B4). Remaining OPEN code: `F-1` (`WL-K1-A-05..07`), `F-5` strict-root residuals (`WL-K1-C-03..04`). |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    },
+    {
+      "task_id": "EQO-W2-13",
+      "owner_tickets": [
+        "F-3/G-9/Part G"
+      ],
+      "head_sha": "57e8bf769a53c2858b49a48702103c0855625f67",
+      "single_train": "development per AD-AF-DEVTRAIN D-1",
+      "prior_evidence_ref": "EQO_W2_TRAIN_VERIFICATION.md",
+      "ticket_state": [
+        {
+          "ticket": "F-3/G-9/Part G",
+          "exists": false
+        }
+      ],
+      "prior_line": "| **`EQO-W2-13`** | `F-3`, `T-IGX-052-E` (`DP-54`), `Part G`, `A4-040` / `G-9` (`OD-EQO-04`) | **SPLIT** \u00b7 `T-IGX-052-E`: **PRESENT** (`draft`, `Plan digest: pending`; DP-54 mandate issued via `OP-EC-01` `OD-DP54=A`, 0 impl commits yet). `043-H` & `043-J`: **PRESENT & APPROVED**. | **SPLIT** \u00b7 `Part G` (`043-H`): **`87fcaf321` YES**; `G-09` (`043-J`): **`aac4b083b` YES**; `052-E` (`DP-54`): **NO (0 commits)**; `F-3`: **NO** | `Part G` (`package_b_strict_production_serving_command.py`, `hosting/*`, `test_wb_gca_hosted_strict_serving.py`) & `G-09` (`evaluation_assembly_resolver.py:51-52`) **PRESENT**; `052-E` scaffold only | **`SPLIT_PART_G_AND_G09_LANDED_052E_MANDATED_F3_HELD`** *(was `WAIT_FOR_OPERATOR`)* | `052-E` (`DP-54`): `WL-K3-02` (pre-`G2` under `OD-DP54=A`). `Part G`/`A4-040`: GCA ratified (`OD-EQO-04B=A`), replay `WL-K1-E-08`, direct-serving gate `WL-K3-06`. `G-09`: replay `WL-K1-E-11`. `F-3`: held per EC-F Group D. |",
+      "reused_current_source": "TESTCASE_EXECUTION_MATRIX.json at source 6373f45e; product delta now limited to fastapi_core/app_factory.py and shared/fastapi_mcp.py; lifecycle-dependent slices require EC03 targeted outcomes.",
+      "remaining_dependencies": [
+        "A2-002 independent L499 acceptance",
+        "A4-003 formal CI/boundary acceptance",
+        "RB-2",
+        "FCS",
+        "M3"
+      ],
+      "status": "PARTIAL; actual landed/replay evidence retained, formal closure not promoted"
+    }
+  ],
+  "task_count": 13,
+  "train_divergence_invented": false
+}

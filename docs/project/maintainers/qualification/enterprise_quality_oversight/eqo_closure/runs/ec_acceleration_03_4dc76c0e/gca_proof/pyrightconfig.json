@@ -1,0 +1,14 @@
+{
+  "include": [
+    "../../../../applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+    "../../../../tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py"
+  ],
+  "extraPaths": [
+    "D:/Projekty/_wt/intergrax/ec03-gca",
+    "D:/Projekty/_wt/intergrax/ec03-gca/agents",
+    "D:/Projekty/_wt/intergrax/ec03-gca/applications"
+  ],
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "basic"
+}

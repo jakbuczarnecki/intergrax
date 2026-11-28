@@ -1,0 +1,1834 @@
+{
+  "canonical_wbs": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_COMPLETION_WBS.json",
+  "canonical_wbs_sha256": "300cab7c0eca40aa3f836c9224a1a3ea35cae58593fdf472b104a2a612664d03",
+  "task_count": 151,
+  "distribution": {
+    "ACCEPTED": 0,
+    "EXECUTED_PENDING_AUDIT": 27,
+    "PARTIAL": 86,
+    "OPEN": 0,
+    "BLOCKED": 38
+  },
+  "records": [
+    {
+      "task_id": "EQO-W0-01",
+      "canonical_task_sha256": "a46489685692ebaf874a902ff2f38093e739a32de7f4903e68d2acdea2415004",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "SOURCE_BINDING.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W0-02",
+      "canonical_task_sha256": "f9c1dcedd0e3ae073085d40aca885aac8bb726f797d853f8fbfb7afb05eaa8b4",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "SOURCE_BINDING.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "Acceptance not fully discharged; existing evidence preserved with exact residuals in the cited package.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W0-03",
+      "canonical_task_sha256": "b4ddd89646d69aed7f0a58e1ecd953b311de674a669d4a0a901726f69a39931d",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "logs/governance-initial.log"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W0-04",
+      "canonical_task_sha256": "3dcd7e48509cb35316a07e6c19780ec5a28b1691f0c1262560c8dd3b0c79f0c7",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "SOURCE_BINDING.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "Acceptance not fully discharged; existing evidence preserved with exact residuals in the cited package.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W0-05",
+      "canonical_task_sha256": "aca68c4f319f061d78501bf1f4d20bcd0c834289df91e4daea0ab631331b66eb",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "SOURCE_BINDING.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-01",
+      "canonical_task_sha256": "c76a19601b5389cd857beb7a611d0fb9d7c8232173a827bb1ac3386b0c319b77",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-01: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-02",
+      "canonical_task_sha256": "167a956af19fc47cfefee02f29167cb3cf63e3a41e7d508a9b5e3f1a2f231b25",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-02: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-03",
+      "canonical_task_sha256": "ef67c5d7310edb8ca9a1d48a1e51063e4b426df46f9d496ebe28c5c9c862391d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-03: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-04",
+      "canonical_task_sha256": "b8c4e31d66978c55e5f47e5cf4535aa3584af36375a7c9b8ff96260413c0d7b5",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-04: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-05",
+      "canonical_task_sha256": "e154056f102b7f62c2036bf9fb8c1fe2f57adb94770546a4eb745410d7331f65",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-05: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-06",
+      "canonical_task_sha256": "224146fcd172ee79caaf99b0be7f92047fdac471abec7c5fb320195cf924b711",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-06: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-07",
+      "canonical_task_sha256": "c436f56d313b5ba25a48c5b0d2a0c7f13e92ec3d9d664deeca399330277f8657",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-07: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-08",
+      "canonical_task_sha256": "0ec8e053f2e85f205b6027396141b1e1ade8cf194726f5fd09c2e4355c026abf",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-08: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-09",
+      "canonical_task_sha256": "cd6f90e4d4423914f05933bfb03369a8485f6053eb041c3c702ea6f6f2d465b4",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-09: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-10",
+      "canonical_task_sha256": "99bfefcf05fa1bb700958b7b2751a0161624ae13f312b4facb85a9d7cb09553f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-10: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-11",
+      "canonical_task_sha256": "9c73698f1ae02edd6474f79b2f09500c6e8ebfdfd6ed60271d22d62a5f41d983",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-11: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-12",
+      "canonical_task_sha256": "e533fc365d35f8504a97fbeb0eedf77ce68c5b7917346ab555539d8f52a84fb3",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-12: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W2-13",
+      "canonical_task_sha256": "5c3a5a1e2deb76147c02ed264b5f84a02c78838316db10b72b4533a2c910bc1d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W2_SINGLE_TRAIN_VERIFICATION.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EQO-W2-13: landed code and prior witnesses reused; formal independent closure and owner residuals remain recorded in W2_SINGLE_TRAIN_VERIFICATION.json.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-DES",
+      "canonical_task_sha256": "7bb2fe9527792adfaf9002721dcb3fcd7da75cbeecdb9315eab0075c97aab5d1",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-EXE",
+      "canonical_task_sha256": "63eef9452d0843ab6e3845aa9d5a1919b2ca6b09551a8da7400014dad79cbcb2",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/pytest_wb01_exe.log",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/pytest_wb01_readonly.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-EVD",
+      "canonical_task_sha256": "2fc6cf1a555230610d4440fb6478888fd8fc854de77ece693b78d3f8413b3c98",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/GOVERNANCE_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-DIS",
+      "canonical_task_sha256": "4cd7b21706f758845f4f4d140b87c5b5a3003a50efd41ae2ee787cbacd7676c0",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/GOVERNANCE_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-AUD",
+      "canonical_task_sha256": "be3a3286c26c1c3e034b741e2129c4a7cd7b1b364c3d1123d66c69f46c8e5e27",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-COR",
+      "canonical_task_sha256": "7e0ab68c5f608b61825981d8f5a006105ba3345d82ed5920e22b84592a4e50be",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-DRV",
+      "canonical_task_sha256": "01fad3519d8429e4b500e15a2793dcc9570789a4c9048ec3a6b3f946c958ce31",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB01-CLS",
+      "canonical_task_sha256": "1f8e5aef34d920a1dd0ea48f097c3bd5cb7b8aab40fa1ebbc9c52cd4e09923f9",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb01/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB01: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-DES",
+      "canonical_task_sha256": "e52207393e3cd26c027c062381aefa6b93a458e11f5dc70c7f34a74061a76f18",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-EXE",
+      "canonical_task_sha256": "01b8a65927c9321831f3376163f438582044717d96c4715f359ba854fa140b7f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/pytest_wb02_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-EVD",
+      "canonical_task_sha256": "f7cad79625db2538a4f93401455b97b8b530e95d2f1718ffcae5622cb789646f",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/TENANT_ISOLATION_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-DIS",
+      "canonical_task_sha256": "798ab3d5dd1fe0b05e4fd75d0fb89333acd4720b314e949bd288b9709f6617e5",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/TENANT_ISOLATION_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-AUD",
+      "canonical_task_sha256": "4c37c3414cb324e6c82dd84c5d9912ee82c9fd6bf3a9cb70659e06f6fd1fb47b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-COR",
+      "canonical_task_sha256": "553441f54c0ff5f72893016d81ee81161b0791299e4d828c82c3309dd185a884",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-DRV",
+      "canonical_task_sha256": "f86417d88334a04482fb18e6d63d5b52076c9fbd9b62aa3fa60a63411bac393c",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB02-CLS",
+      "canonical_task_sha256": "a9bca95bb7672fb188ee3b1aaacf8976a2aaa5845ea7dfc9a6c18d36141ff877",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb02/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB02: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-DES",
+      "canonical_task_sha256": "681d2e425ed17c1d4e99946e5c84ac9aac2290ef11182e2fb8bdc4eb2ebff298",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/DES_PREREG.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/DES_SCOPE_NOTES.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-EXE",
+      "canonical_task_sha256": "89229f0a082acc8770105bb81f134de4a74d0f8f6a349c856a8e8de32f551704",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/pytest_wb03_exe.log",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/pytest_wb03_rv01_a4-037-043n.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-EVD",
+      "canonical_task_sha256": "c8b28c0c66b5cfd6867d44312cfee65a9d3f79a550388c3f10c1b8efd03e10f6",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/FAIL_CLOSED_HITL_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-DIS",
+      "canonical_task_sha256": "198d12c42a377a1ca67fb8feeef1f7009fbb8245aafd419c46719569096676f3",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/FAIL_CLOSED_HITL_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-AUD",
+      "canonical_task_sha256": "0dab26420a17c262032cf7676dd88a47ee6edd1c67a87462253fc9d43d05dc8e",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-COR",
+      "canonical_task_sha256": "07b27ee7311edded115e99fda5f7b47929c3cb3963b453b903b8d6d025e9b14e",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-DRV",
+      "canonical_task_sha256": "42f6d032c32fa286e786de333a26b1ca29683a44b365abb5fe6920a25791ed58",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB03-CLS",
+      "canonical_task_sha256": "f2c9652f8e4f06043d0406aa20daf2e1790e2002cf841271d2aaa3984e23520c",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb03/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB03: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-DES",
+      "canonical_task_sha256": "b53eb9a8861d73069587386ed3da63676826842c1f2738e1bda2445ddcf20931",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/DES_PREREG.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/DES_SCOPE_NOTES.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-EXE",
+      "canonical_task_sha256": "f99a555ee5569682b5e0de3067c68bedd0745249b07aaf3d208291d7ba0b6e4d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/pytest_wb04_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-EVD",
+      "canonical_task_sha256": "1ae82eed9c4e8cc4b239ea6721f2cd251873429672a28ca89ea977e97136cb57",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/SECURITY_CTRL_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-DIS",
+      "canonical_task_sha256": "aeee742d97d7f73b8f67ef8a4e8d59252d93aa5a6cea54798987b5d65ed5af88",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/SECURITY_CTRL_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-AUD",
+      "canonical_task_sha256": "0bf02fa48951caa9db27dabd774df2688193e18ad0c0dd4ae994931ac13bc475",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: historical independent verdict BLOCKED stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-COR",
+      "canonical_task_sha256": "0f82cd5b71670fc1215e68a5480f830020da7007a7beafdf4d5408ccbb90db7c",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-DRV",
+      "canonical_task_sha256": "a7a35427c417f4b3d36b1c069427abc33ebbee883b3904a8d2e20405dceb07b7",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB04-CLS",
+      "canonical_task_sha256": "2333ecd0ee9b57f8b3b0a5ebf71fc9b7f125d388d1fd88599d1e57d5c6bd1fc1",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb04/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB04: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-DES",
+      "canonical_task_sha256": "5f2332590ef04a98b4334c152c486fbdb49939ecf2386ba4814737ff710f0790",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-EXE",
+      "canonical_task_sha256": "4785e9701293a8b74037753d6d105dcbc3ec9c99b46cd72a765b5ff146e8f8ad",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/pytest_wb05_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-EVD",
+      "canonical_task_sha256": "682b60a0b7599bf99eabcfd8a5642d77ad240b5e24c5b414d3205f2247eb9ed2",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-DIS",
+      "canonical_task_sha256": "cd30b743511e85f1f87bbafafa1f7bf6913603bf671808ef7450b2766e3d31de",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-AUD",
+      "canonical_task_sha256": "aadb339a17139f151a7d8472546000f604be088d071919bf25cef615490865be",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: historical independent verdict BLOCKED stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-COR",
+      "canonical_task_sha256": "3c2cb026bdfbf1ba2e95dd66323be35ed66384ccc148e671250d3016e312b77d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-DRV",
+      "canonical_task_sha256": "45c6c8fd233a4bccaa091c7d857856973f8cef89bc64697139a906f81f6e6466",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB05-CLS",
+      "canonical_task_sha256": "8be4a8dd047f0a19eb0d8ee636deb18c47295ed7b32c63544816e782bb1e4f5f",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB05: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-DES",
+      "canonical_task_sha256": "f5056a987246c360411ee0f9b02540251472c1dca2f1cd52b4dba2b1625da765",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/DES_PREREG.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/DES_SCOPE_NOTES.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-EXE",
+      "canonical_task_sha256": "2e8de0dbfcbd445488158fc083a2e4c93c963456af2efce8645e33558e5774d4",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/pytest_wb06_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-EVD",
+      "canonical_task_sha256": "fd1c21af1c039bc5b31addfd4c0ceb5e59255cc75557c29560e750982464d51c",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/CONFIGURATION_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-DIS",
+      "canonical_task_sha256": "7408255e3b1caa28bbbb6751b90595376d9181123e7fed3721cb854bf709f984",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/CONFIGURATION_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-AUD",
+      "canonical_task_sha256": "bc3270f1bac3ddc46e8e84bfb76443a951910f4121bb63242b070be8192a78f5",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-COR",
+      "canonical_task_sha256": "b9d4f62a5539a42d26bbb8f99558c903bc7c1f0aea717fccbe3412739e0af811",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-DRV",
+      "canonical_task_sha256": "ca132b28ce12e39741e8602f19663f363912f8fd8285f6e1c976c5b0bd9fea04",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB06-CLS",
+      "canonical_task_sha256": "cbb64a6a08dc0df43c43626f3a7d468eb299568534c3536718eca42c29d46b7b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb06/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB06: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-DES",
+      "canonical_task_sha256": "c0c6c668de203eb7f604d5d13b000ba5e7e7aeafc640178f838aa32761bf18dd",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-EXE",
+      "canonical_task_sha256": "9a408bfc3f0c2fa512759536e3567192f0dd89cdf7fa6aa076473fb932be7baa",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/pytest_wb07_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-EVD",
+      "canonical_task_sha256": "d2d13d995f84e70dcbd1843e5f3b2d1306f91caa2d41240ad0a0eb7ce1644984",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/RESILIENCE_TRACE_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-DIS",
+      "canonical_task_sha256": "383a6fdf26731f9674dc5a23f55b1ebf13bcc8406cb42fe41ba1b244278591d9",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/RESILIENCE_TRACE_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-AUD",
+      "canonical_task_sha256": "2e6e7db1b599a8c2295270c1b0a49042eb2f140349f5bd93ce1bc0eec383068b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-COR",
+      "canonical_task_sha256": "8e06c04ed05f6ad071bf3a0b908fbd0fe6e703dfca29f4abb2b10f25c8e46a79",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-DRV",
+      "canonical_task_sha256": "fdbb533a9fb464c0ab74777f799daa155530b82547355bb9b2285cb17d24a6fd",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB07-CLS",
+      "canonical_task_sha256": "31f192c0b5c410b2a0d0460ccb1d7e5ea1d35159a7670fa6f8db053a2c89ad76",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb07/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB07: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-DES",
+      "canonical_task_sha256": "50fc5c8edff48242a4e17315f4cf00a63809b87ee96bbb5c3749650b8ddaab38",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/DES_PREREG.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/DES_SCOPE_NOTES.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-EXE",
+      "canonical_task_sha256": "6ec3dcae4d920f337d7e574318dbcd05d0b47c34d9867f03684e8ffd775a0697",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/pytest_wb08_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-EVD",
+      "canonical_task_sha256": "5feb97d5d20365fd9689708a3ce1bbc26a96a38998bf23a1721a7274dfc58254",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-DIS",
+      "canonical_task_sha256": "a05d0562875557bdf10efc33a5ed987540c4f91d2fbc5e97ebdcaeabc91647e2",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-AUD",
+      "canonical_task_sha256": "fe9f0af7887940e4c025bd268aced0ff17e433740e2e65d0e7167630083af123",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: historical independent verdict BLOCKED stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-COR",
+      "canonical_task_sha256": "21d30910e2edb4c7f4f5c9ff7b727dbf4428728bcc2b5b9e7c08f46b667baa0f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-DRV",
+      "canonical_task_sha256": "1c0a8e0afd64ac2f539b148700bf8c1aab84e41cf491546c895d45bd240fc4a9",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB08-CLS",
+      "canonical_task_sha256": "29fd5edf27ee84572353375a3691358c0e5efc61f4318fe65da0a767ab0c092d",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb08/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB08: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-DES",
+      "canonical_task_sha256": "5dc1be2fa4268cfe55e68afecab33b9eaf04a57841a3ec488a4cc6c8e414040a",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-EXE",
+      "canonical_task_sha256": "b7ab8d508eec6c75fc2ee23e037e977fc92cadaf424b892f02e78ef112ecce0f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/pytest_wb09_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-EVD",
+      "canonical_task_sha256": "7e2dd309b23291b65aa1f12916eb8c5790aa2988adca5e869d2bcb11bee5b55d",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/SKILLS_SERVING_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-DIS",
+      "canonical_task_sha256": "23b357c5371d54ed6cfa652275b5e16e15209c3550e345c4d0f4f2adcd08d747",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/SKILLS_SERVING_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-AUD",
+      "canonical_task_sha256": "8ec9ec34e2a5eec46d698fa518fd563f2520fb50906fa711ed0f285e08ea9771",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-COR",
+      "canonical_task_sha256": "31aa4e4772537a3cf2eb09a373c6878481500ff9069dacaf500e7f5853c6eab9",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-DRV",
+      "canonical_task_sha256": "ffc1c071440e560406aed652cb7dbd2f1d1075993a19d85a13c5bd51729c41f9",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB09-CLS",
+      "canonical_task_sha256": "542c16e270dfb2f0e6620d6b0de0adea662b8db70471bfe2c749fa71f7393103",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb09/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB09: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-DES",
+      "canonical_task_sha256": "a187e9d45958087adc83672600a5290250abb1edc59fc36d5684afe7eaf36238",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-EXE",
+      "canonical_task_sha256": "574d05cdaa48f4b9db29168f9ed7c7ce79fc361073ec5380b712a6025018da97",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/pytest_wb10_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-EVD",
+      "canonical_task_sha256": "15efccba0a6c23994b5bcce0e6fc7471aa287b74fec7ef8aebcf904318c9d21f",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/TRACE_STATE_REPLAY_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-DIS",
+      "canonical_task_sha256": "9daa1078da7b3bcb6bb03ff5ea795fbb35c7db2898bbdf86e1c072c84c95d430",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/TRACE_STATE_REPLAY_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-AUD",
+      "canonical_task_sha256": "27fd55152ed78bc4793365569449167189e41f6bbb151deeec209fc6850db31e",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-COR",
+      "canonical_task_sha256": "6f1d7c939308e5e28b7f7667b49f43a25df3e8645cf8c72ca0a0bdae4f26954f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-DRV",
+      "canonical_task_sha256": "65555baac82e810af79758de7fe25a24915c466850c54b8d6e62a647c2250346",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB10-CLS",
+      "canonical_task_sha256": "3435dd426d2cc5d9ccc3c7ebe048e20d0d4e8a13939e2d1b6be182a312d4bea9",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb10/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB10: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-DES",
+      "canonical_task_sha256": "f52619b1f78853ed126cc4b46bf26f5f65e9c5ebfa3246d3269dbd528b81f63f",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-EXE",
+      "canonical_task_sha256": "76e4601d72fd8b28a9beb75208a850ed258068c6f1aa24b77b08e1a0d772881d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/pytest_wb11_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-EVD",
+      "canonical_task_sha256": "af94de38cfd9cae527ed8bd792a5d167d7f006fd446a375943bfe6b6f830e170",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/COMPAT_PROD_Q_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-DIS",
+      "canonical_task_sha256": "b1bb9a57acb0becb2b73c82d3a67e1fbd85d8a04c6aaf64e7596452be95aeb2a",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/COMPAT_PROD_Q_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-AUD",
+      "canonical_task_sha256": "14bd16c989dd2b707a3e9646417dc2531f5783be1058c2a5e00296ec2a3b904e",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: historical independent verdict FAIL stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-COR",
+      "canonical_task_sha256": "d057098dd13942365549e1242b7b503f321d5da62a7c68068453dcbda98e72a2",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-DRV",
+      "canonical_task_sha256": "e05a6352648765961058f63eef220f43f3cad5029273adb9ad0405613a805330",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB11-CLS",
+      "canonical_task_sha256": "b5507ff6722911703f9b262a879064b63406507939b532b4b9c114e4ee418b75",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb11/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB11: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-DES",
+      "canonical_task_sha256": "6ee499d7dee16cfe42ec34132d4b72c8a3b7ce0750f53505a689eb13bb329dae",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/DES_PREREG.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: historical preregistration custody and current changed-source applicability must be adjudicated; no retrospective preregistration is invented.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-EXE",
+      "canonical_task_sha256": "ffc9403783a883890272505a5f23ddad35e24f90b382a4c606d043263351aab4",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/RUN_MANIFEST.json",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/pytest_wb12_exe.log",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: bounded execution evidence exists with outcomes recorded; complete per-finding semantic coverage and actual fresh-SHA acceptance remain unproved.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-EVD",
+      "canonical_task_sha256": "880f0fb39e36e15ade5a850f8ab9a966d15881dafab65e722b459b023b6e1830",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/DUP_PROOF_SCENARIO_EVIDENCE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/RUN_MANIFEST.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-DIS",
+      "canonical_task_sha256": "cb82c61f390e304c989274a5bfd8f27338fb0f53355a8a5813eb3e6cb9927f54",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/DUP_PROOF_SCENARIO_EVIDENCE.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: per-finding evidence and functional residuals are in the packet; owner/independent acceptance remains open.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-AUD",
+      "canonical_task_sha256": "c0fc47200828e35f6c2630f5f524224374c7f59fb1dae0da4ab9118c6a7f0f7d",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/AUD_SESSION_E.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: historical independent verdict BLOCKED stands; a new independent session at the correct candidate is required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-COR",
+      "canonical_task_sha256": "16d1777286db277ac5869f910e8008abe7ca6e07eb0aa8277efba5e7dfde5bbc",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: EC-F16 correction retained; EC-F12 targeted candidate and four P2C event-delivery residuals must be settled without admission-authority changes.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-DRV",
+      "canonical_task_sha256": "a586e8eb052b955abf60fc329ee03c7731779abfe36a7ef22ceda05805a84e76",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/COR_DRV.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: two production lifecycle paths changed since qualification; targeted evidence is additive, transitive historical coverage is not auto-current.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W3-WB12-CLS",
+      "canonical_task_sha256": "bf5c0e54e5fe94292e87a85f05221ebe8a4619a44b26e2407e398792db3f66be",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/CLS_PRE.md",
+        "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb12/W3_CLS.md",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "WB12: current DES/EXE/EVD/DIS/COR/DRV and independent AUD closure not all accepted; see workstream residuals.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-01",
+      "canonical_task_sha256": "211de49cc29fdaf5d886a79a10b99b767cb99e020ff14903dafbf9cd131d849d",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-02",
+      "canonical_task_sha256": "08097549bd6ee8a6313e3d348b3286bf6502593c0c8b68b3af01c0d8ce5dc33b",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": "All 95 doc rows reviewed; exact missing owner patches/authorization remain row-scoped in OD-EC-02-03; corrected documents are not rewritten.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-03",
+      "canonical_task_sha256": "6cf31cc593341b14ed29a971b779b0df8e2a67912b0880af7906a7621fc7a2c4",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "OD-EC-02-03 row-level owner decisions have not been signed; proposal is complete, no proxy approval.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-04",
+      "canonical_task_sha256": "ed285dce87444146cf6edfebc325d41cc79616928c9c09510d34fa1466dfb929",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-05",
+      "canonical_task_sha256": "38d1a2fe9fdbe56c014b105a46a2f591ccca459f50193a2d03dac6c1e8ca072b",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W4-CLS",
+      "canonical_task_sha256": "0e097a6225f27f4bf095574767aae85eb2460f0f438628686c7728f8e15000b2",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-01",
+      "canonical_task_sha256": "8e8276b96eea0e2e6e777b1b100e0f27fb5dbc0c6703bf733f64c84199078f9a",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "CAMPAIGN_C_18_LAYERS.jsonl"
+      ],
+      "exact_blocker": "Pre-FCS witnesses and historical classifications are evidence only; full historical/independent qualification remains at formal gates.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-02",
+      "canonical_task_sha256": "0539b0247d1b584db4d1c9ba799b4dc56aaf0d4955c6fa3911db2258547c5a6d",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "CAMPAIGN_C_18_LAYERS.jsonl"
+      ],
+      "exact_blocker": "Pre-FCS witnesses and historical classifications are evidence only; full historical/independent qualification remains at formal gates.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-03",
+      "canonical_task_sha256": "6b9a0094f3281b450b82466e46f6d347e3012faa832e74626af7bfca68bdbc56",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "CAMPAIGN_C_18_LAYERS.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-04",
+      "canonical_task_sha256": "4eb12cab60d6cf3ecfa6e4556cf7762817fc17a730d88cfe3abc7fd2529f2a9b",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "CAMPAIGN_C_18_LAYERS.jsonl"
+      ],
+      "exact_blocker": "Pre-FCS witnesses and historical classifications are evidence only; full historical/independent qualification remains at formal gates.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-05",
+      "canonical_task_sha256": "69d7de2de2f33e3a6b0f9f8128863e1a01334437c0ffc1af4f79676071b08883",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "Formal G2/FCS/M3 PT-Q05..Q13 SHA binding not available; EQO does not execute or accept Arch-Freeze gates.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-C-CLS",
+      "canonical_task_sha256": "37560f9ef9ad9771e0077a11ba834fc1f87f10066df31a7d1d7f05f9bfa9ea92",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "C-05 formal gates and independent campaign acceptance incomplete.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-01",
+      "canonical_task_sha256": "1a12ccdfaa76242ecc91a2e7e730c78f731c9150539d111e301a489d6b7e1985",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "EDER_E02_SUMMARY.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-02",
+      "canonical_task_sha256": "f60979b88f979c2859b0b947c3d027fe489b56d0d24bd6d5f5b94ee136b7aac5",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "EDER_E02_SUMMARY.json",
+        "EDER_E02_PROPOSED_DELTA.jsonl"
+      ],
+      "exact_blocker": "1073-row R1-R4 triage completed; exact proposed new-head steward delta and DP-02/owner holds are not silently applied or accepted.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-03",
+      "canonical_task_sha256": "ea64262befdfb1affec729f99fa5a585c720343888463b34192f471cc075629c",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "EDER_E02_SUMMARY.json",
+        "EDER_E02_PROPOSED_DELTA.jsonl"
+      ],
+      "exact_blocker": "1073-row R1-R4 triage completed; exact proposed new-head steward delta and DP-02/owner holds are not silently applied or accepted.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-04",
+      "canonical_task_sha256": "c9edfccf11fb6ce92ceabf74aee6d7ed6790fc1c4878d886138677f8bbc88b41",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "EDER_E02_TRIAGE.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-05",
+      "canonical_task_sha256": "b8463a66328d6bbd1e96ed6a6fc26504672d25b2465101b33caff501fd85a8c1",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-E-CLS",
+      "canonical_task_sha256": "5e620810231c630129d9e7229d2fcf0b52bcdc0bce0e5ca0946034f8d22686e1",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "EDER_E02_TRIAGE.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-01",
+      "canonical_task_sha256": "2f71a6af003fc4e8c3b144dbe6ae1818b442ba377a8c9c1bc7fa39d8ca8e0d1a",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "KR28_ROOT_CAUSE_ACCOUNTING.json",
+        "REPLAY_SUMMARY.json",
+        "W2_SINGLE_TRAIN_VERIFICATION.json"
+      ],
+      "exact_blocker": "A4-003 CI/boundary acceptance, A2-002, exact historical deltas, RB-2/FCS/M3 remain owner-bound; no formal promotion.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-02",
+      "canonical_task_sha256": "29b7d224093202fb1ea59769f07506917f9b9f2f8514077b3809b225a757c3a3",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "A2-002/L499 independent exact-SHA acceptance remains owner/Arch-Freeze work.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-03",
+      "canonical_task_sha256": "79f129d69e05c4f2f9d7ce6c8e04feee872a60f2e251b5c9be5aa2624db52b8c",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "RB-2 formal activation acceptance and the actual program gate remain required.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-04",
+      "canonical_task_sha256": "1a50e80946e933c745eaa115e3605693bf1866318fb2263b94de99986494c690",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "KR28_ROOT_CAUSE_ACCOUNTING.json",
+        "REPLAY_SUMMARY.json",
+        "W2_SINGLE_TRAIN_VERIFICATION.json"
+      ],
+      "exact_blocker": "A4-003 CI/boundary acceptance, A2-002, exact historical deltas, RB-2/FCS/M3 remain owner-bound; no formal promotion.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-05",
+      "canonical_task_sha256": "3a59b2918ae0d6c4d3deeca0052bd884b4a9cd73894d94278d46653774650c3b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "TENANT-X drift acceptance depends on owner PT-Q07/T-B7-TEN-REVAL.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-06",
+      "canonical_task_sha256": "cc89de7ae97a5fb6158a4b1fcbece040ac4e751db9218833c9a11a77a7d267bb",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "KR28_ROOT_CAUSE_ACCOUNTING.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-07",
+      "canonical_task_sha256": "5da40576f4087f84e8884ccdb1b7b7b8126e9100fbd7fa90797bccd4e9847314",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "KR28_ROOT_CAUSE_ACCOUNTING.json",
+        "REPLAY_SUMMARY.json",
+        "W2_SINGLE_TRAIN_VERIFICATION.json"
+      ],
+      "exact_blocker": "A4-003 CI/boundary acceptance, A2-002, exact historical deltas, RB-2/FCS/M3 remain owner-bound; no formal promotion.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-X-08",
+      "canonical_task_sha256": "bae4a1a25f800935af9e70690a9cb769ec13de631e15a391a914eb3fe94bf443",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "W4_186_ACCOUNTING.jsonl"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-CL-01",
+      "canonical_task_sha256": "73e427f67a53b9809b1ea26e40ede23d6f45a49305a8666569e65348a0198575",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "SOURCE_BINDING.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "EC-F16 is corrected; GCA candidate must meet smoke acceptance; four P2C event-delivery failures remain outside admission-authority correction scope.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-RV-01",
+      "canonical_task_sha256": "e684920700b2b9c044378cc4e3bb549c00354d210308effe706404b86cf5fdec",
+      "status": "PARTIAL",
+      "evidence_refs": [
+        "SOURCE_BINDING.json",
+        "W3_CONSOLIDATED_AUDIT_PACKET.json"
+      ],
+      "exact_blocker": "Current bounded revalidation and two lifecycle production deltas recorded; full historical transitive validity is not asserted.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W7-01",
+      "canonical_task_sha256": "a4ab872528113cbf9f246c39a5432b3dd45e03934788ef93c1847b19d6a79b9b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "FCS is absent; the existing definition must be fulfilled by Arch-Freeze.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W7-02",
+      "canonical_task_sha256": "6775ebcb6d3326830dde37c8d1f375b0b87117cd43793ccee08a7d0e3998bf90",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "FCS SHA and its authorized delta replay are absent; no obsolete separate train is introduced.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W7-03",
+      "canonical_task_sha256": "7fee209a6a8b39d32719e93fe5120ce9389fc43df1552740dc2e01e0fc6f5462",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "FCS evidence reconciliation cannot be accepted before actual FCS exists.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W7-04",
+      "canonical_task_sha256": "25fdfe115e0e723602c6c0bf9eeb21b76e4af520d4aaec70880e385dd5deac9f",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "Formal PT-Q evidence at actual FCS/M3 remains absent.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W8-01",
+      "canonical_task_sha256": "3eb1bf8e8b033e4bee03234eb9a569720eac4ea312beb44a95077d15dec0d466",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "Independent Campaign D challenge follows formal W7/FCS gates; this implementation session cannot audit itself.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W8-02",
+      "canonical_task_sha256": "7ce6bc94cbd615d364de94dad6bfee0f5724f85b6200bab8a3d142ff886dbb5b",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "Depends on actual independent Campaign D findings and owner-scoped corrections.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W8-CLS",
+      "canonical_task_sha256": "d55c6ce54884c83ef3f22e0c03bd70cafd1617cf4f1f69190e0436ac62b97614",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "Independent Campaign D closure requires W8-01/W8-02 and actual formal gate evidence.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W9-01",
+      "canonical_task_sha256": "749c8c4e413a6a3bedadae5e5920e93a822976af6a3380f238c9b3b6ca9e6ee9",
+      "status": "EXECUTED_PENDING_AUDIT",
+      "evidence_refs": [
+        "C01_C25_ACCOUNTING.json"
+      ],
+      "exact_blocker": null,
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    },
+    {
+      "task_id": "EQO-W9-02",
+      "canonical_task_sha256": "6c8db8c02a0c7e1536a326e184878d558020f573f93a5f5c7009ea7b6f12fa46",
+      "status": "BLOCKED",
+      "evidence_refs": [
+        "OPERATOR_DECISION_PACKET.md"
+      ],
+      "exact_blocker": "W8-CLS and independent terminal criteria are incomplete; no EQO_CLOSED claim or dossier closure PR is authorized here.",
+      "acceptance_criteria_changed": false,
+      "independently_accepted_this_session": false
+    }
+  ],
+  "previous_checkpoint": "EC_ACCELERATION_02_TERMINAL_REPORT.json did not contain a 151-task distribution; numerical status delta is unavailable, not invented.",
+  "canonical_scope_and_acceptance_unchanged": true
+}

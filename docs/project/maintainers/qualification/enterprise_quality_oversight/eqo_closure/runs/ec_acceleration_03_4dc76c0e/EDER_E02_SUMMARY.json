@@ -1,0 +1,87 @@
+{
+  "row_count": 1073,
+  "planned_row_count": 1073,
+  "canonical_register": "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl",
+  "canonical_register_sha256": "a22fd39793396207e11ac985a31d378f4c5d4b37c57771240bd81370b5a39736",
+  "reconciliation_rows_total": 1073,
+  "before": {
+    "severity": {
+      "MEDIUM": 156,
+      "LOW": 94,
+      "HIGH": 14,
+      "INFO": 121,
+      "BLOCKER": 6,
+      "UNRATED": 682
+    },
+    "next_track": {
+      "DOC_PATCH": 222,
+      "DECISION": 133,
+      "REQUALIFY": 20,
+      "ACCEPTED_LIMITATION": 199,
+      "VERIFY_TEST": 45,
+      "CODE_FIX": 31,
+      "UNCLASSIFIED": 423
+    },
+    "current_head_status": {
+      "UNKNOWN": 215,
+      "CHANGED": 595,
+      "UNCHANGED": 263
+    },
+    "lifecycle_state": {
+      "INGESTED": 1073
+    },
+    "owner_vocabulary_status": {
+      "CONFIRMED": 1073
+    },
+    "needs_independent_audit": {
+      "no": 417,
+      "yes": 174,
+      "tbd": 482
+    }
+  },
+  "after_proposed": {
+    "severity": {
+      "MEDIUM": 156,
+      "LOW": 94,
+      "HIGH": 14,
+      "INFO": 121,
+      "BLOCKER": 6,
+      "UNRATED": 682
+    },
+    "next_track": {
+      "DOC_PATCH": 222,
+      "DECISION": 133,
+      "REQUALIFY": 20,
+      "ACCEPTED_LIMITATION": 199,
+      "VERIFY_TEST": 45,
+      "CODE_FIX": 31,
+      "UNCLASSIFIED": 423
+    },
+    "current_head_status": {
+      "UNKNOWN": 215,
+      "CHANGED": 667,
+      "UNCHANGED": 191
+    },
+    "lifecycle_state": {
+      "INGESTED": 1073
+    },
+    "owner_vocabulary_status": {
+      "CONFIRMED": 1073
+    },
+    "needs_independent_audit": {
+      "no": 417,
+      "yes": 174,
+      "tbd": 482
+    }
+  },
+  "exact_proposed_delta_count": 1073,
+  "applied": false,
+  "authorization": "T-IGX-090-B exists and authorizes the previous DP-02-safe baseline. This session publishes exact new-head delta for steward application; does not silently expand that pinned write-set.",
+  "source_rule_refs": [
+    "EQO_EDER_COMPLETE_DISPOSITION_PLAN.md E-02 R1-R4",
+    "T-IGX-090-B",
+    "prior steward eder_e02_dryrun_delta.jsonl"
+  ],
+  "unrated_meta_link_holds": 434,
+  "duplicate_origin_ids": {}
+}
