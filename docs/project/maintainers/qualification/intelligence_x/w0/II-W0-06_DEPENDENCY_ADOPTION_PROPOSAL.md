@@ -228,7 +228,8 @@ Do **not** infer criterion meaning from status summaries alone. Source SHA `cdca
 ```mermaid
 flowchart TD
   AFC[ARCH-FREEZE closure] --> S2[S2: mandatory Foundation evidence accepted]
-  S1[S1: approved Foundation binding definition] --> GIE[GATE-II-ENTRY eligibility]
+  S1[S1: approved Foundation binding definition] --> S1A[Acceptance against bound finite §4.1 criteria]
+  S1A --> GIE[GATE-II-ENTRY eligibility]
   S2 --> GIE
   AFC --> S2
   GIE --> W1[Executable W1]
@@ -266,20 +267,45 @@ W0→W1 (`GATE-II-ENTRY`); W1→W2 (`GATE-II-ARCH` + qualified environment); W2�
 
 ## 9. Consolidated authority packet (decision preparation — not approval)
 
+### 9.0 Mandatory authority sequence (normative order)
+
+1. Source recovery (EQO canonical definitions, SFX historical approval evidence, existing EC accounting).
+2. Exact Foundation and EQO scope definition (S1 manifest, per-row C01–C25 applicability).
+3. Affected-owner acceptance (AF/EQO, SFX, SEF, roadmap, reconciliation owners).
+4. Exact plan and Operator approval (`PLAN_T-IGX-079-F` digest-bound).
+5. Authorized implementation of documentary amendments only (no executable W1).
+6. Candidate-bound qualification on the implemented candidate SHA.
+7. Independent pre-publication review where required (not formal G6).
+8. Canonical `quality_gate` and authorized publication.
+9. Authorized `ready_for_audit` handoff.
+10. Formal independent G6 on the published candidate.
+11. Operator closure and execution-register reconciliation.
+
+Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (step 10). No G6 verdict before an implemented, qualified candidate exists.
+
+### 9.1 Decision preparation matrix (acyclic predecessors)
+
 | # | Topic | Requested decision | Competent authority | Existing approval | Permitted scope | Non-grants | Depends on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | W0-B EVOL-X A8 | A8 disposition for W0-B evidence | EVOL-X owner | PENDING | Record only | No II-W0-06 adoption | — |
 | 2 | W0-B TEN-IDENTITY/FINAL | Tenant owner acceptance | TENANT-X owners | PENDING | Owner verdict | Operator ≠ domain owner | — |
 | 3 | W0-B ENT-A-PRD-01 | Production-gate disposition | ENT-AUDIT-X owner | PENDING | Tool bundle resolution | No production admission | — |
-| 4 | W0-C Foundation scope | Approve `SCOPED_FOUNDATION_ACCEPTANCE` manifest | Operator + AF/EQO owners | PENDING | S1 predicate | Not S2/S3 | 8–9 |
-| 5 | W0-C EQO applicability | Per-row C01–C25 inclusion | EQO + Operator | PENDING | Row table | No assume-all/none | 4 |
-| 6 | W0-C global roadmap | Register INTELLIGENCE-X stage | Roadmap authority | PENDING | Normative edit later | No unrelated removal | 4,11 |
-| 7 | W0-C SFX overlay | P5+ consume gate additive rule | SFX owner | PENDING (R1/R2 kept) | Plan overlay | No SFX impl | 6,11 |
-| 8 | W0-C SEF overlay | Scoped consume vs independent eng. | SEF owner | PENDING | Plan overlay | No SEF→II edge | 6 |
-| 9 | II-FIND-11 | Reconcile T-IGX-070-C digests | SFX + governance | OD signed; ticket pending | Reconciliation | No backdate | 7 |
-| 10 | II-FIND-12 | READINESS vs quantifier | Roadmap + SFX | PENDING | Predecessor set | Not sole-predecessor claim | 6 |
-| 11 | Independent review | G6 on II-W0-06 | Auditor + Operator | PENDING | Verdict | Implementer no PASS | 4–10 |
-| 12 | Formal adoption | Normative amendments | Operator + owners | PENDING | Post-review batch | No gate w/o evidence | 11 |
+| 4 | W0-C source recovery | Bind canonical EQO C01–C25 sources and SFX reconciliation inputs | EQO + governance | PENDING | Evidence record | No applicability invention | — |
+| 5 | W0-C Foundation scope | Approve `SCOPED_FOUNDATION_ACCEPTANCE` manifest | Operator + AF/EQO owners | PENDING | S1 predicate | Not S2/S3 | 4 |
+| 6 | W0-C EQO applicability | Per-row C01–C25 inclusion | EQO + Operator | PENDING | Row table | No assume-all/none | 5 |
+| 7 | W0-C global roadmap | Register INTELLIGENCE-X stage | Roadmap authority | PENDING | Normative edit later | No unrelated removal | 5,6 |
+| 8 | W0-C SFX overlay | P5+ consume gate additive rule | SFX owner | PENDING (R1/R2 kept) | Plan overlay | No SFX impl | 7 |
+| 9 | W0-C SEF overlay | Scoped consume vs independent eng. | SEF owner | PENDING | Plan overlay | No SEF→II edge | 7 |
+| 10 | II-FIND-11 | Reconcile T-IGX-070-C digests | SFX + governance | OD signed; ticket pending | Reconciliation | No backdate | 8 |
+| 11 | II-FIND-12 | READINESS vs quantifier | Roadmap + SFX | PENDING | Predecessor set | Not sole-predecessor claim | 7 |
+| 12 | Plan approval | Approve `PLAN_T-IGX-079-F` digest | Operator | PENDING | Preparation batch | Not executable until approved | 5–11 |
+| 13 | Documentary implementation | Authorized normative amendments | Implementer + owners | PENDING | Plan write-set | No product code | 12 |
+| 14 | Candidate qualification | Candidate-bound checks | Tester | PENDING | Q-plan contract | No self-certification | 13 |
+| 15 | Pre-publication review | Independent documentary review | Reviewer | PENDING | Scoped verdict | Not formal G6 | 14 |
+| 16 | Publication gate | `quality_gate` + push | Implementer | PENDING | Authorized paths | No force-push | 15 |
+| 17 | Audit handoff | `ready_for_audit` authorization | Operator | PENDING | Handoff record | Implementer no PASS | 16 |
+| 18 | Formal G6 | Independent G6 on II-W0-06 | Auditor + Operator | PENDING | Verdict | Before candidate: forbidden | 17 |
+| 19 | Operator closure | Ticket/package closure | Operator | PENDING | Closure record | No W1 open | 18 |
 
 ---
 
@@ -291,6 +317,7 @@ W0→W1 (`GATE-II-ENTRY`); W1→W2 (`GATE-II-ARCH` + qualified environment); W2�
 | F-W0C-02 no Intelligence→independent SEF edge | PASS |
 | F-W0C-03 consumer-gate anti-cycle | PASS |
 | Graph cycle (Intelligence subgraph) | PASS |
+| G6 sequence (§9.0; G6 after qualified candidate) | PASS |
 | Historical approval / normative source / product code | **UNCHANGED** |
 | Orchestrator bindings §5 | PASS |
 
