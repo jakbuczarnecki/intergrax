@@ -50,3 +50,16 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. **PRODU
 **FC1 regression batch:** 48 passed, **2 failed** — `test_nexus_loop_finalization_hook_failure.py::{test_after_finalization_hook_failure_emits_runtime_event_and_keeps_success,test_before_finalization_hook_failure_emits_runtime_event_and_fails_task}` (`TaskState.FAILED` vs expected `COMPLETED`; pre-existing; **not** carrier scope). Log sha256 `bb50216ca2d11bd92ceca3f522c027ab86b162bcfae5a2c516bf6914fc4a8423`.
 
 **Residuals:** FRZ-EXE-02 / FRZ-PLG-05 not closed by this witness. Lifecycle **quality_gate** unchanged. No independent PASS.
+
+## AF-W3-BATCH-15-19 — FC1 residual replay (2026-11-28)
+
+Execution/end SHA: `69815bdcf6382b9a1111125b19cbf9534a95dcda`. No NexusLoop or test edit. Both exact nodes under `tests/unit/runtime/nexus/test_nexus_loop_finalization_hook_failure.py` still fail:
+
+| Node suffix | Exact failing assertion | Observed state / validation |
+|---|---|---|
+| `test_after_finalization_hook_failure_emits_runtime_event_and_keeps_success` | `assert result.state is TaskState.COMPLETED` | `TaskState.FAILED`; `pre_model governance identity unavailable`; output policy blocks the answer |
+| `test_before_finalization_hook_failure_emits_runtime_event_and_fails_task` | `assert result.state is TaskState.COMPLETED` | `TaskState.FAILED`; validation false with `finalization denied` (the node name does not change its actual COMPLETED assertion) |
+
+Classification: **UNRESOLVED**. The same state assertions were red in the preceding batch's `fc1_regression.log`; no isolated pre-batch baseline replay was performed, so this checkpoint does not upgrade that historical report into a controlled baseline proof. Canonical residual carrier remains this PT-FC1 ticket; no FRZ-EXE-02/FRZ-PLG-05 closure or waiver.
+
+Log `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`; mixed batch **15 failed, 2 passed**, exit **1**, with exact per-node failures in `residuals/results.xml`. Lifecycle **quality_gate**, plan digest and approval remain unchanged; this residual settlement claims no independent PASS. Actual executor: Codex under the Operator's batch-only commit/push exception.
