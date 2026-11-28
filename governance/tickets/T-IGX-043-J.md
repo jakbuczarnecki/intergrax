@@ -76,6 +76,79 @@ FIND-AF2 mapping that names this ticket: FIND-AF2-09.
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
 
+## AF-W3-BATCH-15-19 — residual settlement and additive corrections (2026-11-28)
+
+Actual executor: Codex under the Operator's batch-only commit/push exception. Write set: this checkpoint only. Lifecycle remains **in_progress**; no queue/Nexus product or test edit, plan/digest/approval edit, OP-B settlement, RB2 or independent PASS.
+
+### R3 — exact preceding queue failures
+
+The 14 node IDs were recovered from the preceding `ptwf_queue.log`, not guessed. At execution/end SHA `69815bdcf6382b9a1111125b19cbf9534a95dcda`, **1 passed, 13 failed**. The other 75 green queue nodes were not replayed. Mixed residual log `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`, exit **1**.
+
+| Exact node | Expected / target | Actual / exception |
+|---|---|---|
+| `tests/unit/integrations/providers/message_bus/test_celery.py::test_create_celery_message_bus_uses_injected_app` | isinstance(bus, CeleryTaskQueue) is True | AssertionError: False; got CeleryMessageBusIntegration |
+| `tests/unit/integrations/providers/message_bus/test_celery.py::test_register_and_resolve_via_profile` | isinstance(bus, CeleryTaskQueue) is True | AssertionError: False; got CeleryMessageBusIntegration |
+| `tests/unit/integrations/providers/message_bus/test_celery.py::test_register_default_integrations_includes_celery` | isinstance(bus, CeleryTaskQueue) is True | AssertionError: False; got CeleryMessageBusIntegration |
+| `tests/unit/integrations/providers/message_bus/test_kafka.py::test_create_kafka_message_bus_requires_kv_store` | ValueError matching kv_store | Failed: DID NOT RAISE <class 'ValueError'> |
+| `tests/unit/integrations/providers/message_bus/test_rabbitmq.py::test_create_rabbitmq_message_bus_requires_kv_store` | ValueError matching kv_store | Failed: DID NOT RAISE <class 'ValueError'> |
+| `tests/unit/queueing/test_arch_freeze_076_b_out_of_process_queue.py::test_concurrent_claim_runs_handler_once` | one successful claim / one handler call | PASSED; preceding failure not reproduced; no product fix |
+| `tests/unit/queueing/test_celery_task_queue_purge.py::test_celery_purge_completed_uses_task_index` | SUCCEEDED row; purged == 1; empty index | TypeError: MemoryKV.get() takes 1 positional argument but 3 were given |
+| `tests/unit/queueing/worker/test_dispatcher_handler_retry.py::test_dispatcher_retries_on_retryable_handler_error` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_identity_retry.py::test_celery_dispatcher_bootstrap_receives_celery_transport_ref` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_rate_limit.py::test_rate_limited_triggers_retry` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_rate_limit.py::test_rate_limited_retry_applies_jitter` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_rate_limit.py::test_rate_limit_event_hook_is_emitted` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_retry.py::test_dispatcher_retries_on_lock_conflict` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+| `tests/unit/queueing/worker/test_dispatcher_retry_hook.py::test_dispatcher_calls_retry_hook` | registration succeeds; reach retry/hook assertions | TypeError: register_dispatcher_task() missing 2 required keyword-only arguments: 'attempt_lifecycle' and 'execution_terminal' |
+
+All remaining rows are **UNRESOLVED**: the same node was red in the preceding log, but no isolated pre-batch baseline replay is claimed. Canonical regression/settlement carrier: T-IGX-043-J. The dispatcher's existing implementation Ref is T-IGX-076-A (`980f68df427f8d615e9af5cd34d6aeab0b1e882b`); the provider factory cutover is INT2E (`7aa9cfa18b271fff20a31d320e8a2cd06f3ea43d`). No new fixer scope or owner obligation is assigned. Effect for every remaining row: clean PT-WF regression blocked; independent authorized batch qualification may continue.
+
+### R4 — actual prior app execution and set reconciliation
+
+Correction to NOT_EXECUTED: the completed prior `ptwf_app_other.log` records **793 passed, 16 failed, 6 skipped, 1 xfailed**, exit 1; SHA256 `b0a27485f52e8dff127e15ff55a6fdf0aec26cde4b2b71021411caecce074645`. The log does not embed its execution SHA; none is fabricated from its timestamp or the older checkpoint.
+
+Reconstruction uses canonical T-IGX-043-J regression paths, `governance/tickets/plans/regression_scope_fc3_bundle.txt`, and the prior 145-path inventory. Collection resolves **1312 historical node IDs**, exactly matching the prior slices (407 hosting + 89 queue + 816 app/other); **missing authorized node-ID set = empty**. `git diff --quiet b6ed56d138a85a6472e07127da35fcebfe3dbe28 a10324df78fa0b0749c35c03f3e7f7404560001c -- <the prior 145 selected paths>` exits **0**. This establishes selected test-file identity for reconstruction, not platform semantic parity.
+
+Current replay: **15 failed, 92 passed, 1275 deselected**, exit **1**, execution SHA `a10324df78fa0b0749c35c03f3e7f7404560001c`, end SHA `57e8bf769a53c2858b49a48702103c0855625f67`. Log `.tmp/session/codex/af-w3-15-19/ptwf-trust-g02/pytest.log`, SHA256 `e475a385fedec95bc97df9abeb1bf8a2a0c4aba15a9cfd1b6395c301b6134ccb`. Passes: mandatory current TRUST (80), existing PT-G02 presence tests (9), FastAPI-MCP dependency replay (2), preceding hung-server failure (1).
+
+`tests/unit/applications/test_mcp_catalog_e2e_hung_server_qualification.py::test_tl11_e2e_reconnect_after_catalog_timeout_fresh_session` now passes without a product fix. No replay of the 404 green hosting or 60 focused tests. Nineteen historical app greens overlap TASK-10's mandatory current TRUST replay; two more were replayed for the relevant `b58ee1380cfeb2dd7d3b783a72a111931de86a4a` FastAPI dependency delta. The other 772 app greens were reused; no blanket 793-node replay.
+
+| Exact remaining app/other node | Expected / target | Actual / exception |
+|---|---|---|
+| `tests/unit/applications/local_workspace_application/test_lkw_background_worker_queue_dependencies.py::test_worker_wiring_uses_canonical_queue_execution_dependencies` | valid host projection, then dependency assertions | local_workspace_application.host.host_runtime_composition.LocalWorkspaceHostRuntimeAuthorityError: local_workspace_host_tenant_authority_missing |
+| `tests/unit/applications/local_workspace_application/test_lkw_background_worker_queue_dependencies.py::test_worker_wiring_does_not_create_lkw_specific_causal_store` | valid host projection, then dependency assertions | local_workspace_application.host.host_runtime_composition.LocalWorkspaceHostRuntimeAuthorityError: local_workspace_host_tenant_authority_missing |
+| `tests/unit/applications/local_workspace_application/test_lkw_background_worker_queue_dependencies.py::test_worker_wiring_fails_closed_when_platform_queue_dependencies_missing` | valid host projection, then dependency assertions | local_workspace_application.host.host_runtime_composition.LocalWorkspaceHostRuntimeAuthorityError: local_workspace_host_tenant_authority_missing |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_requires_platform_storage` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_accepts_direct_distributed_kv_store` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_accepts_distributed_kv_store_provider` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_rejects_provider_with_non_kv_store` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_rejects_unrelated_capability` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_host_queue_execution_wiring.py::test_resolve_host_queue_execution_dependencies_wires_platform_storage` | reach storage acceptance/refusal assertions | intergrax.integrations.contracts.base.IntegrationConfigurationError: vector_store 'inmemory' has catalog status beta; strict host composition requires IntegrationStatus.STABLE |
+| `tests/unit/applications/test_http_canonical_execution.py::test_http_root_uses_canonical_execution_facade[dispute_sim]` | facade spy/count accepts the canonical call | TypeError: test_http_root_uses_canonical_execution_facade.<locals>._spy_execute() got an unexpected keyword argument 'held_root_capacity_permit' |
+| `tests/unit/applications/test_http_canonical_execution.py::test_http_root_uses_canonical_execution_facade[research]` | valid tenant_id/user_id request, then execution assertions | ValidationError: ResearchRunRequestV1 requires tenant_id and user_id; fixture supplies only message |
+| `tests/unit/applications/test_http_canonical_execution.py::test_http_request_produces_single_root_execution_invocation[dispute_sim]` | facade spy/count accepts the canonical call | TypeError: test_http_request_produces_single_root_execution_invocation.<locals>._count_facade_execute() got an unexpected keyword argument 'held_root_capacity_permit' |
+| `tests/unit/applications/test_http_canonical_execution.py::test_http_request_produces_single_root_execution_invocation[research]` | valid tenant_id/user_id request, then execution assertions | ValidationError: ResearchRunRequestV1 requires tenant_id and user_id; fixture supplies only message |
+| `tests/unit/applications/test_http_canonical_execution.py::test_http_reaches_strategy_router_with_expected_capability[research]` | valid tenant_id/user_id request, then execution assertions | ValidationError: ResearchRunRequestV1 requires tenant_id and user_id; fixture supplies only message |
+| `tests/unit/runtime/execution/test_execution_runtime.py::test_resume_root_execution_id_matches_identity_through_lifecycle` | resume retains original root execution id | intergrax.runtime.long_running.checkpoint_resume_validation.CheckpointResumeValidationError: checkpoint task_snapshot is empty |
+
+Each app failure remains **UNRESOLVED**, without a controlled baseline replay; canonical regression/settlement carrier T-IGX-043-J. Repair ownership is not expanded. Effect: clean PT-WF regression remains blocked, independently of SUPPLY/TRUST. Historical app execution-SHA metadata remains an explicit evidence gap.
+
+### R5 — ancestry correction record
+
+At fixed HEAD snapshot `57e8bf769a53c2858b49a48702103c0855625f67`, direct full-SHA resolution and `git merge-base --is-ancestor <full SHA> <snapshot>` give:
+
+| Full SHA | is-ancestor exit | Disposition |
+|---|---|---|
+| `2c6d7af1a0ab1c05efeb99adbde2e47166439cf4` | 0 | ancestor |
+| `c945260f909a7035c09205c1db38f95204e1ac04` | 1 | not an ancestor; no semantic-parity claim |
+| `df2b99c67dbf61e2fc52500f20449ef49dce6b82` | 1 | not an ancestor; no semantic-parity claim |
+
+This additive correction supersedes reliance on the preceding blanket ancestor assertion and unsupported semantic-parity wording for `c945260f` / `df2b99c6`; the historical statements remain visible. No code-parity evidence for those two commits is asserted.
+
+Additional integrity finding: current PLAN_T-IGX-043-J digest `2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def` differs from stored `3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d`. Neither digest nor approval is edited. E2–E4 and absent owner gates remain open under existing binding triggers; no waiver.
+
+Mechanical encoding recovery: two pre-existing standalone Windows-1252 em-dash bytes were normalized to UTF-8 before adding this checkpoint. All historical wording is retained. Raw pre-edit bytes are preserved at `.tmp/session/codex/af-w3-15-19/T-IGX-043-J.before-encoding-recovery.bin`, SHA256 `fd41a14e7c349c681fb5c294fec93735a9439857c0c45e43a8e184c8af276ce5`.
+
 ## AF-W3-BATCH-12-14 — qualification & owner-repair inventory (2026-11-28)
 
 Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write set: this checkpoint only (`PRODUCT_CODE_CHANGES: NONE`).
@@ -90,6 +163,6 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 
 **Consolidated regression:** rw_plan **145** paths deduped (+ fc3 bundle); hosting/queue/application slices executed under pytest lock (logs under `.tmp/session/af-w3-batch-12-14/`). Lifecycle **in_progress** (owner gate files + E2–E4 product slices open). No independent PASS.
 
-**Regression slices @ HEAD `b6ed56d138a85a6472e07127da35fcebfe3dbe28`:** hosting **404 passed, 3 skipped** (exit 0); queue **75 passed, 14 failed** (exit 1; dispatcher rate-limit/retry nodes); app/other batch **NOT_EXECUTED** (pytest lock contention � long-running slice). Ancestry: `2c6d7af1a` ancestor=0; `c945260f`/`df2b99c6` **not** ancestors (semantic parity only, not fabricated).
+**Regression slices @ HEAD `b6ed56d138a85a6472e07127da35fcebfe3dbe28`:** hosting **404 passed, 3 skipped** (exit 0); queue **75 passed, 14 failed** (exit 1; dispatcher rate-limit/retry nodes); app/other batch **NOT_EXECUTED** (pytest lock contention — long-running slice). Ancestry: `2c6d7af1a` ancestor=0; `c945260f`/`df2b99c6` **not** ancestors (semantic parity only, not fabricated).
 
-**Governance @ batch close:** phase_check3 **0**; pre-g2 **1** (11 OP-B); traceability **0**; igx_gov ticket � **FAIL** locally when `uv` absent from subprocess PATH (same class as ENT `test_run_qual_wave`).
+**Governance @ batch close:** phase_check3 **0**; pre-g2 **1** (11 OP-B); traceability **0**; igx_gov ticket — **FAIL** locally when `uv` absent from subprocess PATH (same class as ENT `test_run_qual_wave`).
