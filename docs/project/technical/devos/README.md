@@ -23,4 +23,9 @@ SSOT paths:
 - Skills: **11** `igx-devos-*` entries in `skill_routing_registry.yaml` (parity with `agent-env/skills/`; reference DevOS skill count is higher — GitHub Issues and other packs intentionally omitted)
 - `igx_gov sync-adapters` — Cursor-only; runs `generate_control_plane_matrix.py` (see manifest GOV-02 note)
 
+## IGX-SDD v0.2 — native delivery pilot
+The optional Spec-Driven Delivery methodology is implemented as an extension of the existing [ticket-driven work skill](../../../../agent-env/skills/igx-devos-ticket-driven-work/SKILL.md). That skill is the sole normative methodology source.
+To activate it, include `DELIVERY_METHOD: IGX-SDD v0.2` in an authorized implementation task. The architect provides the feature specification and execution contract; the executor returns requirement-level evidence and delivery measurements; the architect or authorized reviewer reconciles acceptance and remaining scope.
+Cursor, Claude Code and Codex use their existing ticket-driven work adapters. Reload the current project instructions in a new session after synchronizing the repository; harness-specific plugin/setup prerequisites and execution authority remain unchanged.
+Tasks without the activation marker continue using the existing DevOS workflow. IGX-SDD introduces no new authorization, automatic telemetry collector, mandatory gate exemption or certification. Performance benefit remains subject to measured pilot evaluation.
 Certification flags in the manifest remain **false** until external G6 audit.

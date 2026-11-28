@@ -10,3 +10,33 @@ description: Ticket-first delivery for InterGRAX product batches. Use when imple
 3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing a batch.
+## IGX-SDD v0.2 — opt-in delivery methodology
+Activate only when the authorized task explicitly contains `DELIVERY_METHOD: IGX-SDD v0.2`. Otherwise retain the existing ticket-driven workflow unchanged.
+IGX-SDD is a procedural pilot, not an authorization, certification, orchestration or mechanical enforcement mechanism. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
+### FSC + EXC — implementation contract
+The architect owns the Feature Specification Contract (FSC) and Execution Contract (EXC). The executor consumes them without inventing architecture, requirements or scope.
+- FSC: feature ID, specification revision, canonical source paths and SHAs, applicable ticket and approved plan digest, baseline SHA, dependencies, invariants, exclusions, and completion predicate.
+- Each mandatory requirement has a stable feature-scoped ID, canonical source reference, observable behavior, and explicit acceptance oracle, including negative behavior where applicable.
+- EXC: session identity, actual harness/model, execution authority, approved workspace/branch, read scope, exact write scope, ordered tasks, mandatory test commands, impact-based validation, resource budget and authorized publication route.
+- Bind requirement identity to feature ID, specification revision, canonical source identity, applicable approved plan digest and requirement ID. An absent approval is not an implicit authorization.
+- Reuse the canonical plan and ticket; do not generate competing plans or additional per-task instruction files. Specification or scope changes require existing applicable approval procedures.
+- Verify authority, prerequisites and baseline before editing. Execute the authorized batch sequentially; do not stop for routine continuation or invent missing architectural decisions.
+### EVC — evidence contract
+Return one consolidated execution report with feature/specification identity, actual session and harness, baseline SHA, candidate SHA/tree, publication status and exact residuals.
+For each applicable requirement report implementation locator, acceptance witness, actual result (`PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`), evidence locator and tested identity. Tests and evidence must establish the specified behavior rather than merely exist.
+Report mandatory gate results separately. Preserve actual commands, exit codes, test counts and failure signatures in existing evidence locations. Report unavailable evidence explicitly; executor PASS never implies independent acceptance.
+Evidence reuse requires matching requirement/oracle identity, compatible relevant code and dependencies, configuration, environment, test inputs, provenance and applicable qualification policy. Record original evidence identity, change-impact basis and disposition (`REUSED`, `INVALIDATED`, `REEXECUTED`, `REVALIDATION_REQUIRED`). Uncertain impact requires revalidation. Mandatory reruns cannot be waived by IGX-SDD.
+### RCC — requirement convergence contract
+The architect or authorized reviewer reconciles requirements against actual implementation and evidence. Keep four dimensions separate: implementation (`NOT_STARTED`, `IMPLEMENTED`, `DEFECT`), evidence (`MISSING`, `VALID`, `INVALIDATED`), requirement acceptance (`PENDING`, `ACCEPTED`, `REJECTED`), and governance (`PENDING`, `PASSED`, `FAILED`, `BLOCKED`).
+Bind every verdict to the reviewed candidate identity and applicable authority. Requirement-level acceptance does not constitute G6, IIAC, FRZ certification or ticket closure. Formal independent review remains subject to its existing authorization and separation rules.
+Report accepted/total mandatory requirements, findings, invalidated evidence, mandatory gate results, residual IDs and exact next authorized scope. Do not remove, downgrade or silently replace requirements to manufacture completion.
+### Delta contract — residual-driven continuation
+Reference the original approved specification, previous candidate and latest convergence matrix. Preserve accepted requirements only while their evidence remains valid. Identify retained requirements, affected requirements requiring revalidation, unresolved requirements requiring correction, and blocked dependencies.
+Execute the maximal safe authorized residual batch. Reuse valid evidence where permitted; rerun affected and mandatory qualification. Any unapproved scope or plan-digest change requires existing authority. No alternative governance or automatic exception is created.
+### DMC — delivery measurement contract
+Record a minimal delivery_metrics section in the existing execution report: methodology, experiment ID if applicable, actual harness/model/configuration, baseline and candidate identities, UTC start/end, elapsed seconds, test intervals, recovery intervals, publication intervals, correction rounds, routine Operator interventions, mandatory Operator decisions, actual token accounting when available, measurement sources and unavailable metrics.
+Record planning, review and acceptance intervals through their respective responsible roles. Do not double-count overlapping intervals. Never substitute Git commit intervals for active work time, test duration for complete delivery time, or missing values for zero.
+Freeze requirement count and acceptance oracles before a measured comparison. Preserve failed, blocked and budget-exhausted trials. No performance claim without comparable evidence.
+### Execution and reporting boundaries
+Use the existing authorized publication route and ticket lifecycle rules. No bypass, force push, self-approval, unauthorized role change or self-certification. Do not apply Cursor-only publication exceptions to Claude Code or Codex.
+Return EVC and DMC together using existing reports and evidence artifacts. RCC and subsequent Delta Contracts belong to the architect or authorized reviewer. Preserve unrelated work and keep reporting proportional to the actual scope.
