@@ -6,7 +6,7 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 **W0-B preservation:** W0-B evidence, qualification records, R2 approval residuals, and `T-IGX-079-E` lifecycle remain unchanged by this preparation batch.
 
-**Baseline publication:** W0-C contract @ `55002824dd62cd97b15c964b522a834241b04447`; proposal blob `16719098f3c3a0eb5e894a2da8be486eb224d8e5`.
+**Baseline publication:** W0-C contract @ `55002824dd62cd97b15c964b522a834241b04447`; preparation commit `6cc868f43eebcdfb74fa7e48038c53fc83dd5383` preserved on `development` ancestry.
 
 **Functional scope (when approved for execution):** finite Foundation acceptance binding; preservation of mandatory AF predicates and Path B; EQO applicability decisions supplied externally; global roadmap registration with explicit quantifier exclusions; versioned SFX and SEF dependency overlays; II-FIND-11 reconciliation under separate authority; II-FIND-12 authoritative predecessor reconciliation; source-pinned before/after dependency graph; independent cycle validation; canonical documentary qualification; independent review and formal G6; operator closure; execution register reconciliation.
 
@@ -14,7 +14,7 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 ## Plan digest
 
-Plan digest: 6a8889232c1a61d392555856c37fe36b25b9fba4bd2ef49993456cfbae52d817
+Plan digest: 4a29fdd324f2c33ce0b54bb7b79ada5703bcf646cfc27d352ad829e5610896b9
 
 ## Test contract
 
@@ -39,4 +39,4 @@ plan_pending
 
 ## Checkpoint
 
-**II-W0-C-FINAL-SOURCE-AND-EXECUTION-READINESS-01 (2026-11-28):** Mechanical source recovery (EQO Cursor plan, EC accounting), SFX historical approval evidence comparison, §9 authority-sequence correction in W0-C proposal, dedicated ticket scaffold. No adoption execution; no `Approved:` line.
+**II-W0-C-FINAL-FOUNDATION-BINDING-AND-PLAN-PUBLICATION-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Terminal proposal state `W0_C_FOUNDATION_SCOPE_PROPOSAL_AND_DEDICATED_PLAN_PUBLISHED_FOR_FINAL_AUTHORITY_DECISION`. No adoption execution; no `Approved:` line.
