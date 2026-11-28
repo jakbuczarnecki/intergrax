@@ -1,4 +1,4 @@
-# T-IGX-079-F — II-W0-06-W0-C-DEPENDENCY-ADOPTION-PREPARATION-01
+# T-IGX-079-F — II-W0-06-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01
 
 ## Authority and purpose
 
@@ -23,20 +23,23 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 | `governance/tickets/T-IGX-079-F.md` | Ticket lifecycle and checkpoints |
 | `governance/tickets/plans/PLAN_T-IGX-079-F.md` | This plan |
 
-## Post-approval execution write-set (proposal — not authorized in preparation)
+## Post-approval execution write-set (exact — no alternatives)
 
 | # | Path | Role |
 | --- | --- | --- |
-| 1 | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` | Versioned Foundation binding dossier (as amended by approval) |
+| 1 | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` | Versioned Foundation binding dossier |
 | 2 | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` | Global enterprise completion roadmap stage registration |
-| 3 | `governance/tickets/plans/SFX-MASTER-PLAN.md` and/or `docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_WBS_DAG_AMENDMENT.md` | SFX master plan or explicitly authorized versioned dependency overlay |
-| 4 | `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md` and/or `docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_SEF_CROSS_PROGRAM_AMENDMENT.md` | SEF master plan or authorized versioned dependency overlay |
+| 3 | `governance/tickets/plans/SFX-MASTER-PLAN.md` | Versioned SFX dependency overlay (additive; preserve history) |
+| 4 | `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md` | Versioned SEF dependency overlay (additive; preserve history) |
 | 5 | `docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md` | SFX Wave 6 entry decision packet reconciliation |
-| 6 | `governance/tickets/T-IGX-070-C.md` | Applicable SFX ticket reconciliation (**only** with separate explicit authority) |
-| 7 | `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` | Intelligence execution register |
-| 8 | `governance/tickets/T-IGX-079-F.md` | Ticket + canonical qualification records under `docs/project/maintainers/qualification/intelligence_x/` |
+| 6 | `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` | Intelligence execution register |
+| 7 | `governance/tickets/T-IGX-079-F.md` | Ticket lifecycle + qualification record binding |
 
-**Finalization residuals:** Before/after DAG artifact path not yet versioned (to be named in first post-approval plan revision); formal G6 dossier directory under `.tmp/proof/` only after candidate qualification — exact slug **pending** approval batch ID.
+**Conditional path (separate SFX/governance authority — not in batch 01 write-set):** `governance/tickets/T-IGX-070-C.md` (II-FIND-11). Do not modify in preparation; do not restore approval.
+
+**DAG evidence location:** proposal §8.5 + §8.1–§8.4 graph. Full cross-program mechanical validation runs only on post-approval candidate.
+
+**Formal G6 dossier:** `.tmp/proof/<approval-batch-id>/` after candidate qualification — slug pending authorized adoption batch ID.
 
 ## Documentary acceptance oracles (execution phase)
 
@@ -66,17 +69,32 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 5. Produce source-pinned before/after DAG and acyclic validation record.
 6. Run candidate-bound qualification; then independent pre-publication review; then `quality_gate` publication; then `ready_for_audit`; then formal G6.
 
-## Qualification contract (after approval)
+## Qualification contract
+
+### Preparation (this batch)
+
+| Step | Command | Pass criterion |
+| --- | --- | --- |
+| P01 | `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-079-F.md` | Digest recorded in ticket |
+| P02 | `uv run python scripts/governance/verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Expected non-zero while `plan_pending` |
+| P03 | `uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Lifecycle legal at `plan_pending` |
+| P04 | `uv run python scripts/docs/check_docs_domain_pairs.py` | Exit 0 |
+| P05 | `git diff --check` on preparation write-set | Exit 0 |
+
+### Future execution (after `Approved:` only)
 
 | Step | Command / check | Pass criterion |
 | --- | --- | --- |
-| Q01 | `plan_digest.py` on this plan | Matches ticket digest |
-| Q02 | `verify_plan_approval.py` | Exit 0 after `Approved:` |
-| Q03 | `verify_ticket_lifecycle.py` | Lifecycle legal |
-| Q04 | Proposal §8.4 cycle + §10 checks | PASS recorded |
-| Q05 | `git diff --check` on write-set | Exit 0 |
-| Q06 | `igx_gov ticket --profile smoke` | Exit 0 |
-| Q07 | Product path diff | Zero changes under `intergrax/`, `agents/`, `applications/` unless separately authorized |
+| Q01 | `plan_digest.py` | Matches ticket digest |
+| Q02 | `verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Exit 0 |
+| Q03 | `verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Lifecycle legal |
+| Q04 | Proposal §6.4 finite populations + §8.5 DAG + §9 decisions | 25/25 criteria; no unsupported exclusions; competent authority recorded |
+| Q05 | Mandatory AF / Path B preservation oracles | RM499 + Path B unchanged |
+| Q06 | Before/after predecessor sets + mechanical cycle validation | Cross-program DAG acyclic |
+| Q07 | Exact execution write-set paths only | No extra tracked paths |
+| Q08 | `git diff --check` on adoption write-set | Exit 0 |
+| Q09 | `uv run python -m scripts.governance.igx_gov ticket --profile smoke` | Exit 0 |
+| Q10 | Product path diff | Zero under `intergrax/`, `agents/`, `applications/` unless separately authorized |
 
 ## Rollback
 
@@ -84,4 +102,4 @@ Revert commits under `Ref: governance/tickets/T-IGX-079-F.md` on `development`; 
 
 ## Preparation record
 
-**II-W0-C-FINAL-FOUNDATION-BINDING-AND-PLAN-PUBLICATION-01:** EQO orchestrator classification materialized; RM499 46-row inventory preserved; SFX historical approval reconciliation **contract recorded**; execution write-set and oracles defined; ticket `plan_pending`; execution **NOT AUTHORIZED**; execution readiness **PREPARATION_COMPLETE_PENDING_OPERATOR_PLAN_APPROVAL**.
+**II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01:** EQO orchestrator classification materialized; RM499 46-row inventory preserved; SFX historical approval reconciliation **contract recorded**; execution write-set and oracles defined; ticket `plan_pending`; execution **NOT AUTHORIZED**; finite manifest §6.4 embedded; exact write-set frozen; execution readiness **PREPARATION_CANDIDATE_PENDING_OPERATOR_PLAN_APPROVAL**.

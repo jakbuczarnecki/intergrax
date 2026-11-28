@@ -1,7 +1,7 @@
 # II-W0-06 — Dependency Adoption Proposal (consolidated preparation)
 
-**Status:** `PROPOSED_PENDING_OPERATOR_AND_AFFECTED_OWNER_ACCEPTANCE`  
-**Batch:** `II-W0-C-FINAL-FOUNDATION-BINDING-AND-PLAN-PUBLICATION-01`
+**Status:** `PROPOSED_PENDING_OPERATOR_AND_AFFECTED_OWNER_ACCEPTANCE`
+**Batch:** `II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01`
 **Harness:** Cursor · Composer · execution-only documentary preparation
 **Published preparation binding:** `9e4a306868ed905a5c167ebd71c7c0f8dfdd72` (orchestrator-published; local object resolution not verified at execution time)
 **Prior proposal blob (pre-correction):** `3ae33c21eaf38598141ca5bd0944aa172fa7e252`
@@ -58,8 +58,8 @@
 
 ## 4. SCENARIO-READINESS-X preservation
 
-- **Preserve** existing eligibility and acceptance conditions.  
-- **Do not** add `INTELLIGENCE-X`, SFX completion, or independent SEF completion as a new READINESS predecessor.  
+- **Preserve** existing eligibility and acceptance conditions.
+- **Do not** add `INTELLIGENCE-X`, SFX completion, or independent SEF completion as a new READINESS predecessor.
 - **Do not** redefine production admission or Path B live gates.
 - **Proposed clarification (II-FIND-12, pending acceptance):** `SCENARIO-READINESS-X` remains a required post-freeze predecessor in the authoritative global predecessor set; this proposal does **not** assert it is the **only** global prerequisite.
 
@@ -117,9 +117,394 @@
 | **INHERITED** (2) | C06, C24 |
 | **NO_ADDITIONAL_GATE** (1) | C25 (`C25`) |
 
-**Non-grants:** Historical matrix status does not satisfy any criterion. `C25` is **not** proposed as an independent Intelligence entry predicate; EQO closure, AF dependencies, and higher-order authority remain in force. SCOPED rows require a **finite** source-pinned obligation list before binding is complete.
+**Non-grants:** Historical matrix status does not satisfy any criterion. `C25` is **not** proposed as an independent Intelligence entry predicate; EQO closure, AF dependencies, and higher-order authority remain in force. SCOPED rows require a **finite** source-pinned obligation list — see §6.4 manifest.
 
 
+
+
+### 6.4 Finite SCOPED obligation manifest (EXC Task 02 — mechanical enumeration)
+
+**Status:** `PROPOSED_SOURCE_BOUND_FINITE_POPULATIONS`
+**Rules:** RULE-01..RULE-10 applied in order; no semantic auto-exclusion.
+**Full mechanical export:** `.tmp/session/ii-w0-c-finite/foundation_manifest.json` (session artifact; not tracked).
+**Population accounting:** 12/12 SCOPED criteria have finite enumerable populations or explicit source-bound row counts below.
+
+```json
+{
+  "schema": "ii_w0_06.foundation_obligation_manifest.v1",
+  "batch": "II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01",
+  "source_bindings": {
+    "EQO_A_REM_MASTER_FINDING_MATRIX.jsonl": "afa98da07b2dc559aa1b41c6765469efa84b49da",
+    "EQO_ARCH_FREEZE_IMPACT_MATRIX.jsonl": "e724e4e88fddb2095a04aa06420f9b671a195978",
+    "EQO_B2_DISPOSITION.jsonl": "ff01e84888a13fe14c880bfb746cdedd8261b9d7",
+    "runs/ec_acceleration_03_4dc76c0e/TASK_151_ACCOUNTING.json": "1cfbe71251e7d91c02297e3f71750787e9466c77",
+    "runs/ec_acceleration_03_4dc76c0e/KR28_ROOT_CAUSE_ACCOUNTING.json": "29fd5a6860b283e29ca1bff8232e9f7183804f39",
+    "runs/ec_acceleration_03_4dc76c0e/C01_C25_ACCOUNTING.json": "30b221f68d6c5f59cfc507362a0091932c936062",
+    "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl": "e03febb554ada60eee857fc1498ba65318541987",
+    "runs/ec_acceleration_03_4dc76c0e/EDER_E02_SUMMARY.json": null,
+    "runs/ec_acceleration_03_4dc76c0e/CAMPAIGN_C_18_LAYERS.jsonl": null,
+    "EQO_W7_W8_DEFERRED_BLOCKERS.md": null
+  },
+  "accounting": {
+    "eqo_criteria_accounted": 25,
+    "scoped_criteria": 12,
+    "proposed_included_count": 372,
+    "conservative_pending_count": 1443,
+    "evidenced_exclusion_count": 0,
+    "explicit_retain_ids": [
+      "EQOA-A2-002",
+      "EQOA-A4-003"
+    ]
+  },
+  "criteria": {
+    "C01": {
+      "population_source": "EQO_A_REM_MASTER_FINDING_MATRIX.jsonl",
+      "population_blob": "afa98da07b2dc559aa1b41c6765469efa84b49da",
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 119,
+        "CONSERVATIVE_PENDING": 121
+      },
+      "canonical_id_count": 240,
+      "canonical_ids_sha256": "466661ab7024e9d645e324d535f9f36601c09dfa3a051753bfb154b612442c2f",
+      "canonical_ids_head_tail": [
+        "EQOA-A0-001",
+        "EQOA-A8-023"
+      ]
+    },
+    "C02": {
+      "population_source": "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl",
+      "population_blob": "e03febb554ada60eee857fc1498ba65318541987",
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 51
+      },
+      "canonical_id_count": 51,
+      "canonical_ids_sha256": "f0789f617e533e4010105511922cfff3da375f546caf2a93ff3b06d4bd83c797"
+    },
+    "C03": {
+      "population_source": "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl (workstream facet)",
+      "population_blob": "e03febb554ada60eee857fc1498ba65318541987",
+      "workstream_finding_map": {
+        "WB01": [
+          "EQOA-A1-021",
+          "EQOA-A4-015",
+          "EQOA-A4-044",
+          "EQOA-A5-003",
+          "EQOA-A7-030"
+        ],
+        "WB02": [
+          "EQOA-A4-006",
+          "EQOA-A4-027",
+          "EQOA-A7-009",
+          "EQOA-A7-028",
+          "EQOA-A7-031",
+          "EQOA-A8-006"
+        ],
+        "WB03": [
+          "EQOA-A3-027",
+          "EQOA-A4-026",
+          "EQOA-A4-031",
+          "EQOA-A4-037"
+        ],
+        "WB04": [
+          "EQOA-A2-047",
+          "EQOA-A5-015",
+          "EQOA-A7-013"
+        ],
+        "WB05": [
+          "EQOA-A2-009",
+          "EQOA-A3-011",
+          "EQOA-A4-007",
+          "EQOA-A4-020",
+          "EQOA-A7-021"
+        ],
+        "WB06": [
+          "EQOA-A4-025",
+          "EQOA-A4-042",
+          "EQOA-A5-002"
+        ],
+        "WB07": [
+          "EQOA-A2-043",
+          "EQOA-A2-049",
+          "EQOA-A4-034",
+          "EQOA-A4-045"
+        ],
+        "WB08": [],
+        "WB09": [
+          "EQOA-A2-027",
+          "EQOA-A4-040"
+        ],
+        "WB10": [
+          "EQOA-A2-019",
+          "EQOA-A2-030",
+          "EQOA-A5-012"
+        ],
+        "WB11": [
+          "EQOA-A1-008",
+          "EQOA-A1-012",
+          "EQOA-A1-015",
+          "EQOA-A2-023",
+          "EQOA-A2-024",
+          "EQOA-A2-051",
+          "EQOA-A6-007",
+          "EQOA-A7-003",
+          "EQOA-A7-007",
+          "EQOA-A7-037"
+        ],
+        "WB12": [
+          "EQOA-A2-031",
+          "EQOA-A3-019",
+          "EQOA-A4-039",
+          "EQOA-A4-047",
+          "EQOA-A5-010",
+          "EQOA-A8-020"
+        ]
+      },
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 12
+      },
+      "canonical_ids": [
+        "WB01",
+        "WB02",
+        "WB03",
+        "WB04",
+        "WB05",
+        "WB06",
+        "WB07",
+        "WB08",
+        "WB09",
+        "WB10",
+        "WB11",
+        "WB12"
+      ]
+    },
+    "C04": {
+      "population_source": "eqo_closure/sessions/e-cx/TASK_STATE.json; runs/c/C04_*",
+      "replay_status": {
+        "EQO-C-04": "BLOCKED@TRAIN_PIN",
+        "EQO-C-05": "BLOCKED@ARCH_FREEZE_GATE"
+      },
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 2
+      },
+      "canonical_ids": [
+        "EQO-C-04",
+        "EQO-C-05"
+      ]
+    },
+    "C05": {
+      "population_source": "runs/ec_acceleration_03_4dc76c0e/EDER_E02_TRIAGE.jsonl",
+      "population_count_verified": 1073,
+      "canonical_register_sha256": "a22fd39793396207e11ac985a31d378f4c5d4b37c57771240bd81370b5a39736",
+      "canonical_ids_count": 1073,
+      "canonical_ids_sample_head": [
+        "EDER-ROW-1",
+        "EDER-ROW-10",
+        "EDER-ROW-100",
+        "EDER-ROW-1000",
+        "EDER-ROW-1001"
+      ],
+      "canonical_ids_sample_tail": [
+        "EDER-ROW-995",
+        "EDER-ROW-996",
+        "EDER-ROW-997",
+        "EDER-ROW-998",
+        "EDER-ROW-999"
+      ],
+      "full_id_enumeration_sha256": "SEE manifest artifact .tmp/session/ii-w0-c-finite/eder_ids.json",
+      "applicability_counts": {
+        "CONSERVATIVE_PENDING": 1073
+      }
+    },
+    "C07": {
+      "population_source": "EQO_A_REM + EQO_ARCH_FREEZE_IMPACT_MATRIX.jsonl",
+      "severity_blockers": [
+        "EQOA-A2-002",
+        "EQOA-A4-003",
+        "EQOA-A2-025"
+      ],
+      "impact_blocks_arch_freeze": [
+        "EQOA-A1-017",
+        "EQOA-A2-001",
+        "EQOA-A2-002",
+        "EQOA-A2-017",
+        "EQOA-A2-025",
+        "EQOA-A3-021",
+        "EQOA-A4-003",
+        "EQOA-A7-005",
+        "EQOA-A7-029"
+      ],
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 9
+      },
+      "canonical_ids": [
+        "EQOA-A1-017",
+        "EQOA-A2-001",
+        "EQOA-A2-002",
+        "EQOA-A2-017",
+        "EQOA-A2-025",
+        "EQOA-A3-021",
+        "EQOA-A4-003",
+        "EQOA-A7-005",
+        "EQOA-A7-029"
+      ]
+    },
+    "C09": {
+      "population_source": "CAMPAIGN_C_18_LAYERS.jsonl; EQO_W7_W8_DEFERRED_BLOCKERS.md",
+      "population_blob_deferred": "1fa8cb8f865768cbf80de926a08dcb4d05b1f924",
+      "applicability_counts": {
+        "CONSERVATIVE_PENDING": 20
+      },
+      "canonical_ids": [
+        "CODEOWNERS_DELTA",
+        "COMPAT-X",
+        "CONFIG-X",
+        "CTRL-X",
+        "DIST-SCALE-X",
+        "DUP-X",
+        "EBH-5/6/7",
+        "ENT-AUDIT-X",
+        "EQO-C-03-FCS",
+        "EQO-C-03-M3",
+        "GOV-X",
+        "IIAC",
+        "MCP-SERVER-X",
+        "PDC-X",
+        "ROADMAP-REPLAY-X",
+        "SKILL-X",
+        "STATE-X",
+        "TENANT-X",
+        "TOOL-LIFE-X",
+        "TRACE-X"
+      ]
+    },
+    "C14": {
+      "population_source": "runs/ec_acceleration_03_4dc76c0e/KR28_ROOT_CAUSE_ACCOUNTING.json",
+      "population_blob": "29fd5a6860b283e29ca1bff8232e9f7183804f39",
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 28
+      },
+      "canonical_ids": [
+        "KR-01",
+        "KR-02",
+        "KR-03",
+        "KR-04",
+        "KR-05",
+        "KR-06",
+        "KR-07",
+        "KR-08",
+        "KR-09",
+        "KR-10",
+        "KR-11",
+        "KR-12",
+        "KR-13",
+        "KR-14",
+        "KR-15",
+        "KR-16",
+        "KR-17",
+        "KR-18",
+        "KR-19",
+        "KR-20",
+        "KR-21",
+        "KR-22",
+        "KR-23",
+        "KR-24",
+        "KR-25",
+        "KR-26",
+        "KR-27",
+        "KR-28"
+      ]
+    },
+    "C18": {
+      "population_source": "runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl",
+      "status_buckets": {
+        "OWNER_DECISION_REQUIRED": 79,
+        "REQUALIFY_BOUND_TO_FORMAL_GATE": 7,
+        "MISSING_OWNER_AUTHORIZATION": 57,
+        "NONE_JUSTIFICATION_REUSED": 5,
+        "ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE": 15,
+        "ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION": 19,
+        "EXACT_BLOCKER": 4
+      },
+      "applicability_counts": {
+        "CONSERVATIVE_PENDING": 186
+      },
+      "canonical_id_count": 186,
+      "canonical_ids_sha256": "62c6c151e05c6b729ec54390a231fd7a423cbaa9b7b4174ca6e76f5984e36307"
+    },
+    "C20": {
+      "population_source": "EQO dossier pins (EC03 accounting)",
+      "applicability_counts": {
+        "CONSERVATIVE_PENDING": 4
+      },
+      "canonical_ids": [
+        "CAMPAIGN-A-DOSSIER",
+        "CAMPAIGN-B-DOSSIER",
+        "CAMPAIGN-C-DOSSIER",
+        "CAMPAIGN-D-DOSSIER"
+      ]
+    },
+    "C21": {
+      "population_source": "EQO_MASTER_CLOSURE_MATRIX.md publication lineage",
+      "applicability_counts": {
+        "CONSERVATIVE_PENDING": 39
+      },
+      "canonical_ids": [
+        "EQO-TRAIN-PR-642",
+        "EQO-TRAIN-PR-643",
+        "EQO-TRAIN-PR-644",
+        "EQO-TRAIN-PR-645",
+        "EQO-TRAIN-PR-646",
+        "EQO-TRAIN-PR-647",
+        "EQO-TRAIN-PR-648",
+        "EQO-TRAIN-PR-649",
+        "EQO-TRAIN-PR-650",
+        "EQO-TRAIN-PR-651",
+        "EQO-TRAIN-PR-652",
+        "EQO-TRAIN-PR-653",
+        "EQO-TRAIN-PR-654",
+        "EQO-TRAIN-PR-655",
+        "EQO-TRAIN-PR-656",
+        "EQO-TRAIN-PR-657",
+        "EQO-TRAIN-PR-658",
+        "EQO-TRAIN-PR-659",
+        "EQO-TRAIN-PR-660",
+        "EQO-TRAIN-PR-661",
+        "EQO-TRAIN-PR-662",
+        "EQO-TRAIN-PR-663",
+        "EQO-TRAIN-PR-664",
+        "EQO-TRAIN-PR-665",
+        "EQO-TRAIN-PR-666",
+        "EQO-TRAIN-PR-667",
+        "EQO-TRAIN-PR-668",
+        "EQO-TRAIN-PR-669",
+        "EQO-TRAIN-PR-670",
+        "EQO-TRAIN-PR-671",
+        "EQO-TRAIN-PR-672",
+        "EQO-TRAIN-PR-673",
+        "EQO-TRAIN-PR-674",
+        "EQO-TRAIN-PR-675",
+        "EQO-TRAIN-PR-676",
+        "EQO-TRAIN-PR-677",
+        "EQO-TRAIN-PR-678",
+        "EQO-TRAIN-PR-679",
+        "EQO-TRAIN-PR-680"
+      ]
+    },
+    "C23": {
+      "population_source": "runs/ec_acceleration_03_4dc76c0e/TASK_151_ACCOUNTING.json",
+      "population_blob": "1cfbe71251e7d91c02297e3f71750787e9466c77",
+      "applicability_counts": {
+        "PROPOSED_INCLUDED": 151
+      },
+      "canonical_id_count": 151,
+      "canonical_ids_sha256": "878f60af32dbbfece4659e2391008f3e9262d9cd7f5d1293fdc0ff9fedacd392"
+    }
+  }
+}
+```
+
+**Explicit retains (RULE-06):** `EQOA-A2-002`, `EQOA-A4-003` — pending competent resolution; never auto-excluded.
+**EVIDENCED_EXCLUSION count:** `0` (no evidence-backed scope disposition recorded in this preparation batch).
 
 ### 6.1 Evidence schema (field contract)
 
@@ -295,9 +680,27 @@ W0→W1 (`GATE-II-ENTRY`); W1→W2 (`GATE-II-ARCH` + qualified environment); W2�
 
 1. II-W9-01..07 complete. 2. II-AC-01..13 accepted. 3. II-AC-14 independent component accepted. 4. Authorized consumer-gate decision. 5. Gate **record** completes II-AC-14 and II-W9-08. 6. EXIT-W9 afterward. **`GATE-INTELLIGENCE-CONSUME` is not a prerequisite of II-W9-08.** W0-06 documentary closure does **not** require actual gate satisfaction.
 
+
 ### 8.4 Cycle check
 
 **No Intelligence-specific cycle detected** under §6.0.1 and §8.3. Cross-program DAG acceptance pending II-FIND-11/12.
+
+
+
+### 8.5 Future adoption DAG evidence contract (F-W0C-07)
+
+| Field | Contract |
+| --- | --- |
+| Evidence location | This proposal §8.1–§8.4 (Intelligence subgraph) + post-approval appendix in first authorized adoption commit |
+| Before predecessor set | All existing mandatory predecessors on pinned global roadmap @ `804a0c64b42e748ff4e878245985c06e85323f21`; Intelligence **excluded** from AF and SCENARIO-GATE general quantifiers |
+| After predecessor set | Same preserved set + additive `INTELLIGENCE-X` stage registration + additive `GATE-INTELLIGENCE-CONSUME` for `SFX-P5+` scoped consumption (no unrelated removals) |
+| Added edges (proposal) | `SFX-P5+` → requires `GATE-INTELLIGENCE-CONSUME`; scoped Intelligence capability consumption → `GATE-INTELLIGENCE-CONSUME` |
+| Removed edges | **None proposed** |
+| Preserved edges | ARCH-FREEZE scope; independent SEF engineering ∥ READINESS; HO-2; Path B |
+| Source identity | Pinned blobs §5 |
+| Candidate identity | Post-approval commit range under `Ref: governance/tickets/T-IGX-079-F.md` |
+| Mechanical cycle validation | Intelligence subgraph: **PASS** (§8.4). **Full cross-program DAG validation explicitly required after authorized adoption** — not executed in this preparation batch. |
+
 
 ---
 
@@ -318,6 +721,33 @@ W0→W1 (`GATE-II-ENTRY`); W1→W2 (`GATE-II-ARCH` + qualified environment); W2�
 11. Operator closure and execution-register reconciliation.
 
 Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (step 10). No G6 verdict before an implemented, qualified candidate exists.
+
+
+### 9.2 Group A — W0-B residuals (record-only; artifacts unchanged)
+
+| Residual ID | Topic | Exact residual | Competent authority | W0-B R2 preserved |
+| --- | --- | --- | --- | --- |
+| W0B-R-EVOL-A8 | EVOL-X A8 | A8 disposition for W0-B evidence package | EVOL-X owner | YES — `OD-II-W0-B-R2-QUALIFICATION-01` not re-requested |
+| W0B-R-TEN-ID | TEN-IDENTITY | Tenant identity owner acceptance | TENANT-X owners | YES |
+| W0B-R-TEN-FIN | TEN-FINAL | Tenant finalization acceptance | TENANT-X owners | YES |
+| W0B-R-ENT-PRD | ENT-A-PRD-01 | Production-gate / tool bundle disposition | ENT-AUDIT-X owner | YES |
+| W0B-R-QUAL-PAR | Qualification/publication parity | Formal lifecycle prerequisites before W0-B close | Operator + program owners | YES |
+| W0B-R-G6-PRE | Independent G6 prerequisites | Separate authorized G6 on W0-B candidate | Independent auditor | YES |
+
+**Non-grants:** Operator approval does not substitute for domain owners; W0-B is **not** closed by W0-C preparation.
+
+### 9.3 Group B — W0-C requested decisions (consolidated)
+
+| Decision ID | Proposed decision | Competent authority | Unresolved condition | Depends on |
+| --- | --- | --- | --- | --- |
+| W0C-D-FOUND | Approve finite Foundation manifest §6.4 (S1 predicate) | Operator + AF/EQO owners | Per-criterion item acceptance | Source recovery |
+| W0C-D-EQO | Accept C01–C25 applicability classification §6.0.2 | EQO orchestrator + owners | Row-level inclusion/exclusion | W0C-D-FOUND |
+| W0C-D-ROAD | Register `INTELLIGENCE-X` on global roadmap | Roadmap authority | Quantifier exclusions explicit | W0C-D-EQO |
+| W0C-D-SFX | Approve additive SFX P5+ overlay | SFX owner | No product implementation | W0C-D-ROAD |
+| W0C-D-SEF | Approve scoped consume vs independent engineering overlay | SEF owner | No Intelligence→SEF engineering edge | W0C-D-ROAD |
+| W0C-D-F11 | II-FIND-11 `T-IGX-070-C` reconciliation | SFX + governance | Separate authority; ticket untouched in preparation | W0C-D-SFX |
+| W0C-D-F12 | II-FIND-12 READINESS quantifier reconciliation | Roadmap + SFX | Not sole-predecessor claim | W0C-D-ROAD |
+| W0C-D-PLAN | `Approved:` digest-bound `PLAN_T-IGX-079-F` | Operator | Exact post-approval write-set § plan | W0C-D-FOUND..F12 |
 
 ### 9.1 Decision preparation matrix (acyclic predecessors)
 
@@ -361,6 +791,6 @@ Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (st
 
 ## 11. Terminal preparation state
 
-`W0_C_FOUNDATION_SCOPE_PROPOSAL_AND_DEDICATED_PLAN_PUBLISHED_FOR_FINAL_AUTHORITY_DECISION` (documentary; **PARTIAL** until Operator plan approval and finite SCOPED item lists)
+`W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY` (preparation candidate; competent authority decisions §9.2–§9.3 remain **PENDING**)
 
-**Residual authority:** §9 matrix rows 5–11; SCOPED EQO item-level inclusion; SFX `T-IGX-070-C` reconciliation authority. **Next eligible action:** Operator `Approved:` on digest-bound `PLAN_T-IGX-079-F` — **not** execution in this batch.
+**Residual authority:** §9.2 W0-B residuals; §9.3 W0-C decisions; finite manifest §6.4 item-level owner disposition; SFX `T-IGX-070-C` reconciliation authority. **Next eligible action:** Operator `Approved:` on digest-bound `PLAN_T-IGX-079-F` — **not** execution in this batch.

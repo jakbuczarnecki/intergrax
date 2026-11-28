@@ -14,7 +14,7 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 ## Plan digest
 
-Plan digest: 4a29fdd324f2c33ce0b54bb7b79ada5703bcf646cfc27d352ad829e5610896b9
+Plan digest: 5b0748ef12586b391af6a0c7b1ebd39df7973352e9110070aa7f057666035dbb
 
 ## Test contract
 
@@ -22,8 +22,9 @@ After Operator approval only:
 
 ```text
 uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-079-F.md
-uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md
-uv run python scripts/governance/verify_plan_approval.py governance/tickets/plans/PLAN_T-IGX-079-F.md governance/tickets/T-IGX-079-F.md
+uv run python scripts/governance/verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md
+uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md
+uv run python scripts/docs/check_docs_domain_pairs.py
 uv run python -m scripts.governance.igx_gov ticket --profile smoke
 ```
 
@@ -39,4 +40,4 @@ plan_pending
 
 ## Checkpoint
 
-**II-W0-C-FINAL-FOUNDATION-BINDING-AND-PLAN-PUBLICATION-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Terminal proposal state `W0_C_FOUNDATION_SCOPE_PROPOSAL_AND_DEDICATED_PLAN_PUBLISHED_FOR_FINAL_AUTHORITY_DECISION`. No adoption execution; no `Approved:` line.
+**II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Finite SCOPED manifest §6.4; exact post-approval write-set; DAG contract §8.5; Group A/B authority packet §9.2–§9.3. Terminal preparation target `W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY`. No adoption execution; no `Approved:` line.
