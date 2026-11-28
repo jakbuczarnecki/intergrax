@@ -9,27 +9,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.host.strict_gca_production_process_composition import (
-    build_strict_durable_gca_composition_builder,
-    open_owned_sqlite_governed_external_work_host_stores,
-)
-from governed_contractor_application.host.strict_production_serving import (
-    create_governed_contractor_strict_production_asgi_app,
-)
-from governed_contractor_application.manifest import build_governed_contractor_manifest
-from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
 from intergrax.agent_distribution.deployment import (
     DeploymentInstanceState,
     FakeInMemoryRuntimeDeploymentAdapter,
@@ -37,13 +16,13 @@ from intergrax.agent_distribution.deployment import (
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedRuntimeDeploymentAdapter,
 )
-from intergrax.applications._shared.production_process_composition import (
-    ProductionProcessComposition,
-)
 from intergrax.applications._shared.production_process_lifecycle import (
     ProductionProcessLifecycle,
     ProductionProcessLifecycleError,
     open_production_process_lifecycle,
+)
+from intergrax.applications._shared.production_registry_projection_input_bundle import (
+    build_production_registry_projection_input_bundle_for_revision,
 )
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
@@ -56,13 +35,8 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionServingReadiness,
     open_strict_production_serving_session,
 )
-from intergrax.applications._shared.deploy_activate_pipeline import (
-    ReferenceProductionLifecycleGovernanceBlockedError,
-)
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
-    SerializedSealExecutionContinuationStateStore,
-)
+from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from starlette.testclient import TestClient
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance,
 )
@@ -80,14 +54,22 @@ from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _roster_with_strict_external_work,
     _seed_canonical_authority,
 )
-from intergrax.applications._shared.production_registry_projection_input_bundle import (
-    build_production_registry_projection_input_bundle_for_revision,
+
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
 )
-from intergrax.applications.contracts.build_context import ApplicationBuildContext
-from testing_support.host_fixture_wiring import (
-    install_diagnostic_cursor_secret,
-    install_host_llm_stub,
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    compose_governed_contractor_host_runtime,
 )
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_gca_production_process_composition import (
+    build_strict_durable_gca_composition_builder,
+    open_owned_sqlite_governed_external_work_host_stores,
+)
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
+)
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -104,10 +86,151 @@ def _isolate_production_process_lifecycle_slot() -> None:
     if active_after is not None and not active_after._process_closed:
         active_after.close_process_resources()
 
+
 _GCA_APP = build_governed_contractor_manifest().app_id
 _GCA_ENV = build_governed_contractor_environment_profile(
     GovernedContractorBackendSettings.from_env(),
 ).profile_id
+_GCA_RELEASE = "gca-qualification-rel-1"
+
+
+def _qualified_gca_bundle(
+    tmp_path: Path,
+    *,
+    revision_id: str,
+    marker: str,
+    application_environment_id: str,
+    stores,
+    application_release_id: str = _GCA_RELEASE,
+):
+    """Materialize the real GCA factory with one identity, before revision validation."""
+    import json
+
+    from intergrax.agent_distribution.binding import AgentBindingFactoryReference
+    from intergrax.agent_distribution.dependency import (
+        LockPackageRole,
+        MaterializedAgentClosureEntry,
+        MaterializedLockPackage,
+        MaterializedRuntimeLock,
+    )
+    from intergrax.agent_distribution.roster import (
+        EffectiveRoster,
+        EffectiveRosterEntry,
+    )
+    from intergrax.agent_distribution.runtime_context_staging import (
+        RUNTIME_LOCK_MANIFEST_FILENAME,
+        directory_content_digest,
+    )
+    from intergrax.agent_distribution.runtime_revision import (
+        MaterializationTopology,
+        RuntimeRevision,
+        RuntimeRevisionState,
+    )
+
+    from governed_contractor_application.host import agent_factories
+
+    manifest = build_governed_contractor_manifest()
+    (binding,) = manifest.enabled_agents()
+    assert binding.contract_id == "external_contractor_adapter"
+    assert binding.factory is not None
+    factory_reference = AgentBindingFactoryReference(
+        factory_path=f"{binding.factory.__module__}.{binding.factory.__qualname__}",
+    )
+    artifact_root = tmp_path / f"artifact-{marker}"
+    site_packages = artifact_root / "site-packages"
+    package_root = site_packages / "governed_contractor_application"
+    host_root = package_root / "host"
+    host_root.mkdir(parents=True)
+    for package in (package_root, host_root):
+        (package / "__init__.py").write_text("", encoding="utf-8")
+    # Exact production source, not a demonstration factory or replacement agent.
+    (host_root / "agent_factories.py").write_bytes(
+        Path(agent_factories.__file__).read_bytes(),
+    )
+    (site_packages / "bundle_marker.py").write_text(
+        f"MARKER = {marker!r}\n",
+        encoding="utf-8",
+    )
+    package_digest = directory_content_digest(package_root)
+    package_id = "pkg-external-contractor"
+    lock = MaterializedRuntimeLock(
+        resolver_algorithm_id="intergrax.test",
+        resolver_algorithm_version="1",
+        inputs_digest=f"{manifest.app_id}:{application_environment_id}:{application_release_id}",
+        intergrax_version="0.1.0",
+        python_version="3.12",
+        packages=(
+            MaterializedLockPackage(
+                distribution_name=package_id,
+                version="1.0.0",
+                package_digest=package_digest,
+            ),
+        ),
+        agent_closure=(
+            MaterializedAgentClosureEntry(
+                distribution_package_id=package_id,
+                package_digest=package_digest,
+                role=LockPackageRole.DIRECT,
+            ),
+        ),
+    ).with_content_identity()
+    (artifact_root / RUNTIME_LOCK_MANIFEST_FILENAME).write_text(
+        json.dumps(lock.model_dump(mode="json"), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    digest = directory_content_digest(artifact_root)
+    roster = EffectiveRoster(
+        application_id=manifest.app_id,
+        application_environment_id=application_environment_id,
+        manifest_release_id=application_release_id,
+        entries=(
+            EffectiveRosterEntry(
+                logical_agent_id=binding.contract_id,
+                installation_slot_id="slot-external-contractor",
+                package_digest=package_digest,
+                distribution_package_id=package_id,
+                effective_enablement=True,
+                effective_default_agent=binding.default,
+                factory_reference=factory_reference,
+                manifest_origin_ref="manifest:agents/external_contractor_adapter",
+            ),
+        ),
+    ).with_revision_id()
+    revision = RuntimeRevision(
+        runtime_revision_id=revision_id,
+        application_id=roster.application_id,
+        application_environment_id=roster.application_environment_id,
+        application_release_id=roster.manifest_release_id,
+        platform_version="0.1.0",
+        effective_roster_revision_id=roster.effective_roster_revision_id or "",
+        installed_agent_package_digests=(package_digest,),
+        materialized_runtime_lock_id=lock.lock_id,
+        materialized_runtime_lock_digest=lock.lock_digest,
+        runtime_graph_digest=lock.lock_digest,
+        materialization_artifact_digest=digest,
+        materialization_topology=MaterializationTopology.VENV_BUNDLE,
+        revision_state=RuntimeRevisionState.VALIDATED,
+    )
+    locator = _seed_canonical_authority(
+        stores,
+        revision=revision,
+        roster=roster,
+        lock=lock,
+        artifact_root=artifact_root,
+        digest=digest,
+        manifest=manifest,
+    )
+    authority = _authority(stores)
+    bundle = build_production_registry_projection_input_bundle_for_revision(
+        application_id=roster.application_id,
+        application_environment_id=roster.application_environment_id,
+        runtime_revision_id=revision_id,
+        manifest=manifest,
+        build_context=ApplicationBuildContext.for_manifest(manifest),
+        authority=authority,
+    )
+    return bundle, locator, artifact_root, digest, lock, stores, authority
 
 
 def _storage_and_adapter(
@@ -152,6 +275,14 @@ def _qualified_canonical_bundle(
 
     runtime = build_production_agent_platform_runtime()
     stores = stores or runtime.stores
+    if application_id == _GCA_APP:
+        return _qualified_gca_bundle(
+            tmp_path,
+            revision_id=revision_id,
+            marker=marker,
+            application_environment_id=application_environment_id,
+            stores=stores,
+        )
     from intergrax.agent_distribution.runtime_context_staging import (
         directory_content_digest,
     )
@@ -168,20 +299,28 @@ def _qualified_canonical_bundle(
     digest = directory_content_digest(artifact_root)
     if revision_bound_strict_external_work:
         manifest = _ac3_revision_bound_strict_external_work_host_manifest()
-        roster = _roster_with_strict_external_work().model_copy(
-            update={
-                "application_id": application_id,
-                "application_environment_id": application_environment_id,
-            },
-        ).with_revision_id()
+        roster = (
+            _roster_with_strict_external_work()
+            .model_copy(
+                update={
+                    "application_id": application_id,
+                    "application_environment_id": application_environment_id,
+                },
+            )
+            .with_revision_id()
+        )
     else:
         manifest = _manifest()
-        roster = _roster().model_copy(
-            update={
-                "application_id": application_id,
-                "application_environment_id": application_environment_id,
-            },
-        ).with_revision_id()
+        roster = (
+            _roster()
+            .model_copy(
+                update={
+                    "application_id": application_id,
+                    "application_environment_id": application_environment_id,
+                },
+            )
+            .with_revision_id()
+        )
     revision = _revision(revision_id, roster=roster, artifact_digest=digest, lock=lock)
     locator = _seed_canonical_authority(
         stores,
@@ -209,6 +348,60 @@ def _ac3_environment() -> StrictProductionServingEnvironment:
         application_id=_APP,
         application_environment_id=_ENV,
     )
+
+
+def test_d4_real_gca_bundle_binds_one_identity_and_actual_factory(tmp_path: Path) -> None:
+    bundle, _locator, _root, _digest, lock, _stores, _authority = _qualified_canonical_bundle(
+        tmp_path,
+        application_id=_GCA_APP,
+        application_environment_id=_GCA_ENV,
+    )
+    revision = bundle.runtime_revision
+    roster = bundle.effective_roster
+    assert revision.application_id == roster.application_id == bundle.manifest.app_id == _GCA_APP
+    assert revision.application_environment_id == roster.application_environment_id == _GCA_ENV
+    assert revision.application_release_id == roster.manifest_release_id == _GCA_RELEASE
+    assert revision.materialized_runtime_lock_id == lock.lock_id
+    (entry,) = roster.entries
+    (binding,) = build_governed_contractor_manifest().enabled_agents()
+    assert entry.logical_agent_id == "external_contractor_adapter"
+    assert binding.factory is not None
+    assert entry.factory_reference is not None
+    assert entry.factory_reference.factory_path == (f"{binding.factory.__module__}.{binding.factory.__qualname__}")
+    assert [item.distribution_package_id for item in lock.agent_closure] == ["pkg-external-contractor"]
+
+
+@pytest.mark.parametrize(
+    ("application_id", "revision_id", "message"),
+    [
+        (_GCA_APP, "missing-revision", "runtime revision not found"),
+        (_APP, "rev-prod-a", "runtime revision application_id mismatch"),
+    ],
+)
+def test_d4_real_gca_bundle_missing_or_mismatched_revision_fails_closed(
+    tmp_path: Path,
+    application_id: str,
+    revision_id: str,
+    message: str,
+) -> None:
+    from intergrax.applications._shared.production_registry_projection_input_bundle import (
+        ProductionRegistryProjectionInputError,
+    )
+
+    bundle, _locator, _root, _digest, _lock, _stores, authority = _qualified_canonical_bundle(
+        tmp_path,
+        application_id=_GCA_APP,
+        application_environment_id=_GCA_ENV,
+    )
+    with pytest.raises(ProductionRegistryProjectionInputError, match=message):
+        build_production_registry_projection_input_bundle_for_revision(
+            application_id=application_id,
+            application_environment_id=_GCA_ENV,
+            runtime_revision_id=revision_id,
+            manifest=bundle.manifest,
+            build_context=ApplicationBuildContext.for_manifest(bundle.manifest),
+            authority=authority,
+        )
 
 
 def _open_durable_gca_host_stores(storage: StrictProductionProcessStorage):
@@ -266,27 +459,30 @@ def _patch_gca_manifest_for_ac3_serving(monkeypatch: pytest.MonkeyPatch) -> None
     )
 
 
-def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
+def _host_runtime_for_startup(
+    settings: GovernedContractorBackendSettings,
+    *,
+    execution_tenant_id: str = _ENV,
+):
     from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
         _test_policy_bundle,
     )
+    from intergrax.runtime.task.active_task_registry import ActiveTaskRegistryTaskScopeResolver
+
     from external_contractor_adapter.tests.fakes.deterministic_external_work import (
         DeterministicExternalWorkFake,
     )
     from governed_contractor_application.host.collaborative_work_local_fixture import (
         build_in_memory_collaborative_work_repositories,
     )
-    from intergrax.runtime.task.active_task_registry import ActiveTaskRegistryTaskScopeResolver
 
     fake = DeterministicExternalWorkFake()
     cw = build_in_memory_collaborative_work_repositories()
-    from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
-        with_strict_http_api_keys,
-    )
-    from tests.unit.applications.test_production_registry_startup_ac3_final import _ENV
-
     from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
         with_qualified_strict_external_work_provider_pin,
+    )
+    from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
+        with_strict_http_api_keys,
     )
 
     settings = with_qualified_strict_external_work_provider_pin(
@@ -299,7 +495,7 @@ def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
                 include_task_control=False,
                 runtime_policy_bundle=_test_policy_bundle(),  # type: ignore[arg-type]
             ),
-            execution_tenant_id=_ENV,
+            execution_tenant_id=execution_tenant_id,
         ),
     )
     return compose_governed_contractor_host_runtime(
@@ -333,9 +529,7 @@ def _open_with_activation(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         **_lifecycle_gca_kwargs(storage),
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = _qualified_canonical_bundle(
             tmp_path,
@@ -421,9 +615,7 @@ def test_d4_gca_owned_host_store_closed_after_close_process_resources(
         trusted_artifact_parent_roots=storage.trusted_artifact_parent_roots,
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
         **gca_kwargs,
     )
     lifecycle.close_process_resources()
@@ -452,9 +644,7 @@ def test_d4_gca_owned_host_store_close_failure_propagates_and_releases_slot(
         trusted_artifact_parent_roots=storage.trusted_artifact_parent_roots,
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
         **gca_kwargs,
     )
     owned = lifecycle._owned_governed_external_work_host_store_bundle
@@ -509,9 +699,7 @@ def test_d4_gca_owned_host_store_closed_after_reconciliation_failure(
                 provider_invocation_db=storage.provider_invocation_db,
                 composition_builder=builder,
                 owned_governed_external_work_host_store_bundle=owned,
-                serving_reconciliation_targets=(
-                    (environment.application_id, environment.application_environment_id),
-                ),
+                serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
             )
     from governed_contractor_application.host.sqlite_governed_external_work_host_store_bundle import (
         GovernedExternalWorkHostPersistenceError,
@@ -673,6 +861,8 @@ def test_d4_governance_deny_blocks_activation(tmp_path: Path) -> None:
     )
     from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
         _DenyEvaluator,
+    )
+    from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
         _governance as d2_governance,
     )
 
@@ -965,16 +1155,19 @@ def test_d4_r2_session_close_drain_failure_still_closes_process_resources(
         close_calls += 1
         original_close(self)
 
-    with patch(
-        (
-            "intergrax.applications._shared.strict_production_serving_launcher."
-            "begin_colocated_serving_execution_drain_on_strict_session_close"
+    with (
+        patch(
+            (
+                "intergrax.applications._shared.strict_production_serving_launcher."
+                "begin_colocated_serving_execution_drain_on_strict_session_close"
+            ),
+            side_effect=drain_fail,
         ),
-        side_effect=drain_fail,
-    ), patch.object(
-        ProductionProcessLifecycle,
-        "close_process_resources",
-        _tracked_close,
+        patch.object(
+            ProductionProcessLifecycle,
+            "close_process_resources",
+            _tracked_close,
+        ),
     ):
         with pytest.raises(StrictProductionServingLauncherError, match="d4_close_drain_fail"):
             session.close()
@@ -996,16 +1189,19 @@ def test_d4_r2_session_close_drain_and_cleanup_failure_preserves_both_errors(
     )
     drain_fail = ColocatedServingAdmissionTopologyError("d4_close_drain_fail")
     cleanup_fail = RuntimeError("d4_close_cleanup_fail")
-    with patch(
-        (
-            "intergrax.applications._shared.strict_production_serving_launcher."
-            "begin_colocated_serving_execution_drain_on_strict_session_close"
+    with (
+        patch(
+            (
+                "intergrax.applications._shared.strict_production_serving_launcher."
+                "begin_colocated_serving_execution_drain_on_strict_session_close"
+            ),
+            side_effect=drain_fail,
         ),
-        side_effect=drain_fail,
-    ), patch.object(
-        ProductionProcessLifecycle,
-        "close_process_resources",
-        side_effect=cleanup_fail,
+        patch.object(
+            ProductionProcessLifecycle,
+            "close_process_resources",
+            side_effect=cleanup_fail,
+        ),
     ):
         with pytest.raises(ExceptionGroup) as exc_info:
             session.close()
