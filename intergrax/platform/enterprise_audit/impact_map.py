@@ -313,6 +313,9 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/prompts/registry/pin_config.py",
     "intergrax/prompts/registry/yaml_registry.py",
     "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+    # Slice 7 (T-IGX-093-C / AHE-ACC-01-PDC-IMPACT-01): integration wave residuals — FULL per prefix.
+    "intergrax/fastapi_core/app_factory.py",
+    "intergrax/runtime/adaptive/agent_design_search",
 )
 
 
