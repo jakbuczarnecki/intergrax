@@ -76,3 +76,9 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 **Stale guards:** RED `91 == 85` (exit 1, 2 failed); GREEN after `_MANIFEST_SIZE=91` + `test_manifest_still_has_exactly_91_checks` (exit 0, 2 passed). Log sha256 red `274d925d72ef71a25a044505a9fcdfd4bf09a48da71302fd621151d49bfef5fb`; green `b2b9306dbe1c80fb53c80e95050e4d5b32c072c55e58d5b655381fd9332268b9`.
 
 **ENT unit batch:** 305 collected, **304 passed**, 1 failed (`test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` — `uv` not on Windows subprocess PATH). **Residuals:** baseline digest 85-check window; `regression_nodes_split2.txt` absent (Q2 overlap inventory only).
+
+## AF-W3-BATCH-15-19 — ENT environment residual (2026-11-28)
+
+Only `tests/qualification/ent_audit_x/unit/test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` was replayed: **PASSED**, execution/end SHA `69815bdcf6382b9a1111125b19cbf9534a95dcda`. The corrected session PATH exposes the existing `C:/Users/XPS/.local/bin/uv.exe` to Python subprocess (`uv 0.13.4`, explicit subprocess exit 0). No global PATH or repository/dependency change was made for recovery, and the runner repeats the same PATH prefix for subsequent processes.
+
+Mixed residual-batch exit **1** is caused by FC1/queue nodes, not this ENT control. Log `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`; per-node result in `residuals/results.xml`. The other 304 green ENT nodes were not rerun. The historical split2 inventory is now located at `.tmp/session/arch-freeze/w3-packet-2/043-I/regression_nodes_split2.txt`; its presence does not establish 98/98 execution. No accepted baseline, plan digest, approval or lifecycle change. Actual executor: Codex under the Operator's batch-only commit/push exception.
