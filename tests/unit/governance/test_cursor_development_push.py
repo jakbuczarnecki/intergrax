@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -359,3 +360,31 @@ def test_wrong_current_branch_denies(tmp_path, monkeypatch) -> None:
     assert error is not None
     assert "development" in error
     _assert_unchanged(repo, before)
+
+
+def test_run_gate_inherits_uv_directory_on_windows_path(monkeypatch, tmp_path):
+    m = _load()
+    captured = []
+
+    def run(argv, **kwargs):
+        captured.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(m.subprocess, "run", run)
+    uv = str(tmp_path / "uv-tools" / "uv.exe")
+    Path(uv).parent.mkdir(parents=True)
+    Path(uv).write_text("", encoding="utf-8")
+    m._run_gate(tmp_path, uv, "scripts/governance/validate_policy_registry.py")
+    _argv, kwargs = captured[0]
+    env = kwargs["env"]
+    assert str(Path(uv).parent) in env["PATH"].split(os.pathsep)[0:2]
+    assert os.environ.get("USERNAME", "") == "" or env.get("USERNAME") == os.environ.get("USERNAME")
+
+
+def test_child_env_preserves_unrelated_variables(monkeypatch, tmp_path):
+    m = _load()
+    monkeypatch.setenv("IGX_TEST_MARKER", "keep-me")
+    uv = str(tmp_path / "uv.exe")
+    Path(uv).write_text("", encoding="utf-8")
+    env = m._child_env_with_uv(uv)
+    assert env.get("IGX_TEST_MARKER") == "keep-me"

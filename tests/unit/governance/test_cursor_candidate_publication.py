@@ -97,6 +97,7 @@ def test_publish_creates_only_draft_and_is_idempotent(mod, monkeypatch, tmp_path
             drafts.append({"number": 17})
         return ""
 
+    monkeypatch.setattr(mod, "read_authorization", lambda *_a, **_k: p)
     monkeypatch.setattr(mod, "verify_local", lambda *_: HEAD)
     monkeypatch.setattr(mod, "verify_target", lambda *_: None)
     monkeypatch.setattr(mod, "open_prs", lambda _: list(drafts))
@@ -189,9 +190,10 @@ def test_direct_mutations_still_denied():
     assert guard.decide({"command": "git push origin ec-v3/w01-vision-fix"})["permission"] == "deny"
     assert guard.decide({"command": "gh pr create --draft --base arch-freeze/rw-train"})["permission"] == "deny"
     assert guard.decide({"command": "gh pr merge 17 --admin"})["permission"] == "deny"
-    assert guard.decide({"command": "python scripts/cursor/igx_publish_candidate.py --wave EC-V3-W01"})[
-        "permission"
-    ] == "allow"
+    assert (
+        guard.decide({"command": "python scripts/cursor/igx_publish_candidate.py --wave EC-V3-W01"})["permission"]
+        == "allow"
+    )
 
 
 def test_preflight_is_read_only_for_fresh_and_existing_candidate(mod, monkeypatch, tmp_path):
@@ -260,7 +262,7 @@ def test_cli_preflight_does_not_call_publish(mod, monkeypatch, capsys):
 
     p = packet()
     monkeypatch.setattr(sys, "argv", ["publisher", "--wave", p["wave"], "--preflight"])
-    monkeypatch.setattr(mod, "read_authorization", lambda _: p)
+    monkeypatch.setattr(mod, "read_authorization", lambda *_a, **_k: p)
     monkeypatch.setattr(mod, "preflight", lambda *_: {"result": "PREFLIGHT_OK"})
     monkeypatch.setattr(mod, "publish", lambda *_: pytest.fail("preflight must not publish"))
     assert mod.main() == 0
@@ -279,3 +281,107 @@ def test_live_w01_command_and_preflight_pass_cursor_shell_guard():
     )
     assert guard.decide({"command": command})["permission"] == "allow"
     assert guard.decide({"command": command + " --preflight"})["permission"] == "allow"
+
+
+SCHEMA2_SHA = "c" * 40
+SCHEMA2_TREE = "d" * 40
+SCHEMA2_TARGET = "e" * 40
+SCHEMA2_BLOB = "f" * 40
+
+
+def schema2_packet():
+    return {
+        "schema": 2,
+        "wave": "AHE-W1",
+        "mode": "AUTHORIZED_INTEGRATION",
+        "operator_decision": "OD-AHE-08",
+        "target": "development",
+        "branch": "integrate/ahe-w1-b01-cross-01",
+        "pr_number": 815,
+        "target_base_sha": SCHEMA2_TARGET,
+        "integration_base_sha": SCHEMA2_SHA,
+        "integration_base_tree_sha": SCHEMA2_TREE,
+        "ticket": "governance/tickets/T-IGX-093-D.md",
+        "approved_plan_digest": "2" * 64,
+        "write_set": ["applications/adas/new.py"],
+        "prior_pr_write_set": ["applications/adas/existing.py"],
+        "prior_pr_blob_manifest": {"applications/adas/existing.py": SCHEMA2_BLOB},
+    }
+
+
+def test_schema2_authorization_accepts_integrate_branch(mod):
+    mod.validate_authorization(schema2_packet(), "AHE-W1")
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("schema", 1),
+        ("mode", "CHATGPT_DIRECT_IMPLEMENTATION"),
+        ("target", "arch-freeze/rw-train"),
+        ("branch", "ec-v3/x"),
+        ("pr_number", 0),
+        ("approved_plan_digest", "bad"),
+        ("write_set", ["governance/tickets/T-IGX-058-E.md"]),
+    ],
+)
+def test_schema2_denied_authorizations(mod, field, value):
+    p = schema2_packet()
+    p[field] = value
+    with pytest.raises(mod.Blocked):
+        mod.validate_authorization(p, p["wave"])
+
+
+def test_schema2_publish_does_not_create_pr(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    calls = []
+
+    def command(args, **_):
+        calls.append(tuple(args))
+        return ""
+
+    monkeypatch.setattr(mod, "read_authorization", lambda *_a, **_k: p)
+    monkeypatch.setattr(mod, "verify_local", lambda *_: HEAD)
+    monkeypatch.setattr(mod, "verify_remote_candidate", lambda *_: (815, SCHEMA2_SHA))
+    monkeypatch.setattr(mod, "remote_sha", lambda *_a: HEAD)
+    monkeypatch.setattr(mod, "git", lambda *args: "")
+    monkeypatch.setattr(mod, "command", command)
+    monkeypatch.setattr(
+        mod,
+        "verify_draft",
+        lambda *_a, **_k: {"html_url": "https://example.invalid/pr/815"},
+    )
+    result = mod.publish(p, tmp_path)
+    assert result["result"] == "PUBLISHED_DRAFT"
+    assert result["pr"] == 815
+    assert not any(call[:3] == ("gh", "pr", "create") for call in calls)
+
+
+def test_schema2_rejects_unknown_fields(mod):
+    p = schema2_packet()
+    p["extra"] = True
+    with pytest.raises(mod.Blocked, match="unknown schema-2"):
+        mod.validate_authorization(p, p["wave"])
+
+
+def test_ahe_topology_fields_are_validatable(mod):
+    p = schema2_packet()
+    mod.validate_authorization(p, "AHE-W1")
+    required = {
+        "schema",
+        "mode",
+        "wave",
+        "operator_decision",
+        "target",
+        "branch",
+        "pr_number",
+        "target_base_sha",
+        "integration_base_sha",
+        "integration_base_tree_sha",
+        "ticket",
+        "approved_plan_digest",
+        "write_set",
+        "prior_pr_write_set",
+        "prior_pr_blob_manifest",
+    }
+    assert required.issubset(p.keys())

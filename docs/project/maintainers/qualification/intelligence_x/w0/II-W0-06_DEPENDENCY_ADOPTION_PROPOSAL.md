@@ -1,7 +1,7 @@
 # II-W0-06 — Dependency Adoption Proposal (consolidated preparation)
 
 **Status:** `PROPOSED_PENDING_OPERATOR_AND_AFFECTED_OWNER_ACCEPTANCE`
-**Batch:** `II-W0-FINAL-AUTHORITY-AND-DEPENDENCY-SETTLEMENT-01` (prior: `II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01`)
+**Batch:** `II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01`
 **Harness:** Cursor · Composer · execution-only documentary preparation
 **Published preparation binding:** `9e4a306868ed905a5c167ebd71c7c0f8dfdd72` (orchestrator-published; local object resolution not verified at execution time)
 **Prior proposal blob (pre-correction):** `3ae33c21eaf38598141ca5bd0944aa172fa7e252`
@@ -912,21 +912,6 @@ PENDING_ORCHESTRATOR_AND_AFFECTED_OWNER_DECISION`. Finite Foundation EQO binding
 
 Do **not** treat EC03 session notes as promotion to MET. Matrix @ `cdca8296fab82f2e2a313e18373f919821495ddd` is historical evidence locator only.
 
-### 6.5 Foundation authority residual consolidation (manifest v1.2 joins)
-
-Mechanical join of §6.4 populations to existing ARCH-FREEZE, Enterprise Campaign, EQO closure, ticket checkpoint, and Operator records only. Assignments are **not** owner decisions; technical joins are **not** owner acceptance.
-
-| Group ID | Classification | Affected criteria / population | Competent owner | Existing decision reference | Remaining authority condition | Qualification path |
-| --- | --- | --- | --- | --- | --- | --- |
-| FA-G-01 | AUTHORITY_REQUIRED | RM499 §6.2 (46 rows) + mandatory AF predicates preserved | ARCH-FREEZE / roadmap owners | `RM499_ENTRY_MAP.md` @ `cfff60abd317562c705ad8c1b75a9cecc64ef741` (planning statuses only) | S1 approval of `SCOPED_FOUNDATION_ACCEPTANCE` without S2 conflation | §6.3 per-row acceptance after plan approval |
-| FA-G-02 | EVIDENCE_PENDING | §6.4 `included_unique_obligations` = 346; `conservative_pending_unique_obligations` = 1197; membership 1782 / duplicates 239 | EQO / ARCH-FREEZE owner | EC03 `C01_C25_ACCOUNTING.json` @ `30b221f68d6c5f59cfc507362a0091932c936062`; pinned sources in manifest `source_bindings` | Item-level disposition for SCOPED criteria (grouped by criterion semantics, not per-obligation Operator line) | Orchestrator + affected-owner EQO batches |
-| FA-G-03 | AUTHORITY_REQUIRED | §6.0.2 **REQUIRED** C08,C10–C13,C15–C17,C19,C22 | EQO / ARCH-FREEZE owner | §6.3 rows; matrix @ `cdca8296fab82f2e2a313e18373f919821495ddd` | Mandatory predicates — matrix status ≠ satisfaction | Owner acceptance before any S2 claim |
-| FA-G-04 | AUTHORITY_ALREADY_RECORDED | **INHERITED** C06,C24; **NO_ADDITIONAL_GATE** C25 | EQO / ARCH-FREEZE owner | Orchestrator classification §6.0.2 bound to plan SHA `a7b0c49d3bdd99dee863a304f26c853b07b0cbd1c26a2cbaf153c361c3511d5e` | **Non-grant:** no duplicate ARCH-FREEZE certification; C25 not an Intelligence entry gate | Preserve recorded classification only |
-| FA-G-05 | AUTHORITY_UNAVAILABLE | EVOL-X A8 baseline join (W0-B external control) | EVOL-X owner | `T-IGX-079-E` — `EVOL_X_ACCEPTED_BASELINE_UNAVAILABLE`; A8 `FAIL` | No accepted baseline manifest to join to §6.4 | W0-B §9.1 residual; out of II-W0-06 S1 scope |
-| FA-G-06 | AUTHORITY_ALREADY_RECORDED | W0-B R2 conditional integration | Operator | `OD-II-W0-B-R2-QUALIFICATION-01`; R2 digest `3cbe9efab492e966ea6a6ed137a13bba26c79fb54f555c215612e03b831eda4d` | **Non-grant:** conditional II-W0-05 integration only; not W0-C adoption; not domain-owner closure | `T-IGX-079-E` remains `in_progress` |
-
-**S1 / S2 / gate separation (restatement):** S1 documentary approval does not require S2 evidence satisfaction. `GATE-II-ENTRY` remains `NOT_REACHED`.
-
 
 ## 7. Cross-program reconciliation records
 
@@ -1048,58 +1033,33 @@ W0→W1 (`GATE-II-ENTRY`); W1→W2 (`GATE-II-ARCH` + qualified environment); W2�
 Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (step 10). No G6 verdict before an implemented, qualified candidate exists.
 
 
-### 9.1 Group A — W0-B qualification authority (record-only; `T-IGX-079-E` unchanged)
+### 9.2 Group A — W0-B residuals (record-only; artifacts unchanged)
 
-| Residual ID | Canonical owner | Authority reference | Current recorded disposition | Explicitly covers II-W0-05? | Remaining formal condition | Classification |
-| --- | --- | --- | --- | --- | --- | --- |
-| W0B-R-EVOL-A8 | EVOL-X owner | `T-IGX-079-E` external controls | A8 `FAIL`; `EVOL_X_ACCEPTED_BASELINE_UNAVAILABLE` | No — W0-B evidence only | Accepted baseline manifest + owner disposition | AUTHORITY_UNAVAILABLE |
-| W0B-R-TEN-ID | TENANT-X owners | `T-IGX-079-E` TEN-IDENTITY control | Historical exit `1`; no owner acceptance record | No | Competent tenant identity acceptance | AUTHORITY_REQUIRED |
-| W0B-R-TEN-FIN | TENANT-X owners | `T-IGX-079-E` TEN-FINAL control | Historical exit `1`; no owner acceptance record | No | Competent tenant finalization acceptance | AUTHORITY_REQUIRED |
-| W0B-R-ENT-PRD | ENT-AUDIT-X / production-gate owner | `T-IGX-079-E` ENT-A-PRD-01 control | `UnknownToolBundleError: catalog`; exit `1` | No | Production-gate / tool bundle owner disposition | AUTHORITY_REQUIRED |
-| W0B-R-QUAL-PAR | Operator + program owners | `OD-II-W0-B-R2-QUALIFICATION-01` (conditional only) | Conditional integration authorized; W0-B not closed | Partial — II-W0-05 integration scope only | Formal W0-B lifecycle prerequisites | AUTHORITY_ALREADY_RECORDED |
-| W0B-R-G6-PRE | Independent auditor | `T-IGX-079-E` G6 handoff | `ready_for_audit` not set | No | Authorized independent G6 on W0-B candidate | AUTHORITY_REQUIRED |
+| Residual ID | Topic | Exact residual | Competent authority | W0-B R2 preserved |
+| --- | --- | --- | --- | --- |
+| W0B-R-EVOL-A8 | EVOL-X A8 | A8 disposition for W0-B evidence package | EVOL-X owner | YES — `OD-II-W0-B-R2-QUALIFICATION-01` not re-requested |
+| W0B-R-TEN-ID | TEN-IDENTITY | Tenant identity owner acceptance | TENANT-X owners | YES |
+| W0B-R-TEN-FIN | TEN-FINAL | Tenant finalization acceptance | TENANT-X owners | YES |
+| W0B-R-ENT-PRD | ENT-A-PRD-01 | Production-gate / tool bundle disposition | ENT-AUDIT-X owner | YES |
+| W0B-R-QUAL-PAR | Qualification/publication parity | Formal lifecycle prerequisites before W0-B close | Operator + program owners | YES |
+| W0B-R-G6-PRE | Independent G6 prerequisites | Separate authorized G6 on W0-B candidate | Independent auditor | YES |
 
-**Non-grants:** Operator `OD-II-W0-B-R2-QUALIFICATION-01` does not substitute for domain owners; W0-B is **not** closed by W0-C preparation; no II-W0-06 execution through W0-B ticket.
+**Non-grants:** Operator approval does not substitute for domain owners; W0-B is **not** closed by W0-C preparation.
 
-### 9.2 Group B — Foundation definition and EQO scope authority
+### 9.3 Group B — W0-C requested decisions (consolidated)
 
-| Decision ID | Proposed decision | Competent authority | Existing evidence | Granted authority | Remaining approval condition | Non-grants |
-| --- | --- | --- | --- | --- | --- | --- |
-| W0C-D-FOUND-S1 | Approve §6.4 finite manifest + `SCOPED_FOUNDATION_ACCEPTANCE` (S1 definition) | Operator + AF/EQO owners | Manifest v1.2 in §6.4; witness `.tmp/session/ii-w0-c-finite/manifest_witness_1_2.py` | None | Per-criterion §6.3 acceptance; §6.5 FA-G-02..03 | Not S2/S3; not `GATE-II-ENTRY` |
-| W0C-D-EQO-CLS | Accept orchestrator C01–C25 classification §6.0.2 | EQO orchestrator + competent owners | Plan §6 @ `a7b0c49d3bdd99dee863a304f26c853b07b0cbd1c26a2cbaf153c361c3511d5e`; EC03 @ `30b221f68d6c5f59cfc507362a0091932c936062` | Classification recorded (pending acceptance) | Owner acceptance of REQUIRED vs SCOPED rows | Matrix status ≠ satisfaction |
-| W0C-D-S2-BOUND | Bound documentary vs evidence satisfaction (F-W0C-01) | Operator + owners | §6.0.1 states separation | None | Explicit rejection of S2-for-S1 substitution | No false closure |
+| Decision ID | Proposed decision | Competent authority | Unresolved condition | Depends on |
+| --- | --- | --- | --- | --- |
+| W0C-D-FOUND | Approve finite Foundation manifest §6.4 (S1 predicate) | Operator + AF/EQO owners | Per-criterion item acceptance | Source recovery |
+| W0C-D-EQO | Accept C01–C25 applicability classification §6.0.2 | EQO orchestrator + owners | Row-level inclusion/exclusion | W0C-D-FOUND |
+| W0C-D-ROAD | Register `INTELLIGENCE-X` on global roadmap | Roadmap authority | Quantifier exclusions explicit | W0C-D-EQO |
+| W0C-D-SFX | Approve additive SFX P5+ overlay | SFX owner | No product implementation | W0C-D-ROAD |
+| W0C-D-SEF | Approve scoped consume vs independent engineering overlay | SEF owner | No Intelligence→SEF engineering edge | W0C-D-ROAD |
+| W0C-D-F11 | II-FIND-11 `T-IGX-070-C` reconciliation | SFX + governance | Separate authority; ticket untouched in preparation | W0C-D-SFX |
+| W0C-D-F12 | II-FIND-12 READINESS quantifier reconciliation | Roadmap + SFX | Not sole-predecessor claim | W0C-D-ROAD |
+| W0C-D-PLAN | `Approved:` digest-bound `PLAN_T-IGX-079-F` | Operator | Exact post-approval write-set § plan | W0C-D-FOUND..F12 |
 
-### 9.3 Group C — Cross-program dependency amendments
-
-| Decision ID | Proposed decision | Competent authority | Existing evidence | Granted authority | Remaining approval condition | Non-grants |
-| --- | --- | --- | --- | --- | --- | --- |
-| W0C-D-ROAD | Register `INTELLIGENCE-X` on global roadmap | Roadmap authority | `PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` @ `804a0c64b42e748ff4e878245985c06e85323f21` | None | Post-approval normative edit per plan write-set | No unrelated predecessor removal |
-| W0C-D-AF-EXCL | **ARCH-FREEZE predecessor exclusion** — do not add INTELLIGENCE-X as ARCH-FREEZE predecessor | Roadmap + ARCH-FREEZE | §1.1 quantifier exclusions (proposal) | None | Explicit acceptance of exclusion semantics | Does not remove existing AF predecessors |
-| W0C-D-SCEN-EXCL | **SCENARIO-GATE predecessor exclusion** from general quantifier | Roadmap + SFX | §1.1; master plan §4.2 reference | None | Explicit acceptance | Does not weaken SCENARIO-GATE mandatory scope |
-| W0C-D-SFX-P5 | **SFX-P5+ consumer-gate** — additive `GATE-INTELLIGENCE-CONSUME` with entry predicates | SFX owner | §2 overlay; `SFX-MASTER-PLAN.md` @ `41650185164180480763dd58dad20da3a9c71624` | R1/R2 historical records preserved | Owner approval of additive overlay | No SFX product implementation in preparation |
-| W0C-D-SEF-SCOPED | **SEF scoped adoption** — consume requires `GATE-INTELLIGENCE-CONSUME`; independent engineering unchanged | SEF owner | §3; `ASF-SEF-MASTER-PLAN.md` @ `2bb03394ad2f0974db24d297898a0fa0e46b4d36` | OD-SEF-02 Option 3 preserved | No Intelligence→independent SEF engineering edge | No SEF engineering prerequisite |
-| W0C-D-F11 | **II-FIND-11** — `T-IGX-070-C` historical approval reconciliation | SFX + governance | §7.1; ticket `plan_pending` untouched | OD signatures recorded historically | Separate authority before ticket change | No backdate; no prep-batch ticket edit |
-| W0C-D-F12 | **II-FIND-12** predecessor reconciliation — READINESS member, not sole global prerequisite | Roadmap + SFX | §4; §7.2 | None | Accept quantifier clarification | Not sole-predecessor claim |
-
-### 9.4 Group D — Exact `PLAN_T-IGX-079-F` approval (documentary execution authority)
-
-| Decision ID | Proposed decision | Competent authority | Existing evidence | Granted authority | Remaining approval condition | Non-grants |
-| --- | --- | --- | --- | --- | --- | --- |
-| W0C-D-PLAN | Operator `Approved:` line bound to plan digest `23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff` | Operator | `PLAN_T-IGX-079-F.md` blob @ `88cfdf51933f44cd07a1a72e73e6c3996e6d6043`; ticket `plan_pending` | None | Exact digest match; post-approval write-set only | Not executable W1; not formal G6; not independent qualification |
-| W0C-D-DOC-EXEC | Approval of **documentary execution** (normative paths per plan) | Operator + affected owners | Plan § post-approval write-set | None | Groups B–C decisions satisfied or explicitly deferred per plan | Product-code delta zero in preparation |
-| W0C-D-QUAL-G6 | Formal independent qualification / G6 | Independent auditor + Operator | §9.0 steps 6–10 | None | Qualified candidate exists first | Preparation batch does not run G6 |
-
-**Distinction table (mandatory):**
-
-| Topic | Preparation batch | Requires S2? | Requires G6? |
-| --- | --- | --- | --- |
-| Foundation definition S1 | Group B — pending | No | No |
-| Foundation evidence S2 | Out of scope for W0-C documentary closure alone | Yes (later) | No (in prep) |
-| `GATE-II-ENTRY` eligibility | `NOT_REACHED` | Yes | Per program sequence |
-| Documentary execution approval | Group D — pending | No | No |
-| Formal independent qualification | Post-candidate only | N/A | Yes |
-
-### 9.5 Decision preparation matrix (acyclic predecessors)
+### 9.1 Decision preparation matrix (acyclic predecessors)
 
 | # | Topic | Requested decision | Competent authority | Existing approval | Permitted scope | Non-grants | Depends on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1141,6 +1101,6 @@ Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (st
 
 ## 11. Terminal preparation state
 
-`W0_FINAL_CONSOLIDATED_AUTHORITY_PACKET_READY_FOR_ORCHESTRATOR_AND_OPERATOR_DECISION` (preparation candidate; Groups A–D §9.1–§9.4 remain **PENDING** competent acceptance)
+`W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY` (preparation candidate; competent authority decisions §9.2–§9.3 remain **PENDING**)
 
-**Residual authority:** §9.1 W0-B; §9.2 Foundation/EQO S1; §9.3 cross-program overlays; §9.4 plan digest approval; §6.4 item-level owner disposition; §6.5 FA-G-02..05; SFX `T-IGX-070-C` reconciliation authority. **Next eligible action:** Operator decisions on Groups B–D and digest-bound `PLAN_T-IGX-079-F` — **not** normative execution in this batch.
+**Residual authority:** §9.2 W0-B residuals; §9.3 W0-C decisions; finite manifest §6.4 item-level owner disposition; SFX `T-IGX-070-C` reconciliation authority. **Next eligible action:** Operator `Approved:` on digest-bound `PLAN_T-IGX-079-F` — **not** execution in this batch.

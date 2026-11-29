@@ -56,6 +56,17 @@ def _uv_executable() -> str | None:
     return None
 
 
+def _child_env_with_uv(uv: str) -> dict[str, str]:
+    """Copy the process environment and ensure the uv directory is visible to child gates."""
+    env = os.environ.copy()
+    uv_dir = str(Path(uv).resolve().parent)
+    path = env.get("PATH", "")
+    parts = [segment.casefold() for segment in path.split(os.pathsep) if segment]
+    if uv_dir.casefold() not in parts:
+        env["PATH"] = uv_dir + (os.pathsep + path if path else "")
+    return env
+
+
 def _run_gate(root: Path, uv: str, script: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [uv, "run", "--no-sync", "--project", str(root), "python", str(root / script), *args],
@@ -65,6 +76,7 @@ def _run_gate(root: Path, uv: str, script: str, *args: str) -> subprocess.Comple
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=_child_env_with_uv(uv),
     )
 
 

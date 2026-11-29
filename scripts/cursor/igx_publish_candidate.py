@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -30,17 +31,96 @@ from igx_integrator import (
 
 WAVE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,63}$")
 WORKER = re.compile(r"^(?:ec-v[0-9]+|af2|feat|fix)/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
+INTEGRATE = re.compile(r"^integrate/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 TARGETS = {"development", "arch-freeze/rw-train"}
+PLAN_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 REMOTE = re.compile(
     r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
     r"jakbuczarnecki/intergrax(?:\.git)?/?$",
     re.IGNORECASE,
 )
+SCHEMA1_OPTIONAL = frozenset({"head_sha"})
+SCHEMA2_OPTIONAL = frozenset({"head_sha"})
+SCHEMA2_REQUIRED = frozenset(
+    {
+        "schema",
+        "mode",
+        "wave",
+        "operator_decision",
+        "target",
+        "branch",
+        "pr_number",
+        "target_base_sha",
+        "integration_base_sha",
+        "integration_base_tree_sha",
+        "ticket",
+        "approved_plan_digest",
+        "write_set",
+        "prior_pr_write_set",
+        "prior_pr_blob_manifest",
+    }
+)
+GOVERNANCE_PREFIXES = ("governance/", ".github/", ".cursor/publication/")
 
 
-def validate_authorization(p: Any, wave: str) -> None:
-    if not isinstance(p, dict) or type(p.get("schema")) is not int or p["schema"] != 1 or p.get("wave") != wave:
-        raise Blocked("invalid candidate authorization schema or wave")
+def _normalize_plan_text(text: str) -> str:
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = re.sub(r"[ \t]+\n", "\n", normalized)
+    return normalized.strip() + "\n"
+
+
+def _plan_digest(text: str) -> str:
+    return hashlib.sha256(_normalize_plan_text(text).encode("utf-8")).hexdigest()
+
+
+def _path_kind(path: str) -> str:
+    if path.startswith(("docs/", "governance/")):
+        return "docs"
+    return "product"
+
+
+def _ref_components_invalid(branch: str) -> bool:
+    return (
+        any(x in {"", ".", ".."} or x.startswith(".") or x.endswith(".lock") for x in branch.split("/"))
+        or ".." in branch
+        or branch.endswith(".")
+    )
+
+
+def _validate_write_paths(paths: list[str]) -> None:
+    if not paths or len(paths) != len({x.casefold() for x in paths}):
+        raise Blocked("missing or duplicate write-set path")
+    for path in paths:
+        kind = _path_kind(path)
+        if not valid_path(path, kind):
+            raise Blocked("duplicate or protected write-set path")
+        if (
+            not valid_path(path.casefold(), kind)
+            or path.casefold().startswith(GOVERNANCE_PREFIXES)
+            or any(part.endswith((".", " ")) or ":" in part for part in path.split("/"))
+        ):
+            raise Blocked("candidate publication cannot change governance or workflows")
+
+
+def validate_authorization_schema1(p: dict[str, Any], wave: str) -> None:
+    unknown = (
+        set(p)
+        - SCHEMA1_OPTIONAL
+        - {
+            "schema",
+            "wave",
+            "mode",
+            "target",
+            "kind",
+            "branch",
+            "base_sha",
+            "ticket",
+            "write_set",
+            "pr_title",
+        }
+    )
+    if unknown:
+        raise Blocked("unknown schema-1 fields")
     if p.get("mode") != "CHATGPT_DIRECT_IMPLEMENTATION":
         raise Blocked("candidate publication not authorized")
     if p.get("target") not in TARGETS:
@@ -51,51 +131,138 @@ def validate_authorization(p: Any, wave: str) -> None:
     branch = p.get("branch")
     if not isinstance(branch, str) or not WORKER.fullmatch(branch):
         raise Blocked("invalid candidate branch")
-    if any(x in {"", ".", ".."} or x.startswith(".") or x.endswith(".lock") for x in branch.split("/")):
+    if _ref_components_invalid(branch):
         raise Blocked("invalid candidate ref component")
-    if ".." in branch or branch.endswith("."):
-        raise Blocked("invalid candidate ref")
-    for field in ("base_sha",):
+    if not isinstance(p.get("base_sha"), str) or not SHA.fullmatch(p["base_sha"]):
+        raise Blocked("invalid base_sha")
+    if "head_sha" in p and (not isinstance(p["head_sha"], str) or not SHA.fullmatch(p["head_sha"])):
+        raise Blocked("invalid optional candidate head")
+    if not isinstance(p.get("ticket"), str) or not TICKET.fullmatch(p["ticket"]):
+        raise Blocked("invalid canonical ticket")
+    paths = p.get("write_set")
+    if not isinstance(paths, list) or not all(isinstance(x, str) for x in paths):
+        raise Blocked("missing exact write set")
+    _validate_write_paths(paths)
+    title = p.get("pr_title")
+    if not isinstance(title, str) or not 8 <= len(title) <= 160 or "\n" in title or "\r" in title:
+        raise Blocked("invalid PR title")
+
+
+def validate_authorization_schema2(p: dict[str, Any], wave: str) -> None:
+    unknown = set(p) - SCHEMA2_REQUIRED - SCHEMA2_OPTIONAL
+    if unknown:
+        raise Blocked("unknown schema-2 fields")
+    for field in SCHEMA2_REQUIRED:
+        if field not in p:
+            raise Blocked(f"missing schema-2 field: {field}")
+    if p["schema"] != 2 or p.get("wave") != wave:
+        raise Blocked("invalid candidate authorization schema or wave")
+    if p.get("mode") != "AUTHORIZED_INTEGRATION":
+        raise Blocked("candidate publication not authorized")
+    if p.get("target") != "development":
+        raise Blocked("schema-2 target must be development")
+    branch = p.get("branch")
+    if not isinstance(branch, str) or not INTEGRATE.fullmatch(branch):
+        raise Blocked("invalid integration branch")
+    if _ref_components_invalid(branch):
+        raise Blocked("invalid candidate ref component")
+    if not isinstance(p.get("operator_decision"), str) or not p["operator_decision"].strip():
+        raise Blocked("missing operator decision")
+    number = p.get("pr_number")
+    if type(number) is not int or number <= 0:
+        raise Blocked("invalid PR number")
+    for field in ("target_base_sha", "integration_base_sha", "integration_base_tree_sha"):
         if not isinstance(p.get(field), str) or not SHA.fullmatch(p[field]):
             raise Blocked("invalid " + field)
     if "head_sha" in p and (not isinstance(p["head_sha"], str) or not SHA.fullmatch(p["head_sha"])):
         raise Blocked("invalid optional candidate head")
     if not isinstance(p.get("ticket"), str) or not TICKET.fullmatch(p["ticket"]):
         raise Blocked("invalid canonical ticket")
-    paths = p.get("write_set")
-    if not isinstance(paths, list) or not paths or not all(isinstance(x, str) for x in paths):
-        raise Blocked("missing exact write set")
-    if len(paths) != len({x.casefold() for x in paths}) or any(not valid_path(x, kind) for x in paths):
-        raise Blocked("duplicate or protected write-set path")
-    # Candidate publication must never carry approval, governance or workflow mutations.
-    if any(
-        not valid_path(x.casefold(), kind)
-        or x.casefold().startswith(("governance/", ".github/"))
-        or any(part.endswith((".", " ")) or ":" in part for part in x.split("/"))
-        for x in paths
-    ):
-        raise Blocked("candidate publication cannot change governance or workflows")
-    title = p.get("pr_title")
-    if not isinstance(title, str) or not 8 <= len(title) <= 160 or "\n" in title or "\r" in title:
-        raise Blocked("invalid PR title")
+    if not isinstance(p.get("approved_plan_digest"), str) or not PLAN_DIGEST.fullmatch(p["approved_plan_digest"]):
+        raise Blocked("invalid approved plan digest")
+    for key in ("write_set", "prior_pr_write_set"):
+        paths = p.get(key)
+        if not isinstance(paths, list) or not all(isinstance(x, str) for x in paths):
+            raise Blocked(f"missing {key}")
+        _validate_write_paths(paths)
+    manifest = p.get("prior_pr_blob_manifest")
+    if not isinstance(manifest, dict) or not manifest:
+        raise Blocked("incomplete prior PR manifest")
+    prior = set(p["prior_pr_write_set"])
+    if set(manifest) != prior:
+        raise Blocked("incomplete prior PR manifest")
+    for path, blob in manifest.items():
+        if not isinstance(path, str) or path not in prior:
+            raise Blocked("incomplete prior PR manifest")
+        if blob == "":
+            continue
+        if not isinstance(blob, str) or not SHA.fullmatch(blob):
+            raise Blocked("incomplete prior PR manifest")
 
 
-def read_authorization(wave: str) -> dict[str, Any]:
-    if not WAVE.fullmatch(wave):
-        raise Blocked("invalid wave id")
-    data = gh_api(f"contents/.cursor/publication/{wave}.json?ref=development")
+def validate_authorization(p: Any, wave: str) -> None:
+    if not isinstance(p, dict) or type(p.get("schema")) is not int or p.get("wave") != wave:
+        raise Blocked("invalid candidate authorization schema or wave")
+    schema = p["schema"]
+    if schema == 1:
+        validate_authorization_schema1(p, wave)
+    elif schema == 2:
+        validate_authorization_schema2(p, wave)
+    else:
+        raise Blocked("unsupported authorization schema")
+
+
+def canonical_development_sha(checkout: Path) -> str:
+    git(checkout, "fetch", "origin", "refs/heads/development")
+    sha = remote_sha(checkout, "development")
+    if sha is None or not SHA.fullmatch(sha):
+        raise Blocked("canonical development ref missing")
+    return sha
+
+
+def gh_file_at_ref(path: str, ref: str) -> str:
+    data = gh_api(f"contents/{path}?ref={ref}")
+    if not isinstance(data, dict) or data.get("type") != "file" or data.get("encoding") != "base64":
+        raise Blocked("canonical file missing at development snapshot")
+    return base64.b64decode("".join(data["content"].split()), validate=True).decode("utf-8")
+
+
+def _load_authorization(wave: str, ref: str) -> dict[str, Any]:
+    data = gh_api(f"contents/.cursor/publication/{wave}.json?ref={ref}")
     if not isinstance(data, dict) or data.get("type") != "file" or data.get("encoding") != "base64":
         raise Blocked("canonical candidate authorization missing")
     try:
-        p = json.loads(base64.b64decode("".join(data["content"].split()), validate=True).decode("utf-8"))
+        parsed = json.loads(base64.b64decode("".join(data["content"].split()), validate=True).decode("utf-8"))
     except (KeyError, ValueError, UnicodeError) as exc:
         raise Blocked("invalid canonical candidate authorization") from exc
-    validate_authorization(p, wave)
-    return p
+    validate_authorization(parsed, wave)
+    return parsed
+
+
+def read_authorization(wave: str, checkout: Path | None = None) -> dict[str, Any]:
+    if not WAVE.fullmatch(wave):
+        raise Blocked("invalid wave id")
+    if checkout is None:
+        return _load_authorization(wave, "development")
+    probe = _load_authorization(wave, "development")
+    if probe["schema"] != 2:
+        return probe
+    dev_sha = canonical_development_sha(checkout)
+    pinned = dict(_load_authorization(wave, dev_sha))
+    pinned["_canonical_development_sha"] = dev_sha
+    return pinned
 
 
 def git(checkout: Path, *args: str) -> str:
     return command(["git", *args], cwd=checkout)
+
+
+def integration_base(p: dict[str, Any]) -> str:
+    return p["integration_base_sha"] if p.get("schema") == 2 else p["base_sha"]
+
+
+def target_anchor(p: dict[str, Any]) -> str:
+    return p["target_base_sha"] if p.get("schema") == 2 else p["base_sha"]
 
 
 def assert_scoped(paths: set[str], p: dict[str, Any]) -> None:
@@ -105,6 +272,89 @@ def assert_scoped(paths: set[str], p: dict[str, Any]) -> None:
 
 def diff_paths(checkout: Path, base: str, head: str) -> set[str]:
     return set(filter(None, git(checkout, "diff", "--name-only", "--no-renames", "-z", base, head).split("\0")))
+
+
+def blob_at(checkout: Path, commit: str, path: str) -> str | None:
+    try:
+        out = git(checkout, "rev-parse", f"{commit}:{path}")
+    except Blocked:
+        return None
+    return out if SHA.fullmatch(out) else None
+
+
+def tree_at(checkout: Path, commit: str) -> str:
+    tree = git(checkout, "rev-parse", f"{commit}^{{tree}}")
+    if not SHA.fullmatch(tree):
+        raise Blocked("invalid integration base tree")
+    return tree
+
+
+def verify_ticket_on_development(p: dict[str, Any], checkout: Path, dev_sha: str) -> None:
+    ticket = gh_file_at_ref(p["ticket"], dev_sha)
+    if not re.search(r"(?m)^Approved: (?!PENDING\b).+", ticket):
+        raise Blocked("canonical ticket lacks approval")
+    if not re.search(
+        r"(?m)^## Lifecycle state\s*\n\s*(plan_approved|in_progress|quality_gate|ready_for_audit)\s*$",
+        ticket,
+    ):
+        raise Blocked("canonical ticket does not authorize implementation")
+    plan_path = f"governance/tickets/plans/PLAN_{Path(p['ticket']).stem}.md"
+    try:
+        plan_text = gh_file_at_ref(plan_path, dev_sha)
+    except Blocked as exc:
+        raise Blocked("approved plan missing on canonical development") from exc
+    if _plan_digest(plan_text) != p["approved_plan_digest"]:
+        raise Blocked("approved plan digest mismatch")
+
+
+def verify_prior_blob_manifest(p: dict[str, Any], checkout: Path) -> None:
+    base = p["integration_base_sha"]
+    if tree_at(checkout, base) != p["integration_base_tree_sha"]:
+        raise Blocked("incorrect integration base tree")
+    manifest = p["prior_pr_blob_manifest"]
+    for path, expected in manifest.items():
+        actual = blob_at(checkout, base, path)
+        if expected == "":
+            if actual is not None:
+                raise Blocked("incomplete prior PR manifest")
+            continue
+        if actual != expected:
+            raise Blocked("modification of preserved prior PR blobs")
+
+
+def verify_governance_conflicts(checkout: Path, base: str, head: str) -> None:
+    parent = base
+    for commit in git(checkout, "rev-list", "--reverse", f"{base}..{head}").splitlines():
+        for path in diff_paths(checkout, parent, commit):
+            if path.startswith(GOVERNANCE_PREFIXES):
+                raise Blocked(f"governance history conflict on {path}")
+        parent = commit
+
+
+def verify_cumulative_pr_scope(p: dict[str, Any], checkout: Path, head: str) -> None:
+    target = p["target"]
+    git(checkout, "fetch", "origin", f"refs/heads/{target}")
+    target_head = remote_sha(checkout, target)
+    if target_head is None:
+        raise Blocked("authorized target does not exist")
+    git(checkout, "merge-base", "--is-ancestor", p["target_base_sha"], target_head)
+    merge_base = git(checkout, "merge-base", target_head, head)
+    cumulative = diff_paths(checkout, merge_base, head)
+    allowed = set(p["prior_pr_write_set"]) | set(p["write_set"])
+    extra = cumulative - allowed
+    if extra:
+        raise Blocked("unexpected cumulative PR paths: " + ", ".join(sorted(extra)))
+    for path in p["prior_pr_write_set"]:
+        if path in p["write_set"]:
+            continue
+        expected = p["prior_pr_blob_manifest"][path]
+        if expected == "":
+            if blob_at(checkout, head, path) is not None:
+                raise Blocked("modification of preserved prior PR blobs")
+            continue
+        current = blob_at(checkout, head, path)
+        if current != expected:
+            raise Blocked("modification of preserved prior PR blobs")
 
 
 def verify_checkout(p: dict[str, Any], checkout: Path) -> str:
@@ -124,12 +374,22 @@ def verify_checkout(p: dict[str, Any], checkout: Path) -> str:
         raise Blocked("invalid local head")
     if git(checkout, "status", "--porcelain"):
         raise Blocked("candidate worktree must be clean")
-    base = p["base_sha"]
+    base = integration_base(p)
     git(checkout, "merge-base", "--is-ancestor", base, head)
+    if p.get("schema") == 2:
+        dev_sha = p.get("_canonical_development_sha") or canonical_development_sha(checkout)
+        if "_canonical_development_sha" not in p:
+            p["_canonical_development_sha"] = dev_sha
+        verify_ticket_on_development(p, checkout, dev_sha)
+        verify_prior_blob_manifest(p, checkout)
+        return head
     ticket = git(checkout, "show", f"{base}:{p['ticket']}")
     if not re.search(r"(?m)^Approved: (?!PENDING\b).+", ticket):
         raise Blocked("base ticket lacks approval")
-    if not re.search(r"(?m)^## Lifecycle state\s*\n\s*(plan_approved|in_progress|quality_gate|ready_for_audit)\s*$", ticket):
+    if not re.search(
+        r"(?m)^## Lifecycle state\s*\n\s*(plan_approved|in_progress|quality_gate|ready_for_audit)\s*$",
+        ticket,
+    ):
         raise Blocked("base ticket does not authorize implementation")
     return head
 
@@ -138,8 +398,11 @@ def verify_local(p: dict[str, Any], checkout: Path) -> str:
     head = verify_checkout(p, checkout)
     if p.get("head_sha") is not None and p["head_sha"] != head:
         raise Blocked("candidate head differs from authorization")
-    base = p["base_sha"]
-    assert_scoped(diff_paths(checkout, base, head), p)
+    base = integration_base(p)
+    if head == base:
+        return head
+    incremental_paths = diff_paths(checkout, base, head)
+    assert_scoped(incremental_paths, p)
     commits = git(checkout, "rev-list", "--reverse", f"{base}..{head}").splitlines()
     if not commits or len(commits) > 100:
         raise Blocked("candidate commit range empty or exceeds bounded publication")
@@ -153,6 +416,9 @@ def verify_local(p: dict[str, Any], checkout: Path) -> str:
         if refs != [f"Ref: {p['ticket']}"]:
             raise Blocked("candidate commit must contain exactly one canonical ticket trailer")
         parent = commit
+    if p.get("schema") == 2:
+        verify_governance_conflicts(checkout, base, head)
+        verify_cumulative_pr_scope(p, checkout, head)
     return head
 
 
@@ -175,7 +441,7 @@ def verify_target(p: dict[str, Any], checkout: Path) -> None:
     if target_head is None:
         raise Blocked("authorized target does not exist")
     git(checkout, "fetch", "origin", f"refs/heads/{target}")
-    git(checkout, "merge-base", "--is-ancestor", p["base_sha"], target_head)
+    git(checkout, "merge-base", "--is-ancestor", target_anchor(p), target_head)
 
 
 def open_prs(p: dict[str, Any]) -> list[dict[str, Any]]:
@@ -203,7 +469,12 @@ def open_prs(p: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
-def verify_draft(p: dict[str, Any], number: int, head: str | None = None) -> dict[str, Any]:
+def verify_draft(
+    p: dict[str, Any],
+    number: int,
+    head: str | None = None,
+    checkout: Path | None = None,
+) -> dict[str, Any]:
     pr = gh_api(f"pulls/{number}")
     if (
         not isinstance(pr, dict)
@@ -219,25 +490,35 @@ def verify_draft(p: dict[str, Any], number: int, head: str | None = None) -> dic
     if head is not None:
         if pr.get("head", {}).get("sha") != head:
             raise Blocked("published PR head differs from candidate")
-        changed = set()
-        for item in list_pr_files(number):
-            changed.add(item.get("filename"))
-            if item.get("previous_filename"):
-                changed.add(item["previous_filename"])
-        assert_scoped(changed, p)
+        if p.get("schema") == 2 and checkout is not None:
+            verify_cumulative_pr_scope(p, checkout, head)
+        elif p.get("schema") != 2:
+            changed = set()
+            for item in list_pr_files(number):
+                changed.add(item.get("filename"))
+                if item.get("previous_filename"):
+                    changed.add(item["previous_filename"])
+            assert_scoped(changed, p)
     return pr
 
 
 def verify_remote_candidate(p: dict[str, Any], checkout: Path, head: str) -> tuple[int | None, str | None]:
     """Read-only remote qualification: check ancestry, existing draft identity and divergence."""
     verify_target(p, checkout)
-    existing = open_prs(p)
-    number = None
-    if existing:
-        number = existing[0].get("number")
-        if type(number) is not int or number <= 0:
-            raise Blocked("invalid existing PR number")
+    if p.get("schema") == 2:
+        number = p["pr_number"]
         verify_draft(p, number)
+        existing = open_prs(p)
+        if not existing or existing[0].get("number") != number:
+            raise Blocked("incorrect PR number")
+    else:
+        existing = open_prs(p)
+        number = None
+        if existing:
+            number = existing[0].get("number")
+            if type(number) is not int or number <= 0:
+                raise Blocked("invalid existing PR number")
+            verify_draft(p, number)
     remote = remote_sha(checkout, p["branch"])
     if remote and remote != head:
         git(checkout, "fetch", "origin", f"refs/heads/{p['branch']}")
@@ -247,22 +528,38 @@ def verify_remote_candidate(p: dict[str, Any], checkout: Path, head: str) -> tup
 
 def preflight(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
     """Qualify the publication route before implementation; do not push or create a PR."""
+    if p.get("schema") == 2 and "_canonical_development_sha" not in p:
+        p = dict(p)
+        p["_canonical_development_sha"] = canonical_development_sha(checkout)
     head = verify_checkout(p, checkout)
-    if head != p["base_sha"]:
+    base = integration_base(p)
+    if head != base:
         head = verify_local(p, checkout)
     number, remote = verify_remote_candidate(p, checkout, head)
     return {
         "result": "PREFLIGHT_OK",
-        "state": "BASE_READY" if head == p["base_sha"] else "CANDIDATE_PRESENT",
+        "state": "BASE_READY" if head == base else "CANDIDATE_PRESENT",
         "wave": p["wave"],
-        "base_sha": p["base_sha"],
+        "mode": p.get("mode"),
+        "schema": p.get("schema"),
+        "base_sha": base,
         "head_sha": head,
         "remote_sha": remote,
         "pr": number,
     }
 
 
+def _authorization_unchanged(before: dict[str, Any], after: dict[str, Any]) -> bool:
+    keys = {k for k in before if not k.startswith("_")}
+    return keys == {k for k in after if not k.startswith("_")} and all(before[k] == after[k] for k in keys)
+
+
 def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
+    snapshot = {k: v for k, v in p.items() if not k.startswith("_")}
+    fresh = read_authorization(p["wave"], checkout)
+    if not _authorization_unchanged(snapshot, fresh):
+        raise Blocked("authorization changed before mutation")
+    p = fresh
     head = verify_local(p, checkout)
     number, remote = verify_remote_candidate(p, checkout, head)
     if remote != head:
@@ -276,7 +573,9 @@ def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
         )
     if remote_sha(checkout, p["branch"]) != head:
         raise Blocked("remote candidate head not confirmed")
-    if number is None:
+    if p.get("schema") == 2:
+        number = p["pr_number"]
+    elif number is None:
         command(
             [
                 "gh",
@@ -300,7 +599,7 @@ def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
         if len(created) != 1 or type(created[0].get("number")) is not int or created[0]["number"] <= 0:
             raise Blocked("candidate draft PR creation not confirmed")
         number = created[0]["number"]
-    pr = verify_draft(p, number, head)
+    pr = verify_draft(p, number, head, checkout)
     return {"result": "PUBLISHED_DRAFT", "pr": number, "url": pr["html_url"], "head_sha": head}
 
 
@@ -309,9 +608,10 @@ def main() -> int:
     parser.add_argument("--wave", required=True)
     parser.add_argument("--preflight", action="store_true", help="Validate the publication route without publishing")
     args = parser.parse_args()
+    checkout = Path.cwd()
     try:
-        p = read_authorization(args.wave)
-        result = preflight(p, Path.cwd()) if args.preflight else publish(p, Path.cwd())
+        p = read_authorization(args.wave, checkout)
+        result = preflight(p, checkout) if args.preflight else publish(p, checkout)
         print(json.dumps(result))
         return 0
     except (Blocked, ValueError, OSError, TypeError, KeyError, AttributeError) as exc:

@@ -29,3 +29,13 @@ To activate it, include `DELIVERY_METHOD: IGX-SDD v0.2` in an authorized impleme
 Cursor, Claude Code and Codex use their existing ticket-driven work adapters. Reload the current project instructions in a new session after synchronizing the repository; harness-specific plugin/setup prerequisites and execution authority remain unchanged.
 Tasks without the activation marker continue using the existing DevOS workflow. IGX-SDD introduces no new authorization, automatic telemetry collector, mandatory gate exemption or certification. Performance benefit remains subject to measured pilot evaluation.
 Certification flags in the manifest remain **false** until external G6 audit.
+
+
+## Cursor publication modes
+
+| Mode | Mechanism | Terminal states |
+|------|-----------|-------------------|
+| `DIRECT_DEVELOPMENT` | `git push origin development` from branch `development`; Cursor pre-push uses `scripts/hooks/cursor_development_push.py` and mandatory governance gates | push succeeds after gates, or hook diagnostic |
+| `AUTHORIZED_INTEGRATION` | `scripts/cursor/igx_publish_candidate.py` with remote `.cursor/publication/<wave>.json` on `development` | `PREFLIGHT_OK` / `PREFLIGHT_FAILED`; `PUBLISHED_DRAFT` / `PUBLICATION_FAILED` |
+
+Schema **1** (`CHATGPT_DIRECT_IMPLEMENTATION`) creates or reuses a scoped draft PR. Schema **2** (`AUTHORIZED_INTEGRATION`) continues an existing draft PR (`integrate/` branch, mandatory `pr_number`); it never creates a PR, merges, or implies certification. Run publisher `--preflight` before implementation. Windows: `uv` must resolve on PATH or user `.local/bin`, and child gate processes inherit that directory on `PATH`.
