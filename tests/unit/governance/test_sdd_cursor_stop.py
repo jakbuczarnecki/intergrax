@@ -74,3 +74,60 @@ def test_enrolled_stop_emits_continue() -> None:
     )
     out = json.loads(proc.stdout)
     assert "followup_message" in out
+
+
+def test_enrolled_stop_ignores_error_status() -> None:
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps({"status": "error", "workspace_roots": [str(ROOT)]}),
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert json.loads(proc.stdout) == {}
+
+
+def test_enrolled_stop_ignores_session_mismatch(tmp_path: Path) -> None:
+    repo = tmp_path
+    (repo / ".git").mkdir()
+    handoff = sdd_mod.HandoffFields(
+        delivery_method="IGX-SDD v0.2",
+        session_name="LEDGER-SESSION",
+        ticket="t.md",
+        delta_ref="p@ffffffffffffffffffffffffffffffffffffffff#K1-K5",
+    )
+    ledger = sdd_mod.ledger_path(repo, handoff)
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    sdd_mod._atomic_write(
+        ledger,
+        {
+            "repo_key": str(repo),
+            "session_name": "LEDGER-SESSION",
+            "ticket": "t.md",
+            "delta_ref": handoff.delta_ref,
+            "tasks": {"K1": {"status": "DONE", "deps": [], "requirements": [], "blocked_reason": None}},
+        },
+    )
+    active = repo / ".tmp" / "session" / "sdd" / "active.json"
+    active.parent.mkdir(parents=True, exist_ok=True)
+    active.write_text(
+        json.dumps(
+            {
+                "session_name": "OTHER-SESSION",
+                "ledger": str(ledger.relative_to(repo)).replace("\\", "/"),
+            }
+        ),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps({"status": "completed", "workspace_roots": [str(repo)]}),
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert json.loads(proc.stdout) == {}

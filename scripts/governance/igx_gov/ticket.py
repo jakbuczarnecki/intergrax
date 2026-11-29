@@ -20,6 +20,17 @@ def _push_touches_runtime(paths: frozenset[str]) -> bool:
 
 
 def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
+    try:
+        from scripts.governance.igx_gov import sdd
+
+        ok, detail = sdd.verify_publication_alignment(_REPO, read_remote=False)
+        if detail.get("enrolled") and not ok:
+            print(f"[ERROR] SDD enrolled contract invalid: {detail.get('error')}", file=sys.stderr)
+            return 14
+    except Exception as exc:  # noqa: BLE001
+        print(f"[ERROR] SDD enrollment check failed: {exc}", file=sys.stderr)
+        return 14
+
     ref = subprocess.run(
         [sys.executable, str(_REPO / "scripts/governance/verify_commit_ticket_refs.py"), "--mode", "push"],
         cwd=_REPO,

@@ -147,10 +147,11 @@ def _validate_checkout(root: Path) -> str | None:
     try:
         from scripts.governance.igx_gov import sdd
 
-        if sdd.is_sdd_enrolled(root):
-            from scripts.governance.igx_gov import sdd_evidence
-
-            witness = sdd_evidence.verify_publication_remote(root)
+        ok, detail = sdd.verify_publication_alignment(root, read_remote=True)
+        if detail.get("enrolled"):
+            if not ok:
+                return f"SDD publication: {detail.get('error', 'enrollment mismatch')}"
+            witness = detail.get("remote_witness") or {}
             if witness.get("fetch_exit") != 0:
                 return "SDD publication: failed to read origin/development before push."
     except Exception as exc:  # noqa: BLE001

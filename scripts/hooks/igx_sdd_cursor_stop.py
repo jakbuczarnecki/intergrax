@@ -52,6 +52,9 @@ def main() -> int:
     from scripts.governance.igx_gov import sdd
 
     ledger_data = json.loads((root / data["ledger"]).read_text(encoding="utf-8"))
+    if ledger_data.get("session_name") and ledger_data.get("session_name") != session:
+        print(json.dumps({}))
+        return 0
     handoff = sdd.HandoffFields(
         delivery_method="IGX-SDD v0.2",
         session_name=session,
@@ -64,6 +67,9 @@ def main() -> int:
         return 0
     state = sdd._load_ledger(ledger_file)
     if state is None:
+        print(json.dumps({}))
+        return 0
+    if state.session_name and state.session_name != session:
         print(json.dumps({}))
         return 0
     ready = sdd._recompute_ready(state)

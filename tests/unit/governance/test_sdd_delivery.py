@@ -207,3 +207,32 @@ def test_cli_registered() -> None:
         check=False,
     )
     assert proc.returncode == 0
+
+
+def test_verify_publication_alignment_mismatch(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "S",
+        "governance/tickets/T-IGX-099-A.md",
+        "governance/tickets/plans/PLAN_T-IGX-099-A.md@fb83f0d84fc9c446e3a8686f86f1ed5382ed1af0#K1-K5",
+    )
+    ledger = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="governance/tickets/T-IGX-099-A.md",
+        delta_ref=handoff.delta_ref,
+        tasks={"K1": {"status": "NOT_STARTED", "deps": [], "requirements": [], "blocked_reason": None}},
+    )
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, ledger.to_json())
+    active = mod.active_session_path(tmp_path)
+    active.parent.mkdir(parents=True, exist_ok=True)
+    mod._atomic_write(
+        active,
+        {"session_name": "S", "ledger": str(path.relative_to(tmp_path)).replace("\\", "/")},
+    )
+    ok, detail = mod.verify_publication_alignment(
+        tmp_path, ticket="governance/tickets/T-IGX-001-A.md", read_remote=False
+    )
+    assert not ok
+    assert detail["error"] == "enrolled ticket mismatch"

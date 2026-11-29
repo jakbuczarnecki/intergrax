@@ -570,6 +570,67 @@ def enrollment_ticket(repo: Path) -> str | None:
     return ledger.get("ticket")
 
 
+def enrolled_handoff(repo: Path) -> HandoffFields | None:
+    """Resolve the active enrolled contract without a fresh DELIVERY_METHOD marker (R07)."""
+    active = active_session_path(repo)
+    if not active.is_file():
+        return None
+    data = json.loads(active.read_text(encoding="utf-8"))
+    ledger_rel = data.get("ledger")
+    if not ledger_rel:
+        return None
+    ledger_file = repo / Path(str(ledger_rel).replace("\\", "/"))
+    state = _load_ledger(ledger_file)
+    if state is None:
+        return None
+    active_session = (data.get("session_name") or "").strip()
+    if active_session and active_session != state.session_name:
+        return None
+    return HandoffFields(
+        delivery_method=_DELIVERY_MARKER,
+        session_name=state.session_name,
+        ticket=state.ticket,
+        delta_ref=state.delta_ref,
+    )
+
+
+def verify_publication_alignment(
+    repo: Path,
+    *,
+    ticket: str | None = None,
+    read_remote: bool = True,
+) -> tuple[bool, dict[str, Any]]:
+    """Bind push, publisher and ticket gates to the same enrolled SDD contract (R07)."""
+    handoff = enrolled_handoff(repo)
+    if handoff is None:
+        return True, {"enrolled": False}
+    expected = handoff.ticket.replace("\\", "/")
+    candidate = (ticket or expected).replace("\\", "/")
+    if candidate != expected:
+        return False, {
+            "enrolled": True,
+            "error": "enrolled ticket mismatch",
+            "expected_ticket": expected,
+            "provided_ticket": candidate,
+        }
+    try:
+        contract = resolve_contract(repo, handoff, require_approval=False)
+    except ValueError as exc:
+        return False, {"enrolled": True, "error": str(exc)}
+    payload: dict[str, Any] = {
+        "enrolled": True,
+        "session_name": handoff.session_name,
+        "ticket": expected,
+        "publication_mode": contract.publication_mode,
+        "plan_digest": contract.plan_digest,
+    }
+    if read_remote:
+        from scripts.governance.igx_gov import sdd_evidence as ev
+
+        payload["remote_witness"] = ev.verify_publication_remote(repo)
+    return True, payload
+
+
 def run_preflight(
     repo: Path,
     handoff_text: str,

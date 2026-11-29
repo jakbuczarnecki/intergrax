@@ -593,8 +593,23 @@ def verify_remote_candidate(p: dict[str, Any], checkout: Path, head: str) -> tup
     return number, remote
 
 
+def assert_sdd_publication_binding(checkout: Path, ticket: str) -> None:
+    """When SDD is enrolled, candidate publication must use the same ticket (R07)."""
+    try:
+        from scripts.governance.igx_gov import sdd
+
+        ok, detail = sdd.verify_publication_alignment(checkout, ticket=ticket, read_remote=True)
+    except Exception as exc:  # noqa: BLE001
+        raise Blocked(f"SDD publication binding failed: {exc}") from exc
+    if not detail.get("enrolled"):
+        return
+    if not ok:
+        raise Blocked(str(detail.get("error", "SDD publication binding rejected")))
+
+
 def preflight(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
     """Qualify the publication route before implementation; do not push or create a PR."""
+    assert_sdd_publication_binding(checkout, p["ticket"])
     if p.get("schema") == 2 and "_canonical_development_sha" not in p:
         p = dict(p)
         p["_canonical_development_sha"] = canonical_development_sha(checkout)
@@ -622,6 +637,7 @@ def _authorization_unchanged(before: dict[str, Any], after: dict[str, Any]) -> b
 
 
 def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
+    assert_sdd_publication_binding(checkout, p["ticket"])
     snapshot = {k: v for k, v in p.items() if not k.startswith("_")}
     fresh = read_authorization(p["wave"], checkout)
     if not _authorization_unchanged(snapshot, fresh):
