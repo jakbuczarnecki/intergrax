@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 from intergrax.agent_distribution.activation import ActivationCommitResult
 from intergrax.agent_distribution.activation_domain_coordinator import (
@@ -17,6 +17,7 @@ from intergrax.agent_distribution.deployment import (
     DeploymentInstanceRecord,
     DeploymentInstanceState,
     RuntimeDeploymentAdapter,
+    RuntimeRevision,
     ServingUnitAttestation,
 )
 from intergrax.agent_distribution.runtime_revision import (
@@ -57,6 +58,29 @@ class ColocatedServingActivationCommitResolutionError(ValueError):
     """Canonical activation commit evidence could not be resolved from durable stores."""
 
 
+class ColocatedServingDrainCapable(Protocol):
+    def begin_drain(
+        self,
+        revision: RuntimeRevision,
+        *,
+        serving_unit_ref: str,
+    ) -> None: ...
+
+    def begin_drain_for_bound_serving_unit(self, serving_unit_ref: str) -> None: ...
+
+
+def _require_colocated_serving_drain_capable(
+    deployment_adapter: RuntimeDeploymentAdapter,
+) -> ColocatedServingDrainCapable:
+    begin_drain = getattr(deployment_adapter, "begin_drain", None)
+    begin_bound = getattr(deployment_adapter, "begin_drain_for_bound_serving_unit", None)
+    if not callable(begin_drain) or not callable(begin_bound):
+        raise ColocatedServingAdmissionTopologyError(
+            "colocated serving drain requires begin_drain and begin_drain_for_bound_serving_unit",
+        )
+    return deployment_adapter  # type: ignore[return-value]
+
+
 def resolve_traffic_serving_activation_commit(
     *,
     serving_store: ApplicationEnvironmentServingStore,
@@ -85,10 +109,7 @@ def resolve_traffic_serving_activation_commit(
         raise ColocatedServingActivationCommitResolutionError(
             "traffic-serving revision is not active",
         )
-    if (
-        revision.application_id != application_id
-        or revision.application_environment_id != application_environment_id
-    ):
+    if revision.application_id != application_id or revision.application_environment_id != application_environment_id:
         raise ColocatedServingActivationCommitResolutionError(
             "traffic-serving revision scope does not match application environment",
         )
@@ -239,17 +260,14 @@ def begin_colocated_serving_execution_drain_on_strict_session_close(
     """Revoke new physical execution admission for the bound handoff unit (session close owner)."""
     if handoff.colocated_execution_admission is None:
         return
-    if not isinstance(deployment_adapter, VenvBundleColocatedRuntimeDeploymentAdapter):
-        raise ColocatedServingAdmissionTopologyError(
-            "strict session close requires VenvBundleColocatedRuntimeDeploymentAdapter",
-        )
+    drain_capable = _require_colocated_serving_drain_capable(deployment_adapter)
     identity = handoff.identity
     revision = revision_store.get_revision(identity.runtime_revision_id)
     if revision is None:
         raise ColocatedServingAdmissionTopologyError(
             f"missing runtime revision {identity.runtime_revision_id!r} for session close drain",
         )
-    deployment_adapter.begin_drain(
+    drain_capable.begin_drain(
         revision,
         serving_unit_ref=identity.serving_unit_ref,
     )
@@ -269,20 +287,16 @@ def revoke_colocated_serving_execution_admission_fail_closed_on_strict_session_c
     """
     if handoff.colocated_execution_admission is None:
         return
-    if not isinstance(deployment_adapter, VenvBundleColocatedRuntimeDeploymentAdapter):
-        raise ColocatedServingAdmissionTopologyError(
-            "strict session close emergency revocation requires "
-            "VenvBundleColocatedRuntimeDeploymentAdapter",
-        )
+    drain_capable = _require_colocated_serving_drain_capable(deployment_adapter)
     identity = handoff.identity
     revision = revision_store.get_revision(identity.runtime_revision_id)
     if revision is not None:
-        deployment_adapter.begin_drain(
+        drain_capable.begin_drain(
             revision,
             serving_unit_ref=identity.serving_unit_ref,
         )
         return
-    deployment_adapter.begin_drain_for_bound_serving_unit(identity.serving_unit_ref)
+    drain_capable.begin_drain_for_bound_serving_unit(identity.serving_unit_ref)
 
 
 __all__ = [
