@@ -112,3 +112,25 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-03`. Authorization
 | FRZ-EXE-02 / FRZ-PLG-05 | `EVIDENCE_MISSING` |
 | STRICT host authority | OPEN_RESIDUAL |
 | Ticket lifecycle | `plan_approved`; not full DONE |
+
+## AF-W3-FUNCTIONAL-DELIVERY-07 formal implementation landing (2026-11-29)
+
+Session: `INTEGRAX | ARCH-FREEZE | W3 | FC-SUPPLY-GATES-TYP | AF-W3-FUNCTIONAL-DELIVERY-07`. Verified baseline ancestor `8f60682dbae7f6c647b0472e29e9791a8958ba5a` on `origin/development`.
+
+**Formal implementation landing:** SATISFIED for approved firm FC2 scope (reuse AF-W3-PT-FC2-01 / AF-W3-PT-FC1-02; no mechanism re-implementation). A4-032 OTLP and sandbox residuals remain out of firm scope.
+
+| Requirement | Result | Residual owner |
+|---|---|---|
+| Production adapters / capacity / queue / memory wiring | `EXISTING_IMPLEMENTATION` — reuse on train | — |
+| `queue_worker_wiring` fail-closed + NT-BND-05-2 closed-root boundary | GREEN @ head | — |
+| `wiring_posture.py` + Celery `app_name` precedence | GREEN @ head | — |
+| Importlib b1/b2 caller threading on production paths | NOT_CLAIMED in FC2 | T-IGX-051-I |
+| FRZ-PRD-03 / REL-07 / REL-09 / REL-10 | Mechanisms on train; OP-B evidence per RW inventory | PT-Q02 |
+
+**Qualification (this session, one pytest process):** FC2 firm subset + `NT-BND-05-2`: 28/28 PASS (`tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_nt_bnd_05_2_provider_imports_stay_on_the_closed_list` plus FC2 modules).
+
+**PT-Q02:** PENDING. **G2:** OPEN. **FRZ promotion:** NONE.
+
+## Lifecycle state (implementation landing)
+
+implemented_pending_pt_q02
