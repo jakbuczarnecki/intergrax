@@ -108,7 +108,7 @@
         {
           "nt_id": "NT-BND-06-1",
           "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
-          "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -276,7 +276,7 @@
         {
           "nt_id": "NT-FC3-CX1",
           "node": "tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py",
-          "mechanism": "NT-FC3-CX1..12: a vendor-slug default on one of the eight FC-3 paths turns the CONFIG-X gate red; other hits are recorded, not failed. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed)",
+          "mechanism": "NT-FC3-CX1..12: a vendor-slug default on one of the eight FC-3 paths turns the CONFIG-X gate red; other hits are recorded, not failed. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed)",
           "owner_ticket": "T-IGX-043-F"
         }
       ],
@@ -367,7 +367,7 @@
         {
           "nt_id": "NT-DEBT-04-1",
           "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py",
-          "mechanism": "Every PARTIAL entry of the PDC debt register maps to exactly one owner node or a non-RW disposition, and no new PARTIAL row appears. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it.",
+          "mechanism": "Every PARTIAL entry of the PDC debt register maps to exactly one owner node or a non-RW disposition, and no new PARTIAL row appears. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it.",
           "owner_ticket": "T-IGX-051-F"
         },
         {
@@ -407,7 +407,7 @@
           "nt_id": "NT-FRZ-10-1",
           "node": "tests/unit/governance/test_pfp_post_freeze_policy_gate.py",
           "owner_ticket": "T-IGX-052-I",
-          "mechanism": "After activation, a change to a frozen path without an exception record fails the policy gate. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed)"
+          "mechanism": "After activation, a change to a frozen path without an exception record fails the policy gate. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed)"
         }
       ],
       "regression_tests": [
@@ -425,7 +425,7 @@
         {
           "nt_id": "NT-OWN-02-1",
           "node": "tests/unit/architecture/test_rw_gates_contract_census.py",
-          "mechanism": "A second contract with the same field set and responsibility as a canonical one fails the census unless it has a ratification entry. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "A second contract with the same field set and responsibility as a canonical one fails the census unless it has a ratification entry. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -472,7 +472,7 @@
         {
           "nt_id": "NT-PLG-01-1",
           "node": "tests/unit/architecture/test_rw_gates_plugin_contracts.py",
-          "mechanism": "An evaluator registered outside the single evaluator contract fails registration. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "An evaluator registered outside the single evaluator contract fails registration. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -491,13 +491,13 @@
         {
           "nt_id": "NT-PLG-02-1",
           "node": "tests/unit/architecture/test_rw_gates_plugin_contracts.py",
-          "mechanism": "An external chunker registered through the public plugin entry point is used without a core patch. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "An external chunker registered through the public plugin entry point is used without a core patch. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         },
         {
           "nt_id": "NT-PLG-02-2",
           "node": "tests/unit/architecture/test_rw_gates_plugin_contracts.py",
-          "mechanism": "No provider-plugin registration path exists outside LLMAdapterRegistry. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "No provider-plugin registration path exists outside LLMAdapterRegistry. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -532,7 +532,7 @@
         {
           "nt_id": "NT-PLG-06-1",
           "node": "tests/unit/architecture/test_rw_gates_plugin_contracts.py",
-          "mechanism": "Every tool, skill, MCP and integration package is in the package inventory; a missing one fails. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "Every tool, skill, MCP and integration package is in the package inventory; a missing one fails. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -551,7 +551,7 @@
         {
           "nt_id": "NT-PLG-07-1",
           "node": "tests/unit/architecture/test_rw_gates_plugin_contracts.py",
-          "mechanism": "A package that adds a capability beyond its manifest is refused. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "A package that adds a capability beyond its manifest is refused. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -605,13 +605,13 @@
         {
           "nt_id": "NT-PRD-08-1",
           "node": "tests/unit/architecture/test_rw_gates_production_only_bypass.py",
-          "mechanism": "A code path active only in production mode that skips a control fails the gate. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "A code path active only in production mode that skips a control fails the gate. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         },
         {
           "nt_id": "NT-PRD-08-2",
           "node": "tests/unit/architecture/test_rw_gates_production_only_bypass.py",
-          "mechanism": "A PIS-only CREATE without provenance fails the inventory. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "A PIS-only CREATE without provenance fails the inventory. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -626,7 +626,7 @@
         {
           "nt_id": "NT-REG-09-1",
           "node": "tests/unit/architecture/test_rw_gates_gate_completeness.py",
-          "mechanism": "Removing a banned entry from the gate list fails the completeness check. No evidence covers this part. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it.",
+          "mechanism": "Removing a banned entry from the gate list fails the completeness check. No evidence covers this part. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it.",
           "owner_ticket": "T-IGX-051-F"
         },
         {
@@ -767,7 +767,7 @@
         {
           "nt_id": "NT-WF-A01",
           "node": "tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py",
-          "mechanism": "NT-WF-A01..A04: a STRICT or PRODUCT host with a None, empty or blank tenant_id refuses to wire the shared evaluation registry, and an observation without tenant_id is rejected. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
+          "mechanism": "NT-WF-A01..A04: a STRICT or PRODUCT host with a None, empty or blank tenant_id refuses to wire the shared evaluation registry, and an observation without tenant_id is rejected. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -832,7 +832,7 @@
         {
           "nt_id": "NT-WF-A07",
           "node": "tests/unit/applications/test_wf_serving_tenant_fail_closed.py",
-          "mechanism": "NT-WF-A07..A14 and A16: a request with a missing tenant_id is rejected and never becomes 'default'; a client-asserted tenant that differs from the context tenant is refused. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-A; the owner plan has to add it.",
+          "mechanism": "NT-WF-A07..A14 and A16: a request with a missing tenant_id is rejected and never becomes 'default'; a client-asserted tenant that differs from the context tenant is refused. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-A; the owner plan has to add it.",
           "owner_ticket": "T-IGX-051-A"
         }
       ],
@@ -877,7 +877,7 @@
         {
           "nt_id": "NT-TYP-05-2",
           "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
-          "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it.",
+          "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it.",
           "owner_ticket": "T-IGX-051-G"
         },
         {
@@ -1646,7 +1646,7 @@
       "write_set": {
         "sections": [
           {
-            "heading": "## 3. Write set (indicative \u2014 detail in rev 2)"
+            "heading": "## 3. Write set (indicative — detail in rev 2)"
           }
         ],
         "extra_paths": [
@@ -1729,30 +1729,24 @@
       "regression_source": "PLAN_T-IGX-046-D section 7."
     },
     "T-IGX-046-G": {
-      "lifecycle": "draft",
-      "plan": null,
+      "lifecycle": "plan_approved",
+      "plan": "governance/tickets/plans/PLAN_T-IGX-046-G.md",
       "write_set": {
-        "extra_paths": [
+        "sections": [
           {
-            "path": "governance/qualification/frz_evidence_surface_inventory.v1.json",
-            "reason": "no plan yet: inventory and gate delivered by the PT-G02 commit 5b100965f"
-          },
-          {
-            "path": "tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py",
-            "reason": "no plan yet: inventory and gate delivered by the PT-G02 commit 5b100965f"
-          },
-          {
-            "path": "tests/qualification/state_x/test_g02_citation_targets_exist.py",
-            "reason": "no plan yet: A3-018 citation-target node NT-G02-02 named by the versioned RW plan"
+            "heading": "## Write set (exact)"
           }
         ]
       },
-      "quality": "NO_PLAN",
+      "quality": "EXPLICIT",
       "wave": "W2",
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "A3-018 (NT-G02-02): the ticket has no plan file. An approved plan is required before implementation. Commits with this Ref on development 32005c212: 1 (touching code, tests, CI or project files: 1). Completion is not claimed."
+      "note": "Plan approved under OD-AF-W3-FINAL-01; PT-G02 inventory and STATE-X citation controls.",
+      "regression_extra_commands": [
+        "uv run pytest tests/qualification/test_g02_frz_row_evidence_inventory.py tests/qualification/state_x/test_g02_citation_targets_exist.py tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py -q"
+      ]
     },
     "T-IGX-051-A": {
       "lifecycle": "plan_approved",
@@ -1851,7 +1845,7 @@
       "write_set": {
         "sections": [
           {
-            "heading": "## 3. Write set (exact paths \u2014 firm unless marked conditional)"
+            "heading": "## 3. Write set (exact paths — firm unless marked conditional)"
           }
         ]
       },
@@ -1916,12 +1910,7 @@
       "write_set": {
         "sections": [
           {
-            "heading": "## 5. Write set",
-            "occurrence": 1
-          },
-          {
-            "heading": "## 5. Write set",
-            "occurrence": 2
+            "heading": "## 5. Write set"
           }
         ]
       },
@@ -1959,152 +1948,62 @@
       }
     },
     "T-IGX-078-C": {
-      "lifecycle": "plan_pending",
-      "plan": null,
+      "lifecycle": "plan_approved",
+      "plan": "governance/tickets/plans/PLAN_T-IGX-078-C.md",
       "write_set": {
-        "extra_paths": [
+        "sections": [
           {
-            "path": "intergrax/runtime/decision_exposure_mapping.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/runtime/nexus/nexus_loop.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/runtime/nexus/orchestration/graph_runner.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/runtime/nexus/orchestration/task_finisher.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/runtime/task/task.py",
-            "reason": "candidate: Nexus decision exposure files with the object-typed payload (FRZ-TYP-01, FRZ-TYP-03)"
-          },
-          {
-            "path": "intergrax/applications/_shared/colocated_serving_runtime_composition.py",
-            "reason": "candidate: colocated serving composition call sites (FRZ-RPL-04)"
-          },
-          {
-            "path": "intergrax/applications/_shared/production_lifecycle.py",
-            "reason": "candidate: colocated serving composition call sites (FRZ-RPL-04)"
-          },
-          {
-            "path": "intergrax/applications/_shared/strict_production_serving_launcher.py",
-            "reason": "candidate: colocated serving composition call sites (FRZ-RPL-04)"
-          },
-          {
-            "path": "intergrax/contracts/evaluation_contracts.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "scripts/maintenance/check_frozen_contract_typ_ratchet.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "governance/qualification/typ_ratchet_baseline.v1.json",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "scripts/qualification/typ_ratchet_baseline.v1.json",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "tests/unit/architecture/test_rw_typ_ratchet_baseline_unchanged_passes.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "tests/unit/architecture/test_rw_typ_ratchet_new_object_fails.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "tests/unit/contracts/test_eval_scenario_step_resolution.py",
-            "reason": "candidate: WL-K1-B-02 typing ratchet files"
-          },
-          {
-            "path": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py",
-            "reason": "candidate: planned PT-WF negative nodes NT-WF-B01..B06 and C01..C05"
-          },
-          {
-            "path": "tests/unit/applications/test_wf_colocated_drain_protocol.py",
-            "reason": "candidate: planned PT-WF negative nodes NT-WF-B01..B06 and C01..C05"
+            "heading": "## Write set (exact)"
           }
         ]
       },
-      "quality": "CANDIDATE",
-      "note": "Ownership ticket; no approved plan. Inverting the EBH-6 Q2-D2 gate is reserved to the Operator (Q-WF-04).",
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ]
-    },
-    "T-IGX-078-D": {
-      "lifecycle": "plan_pending",
-      "plan": null,
-      "write_set": {
-        "extra_paths": [
-          {
-            "path": "scripts/maintenance/check_runtime_event_tenant_propagation.py",
-            "reason": "candidate: emitter tenant gate and its tests (A4-006)"
-          },
-          {
-            "path": "tests/unit/scripts/test_check_runtime_event_tenant_propagation.py",
-            "reason": "candidate: emitter tenant gate and its tests (A4-006)"
-          },
-          {
-            "path": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py",
-            "reason": "candidate: emitter tenant gate and its tests (A4-006)"
-          },
-          {
-            "path": "intergrax/runtime/nexus/uaep/uaep_executor.py",
-            "reason": "candidate: emitters bound by T-IGX-056-A"
-          },
-          {
-            "path": "intergrax/runtime/middleware/trace_middleware.py",
-            "reason": "candidate: emitters bound by T-IGX-056-A"
-          },
-          {
-            "path": "tests/unit/runtime/events/test_event_id_persistence_semantics.py",
-            "reason": "candidate: event-id persistence tenant semantics (FRZ-TEN-07)"
-          }
-        ]
-      },
-      "quality": "CANDIDATE",
-      "note": "Ownership ticket for FRZ-TEN-02, FRZ-TEN-07 and A4-006; no approved plan. T-IGX-056-A and T-IGX-065-A are evidence inputs, not train tickets.",
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ]
-    },
-    "T-IGX-078-E": {
-      "lifecycle": "plan_pending",
-      "plan": null,
-      "write_set": {
-        "extra_paths": [
-          {
-            "path": "scripts/gates/check_not_composed_reachability.py",
-            "reason": "candidate: NOT_COMPOSED reachability gate shared with T-IGX-051-F"
-          },
-          {
-            "path": "tests/unit/architecture/test_rw_plg08_dynamic_registration_scope.py",
-            "reason": "candidate: planned negative node NT-PLG-08-1"
-          }
-        ]
-      },
-      "quality": "CANDIDATE",
-      "note": "Fact check of FRZ-PLG-08 under DP-37 (DP-30 exception texts stay with PT-D09 and PT-D10). T-IGX-051-F owns NT-RW-GATES-NC-RAISE; this ticket owns the FRZ-PLG-08 verdict and NT-PLG-08-1.",
+      "quality": "EXPLICIT",
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "regression_absent_reason": "No test file of this scope exists at the read pin. The ticket authors NT-PLG-08-1 and names its regression tests in its own plan."
+      "note": "Plan approved under OD-AF-W3-FINAL-01; EBH-6 inversion with product fix (OD-AF-CLOSE-B3).",
+      "regression_extra_commands": [
+        "uv run pytest tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py tests/unit/applications/test_wf_colocated_drain_protocol.py -q"
+      ]
+    },
+    "T-IGX-078-D": {
+      "lifecycle": "plan_approved",
+      "plan": "governance/tickets/plans/PLAN_T-IGX-078-D.md",
+      "write_set": {
+        "sections": [
+          {
+            "heading": "## Write set (exact)"
+          }
+        ]
+      },
+      "quality": "EXPLICIT",
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Plan approved under OD-AF-W3-FINAL-01; A4-006 tenant propagation gate.",
+      "regression_extra_commands": [
+        "uv run pytest tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py tests/unit/scripts/test_check_runtime_event_tenant_propagation.py tests/unit/runtime/events/test_event_id_persistence_semantics.py tests/unit/runtime/kernel/test_step_kernel.py -q"
+      ]
+    },
+    "T-IGX-078-E": {
+      "lifecycle": "plan_approved",
+      "plan": "governance/tickets/plans/PLAN_T-IGX-078-E.md",
+      "write_set": {
+        "sections": [
+          {
+            "heading": "## Write set (exact)"
+          }
+        ]
+      },
+      "quality": "EXPLICIT",
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Plan approved under OD-AF-W3-FINAL-01; FRZ-PLG-08 NOT_COMPOSED gate narrow handling.",
+      "regression_absent_reason": "No test file of this scope exists at the read pin. The ticket authors NT-PLG-08-1 and names its regression tests in its own plan.",
+      "regression_extra_commands": [
+        "uv run pytest tests/unit/architecture/test_rw_plg08_dynamic_registration_scope.py -q"
+      ]
     }
   },
   "serialization_edges": [
@@ -2382,9 +2281,7 @@
   "lanes": [
     {
       "lane": "lane_1",
-      "tickets": [
-        "T-IGX-043-G"
-      ],
+      "tickets": [],
       "label": "PT-WA"
     },
     {
@@ -2524,6 +2421,7 @@
   "implementation_disposition": {
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
+      "T-IGX-043-G",
       "T-IGX-051-D",
       "T-IGX-051-E"
     ],
@@ -2545,7 +2443,7 @@
       "FRZ-BND-06": {
         "owner_ticket": "T-IGX-043-J",
         "negative_test_node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
-        "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it."
+        "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it."
       },
       "FRZ-DEBT-02": {
         "owner_ticket": "T-IGX-051-H",
@@ -2562,7 +2460,7 @@
       "FRZ-DEBT-04": {
         "owner_ticket": "T-IGX-051-F",
         "negative_test_node": "tests/unit/architecture/test_rw_gates_partial_inventory.py",
-        "mechanism": "Every PARTIAL entry of the PDC debt register maps to exactly one owner node or a non-RW disposition, and no new PARTIAL row appears. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it."
+        "mechanism": "Every PARTIAL entry of the PDC debt register maps to exactly one owner node or a non-RW disposition, and no new PARTIAL row appears. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it."
       },
       "FRZ-EXE-02": {
         "owner_ticket": "T-IGX-043-A",
@@ -2597,7 +2495,7 @@
       "FRZ-TYP-05": {
         "owner_ticket": "T-IGX-051-G",
         "negative_test_node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
-        "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01\u2013F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it."
+        "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it."
       }
     }
   },
@@ -2609,7 +2507,7 @@
     "verification_node": "T-B7-PFP-VERIFY",
     "verification_wave": "W8",
     "notes": [
-      "Pre-G2: T-IGX-052-I prepares the held-path guard (scripts/, .github/, \u2026) per MEP App V6.3.",
+      "Pre-G2: T-IGX-052-I prepares the held-path guard (scripts/, .github/, …) per MEP App V6.3.",
       "W5: T-B7-PFP-ACTIVATE activates policy; W8: T-B7-PFP-VERIFY independently re-checks FRZ-FRZ-10.",
       "OP-B: twelve authorized rows (OD-AF-CLOSE-B2) must settle to RED_AT_PREFIX with complete evidence before G2; enforce with verify_rw_plan_phase_check3.py --pre-g2 (OD-AF-CLOSE-B6)."
     ],
