@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Final
 
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
-    EC03_PROD_DELTA_BATCHES,
     EC03_REPLAY_QUALIFICATION_HEAD,
+    ec03_accepted_prod_delta_batches,
 )
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
@@ -84,7 +84,7 @@ for batch in W06_EQO_PROD_DELTA_BATCHES:
         )
 
 _EC03_ROWS: list[ProdDeltaDisposition] = []
-for batch in EC03_PROD_DELTA_BATCHES:
+for batch in ec03_accepted_prod_delta_batches():
     *batch_paths, disposition, regression_evidence = batch
     for path in batch_paths:
         _EC03_ROWS.append(

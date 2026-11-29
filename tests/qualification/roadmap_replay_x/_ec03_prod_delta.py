@@ -11,7 +11,10 @@ _EC03_EVIDENCE: Final[str] = (
     "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl"
 )
 
-EC03_PROD_DELTA_BATCHES: Final[tuple[tuple[tuple[str, ...], str, str], ...]] = (
+# Flat batch rows: prod path(s), disposition, regression_evidence module path.
+type Ec03ProdDeltaBatch = tuple[str, ...]
+
+EC03_PROD_DELTA_BATCHES: Final[tuple[Ec03ProdDeltaBatch, ...]] = (
     (
         "applications/governed_contractor_application/host/environment_profile.py",
         "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md; witness=RED",
@@ -115,3 +118,43 @@ EC03_PROD_DELTA_BATCHES: Final[tuple[tuple[tuple[str, ...], str, str], ...]] = (
         "tests/unit/skills/test_skill_resolver.py",
     ),
 )
+
+
+def ec03_batch_witness(disposition: str) -> str:
+    if "; witness=RED" in disposition:
+        return "RED"
+    if "; witness=MISSING" in disposition:
+        return "MISSING"
+    if "; witness=PASS" in disposition:
+        return "PASS"
+    return "UNKNOWN"
+
+
+def ec03_accounting_paths() -> frozenset[str]:
+    paths: set[str] = set()
+    for batch in EC03_PROD_DELTA_BATCHES:
+        *batch_paths, _, _ = batch
+        paths.update(batch_paths)
+    return frozenset(paths)
+
+
+def ec03_accepted_scoped_paths() -> frozenset[str]:
+    paths: set[str] = set()
+    for batch in EC03_PROD_DELTA_BATCHES:
+        *batch_paths, disposition, _ = batch
+        if ec03_batch_witness(disposition) == "PASS":
+            paths.update(batch_paths)
+    return frozenset(paths)
+
+
+def ec03_residual_scoped_paths() -> frozenset[str]:
+    paths: set[str] = set()
+    for batch in EC03_PROD_DELTA_BATCHES:
+        *batch_paths, disposition, _ = batch
+        if ec03_batch_witness(disposition) in {"RED", "MISSING"}:
+            paths.update(batch_paths)
+    return frozenset(paths)
+
+
+def ec03_accepted_prod_delta_batches() -> tuple[Ec03ProdDeltaBatch, ...]:
+    return tuple(batch for batch in EC03_PROD_DELTA_BATCHES if ec03_batch_witness(batch[-2]) == "PASS")
