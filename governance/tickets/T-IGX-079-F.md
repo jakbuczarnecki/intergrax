@@ -14,7 +14,7 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 ## Plan digest
 
-Plan digest: 5b0748ef12586b391af6a0c7b1ebd39df7973352e9110070aa7f057666035dbb
+Plan digest: 23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff
 
 ## Test contract
 
@@ -29,6 +29,15 @@ uv run python -m scripts.governance.igx_gov ticket --profile smoke
 ```
 
 Process-scoped PATH adjustment permitted when `uv` is not on default PATH.
+**Preparation gates (plan_pending — Delta 1.1):**
+
+```text
+uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-079-F.md
+uv run python scripts/governance/verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md
+uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md
+uv run python scripts/docs/check_docs_domain_pairs.py
+```
+
 
 ## Out of scope
 
@@ -39,5 +48,7 @@ Executable W1 qualification; product code (`intergrax/`, `agents/`, `application
 plan_pending
 
 ## Checkpoint
+
+**II-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01 (2026-11-29):** Reconciled §6.4 manifest bindings, EDER `reg_id`, C07 severity/impact split, membership accounting; P02 exit 1 expected; P03 ticket-only exit 0; foreign `development` commits preserved; `plan_pending`.
 
 **II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Finite SCOPED manifest §6.4; exact post-approval write-set; DAG contract §8.5; Group A/B authority packet §9.2–§9.3. Terminal preparation target `W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY`. No adoption execution; no `Approved:` line.

@@ -126,54 +126,78 @@
 
 **Status:** `PROPOSED_SOURCE_BOUND_FINITE_POPULATIONS`
 **Rules:** RULE-01..RULE-10 applied in order; no semantic auto-exclusion.
-**Full mechanical export:** `.tmp/session/ii-w0-c-finite/foundation_manifest.json` (session artifact; not tracked).
-**Population accounting:** 12/12 SCOPED criteria have finite enumerable populations or explicit source-bound row counts below.
+**Mechanical export (session):** `.tmp/session/ii-w0-c-finite/foundation_manifest.json` — not sole acceptance evidence; published JSON below is authoritative.
+**Population accounting:** 12/12 SCOPED criteria; all `source_bindings` identities resolved (zero null).
 
 ```json
 {
-  "schema": "ii_w0_06.foundation_obligation_manifest.v1",
-  "batch": "II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01",
+  "schema": "ii_w0_06.foundation_obligation_manifest.v1.1",
+  "batch": "II-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01",
   "source_bindings": {
     "EQO_A_REM_MASTER_FINDING_MATRIX.jsonl": "afa98da07b2dc559aa1b41c6765469efa84b49da",
     "EQO_ARCH_FREEZE_IMPACT_MATRIX.jsonl": "e724e4e88fddb2095a04aa06420f9b671a195978",
     "EQO_B2_DISPOSITION.jsonl": "ff01e84888a13fe14c880bfb746cdedd8261b9d7",
+    "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl": "e03febb554ada60eee857fc1498ba65318541987",
     "runs/ec_acceleration_03_4dc76c0e/TASK_151_ACCOUNTING.json": "1cfbe71251e7d91c02297e3f71750787e9466c77",
     "runs/ec_acceleration_03_4dc76c0e/KR28_ROOT_CAUSE_ACCOUNTING.json": "29fd5a6860b283e29ca1bff8232e9f7183804f39",
     "runs/ec_acceleration_03_4dc76c0e/C01_C25_ACCOUNTING.json": "30b221f68d6c5f59cfc507362a0091932c936062",
-    "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl": "e03febb554ada60eee857fc1498ba65318541987",
-    "runs/ec_acceleration_03_4dc76c0e/EDER_E02_SUMMARY.json": null,
-    "runs/ec_acceleration_03_4dc76c0e/CAMPAIGN_C_18_LAYERS.jsonl": null,
-    "EQO_W7_W8_DEFERRED_BLOCKERS.md": null
+    "runs/ec_acceleration_03_4dc76c0e/EDER_E02_TRIAGE.jsonl": "17dfacf7bc00160f2be10508a5969fa5a1fab1a3",
+    "runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl": "72fc1a5204bf39d3f430784a409bfc4b2af6e2cc",
+    "runs/ec_acceleration_03_4dc76c0e/CAMPAIGN_C_18_LAYERS.jsonl": "aa0a243a02d3bfd8cd62ceb1bf1b31ac62cd21",
+    "EQO_W7_W8_DEFERRED_BLOCKERS.md": "1fa8cb8f865768cbf80de926a08dcb4d05b1f924"
   },
+  "rule_set": "RULE-01..RULE-10",
   "accounting": {
     "eqo_criteria_accounted": 25,
     "scoped_criteria": 12,
-    "proposed_included_count": 372,
-    "conservative_pending_count": 1443,
+    "membership_reference_count": 1928,
+    "unique_typed_obligation_count": 1620,
+    "duplicate_membership_count": 308,
+    "proposed_included_count": 484,
+    "conservative_pending_count": 1444,
     "evidenced_exclusion_count": 0,
+    "unresolved_identity_count": 0,
+    "missing_source_count": 0,
     "explicit_retain_ids": [
       "EQOA-A2-002",
       "EQOA-A4-003"
-    ]
+    ],
+    "prior_defective_membership_reference_baseline": 1815,
+    "accounting_delta_reason": "Recomputed from typed source-bound populations; no forced match to prior defective count."
+  },
+  "unresolved_scope": {
+    "conservative_pending_membership_total": 1444,
+    "per_criterion_conservative_pending": {
+      "C01": 121,
+      "C05": 1073,
+      "C07": 1,
+      "C09": 20,
+      "C18": 186,
+      "C20": 4,
+      "C21": 39
+    },
+    "reproduction": "criteria[*].population_source + extraction_rule + population_blob"
   },
   "criteria": {
     "C01": {
       "population_source": "EQO_A_REM_MASTER_FINDING_MATRIX.jsonl",
       "population_blob": "afa98da07b2dc559aa1b41c6765469efa84b49da",
+      "extraction_rule": "jsonl original_id",
       "applicability_counts": {
         "PROPOSED_INCLUDED": 119,
         "CONSERVATIVE_PENDING": 121
       },
       "canonical_id_count": 240,
-      "canonical_ids_sha256": "466661ab7024e9d645e324d535f9f36601c09dfa3a051753bfb154b612442c2f",
+      "canonical_ids_sha256": "3ca21ecca8abf3d7e55573d065497067771adde875f2a1616e9d3d1241a5f0d2",
       "canonical_ids_head_tail": [
-        "EQOA-A0-001",
+        "EQOA-A1-001",
         "EQOA-A8-023"
       ]
     },
     "C02": {
       "population_source": "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl",
       "population_blob": "e03febb554ada60eee857fc1498ba65318541987",
+      "extraction_rule": "jsonl finding_id",
       "applicability_counts": {
         "PROPOSED_INCLUDED": 51
       },
@@ -181,8 +205,9 @@
       "canonical_ids_sha256": "f0789f617e533e4010105511922cfff3da375f546caf2a93ff3b06d4bd83c797"
     },
     "C03": {
-      "population_source": "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl (workstream facet)",
+      "population_source": "EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl",
       "population_blob": "e03febb554ada60eee857fc1498ba65318541987",
+      "extraction_rule": "workstream facet WB01..WB12",
       "workstream_finding_map": {
         "WB01": [
           "EQOA-A1-021",
@@ -262,23 +287,12 @@
       "applicability_counts": {
         "PROPOSED_INCLUDED": 12
       },
-      "canonical_ids": [
-        "WB01",
-        "WB02",
-        "WB03",
-        "WB04",
-        "WB05",
-        "WB06",
-        "WB07",
-        "WB08",
-        "WB09",
-        "WB10",
-        "WB11",
-        "WB12"
-      ]
+      "canonical_id_count": 12,
+      "canonical_ids_sha256": "6010f0b5bf3d95101301727a97a2e7b9beca842a4b43ef4c3a14a1d4ac52f02a"
     },
     "C04": {
       "population_source": "eqo_closure/sessions/e-cx/TASK_STATE.json; runs/c/C04_*",
+      "extraction_rule": "replay obligation IDs",
       "replay_status": {
         "EQO-C-04": "BLOCKED@TRAIN_PIN",
         "EQO-C-05": "BLOCKED@ARCH_FREEZE_GATE"
@@ -286,40 +300,49 @@
       "applicability_counts": {
         "PROPOSED_INCLUDED": 2
       },
-      "canonical_ids": [
-        "EQO-C-04",
-        "EQO-C-05"
-      ]
+      "canonical_id_count": 2,
+      "canonical_ids_sha256": "a6234cd55efe5756ad6c4cef1b65af7324da55481eec1618a082f30ab62a319e"
     },
     "C05": {
       "population_source": "runs/ec_acceleration_03_4dc76c0e/EDER_E02_TRIAGE.jsonl",
+      "population_blob": "17dfacf7bc00160f2be10508a5969fa5a1fab1a3",
+      "extraction_rule": "jsonl reg_id (eder_register_entry)",
       "population_count_verified": 1073,
-      "canonical_register_sha256": "a22fd39793396207e11ac985a31d378f4c5d4b37c57771240bd81370b5a39736",
-      "canonical_ids_count": 1073,
-      "canonical_ids_sample_head": [
-        "EDER-ROW-1",
-        "EDER-ROW-10",
-        "EDER-ROW-100",
-        "EDER-ROW-1000",
-        "EDER-ROW-1001"
-      ],
-      "canonical_ids_sample_tail": [
-        "EDER-ROW-995",
-        "EDER-ROW-996",
-        "EDER-ROW-997",
-        "EDER-ROW-998",
-        "EDER-ROW-999"
-      ],
-      "full_id_enumeration_sha256": "SEE manifest artifact .tmp/session/ii-w0-c-finite/eder_ids.json",
+      "identity_residual_count": 0,
       "applicability_counts": {
         "CONSERVATIVE_PENDING": 1073
-      }
+      },
+      "canonical_id_count": 1073,
+      "canonical_ids_sha256": "e3911f8996030a4aff75430d690ba5a307a32d9bf450d61eaf7d0a2b2de13445",
+      "canonical_ids_head_tail": [
+        "EDER-F-0001",
+        "EDER-N-0004"
+      ],
+      "canonical_ids_sample_head": [
+        "EDER-F-0001",
+        "EDER-F-0002",
+        "EDER-F-0003",
+        "EDER-F-0004",
+        "EDER-F-0005"
+      ],
+      "canonical_ids_sample_tail": [
+        "EDER-X-0044",
+        "EDER-N-0001",
+        "EDER-N-0002",
+        "EDER-N-0003",
+        "EDER-N-0004"
+      ]
     },
     "C07": {
       "population_source": "EQO_A_REM + EQO_ARCH_FREEZE_IMPACT_MATRIX.jsonl",
-      "severity_blockers": [
+      "population_blob_master": "afa98da07b2dc559aa1b41c6765469efa84b49da",
+      "population_blob_impact": "e724e4e88fddb2095a04aa06420f9b671a195978",
+      "normative_source_sha256": "a7b0c49d3bdd99dee863a304f26c853b07b0cbd1c26a2cbaf153c361c3511d5e",
+      "active_severity_blockers": [
         "EQOA-A2-002",
-        "EQOA-A4-003",
+        "EQOA-A4-003"
+      ],
+      "non_active_severity_blocker_retained": [
         "EQOA-A2-025"
       ],
       "impact_blocks_arch_freeze": [
@@ -333,49 +356,135 @@
         "EQOA-A7-005",
         "EQOA-A7-029"
       ],
+      "impact_conditions_arch_freeze": [
+        "EQOA-A0-007",
+        "EQOA-A0-008",
+        "EQOA-A1-001",
+        "EQOA-A1-002",
+        "EQOA-A1-003",
+        "EQOA-A1-004",
+        "EQOA-A1-006",
+        "EQOA-A1-009",
+        "EQOA-A1-010",
+        "EQOA-A1-011",
+        "EQOA-A1-016",
+        "EQOA-A1-018",
+        "EQOA-A1-020",
+        "EQOA-A2-004",
+        "EQOA-A2-007",
+        "EQOA-A2-008",
+        "EQOA-A2-009",
+        "EQOA-A2-014",
+        "EQOA-A2-015",
+        "EQOA-A2-020",
+        "EQOA-A2-022",
+        "EQOA-A2-023",
+        "EQOA-A2-026",
+        "EQOA-A2-027",
+        "EQOA-A2-029",
+        "EQOA-A2-030",
+        "EQOA-A2-031",
+        "EQOA-A2-032",
+        "EQOA-A2-034",
+        "EQOA-A2-035",
+        "EQOA-A2-037",
+        "EQOA-A2-038",
+        "EQOA-A2-040",
+        "EQOA-A2-041",
+        "EQOA-A2-042",
+        "EQOA-A2-045",
+        "EQOA-A2-048",
+        "EQOA-A2-049",
+        "EQOA-A2-050",
+        "EQOA-A2-051",
+        "EQOA-A3-001",
+        "EQOA-A3-002",
+        "EQOA-A3-004",
+        "EQOA-A3-007",
+        "EQOA-A3-008",
+        "EQOA-A3-010",
+        "EQOA-A3-012",
+        "EQOA-A3-013",
+        "EQOA-A3-014",
+        "EQOA-A3-016",
+        "EQOA-A3-017",
+        "EQOA-A3-022",
+        "EQOA-A3-023",
+        "EQOA-A3-024",
+        "EQOA-A3-025",
+        "EQOA-A3-026",
+        "EQOA-A3-030",
+        "EQOA-A4-002",
+        "EQOA-A4-004",
+        "EQOA-A4-005",
+        "EQOA-A4-006",
+        "EQOA-A4-009",
+        "EQOA-A4-010",
+        "EQOA-A4-011",
+        "EQOA-A4-012",
+        "EQOA-A4-013",
+        "EQOA-A4-016",
+        "EQOA-A4-017",
+        "EQOA-A4-018",
+        "EQOA-A4-019",
+        "EQOA-A4-020",
+        "EQOA-A4-027",
+        "EQOA-A4-033",
+        "EQOA-A4-035",
+        "EQOA-A4-036",
+        "EQOA-A4-043",
+        "EQOA-A4-044",
+        "EQOA-A4-046",
+        "EQOA-A5-004",
+        "EQOA-A5-007",
+        "EQOA-A5-008",
+        "EQOA-A5-009",
+        "EQOA-A5-011",
+        "EQOA-A5-012",
+        "EQOA-A6-001",
+        "EQOA-A6-002",
+        "EQOA-A6-004",
+        "EQOA-A6-006",
+        "EQOA-A6-007",
+        "EQOA-A7-003",
+        "EQOA-A7-012",
+        "EQOA-A7-014",
+        "EQOA-A7-015",
+        "EQOA-A7-017",
+        "EQOA-A7-018",
+        "EQOA-A7-019",
+        "EQOA-A7-023",
+        "EQOA-A7-025",
+        "EQOA-A7-027",
+        "EQOA-A7-030",
+        "EQOA-A7-031",
+        "EQOA-A7-033",
+        "EQOA-A7-034",
+        "EQOA-A7-035",
+        "EQOA-A7-036",
+        "EQOA-A7-037",
+        "EQOA-A8-003",
+        "EQOA-A8-004",
+        "EQOA-A8-016",
+        "EQOA-A8-022"
+      ],
       "applicability_counts": {
-        "PROPOSED_INCLUDED": 9
+        "PROPOSED_INCLUDED": 121,
+        "CONSERVATIVE_PENDING": 1
       },
-      "canonical_ids": [
-        "EQOA-A1-017",
-        "EQOA-A2-001",
-        "EQOA-A2-002",
-        "EQOA-A2-017",
-        "EQOA-A2-025",
-        "EQOA-A3-021",
-        "EQOA-A4-003",
-        "EQOA-A7-005",
-        "EQOA-A7-029"
-      ]
+      "canonical_id_count": 119,
+      "canonical_ids_sha256": "afb8be355654863a0882ce4808df44cd4b1f292bf22430a460eadc2ac9716e7c"
     },
     "C09": {
       "population_source": "CAMPAIGN_C_18_LAYERS.jsonl; EQO_W7_W8_DEFERRED_BLOCKERS.md",
+      "population_blob_layers": "aa0a243a02d3bfd8cd62ceb1bf1b31ac62cd21",
       "population_blob_deferred": "1fa8cb8f865768cbf80de926a08dcb4d05b1f924",
+      "extraction_rule": "layer_id rows + EQO-C-03 governance tasks",
       "applicability_counts": {
         "CONSERVATIVE_PENDING": 20
       },
-      "canonical_ids": [
-        "CODEOWNERS_DELTA",
-        "COMPAT-X",
-        "CONFIG-X",
-        "CTRL-X",
-        "DIST-SCALE-X",
-        "DUP-X",
-        "EBH-5/6/7",
-        "ENT-AUDIT-X",
-        "EQO-C-03-FCS",
-        "EQO-C-03-M3",
-        "GOV-X",
-        "IIAC",
-        "MCP-SERVER-X",
-        "PDC-X",
-        "ROADMAP-REPLAY-X",
-        "SKILL-X",
-        "STATE-X",
-        "TENANT-X",
-        "TOOL-LIFE-X",
-        "TRACE-X"
-      ]
+      "canonical_id_count": 20,
+      "canonical_ids_sha256": "ce78d9228571db9d174bf76261489f98af588b8489fe74ea4328b18a23dbbe66"
     },
     "C14": {
       "population_source": "runs/ec_acceleration_03_4dc76c0e/KR28_ROOT_CAUSE_ACCOUNTING.json",
@@ -383,39 +492,13 @@
       "applicability_counts": {
         "PROPOSED_INCLUDED": 28
       },
-      "canonical_ids": [
-        "KR-01",
-        "KR-02",
-        "KR-03",
-        "KR-04",
-        "KR-05",
-        "KR-06",
-        "KR-07",
-        "KR-08",
-        "KR-09",
-        "KR-10",
-        "KR-11",
-        "KR-12",
-        "KR-13",
-        "KR-14",
-        "KR-15",
-        "KR-16",
-        "KR-17",
-        "KR-18",
-        "KR-19",
-        "KR-20",
-        "KR-21",
-        "KR-22",
-        "KR-23",
-        "KR-24",
-        "KR-25",
-        "KR-26",
-        "KR-27",
-        "KR-28"
-      ]
+      "canonical_id_count": 28,
+      "canonical_ids_sha256": "a565e57f3d20bb4f09cb4d0dd4c102c5ac78d7f38d0e8520a33f53f85ca0303a"
     },
     "C18": {
       "population_source": "runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl",
+      "population_blob": "72fc1a5204bf39d3f430784a409bfc4b2af6e2cc",
+      "extraction_rule": "jsonl finding_id",
       "status_buckets": {
         "OWNER_DECISION_REQUIRED": 79,
         "REQUALIFY_BOUND_TO_FORMAL_GATE": 7,
@@ -429,66 +512,28 @@
         "CONSERVATIVE_PENDING": 186
       },
       "canonical_id_count": 186,
-      "canonical_ids_sha256": "62c6c151e05c6b729ec54390a231fd7a423cbaa9b7b4174ca6e76f5984e36307"
+      "canonical_ids_sha256": "62c6c151e05c6b729ec54390a231fd7a423cbaa9b7b4174ca6e76f5984e36307",
+      "canonical_ids_head_tail": [
+        "EQOA-A0-001",
+        "EQOA-A8-023"
+      ]
     },
     "C20": {
       "population_source": "EQO dossier pins (EC03 accounting)",
       "applicability_counts": {
         "CONSERVATIVE_PENDING": 4
       },
-      "canonical_ids": [
-        "CAMPAIGN-A-DOSSIER",
-        "CAMPAIGN-B-DOSSIER",
-        "CAMPAIGN-C-DOSSIER",
-        "CAMPAIGN-D-DOSSIER"
-      ]
+      "canonical_id_count": 4,
+      "canonical_ids_sha256": "eec20dd7f8fdbcdc8217b6572539a83a4f9062047cbd00428b88eecfb324ecc5"
     },
     "C21": {
       "population_source": "EQO_MASTER_CLOSURE_MATRIX.md publication lineage",
+      "extraction_rule": "PR642..680",
       "applicability_counts": {
         "CONSERVATIVE_PENDING": 39
       },
-      "canonical_ids": [
-        "EQO-TRAIN-PR-642",
-        "EQO-TRAIN-PR-643",
-        "EQO-TRAIN-PR-644",
-        "EQO-TRAIN-PR-645",
-        "EQO-TRAIN-PR-646",
-        "EQO-TRAIN-PR-647",
-        "EQO-TRAIN-PR-648",
-        "EQO-TRAIN-PR-649",
-        "EQO-TRAIN-PR-650",
-        "EQO-TRAIN-PR-651",
-        "EQO-TRAIN-PR-652",
-        "EQO-TRAIN-PR-653",
-        "EQO-TRAIN-PR-654",
-        "EQO-TRAIN-PR-655",
-        "EQO-TRAIN-PR-656",
-        "EQO-TRAIN-PR-657",
-        "EQO-TRAIN-PR-658",
-        "EQO-TRAIN-PR-659",
-        "EQO-TRAIN-PR-660",
-        "EQO-TRAIN-PR-661",
-        "EQO-TRAIN-PR-662",
-        "EQO-TRAIN-PR-663",
-        "EQO-TRAIN-PR-664",
-        "EQO-TRAIN-PR-665",
-        "EQO-TRAIN-PR-666",
-        "EQO-TRAIN-PR-667",
-        "EQO-TRAIN-PR-668",
-        "EQO-TRAIN-PR-669",
-        "EQO-TRAIN-PR-670",
-        "EQO-TRAIN-PR-671",
-        "EQO-TRAIN-PR-672",
-        "EQO-TRAIN-PR-673",
-        "EQO-TRAIN-PR-674",
-        "EQO-TRAIN-PR-675",
-        "EQO-TRAIN-PR-676",
-        "EQO-TRAIN-PR-677",
-        "EQO-TRAIN-PR-678",
-        "EQO-TRAIN-PR-679",
-        "EQO-TRAIN-PR-680"
-      ]
+      "canonical_id_count": 39,
+      "canonical_ids_sha256": "728796950a5e4261acb20d0bb4205ffb15017fbfebda43bee0404d6950b71aaa"
     },
     "C23": {
       "population_source": "runs/ec_acceleration_03_4dc76c0e/TASK_151_ACCOUNTING.json",
@@ -497,14 +542,20 @@
         "PROPOSED_INCLUDED": 151
       },
       "canonical_id_count": 151,
-      "canonical_ids_sha256": "878f60af32dbbfece4659e2391008f3e9262d9cd7f5d1293fdc0ff9fedacd392"
+      "canonical_ids_sha256": "878f60af32dbbfece4659e2391008f3e9262d9cd7f5d1293fdc0ff9fedacd392",
+      "canonical_ids_head_tail": [
+        "EQO-C-01",
+        "EQO-X-08"
+      ]
     }
   }
 }
 ```
 
 **Explicit retains (RULE-06):** `EQOA-A2-002`, `EQOA-A4-003` — pending competent resolution; never auto-excluded.
-**EVIDENCED_EXCLUSION count:** `0` (no evidence-backed scope disposition recorded in this preparation batch).
+**C07 normative split:** `active_severity_blockers` = `EQOA-A2-002`, `EQOA-A4-003` only; `EQOA-A2-025` retained via AF impact, excluded from active severity accounting per EQO plan §6 C07.
+**Conservative pending reproduction:** every `CONSERVATIVE_PENDING` obligation is recoverable via `criteria[*].population_source`, `extraction_rule`, and pinned `population_blob` (or closed ID list where short).
+**EVIDENCED_EXCLUSION count:** `0`.
 
 ### 6.1 Evidence schema (field contract)
 
