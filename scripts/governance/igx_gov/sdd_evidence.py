@@ -769,6 +769,95 @@ def validate_witness_pass(
     return 0, "ok"
 
 
+def _witness_environment(repo: Path) -> str:
+    import importlib.metadata
+    import platform
+    import sys
+
+    lock = repo / "uv.lock"
+    if not lock.is_file():
+        raise ValueError("missing lockfile for witness execution")
+    packages = sorted(
+        (str(dist.metadata.get("Name", "")).lower(), dist.version)
+        for dist in importlib.metadata.distributions()
+    )
+    return digest_bytes(json.dumps({
+        "lock": digest_bytes(lock.read_bytes()), "python": sys.version,
+        "platform": platform.platform(), "packages": packages,
+    }, sort_keys=True).encode("utf-8"))
+
+
+def _check_exact_junit(junit: Path, node: str) -> None:
+    import xml.etree.ElementTree as ET
+
+    try:
+        cases = list(ET.parse(junit).getroot().iter("testcase"))
+    except (ET.ParseError, OSError) as exc:
+        raise ValueError("invalid pytest JUnit artifact") from exc
+    parts = node.split("::")
+    expected_class = parts[0][:-3].replace("/", ".")
+    if len(parts) > 2:
+        expected_class += "." + ".".join(parts[1:-1])
+    if (
+        len(cases) != 1 or cases[0].get("name") != parts[-1]
+        or cases[0].get("classname") != expected_class
+        or any(cases[0].find(tag) is not None for tag in ("failure", "error", "skipped"))
+    ):
+        raise ValueError(f"JUnit does not prove exact passing collected node: {node}")
+
+
+def validate_stored_task_witnesses(
+    repo: Path, contract: Any, task_id: str, witnesses: list[dict[str, Any]], evidence_root: Path
+) -> None:
+    """Revalidate all stored nodes against the current tree, environment and actual artifacts."""
+    import sys
+
+    repo = repo.resolve()
+    evidence_root = evidence_root.resolve()
+    if not evidence_root.is_relative_to((repo / ".tmp" / "session" / "sdd").resolve()):
+        raise ValueError("invalid witness root")
+    tree = _git(repo, "rev-parse", "HEAD^{tree}")
+    status = _git(repo, "status", "--porcelain=v1", "--untracked-files=all")
+    if tree.returncode or status.returncode or status.stdout:
+        raise ValueError("cannot verify current clean witness candidate")
+    sha = tree.stdout.strip()
+    env = _witness_environment(repo)
+    expected = {(req, node) for req in contract.task_requirements[task_id] for node in contract.witness_nodes.get(req, ())}
+    if not expected or any(not contract.witness_nodes.get(req) for req in contract.task_requirements[task_id]):
+        raise ValueError("missing bound requirement witnesses")
+    seen: set[tuple[str, str]] = set()
+    for raw in witnesses:
+        try:
+            w = RequirementWitness(**raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid stored witness schema") from exc
+        identity = (w.requirement_id, w.locator)
+        if identity not in expected or identity in seen:
+            raise ValueError("unexpected or duplicate stored witness")
+        seen.add(identity)
+        req, node = identity
+        if not w.artifact:
+            raise ValueError("missing witness artifact")
+        artifact = (repo / w.artifact).resolve()
+        if not artifact.is_relative_to(evidence_root):
+            raise ValueError("stored witness artifact outside session root")
+        fixture = _git(repo, "rev-parse", f"HEAD:{node.partition('::')[0]}")
+        if fixture.returncode:
+            raise ValueError("cannot verify witness fixture")
+        argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={artifact}"]
+        code, msg = validate_witness_pass(
+            w, requirement_id=req, expected_oracle=contract.requirement_oracles[req],
+            expected_tree_sha=sha, expected_command=json.dumps(argv, ensure_ascii=False),
+            expected_node=node, artifact_repo=repo, fixture_identity=fixture.stdout.strip(),
+            environment_identity=env, dependency_identity=sha,
+        )
+        if code:
+            raise ValueError(msg)
+        _check_exact_junit(artifact, node)
+    if seen != expected:
+        raise ValueError("incomplete exact-node witness population")
+
+
 def execute_task_witnesses(
     repo: Path, contract: Any, task_id: str, evidence_root: Path,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -778,10 +867,7 @@ def execute_task_witnesses(
     every mapped node. CI gates and semantic independent acceptance remain
     separate. Missing machine bindings cannot be replaced by aggregate tests.
     """
-    import importlib.metadata
-    import platform
     import sys
-    import xml.etree.ElementTree as ET
 
     repo = repo.resolve()
     evidence_root = evidence_root.resolve()
@@ -801,17 +887,7 @@ def execute_task_witnesses(
 
     require_clean()
     tree = git_value("rev-parse", "HEAD^{tree}")
-    lock = repo / "uv.lock"
-    if not lock.is_file():
-        raise ValueError("missing lockfile for witness execution")
-    packages = sorted(
-        (str(dist.metadata.get("Name", "")).lower(), dist.version)
-        for dist in importlib.metadata.distributions()
-    )
-    env = digest_bytes(json.dumps({
-        "lock": digest_bytes(lock.read_bytes()), "python": sys.version,
-        "platform": platform.platform(), "packages": packages,
-    }, sort_keys=True).encode("utf-8"))
+    env = _witness_environment(repo)
     evidence_root.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
     intervals: list[dict[str, Any]] = []
@@ -839,21 +915,7 @@ def execute_task_witnesses(
             intervals.append(recorded)
             if recorded["exit_code"] != 0 or not junit.is_file():
                 raise ValueError(f"required witness failed: {node}")
-            try:
-                cases = list(ET.parse(junit).getroot().iter("testcase"))
-            except ET.ParseError as exc:
-                raise ValueError("invalid pytest JUnit artifact") from exc
-            node_parts = node.split("::")
-            expected_class = node_parts[0][:-3].replace("/", ".")
-            if len(node_parts) > 2:
-                expected_class += "." + ".".join(node_parts[1:-1])
-            expected_name = node_parts[-1]
-            if (
-                len(cases) != 1 or cases[0].get("name") != expected_name
-                or cases[0].get("classname") != expected_class
-                or any(cases[0].find(tag) is not None for tag in ("failure", "error", "skipped"))
-            ):
-                raise ValueError(f"JUnit does not prove exact passing collected node: {node}")
+            _check_exact_junit(junit, node)
             require_clean()
             if git_value("rev-parse", "HEAD^{tree}") != tree or git_value("rev-parse", f"HEAD:{path}") != fixture:
                 raise ValueError("candidate changed during witness")

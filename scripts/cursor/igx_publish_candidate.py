@@ -593,12 +593,17 @@ def verify_remote_candidate(p: dict[str, Any], checkout: Path, head: str) -> tup
     return number, remote
 
 
-def assert_sdd_publication_binding(checkout: Path, ticket: str) -> None:
+def assert_sdd_publication_binding(
+    checkout: Path, ticket: str, *, phase: str = "preflight", base_sha: str | None = None
+) -> None:
     """When SDD is enrolled, candidate publication must use the same ticket (R07)."""
     try:
         from scripts.governance.igx_gov import sdd
 
-        ok, detail = sdd.verify_publication_alignment(checkout, ticket=ticket, read_remote=True)
+        ok, detail = sdd.verify_publication_alignment(
+            checkout, ticket=ticket, read_remote=True, route="AUTHORIZED_INTEGRATION",
+            phase=phase, base_sha=base_sha,
+        )
     except Exception as exc:  # noqa: BLE001
         raise Blocked(f"SDD publication binding failed: {exc}") from exc
     if not detail.get("enrolled"):
@@ -644,6 +649,7 @@ def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
         raise Blocked("authorization changed before mutation")
     p = fresh
     head = verify_local(p, checkout)
+    assert_sdd_publication_binding(checkout, p["ticket"], phase="publish", base_sha=integration_base(p))
     if head == integration_base(p):
         raise Blocked("no implementation candidate beyond integration base")
     number, remote = verify_remote_candidate(p, checkout, head)

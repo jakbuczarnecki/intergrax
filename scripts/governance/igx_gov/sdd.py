@@ -112,6 +112,7 @@ class LedgerState:
     last_continuation_fp: str | None = None
     baseline_sha: str | None = None
     contract_digest: str | None = None
+    publication_base_sha: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -194,8 +195,12 @@ def _read_plan_section_write_set(plan_text: str) -> list[str]:
         if line.startswith("## "):
             break
         stripped = line.strip()
-        if stripped and not stripped.startswith("#"):
-            out.append(stripped.replace("\\", "/"))
+        if stripped and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+", stripped):
+            if ".." in stripped.split("/") or stripped.startswith(".git/") or stripped.startswith(".tmp/"):
+                raise ValueError("invalid owner write path")
+            if stripped in out:
+                raise ValueError("duplicate owner write path")
+            out.append(stripped)
     return out
 
 
@@ -276,7 +281,7 @@ def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> N
     if trusted_text is None or trusted_text != ticket_text:
         raise ValueError("ticket approval not identical to trusted origin/development")
     from scripts.governance.ticket_approval import POST_PLAN_STATES, parse_state
-    if parse_state(trusted_text) not in POST_PLAN_STATES:
+    if parse_state(trusted_text) not in POST_PLAN_STATES - {"closed"}:
         raise ValueError("ticket lifecycle does not authorize implementation")
     exc_blob = git.show(trusted, EXCEPTIONS_REL)
     exceptions, exc_errors = load_exceptions(exc_blob)
@@ -544,11 +549,20 @@ def resolve_contract(
         raise ValueError("approved plan lacks explicit requirement witness bindings; bootstrap or approved amendment required")
     publication = resolve_publication_mode(plan_text)
     baseline_sha = _plan_baseline_sha(plan_text, plan_sha)
+    branch = _git(repo, "symbolic-ref", "--short", "HEAD")
+    if not simulated and (branch.returncode or not branch.stdout.strip()):
+        raise ValueError("cannot resolve actual checkout branch")
+    branch_name = branch.stdout.strip() or "UNAVAILABLE"
+    if not simulated and publication == "DIRECT_DEVELOPMENT" and branch_name != "development":
+        raise ValueError("direct development requires the development checkout")
+    if not simulated and publication == "AUTHORIZED_INTEGRATION" and branch_name in {"main", "development"}:
+        raise ValueError("integration route requires its authorized candidate checkout")
     commands = {
         "preflight": "uv run python -m scripts.governance.igx_gov sdd preflight",
         "next": "uv run python -m scripts.governance.igx_gov sdd next",
         "record": "uv run python -m scripts.governance.igx_gov sdd record",
         "finish": "uv run python -m scripts.governance.igx_gov sdd finish",
+        "qualify": "uv run python -m scripts.governance.igx_gov sdd qualify",
         "report": "uv run python -m scripts.governance.igx_gov sdd report",
     }
     if require_approval:
@@ -588,7 +602,7 @@ def resolve_contract(
         task_owners=task_owners,
         recovery_budget=2,
         authority=contract_authority(plan_text),
-        branch_worktree="development",
+        branch_worktree=branch_name,
         baseline_identity=f"{plan_path}@{baseline_sha}",
         test_dispositions=test_dispositions,
         witness_nodes=witness_nodes,
@@ -891,6 +905,9 @@ def enroll_session(
                 state.generation_id = generation_id
                 state.revision += 1
             return EXIT_OK, {"status": "already_enrolled"}, state
+        base_proc = _git(repo, "rev-parse", "HEAD")
+        if not simulated and (base_proc.returncode or not re.fullmatch(r"[0-9a-f]{40}", base_proc.stdout.strip())):
+            return EXIT_PREFLIGHT, {"error": "cannot resolve enrollment publication base"}, None
         new_state = LedgerState(
             repo_key=str(repo.resolve()),
             session_name=handoff.session_name,
@@ -906,10 +923,14 @@ def enroll_session(
             continuation_budget=contract.recovery_budget + 3,
             baseline_sha=contract.baseline_sha,
             contract_digest=contract.plan_digest,
+            publication_base_sha=base_proc.stdout.strip() or None,
         )
         enrollment = {
             "client_id": cid,
             "session_name": handoff.session_name,
+            "ticket": handoff.ticket,
+            "contract_digest": contract.plan_digest,
+            "simulated": simulated,
             "ledger": str(path.relative_to(repo)).replace("\\", "/"),
             "continuation_budget": new_state.continuation_budget,
             "last_continuation_fp": None,
@@ -1155,9 +1176,74 @@ def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]
         return EXIT_BLOCKED, {"action": "PARTIAL", "tasks": state.tasks}
     if not state.tasks:
         return EXIT_BLOCKED, {"action": "BLOCKED", "error": "empty task scope"}
-    if not state.simulated and any(not task.get("witnesses") for task in state.tasks.values()):
-        return EXIT_EVIDENCE, {"action": "BLOCKED", "error": "missing executed witnesses"}
+    if not state.simulated:
+        try:
+            contract = resolve_contract(repo, handoff)
+            _validate_completed_batch(repo, handoff, state, contract)
+        except (ValueError, OSError, TypeError) as exc:
+            return EXIT_EVIDENCE, {"action": "VALIDATION_REQUIRED", "error": str(exc)}
     return EXIT_OK, {"action": "COMPLETE", "tasks": state.tasks}
+
+
+def _validate_completed_batch(
+    repo: Path, handoff: HandoffFields, state: LedgerState, contract: ExecutableContract
+) -> None:
+    from scripts.governance.igx_gov import sdd_evidence as ev
+
+    if state.simulated or state.contract_digest != contract.plan_digest or not state.tasks:
+        raise ValueError("production ledger contract identity missing or mismatched")
+    if set(state.tasks) != set(contract.task_requirements):
+        raise ValueError("ledger task population differs from contract")
+    for task_id, requirements in contract.task_requirements.items():
+        task = state.tasks[task_id]
+        if task.get("status") != "DONE" or tuple(task.get("requirements", ())) != requirements:
+            raise ValueError(f"incomplete task {task_id}")
+        ev.validate_stored_task_witnesses(
+            repo, contract, task_id, task.get("witnesses", []), ledger_path(repo, handoff).parent
+        )
+
+
+def cmd_qualify(
+    repo: Path, handoff: HandoffFields, *, expected_revision: int, event_key: str
+) -> tuple[int, dict[str, Any]]:
+    """Refresh all completed-task evidence against the final committed tree."""
+    request = {"op": "qualify", "expected_revision": expected_revision}
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is None or state.simulated or not event_key:
+            return EXIT_PREFLIGHT, {"error": "production enrollment and event key required"}, None
+        dup = _check_event_idempotent(state, event_key, request)
+        if dup:
+            return dup[0], dup[1], None
+        if state.revision != expected_revision:
+            return EXIT_LEDGER_REVISION, {"error": "stale qualification revision"}, None
+        try:
+            contract = resolve_contract(repo, handoff)
+            if state.contract_digest != contract.plan_digest or set(state.tasks) != set(contract.task_requirements):
+                raise ValueError("qualification contract mismatch")
+            from scripts.governance.igx_gov import sdd_evidence as ev
+            if any(task.get("status") != "DONE" for task in state.tasks.values()):
+                raise ValueError("finish implementation before final-tree qualification")
+            collected = {}
+            intervals = []
+            for task_id, reqs in contract.task_requirements.items():
+                if tuple(state.tasks[task_id].get("requirements", ())) != reqs:
+                    raise ValueError("qualification requirement population mismatch")
+                witnesses, timings = ev.execute_task_witnesses(repo, contract, task_id, ledger_path(repo, handoff).parent)
+                collected[task_id] = witnesses
+                intervals.extend(timings)
+            for task_id, witnesses in collected.items():
+                state.tasks[task_id]["witnesses"] = witnesses
+            _validate_completed_batch(repo, handoff, state, contract)
+        except (ValueError, OSError, TypeError, subprocess.SubprocessError) as exc:
+            return EXIT_EVIDENCE, {"error": str(exc)}, None
+        for index, interval in enumerate(intervals):
+            state.events[f"{event_key}:witness:{index}"] = interval
+        state.events[event_key] = {**request, "request": request, "at": _utc_now()}
+        state.revision += 1
+        return EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED", "revision": state.revision}, state
+
+    return _ledger_mutate(repo, handoff, apply)
 
 
 def is_sdd_enrolled(repo: Path) -> bool:
@@ -1193,43 +1279,91 @@ def enrolled_handoff(repo: Path, *, ticket: str | None = None) -> HandoffFields 
     )
 
 
+def _candidate_ref_tickets(repo: Path, base_sha: str | None = None) -> set[str]:
+    base = base_sha or "refs/remotes/origin/development"
+    result = _git(repo, "log", "--format=%B", f"{base}..HEAD")
+    if result.returncode:
+        return set()
+    return set(re.findall(r"^Ref:\s*(governance/tickets/T-IGX-\d{3}-[A-Z]\.md)\s*$", result.stdout, re.MULTILINE))
+
+
+def _required_sdd_ticket(repo: Path, ticket: str) -> bool:
+    # Explicit trusted opt-in; absence must not convert unrelated tickets.
+    text = _object_bytes_at_sha(repo, ticket, "refs/remotes/origin/development")
+    return bool(text and re.search(r"^SDD required:\s*yes\s*$", text.decode("utf-8"), re.MULTILINE | re.IGNORECASE))
+
+
 def verify_publication_alignment(
     repo: Path,
     *,
     ticket: str | None = None,
     read_remote: bool = True,
+    route: str = "DIRECT_DEVELOPMENT",
+    phase: str = "publish",
+    base_sha: str | None = None,
 ) -> tuple[bool, dict[str, Any]]:
-    """Bind push, publisher and ticket gates to the same enrolled SDD contract (R07)."""
-    handoff = enrolled_handoff(repo)
-    if handoff is None:
-        if is_sdd_enrolled(repo):
-            return False, {"enrolled": True, "error": "corrupt or ambiguous enrollment"}
+    """Resolve the actual candidate ticket(s), not the last session in a workspace."""
+    refs = _candidate_ref_tickets(repo, base_sha)
+    states = [state for _, _, state in _iter_enrollments(repo) if not state.simulated]
+    declared = {state.ticket.replace("\\", "/") for state in states}
+    if ticket and ticket not in refs and refs & declared:
+        return False, {"enrolled": True, "error": "enrolled ticket mismatch"}
+    targets = {ticket} if ticket else refs
+    required = {name for name in targets if name in declared or _required_sdd_ticket(repo, name)}
+    if not required:
         return True, {"enrolled": False}
-    expected = handoff.ticket.replace("\\", "/")
-    candidate = (ticket or expected).replace("\\", "/")
-    if candidate != expected:
-        return False, {
-            "enrolled": True,
-            "error": "enrolled ticket mismatch",
-            "expected_ticket": expected,
-            "provided_ticket": candidate,
-        }
+    if len(required) != 1 or (phase == "publish" and refs and not refs.issubset(required)):
+        return False, {"enrolled": True, "error": "mixed or ambiguous SDD publication tickets"}
+    expected = next(iter(required))
+    matches = [state for state in states if state.ticket.replace("\\", "/") == expected]
+    if len(matches) != 1:
+        return False, {"enrolled": True, "error": "missing, corrupt or ambiguous required enrollment"}
+    state = matches[0]
+    handoff = HandoffFields(_DELIVERY_MARKER, state.session_name, state.ticket, state.delta_ref)
     try:
-        contract = resolve_contract(repo, handoff, require_approval=True)
-    except ValueError as exc:
+        if read_remote:
+            fetched = _git(repo, "fetch", "origin", "development")
+            if fetched.returncode:
+                raise ValueError("failed to refresh trusted publication authority")
+        contract = resolve_contract(repo, handoff)
+        if state.contract_digest != contract.plan_digest:
+            raise ValueError("publication contract digest mismatch")
+        if contract.publication_mode != route:
+            raise ValueError("publication route mismatch")
+        if phase not in {"preflight", "publish"}:
+            raise ValueError("invalid publication phase")
+        if phase == "publish":
+            if expected not in refs:
+                raise ValueError("no canonical owner Ref in candidate history")
+            if not state.publication_base_sha:
+                raise ValueError("missing enrolled publication base")
+            if base_sha is not None and state.publication_base_sha != base_sha:
+                raise ValueError("publication base differs from trusted publisher packet")
+            head = _git(repo, "rev-parse", "HEAD")
+            if head.returncode:
+                raise ValueError("cannot resolve candidate")
+            from scripts.governance.igx_gov import sdd_evidence as ev
+            ok, detail = ev.validate_owner_commit_history(
+                repo, state.publication_base_sha, head.stdout.strip(), contract.write_set
+            )
+            if not ok:
+                raise ValueError(f"owner history rejected: {detail}")
+            _validate_completed_batch(repo, handoff, state, contract)
+    except (ValueError, OSError, TypeError) as exc:
         return False, {"enrolled": True, "error": str(exc)}
     payload: dict[str, Any] = {
-        "enrolled": True,
-        "session_name": handoff.session_name,
-        "ticket": expected,
-        "publication_mode": contract.publication_mode,
-        "plan_digest": contract.plan_digest,
+        "enrolled": True, "session_name": handoff.session_name, "ticket": expected,
+        "publication_mode": contract.publication_mode, "plan_digest": contract.plan_digest,
+        "readiness": "PREPUBLICATION_READY" if phase == "publish" else "EDIT_ROUTE_READY",
+        "independent_acceptance": "PENDING",
     }
     if read_remote:
         from scripts.governance.igx_gov import sdd_evidence as ev
-
         payload["remote_witness"] = ev.verify_publication_remote(repo)
+        if payload["remote_witness"]["fetch_exit"] != 0:
+            return False, {**payload, "error": "remote verification fetch failed"}
     return True, payload
+
 
 
 def run_preflight(
@@ -1313,6 +1447,11 @@ def main(argv: list[str] | None = None) -> int:
     fin = sub.add_parser("finish")
     fin.add_argument("--handoff")
     fin.add_argument("--handoff-file", type=Path)
+    qual = sub.add_parser("qualify", help="Rerun bound witnesses against the final committed tree")
+    qual.add_argument("--handoff")
+    qual.add_argument("--handoff-file", type=Path)
+    qual.add_argument("--expected-revision", required=True, type=int)
+    qual.add_argument("--event-key", required=True)
     sc = sub.add_parser("scope", help="Validate staged paths against enrolled write set (R05)")
     sc.add_argument("--handoff")
     sc.add_argument("--handoff-file", type=Path)
@@ -1342,6 +1481,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif args.cmd == "finish":
         code, out = cmd_finish(repo, handoff)
+    elif args.cmd == "qualify":
+        code, out = cmd_qualify(repo, handoff, expected_revision=args.expected_revision, event_key=args.event_key)
     elif args.cmd == "report":
         from scripts.governance.igx_gov import sdd_evidence as ev
 

@@ -246,7 +246,7 @@ def test_cli_registered() -> None:
     assert proc.returncode == 0
 
 
-def test_verify_publication_alignment_mismatch(tmp_path: Path) -> None:
+def test_verify_publication_alignment_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     handoff = mod.HandoffFields(
         "IGX-SDD v0.2",
         "S",
@@ -271,6 +271,7 @@ def test_verify_publication_alignment_mismatch(tmp_path: Path) -> None:
             "continuation_budget": 5,
         },
     )
+    monkeypatch.setattr(mod, "_candidate_ref_tickets", lambda *args: {handoff.ticket})
     ok, detail = mod.verify_publication_alignment(
         tmp_path, ticket="governance/tickets/T-IGX-001-A.md", read_remote=False
     )
@@ -706,3 +707,19 @@ def test_machine_contract_rejects_unapproved_witness() -> None:
 
 def test_oracle_identity_binds_requirement_text() -> None:
     assert mod._requirement_oracles("R01 / K1. A") != mod._requirement_oracles("R01 / K1. B")
+
+
+
+def test_non_sdd_ticket_not_blocked_by_unrelated_enrollment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mod, "_candidate_ref_tickets", lambda *args: {"governance/tickets/T-IGX-001-A.md"})
+    monkeypatch.setattr(mod, "_required_sdd_ticket", lambda *args: False)
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="governance/tickets/T-IGX-099-A.md", delta_ref="x")
+    monkeypatch.setattr(mod, "_iter_enrollments", lambda *args: [(tmp_path, {}, state)])
+    assert mod.verify_publication_alignment(tmp_path, read_remote=False) == (True, {"enrolled": False})
+
+
+def test_required_sdd_ticket_without_enrollment_fails_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mod, "_candidate_ref_tickets", lambda *args: {"governance/tickets/T-IGX-099-A.md"})
+    monkeypatch.setattr(mod, "_required_sdd_ticket", lambda *args: True)
+    ok, detail = mod.verify_publication_alignment(tmp_path, read_remote=False)
+    assert not ok and detail["enrolled"]

@@ -465,6 +465,12 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     assert witnesses[0]["axes"]["acceptance"] == "PENDING"
     assert witnesses[0]["locator"] == "tests/test_bound.py::test_bound"
     assert intervals[0]["exit_code"] == 0 and intervals[0]["monotonic_seconds"] > 0
+    evidence_root = repo / ".tmp/session/sdd/fixture"
+    ev.validate_stored_task_witnesses(repo, contract, "K1", witnesses, evidence_root)
+    artifact = repo / witnesses[0]["artifact"]
+    artifact.write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        ev.validate_stored_task_witnesses(repo, contract, "K1", witnesses, evidence_root)
     contract.witness_nodes["R01"] = ("tests/test_bound.py::missing",)
     with pytest.raises(ValueError, match="required witness failed"):
         ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")
