@@ -635,6 +635,10 @@ def main(argv: list[str] | None = None) -> int:
     fin = sub.add_parser("finish")
     fin.add_argument("--handoff")
     fin.add_argument("--handoff-file", type=Path)
+    sc = sub.add_parser("scope", help="Validate staged paths against enrolled write set (R05)")
+    sc.add_argument("--handoff")
+    sc.add_argument("--handoff-file", type=Path)
+    sc.add_argument("--allow-missing", action="store_true")
     rep = sub.add_parser("report")
     rep.add_argument("--handoff")
     rep.add_argument("--handoff-file", type=Path)
@@ -671,6 +675,19 @@ def main(argv: list[str] | None = None) -> int:
         report = ev.build_session_report(repo, state)
         print(json.dumps(report, indent=2))
         return EXIT_OK
+    elif args.cmd == "scope":
+        from scripts.governance.igx_gov import sdd_evidence as ev
+
+        try:
+            contract = resolve_contract(repo, handoff, require_approval=False)
+        except ValueError as exc:
+            out = {"error": str(exc)}
+            print(json.dumps(out, indent=2))
+            return EXIT_PREFLIGHT
+        ok, detail = ev.validate_staged_write_set(repo, contract.write_set, allow_missing=args.allow_missing)
+        out = {"status": "SCOPE_OK" if ok else "SCOPE_REJECT", "detail": detail}
+        print(json.dumps(out, indent=2))
+        return EXIT_OK if ok else EXIT_SCOPE
     else:
         return EXIT_USAGE
     print(json.dumps(out, indent=2))

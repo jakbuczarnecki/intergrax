@@ -12,6 +12,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 ResultKind = Literal["PASS", "FAIL", "BLOCKED", "NOT_RUN", "PARTIAL"]
+PlannedTestDisposition = Literal["EXISTING", "TO_CREATE", "MISSING"]
+
+EXIT_EVIDENCE = 17
+EXIT_SCOPE = 14
+EXIT_ORACLE = 22
+EXIT_GOVERNANCE = 23
+EXIT_STALE_DELTA = 15
 
 AXIS_IMPL = ("NOT_STARTED", "IMPLEMENTED", "DEFECT")
 AXIS_EVIDENCE = ("MISSING", "VALID", "INVALIDATED")
@@ -65,6 +72,17 @@ def digest_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def path_in_write_set(path: str, write_set: list[str]) -> bool:
+    norm = path.replace("\\", "/")
+    for entry in write_set:
+        ent = entry.replace("\\", "/").rstrip("/")
+        if not ent or ent.startswith("#"):
+            continue
+        if norm == ent or norm.startswith(ent + "/"):
+            return True
+    return False
+
+
 def _parse_status_paths(status_text: str) -> dict[str, set[str]]:
     buckets = {"staged": set(), "unstaged": set(), "untracked": set()}
     for line in status_text.splitlines():
@@ -94,9 +112,13 @@ def validate_staged_write_set(
     status = _git(repo, "status", "--porcelain")
     buckets = _parse_status_paths(status.stdout)
     staged = buckets["staged"]
-    owned_staged = {p for p in staged if any(p == w or p.startswith(w.rstrip("/") + "/") for w in write_set)}
+    owned_staged = {p for p in staged if path_in_write_set(p, write_set)}
     unauthorized_staged = staged - owned_staged
-    missing_owner = [w for w in write_set if not any(s == w or s.startswith(w.rstrip("/") + "/") for s in staged)]
+    missing_owner = [
+        w
+        for w in write_set
+        if not w.startswith("#") and not any(s == w or s.startswith(w.rstrip("/") + "/") for s in staged)
+    ]
     ok = not unauthorized_staged and (allow_missing or not missing_owner)
     detail = {
         "owned_staged": sorted(owned_staged),
@@ -121,6 +143,44 @@ def commit_incremental_paths(repo: Path, base: str, head: str) -> list[dict[str,
         elif len(parts) >= 2:
             out.append({"status": code[0], "path": parts[-1].replace("\\", "/")})
     return out
+
+
+def validate_incremental_commit(
+    repo: Path,
+    base: str,
+    head: str,
+    write_set: list[str],
+) -> tuple[bool, dict[str, Any]]:
+    """Every path touched between base and head must stay inside the write set (R05)."""
+    changes = commit_incremental_paths(repo, base, head)
+    unauthorized: list[dict[str, str]] = []
+    for change in changes:
+        paths = [change.get("path"), change.get("from"), change.get("to")]
+        for raw in paths:
+            if raw and not path_in_write_set(raw, write_set):
+                unauthorized.append(change)
+                break
+    return not unauthorized, {"changes": changes, "unauthorized": unauthorized}
+
+
+def planned_test_disposition(repo: Path, test_path: str) -> PlannedTestDisposition:
+    rel = test_path.replace("\\", "/")
+    at_head = _git(repo, "cat-file", "-e", f"HEAD:{rel}").returncode == 0
+    if at_head:
+        return "EXISTING"
+    if (repo / rel).is_file():
+        return "TO_CREATE"
+    return "MISSING"
+
+
+def validate_planned_tests(repo: Path, test_paths: list[str]) -> tuple[bool, dict[str, PlannedTestDisposition]]:
+    """Authorized planned tests must exist on disk before collection is assessed (R05)."""
+    detail: dict[str, PlannedTestDisposition] = {}
+    for path in test_paths:
+        disp = planned_test_disposition(repo, path)
+        detail[path] = disp
+    ok = all(v != "MISSING" for v in detail.values())
+    return ok, detail
 
 
 def bind_witness(
@@ -163,11 +223,49 @@ def bind_witness(
 def reject_oracle_substitution(witness: RequirementWitness, *, expected_oracle: str) -> tuple[int, str]:
     """Distinct exit semantics when oracle or acceptance axes are mislabeled (R06)."""
     if witness.oracle != expected_oracle:
-        return 22, "oracle mismatch"
+        return EXIT_ORACLE, "oracle mismatch"
     if witness.axes.get("acceptance") == "ACCEPTED" and witness.axes.get("governance") != "PASSED":
-        return 23, "acceptance without governance"
+        return EXIT_GOVERNANCE, "acceptance without governance"
     if witness.axes.get("evidence") == "VALID" and witness.result == "FAIL":
-        return 17, "valid evidence label with fail result"
+        return EXIT_EVIDENCE, "valid evidence label with fail result"
+    return 0, "ok"
+
+
+def reject_witness_binding(
+    witness: RequirementWitness,
+    *,
+    requirement_id: str,
+    expected_oracle: str,
+    expected_tree_sha: str | None = None,
+) -> tuple[int, str]:
+    """Reject evidence bound to the wrong requirement, oracle or candidate tree (R05)."""
+    if witness.requirement_id != requirement_id:
+        return EXIT_SCOPE, "requirement mismatch"
+    code, msg = reject_oracle_substitution(witness, expected_oracle=expected_oracle)
+    if code:
+        return code, msg
+    if expected_tree_sha and witness.tree_sha and witness.tree_sha != expected_tree_sha:
+        return EXIT_STALE_DELTA, "candidate tree mismatch"
+    if witness.result in {"PASS", "PARTIAL"}:
+        if not witness.command:
+            return EXIT_EVIDENCE, "pass without command"
+        if witness.exit_code is None:
+            return EXIT_EVIDENCE, "pass without exit code"
+    if witness.result == "PASS" and witness.evidence_digest is None and witness.artifact is None:
+        return EXIT_EVIDENCE, "pass without accessible digest"
+    return 0, "ok"
+
+
+def reject_axis_substitution(witness: RequirementWitness) -> tuple[int, str]:
+    """Keep implementation, evidence, acceptance and governance axes separate (R06)."""
+    if witness.axes.get("acceptance") == "ACCEPTED" and witness.result in {"FAIL", "BLOCKED"}:
+        return EXIT_ORACLE, "historical fail counted as acceptance"
+    if witness.oracle.startswith("P2C") and "ec04" in witness.locator.lower():
+        return EXIT_ORACLE, "EC04 witness relabelled as P2C"
+    if witness.axes.get("governance") == "PASSED" and witness.axes.get("acceptance") != "ACCEPTED":
+        return EXIT_GOVERNANCE, "governance pass without acceptance"
+    if witness.axes.get("implementation") == "IMPLEMENTED" and witness.axes.get("evidence") == "MISSING":
+        return EXIT_EVIDENCE, "implemented without evidence"
     return 0, "ok"
 
 
