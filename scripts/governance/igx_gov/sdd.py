@@ -464,7 +464,10 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
             raise ValueError("invalid named requirement")
         if any(not isinstance(item[k], str) or not item[k].strip() for k in ("source", "oracle")):
             raise ValueError("unbound requirement source or oracle")
-        sources[req] = item["source"]
+        source = item["source"]
+        if not (re.fullmatch(r"plan#[A-Za-z0-9][A-Za-z0-9._-]*", source) or _DELTA_REF_RE.fullmatch(source)):
+            raise ValueError("requirement source must be plan#anchor or path@full-SHA#anchor")
+        sources[req] = source
         oracles[req] = "oracle-" + hashlib.sha256(json.dumps(
             {"requirement": req, **item}, sort_keys=True, ensure_ascii=False
         ).encode("utf-8")).hexdigest()
@@ -493,8 +496,8 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
         or path.split("/")[0].lower() in {".git", ".tmp"} for path in write_set
     ):
         raise ValueError("invalid exact write set")
-    if len(set(write_set)) != len(write_set):
-        raise ValueError("duplicate owner write path")
+    if len({path.casefold() for path in write_set}) != len(write_set):
+        raise ValueError("duplicate or case-aliased owner write path")
     tests = doc["test_commands"]
     if not isinstance(tests, list) or not tests or any(
         not isinstance(cmd, str) or not cmd.strip() or any(c in cmd for c in "\r\n\0")
@@ -562,14 +565,28 @@ def _machine_contract(
 
     for tid in graph:
         visit(tid)
-    for name, ids in doc["deltas"].items():
+    for name, entry in doc["deltas"].items():
+        if not isinstance(name, str) or not _NAMED_ID_RE.fullmatch(name):
+            raise ValueError("invalid delta identity")
+        if doc["schema"] == "igx.sdd.executable.v2":
+            if not isinstance(entry, dict) or set(entry) != {"tasks", "write_set"}:
+                raise ValueError(f"missing explicit scoped write set for delta {name}")
+            ids = entry["tasks"]
+            scoped_paths = entry["write_set"]
+            if not isinstance(scoped_paths, list) or not scoped_paths or any(
+                not isinstance(path, str) or path not in doc["write_set"] for path in scoped_paths
+            ) or len(set(scoped_paths)) != len(scoped_paths):
+                raise ValueError(f"invalid scoped write set for delta {name}")
+        else:
+            ids = entry
         if not isinstance(ids, list) or not ids or any(not isinstance(tid, str) or tid not in graph for tid in ids):
             raise ValueError(f"invalid delta {name}")
         if len(ids) != len(set(ids)) or any(not set(graph[tid]).issubset(ids) for tid in ids):
             raise ValueError(f"duplicate or dependency-incomplete delta {name}")
     if delta not in doc["deltas"]:
         raise ValueError(f"unknown explicit delta {delta}")
-    selected_ids = set(doc["deltas"][delta])
+    selected_entry = doc["deltas"][delta]
+    selected_ids = set(selected_entry["tasks"] if doc["schema"] == "igx.sdd.executable.v2" else selected_entry)
     selected = [tid for tid in graph if tid in selected_ids]
     nodes = doc["witness_nodes"]
     approved_files = set(re.findall(r"tests/[A-Za-z0-9_./-]+\.py", "\n".join(tests)))
@@ -695,6 +712,8 @@ def resolve_contract(
         task_owners = {tid: contract_authority(plan_text) for tid in scoped_reqs}
     else:
         task_deps, scoped_reqs, witness_nodes, task_owners = explicit
+        if schema == "igx.sdd.executable.v2":
+            write_set = list(machine["deltas"][requested_delta]["write_set"])
     if not scoped_reqs:
         raise ValueError("empty delta scope")
     if not simulated and not witness_nodes:
@@ -712,6 +731,13 @@ def resolve_contract(
             raise ValueError("machine publication mode conflicts with plan")
         if _git(repo, "merge-base", "--is-ancestor", baseline_sha, head).returncode:
             raise ValueError("machine baseline is not an ancestor of HEAD")
+        for req, source in sources.items():
+            if source.startswith("plan#"):
+                continue  # The source and oracle are covered by the approved plan digest.
+            source_path, source_sha, _anchor = parse_delta_ref(source)
+            if (not _verify_object_at_sha(repo, source_path, source_sha)
+                    or _git(repo, "merge-base", "--is-ancestor", source_sha, head).returncode):
+                raise ValueError(f"missing or unreachable requirement source: {req}")
     else:
         publication = resolve_publication_mode(plan_text)
         baseline_sha = _plan_baseline_sha(plan_text, plan_sha)

@@ -783,10 +783,10 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
         "schema": "igx.sdd.executable.v2",
         "identity": {"feature_id": prefix, "feature_revision": "fixture",
                      "session_prefix": prefix, "branch": "development"},
-        "requirements": {req: {"source": "approved plan section", "oracle": "observable positive and negative behavior"}},
+        "requirements": {req: {"source": "plan#scope", "oracle": "observable positive and negative behavior"}},
         "tasks": [{"id": task, "requires": [req], "depends_on": [], "owner": "fixture-owner"}],
-        "deltas": {"batch": [task]},
-        "write_set": ["tests/test_domain.py"],
+        "deltas": {"batch": {"tasks": [task], "write_set": ["tests/test_domain.py"]}},
+        "write_set": ["tests/test_domain.py", "docs/other.md"],
         "test_commands": ["uv run pytest tests/test_domain.py"],
         "baseline_sha": "a" * 40,
         "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture ticket authority",
@@ -797,7 +797,7 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
     reqs, order, paths, commands, oracles, sources = mod._v2_contract_inputs(block)
     graph, scoped, nodes, owners = mod._machine_contract(plan, reqs, "batch", commands)
     assert order == (task,) and scoped == {task: (req,)} and graph[task] == ()
-    assert paths == ["tests/test_domain.py"] and sources[req] == "approved plan section"
+    assert paths == ["tests/test_domain.py", "docs/other.md"] and sources[req] == "plan#scope"
     assert nodes[req] == ("tests/test_domain.py::test_behavior",)
     assert owners[task] == "fixture-owner"
     handoff = mod.HandoffFields("IGX-SDD v0.2", prefix + " | BATCH", "t", "p")
@@ -807,11 +807,15 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
                               "development", simulated=False)
     doc["requirements"][req]["oracle"] = "changed"
     assert mod._v2_contract_inputs(doc)[4][req] != oracles[req]
+    doc["deltas"]["batch"]["write_set"].append("tests/unauthorized.py")
+    invalid = "## SDD executable contract\n```json\n" + json.dumps(doc) + "\n```\n"
+    with pytest.raises(ValueError, match="invalid scoped write set"):
+        mod._machine_contract(invalid, reqs, "batch", commands)
 
 
 def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
     doc = {
-        "schema": "igx.sdd.executable.v2", "requirements": {"R-A": {"source": "s", "oracle": "o"}},
+        "schema": "igx.sdd.executable.v2", "requirements": {"R-A": {"source": "plan#scope", "oracle": "o"}},
         "tasks": [{"id": "A", "requires": ["R-A"]}, {"id": "B", "requires": ["R-A"]}],
         "write_set": ["tests/test_a.py"], "test_commands": ["uv run pytest tests/test_a.py"],
         "baseline_sha": "a" * 40, "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture",
