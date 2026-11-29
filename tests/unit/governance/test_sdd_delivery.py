@@ -198,7 +198,7 @@ def test_next_skips_repeated_diagnosis_on_unchanged_residual(tmp_path: Path) -> 
     assert out.get("recovery_attempts") == 2
 
 
-def test_next_increments_recovery_attempts_while_blocked(tmp_path: Path) -> None:
+def test_next_persists_blocker_without_consuming_recovery_attempt(tmp_path: Path) -> None:
     repo = tmp_path
     (repo / ".git").mkdir()
     subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
@@ -225,10 +225,14 @@ def test_next_increments_recovery_attempts_while_blocked(tmp_path: Path) -> None
     mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
     code, out = mod.cmd_next(repo, handoff)
     assert code == mod.EXIT_BLOCKED
-    assert out.get("recovery_attempts") == 1
+    assert out.get("recovery_attempts") == 0
     code2, out2 = mod.cmd_next(repo, handoff, event_key="retry-1")
     assert code2 == mod.EXIT_BLOCKED
-    assert out2.get("recovery_attempts") == 1
+    assert out2.get("recovery_attempts") == 0
+    assert out2.get("diagnosis") == "skipped_unchanged_residual"
+    loaded = mod._load_ledger(mod.ledger_path(repo, handoff))
+    assert loaded is not None and loaded.residual_fingerprint is not None
+    assert loaded.recovery_attempts == 0 and loaded.revision == 1
 
 
 def test_cli_registered() -> None:
@@ -399,7 +403,9 @@ def test_cp02_t02_concurrent_enrollment_preserves_state(tmp_path: Path) -> None:
     assert loaded is not None and len(loaded.tasks) == 2
 
 
-def test_cp02_t03_idempotent_event_key(tmp_path: Path) -> None:
+def test_cp02_t03_idempotent_event_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    stamps = iter(("2026-01-01T00:00:00Z", "2026-01-01T00:00:05Z"))
+    monkeypatch.setattr(mod, "_utc_now", lambda: next(stamps))
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
     _make_blocked_ledger_state(tmp_path, handoff, revision=1)
     code1, out1 = mod.cmd_record(
@@ -407,7 +413,7 @@ def test_cp02_t03_idempotent_event_key(tmp_path: Path) -> None:
     )
     assert code1 == mod.EXIT_OK
     code2, out2 = mod.cmd_record(
-        tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=2, event_key="evt-1"
+        tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=1, event_key="evt-1"
     )
     assert code2 == mod.EXIT_OK and out2.get("status") == "idempotent"
     state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
@@ -614,3 +620,47 @@ def test_strict_graph_rejects_invalid_contract(case: str) -> None:
 def test_frozen_plan_rejects_duplicate_requirement_in_same_task() -> None:
     with pytest.raises(ValueError, match="duplicate requirement"):
         mod.parse_frozen_requirements("R01 / K1. First.\nR01 / K1. Second.\n")
+
+
+
+def test_next_replay_uses_original_event_after_clock_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+    stamps = iter(("2026-01-01T00:00:00Z", "2026-01-01T00:00:05Z"))
+    monkeypatch.setattr(mod, "_utc_now", lambda: next(stamps))
+    code, first = mod.cmd_next(tmp_path, handoff, event_key="next-1")
+    assert code == mod.EXIT_OK and first["task"] == "K1"
+    code, replay = mod.cmd_next(tmp_path, handoff, event_key="next-1")
+    assert code == mod.EXIT_OK and replay["status"] == "idempotent"
+    assert replay["event"]["task"] == "K1"
+    state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
+    assert state is not None and state.revision == 2
+
+
+def test_record_replay_rejects_changed_request_at_original_revision(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+    code, _ = mod.cmd_record(
+        tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=1, event_key="record-1"
+    )
+    assert code == mod.EXIT_OK
+    code, out = mod.cmd_record(
+        tmp_path, handoff, task_id="K1", result="IN_PROGRESS", expected_revision=1, event_key="record-1"
+    )
+    assert code == mod.EXIT_LEDGER_REVISION and "different payload" in out["error"]
+    state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
+    assert state is not None and state.revision == 2
+
+
+def test_ledger_rejected_mutation_is_not_persisted(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+
+    def rejected(state):
+        state.revision = 999
+        return mod.EXIT_EVIDENCE, {}, state
+
+    code, _ = mod._ledger_mutate(tmp_path, handoff, rejected)
+    assert code == mod.EXIT_EVIDENCE
+    state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
+    assert state is not None and state.revision == 1

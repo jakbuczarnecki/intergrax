@@ -612,7 +612,7 @@ def _ledger_mutate(
             except ValueError as exc:
                 return EXIT_HANDOFF_CONFLICT, {"error": str(exc)}
         code, out, new_state = apply(state)
-        if code != EXIT_OK:
+        if code not in (EXIT_OK, EXIT_BLOCKED):
             return code, out
         if new_state is not None:
             _atomic_write(path, new_state.to_json())
@@ -765,13 +765,13 @@ def _check_event_idempotent(
         return None
     if event_key not in state.events:
         return None
-    if state.events[event_key] != payload:
+    if state.events[event_key].get("request") != payload:
         return EXIT_LEDGER_REVISION, {"error": "event key reused with different payload"}
     return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
 
 
 def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None) -> tuple[int, dict[str, Any]]:
-    event_payload = {"op": "next", "at": _utc_now()}
+    event_payload = {"op": "next"}
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
@@ -812,8 +812,8 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
                     None,
                 )
             state.residual_fingerprint = fp_now
-            if prev_fp != state.residual_fingerprint and state.recovery_attempts < 2:
-                state.recovery_attempts += 1
+            # A poll is not an executed recovery attempt.
+            state.revision += 1
             return (
                 EXIT_BLOCKED,
                 {"ready": [], "residual": residual, "recovery_attempts": state.recovery_attempts},
@@ -824,7 +824,7 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
         task["status"] = "IN_PROGRESS"
         state.revision += 1
         if event_key:
-            state.events[event_key] = {**event_payload, "task": pick}
+            state.events[event_key] = {**event_payload, "task": pick, "at": _utc_now(), "request": event_payload}
         return (
             EXIT_OK,
             {
@@ -848,18 +848,20 @@ def cmd_record(
     expected_revision: int | None = None,
     event_key: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    event_payload = {"op": "record", "task": task_id, "result": result, "at": _utc_now()}
+    event_payload = {
+        "op": "record", "task": task_id, "result": result.upper(), "expected_revision": expected_revision,
+    }
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
         if state is None:
             return EXIT_PREFLIGHT, {"error": "session not enrolled"}, None
         if expected_revision is None and not state.simulated:
             return EXIT_LEDGER_REVISION, {"error": "expected revision required"}, None
-        if expected_revision is not None and expected_revision != state.revision:
-            return EXIT_LEDGER_REVISION, {"expected": expected_revision, "actual": state.revision}, None
         dup = _check_event_idempotent(state, event_key, event_payload)
         if dup:
             return dup[0], dup[1], None
+        if expected_revision is not None and expected_revision != state.revision:
+            return EXIT_LEDGER_REVISION, {"expected": expected_revision, "actual": state.revision}, None
         task = state.tasks.get(task_id)
         if not task:
             return EXIT_SCOPE, {"error": f"unknown task {task_id}"}, None
@@ -880,7 +882,7 @@ def cmd_record(
             task["status"] = "IN_PROGRESS"
         state.revision += 1
         if event_key:
-            state.events[event_key] = event_payload
+            state.events[event_key] = {**event_payload, "at": _utc_now(), "request": event_payload}
         return EXIT_OK, {"task": task_id, "status": task["status"], "revision": state.revision}, state
 
     return _ledger_mutate(repo, handoff, apply)
