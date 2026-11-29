@@ -28,6 +28,15 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IG
 
 Every product or test edit until a plan is approved. The held-out nodes NT-04b, NT-07 and NT-15e keep their current routing until the plan states otherwise.
 
+
+## Approved
+
+Approved: operator @ 2026-11-29
+
+Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+
+Decision basis: plan digest `12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d` verified against canonical plan file.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved
