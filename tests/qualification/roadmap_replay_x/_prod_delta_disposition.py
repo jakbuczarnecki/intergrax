@@ -9,6 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
+    EC03_PROD_DELTA_BATCHES,
+    EC03_REPLAY_QUALIFICATION_HEAD,
+)
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
     PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD,
@@ -29,6 +33,7 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         REPLAY_X_L2_QUALIFICATION_HEAD,
         _REPLAY_X_L2_CTRL_X_QUALIFICATION_HEAD,
         W06_EQO_REPLAY_QUALIFICATION_HEAD,
+        EC03_REPLAY_QUALIFICATION_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -78,10 +83,24 @@ for batch in W06_EQO_PROD_DELTA_BATCHES:
             )
         )
 
+_EC03_ROWS: list[ProdDeltaDisposition] = []
+for batch in EC03_PROD_DELTA_BATCHES:
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        _EC03_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+            )
+        )
+
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
     *_PRE_ENT_ROWS,
     *_W06_ROWS,
+    *_EC03_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(

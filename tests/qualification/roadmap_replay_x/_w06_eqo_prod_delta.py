@@ -106,7 +106,6 @@ W06_EQO_PROD_DELTA_BATCHES: Final[tuple[tuple[tuple[str, ...], str, str], ...]] 
         "tests/qualification/mcp_server_x/test_mcp_server_x_p7_l1_contract.py",
     ),
     (
-        "intergrax/runtime/__init__.py",
         "intergrax/runtime/agent_governance/pipeline.py",
         "intergrax/runtime/architecture/agent_promotion.py",
         "intergrax/runtime/architecture/evaluation_assets.py",

@@ -1,0 +1,117 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""EC-ACCELERATION-03 prod delta dispositions (OD-EC-02-02 option A)."""
+
+from __future__ import annotations
+
+from typing import Final
+
+EC03_REPLAY_QUALIFICATION_HEAD: Final[str] = "4dc76c0eaf2375e617c9e5a3c3bb0c9a50556b15"
+_EC03_EVIDENCE: Final[str] = (
+    "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl"
+)
+
+EC03_PROD_DELTA_BATCHES: Final[tuple[tuple[tuple[str, ...], str, str], ...]] = (
+    (
+        "applications/governed_contractor_application/host/environment_profile.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md; witness=RED",
+        "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+    ),
+    (
+        "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-082-A.md, T-IGX-083-A.md, T-IGX-097-B.md; witness=RED",
+        "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-075-D.md; witness=RED",
+        "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py",
+    ),
+    (
+        "intergrax/applications/_shared/reliability_wiring.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/applications/test_harness_reliability_wiring.py",
+    ),
+    (
+        "intergrax/applications/_shared/skill_bridge_wiring.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md, T-IGX-080-A.md; witness=PASS",
+        "tests/unit/applications/test_arch_freeze_skill_bridge_package_d.py",
+    ),
+    (
+        "intergrax/applications/contracts/environment_profile/presets.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-080-A.md; witness=PASS",
+        "tests/unit/applications/test_orchestration_environment_presets.py",
+    ),
+    (
+        "intergrax/fastapi_core/app_factory.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-097-A.md; witness=PASS",
+        "tests/unit/api/fastapi_core/test_app_factory_lifecycle.py",
+    ),
+    (
+        "intergrax/integrations/providers/message_bus/celery/config.py",
+        "intergrax/queueing/worker/dispatcher.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/queueing/test_arch_freeze_076_b_celery_wake_dispatcher.py",
+    ),
+    (
+        "intergrax/integrations/providers/vector_store/milvus/rag_store.py",
+        "intergrax/integrations/providers/vector_store/weaviate/rag_store.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/rag/vectorstore/test_af_a_strict_vector_store_composition.py",
+    ),
+    (
+        "intergrax/memory/contracts/provider_durability_evidence.py",
+        "intergrax/runtime/nexus/session/document_store_session_storage.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/applications/test_af_c_mem_package_c_session_durability_admission.py",
+    ),
+    (
+        "intergrax/prompts/registry/pin_config.py",
+        "intergrax/skills/execution_binding.py",
+        "intergrax/skills/instruction_policy_pins.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/applications/test_arch_freeze_skill_bridge_package_d.py",
+    ),
+    (
+        "intergrax/prompts/registry/yaml_registry.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/prompts/registry/test_yaml_registry.py",
+    ),
+    (
+        "intergrax/queueing/providers/document_store/durable_wake_task_queue.py",
+        "intergrax/queueing/providers/document_store/task_row_lease.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/queueing/test_arch_freeze_076_b_out_of_process_queue.py",
+    ),
+    (
+        "intergrax/queueing/worker/execution.py",
+        "intergrax/queueing/worker/registry.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/queueing/test_arch_freeze_076_f_worker_idempotency_topology.py",
+    ),
+    (
+        "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/runtime/enterprise_reliability/test_arch_freeze_076_f_unknown_recovery_policy.py",
+    ),
+    (
+        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-043-A.md; witness=RED",
+        "tests/unit/agents/test_reference_harness_strict.py",
+    ),
+    (
+        "intergrax/runtime/nexus/agents/reference_harness_runtime.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=RED",
+        "tests/unit/agents/test_reference_harness_strict.py",
+    ),
+    (
+        "intergrax/scaffold/canonical_host_templates.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=RED",
+        "tests/unit/applications/test_scaffold_product_lifecycle.py",
+    ),
+    (
+        "intergrax/skills/resolver.py",
+        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-076-A.md; witness=PASS",
+        "tests/unit/skills/test_skill_resolver.py",
+    ),
+)
