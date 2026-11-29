@@ -18,7 +18,12 @@
     "stop": [
       {
         "command": "python scripts/hooks/igx_sdd_cursor_stop.py",
-        "loop_limit": null
+        "loop_limit": 5
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "python scripts/hooks/igx_sdd_cursor_stop.py --prompt"
       }
     ]
   }

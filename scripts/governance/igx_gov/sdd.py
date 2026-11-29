@@ -107,6 +107,7 @@ class LedgerState:
     simulated: bool = False
     task_order: list[str] = field(default_factory=list)
     client_id: str | None = None
+    generation_id: str | None = None
     continuation_budget: int = 5
     last_continuation_fp: str | None = None
     baseline_sha: str | None = None
@@ -778,6 +779,77 @@ def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
             tmp_path.unlink(missing_ok=True)
 
 
+def cursor_binding_path(repo: Path, handoff: HandoffFields) -> Path:
+    return ledger_path(repo, handoff).parent / "cursor-binding.json"
+
+
+def observe_cursor_handoff(
+    repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str
+) -> bool:
+    """Capture only the host-observed handoff identity, never authorize edits."""
+    if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
+        return False
+    path = ledger_path(repo, handoff)
+    if not _acquire_ledger_lock(path):
+        return False
+    try:
+        binding = cursor_binding_path(repo, handoff)
+        if binding.is_file():
+            old = json.loads(binding.read_text(encoding="utf-8"))
+            if old.get("client_id") != client_id or old.get("ambiguous"):
+                _atomic_write(binding, {"ambiguous": True})
+                return False
+        state = _load_ledger(path)
+        if state is not None and (state.simulated or state.client_id != client_id):
+            return False
+        _atomic_write(binding, {
+            "handoff": asdict(handoff), "client_id": client_id,
+            "generation_id": generation_id, "cancelled": False,
+        })
+        return True
+    except (ValueError, OSError, TypeError):
+        return False
+    finally:
+        _release_ledger_lock(path)
+
+
+def read_cursor_binding(repo: Path, handoff: HandoffFields) -> dict[str, Any] | None:
+    try:
+        data = json.loads(cursor_binding_path(repo, handoff).read_text(encoding="utf-8"))
+        if (
+            not isinstance(data, dict) or data.get("ambiguous") or data.get("cancelled")
+            or data.get("handoff") != asdict(handoff)
+            or not isinstance(data.get("client_id"), str) or not data["client_id"]
+            or not isinstance(data.get("generation_id"), str) or not data["generation_id"]
+        ):
+            return None
+        return data
+    except (ValueError, OSError, TypeError):
+        return None
+
+
+def invalidate_cursor_bindings(repo: Path, *, client_id: str, except_key: str | None = None) -> None:
+    """A new unrelated user prompt cancels continuation for that conversation."""
+    base = repo / ".tmp" / "session" / "sdd"
+    if not base.is_dir():
+        return
+    for binding in base.glob("*/cursor-binding.json"):
+        if binding.parent.name == except_key:
+            continue
+        path = binding.parent / "ledger.json"
+        if not _acquire_ledger_lock(path, timeout_s=0.1):
+            continue
+        try:
+            data = json.loads(binding.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("client_id") == client_id:
+                data["cancelled"] = True
+                _atomic_write(binding, data)
+        except (ValueError, OSError, TypeError):
+            pass
+        finally:
+            _release_ledger_lock(path)
+
+
 def _init_tasks(contract: ExecutableContract) -> dict[str, dict[str, Any]]:
     tasks: dict[str, dict[str, Any]] = {}
     for task_id, reqs in contract.task_requirements.items():
@@ -798,14 +870,26 @@ def enroll_session(
     *,
     simulated: bool = False,
     client_id: str | None = None,
+    generation_id: str | None = None,
 ) -> LedgerState:
     cid = client_id or (f"simulated:{handoff.session_name}" if simulated else None)
-    if not cid:
-        raise ValueError("missing client identity for production enrollment")
+    if not cid or (not simulated and not generation_id):
+        raise ValueError("missing host conversation/generation identity for production enrollment")
     path = ledger_path(repo, handoff)
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if not simulated:
+            captured = read_cursor_binding(repo, handoff)
+            if not captured or captured["client_id"] != cid or captured["generation_id"] != generation_id:
+                return EXIT_PREFLIGHT, {"error": "missing matching host handoff capture"}, None
         if state is not None:
+            if state.simulated != simulated or state.client_id != cid:
+                return EXIT_PREFLIGHT, {"error": "existing enrollment identity mismatch"}, None
+            if not simulated and state.contract_digest != contract.plan_digest:
+                return EXIT_PREFLIGHT, {"error": "existing contract digest mismatch"}, None
+            if not simulated and state.generation_id != generation_id:
+                state.generation_id = generation_id
+                state.revision += 1
             return EXIT_OK, {"status": "already_enrolled"}, state
         new_state = LedgerState(
             repo_key=str(repo.resolve()),
@@ -818,6 +902,7 @@ def enroll_session(
             enrolled_at=_utc_now(),
             simulated=simulated,
             client_id=cid,
+            generation_id=generation_id,
             continuation_budget=contract.recovery_budget + 3,
             baseline_sha=contract.baseline_sha,
             contract_digest=contract.plan_digest,
@@ -844,27 +929,36 @@ def enroll_session(
 
 
 def update_enrollment_continuation(
-    repo: Path,
-    handoff: HandoffFields,
-    *,
-    continuation_budget: int,
-    last_continuation_fp: str,
+    repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str,
 ) -> tuple[int, dict[str, Any]]:
-    """Continuation budget under the same ledger lock (R08)."""
+    """Reserve at most one continuation per progress state under the ledger lock."""
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
-        if state is None:
-            return EXIT_PREFLIGHT, {"error": "session not enrolled"}, None
-        enr_path = enrollment_path(repo, handoff)
-        if not enr_path.is_file():
-            return EXIT_PREFLIGHT, {"error": "enrollment missing"}, None
-        enr = json.loads(enr_path.read_text(encoding="utf-8"))
-        enr["continuation_budget"] = continuation_budget
-        enr["last_continuation_fp"] = last_continuation_fp
-        _atomic_write(enr_path, enr)
-        return EXIT_OK, {"continuation_budget": continuation_budget}, state
+        if state is None or state.simulated or not state.contract_digest:
+            return EXIT_PREFLIGHT, {"error": "no production contract"}, None
+        binding = read_cursor_binding(repo, handoff)
+        if (
+            not binding or state.client_id != client_id or state.generation_id != generation_id
+            or binding["client_id"] != client_id or binding["generation_id"] != generation_id
+        ):
+            return EXIT_PREFLIGHT, {"error": "unmatched host identity"}, None
+        if state.continuation_budget <= 0:
+            return EXIT_BLOCKED, {"error": "continuation budget exhausted"}, None
+        ready = _recompute_ready(state)
+        if not ready:
+            return EXIT_BLOCKED, {"error": "no eligible task"}, None
+        # A continuation itself does not change task progress.
+        progress = {"tasks": state.tasks, "residual": state.residual, "head": state.last_head}
+        fp = hashlib.sha256(json.dumps(progress, sort_keys=True).encode("utf-8")).hexdigest()
+        if state.last_continuation_fp == fp:
+            return EXIT_BLOCKED, {"error": "no progress since previous continuation"}, None
+        state.continuation_budget -= 1
+        state.last_continuation_fp = fp
+        state.revision += 1
+        return EXIT_OK, {"continuation_budget": state.continuation_budget, "next_task": ready[0]}, state
 
     return _ledger_mutate(repo, handoff, apply)
+
 
 
 def _task_ready(state: LedgerState, task_id: str) -> bool:
@@ -1147,6 +1241,10 @@ def run_preflight(
 ) -> tuple[int, dict[str, Any]]:
     try:
         handoff = parse_field_block(handoff_text)
+        if require_approval and not simulated:
+            fetched = _git(repo, "fetch", "origin", "development")
+            if fetched.returncode:
+                raise ValueError("trusted approval fetch failed")
         contract = resolve_contract(repo, handoff, require_approval=require_approval, simulated=simulated)
     except ValueError as exc:
         msg = str(exc)
@@ -1157,14 +1255,27 @@ def run_preflight(
         if "digest" in msg or "ancestor" in msg:
             return EXIT_STALE_DELTA, {"error": msg, "exit_code": EXIT_STALE_DELTA}
         return EXIT_PREFLIGHT, {"error": msg, "exit_code": EXIT_PREFLIGHT}
-    if require_approval is False:
-        pass
-    state = enroll_session(repo, handoff, contract, simulated=simulated)
+    if simulated:
+        return EXIT_OK, {
+            "status": "PREFLIGHT_OK", "contract": asdict(contract),
+            "simulated": True, "enrolled": False,
+        }
+    captured = read_cursor_binding(repo, handoff)
+    if not captured:
+        return EXIT_PREFLIGHT, {"error": "no matching Cursor user-prompt identity; no enrollment"}
+    try:
+        state = enroll_session(
+            repo, handoff, contract, client_id=captured["client_id"],
+            generation_id=captured["generation_id"],
+        )
+    except (ValueError, OSError) as exc:
+        return EXIT_PREFLIGHT, {"error": str(exc)}
     payload = {
         "status": "PREFLIGHT_OK",
         "contract": asdict(contract),
         "ledger_revision": state.revision,
         "session_name_applied": handoff.session_name,
+        "enrolled": True,
     }
     return EXIT_OK, payload
 
