@@ -438,7 +438,7 @@ def _read_machine_block(plan_text: str) -> dict[str, Any] | None:
     if not isinstance(doc, dict):
         raise ValueError("invalid executable contract schema")
     if doc.get("schema") == "igx.sdd.executable.v2":
-        required |= {"identity", "requirements", "write_set", "test_commands", "baseline_sha", "publication_mode"}
+        required |= {"identity", "requirements", "write_set", "test_commands", "baseline_sha", "publication_mode", "authority"}
     elif doc.get("schema") != "igx.sdd.executable.v1":
         raise ValueError("unsupported executable contract schema")
     if not required.issubset(doc) or set(doc) - required - optional:
@@ -505,6 +505,8 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
         raise ValueError("invalid explicit baseline SHA")
     if doc["publication_mode"] not in ("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"):
         raise ValueError("invalid explicit publication mode")
+    if not isinstance(doc.get("authority"), str) or not doc["authority"].strip():
+        raise ValueError("missing explicit authority reference")
     return task_reqs, tuple(task_reqs), list(write_set), list(tests), oracles, sources
 
 
@@ -720,6 +722,7 @@ def resolve_contract(
     if not simulated and publication == "AUTHORIZED_INTEGRATION" and branch_name in {"main", "development"}:
         raise ValueError("integration route requires its authorized candidate checkout")
     commands = {
+        "advance": "uv run python -m scripts.governance.igx_gov sdd advance",
         "preflight": "uv run python -m scripts.governance.igx_gov sdd preflight",
         "next": "uv run python -m scripts.governance.igx_gov sdd next",
         "record": "uv run python -m scripts.governance.igx_gov sdd record",
@@ -765,7 +768,7 @@ def resolve_contract(
         requirement_oracles=requirement_oracles,
         task_owners=task_owners,
         recovery_budget=2,
-        authority=contract_authority(plan_text),
+        authority=machine["authority"] if schema == "igx.sdd.executable.v2" else contract_authority(plan_text),
         branch_worktree=branch_name,
         baseline_identity=f"{plan_path}@{baseline_sha}",
         test_dispositions=test_dispositions,
@@ -1670,6 +1673,76 @@ def cmd_qualify(
     return _ledger_mutate(repo, handoff, apply)
 
 
+def cmd_advance(
+    repo: Path, handoff: HandoffFields, *, completed_task: str | None = None,
+    blocked_task: str | None = None, blocker: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """One bounded executor-facing transition over existing authoritative operations.
+
+    No auto-approval, push, gate skipping or invented result. A reported completion
+    still executes the bound witness via cmd_record; revision conflicts fail closed.
+    """
+    if completed_task and blocked_task:
+        return EXIT_USAGE, {"error": "only one task outcome per advance"}
+    if bool(blocked_task) != bool(blocker):
+        return EXIT_USAGE, {"error": "blocked task requires exact blocker details"}
+    path = ledger_path(repo, handoff)
+    try:
+        state = _load_ledger(path)
+        if state is None:
+            if completed_task or blocked_task:
+                return EXIT_PREFLIGHT, {"error": "no enrollment for task outcome"}
+            text = "\n".join(f"{key.upper()}: {value}" for key, value in asdict(handoff).items())
+            code, out = run_preflight(repo, text)
+            if code != EXIT_OK:
+                return code, out
+            state = _load_ledger(path)
+        if state is None or state.simulated:
+            return EXIT_PREFLIGHT, {"error": "production enrollment required"}
+        _verify_ledger_identity(state, handoff)
+        binding = read_cursor_binding(repo, handoff)
+        if not binding or (binding["client_id"], binding["generation_id"]) != (state.client_id, state.generation_id):
+            return EXIT_PREFLIGHT, {"error": "matching active host binding required"}
+        contract = resolve_contract(repo, handoff)
+        _assert_ledger_contract(state, contract)
+        if completed_task or blocked_task:
+            task_id = completed_task or blocked_task
+            task = state.tasks.get(task_id)
+            if not task or task["status"] != "IN_PROGRESS":
+                return EXIT_SCOPE, {"error": "outcome must refer to the current dispatched task"}
+            result = "DONE" if completed_task else "BLOCKED"
+            code, out = cmd_record(
+                repo, handoff, task_id=task_id, result=result, blocker=blocker,
+                expected_revision=state.revision, event_key=f"advance:record:{state.revision}:{task_id}",
+            )
+            if code != EXIT_OK:
+                return code, out
+            state = _load_ledger(path)
+            if state is None:
+                return EXIT_PREFLIGHT, {"error": "ledger unavailable after recording"}
+        # cmd_next refreshes dependency evidence and selects the serial task.
+        # Avoid polling a still-active task unless a result was supplied.
+        code, out = cmd_next(
+            repo, handoff, expected_revision=state.revision,
+            event_key=f"advance:next:{state.revision}",
+        )
+        if code != EXIT_OK:
+            return code, out
+        if out.get("status") == "NO_READY_TASKS_USE_FINISH":
+            code, final = cmd_finish(repo, handoff)
+            if code == EXIT_OK:
+                return EXIT_OK, {
+                    "action": "MANDATORY_GATES_REQUIRED",
+                    "publication_mode": contract.publication_mode,
+                    "test_commands": contract.test_commands,
+                    "independent_acceptance": "PENDING",
+                }
+            return code, final
+        return code, out
+    except (ValueError, OSError, TypeError, KeyError) as exc:
+        return EXIT_PREFLIGHT, {"error": str(exc)}
+
+
 def is_sdd_enrolled(repo: Path) -> bool:
     return bool(_iter_enrollments(repo))
 
@@ -1707,7 +1780,7 @@ def _candidate_ref_tickets(repo: Path, base_sha: str | None = None) -> set[str]:
     base = base_sha or "refs/remotes/origin/development"
     result = _git(repo, "log", "--format=%B", f"{base}..HEAD")
     if result.returncode:
-        return set()
+        raise ValueError(f"cannot inspect publication Ref history: {result.stderr.strip()}")
     return set(re.findall(r"^Ref:\s*(governance/tickets/T-IGX-\d{3}-[A-Z]\.md)\s*$", result.stdout, re.MULTILINE))
 
 
@@ -1730,7 +1803,10 @@ def verify_publication_alignment(
     base_sha: str | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """Resolve the actual candidate ticket(s), not the last session in a workspace."""
-    refs = _candidate_ref_tickets(repo, base_sha)
+    try:
+        refs = _candidate_ref_tickets(repo, base_sha)
+    except (ValueError, OSError) as exc:
+        return False, {"enrolled": True, "error": str(exc)}
     states = [state for _, _, state in _iter_enrollments(repo) if not state.simulated]
     declared = {state.ticket.replace("\\", "/") for state in states}
     if ticket and ticket not in refs and refs & declared:
@@ -1860,6 +1936,13 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--handoff-file", type=Path)
     pf.add_argument("--simulated", action="store_true")
 
+    adv = sub.add_parser("advance", help="Enroll or advance one verified production task")
+    adv.add_argument("--handoff")
+    adv.add_argument("--handoff-file", type=Path)
+    outcome = adv.add_mutually_exclusive_group()
+    outcome.add_argument("--completed-task")
+    outcome.add_argument("--blocked-task")
+    adv.add_argument("--blocker-json")
     nxt = sub.add_parser("next")
     nxt.add_argument("--handoff")
     nxt.add_argument("--handoff-file", type=Path)
@@ -1912,7 +1995,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(out, indent=2))
         return code
     handoff = _handoff_from_args(args)
-    if args.cmd == "next":
+    if args.cmd == "advance":
+        try:
+            blocker = json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return EXIT_USAGE
+        code, out = cmd_advance(repo, handoff, completed_task=args.completed_task, blocked_task=args.blocked_task, blocker=blocker)
+    elif args.cmd == "next":
         code, out = cmd_next(repo, handoff, event_key=args.event_key, expected_revision=args.expected_revision)
     elif args.cmd == "record":
         code, out = cmd_record(

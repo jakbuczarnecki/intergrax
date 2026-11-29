@@ -789,7 +789,7 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
         "write_set": ["tests/test_domain.py"],
         "test_commands": ["uv run pytest tests/test_domain.py"],
         "baseline_sha": "a" * 40,
-        "publication_mode": "DIRECT_DEVELOPMENT",
+        "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture ticket authority",
         "witness_nodes": {req: ["tests/test_domain.py::test_behavior"]},
     }
     plan = "## SDD executable contract\n```json\n" + json.dumps(doc) + "\n```\n"
@@ -814,7 +814,7 @@ def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
         "schema": "igx.sdd.executable.v2", "requirements": {"R-A": {"source": "s", "oracle": "o"}},
         "tasks": [{"id": "A", "requires": ["R-A"]}, {"id": "B", "requires": ["R-A"]}],
         "write_set": ["tests/test_a.py"], "test_commands": ["uv run pytest tests/test_a.py"],
-        "baseline_sha": "a" * 40, "publication_mode": "DIRECT_DEVELOPMENT",
+        "baseline_sha": "a" * 40, "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture",
     }
     with pytest.raises(ValueError, match="duplicate requirement"):
         mod._v2_contract_inputs(doc)
@@ -825,3 +825,34 @@ def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
     doc["write_set"] = ["tests/../outside.py"]
     with pytest.raises(ValueError, match="invalid exact write set"):
         mod._v2_contract_inputs(doc)
+
+
+
+def test_publication_ref_inspection_failure_is_not_non_sdd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mod, "_git", lambda *args: subprocess.CompletedProcess(args, 128, "", "bad revision"))
+    ok, detail = mod.verify_publication_alignment(tmp_path, read_remote=False)
+    assert not ok and detail["enrolled"]
+    assert "cannot inspect publication Ref history" in detail["error"]
+
+
+def test_advance_drives_existing_scheduler_without_manual_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
+    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",), "B": ("R02",)},
+        task_dependencies={"A": (), "B": ()}, external_dependencies={})
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
+        delta_ref=handoff.delta_ref, client_id="client", generation_id="gen", contract_digest="digest",
+        tasks={tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
+               for tid, reqs in contract.task_requirements.items()}, task_order=["A", "B"])
+    monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
+    monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: {"client_id": "client", "generation_id": "gen"})
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, state.to_json())
+    code, out = mod.cmd_advance(tmp_path, handoff)
+    assert code == mod.EXIT_OK and out["task"] == "A"
+    code, out = mod.cmd_advance(tmp_path, handoff, blocked_task="A",
+        blocker={"owner": "fixture", "reason": "blocked", "resume": "owner proof"})
+    assert code == mod.EXIT_OK and out["task"] == "B"
+    assert mod._load_ledger(path).tasks["A"]["status"] == "BLOCKED"
+    monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: None)
+    assert mod.cmd_advance(tmp_path, handoff)[0] == mod.EXIT_PREFLIGHT
