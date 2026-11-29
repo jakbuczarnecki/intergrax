@@ -12,9 +12,18 @@ Plan digest: 4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-046-G.md` (to be added after sensitivity review).
 
+
+## Approved
+
+Approved: operator @ 2026-11-29
+
+Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+
+Decision basis: plan digest `4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6` verified against canonical plan file.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved
 
 ## Out of scope
 
