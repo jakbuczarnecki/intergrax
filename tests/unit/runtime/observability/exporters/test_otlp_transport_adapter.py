@@ -215,6 +215,52 @@ def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
         transport.export(observability_export_payload_from_runtime_event(_event()))
 
 
+def test_otlp_transport_passes_timeout_seconds_to_http_and_grpc_exporters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, list[float]] = {"http": [], "grpc": []}
+
+    def _fake_http_exporter(*, endpoint: str, timeout: float) -> MagicMock:
+        captured["http"].append(timeout)
+        exporter = MagicMock()
+        exporter.export = MagicMock(return_value=None)
+        return exporter
+
+    def _fake_grpc_exporter(*, endpoint: str, timeout: float) -> MagicMock:
+        captured["grpc"].append(timeout)
+        exporter = MagicMock()
+        exporter.export = MagicMock(return_value=None)
+        return exporter
+
+    monkeypatch.setattr(
+        "opentelemetry.exporter.otlp.proto.http._log_exporter.OTLPLogExporter",
+        _fake_http_exporter,
+    )
+    monkeypatch.setattr(
+        "opentelemetry.exporter.otlp.proto.grpc._log_exporter.OTLPLogExporter",
+        _fake_grpc_exporter,
+    )
+    monkeypatch.setattr(
+        "intergrax.runtime.observability.exporters.otlp.otlp_transport.require_otlp_observability_dependency_profile",
+        lambda: None,
+    )
+
+    http_config = OtlpExportConfiguration(
+        endpoint="http://127.0.0.1:4318/v1/logs",
+        protocol=OtlpProtocol.HTTP_PROTOBUF,
+        timeout_seconds=2.5,
+    )
+    grpc_config = OtlpExportConfiguration(
+        endpoint="http://127.0.0.1:4317",
+        protocol=OtlpProtocol.GRPC,
+        timeout_seconds=3.75,
+    )
+    OtlpTransport(http_config)
+    OtlpTransport(grpc_config)
+    assert captured["http"] == [2.5]
+    assert captured["grpc"] == [3.75]
+
+
 def test_wiring_injects_otlp_transport_when_endpoint_configured() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="w5.e.otlp")
     env.observability_profile = env.observability_profile.model_copy(

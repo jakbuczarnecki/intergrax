@@ -129,16 +129,16 @@ class OtlpTransport(OtlpTransportPort):
             {"service.name": service_name.strip() or _DEFAULT_SERVICE_NAME},
         )
         self._scope = InstrumentationScope(_EXPORT_SCOPE_NAME, "")
-        timeout_ms = max(1, int(validated.timeout_seconds * 1000))
+        timeout_seconds = max(0.001, float(validated.timeout_seconds))
         if validated.protocol is OtlpProtocol.GRPC:
             exporter = GrpcOTLPLogExporter(
                 endpoint=validated.endpoint,
-                timeout=timeout_ms,
+                timeout=timeout_seconds,
             )
         else:
             exporter = HttpOTLPLogExporter(
                 endpoint=validated.endpoint,
-                timeout=timeout_ms,
+                timeout=timeout_seconds,
             )
         provider = LoggerProvider(resource=self._resource)
         provider.add_log_record_processor(SimpleLogRecordProcessor(exporter))

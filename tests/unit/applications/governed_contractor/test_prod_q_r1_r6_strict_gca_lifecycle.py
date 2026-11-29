@@ -166,10 +166,27 @@ def _strict_composition_builder(tmp_path: Path):
     return _build
 
 
-def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
+def _qualification_governed_contractor_settings(
+    tmp_path: Path,
+    *,
+    base: GovernedContractorBackendSettings | None = None,
+) -> GovernedContractorBackendSettings:
     from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
         _test_policy_bundle,
     )
+
+    settings = base or GovernedContractorBackendSettings.from_env()
+    return replace(
+        settings,
+        include_mcp=False,
+        include_scheduler=False,
+        include_interaction_routes=False,
+        include_task_control=False,
+        runtime_policy_bundle=_test_policy_bundle(),  # type: ignore[arg-type]
+    )
+
+
+def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
     from intergrax.contracts.execution_identity import mint_task_id
     from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
@@ -182,14 +199,6 @@ def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
 
     fake = DeterministicExternalWorkFake()
     cw = build_in_memory_collaborative_work_repositories()
-    settings = replace(
-        settings,
-        include_mcp=False,
-        include_scheduler=False,
-        include_interaction_routes=False,
-        include_task_control=False,
-        runtime_policy_bundle=_test_policy_bundle(),  # type: ignore[arg-type]
-    )
     return compose_governed_contractor_host_runtime(
         settings,
         integration=fake,
@@ -235,7 +244,8 @@ def test_launcher_owned_normal_startup_serve_and_shutdown_releases_writer_lease(
     monkeypatch.setenv("INTERGRAX_RELATIONAL_DB", str(tmp_path / "relational.db"))
 
     state_file = tmp_path / "continuation.json"
-    settings = GovernedContractorBackendSettings.from_env()
+    settings = _qualification_governed_contractor_settings(tmp_path)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "r6-sandbox"))
     host_runtime = _host_runtime_for_startup(settings)
     env = build_governed_contractor_environment_profile(settings)
 
@@ -292,7 +302,8 @@ def test_launcher_owned_startup_failure_releases_writer_lease(
 ) -> None:
     install_diagnostic_cursor_secret(monkeypatch)
     state_file = tmp_path / "continuation.json"
-    settings = GovernedContractorBackendSettings.from_env()
+    settings = _qualification_governed_contractor_settings(tmp_path)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "r6-sandbox"))
     env = build_governed_contractor_environment_profile(settings)
 
     with pytest.raises(RuntimeError, match="injected startup failure"):
@@ -329,7 +340,8 @@ def test_factory_shutdown_does_not_close_composition_owned_store(
     monkeypatch.setenv("INTERGRAX_RELATIONAL_DB", str(tmp_path / "relational.db"))
 
     state_file = tmp_path / "continuation.json"
-    settings = GovernedContractorBackendSettings.from_env()
+    settings = _qualification_governed_contractor_settings(tmp_path)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "r6-sandbox"))
     host_runtime = _host_runtime_for_startup(settings)
     env = build_governed_contractor_environment_profile(settings)
 
