@@ -1344,7 +1344,8 @@ def cmd_record(
                     from scripts.governance.igx_gov import sdd_evidence as ev
 
                     validated, intervals = ev.execute_task_witnesses(
-                        repo, contract, task_id, ledger_path(repo, handoff).parent
+                        repo, contract, task_id, ledger_path(repo, handoff).parent,
+                        force_rerun=bool(contract.external_dependencies.get(task_id)),
                     )
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     return EXIT_EVIDENCE, {"error": str(exc)}, None
@@ -1771,8 +1772,17 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--handoff")
     rep.add_argument("--handoff-file", type=Path)
 
+    publication = sub.add_parser("publication-check", help="Validate actual candidate publication in the project interpreter")
+    publication.add_argument("--ticket")
+    publication.add_argument("--route", default="DIRECT_DEVELOPMENT", choices=("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"))
+    publication.add_argument("--phase", default="publish", choices=("preflight", "publish"))
+    publication.add_argument("--base-sha")
     args = parser.parse_args(argv)
     repo = _repo_toplevel()
+    if args.cmd == "publication-check":
+        ok, out = verify_publication_alignment(repo, ticket=args.ticket, route=args.route, phase=args.phase, base_sha=args.base_sha)
+        print(json.dumps(out, indent=2))
+        return EXIT_OK if ok else EXIT_EVIDENCE
     if args.cmd == "preflight":
         text = args.handoff or Path(args.handoff_file).read_text(encoding="utf-8")
         code, out = run_preflight(repo, text, require_approval=True, simulated=args.simulated)
@@ -1863,4 +1873,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    import sys
+
+    sys.path.insert(0, str(_REPO))
     raise SystemExit(main())

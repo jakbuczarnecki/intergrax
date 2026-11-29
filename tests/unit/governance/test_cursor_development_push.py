@@ -151,6 +151,7 @@ def test_preflight_uses_actual_checkout_and_project_uv(monkeypatch, tmp_path):
             ("--ci", "--mode", "range", "--rev-range", f"{base}..{head}"),
         ),
         (root, "uv", "scripts/governance/validate_policy_registry.py", ()),
+        (root, "uv", "scripts/governance/igx_gov/sdd.py", ("publication-check",)),
     ]
 
 
@@ -388,3 +389,18 @@ def test_child_env_preserves_unrelated_variables(monkeypatch, tmp_path):
     Path(uv).write_text("", encoding="utf-8")
     env = m._child_env_with_uv(uv)
     assert env.get("IGX_TEST_MARKER") == "keep-me"
+
+
+def test_sdd_publication_gate_denies_failed_project_check(ff_repo, monkeypatch):
+    m, repo, _base, _head = ff_repo
+    before = _snapshot_tree(repo)
+
+    def run_gate(_cwd, _uv, script, *args):
+        if script.endswith("/sdd.py"):
+            assert args == ("publication-check",)
+            return subprocess.CompletedProcess(args, 1, "", "stale witness")
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(m, "_run_gate", run_gate)
+    assert m.validate_development_push(repo) == "SDD publication preflight failed (exit 1): stale witness"
+    _assert_unchanged(repo, before)

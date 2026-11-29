@@ -144,21 +144,7 @@ def _validate_checkout(root: Path) -> str | None:
     policy = _run_gate(root, uv, "scripts/governance/validate_policy_registry.py")
     if policy.returncode != 0:
         return _gate_failure("Policy registry validation", policy)
-    try:
-        import sys
-
-        root_str = str(root)
-        if root_str not in sys.path:
-            sys.path.insert(0, root_str)
-        from scripts.governance.igx_gov import sdd
-
-        ok, detail = sdd.verify_publication_alignment(root, read_remote=True)
-        if detail.get("enrolled"):
-            if not ok:
-                return f"SDD publication: {detail.get('error', 'enrollment mismatch')}"
-            witness = detail.get("remote_witness") or {}
-            if witness.get("fetch_exit") != 0:
-                return "SDD publication: failed to read origin/development before push."
-    except Exception as exc:  # noqa: BLE001
-        return f"SDD publication preflight failed: {exc}"
+    sdd = _run_gate(root, uv, "scripts/governance/igx_gov/sdd.py", "publication-check")
+    if sdd.returncode != 0:
+        return _gate_failure("SDD publication preflight", sdd)
     return None
