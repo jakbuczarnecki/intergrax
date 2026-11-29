@@ -733,7 +733,14 @@ def main(argv: list[str] | None = None) -> int:
         if state is None:
             print(json.dumps({"error": "no ledger"}, indent=2))
             return EXIT_PREFLIGHT
-        report = ev.build_session_report(repo, state)
+        plan_digest = "UNAVAILABLE"
+        try:
+            contract = resolve_contract(repo, handoff, require_approval=False)
+            plan_digest = contract.plan_digest
+        except ValueError:
+            pass
+        session_key = path.parent.name
+        report = ev.finalize_session_report(repo, state, session_key, plan_digest=plan_digest, ended_at=None)
         print(json.dumps(report, indent=2))
         return EXIT_OK
     elif args.cmd == "scope":

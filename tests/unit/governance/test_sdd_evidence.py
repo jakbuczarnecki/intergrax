@@ -152,3 +152,47 @@ def test_evc_dmc_unavailable_fields() -> None:
     )
     assert "UNAVAILABLE" not in str(dmc)
     assert dmc["unavailable"] == ["token_accounting"]
+
+
+def test_trial_disposition_and_persisted_report(tmp_path: Path) -> None:
+    from scripts.governance.igx_gov.sdd import LedgerState
+
+    ledger = LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="governance/tickets/T-IGX-099-A.md",
+        delta_ref="x",
+        enrolled_at="2026-01-01T00:00:00Z",
+        simulated=True,
+        tasks={
+            "K1": {"status": "DONE", "deps": [], "requirements": ["R01"], "blocked_reason": None},
+            "K2": {"status": "DONE", "deps": ["K1"], "requirements": ["R02"], "blocked_reason": None},
+        },
+        events={"e1": {"op": "record", "at": "2026-01-01T01:00:00Z"}},
+    )
+    report = ev.build_session_report(tmp_path, ledger, plan_digest="d" * 64, ended_at=None)
+    assert report["trial_disposition"] == "SUCCESS"
+    assert report["dmc"]["ended_at"] is None
+    assert "session_end_time" in report["dmc"]["unavailable"]
+    assert report["evc"]["trial_disposition"] == "SUCCESS"
+    finalized = ev.finalize_session_report(tmp_path, ledger, "sess-key", plan_digest="d" * 64)
+    assert finalized["evidence_locator"].endswith("report.json")
+    assert finalized["report_digest"]
+    loaded = ev.load_persisted_report(tmp_path, "sess-key")
+    assert loaded is not None
+    assert loaded["report_digest"] == finalized["report_digest"]
+
+
+def test_budget_exhausted_disposition() -> None:
+    from scripts.governance.igx_gov.sdd import LedgerState
+
+    ledger = LedgerState(
+        repo_key=".",
+        session_name="S",
+        ticket="t",
+        delta_ref="x",
+        recovery_attempts=2,
+        residual={"owner": "K3"},
+        tasks={"K3": {"status": "BLOCKED", "deps": [], "requirements": ["R05"], "blocked_reason": "x"}},
+    )
+    assert ev.trial_disposition_from_ledger(ledger) == "BUDGET_EXHAUSTED"

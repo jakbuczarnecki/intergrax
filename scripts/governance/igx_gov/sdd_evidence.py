@@ -13,6 +13,8 @@ from typing import Any, Literal
 
 ResultKind = Literal["PASS", "FAIL", "BLOCKED", "NOT_RUN", "PARTIAL"]
 PlannedTestDisposition = Literal["EXISTING", "TO_CREATE", "MISSING"]
+TrialDisposition = Literal["SUCCESS", "FAILED", "BLOCKED", "INTERRUPTED", "BUDGET_EXHAUSTED", "IN_PROGRESS"]
+
 
 EXIT_EVIDENCE = 17
 EXIT_SCOPE = 14
@@ -269,6 +271,49 @@ def reject_axis_substitution(witness: RequirementWitness) -> tuple[int, str]:
     return 0, "ok"
 
 
+def trial_disposition_from_ledger(ledger: Any) -> TrialDisposition:
+    tasks = ledger.tasks or {}
+    if any(v.get("status") == "BLOCKED" for v in tasks.values()):
+        if (ledger.recovery_attempts or 0) >= 2 and ledger.residual:
+            return "BUDGET_EXHAUSTED"
+        return "BLOCKED"
+    open_tasks = [v for v in tasks.values() if v.get("status") not in {"DONE", "BLOCKED"}]
+    if not open_tasks:
+        return "SUCCESS"
+    return "IN_PROGRESS"
+
+
+def _witness_result_for_task(task_status: str, disposition: TrialDisposition) -> ResultKind:
+    if task_status == "DONE":
+        return "PASS"
+    if task_status == "BLOCKED":
+        return "BLOCKED"
+    if disposition == "BUDGET_EXHAUSTED":
+        return "BLOCKED"
+    if task_status == "IN_PROGRESS":
+        return "PARTIAL"
+    return "NOT_RUN"
+
+
+def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    intervals: list[dict[str, Any]] = []
+    for key, evt in sorted(events.items()):
+        op = str(evt.get("op", "unknown"))
+        kind = {"next": "implementation", "record": "validation", "preflight": "planning"}.get(op, "unclassified")
+        at = evt.get("at")
+        intervals.append(
+            {
+                "kind": kind,
+                "event_key": key,
+                "started_at": at,
+                "ended_at": at,
+                "monotonic_seconds": None,
+                "command": f"igx_gov sdd {op}",
+            }
+        )
+    return intervals
+
+
 def build_evc(
     witnesses: list[RequirementWitness],
     *,
@@ -276,6 +321,7 @@ def build_evc(
     feature: str,
     plan_digest: str,
     simulated: bool,
+    trial_disposition: TrialDisposition | None = None,
 ) -> dict[str, Any]:
     return {
         "evc_version": "IGX-SDD-v0.2",
@@ -284,6 +330,7 @@ def build_evc(
         "session_name": session_name,
         "simulated": simulated,
         "requirements": [asdict(w) for w in witnesses],
+        "trial_disposition": trial_disposition,
     }
 
 
@@ -325,42 +372,72 @@ def build_dmc(
     )
 
 
-def build_session_report(repo: Path, ledger: Any) -> dict[str, Any]:
+def build_session_report(
+    repo: Path,
+    ledger: Any,
+    *,
+    plan_digest: str = "UNAVAILABLE",
+    ended_at: str | None = None,
+) -> dict[str, Any]:
+    """Inline EVC/DMC for the enrolled session (R09)."""
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
     tree = _git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
-    witnesses = [
-        bind_witness(
-            requirement_id=req,
-            oracle=f"oracle-{req}",
-            locator="scripts/governance/igx_gov/sdd.py",
-            command=None,
-            exit_code=None,
-            result="NOT_RUN",
-            tree_sha=tree,
-            artifact=None,
-        )
-        for task in ledger.tasks.values()
-        for req in task.get("requirements", [])
-    ]
+    disposition = trial_disposition_from_ledger(ledger)
+    witnesses: list[RequirementWitness] = []
+    for task in ledger.tasks.values():
+        task_status = str(task.get("status", "NOT_STARTED"))
+        for req in task.get("requirements", []):
+            witnesses.append(
+                bind_witness(
+                    requirement_id=req,
+                    oracle=f"oracle-{req}",
+                    locator="scripts/governance/igx_gov/sdd.py",
+                    command=None,
+                    exit_code=None,
+                    result=_witness_result_for_task(task_status, disposition),
+                    tree_sha=tree,
+                    artifact=None,
+                    implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
+                    evidence="VALID" if task_status == "DONE" else "MISSING",
+                )
+            )
+    intervals = intervals_from_ledger_events(getattr(ledger, "events", {}) or {})
+    publication = {
+        "SUCCESS": "LOCAL",
+        "BLOCKED": "BLOCKED",
+        "BUDGET_EXHAUSTED": "BLOCKED",
+        "INTERRUPTED": "INTERRUPTED",
+        "FAILED": "FAILED",
+        "IN_PROGRESS": "PENDING",
+    }[disposition]
+    unavailable = ["token_accounting", "monotonic_command_duration"]
+    if ended_at is None:
+        unavailable.append("session_end_time")
     evc = build_evc(
         witnesses,
         session_name=ledger.session_name,
         feature="IGX-SDD-v0.2",
-        plan_digest="UNAVAILABLE",
+        plan_digest=plan_digest,
         simulated=ledger.simulated,
+        trial_disposition=disposition,
     )
     dmc = build_dmc(
         session_name=ledger.session_name,
-        started_at=ledger.enrolled_at or datetime.now(UTC).replace(microsecond=0).isoformat(),
-        ended_at=None,
-        command_intervals=[],
+        started_at=ledger.enrolled_at or datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        ended_at=ended_at,
+        command_intervals=intervals,
         baseline_sha=head,
         candidate_sha=head,
-        publication_status="PENDING",
+        publication_status=publication,
         simulated=ledger.simulated,
-        unavailable=["token_accounting", "ci_recovery"],
+        unavailable=unavailable,
     )
-    return {"evc": evc, "dmc": dmc, "residual": ledger.residual}
+    return {
+        "evc": evc,
+        "dmc": dmc,
+        "residual": ledger.residual,
+        "trial_disposition": disposition,
+    }
 
 
 def verify_publication_remote(repo: Path) -> dict[str, Any]:
@@ -380,5 +457,32 @@ def verify_publication_remote(repo: Path) -> dict[str, Any]:
 def persist_report(repo: Path, session_key: str, payload: dict[str, Any]) -> Path:
     out = repo / ".tmp" / "session" / "sdd" / session_key / "report.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    digest = digest_bytes((json.dumps(payload, sort_keys=True) + "\n").encode("utf-8"))
+    payload = dict(payload)
+    payload["report_digest"] = digest
+    out.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return out
+
+
+def load_persisted_report(repo: Path, session_key: str) -> dict[str, Any] | None:
+    out = repo / ".tmp" / "session" / "sdd" / session_key / "report.json"
+    if not out.is_file():
+        return None
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def finalize_session_report(
+    repo: Path,
+    ledger: Any,
+    session_key: str,
+    *,
+    plan_digest: str,
+    ended_at: str | None = None,
+) -> dict[str, Any]:
+    report = build_session_report(repo, ledger, plan_digest=plan_digest, ended_at=ended_at)
+    path = persist_report(repo, session_key, report)
+    stored = load_persisted_report(repo, session_key)
+    if stored is None:
+        raise OSError("failed to persist session report")
+    stored["evidence_locator"] = path.relative_to(repo).as_posix()
+    return stored

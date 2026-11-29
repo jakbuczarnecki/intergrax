@@ -45,4 +45,4 @@ plan_approved
 
 ## Checkpoint
 
-K0 published digest-bound plan and ticket. K1 delivery controls (R01–R02) landed on development. K2 session ledger semantics (R03–R04) qualified in `test_sdd_delivery.py`. K3 evidence and scope gates (R05–R06) qualified in `sdd_evidence.py`. K4 publication binding (R07–R08): `verify_publication_alignment`/`enrolled_handoff`, ticket gate, development push and candidate publisher hooks, Cursor `igx_sdd_cursor_stop` session guards. K5–K7 and independent qualification remain pending.
+K0 published digest-bound plan and ticket. K1 delivery controls (R01–R02) landed on development. K2 session ledger semantics (R03–R04) qualified in `test_sdd_delivery.py`. K3 evidence and scope gates (R05–R06) qualified in `sdd_evidence.py`. K4 publication binding (R07–R08) on push, publisher and stop hook. K5 EVC/DMC (R09): trial disposition, ledger-interval DMC, digest-persisted reports under `.tmp/session/sdd/`, `sdd report` finalize. K6–K7 and independent qualification remain pending.
