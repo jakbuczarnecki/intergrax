@@ -94,7 +94,7 @@ def _negative_test_owners(code_fix_row: dict[str, Any]) -> set[str]:
     return owners
 
 
-def _validate_inventory_paths(inventory: dict[str, Any]) -> list[str]:
+def validate_inventory_paths(inventory: dict[str, Any]) -> list[str]:
     missing: list[str] = []
     for family in inventory["families"]:
         for key in ("gate_inventory", "companion"):
@@ -107,16 +107,66 @@ def _validate_inventory_paths(inventory: dict[str, Any]) -> list[str]:
     return missing
 
 
-def _inventory_qualifies_frz(frz_id: str, ga2r_row: dict[str, Any]) -> bool:
-    """Inventory file presence must not imply GA2R PASS or closure."""
-    _ = frz_id
-    return ga2r_row.get("status") not in ("PASS", "CLOSED")
+def validate_frz_id_canonical(
+    frz_id: str,
+    *,
+    rw_plan: set[str],
+    code_fix: set[str],
+) -> list[str]:
+    errors: list[str] = []
+    if frz_id not in rw_plan:
+        errors.append(f"unknown canonical FRZ id (not in RW plan): {frz_id}")
+    return errors
+
+
+def validate_ga2r_owner_binding(
+    frz_id: str,
+    ga2r_row: dict[str, Any],
+    code_fix_row: dict[str, Any],
+) -> list[str]:
+    errors: list[str] = []
+    due = ga2r_row.get("due_ticket")
+    owners = _negative_test_owners(code_fix_row)
+    if not owners:
+        errors.append(f"{frz_id}: CODE_FIX binding has no negative_test owner_ticket")
+        return errors
+    status = ga2r_row.get("status")
+    if (due is None or (isinstance(due, str) and not str(due).strip())) and status in (
+        "EVIDENCE_MISSING",
+        "RED_FIRST_OUT",
+        "OPEN",
+    ):
+        errors.append(f"{frz_id}: missing due_ticket on GA2R row")
+        return errors
+    if due is None or (isinstance(due, str) and not str(due).strip()):
+        return errors
+    if due not in owners:
+        errors.append(f"{frz_id}: due_ticket {due!r} not in owners {sorted(owners)}")
+    return errors
+
+
+def validate_inventory_cannot_promote_evidence_missing(
+    frz_id: str,
+    ga2r_row: dict[str, Any],
+) -> list[str]:
+    if ga2r_row.get("status") == "PASS" and frz_id in _load_code_fix_rows():
+        return [f"{frz_id}: inventory alone cannot promote row to PASS"]
+    return []
+
+
+def validate_qualification_completeness_zero_missing(
+    ga2r_rows: dict[str, dict[str, Any]],
+) -> list[str]:
+    missing = [fid for fid, row in ga2r_rows.items() if row.get("status") == "EVIDENCE_MISSING"]
+    if missing:
+        return [f"unresolved EVIDENCE_MISSING remains: {missing[:5]}"]
+    return []
 
 
 def test_nt_g02_01_inventory_integrity_paths_and_identities() -> None:
     """INVENTORY_INTEGRITY: declared evidence paths exist on disk."""
     inventory = _load_inventory()
-    missing = _validate_inventory_paths(inventory)
+    missing = validate_inventory_paths(inventory)
     assert missing == [], missing
 
 
@@ -146,13 +196,10 @@ def test_nt_g02_01_ga2r_owner_bindings_match_code_fix_negative_tests() -> None:
     inv_ids = _inventory_frz_ids(inventory)
     ga2r = _load_ga2r_rows()
     code_fix = _load_code_fix_rows()
-    mismatches: list[tuple[str, str | None, set[str]]] = []
-    for frz_id in sorted(inv_ids & ga2r.keys()):
-        due = ga2r[frz_id].get("due_ticket")
-        owners = _negative_test_owners(code_fix[frz_id]) if frz_id in code_fix else set()
-        if due and owners and due not in owners:
-            mismatches.append((frz_id, due, owners))
-    assert mismatches == [], mismatches
+    errors: list[str] = []
+    for frz_id in sorted(inv_ids & code_fix.keys() & ga2r.keys()):
+        errors.extend(validate_ga2r_owner_binding(frz_id, ga2r[frz_id], code_fix[frz_id]))
+    assert errors == [], errors
 
 
 def test_nt_g02_01_evidence_missing_not_auto_pass_from_inventory() -> None:
@@ -160,37 +207,39 @@ def test_nt_g02_01_evidence_missing_not_auto_pass_from_inventory() -> None:
     ga2r = _load_ga2r_rows()
     frz_id = "FRZ-BND-06"
     seeded = {**ga2r[frz_id], "status": "EVIDENCE_MISSING", "due_ticket": "T-IGX-043-H"}
-    assert _inventory_qualifies_frz(frz_id, seeded)
+    assert validate_inventory_cannot_promote_evidence_missing(frz_id, seeded) == []
     poisoned_pass = {**seeded, "status": "PASS"}
-    assert not _inventory_qualifies_frz(frz_id, poisoned_pass)
+    assert validate_inventory_cannot_promote_evidence_missing(frz_id, poisoned_pass)
 
 
 def test_nt_g02_01_zero_unresolved_evidence_missing_is_valid_future_state() -> None:
     """A future GA2R snapshot with zero EVIDENCE_MISSING rows is allowed."""
     ga2r = _load_ga2r_rows()
     synthetic = {fid: {**row, "status": "PASS"} for fid, row in ga2r.items()}
-    missing = [fid for fid, row in synthetic.items() if row.get("status") == "EVIDENCE_MISSING"]
-    assert missing == []
+    assert validate_qualification_completeness_zero_missing(synthetic) == []
 
 
 def test_nt_g02_01_seeded_unknown_frz_id_refused() -> None:
     poisoned = "FRZ-UNKNOWN-999"
-    assert poisoned not in _inventory_frz_ids(_load_inventory())
-    assert poisoned not in _rw_plan_frz_ids()
+    errors = validate_frz_id_canonical(
+        poisoned,
+        rw_plan=_rw_plan_frz_ids(),
+        code_fix=set(_load_code_fix_rows()),
+    )
+    assert errors
 
 
 def test_nt_g02_01_seeded_ownership_mismatch_refused() -> None:
     code_fix = _load_code_fix_rows()
     ga2r = _load_ga2r_rows()
     frz_id = "FRZ-BND-05"
-    due = ga2r[frz_id].get("due_ticket")
-    owners = _negative_test_owners(code_fix[frz_id])
-    assert due in owners
-    assert "T-IGX-999-Z" not in owners
+    poisoned_ga2r = {**ga2r[frz_id], "due_ticket": "T-IGX-999-Z"}
+    errors = validate_ga2r_owner_binding(frz_id, poisoned_ga2r, code_fix[frz_id])
+    assert errors
 
 
 def test_nt_g02_01_seeded_invalid_evidence_path_refused() -> None:
     inventory = _load_inventory()
     poisoned = json.loads(json.dumps(inventory))
     poisoned["families"][0]["gate_inventory"] = "tests/unit/__g02_seeded_missing_evidence__.py"
-    assert _validate_inventory_paths(poisoned) == ["tests/unit/__g02_seeded_missing_evidence__.py"]
+    assert validate_inventory_paths(poisoned) == ["tests/unit/__g02_seeded_missing_evidence__.py"]

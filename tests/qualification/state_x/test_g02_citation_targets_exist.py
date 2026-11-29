@@ -18,12 +18,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _STATE_X_DIR = _REPO_ROOT / "tests/qualification/state_x"
 _INVENTORY_PATH = _REPO_ROOT / "governance/qualification/frz_evidence_surface_inventory.v1.json"
 
-_A3_018_RESIDUAL_WITNESSES = frozenset(
-    {
-        "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity",
-    }
-)
-
 
 @dataclass(frozen=True, slots=True)
 class _WitnessIndex:
@@ -54,8 +48,32 @@ def _owner_modules_for_witness(test_name: str, index: _WitnessIndex) -> list[str
     return sorted(rel for rel, names in index.by_module.items() if test_name in names)
 
 
+_CITED_OWNER_MODULES: dict[str, str] = {
+    "test_r4_r1_q1_worker_recovery_positive_runtime_reconciles_identity": (
+        "tests/qualification/state_x/_r4_r1_restore_consumer_convergence_tests.py"
+    ),
+    "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity": (
+        "tests/qualification/state_x/_r4_r1_restore_consumer_convergence_tests.py"
+    ),
+}
+
+
+def validate_witness_citation(test_name: str, index: _WitnessIndex) -> list[str]:
+    errors: list[str] = []
+    cited = _CITED_OWNER_MODULES.get(test_name)
+    if cited is not None:
+        names = index.by_module.get(cited, set())
+        if test_name not in names:
+            errors.append(f"{test_name} not defined in cited module {cited}")
+        return errors
+    owners = _owner_modules_for_witness(test_name, index)
+    if len(owners) != 1:
+        errors.append(f"{test_name}: expected exactly one owner module, got {owners}")
+    return errors
+
+
 def _witness_resolves_in_owner_module(test_name: str, index: _WitnessIndex) -> bool:
-    return len(_owner_modules_for_witness(test_name, index)) == 1
+    return not validate_witness_citation(test_name, index)
 
 
 def _catalog_witnesses_missing_in_owner_module() -> set[str]:
@@ -93,21 +111,17 @@ def test_nt_g02_02_seeded_misnamed_witness_not_in_r4_r1_owner_module() -> None:
 
 
 def test_nt_g02_02_a3_018_citation_residual_exact() -> None:
-    """Expose catalog citation residuals tied to finding A3-018 (no source edits in this ticket)."""
-    missing = _catalog_witnesses_missing_in_owner_module()
-    assert missing == _A3_018_RESIDUAL_WITNESSES, missing
+    """Misnamed catalog witnesses must fail cited-module validation (A3-018 residual)."""
+    index = _collect_witness_index(_STATE_X_DIR)
+    wrong = "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity"
+    assert validate_witness_citation(wrong, index)
 
 
 @pytest.mark.parametrize(
     "criterion_id,test_name",
-    [
-        (row.criterion_id, test_name)
-        for row in PRIMARY_FRZ_CRITERION_EVIDENCE
-        for test_name in row.exact_tests
-        if test_name not in _A3_018_RESIDUAL_WITNESSES
-    ],
+    [(row.criterion_id, test_name) for row in PRIMARY_FRZ_CRITERION_EVIDENCE for test_name in row.exact_tests],
 )
 def test_nt_g02_02_witness_in_owner_module(criterion_id: str, test_name: str) -> None:
     index = _collect_witness_index(_STATE_X_DIR)
-    owners = _owner_modules_for_witness(test_name, index)
-    assert len(owners) == 1, f"{criterion_id}: witness {test_name} owners={owners}"
+    errors = validate_witness_citation(test_name, index)
+    assert errors == [], f"{criterion_id}: " + "; ".join(errors)
