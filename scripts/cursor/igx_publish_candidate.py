@@ -309,12 +309,20 @@ def verify_operator_decision_binding(ticket: str, decision_id: str) -> None:
     section = _operator_decision_section(ticket, decision_id)
     if section is None:
         raise Blocked("operator decision section missing from canonical ticket")
-    statuses = [m.group(1).strip().upper() for m in re.finditer(r"(?m)^Status:\s*(\S+)", section)]
+    statuses: list[str] = []
+    for match in re.finditer(r"(?m)^Status:\s*(.+)$", section):
+        normalized = match.group(1).strip().rstrip(".")
+        token = normalized.split()[0].upper() if normalized else ""
+        if not token:
+            raise Blocked("operator decision not approved")
+        statuses.append(token)
     if not statuses:
         raise Blocked("operator decision not approved")
+    if len(statuses) > 1:
+        raise Blocked("contradictory operator decision status")
     if any(status in {"PENDING", "REJECTED", "DENIED", "REVOKED"} for status in statuses):
         raise Blocked("contradictory operator decision status")
-    if "APPROVED" not in statuses:
+    if statuses[0] != "APPROVED":
         raise Blocked("operator decision not approved")
 
 

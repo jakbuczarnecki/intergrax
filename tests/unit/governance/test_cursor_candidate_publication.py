@@ -452,6 +452,43 @@ def test_schema2_ticket_binds_operator_decision_section(mod, monkeypatch, tmp_pa
     mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
 
 
+def test_schema2_accepts_canonical_od_ahe_08_record(mod):
+    """PUB-R02-C: canonical T-IGX-093-D OD-AHE-08 uses ``Status: APPROVED.`` punctuation."""
+    ticket = (ROOT / "governance/tickets/T-IGX-093-D.md").read_text(encoding="utf-8")
+    mod.verify_operator_decision_binding(ticket, "OD-AHE-08")
+
+
+def test_schema2_operator_duplicate_status_lines_rejected(mod):
+    ticket = (
+        "# Ticket\n\n## OD-AHE-08\n\nStatus: APPROVED\nStatus: PENDING\nApproved plan digest: " + APPROVED_DIGEST + "\n"
+    )
+    with pytest.raises(mod.Blocked, match="contradictory"):
+        mod.verify_operator_decision_binding(ticket, "OD-AHE-08")
+
+
+def test_schema2_prior_pr_topology_historical_anchor_not_development_head(mod, monkeypatch, tmp_path):
+    """PUB-R03-C: historical target_base passes; integration tip must not substitute target_base."""
+    checkout = tmp_path / "topo"
+    checkout.mkdir()
+    _init_git(checkout)
+    historical = _commit(checkout, {"intergrax/historical.py": "h\n"}, "historical-target")
+    integration = _commit(checkout, {"intergrax/integration.py": "i\n"}, "integration-base")
+    development_tip = _commit(checkout, {"intergrax/development.py": "d\n"}, "development-tip")
+    path = "intergrax/integration.py"
+    pkt = schema2_packet()
+    pkt["target_base_sha"] = historical
+    pkt["integration_base_sha"] = integration
+    pkt["integration_base_tree_sha"] = _tree_at(checkout, integration)
+    pkt["prior_pr_write_set"] = [path]
+    pkt["prior_pr_blob_manifest"] = {path: _blob_at(checkout, integration, path)}
+    monkeypatch.setattr(mod, "git", lambda c, *a: _real_git(mod, c, a))
+    mod.verify_prior_pr_topology(pkt, checkout)
+    pkt_bad = dict(pkt)
+    pkt_bad["target_base_sha"] = development_tip
+    with pytest.raises(mod.Blocked):
+        mod.verify_prior_pr_topology(pkt_bad, checkout)
+
+
 @pytest.mark.parametrize(
     "decision,status,match",
     [
