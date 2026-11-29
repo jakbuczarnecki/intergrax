@@ -40,3 +40,9 @@ Freeze requirement count and acceptance oracles before a measured comparison. Pr
 ### Execution and reporting boundaries
 Use the existing authorized publication route and ticket lifecycle rules. No bypass, force push, self-approval, unauthorized role change or self-certification. Do not apply Cursor-only publication exceptions to Claude Code or Codex.
 Return EVC and DMC together using existing reports and evidence artifacts. RCC and subsequent Delta Contracts belong to the architect or authorized reviewer. Preserve unrelated work and keep reporting proportional to the actual scope.
+### ChatGPT architect — roadmap handoff (R02)
+Read the domain delivery register, applicable ticket, canonical plan at its pinned SHA, and the latest independent verdict. Select the maximal ready authorized scope or report the dependency owner and exact resume condition. Emit exactly four fields for the executor:
+`DELIVERY_METHOD: IGX-SDD v0.2`, `SESSION_NAME: …`, `TICKET: governance/tickets/T-IGX-NNN-L.md`, `DELTA_REF: <plan-path>@<40-hex-sha>#<delta>`.
+Do not bind the plan digest to a self-referential commit. A GitHub read-only architect may emit only these fields; the trusted local renderer builds the executable contract.
+### Cursor Composer — receiver (R02)
+Run `uv run python -m scripts.governance.igx_gov sdd preflight` with the four fields (file or stdin). Verify plan digest, approval, write set and test contract before editing. Use `sdd next`, `sdd record`, `sdd finish`, and `sdd report` for the enrolled session ledger. Plain fields, Polish prose with the same four logical fields, and English prose must resolve to the same contract.

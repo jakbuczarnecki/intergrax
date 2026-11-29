@@ -15,7 +15,9 @@ CLAUDE = ROOT / ".claude"
 
 def test_cursor_has_no_mandatory_factory_stop_hook() -> None:
     hooks = json.loads((CURSOR / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    assert "stop" not in hooks
+    stop = hooks.get("stop", [])
+    assert len(stop) == 1 and "igx_sdd_cursor_stop.py" in stop[0]["command"]
+    assert "igx_stop_guard.py" not in stop[0]["command"]
     assert "subagentStart" in hooks
     assert "beforeShellExecution" in hooks
     assert hooks["beforeShellExecution"][0]["failClosed"] is True

@@ -144,4 +144,15 @@ def _validate_checkout(root: Path) -> str | None:
     policy = _run_gate(root, uv, "scripts/governance/validate_policy_registry.py")
     if policy.returncode != 0:
         return _gate_failure("Policy registry validation", policy)
+    try:
+        from scripts.governance.igx_gov import sdd
+
+        if sdd.is_sdd_enrolled(root):
+            from scripts.governance.igx_gov import sdd_evidence
+
+            witness = sdd_evidence.verify_publication_remote(root)
+            if witness.get("fetch_exit") != 0:
+                return "SDD publication: failed to read origin/development before push."
+    except Exception as exc:  # noqa: BLE001
+        return f"SDD publication preflight failed: {exc}"
     return None

@@ -65,7 +65,7 @@ def test_kill_switch_allows_every_spawn() -> None:
 def test_hooks_json_uses_native_cursor_lifecycle_and_keeps_permission_guards() -> None:
     config = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
     assert config["version"] == 1
-    assert set(config["hooks"]) == {"subagentStart", "beforeShellExecution"}
+    assert set(config["hooks"]) == {"subagentStart", "beforeShellExecution", "stop"}
     (remote,) = config["hooks"]["beforeShellExecution"]
     assert remote["failClosed"] is True
     assert remote["command"] == "python scripts/hooks/igx_cursor_integration_guard.py"
@@ -73,7 +73,9 @@ def test_hooks_json_uses_native_cursor_lifecycle_and_keeps_permission_guards() -
     assert entry["failClosed"] is True
     assert entry["matcher"] == "^(generalPurpose|general-purpose|GeneralPurpose)$"
     assert entry["command"] == "python scripts/hooks/igx_subagent_guard.py"
-    assert "stop" not in config["hooks"]
+    stop = config["hooks"].get("stop", [])
+    assert stop and stop[0]["command"] == "python scripts/hooks/igx_sdd_cursor_stop.py"
+    assert stop[0].get("loop_limit") is None
     # Claude Code retains its existing independent Stop hook.
     claude = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     assert any(
