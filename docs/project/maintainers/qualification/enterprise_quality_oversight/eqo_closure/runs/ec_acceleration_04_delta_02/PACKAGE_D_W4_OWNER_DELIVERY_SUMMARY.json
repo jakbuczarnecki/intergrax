@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-11-29T08:33:42.723907+00:00",
+  "tested_sha": "a4e35e45861fab420fecdadc1ba5d2cbd141d45b",
+  "moa_count": 57,
+  "dispositions": {
+    "ALREADY_CORRECTED_VERIFIED": 2,
+    "OWNER_PATCH_DELIVERED": 3,
+    "NOT_RUN": 52
+  }
+}
