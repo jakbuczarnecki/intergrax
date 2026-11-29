@@ -19,9 +19,13 @@ name: Regression gate
 on:
   push:
     branches: [main, development]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      # Preserve ordinary docs-only exclusions; qualify SDD authority changes.
+      - 'governance/tickets/T-IGX-099-A.md'
+      - 'governance/tickets/plans/PLAN_T-IGX-099-A.md'
   pull_request:
   workflow_dispatch:
     inputs:
@@ -145,13 +149,23 @@ jobs:
         run: uv run --frozen python scripts/governance/validate_policy_registry.py
 
       - name: Governance unit suite (DCP)
-        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line
+        id: governance_suite
+        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line --junitxml=.tmp/ci/governance-fast/junit.xml
 
-      - name: Upload IGX-SDD durable session evidence (when present)
-        if: always()
-        uses: actions/upload-artifact@bbbca0d7abc4d071314601546434b450d2cad9505  # v7.0.0
+      - name: Upload governance test evidence
+        if: always() && (steps.governance_suite.outcome == 'success' || steps.governance_suite.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: igx-sdd-session-evidence-${{ github.run_id }}
+          name: governance-fast-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/governance-fast/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload optional IGX-SDD session reports (not qualification)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: igx-sdd-session-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .tmp/session/sdd/**/report.json
           if-no-files-found: ignore
           retention-days: 14
