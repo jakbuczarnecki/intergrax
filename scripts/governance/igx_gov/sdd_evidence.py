@@ -465,7 +465,7 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
     for key, evt in sorted(events.items()):
         op = str(evt.get("op", "unknown"))
         explicit_kind = evt.get("kind")
-        kind = explicit_kind if explicit_kind in {
+        kind = explicit_kind if isinstance(explicit_kind, str) and explicit_kind in {
             "planning", "implementation", "validation", "recovery", "publication", "acceptance", "wait"
         } else {"next": "implementation", "record": "validation", "preflight": "planning",
                 "qualify": "validation", "recover": "recovery"}.get(op, "unclassified")
@@ -483,9 +483,70 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
                 "execution_identity": evt.get("execution_identity"),
                 "command": evt.get("command") or f"igx_gov sdd {op}",
                 "exit_code": evt.get("exit_code"),
+                "status": evt.get("status"),
+                "source": evt.get("source", "ledger"),
+                "checkpoint_locator": evt.get("checkpoint_locator"),
+                "witness_dispositions": evt.get("witness_dispositions"),
             }
         )
     return intervals
+
+
+def recover_execution_events(
+    repo: Path, evidence_root: Path, events: dict[str, dict[str, Any]],
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Include digest-verified session attempts lost before a ledger mutation.
+
+    Checkpoints contribute observed timing and disposition only, never acceptance.
+    An interrupted RUNNING record has no invented end or exit. Recovered successful
+    attempts are deduplicated against their already committed ledger event.
+    """
+    repo = repo.resolve()
+    evidence_root = evidence_root.resolve()
+    if not evidence_root.is_relative_to((repo / ".tmp" / "session" / "sdd").resolve()):
+        raise ValueError("execution checkpoints outside SDD evidence root")
+    merged = dict(events)
+    rejected: list[str] = []
+
+    def attempt_key(record: dict[str, Any]) -> tuple[str, str, str] | None:
+        identity, start, command = (record.get(k) for k in ("execution_identity", "started_at", "command"))
+        if all(isinstance(v, str) and v for v in (identity, start, command)):
+            return identity, start, command
+        return None
+
+    known = {attempt_key(event) for event in events.values()}
+    for path in sorted(evidence_root.glob("*.execution.json")):
+        locator = path.relative_to(repo).as_posix()
+        try:
+            if not path.resolve(strict=True).is_relative_to(evidence_root):
+                raise ValueError("checkpoint outside session root")
+            wrapper = json.loads(path.read_text(encoding="utf-8"))
+            record = wrapper["record"]
+            body = json.dumps(record, sort_keys=True) + "\n"
+            if wrapper["digest"] != digest_bytes(body.encode("utf-8")):
+                raise ValueError("checkpoint digest mismatch")
+            if not isinstance(record, dict) or record.get("op") != "command":
+                raise ValueError("invalid command checkpoint")
+            key = attempt_key(record)
+            if key is None:
+                raise ValueError("missing command attempt identity")
+            if record.get("status") not in {"RUNNING", "SUCCESS", "FAILED", "INTERRUPTED", "BUDGET_EXHAUSTED"}:
+                raise ValueError("unknown attempt status")
+            if record.get("status") in {"RUNNING", "INTERRUPTED"} and (
+                record.get("ended_at") is not None or record.get("monotonic_end") is not None
+                or record.get("monotonic_seconds") is not None or record.get("exit_code") is not None
+            ):
+                raise ValueError("unobserved end on interrupted attempt")
+            if key in known:
+                continue
+            known.add(key)
+            merged["checkpoint:" + path.name] = {
+                **record, "kind": "validation", "source": "execution_checkpoint",
+                "checkpoint_locator": locator,
+            }
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+            rejected.append(locator)
+    return merged, rejected
 
 
 def build_evc(
@@ -596,6 +657,7 @@ def build_session_report(
     plan_digest: str = "UNAVAILABLE",
     ended_at: str | None = None,
     validated_task_ids: set[str] | None = None,
+    execution_root: Path | None = None,
 ) -> dict[str, Any]:
     """Inline EVC/DMC for the enrolled session (R09)."""
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
@@ -622,7 +684,11 @@ def build_session_report(
             )
     if not ledger.simulated and disposition == "SUCCESS" and set(ledger.tasks) != validated:
         disposition = "PARTIAL"
-    intervals = intervals_from_ledger_events(getattr(ledger, "events", {}) or {})
+    events = getattr(ledger, "events", {}) or {}
+    rejected_checkpoints: list[str] = []
+    if execution_root is not None and not ledger.simulated:
+        events, rejected_checkpoints = recover_execution_events(repo, execution_root, events)
+    intervals = intervals_from_ledger_events(events)
     publication = {
         "SUCCESS": "LOCAL",
         "BLOCKED": "BLOCKED",
@@ -633,6 +699,8 @@ def build_session_report(
         "IN_PROGRESS": "PENDING",
     }[disposition]
     unavailable = ["token_accounting"]
+    if rejected_checkpoints:
+        unavailable.append("rejected_execution_checkpoints")
     if ended_at is None:
         unavailable.append("session_end_time")
     evc = build_evc(
@@ -663,6 +731,7 @@ def build_session_report(
         "dmc": dmc,
         "residual": ledger.residual,
         "trial_disposition": disposition,
+        "rejected_execution_checkpoints": rejected_checkpoints,
     }
 
 
@@ -745,7 +814,10 @@ def finalize_session_report(
     ended_at: str | None = None,
     validated_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    report = build_session_report(repo, ledger, plan_digest=plan_digest, ended_at=ended_at, validated_task_ids=validated_task_ids)
+    report = build_session_report(
+        repo, ledger, plan_digest=plan_digest, ended_at=ended_at,
+        validated_task_ids=validated_task_ids, execution_root=_report_path(repo, session_key).parent,
+    )
     path = persist_report(repo, session_key, report)
     stored = load_persisted_report(repo, session_key)
     if stored is None:
