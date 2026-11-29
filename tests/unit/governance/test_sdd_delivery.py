@@ -768,3 +768,9 @@ def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(tmp_path:
     assert calls == ["oracle-a", "oracle-b"]
     assert state.tasks["A"]["status"] == state.tasks["B"]["status"] == "NOT_STARTED"
     assert state.tasks["C"]["status"] == "BLOCKED"
+    state.tasks["A"]["status"] = "DONE"
+    state.tasks["A"]["witnesses"] = [{"old": True}]
+    proof["oracle-a"] = "new-record@trusted"
+    assert mod.refresh_external_dependencies(tmp_path, state, contract)
+    assert state.tasks["A"]["status"] == "NOT_STARTED"
+    assert state.tasks["A"]["witnesses"] == []

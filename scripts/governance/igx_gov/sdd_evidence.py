@@ -575,43 +575,33 @@ def build_session_report(
     *,
     plan_digest: str = "UNAVAILABLE",
     ended_at: str | None = None,
+    validated_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Inline EVC/DMC for the enrolled session (R09)."""
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
     tree = _git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
     disposition = trial_disposition_from_ledger(ledger)
     witnesses: list[RequirementWitness] = []
-    stored = getattr(ledger, "witnesses", None) or []
-    if stored:
-        for raw in stored:
-            witnesses.append(RequirementWitness(**raw))
-    else:
-        for task in ledger.tasks.values():
-            task_status = str(task.get("status", "NOT_STARTED"))
-            stored_task = task.get("witnesses") or []
-            if stored_task:
-                for raw in stored_task:
-                    witnesses.append(RequirementWitness(**raw))
-                continue
-            for req in task.get("requirements", []):
-                if task_status == "DONE":
-                    result: ResultKind = "MISSING"
-                else:
-                    result = _witness_result_for_task(task_status, disposition)
-                witnesses.append(
-                    bind_witness(
-                        requirement_id=req,
-                        oracle="UNBOUND",
-                        locator="MISSING",
-                        command=None,
-                        exit_code=None,
-                        result=result,
-                        tree_sha=tree,
-                        artifact=None,
-                        implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
-                        evidence="MISSING" if task_status == "DONE" else "MISSING",
-                    )
+    validated = validated_task_ids or set()
+    for task_id, task in ledger.tasks.items():
+        task_status = str(task.get("status", "NOT_STARTED"))
+        stored_task = task.get("witnesses") or []
+        if stored_task and (ledger.simulated or task_id in validated):
+            for raw in stored_task:
+                witnesses.append(RequirementWitness(**raw))
+            continue
+        for req in task.get("requirements", []):
+            result = "NOT_RUN" if task_status == "DONE" else _witness_result_for_task(task_status, disposition)
+            witnesses.append(
+                bind_witness(
+                    requirement_id=req, oracle="UNBOUND", locator="MISSING", command=None,
+                    exit_code=None, result=result, tree_sha=None, artifact=None,
+                    implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
+                    evidence="INVALIDATED" if stored_task else "MISSING",
                 )
+            )
+    if not ledger.simulated and disposition == "SUCCESS" and set(ledger.tasks) != validated:
+        disposition = "PARTIAL"
     intervals = intervals_from_ledger_events(getattr(ledger, "events", {}) or {})
     publication = {
         "SUCCESS": "LOCAL",
@@ -729,8 +719,9 @@ def finalize_session_report(
     *,
     plan_digest: str,
     ended_at: str | None = None,
+    validated_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    report = build_session_report(repo, ledger, plan_digest=plan_digest, ended_at=ended_at)
+    report = build_session_report(repo, ledger, plan_digest=plan_digest, ended_at=ended_at, validated_task_ids=validated_task_ids)
     path = persist_report(repo, session_key, report)
     stored = load_persisted_report(repo, session_key)
     if stored is None:
@@ -941,8 +932,36 @@ def validate_stored_task_witnesses(
         raise ValueError("incomplete exact-node witness population")
 
 
+def find_reusable_execution(
+    evidence_root: Path, execution_identity: str, node: str
+) -> tuple[Path, dict[str, Any]] | None:
+    """Recover a completed exact-input test from an intact local checkpoint."""
+    import sys
+
+    for checkpoint in sorted(evidence_root.glob("*.execution.json")):
+        try:
+            wrapper = json.loads(checkpoint.read_text(encoding="utf-8"))
+            record = wrapper["record"]
+            body = json.dumps(record, sort_keys=True) + "\n"
+            if wrapper["digest"] != digest_bytes(body.encode("utf-8")):
+                continue
+            if record.get("execution_identity") != execution_identity or record.get("status") != "SUCCESS" or record.get("exit_code") != 0:
+                continue
+            artifact = Path(record["artifact"]).resolve(strict=True)
+            if not artifact.is_relative_to(evidence_root.resolve()) or digest_bytes(artifact.read_bytes()) != record["artifact_digest"]:
+                continue
+            argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={artifact}"]
+            if record.get("command_argv") != argv:
+                continue
+            _check_exact_junit(artifact, node)
+            return artifact, record
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+    return None
+
+
 def execute_task_witnesses(
-    repo: Path, contract: Any, task_id: str, evidence_root: Path,
+    repo: Path, contract: Any, task_id: str, evidence_root: Path, *, force_rerun: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Run digest-approved exact pytest nodes; never accept caller-supplied PASS.
 
@@ -986,19 +1005,27 @@ def execute_task_witnesses(
             if not sep or not path.startswith("tests/") or ".." in path.split("/"):
                 raise ValueError("invalid approved pytest node")
             fixture = git_value("rev-parse", f"HEAD:{path}")
-            fd, raw = tempfile.mkstemp(dir=evidence_root, prefix=f"{req}-", suffix=".xml")
-            os.close(fd)
-            junit = Path(raw)
-            junit.unlink()
+            input_identity = digest_bytes(json.dumps({
+                "req": req, "oracle": contract.requirement_oracles[req], "tree": tree,
+                "fixture": fixture, "environment": env, "node": node,
+            }, sort_keys=True).encode("utf-8"))
+            recovered = None if force_rerun else find_reusable_execution(evidence_root, input_identity, node)
+            if recovered:
+                junit, recorded = recovered
+            else:
+                fd, raw = tempfile.mkstemp(dir=evidence_root, prefix=f"{req}-", suffix=".xml")
+                os.close(fd)
+                junit = Path(raw)
+                junit.unlink()
+                argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
+                recorded = CommandIntervalRecorder().run(
+                    argv, cwd=repo, execution_identity=input_identity,
+                    checkpoint_path=junit.with_suffix(".execution.json"), artifact_path=junit,
+                )
+                recorded["kind"] = "validation"
+                intervals.append(recorded)
             argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
             identity = json.dumps(argv, ensure_ascii=False)
-            recorded = CommandIntervalRecorder().run(
-                argv, cwd=repo, execution_identity=f"{req}:{tree}",
-                checkpoint_path=junit.with_suffix(".execution.json"),
-            )
-            recorded["kind"] = "validation"
-            recorded["command_argv"] = argv
-            intervals.append(recorded)
             if recorded["exit_code"] != 0 or not junit.is_file():
                 raise ValueError(f"required witness failed: {node}")
             _check_exact_junit(junit, node)
@@ -1034,6 +1061,7 @@ class CommandIntervalRecorder:
     def run(
         self, command: list[str], *, cwd: Path, execution_identity: str,
         checkpoint_path: Path | None = None, timeout_s: float = 600.0,
+        artifact_path: Path | None = None,
     ) -> dict[str, Any]:
         started_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         mono_start = time.monotonic()
@@ -1068,6 +1096,8 @@ class CommandIntervalRecorder:
                 exit_code=proc.returncode, status="SUCCESS" if proc.returncode == 0 else "FAILED",
                 stdout_digest=digest_bytes(proc.stdout), stderr_digest=digest_bytes(proc.stderr),
             )
+            if proc.returncode == 0 and artifact_path is not None and artifact_path.is_file():
+                record.update(artifact=str(artifact_path.resolve()), artifact_digest=digest_bytes(artifact_path.read_bytes()))
         except subprocess.TimeoutExpired:
             record["status"] = "BUDGET_EXHAUSTED"
         except OSError as exc:

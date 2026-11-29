@@ -1119,6 +1119,9 @@ def refresh_external_dependencies(repo: Path, state: LedgerState, contract: Exec
             else:
                 missing.append(dependency)
         if task.get("dependency_evidence", {}) != bindings:
+            if task.get("status") == "DONE":
+                task["status"] = "NOT_STARTED"
+                task["witnesses"] = []
             task["dependency_evidence"] = bindings
             changed = True
         if missing:
@@ -1304,9 +1307,11 @@ def cmd_record(
     result: str,
     expected_revision: int | None = None,
     event_key: str | None = None,
+    blocker: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, Any]]:
     event_payload = {
         "op": "record", "task": task_id, "result": result.upper(), "expected_revision": expected_revision,
+        "blocker": blocker,
     }
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
@@ -1333,10 +1338,9 @@ def cmd_record(
                     return EXIT_EVIDENCE, {"error": "DONE requires an event key and executed witness"}, None
                 try:
                     contract = resolve_contract(repo, handoff)
-                    if state.contract_digest != contract.plan_digest:
-                        raise ValueError("ledger contract digest mismatch; re-enrollment required")
-                    if tuple(task.get("requirements", ())) != contract.task_requirements.get(task_id):
-                        raise ValueError("ledger requirement binding mismatch")
+                    _assert_ledger_contract(state, contract)
+                    if refresh_external_dependencies(repo, state, contract):
+                        raise ValueError("dependency identity changed; refresh through next before recording DONE")
                     from scripts.governance.igx_gov import sdd_evidence as ev
 
                     validated, intervals = ev.execute_task_witnesses(
@@ -1349,12 +1353,24 @@ def cmd_record(
                     state.events[f"{event_key}:witness:{index}"] = interval
             task["status"] = "DONE"
         elif result.upper() == "BLOCKED":
+            if not state.simulated:
+                if not event_key or task.get("status") not in {"IN_PROGRESS", "READY", "NOT_STARTED"}:
+                    return EXIT_SCOPE, {"error": "invalid production blocker transition"}, None
+                if not isinstance(blocker, dict) or set(blocker) != {"owner", "reason", "resume"} or any(
+                    not isinstance(v, str) or not v.strip() for v in blocker.values()
+                ):
+                    return EXIT_EVIDENCE, {"error": "explicit blocker owner, reason and resume required"}, None
+                state.residual = {"task_id": task_id, **blocker}
+                task["residual"] = dict(state.residual)
+            else:
+                state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
             task["status"] = "BLOCKED"
             task["blocked_reason"] = "explicit block"
-            state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
             state.residual_fingerprint = fingerprint_residual(state)
-            state.recovery_attempts = 0
+            state.recovery_attempts = int(state.recovery_history.get(task_id, {}).get("count", 0))
         elif result.upper() in {"FAILED", "INTERRUPTED", "IN_PROGRESS"}:
+            if not state.simulated and (not event_key or task.get("status") != "IN_PROGRESS"):
+                return EXIT_SCOPE, {"error": "invalid production task transition"}, None
             task["status"] = result.upper()
         else:
             return EXIT_USAGE, {"error": "invalid record result"}, None
@@ -1362,6 +1378,70 @@ def cmd_record(
         if event_key:
             state.events[event_key] = {**event_payload, "at": _utc_now(), "request": event_payload}
         return EXIT_OK, {"task": task_id, "status": task["status"], "revision": state.revision}, state
+
+    return _ledger_mutate(repo, handoff, apply)
+
+
+def recovery_condition_fingerprint(repo: Path, contract: ExecutableContract, task: dict[str, Any]) -> str:
+    """Relevant committed inputs and observed environment; unrelated tip changes do not count."""
+    import shutil
+    import sys
+
+    blobs: dict[str, str | None] = {}
+    for path in sorted(set(contract.write_set) | {"uv.lock"}):
+        obj = _git(repo, "rev-parse", "--verify", f"HEAD:{path}")
+        blobs[path] = obj.stdout.strip() if obj.returncode == 0 else None
+    payload = {
+        "plan_digest": contract.plan_digest, "residual": task.get("residual"),
+        "blobs": blobs, "dependencies": task.get("dependency_evidence", {}),
+        "python": sys.executable, "uv": shutil.which("uv"),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def cmd_recover(
+    repo: Path, handoff: HandoffFields, *, task_id: str, expected_revision: int, event_key: str
+) -> tuple[int, dict[str, Any]]:
+    """One explicit ordinary recovery, one additional attempt only on changed inputs."""
+    request = {"op": "recover", "task": task_id, "expected_revision": expected_revision}
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is None or state.simulated or not event_key:
+            return EXIT_PREFLIGHT, {"error": "production enrollment and event key required"}, None
+        dup = _check_event_idempotent(state, event_key, request)
+        if dup:
+            return dup[0], dup[1], None
+        if state.revision != expected_revision:
+            return EXIT_LEDGER_REVISION, {"error": "stale recovery revision"}, None
+        try:
+            contract = resolve_contract(repo, handoff)
+            _assert_ledger_contract(state, contract)
+            if refresh_external_dependencies(repo, state, contract):
+                return EXIT_BLOCKED, {"error": "dependency changed; refresh through next"}, None
+            task = state.tasks[task_id]
+            if task.get("status") not in {"BLOCKED", "FAILED", "INTERRUPTED"} or task.get("blocked_reason") == "external_dependency":
+                return EXIT_BLOCKED, {"error": "task has no eligible local recovery"}, None
+            if any(state.tasks[d]["status"] != "DONE" for d in task.get("deps", [])):
+                return EXIT_BLOCKED, {"error": "predecessor not complete"}, None
+            if any(t["status"] == "IN_PROGRESS" for t in state.tasks.values()):
+                return EXIT_BLOCKED, {"error": "serial task already active"}, None
+            if not task.get("residual"):
+                return EXIT_BLOCKED, {"error": "missing exact recovery residual"}, None
+            fp = recovery_condition_fingerprint(repo, contract, task)
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            return EXIT_PREFLIGHT, {"error": str(exc)}, None
+        prior = state.recovery_history.get(task_id, {})
+        count = int(prior.get("count", 0))
+        if count >= min(2, contract.recovery_budget):
+            return EXIT_BLOCKED, {"action": "BUDGET_EXHAUSTED"}, None
+        if count and prior.get("fingerprint") == fp:
+            return EXIT_BLOCKED, {"action": "BLOCKED_NO_ELIGIBLE_DELTA"}, None
+        state.recovery_history[task_id] = {"count": count + 1, "fingerprint": fp}
+        state.recovery_attempts = count + 1
+        task["status"] = "IN_PROGRESS"
+        state.revision += 1
+        state.events[event_key] = {**request, "request": request, "at": _utc_now(), "fingerprint": fp}
+        return EXIT_OK, {"action": "RECOVER", "task": task_id, "attempt": count + 1}, state
 
     return _ledger_mutate(repo, handoff, apply)
 
@@ -1447,7 +1527,9 @@ def cmd_qualify(
             for task_id, reqs in contract.task_requirements.items():
                 if tuple(state.tasks[task_id].get("requirements", ())) != reqs:
                     raise ValueError("qualification requirement population mismatch")
-                witnesses, timings = ev.execute_task_witnesses(repo, contract, task_id, ledger_path(repo, handoff).parent)
+                witnesses, timings = ev.execute_task_witnesses(
+                    repo, contract, task_id, ledger_path(repo, handoff).parent, force_rerun=True
+                )
                 collected[task_id] = witnesses
                 intervals.extend(timings)
             for task_id, witnesses in collected.items():
@@ -1507,8 +1589,11 @@ def _candidate_ref_tickets(repo: Path, base_sha: str | None = None) -> set[str]:
 
 def _required_sdd_ticket(repo: Path, ticket: str) -> bool:
     # Explicit trusted opt-in; absence must not convert unrelated tickets.
-    text = _object_bytes_at_sha(repo, ticket, "refs/remotes/origin/development")
-    return bool(text and re.search(r"^SDD required:\s*yes\s*$", text.decode("utf-8"), re.MULTILINE | re.IGNORECASE))
+    for ref in ("refs/remotes/origin/development", "HEAD"):
+        raw = _object_bytes_at_sha(repo, ticket, ref)
+        if raw and re.search(r"^SDD required:\s*yes\s*$", raw.decode("utf-8"), re.MULTILINE | re.IGNORECASE):
+            return True
+    return False
 
 
 def verify_publication_alignment(
@@ -1663,6 +1748,13 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--result", required=True)
     rec.add_argument("--expected-revision", type=int)
     rec.add_argument("--event-key")
+    rec.add_argument("--blocker-json")
+    recovery = sub.add_parser("recover")
+    recovery.add_argument("--handoff")
+    recovery.add_argument("--handoff-file", type=Path)
+    recovery.add_argument("--task", required=True)
+    recovery.add_argument("--expected-revision", required=True, type=int)
+    recovery.add_argument("--event-key", required=True)
     fin = sub.add_parser("finish")
     fin.add_argument("--handoff")
     fin.add_argument("--handoff-file", type=Path)
@@ -1697,7 +1789,10 @@ def main(argv: list[str] | None = None) -> int:
             result=args.result,
             expected_revision=args.expected_revision,
             event_key=getattr(args, "event_key", None),
+            blocker=json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None,
         )
+    elif args.cmd == "recover":
+        code, out = cmd_recover(repo, handoff, task_id=args.task, expected_revision=args.expected_revision, event_key=args.event_key)
     elif args.cmd == "finish":
         code, out = cmd_finish(repo, handoff)
     elif args.cmd == "qualify":
@@ -1711,6 +1806,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"error": "no ledger"}, indent=2))
             return EXIT_PREFLIGHT
         plan_digest = "UNAVAILABLE"
+        validated_task_ids: set[str] = set()
         try:
             contract = resolve_contract(
                 repo,
@@ -1719,10 +1815,24 @@ def main(argv: list[str] | None = None) -> int:
                 simulated=bool(state.simulated),
             )
             plan_digest = contract.plan_digest
-        except ValueError:
+            if not state.simulated:
+                _assert_ledger_contract(state, contract)
+                if refresh_external_dependencies(repo, state, contract):
+                    raise ValueError("dependency inputs changed")
+                for tid, task in state.tasks.items():
+                    if task.get("status") != "DONE":
+                        continue
+                    try:
+                        ev.validate_stored_task_witnesses(repo, contract, tid, task.get("witnesses", []), path.parent)
+                        validated_task_ids.add(tid)
+                    except (ValueError, OSError, TypeError):
+                        pass
+        except (ValueError, OSError, TypeError):
             pass
         session_key = path.parent.name
-        report = ev.finalize_session_report(repo, state, session_key, plan_digest=plan_digest, ended_at=None)
+        report = ev.finalize_session_report(
+            repo, state, session_key, plan_digest=plan_digest, ended_at=None, validated_task_ids=validated_task_ids
+        )
         print(json.dumps(report, indent=2))
         return EXIT_OK
     elif args.cmd == "scope":

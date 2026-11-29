@@ -467,6 +467,10 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     assert intervals[0]["exit_code"] == 0 and intervals[0]["monotonic_seconds"] > 0
     evidence_root = repo / ".tmp/session/sdd/fixture"
     ev.validate_stored_task_witnesses(repo, contract, "K1", witnesses, evidence_root)
+    reused, no_intervals = ev.execute_task_witnesses(repo, contract, "K1", evidence_root)
+    assert reused == witnesses and no_intervals == []
+    fresh, fresh_intervals = ev.execute_task_witnesses(repo, contract, "K1", evidence_root, force_rerun=True)
+    assert fresh[0]["artifact"] != witnesses[0]["artifact"] and fresh_intervals
     artifact = repo / witnesses[0]["artifact"]
     artifact.write_text("changed", encoding="utf-8")
     with pytest.raises(ValueError, match="digest mismatch"):
