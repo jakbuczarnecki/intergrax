@@ -1,7 +1,7 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-11-29T09:09:53.015791+00:00",
-  "execution_sha": "90077b318dc8c6701c0833815eb2cdbda2231c8d",
+  "generated_at": "2026-11-29T09:20:42.012091+00:00",
+  "execution_sha": "1a500bb09e13e8bfb5247560e2f71f20a6724723",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
   "bindings_sha256": "0ddb20cdda213f022d100d83111feda990e7cf3a55465b52a5671ad5dd3d4ffe",
   "node": "T-AF2-RW-PLAN",
