@@ -22,7 +22,13 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-N.md`](plans/PLAN_T-IG
 
 ## Approved
 
-PENDING — implementation review / wave packet; standing delegate approval on train branch **does not** authorize `development` product commits without a new approval line.
+Approved: operator @ 2026-11-29
+
+Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+
+Decision basis: plan digest `9915282df991e6e7325dee8226ec0ae0eba59e53a64748371cb9610a31037356` verified against canonical plan file after duplicate-section removal.
+
+Binding rulings unchanged: Q-AB-04, Q-AB-06, Q-AB-07 remain separate operator obligations per plan section 14.
 
 ## Test contract
 
@@ -34,7 +40,7 @@ Parts C–I of **051-B** (already on train), **051-A** TENANT (D5 BLOCKED), merg
 
 ## Lifecycle state
 
-`plan_pending`
+`plan_approved`
 
 ---
 
