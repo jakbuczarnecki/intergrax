@@ -87,6 +87,7 @@ class ExecutableContract:
     branch_worktree: str
     baseline_identity: str
     test_dispositions: dict[str, str]
+    witness_nodes: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass
@@ -108,6 +109,8 @@ class LedgerState:
     client_id: str | None = None
     continuation_budget: int = 5
     last_continuation_fp: str | None = None
+    baseline_sha: str | None = None
+    contract_digest: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -265,12 +268,20 @@ def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> N
     from scripts.governance.ticket_approval import EXCEPTIONS_REL, Git, check_ticket, load_exceptions
 
     git = Git(repo)
-    head = git.rev_parse("HEAD") or "HEAD"
-    exc_blob = git.show(head, EXCEPTIONS_REL)
+    trusted = git.rev_parse("refs/remotes/origin/development")
+    if not trusted:
+        raise ValueError("trusted approval ref origin/development is missing")
+    trusted_text = git.show(trusted, ticket_rel)
+    if trusted_text is None or trusted_text != ticket_text:
+        raise ValueError("ticket approval not identical to trusted origin/development")
+    from scripts.governance.ticket_approval import POST_PLAN_STATES, parse_state
+    if parse_state(trusted_text) not in POST_PLAN_STATES:
+        raise ValueError("ticket lifecycle does not authorize implementation")
+    exc_blob = git.show(trusted, EXCEPTIONS_REL)
     exceptions, exc_errors = load_exceptions(exc_blob)
     if exc_errors:
         raise ValueError("approval exceptions invalid: " + "; ".join(exc_errors))
-    result = check_ticket(git, ticket_rel, ticket_text, head, exceptions, allow_exceptions=True)
+    result = check_ticket(git, ticket_rel, trusted_text, trusted, exceptions, allow_exceptions=True)
     if not result.ok:
         raise ValueError("stale or missing ticket approval: " + "; ".join(result.errors))
 
@@ -372,6 +383,122 @@ def load_ticket_and_plan(repo: Path, ticket_rel: str, plan_path: str, plan_sha: 
     return ticket_text, plan_text, current_digest, has_approved
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError(f"duplicate machine contract key: {key}")
+        out[key] = value
+    return out
+
+
+def _requirement_oracles(plan_text: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for line in plan_text.splitlines():
+        match = _REQ_TASK_RE.match(line)
+        if match:
+            req = match.group(1)
+            if req in result:
+                raise ValueError(f"duplicate requirement {req}")
+            result[req] = "oracle-" + hashlib.sha256(line.strip().encode("utf-8")).hexdigest()
+    return result
+
+
+def _machine_contract(
+    plan_text: str, task_reqs: dict[str, tuple[str, ...]], delta: str, tests: list[str]
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, str]] | None:
+    """Optional executable block embedded in the digest-approved plan.
+
+    The legacy K/R prose adapter is inspection-only when witness bindings are
+    absent. A candidate may not invent the missing acceptance mapping.
+    """
+    header = "## SDD executable contract"
+    if header not in plan_text:
+        return None
+    if plan_text.count(header) != 1:
+        raise ValueError("duplicate SDD executable contract")
+    section = plan_text.split(header, 1)[1]
+    match = re.match(r"\s*```json\s*\n(.*?)\n```", section, re.DOTALL)
+    if not match:
+        raise ValueError("missing executable contract JSON")
+    doc = json.loads(match.group(1), object_pairs_hook=_unique_json_object)
+    if not isinstance(doc, dict) or set(doc) != {"schema", "tasks", "deltas", "witness_nodes"}:
+        raise ValueError("invalid executable contract schema")
+    if doc["schema"] != "igx.sdd.executable.v1":
+        raise ValueError("unsupported executable contract schema")
+    if not isinstance(doc["tasks"], list) or not isinstance(doc["deltas"], dict):
+        raise ValueError("invalid executable tasks or deltas")
+    graph: dict[str, tuple[str, ...]] = {}
+    owners: dict[str, str] = {}
+    for task in doc["tasks"]:
+        if not isinstance(task, dict) or set(task) != {"id", "requires", "depends_on", "owner"}:
+            raise ValueError("invalid executable task")
+        tid = task["id"]
+        if not isinstance(tid, str) or tid in graph or tid not in task_reqs:
+            raise ValueError("duplicate or unknown executable task")
+        if not isinstance(task["requires"], list) or tuple(task["requires"]) != task_reqs[tid]:
+            raise ValueError("machine task requirements differ from frozen plan")
+        deps, owner = task["depends_on"], task["owner"]
+        if not isinstance(deps, list) or any(not isinstance(dep, str) for dep in deps):
+            raise ValueError("invalid machine dependencies")
+        if not isinstance(owner, str) or not owner.strip():
+            raise ValueError("missing machine task owner")
+        graph[tid] = tuple(deps)
+        owners[tid] = owner
+    if set(graph) != set(task_reqs):
+        raise ValueError("machine tasks do not cover frozen requirements")
+    for tid, deps in graph.items():
+        if len(set(deps)) != len(deps) or any(dep not in graph for dep in deps):
+            raise ValueError(f"invalid predecessors for {tid}")
+    # Validate the full graph, not just the requested delta.
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(tid: str) -> None:
+        if tid in visiting:
+            raise ValueError("dependency cycle")
+        if tid in visited:
+            return
+        visiting.add(tid)
+        for dep in graph[tid]:
+            visit(dep)
+        visiting.remove(tid)
+        visited.add(tid)
+
+    for tid in graph:
+        visit(tid)
+    for name, ids in doc["deltas"].items():
+        if not isinstance(ids, list) or not ids or any(not isinstance(tid, str) or tid not in graph for tid in ids):
+            raise ValueError(f"invalid delta {name}")
+        if len(ids) != len(set(ids)) or any(not set(graph[tid]).issubset(ids) for tid in ids):
+            raise ValueError(f"duplicate or dependency-incomplete delta {name}")
+    if delta not in doc["deltas"]:
+        raise ValueError(f"unknown explicit delta {delta}")
+    selected = doc["deltas"][delta]
+    nodes = doc["witness_nodes"]
+    approved_files = set(re.findall(r"tests/[A-Za-z0-9_./-]+\.py", "\n".join(tests)))
+    frozen_reqs = {req for reqs in task_reqs.values() for req in reqs}
+    if not isinstance(nodes, dict) or set(nodes) != frozen_reqs:
+        raise ValueError("witness mapping must cover every frozen requirement")
+    normalized: dict[str, tuple[str, ...]] = {}
+    for req, entries in nodes.items():
+        if not isinstance(entries, list) or not entries or any(not isinstance(n, str) for n in entries):
+            raise ValueError(f"missing explicit witness nodes for {req}")
+        if len(set(entries)) != len(entries):
+            raise ValueError(f"duplicate witness node for {req}")
+        for node in entries:
+            file, sep, test = node.partition("::")
+            if not sep or file not in approved_files or not test or ".." in file.split("/") or any(c in node for c in "\r\n\0"):
+                raise ValueError(f"unapproved or invalid witness node: {node}")
+        normalized[req] = tuple(entries)
+    reqs = {tid: task_reqs[tid] for tid in selected}
+    return (
+        {tid: graph[tid] for tid in selected}, reqs,
+        {req: normalized[req] for rs in reqs.values() for req in rs},
+        {tid: owners[tid] for tid in selected},
+    )
+
+
 def resolve_contract(
     repo: Path,
     handoff: HandoffFields,
@@ -382,31 +509,38 @@ def resolve_contract(
     if handoff.delivery_method.strip() != _DELIVERY_MARKER:
         raise ValueError("DELIVERY_METHOD must be IGX-SDD v0.2")
     ticket_rel = handoff.ticket.replace("\\", "/")
-    if not ticket_rel.startswith("governance/tickets/T-IGX-"):
-        raise ValueError("TICKET must be under governance/tickets/")
+    if not re.fullmatch(r"governance/tickets/T-IGX-\d{3}-[A-Z]\.md", ticket_rel):
+        raise ValueError("invalid canonical TICKET path")
     plan_path, plan_sha, delta_id = parse_delta_ref(handoff.delta_ref)
     if not _verify_object_at_sha(repo, plan_path, plan_sha):
         raise ValueError("DELTA_REF plan path not present at pinned SHA")
     ticket_text, plan_text, plan_digest, _has_line = load_ticket_and_plan(repo, ticket_rel, plan_path, plan_sha)
     bound = _TICKET_PLAN_RE.search(ticket_text)
-    if bound and bound.group(1).replace("\\", "/") != plan_path:
+    if not bound or bound.group(1).replace("\\", "/") != plan_path:
         raise ValueError("wrong ticket/plan binding")
-    if delta_id in _DELTA_ALIASES:
+    requested_delta = delta_id
+    if "## SDD executable contract" not in plan_text and delta_id in _DELTA_ALIASES:
         delta_id = _DELTA_ALIASES[delta_id]
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
     ancestor = _git(repo, "merge-base", "--is-ancestor", plan_sha, head)
     if ancestor.returncode != 0:
         raise ValueError("plan SHA is not an ancestor of HEAD")
     task_reqs, task_order = parse_frozen_requirements(plan_text)
-    task_deps, scoped_reqs = _contract_task_graph(task_order, task_reqs, delta_id)
-    if not scoped_reqs:
-        raise ValueError(f"unknown delta scope: {delta_id}")
-    if delta_id not in task_order:
-        raise ValueError(f"unknown delta scope: {delta_id}")
     write_set = _read_plan_section_write_set(plan_text)
     tests = _read_plan_test_contract(plan_text)
     if not tests:
         raise ValueError("plan missing mandatory test commands")
+    explicit = _machine_contract(plan_text, task_reqs, requested_delta, tests)
+    witness_nodes: dict[str, tuple[str, ...]] = {}
+    if explicit is None:
+        task_deps, scoped_reqs = _contract_task_graph(task_order, task_reqs, delta_id)
+        task_owners = {tid: contract_authority(plan_text) for tid in scoped_reqs}
+    else:
+        task_deps, scoped_reqs, witness_nodes, task_owners = explicit
+    if not scoped_reqs:
+        raise ValueError("empty delta scope")
+    if not simulated and not witness_nodes:
+        raise ValueError("approved plan lacks explicit requirement witness bindings; bootstrap or approved amendment required")
     publication = resolve_publication_mode(plan_text)
     baseline_sha = _plan_baseline_sha(plan_text, plan_sha)
     commands = {
@@ -424,14 +558,12 @@ def resolve_contract(
     for task_id in task_order:
         if task_id in scoped_reqs:
             flat_reqs.extend(scoped_reqs[task_id])
-    requirement_oracles = {req: f"oracle-{req}" for req in sorted(set(flat_reqs))}
-    task_owners = {task_id: contract_authority(plan_text) for task_id in scoped_reqs}
+    all_oracles = _requirement_oracles(plan_text)
+    requirement_oracles = {req: all_oracles[req] for req in sorted(set(flat_reqs))}
     test_dispositions: dict[str, str] = {}
     for cmd in tests:
-        match = re.search(r"tests/[^\s]+\.py", cmd)
-        if match:
-            rel = match.group(0)
-            disp = "EXISTING" if _verify_object_at_sha(repo, rel, head) else "TO_CREATE"
+        for rel in re.findall(r"tests/[A-Za-z0-9_./-]+\.py", cmd):
+            disp = "EXISTING" if _verify_object_at_sha(repo, rel, baseline_sha) else "TO_CREATE"
             test_dispositions[rel] = disp
     contract = ExecutableContract(
         feature_id=_FEATURE_ID,
@@ -458,6 +590,7 @@ def resolve_contract(
         branch_worktree="development",
         baseline_identity=f"{plan_path}@{baseline_sha}",
         test_dispositions=test_dispositions,
+        witness_nodes=witness_nodes,
     )
     validate_executable_contract(contract)
     return contract
@@ -686,6 +819,8 @@ def enroll_session(
             simulated=simulated,
             client_id=cid,
             continuation_budget=contract.recovery_budget + 3,
+            baseline_sha=contract.baseline_sha,
+            contract_digest=contract.plan_digest,
         )
         enrollment = {
             "client_id": cid,
@@ -869,8 +1004,27 @@ def cmd_record(
             for dep in task.get("deps", []):
                 if state.tasks.get(dep, {}).get("status") != "DONE":
                     return EXIT_EVIDENCE, {"error": "DONE before predecessor"}, None
-            if not state.simulated and not task.get("witnesses"):
-                return EXIT_EVIDENCE, {"error": "DONE without witness"}, None
+            if not state.simulated:
+                if task.get("status") != "IN_PROGRESS":
+                    return EXIT_EVIDENCE, {"error": "DONE without dispatched task"}, None
+                if not event_key:
+                    return EXIT_EVIDENCE, {"error": "DONE requires an event key and executed witness"}, None
+                try:
+                    contract = resolve_contract(repo, handoff)
+                    if state.contract_digest != contract.plan_digest:
+                        raise ValueError("ledger contract digest mismatch; re-enrollment required")
+                    if tuple(task.get("requirements", ())) != contract.task_requirements.get(task_id):
+                        raise ValueError("ledger requirement binding mismatch")
+                    from scripts.governance.igx_gov import sdd_evidence as ev
+
+                    validated, intervals = ev.execute_task_witnesses(
+                        repo, contract, task_id, ledger_path(repo, handoff).parent
+                    )
+                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                    return EXIT_EVIDENCE, {"error": str(exc)}, None
+                task["witnesses"] = validated
+                for index, interval in enumerate(intervals):
+                    state.events[f"{event_key}:witness:{index}"] = interval
             task["status"] = "DONE"
         elif result.upper() == "BLOCKED":
             task["status"] = "BLOCKED"
@@ -878,8 +1032,10 @@ def cmd_record(
             state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
             state.residual_fingerprint = fingerprint_residual(state)
             state.recovery_attempts = 0
+        elif result.upper() in {"FAILED", "INTERRUPTED", "IN_PROGRESS"}:
+            task["status"] = result.upper()
         else:
-            task["status"] = "IN_PROGRESS"
+            return EXIT_USAGE, {"error": "invalid record result"}, None
         state.revision += 1
         if event_key:
             state.events[event_key] = {**event_payload, "at": _utc_now(), "request": event_payload}
@@ -903,6 +1059,10 @@ def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]
         return EXIT_BLOCKED, {"action": "BLOCKED", "incomplete": incomplete, "residual": state.residual}
     if any(v.get("status") != "DONE" for v in state.tasks.values()):
         return EXIT_BLOCKED, {"action": "PARTIAL", "tasks": state.tasks}
+    if not state.tasks:
+        return EXIT_BLOCKED, {"action": "BLOCKED", "error": "empty task scope"}
+    if not state.simulated and any(not task.get("witnesses") for task in state.tasks.values()):
+        return EXIT_EVIDENCE, {"action": "BLOCKED", "error": "missing executed witnesses"}
     return EXIT_OK, {"action": "COMPLETE", "tasks": state.tasks}
 
 

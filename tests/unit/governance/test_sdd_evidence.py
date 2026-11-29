@@ -442,3 +442,29 @@ def test_dmc_does_not_invent_intervals() -> None:
         {"monotonic_start": 0, "monotonic_end": 10, "monotonic_seconds": 10},
         {"monotonic_start": 5, "monotonic_end": 15, "monotonic_seconds": 10},
     ]) == 15
+
+
+
+def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+    repo = tmp_path
+    (repo / "tests").mkdir()
+    (repo / "tests/test_bound.py").write_text("def test_bound():\n    assert 2 + 2 == 4\n", encoding="utf-8")
+    (repo / "uv.lock").write_text("fixture lock", encoding="utf-8")
+    (repo / ".gitignore").write_text(".tmp/\n__pycache__/\n.pytest_cache/\n", encoding="utf-8")
+    for args in (["init"], ["config", "user.email", "test@example.com"],
+                 ["config", "user.name", "test"], ["add", "."], ["commit", "-m", "fixture"]):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    contract = SimpleNamespace(
+        task_requirements={"K1": ("R01",)},
+        witness_nodes={"R01": ("tests/test_bound.py::test_bound",)},
+        requirement_oracles={"R01": "oracle-bound"},
+    )
+    witnesses, intervals = ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")
+    assert len(witnesses) == 1 and witnesses[0]["result"] == "PASS"
+    assert witnesses[0]["axes"]["acceptance"] == "PENDING"
+    assert witnesses[0]["locator"] == "tests/test_bound.py::test_bound"
+    assert intervals[0]["exit_code"] == 0 and intervals[0]["monotonic_seconds"] > 0
+    contract.witness_nodes["R01"] = ("tests/test_bound.py::missing",)
+    with pytest.raises(ValueError, match="required witness failed"):
+        ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")

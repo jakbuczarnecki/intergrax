@@ -769,6 +769,113 @@ def validate_witness_pass(
     return 0, "ok"
 
 
+def execute_task_witnesses(
+    repo: Path, contract: Any, task_id: str, evidence_root: Path,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Run digest-approved exact pytest nodes; never accept caller-supplied PASS.
+
+    Deliberately conservative: require a clean isolated checkout and rerun
+    every mapped node. CI gates and semantic independent acceptance remain
+    separate. Missing machine bindings cannot be replaced by aggregate tests.
+    """
+    import importlib.metadata
+    import platform
+    import sys
+    import xml.etree.ElementTree as ET
+
+    repo = repo.resolve()
+    evidence_root = evidence_root.resolve()
+    allowed_root = (repo / ".tmp" / "session" / "sdd").resolve()
+    if not evidence_root.is_relative_to(allowed_root):
+        raise ValueError("witness artifact outside SDD evidence root")
+
+    def git_value(*args: str) -> str:
+        p = _git(repo, *args)
+        if p.returncode:
+            raise ValueError(f"git inspection failed: {args[0]}")
+        return p.stdout.strip()
+
+    def require_clean() -> None:
+        if git_value("status", "--porcelain=v1", "--untracked-files=all"):
+            raise ValueError("witness execution requires an isolated clean checkout")
+
+    require_clean()
+    tree = git_value("rev-parse", "HEAD^{tree}")
+    lock = repo / "uv.lock"
+    if not lock.is_file():
+        raise ValueError("missing lockfile for witness execution")
+    packages = sorted(
+        (str(dist.metadata.get("Name", "")).lower(), dist.version)
+        for dist in importlib.metadata.distributions()
+    )
+    env = digest_bytes(json.dumps({
+        "lock": digest_bytes(lock.read_bytes()), "python": sys.version,
+        "platform": platform.platform(), "packages": packages,
+    }, sort_keys=True).encode("utf-8"))
+    evidence_root.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, Any]] = []
+    intervals: list[dict[str, Any]] = []
+    reqs = contract.task_requirements.get(task_id)
+    if not reqs:
+        raise ValueError("unknown or empty witness task")
+    for req in reqs:
+        nodes = contract.witness_nodes.get(req)
+        if not nodes:
+            raise ValueError(f"no approved witness nodes for {req}")
+        for node in nodes:
+            path, sep, _ = node.partition("::")
+            if not sep or not path.startswith("tests/") or ".." in path.split("/"):
+                raise ValueError("invalid approved pytest node")
+            fixture = git_value("rev-parse", f"HEAD:{path}")
+            fd, raw = tempfile.mkstemp(dir=evidence_root, prefix=f"{req}-", suffix=".xml")
+            os.close(fd)
+            junit = Path(raw)
+            junit.unlink()
+            argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
+            identity = json.dumps(argv, ensure_ascii=False)
+            recorded = CommandIntervalRecorder().run(argv, cwd=repo, execution_identity=f"{req}:{tree}")
+            recorded["kind"] = "validation"
+            recorded["command_argv"] = argv
+            intervals.append(recorded)
+            if recorded["exit_code"] != 0 or not junit.is_file():
+                raise ValueError(f"required witness failed: {node}")
+            try:
+                cases = list(ET.parse(junit).getroot().iter("testcase"))
+            except ET.ParseError as exc:
+                raise ValueError("invalid pytest JUnit artifact") from exc
+            node_parts = node.split("::")
+            expected_class = node_parts[0][:-3].replace("/", ".")
+            if len(node_parts) > 2:
+                expected_class += "." + ".".join(node_parts[1:-1])
+            expected_name = node_parts[-1]
+            if (
+                len(cases) != 1 or cases[0].get("name") != expected_name
+                or cases[0].get("classname") != expected_class
+                or any(cases[0].find(tag) is not None for tag in ("failure", "error", "skipped"))
+            ):
+                raise ValueError(f"JUnit does not prove exact passing collected node: {node}")
+            require_clean()
+            if git_value("rev-parse", "HEAD^{tree}") != tree or git_value("rev-parse", f"HEAD:{path}") != fixture:
+                raise ValueError("candidate changed during witness")
+            w = RequirementWitness(
+                req, contract.requirement_oracles[req], node, identity, 0, "PASS", tree,
+                junit.relative_to(repo).as_posix(), digest_bytes(junit.read_bytes()),
+                {"implementation": "IMPLEMENTED", "evidence": "VALID", "acceptance": "PENDING",
+                 "governance": "PENDING", "fixture_identity": fixture,
+                 "environment_identity": env, "dependency_identity": tree},
+            )
+            code, msg = validate_witness_pass(
+                w, requirement_id=req, expected_oracle=contract.requirement_oracles[req],
+                expected_tree_sha=tree, expected_command=identity, expected_node=node,
+                artifact_repo=repo, fixture_identity=fixture, environment_identity=env,
+                dependency_identity=tree,
+            )
+            if code:
+                raise ValueError(msg)
+            results.append(asdict(w))
+    return results, intervals
+
+
 @dataclass
 class CommandIntervalRecorder:
     intervals: list[dict[str, Any]]

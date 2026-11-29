@@ -664,3 +664,45 @@ def test_ledger_rejected_mutation_is_not_persisted(tmp_path: Path) -> None:
     assert code == mod.EXIT_EVIDENCE
     state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
     assert state is not None and state.revision == 1
+
+
+
+def test_machine_contract_explicit_dependencies_and_witnesses() -> None:
+    import json
+    machine = {
+        "schema": "igx.sdd.executable.v1",
+        "tasks": [
+            {"id": "K1", "requires": ["R01"], "depends_on": [], "owner": "DevOS"},
+            {"id": "K2", "requires": ["R02"], "depends_on": ["K1"], "owner": "DevOS"},
+            {"id": "K3", "requires": ["R03"], "depends_on": [], "owner": "DevOS"},
+        ],
+        "deltas": {"batch": ["K1", "K2", "K3"]},
+        "witness_nodes": {f"R0{i}": [f"tests/test_sdd.py::test_r{i}"] for i in range(1, 4)},
+    }
+    def render():
+        return "## SDD executable contract\n```json\n" + json.dumps(machine) + "\n```"
+    reqs = {"K1": ("R01",), "K2": ("R02",), "K3": ("R03",)}
+    graph, scoped, nodes, owners = mod._machine_contract(render(), reqs, "batch", ["uv run pytest tests/test_sdd.py"])
+    assert graph["K2"] == ("K1",) and graph["K3"] == ()
+    assert scoped == reqs and nodes["R02"] == ("tests/test_sdd.py::test_r2",)
+    assert owners["K3"] == "DevOS"
+    machine["tasks"][0]["depends_on"] = ["K2"]
+    with pytest.raises(ValueError, match="cycle"):
+        mod._machine_contract(render(), reqs, "batch", ["uv run pytest tests/test_sdd.py"])
+
+
+def test_machine_contract_rejects_unapproved_witness() -> None:
+    import json
+    machine = {
+        "schema": "igx.sdd.executable.v1",
+        "tasks": [{"id": "K1", "requires": ["R01"], "depends_on": [], "owner": "DevOS"}],
+        "deltas": {"batch": ["K1"]},
+        "witness_nodes": {"R01": ["tests/unapproved.py::test_other"]},
+    }
+    plan = "## SDD executable contract\n```json\n" + json.dumps(machine) + "\n```"
+    with pytest.raises(ValueError, match="unapproved"):
+        mod._machine_contract(plan, {"K1": ("R01",)}, "batch", ["uv run pytest tests/test_sdd.py"])
+
+
+def test_oracle_identity_binds_requirement_text() -> None:
+    assert mod._requirement_oracles("R01 / K1. A") != mod._requirement_oracles("R01 / K1. B")
