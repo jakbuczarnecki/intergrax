@@ -49,6 +49,8 @@ plan_pending
 
 ## Checkpoint
 
+**II-W0-C-FINAL-MANIFEST-REPRODUCIBILITY-AND-CONVERGENCE-01 (2026-11-29):** Delta 1.2 manifest reproducibility — C07 membership=2, C04/C20/C21 source_records, dual membership/unique accounting, independent mechanical witness in `.tmp/session/ii-w0-c-finite/`; `plan_pending`.
+
 **II-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01 (2026-11-29):** Reconciled §6.4 manifest bindings, EDER `reg_id`, C07 severity/impact split, membership accounting; P02 exit 1 expected; P03 ticket-only exit 0; foreign `development` commits preserved; `plan_pending`.
 
 **II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Finite SCOPED manifest §6.4; exact post-approval write-set; DAG contract §8.5; Group A/B authority packet §9.2–§9.3. Terminal preparation target `W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY`. No adoption execution; no `Approved:` line.
