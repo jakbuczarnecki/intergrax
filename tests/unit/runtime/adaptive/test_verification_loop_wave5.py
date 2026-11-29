@@ -7,18 +7,16 @@ from __future__ import annotations
 import time
 
 import pytest
-
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     reset_active_execution_identity,
 )
-from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-
+from intergrax.runtime.adaptive.adaptation_engine import AdaptationEngine
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_scheduler import AdaptationScheduler
-from intergrax.runtime.adaptive.adaptation_engine import AdaptationEngine
 from intergrax.runtime.adaptive.adaptive_runtime_events import (
     build_adaptive_loop_blocked_event,
     build_adaptive_verification_failed_event,
@@ -53,7 +51,6 @@ from intergrax.runtime.adaptive.verification_checks import (
 from intergrax.runtime.adaptive.verification_loop import VerificationLoop
 from intergrax.runtime.adaptive.verification_models import VerificationContext, VerificationTarget
 from intergrax.runtime.architecture.adaptive_governance import AdaptiveLoopKind
-from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
 from intergrax.runtime.architecture.cost_budget import BudgetEnvelope, BudgetScope
 from intergrax.runtime.architecture.evaluation_automation import (
     AutomatedEvaluationRecord,
@@ -65,6 +62,7 @@ from intergrax.runtime.architecture.evaluation_registry_trends import (
     EvaluationReleaseSnapshot,
     build_evaluation_registry_trend_report,
 )
+from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -161,8 +159,14 @@ class _AllowControlPlaneEvaluator:
 
 def test_utility_trend_passes_when_candidate_beats_baseline() -> None:
     context = VerificationContext(min_improvement_delta=0.05, min_run_count=3)
-    candidate = [_signal(run_id=f"c-{i}", task_class="golden-echo", utility=0.85, eval_mode=OutcomeEvalMode.SHADOW) for i in range(4)]
-    baseline = [_signal(run_id=f"b-{i}", task_class="golden-echo", utility=0.70, eval_mode=OutcomeEvalMode.OFFLINE) for i in range(4)]
+    candidate = [
+        _signal(run_id=f"c-{i}", task_class="golden-echo", utility=0.85, eval_mode=OutcomeEvalMode.SHADOW)
+        for i in range(4)
+    ]
+    baseline = [
+        _signal(run_id=f"b-{i}", task_class="golden-echo", utility=0.70, eval_mode=OutcomeEvalMode.OFFLINE)
+        for i in range(4)
+    ]
     result = check_utility_trend(
         candidate_signals=candidate,
         baseline_signals=baseline,
@@ -361,9 +365,11 @@ def test_scheduler_run_verification_loop_delegates_to_verification_loop() -> Non
 
 
 def test_adaptive_verification_runtime_events() -> None:
+    execution_id = "exec_0123456789abcdef0123456789abcdef"
     token = bind_active_execution_identity(
         run_id="run_0123456789abcdef0123456789abcdef",
         attempt_id="attempt_0123456789abcdef0123456789abcdef",
+        execution_id=execution_id,
     )
     try:
         failed = build_adaptive_verification_failed_event(
@@ -382,8 +388,10 @@ def test_adaptive_verification_runtime_events() -> None:
         )
         assert failed.event_type == RuntimeEventType.DOMAIN_SIGNAL
         assert failed.event_kind == "platform.adaptive.adaptive_verification_failed"
+        assert failed.execution_id == execution_id
         assert blocked.event_type == RuntimeEventType.DOMAIN_SIGNAL
         assert blocked.event_kind == "platform.adaptive.adaptive_loop_blocked"
+        assert blocked.execution_id == execution_id
     finally:
         reset_active_execution_identity(token)
 
@@ -409,7 +417,6 @@ def test_cost_budget_check_uses_budget_envelopes() -> None:
 def test_rollback_drill_completes_under_five_minutes() -> None:
     """W-ADAPT-5.10: rollback drill smoke — apply then verify-fail rollback."""
     started = time.monotonic()
-    signal_store = InMemorySignalStore()
     profile_store = InMemoryProfileVersionStore()
     pointer_store = InMemoryProfileActivePointerStore()
     lifecycle = ProfileVersionLifecycleManager(store=profile_store)

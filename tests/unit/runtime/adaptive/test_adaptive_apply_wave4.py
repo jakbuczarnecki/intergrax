@@ -5,9 +5,16 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.adaptive_wiring import wire_adaptive_profile
 from intergrax.applications.contracts.environment_profile import AdaptiveProfile, ApplicationEnvironmentProfile
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    reset_active_execution_identity,
+)
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
 from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationProposalCandidate,
     AdaptationProposalPackage,
@@ -30,13 +37,6 @@ from intergrax.runtime.adaptive.policy_learning_approval import (
     require_policy_learning_approval,
 )
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
-from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.contracts.execution_identity import (
-    bind_active_execution_identity,
-    reset_active_execution_identity,
-)
-from intergrax.contracts.agent_run_enums import PrincipalType
-from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
 from intergrax.runtime.adaptive.profile_policy_resolver import apply_policy_fragment_version
@@ -49,11 +49,10 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopProposal,
 )
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
-from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
+from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
-from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
@@ -286,9 +285,11 @@ def test_apply_policy_fragment_version_attaches_domain_fragment() -> None:
 
 
 def test_adaptive_runtime_events_use_typed_event_types() -> None:
+    execution_id = "exec_0123456789abcdef0123456789abcdef"
     token = bind_active_execution_identity(
         run_id="run_0123456789abcdef0123456789abcdef",
         attempt_id="attempt_0123456789abcdef0123456789abcdef",
+        execution_id=execution_id,
     )
     try:
         proposal_event = build_adaptive_proposal_event(
@@ -300,6 +301,7 @@ def test_adaptive_runtime_events_use_typed_event_types() -> None:
         )
         assert proposal_event.event_type == RuntimeEventType.DOMAIN_SIGNAL
         assert proposal_event.event_kind == "platform.adaptive.adaptive_proposal_submitted"
+        assert proposal_event.execution_id == execution_id
         apply_event = build_adaptive_apply_event(
             task_id="task_0123456789abcdef0123456789abcdef",
             run_id="run_0123456789abcdef0123456789abcdef",
@@ -309,6 +311,7 @@ def test_adaptive_runtime_events_use_typed_event_types() -> None:
         )
         assert apply_event.event_type == RuntimeEventType.DOMAIN_SIGNAL
         assert apply_event.event_kind == "platform.adaptive.adaptive_profile_applied"
+        assert apply_event.execution_id == execution_id
         rollback_event = build_adaptive_rollback_event(
             task_id="task_0123456789abcdef0123456789abcdef",
             run_id="run_0123456789abcdef0123456789abcdef",
@@ -318,6 +321,7 @@ def test_adaptive_runtime_events_use_typed_event_types() -> None:
         )
         assert rollback_event.event_type == RuntimeEventType.DOMAIN_SIGNAL
         assert rollback_event.event_kind == "platform.adaptive.adaptive_profile_rollback"
+        assert rollback_event.execution_id == execution_id
     finally:
         reset_active_execution_identity(token)
 

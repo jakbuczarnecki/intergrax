@@ -1,0 +1,197 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Bounded ADAS search resource coordination (W1)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import Enum
+
+from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
+from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AdasW1LabStopEvidence,
+    AdasW1LabStopKind,
+    AgentDesignObjective,
+    ResourceAccountingEvidence,
+    StructuredSearchStopReason,
+)
+
+
+class SearchAdmissionOutcome(str, Enum):  # noqa: UP042
+    ADMITTED = "admitted"
+    REJECTED_BUDGET = "rejected_budget"
+    REJECTED_DEADLINE = "rejected_deadline"
+    REJECTED_CANCELLED = "rejected_cancelled"
+    REJECTED_UNKNOWN_ACCOUNTING = "rejected_unknown_accounting"
+
+
+@dataclass
+class AgentDesignSearchPolicy:
+    """Coordinate aggregate search envelope against canonical per-run ledger."""
+
+    objective: AgentDesignObjective
+    ledger: ExecutionBudgetLedgerPort
+    cancelled: bool = False
+    _root_executions: int = 0
+    _tokens: float | None = None
+    _monetary: float | None = None
+    _accounting_complete: bool = True
+    _reconciliation_pending: bool = False
+
+    def request_cancel(self) -> None:
+        self.cancelled = True
+
+    @property
+    def root_executions_consumed(self) -> int:
+        return self._root_executions
+
+    def _aggregate_limits(self) -> tuple[float, float, int, datetime]:
+        limits = self.objective.aggregate_limits
+        return (
+            limits.aggregate_token_allowance,
+            limits.aggregate_monetary_allowance,
+            limits.max_root_executions,
+            limits.deadline_at,
+        )
+
+    def admit_root_execution(
+        self,
+        *,
+        search_run_id: str,
+        candidate_id: str = "baseline",
+        now: datetime | None = None,
+    ) -> tuple[SearchAdmissionOutcome, AdasW1LabStopEvidence | None]:
+        instant = now or datetime.now(UTC)
+        scope = self.objective
+        if self.cancelled:
+            return SearchAdmissionOutcome.REJECTED_CANCELLED, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="search cancelled",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        token_cap, monetary_cap, root_cap, deadline = self._aggregate_limits()
+        if instant > deadline:
+            return SearchAdmissionOutcome.REJECTED_DEADLINE, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="deadline exceeded",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        if self._reconciliation_pending or not self._accounting_complete:
+            return SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="previous execution accounting incomplete",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        if self._root_executions >= root_cap:
+            return SearchAdmissionOutcome.REJECTED_BUDGET, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="root execution budget exhausted",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        consumed_tokens = self._tokens or 0.0
+        consumed_monetary = self._monetary or 0.0
+        if consumed_tokens >= token_cap or consumed_monetary >= monetary_cap:
+            return SearchAdmissionOutcome.REJECTED_BUDGET, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="aggregate budget exhausted",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        remaining = RunBudget(
+            max_total_tokens=max(0, int(token_cap - consumed_tokens)),
+        )
+        try:
+            available = self.ledger.snapshot_root_available()
+        except Exception:
+            return SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="ledger unavailable",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        if available.max_total_tokens is not None and remaining.max_total_tokens is not None:
+            if available.max_total_tokens < 1:
+                return SearchAdmissionOutcome.REJECTED_BUDGET, _stop(
+                    kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                    detail="canonical admission rejected",
+                    search_run_id=search_run_id,
+                    candidate_id=candidate_id,
+                    tenant_id=scope.tenant_id,
+                    workspace_id=scope.workspace_id,
+                )
+        return SearchAdmissionOutcome.ADMITTED, None
+
+    def mark_dispatched(self) -> None:
+        self._reconciliation_pending = True
+
+    def reconcile_execution(
+        self,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+        execution_id: str,
+    ) -> ResourceAccountingEvidence:
+        if tokens is None and monetary is None:
+            self._accounting_complete = False
+            self._reconciliation_pending = True
+            return ResourceAccountingEvidence(
+                tokens_consumed=None,
+                monetary_consumed=None,
+                root_executions_consumed=self._root_executions,
+            )
+        if tokens is not None:
+            self._tokens = (self._tokens or 0.0) + tokens
+        if monetary is not None:
+            self._monetary = (self._monetary or 0.0) + monetary
+        self._root_executions += 1
+        self._reconciliation_pending = False
+        self._accounting_complete = True
+        amounts = BudgetUsageTotals(total_tokens=int(tokens or 0))
+        try:
+            self.ledger.consume_budget(execution_id, amounts)  # type: ignore[arg-type]
+        except Exception:
+            self._accounting_complete = False
+        return ResourceAccountingEvidence(
+            tokens_consumed=self._tokens,
+            monetary_consumed=self._monetary,
+            root_executions_consumed=self._root_executions,
+        )
+
+
+def _stop(
+    *,
+    kind: AdasW1LabStopKind,
+    detail: str,
+    search_run_id: str,
+    candidate_id: str,
+    tenant_id: str,
+    workspace_id: str,
+) -> AdasW1LabStopEvidence:
+    return AdasW1LabStopEvidence(
+        kind=kind,
+        candidate_id=candidate_id,
+        search_run_id=search_run_id,
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        detail=detail,
+        structured_stop_reason=StructuredSearchStopReason(reason_code=kind.value, detail=detail),
+    )
