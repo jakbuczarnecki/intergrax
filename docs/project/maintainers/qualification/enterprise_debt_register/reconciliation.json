@@ -1,6 +1,6 @@
 {
- "status": "INGESTED data with E-01..E-04 DP-02-safe apply under OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B); 941 rows owner_status=CONFIRMED (821 SINGLE_PROPOSED + 120 gap mappings), 132 OPERATOR_ONLY preserved, 174 needs_independent_audit=yes rows bound via independent_audit_ref; no row is closed, no new exception is accepted, no accountable_person fabricated, and no row is independently verified",
- "generated_at_head": "646e63953ae1a7eb28a229322590c9cdcbb96625",
+ "status": "INGESTED data with EC04-DELTA-02 Package E DP-02-safe current_head apply (T-IGX-098-E @ 3bf6b00ba13c457662581652f830411cb93cd5c6); lifecycle/owner/exception holds preserved.",
+ "generated_at_head": "3bf6b00ba13c457662581652f830411cb93cd5c6",
  "baseline": "258bbf6abb6fdbb92ef0185d058527fbb1e47f04",
  "dossier_path": "docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_a",
  "inputs": {
@@ -635,5 +635,10 @@
    "frz_promoted": false,
    "iiac_or_g6_pass_claimed": false
   }
+ },
+ "rows_by_current_head_status": {
+  "CHANGED": 667,
+  "UNCHANGED": 191,
+  "UNKNOWN": 215
  }
 }
