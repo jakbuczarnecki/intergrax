@@ -33,6 +33,7 @@ _REQ_TASK_RE = re.compile(r"^(R\d{2})\s*/\s*(K\d+)\b", re.MULTILINE)
 _BASELINE_SHA_RE = re.compile(r"^Baseline:\s*([0-9a-f]{40})\b", re.MULTILINE | re.IGNORECASE)
 _TICKET_PLAN_RE = re.compile(r"^Plan:\s*(\S+)\s*$", re.MULTILINE)
 _REQ_ID_RE = re.compile(r"^R\d{2}$")
+_NAMED_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _DELTA_ALIASES = {"K1-K5": "K5"}
 _TASK_STATUSES = frozenset({"NOT_STARTED", "READY", "IN_PROGRESS", "DONE", "FAILED", "BLOCKED", "INTERRUPTED"})
 
@@ -89,6 +90,8 @@ class ExecutableContract:
     test_dispositions: dict[str, str]
     witness_nodes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     external_dependencies: dict[str, list[dict[str, str]]] = field(default_factory=dict)
+    contract_schema: str = "igx.sdd.executable.v1"
+    requirement_sources: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -303,8 +306,15 @@ def validate_executable_contract(contract: ExecutableContract) -> None:
         raise ValueError("duplicate or missing task order entry")
     if any(not str(contract.task_owners[task]).strip() for task in scoped):
         raise ValueError("missing task owner")
-    if any(not _REQ_ID_RE.fullmatch(req) for req in contract.requirements):
+    schema = getattr(contract, "contract_schema", "igx.sdd.executable.v1")
+    id_pattern = _NAMED_ID_RE if schema == "igx.sdd.executable.v2" else _REQ_ID_RE
+    if any(not isinstance(req, str) or not id_pattern.fullmatch(req) for req in contract.requirements):
         raise ValueError("invalid requirement id")
+    if schema == "igx.sdd.executable.v2":
+        if set(contract.requirement_sources) != set(contract.requirements):
+            raise ValueError("unbound requirement sources")
+        if any(not isinstance(task, str) or not _NAMED_ID_RE.fullmatch(task) for task in scoped):
+            raise ValueError("invalid task id")
     declared = set(contract.requirements)
     assigned = [req for reqs in contract.task_requirements.values() for req in reqs]
     if len(declared) != len(contract.requirements) or len(assigned) != len(set(assigned)):
@@ -424,9 +434,78 @@ def _read_machine_block(plan_text: str) -> dict[str, Any] | None:
         raise ValueError("missing executable contract JSON")
     doc = json.loads(match.group(1), object_pairs_hook=_unique_json_object)
     required = {"schema", "tasks", "deltas", "witness_nodes"}
-    if not isinstance(doc, dict) or not required.issubset(doc) or set(doc) - required - {"identity", "external_dependencies"}:
+    optional = {"identity", "external_dependencies"}
+    if not isinstance(doc, dict):
+        raise ValueError("invalid executable contract schema")
+    if doc.get("schema") == "igx.sdd.executable.v2":
+        required |= {"identity", "requirements", "write_set", "test_commands", "baseline_sha", "publication_mode"}
+    elif doc.get("schema") != "igx.sdd.executable.v1":
+        raise ValueError("unsupported executable contract schema")
+    if not required.issubset(doc) or set(doc) - required - optional:
         raise ValueError("invalid executable contract schema")
     return doc
+
+
+def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
+    dict[str, tuple[str, ...]], tuple[str, ...], list[str], list[str], dict[str, str], dict[str, str]
+]:
+    """Resolve named requirements and exact scope from digest-approved plan content."""
+    if doc.get("schema") != "igx.sdd.executable.v2":
+        raise ValueError("not a v2 executable contract")
+    requirements = doc["requirements"]
+    if not isinstance(requirements, dict) or not requirements:
+        raise ValueError("empty named requirement population")
+    oracles: dict[str, str] = {}
+    sources: dict[str, str] = {}
+    for req, item in requirements.items():
+        if not _NAMED_ID_RE.fullmatch(req) or not isinstance(item, dict) or set(item) != {"source", "oracle"}:
+            raise ValueError("invalid named requirement")
+        if any(not isinstance(item[k], str) or not item[k].strip() for k in ("source", "oracle")):
+            raise ValueError("unbound requirement source or oracle")
+        sources[req] = item["source"]
+        oracles[req] = "oracle-" + hashlib.sha256(json.dumps(
+            {"requirement": req, **item}, sort_keys=True, ensure_ascii=False
+        ).encode("utf-8")).hexdigest()
+    task_reqs: dict[str, tuple[str, ...]] = {}
+    assigned: set[str] = set()
+    if not isinstance(doc["tasks"], list):
+        raise ValueError("invalid executable tasks")
+    for task in doc["tasks"]:
+        if not isinstance(task, dict):
+            raise ValueError("invalid executable task")
+        tid, ids = task.get("id"), task.get("requires")
+        if not isinstance(tid, str) or not _NAMED_ID_RE.fullmatch(tid) or tid in task_reqs:
+            raise ValueError("duplicate or invalid task id")
+        if not isinstance(ids, list) or not ids or any(not isinstance(req, str) or req not in requirements for req in ids):
+            raise ValueError("unbound task requirements")
+        if len(set(ids)) != len(ids) or assigned.intersection(ids):
+            raise ValueError("duplicate requirement assignment")
+        assigned.update(ids)
+        task_reqs[tid] = tuple(ids)
+    if assigned != set(requirements):
+        raise ValueError("orphan requirement")
+    write_set = doc["write_set"]
+    if not isinstance(write_set, list) or not write_set or any(
+        not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+", path)
+        or any(part in {".", ".."} for part in path.split("/"))
+        or path.startswith((".git/", ".tmp/")) for path in write_set
+    ):
+        raise ValueError("invalid exact write set")
+    if len(set(write_set)) != len(write_set):
+        raise ValueError("duplicate owner write path")
+    tests = doc["test_commands"]
+    if not isinstance(tests, list) or not tests or any(
+        not isinstance(cmd, str) or not cmd.strip() or any(c in cmd for c in "\r\n\0")
+        for cmd in tests
+    ):
+        raise ValueError("invalid mandatory test commands")
+    if len(set(tests)) != len(tests):
+        raise ValueError("duplicate mandatory test command")
+    if not isinstance(doc["baseline_sha"], str) or not re.fullmatch(r"[0-9a-f]{40}", doc["baseline_sha"]):
+        raise ValueError("invalid explicit baseline SHA")
+    if doc["publication_mode"] not in ("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"):
+        raise ValueError("invalid explicit publication mode")
+    return task_reqs, tuple(task_reqs), list(write_set), list(tests), oracles, sources
 
 
 def _machine_contract(
@@ -436,7 +515,7 @@ def _machine_contract(
     doc = _read_machine_block(plan_text)
     if doc is None:
         return None
-    if doc["schema"] != "igx.sdd.executable.v1":
+    if doc["schema"] not in ("igx.sdd.executable.v1", "igx.sdd.executable.v2"):
         raise ValueError("unsupported executable contract schema")
     if not isinstance(doc["tasks"], list) or not isinstance(doc["deltas"], dict):
         raise ValueError("invalid executable tasks or deltas")
@@ -486,7 +565,8 @@ def _machine_contract(
             raise ValueError(f"duplicate or dependency-incomplete delta {name}")
     if delta not in doc["deltas"]:
         raise ValueError(f"unknown explicit delta {delta}")
-    selected = doc["deltas"][delta]
+    selected_ids = set(doc["deltas"][delta])
+    selected = [tid for tid in graph if tid in selected_ids]
     nodes = doc["witness_nodes"]
     approved_files = set(re.findall(r"tests/[A-Za-z0-9_./-]+\.py", "\n".join(tests)))
     frozen_reqs = {req for reqs in task_reqs.values() for req in reqs}
@@ -586,11 +666,24 @@ def resolve_contract(
     ancestor = _git(repo, "merge-base", "--is-ancestor", plan_sha, head)
     if ancestor.returncode != 0:
         raise ValueError("plan SHA is not an ancestor of HEAD")
-    task_reqs, task_order = parse_frozen_requirements(plan_text)
-    write_set = _read_plan_section_write_set(plan_text)
-    tests = _read_plan_test_contract(plan_text)
-    if not tests:
-        raise ValueError("plan missing mandatory test commands")
+    machine = _read_machine_block(plan_text)
+    schema = machine["schema"] if machine else "igx.sdd.executable.v1"
+    sources: dict[str, str] = {}
+    if schema == "igx.sdd.executable.v2":
+        task_reqs, task_order, write_set, tests, all_oracles, sources = _v2_contract_inputs(machine)
+        legacy_paths = _read_plan_section_write_set(plan_text)
+        legacy_tests = _read_plan_test_contract(plan_text)
+        if legacy_paths and set(legacy_paths) != set(write_set):
+            raise ValueError("machine write set conflicts with plan")
+        if legacy_tests and not set(legacy_tests).issubset(tests):
+            raise ValueError("machine contract omits mandatory plan commands")
+    else:
+        task_reqs, task_order = parse_frozen_requirements(plan_text)
+        write_set = _read_plan_section_write_set(plan_text)
+        tests = _read_plan_test_contract(plan_text)
+        all_oracles = _requirement_oracles(plan_text)
+    if not tests or not write_set:
+        raise ValueError("plan missing mandatory test commands or exact write set")
     explicit = _machine_contract(plan_text, task_reqs, requested_delta, tests)
     witness_nodes: dict[str, tuple[str, ...]] = {}
     if explicit is None:
@@ -602,8 +695,22 @@ def resolve_contract(
         raise ValueError("empty delta scope")
     if not simulated and not witness_nodes:
         raise ValueError("approved plan lacks explicit requirement witness bindings; bootstrap or approved amendment required")
-    publication = resolve_publication_mode(plan_text)
-    baseline_sha = _plan_baseline_sha(plan_text, plan_sha)
+    if schema == "igx.sdd.executable.v2":
+        publication, baseline_sha = machine["publication_mode"], machine["baseline_sha"]
+        prose_baseline = _BASELINE_SHA_RE.search(plan_text)
+        if prose_baseline and prose_baseline.group(1).lower() != baseline_sha:
+            raise ValueError("machine baseline conflicts with plan")
+        explicit_route = re.search(
+            r"Use\s+(DIRECT_DEVELOPMENT|AUTHORIZED_INTEGRATION)\s+for\s+this\s+ticket",
+            plan_text, re.IGNORECASE,
+        )
+        if explicit_route and explicit_route.group(1).upper() != publication:
+            raise ValueError("machine publication mode conflicts with plan")
+        if _git(repo, "merge-base", "--is-ancestor", baseline_sha, head).returncode:
+            raise ValueError("machine baseline is not an ancestor of HEAD")
+    else:
+        publication = resolve_publication_mode(plan_text)
+        baseline_sha = _plan_baseline_sha(plan_text, plan_sha)
     branch = _git(repo, "symbolic-ref", "--short", "HEAD")
     if not simulated and (branch.returncode or not branch.stdout.strip()):
         raise ValueError("cannot resolve actual checkout branch")
@@ -628,7 +735,6 @@ def resolve_contract(
     for task_id in task_order:
         if task_id in scoped_reqs:
             flat_reqs.extend(scoped_reqs[task_id])
-    all_oracles = _requirement_oracles(plan_text)
     requirement_oracles = {req: all_oracles[req] for req in sorted(set(flat_reqs))}
     test_dispositions: dict[str, str] = {}
     for cmd in tests:
@@ -665,6 +771,8 @@ def resolve_contract(
         test_dispositions=test_dispositions,
         witness_nodes=witness_nodes,
         external_dependencies=external,
+        contract_schema=schema,
+        requirement_sources={req: sources[req] for req in sorted(set(flat_reqs))} if sources else {},
     )
     validate_executable_contract(contract)
     return contract

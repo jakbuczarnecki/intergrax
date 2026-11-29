@@ -768,3 +768,60 @@ def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(tmp_path:
     assert mod.refresh_external_dependencies(tmp_path, state, contract)
     assert state.tasks["A"]["status"] == "NOT_STARTED"
     assert state.tasks["A"]["witnesses"] == []
+
+
+
+@pytest.mark.parametrize("req,task,prefix", [
+    ("D1-R015", "T-AF2-RW-GATES", "INTEGRAX | ARCH-FREEZE"),
+    ("EC04-R6", "EC04-DELTA-02", "INTEGRAX | ENTERPRISE CAMPAIGN"),
+    ("AHI-ADAS-20", "AHE-W1-02", "INTEGRAX | ADAPTIVE HARNESS EVOLUTION"),
+    ("II-W0-05", "W0-B", "INTEGRAX INTELLIGENCE"),
+])
+def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> None:
+    import json
+    doc = {
+        "schema": "igx.sdd.executable.v2",
+        "identity": {"feature_id": prefix, "feature_revision": "fixture",
+                     "session_prefix": prefix, "branch": "development"},
+        "requirements": {req: {"source": "approved plan section", "oracle": "observable positive and negative behavior"}},
+        "tasks": [{"id": task, "requires": [req], "depends_on": [], "owner": "fixture-owner"}],
+        "deltas": {"batch": [task]},
+        "write_set": ["tests/test_domain.py"],
+        "test_commands": ["uv run pytest tests/test_domain.py"],
+        "baseline_sha": "a" * 40,
+        "publication_mode": "DIRECT_DEVELOPMENT",
+        "witness_nodes": {req: ["tests/test_domain.py::test_behavior"]},
+    }
+    plan = "## SDD executable contract\n```json\n" + json.dumps(doc) + "\n```\n"
+    block = mod._read_machine_block(plan)
+    reqs, order, paths, commands, oracles, sources = mod._v2_contract_inputs(block)
+    graph, scoped, nodes, owners = mod._machine_contract(plan, reqs, "batch", commands)
+    assert order == (task,) and scoped == {task: (req,)} and graph[task] == ()
+    assert paths == ["tests/test_domain.py"] and sources[req] == "approved plan section"
+    assert nodes[req] == ("tests/test_domain.py::test_behavior",)
+    assert owners[task] == "fixture-owner"
+    handoff = mod.HandoffFields("IGX-SDD v0.2", prefix + " | BATCH", "t", "p")
+    assert mod._machine_metadata(plan, reqs, scoped, handoff, "development", simulated=False)[0] == prefix
+    with pytest.raises(ValueError, match="wrong domain"):
+        mod._machine_metadata(plan, reqs, scoped, mod.HandoffFields("IGX-SDD v0.2", "foreign", "t", "p"),
+                              "development", simulated=False)
+    doc["requirements"][req]["oracle"] = "changed"
+    assert mod._v2_contract_inputs(doc)[4][req] != oracles[req]
+
+
+def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
+    doc = {
+        "schema": "igx.sdd.executable.v2", "requirements": {"R-A": {"source": "s", "oracle": "o"}},
+        "tasks": [{"id": "A", "requires": ["R-A"]}, {"id": "B", "requires": ["R-A"]}],
+        "write_set": ["tests/test_a.py"], "test_commands": ["uv run pytest tests/test_a.py"],
+        "baseline_sha": "a" * 40, "publication_mode": "DIRECT_DEVELOPMENT",
+    }
+    with pytest.raises(ValueError, match="duplicate requirement"):
+        mod._v2_contract_inputs(doc)
+    doc["tasks"] = [{"id": "A", "requires": ["R-B"]}]
+    with pytest.raises(ValueError, match="unbound task"):
+        mod._v2_contract_inputs(doc)
+    doc["tasks"] = [{"id": "A", "requires": ["R-A"]}]
+    doc["write_set"] = ["tests/../outside.py"]
+    with pytest.raises(ValueError, match="invalid exact write set"):
+        mod._v2_contract_inputs(doc)

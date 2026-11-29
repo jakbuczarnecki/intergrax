@@ -27,7 +27,7 @@ SSOT paths:
 The optional Spec-Driven Delivery methodology is implemented as an extension of the existing [ticket-driven work skill](../../../../agent-env/skills/igx-devos-ticket-driven-work/SKILL.md). That skill is the sole normative methodology source.
 To activate it, include `DELIVERY_METHOD: IGX-SDD v0.2` in an authorized implementation task. The architect provides the feature specification and execution contract; the executor returns requirement-level evidence and delivery measurements; the architect or authorized reviewer reconciles acceptance and remaining scope.
 Cursor, Claude Code and Codex use their existing ticket-driven work adapters. Reload the current project instructions in a new session after synchronizing the repository; harness-specific plugin/setup prerequisites and execution authority remain unchanged.
-Tasks without the activation marker continue using the existing DevOS workflow. IGX-SDD introduces no new authorization, automatic telemetry collector, mandatory gate exemption or certification. Performance benefit remains subject to measured pilot evaluation.
+Tasks without the activation marker continue using the existing DevOS workflow. The candidate engine supports digest-bound executable contracts with domain-native IDs; see the canonical skill for the schema, source navigation and start procedure. A legacy plan without approved bindings is not automatically enrolled. IGX-SDD creates no authorization, mandatory gate exemption or certification. Host integration, durable telemetry and performance benefit remain subject to qualification; the four suspended roadmaps may resume only after GO.
 Certification flags in the manifest remain **false** until external G6 audit.
 
 
