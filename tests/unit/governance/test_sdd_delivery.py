@@ -42,10 +42,43 @@ def test_missing_field_exit_code() -> None:
         mod.parse_field_block("DELIVERY_METHOD: IGX-SDD v0.2\nSESSION_NAME: x\n")
 
 
-def test_preflight_stale_approval_on_development() -> None:
-    code, out = mod.run_preflight(ROOT, _handoff_block())
+def test_preflight_stale_approval_without_canonical_line(tmp_path: Path) -> None:
+    repo = tmp_path
+    (repo / "governance" / "tickets" / "plans").mkdir(parents=True, exist_ok=True)
+    plan_src = ROOT / "governance" / "tickets" / "plans" / "PLAN_T-IGX-099-A.md"
+    plan_rel = "governance/tickets/plans/PLAN_T-IGX-099-A.md"
+    plan_dst = repo / plan_rel
+    plan_dst.write_text(plan_src.read_text(encoding="utf-8"), encoding="utf-8")
+    digest = mod.plan_digest_text(plan_dst.read_text(encoding="utf-8"))
+    ticket_rel = "governance/tickets/T-IGX-099-A.md"
+    ticket_dst = repo / ticket_rel
+    ticket_dst.write_text(
+        f"# ticket\n\n## Plan digest\n\nPlan digest: {digest}\n\nPlan: {plan_rel}\n\n## Approved\n\nPending only.\n",
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=repo, check=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    handoff = (
+        "DELIVERY_METHOD: IGX-SDD v0.2\n"
+        "SESSION_NAME: FIXTURE-STALE\n"
+        f"TICKET: {ticket_rel}\n"
+        f"DELTA_REF: {plan_rel}@{sha}#K1-K5\n"
+    )
+    code, out = mod.run_preflight(repo, handoff)
     assert code == mod.EXIT_STALE_APPROVAL
     assert "approval" in out["error"].lower()
+
+
+def test_preflight_ready_on_approved_development() -> None:
+    code, out = mod.run_preflight(ROOT, _handoff_block(), simulated=True)
+    assert code == mod.EXIT_OK
+    assert out["status"] == "PREFLIGHT_OK"
 
 
 def test_preflight_simulated_skips_approval() -> None:

@@ -13,13 +13,11 @@ ROOT = Path(__file__).resolve().parents[3]
 HOOK = ROOT / "scripts" / "hooks" / "igx_sdd_cursor_stop.py"
 
 
-def test_non_enrolled_stop_allows() -> None:
-    active = ROOT / ".tmp" / "session" / "sdd" / "active.json"
-    if active.is_file():
-        active.unlink()
+def test_non_enrolled_stop_allows(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
     proc = subprocess.run(
         [sys.executable, str(HOOK)],
-        input=json.dumps({"status": "completed", "workspace_roots": [str(ROOT)]}),
+        input=json.dumps({"status": "completed", "workspace_roots": [str(tmp_path)]}),
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -29,8 +27,9 @@ def test_non_enrolled_stop_allows() -> None:
     assert json.loads(proc.stdout) == {}
 
 
-def test_enrolled_stop_emits_continue() -> None:
-    repo = ROOT
+def test_enrolled_stop_emits_continue(tmp_path: Path) -> None:
+    repo = tmp_path
+    (repo / ".git").mkdir()
     handoff = sdd_mod.HandoffFields(
         delivery_method="IGX-SDD v0.2",
         session_name="S",
@@ -69,11 +68,12 @@ def test_enrolled_stop_emits_continue() -> None:
         input=json.dumps({"status": "completed", "workspace_roots": [str(repo)]}),
         capture_output=True,
         text=True,
-        cwd=ROOT,
+        cwd=tmp_path,
         check=False,
     )
     out = json.loads(proc.stdout)
     assert "followup_message" in out
+    assert "K2" in out["followup_message"]
 
 
 def test_enrolled_stop_ignores_error_status() -> None:
