@@ -87,11 +87,13 @@ def _ref_components_invalid(branch: str) -> bool:
     )
 
 
-def _validate_write_paths(paths: list[str]) -> None:
+def _validate_write_paths(paths: list[str], *, auth_kind: str | None = None) -> None:
     if not paths or len(paths) != len({x.casefold() for x in paths}):
         raise Blocked("missing or duplicate write-set path")
     for path in paths:
-        kind = _path_kind(path)
+        kind = auth_kind if auth_kind is not None else _path_kind(path)
+        if auth_kind is not None and _path_kind(path) != auth_kind:
+            raise Blocked("write-set path kind does not match authorization kind")
         if not valid_path(path, kind):
             raise Blocked("duplicate or protected write-set path")
         if (
@@ -142,7 +144,7 @@ def validate_authorization_schema1(p: dict[str, Any], wave: str) -> None:
     paths = p.get("write_set")
     if not isinstance(paths, list) or not all(isinstance(x, str) for x in paths):
         raise Blocked("missing exact write set")
-    _validate_write_paths(paths)
+    _validate_write_paths(paths, auth_kind=kind)
     title = p.get("pr_title")
     if not isinstance(title, str) or not 8 <= len(title) <= 160 or "\n" in title or "\r" in title:
         raise Blocked("invalid PR title")
@@ -561,6 +563,8 @@ def publish(p: dict[str, Any], checkout: Path) -> dict[str, Any]:
         raise Blocked("authorization changed before mutation")
     p = fresh
     head = verify_local(p, checkout)
+    if head == integration_base(p):
+        raise Blocked("no implementation candidate beyond integration base")
     number, remote = verify_remote_candidate(p, checkout, head)
     if remote != head:
         git(

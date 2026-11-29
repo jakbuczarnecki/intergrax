@@ -42,6 +42,35 @@ def test_no_review_or_grok_required(mod):
     mod.validate_authorization(packet(), "EC-V3-W01")
 
 
+def test_schema1_write_set_uses_declared_kind_not_inferred_path_kind(mod):
+    product = packet()
+    product["write_set"] = ["docs/project/architecture/example.md"]
+    with pytest.raises(mod.Blocked, match="authorization kind"):
+        mod.validate_authorization(product, product["wave"])
+    docs = packet()
+    docs["target"] = "development"
+    docs["kind"] = "docs"
+    docs["write_set"] = ["intergrax/foo.py"]
+    with pytest.raises(mod.Blocked, match="authorization kind"):
+        mod.validate_authorization(docs, docs["wave"])
+    mixed = packet()
+    mixed["write_set"] = ["intergrax/foo.py", "docs/project/foo.md"]
+    with pytest.raises(mod.Blocked, match="authorization kind"):
+        mod.validate_authorization(mixed, mixed["wave"])
+    arch_freeze_docs = packet()
+    arch_freeze_docs["write_set"] = ["docs/project/foo.md"]
+    with pytest.raises(mod.Blocked, match="authorization kind"):
+        mod.validate_authorization(arch_freeze_docs, arch_freeze_docs["wave"])
+
+
+def test_schema1_docs_authorization_accepts_docs_paths(mod):
+    p = packet()
+    p["target"] = "development"
+    p["kind"] = "docs"
+    p["write_set"] = ["docs/project/technical/example.md"]
+    mod.validate_authorization(p, p["wave"])
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -330,6 +359,14 @@ def test_schema2_denied_authorizations(mod, field, value):
     p[field] = value
     with pytest.raises(mod.Blocked):
         mod.validate_authorization(p, p["wave"])
+
+
+def test_schema2_publish_rejects_no_change_integration_base(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "read_authorization", lambda *_a, **_k: p)
+    monkeypatch.setattr(mod, "verify_local", lambda *_: p["integration_base_sha"])
+    with pytest.raises(mod.Blocked, match="no implementation candidate"):
+        mod.publish(p, tmp_path)
 
 
 def test_schema2_publish_does_not_create_pr(mod, monkeypatch, tmp_path):
