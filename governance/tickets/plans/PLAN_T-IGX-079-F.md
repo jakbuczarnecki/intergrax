@@ -1,4 +1,4 @@
-# T-IGX-079-F — II-W0-06-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01
+# T-IGX-079-F — II-W0-06-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01
 
 ## Authority and purpose
 
@@ -76,8 +76,8 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 | Step | Command | Pass criterion |
 | --- | --- | --- |
 | P01 | `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-079-F.md` | Digest recorded in ticket |
-| P02 | `uv run python scripts/governance/verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | **Exit 1** — missing `Approved:`; not approval PASS |
-| P03 | `uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md` | **Exit 0** — ticket lifecycle only (no `--plan` while `plan_pending`) |
+| P02 | `uv run python scripts/governance/verify_plan_approval.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Expected non-zero while `plan_pending` |
+| P03 | `uv run python scripts/governance/verify_ticket_lifecycle.py governance/tickets/T-IGX-079-F.md --plan governance/tickets/plans/PLAN_T-IGX-079-F.md` | Lifecycle legal at `plan_pending` |
 | P04 | `uv run python scripts/docs/check_docs_domain_pairs.py` | Exit 0 |
 | P05 | `git diff --check` on preparation write-set | Exit 0 |
 
