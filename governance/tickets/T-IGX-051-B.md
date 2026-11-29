@@ -193,3 +193,11 @@ Contract metrics/string-dispatch ratchet, Ruff/format/Pyright: **not triggered**
 Batch ledger: **2191 unique nodes = 2128 PASSED / 62 FAILED / 1 SKIPPED**. There are 2193 recorded attempts because the two interrupted E05 failures were replayed for full output; completed GREEN nodes were not replayed in that resume. Detailed ledger retains each node's actual execution/end SHA, test blob, source-tree identity, result, process exit and log/hash.
 
 Disposition: **in_progress**, not complete. Blocking for full SUPPLY closure: host provenance/D6/retention composition gaps, the sandbox-wiring gate and unresolved canonical regression failures. Existing held-out conditions remain due to their canonical authority, never a waiver; no OP-B obligation is deferred beyond G2. PT-G02 plan remains required independently. `SCOPE=CLOSED` per the execution mandate; `PT-Q02=PENDING`, `G2=OPEN`, `RB2=NOT_PERFORMED`, `FRZ_PROMOTION=NONE`, `OP_B_PENDING=11`; pre-G2 exit 1 reflects those exact eleven outstanding obligations. No independent PASS or certification is claimed.
+
+## AF-W3-FUNCTIONAL-DELIVERY-07 firm-scope landing (2026-11-29)
+
+Session: `AF-W3-FUNCTIONAL-DELIVERY-07`. Plan digest `969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562` unchanged. Reuse AF-W3-BATCH-15-19; no product delta this session.
+
+**Firm-scope landing:** SATISFIED within approved A1 write-set. G-05 / G-09 / G-11 held out; FRZ-SEC-06 host chain not settled on helper-only evidence.
+
+**Qualification:** representative SUPPLY firm batch 29/29 PASS @ head.
