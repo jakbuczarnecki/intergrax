@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -19,8 +19,7 @@ class LogRecordDiagV1(DiagnosticPayload):
     levelname: str = ""
 
     # Structured extra context from logging (already pre-validated upstream)
-    data: Dict[str, Any] = None  # type: ignore[assignment]
-    
+    data: dict[str, Any] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.data is None:
@@ -50,7 +49,7 @@ class LogRecordDiagV1(DiagnosticPayload):
     def schema_version(cls) -> int:
         return 1
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "logger_name": self.logger_name,
             "pathname": self.pathname,
@@ -59,4 +58,3 @@ class LogRecordDiagV1(DiagnosticPayload):
             "levelname": self.levelname,
             "data": self.data,
         }
-

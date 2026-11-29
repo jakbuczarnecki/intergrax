@@ -3,7 +3,7 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from dataclasses import dataclass
-from typing import Dict, Any
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -19,7 +19,7 @@ class ExecutionConcurrencyDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.execution.concurrency"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "tenant_id": self.tenant_id,
             "run_id": self.run_id,

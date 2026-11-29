@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from intergrax.runtime.nexus.context.context_handle_rows import ltm_entry_row, retrieved_chunk_row
 from intergrax.context.session_history import SessionHistorySnapshotRequiredError
+from intergrax.runtime.nexus.context.context_handle_rows import ltm_entry_row, retrieved_chunk_row
 from intergrax.runtime.nexus.context.provider_handles import (
     ATTACHMENT_SUMMARIES_METADATA_KEY,
     LTM_ENTRIES_METADATA_KEY,
@@ -27,9 +27,7 @@ def extract_provider_metadata_from_runtime_state(state: RuntimeState) -> dict[st
 
     built = state.context_builder_result
     if built is not None and built.retrieved_chunks:
-        metadata[RAG_CHUNKS_METADATA_KEY] = [
-            retrieved_chunk_row(chunk) for chunk in built.retrieved_chunks
-        ]
+        metadata[RAG_CHUNKS_METADATA_KEY] = [retrieved_chunk_row(chunk) for chunk in built.retrieved_chunks]
 
     ltm_result = state.user_longterm_memory_result
     if isinstance(ltm_result, dict):
@@ -41,8 +39,7 @@ def extract_provider_metadata_from_runtime_state(state: RuntimeState) -> dict[st
         snapshot = try_build_session_history_snapshot_from_scope(
             tenant_id=state.tenant_id,
             context_scope_id=state.request.session_id,
-            revision_id=str(state.request.metadata.get(SESSION_CONTEXT_REVISION_METADATA_KEY) or "")
-            or None,
+            revision_id=str(state.request.metadata.get(SESSION_CONTEXT_REVISION_METADATA_KEY) or "") or None,
             messages=list(state.base_history),
         )
         if snapshot is not None:
@@ -93,10 +90,7 @@ def extract_provider_metadata_from_runtime_state(state: RuntimeState) -> dict[st
         summaries = [
             {
                 "attachment_id": result.attachment_id,
-                "summary": (
-                    f"Ingested {result.attachment_type}: "
-                    f"{result.num_chunks} chunk(s)"
-                ),
+                "summary": (f"Ingested {result.attachment_type}: {result.num_chunks} chunk(s)"),
                 "mime_type": result.attachment_type,
             }
             for result in state.ingestion_results

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
 
@@ -16,14 +16,14 @@ class ToolsSummaryDiagV1(DiagnosticPayload):
     used_tools: bool
 
     tool_calls_count: int
-    tool_names: List[str]
+    tool_names: list[str]
 
-    warning: Optional[str]
-    error_type: Optional[str]
-    error_message: Optional[str]
+    warning: str | None
+    error_type: str | None
+    error_message: str | None
 
-    pattern_id: Optional[str] = None
-    stop_reason: Optional[str] = None
+    pattern_id: str | None = None
+    stop_reason: str | None = None
     ops: str = "tool_invocation_pattern"
 
     def redact(self) -> ToolsSummaryDiagV1:
@@ -50,8 +50,8 @@ class ToolsSummaryDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.summary"
 
-    def to_dict(self) -> Dict[str, Any]:
-        payload: Dict[str, Any] = {
+    def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
             "tools_mode": self.tools_mode,
             "used_tools": self.used_tools,
             "tool_calls_count": self.tool_calls_count,

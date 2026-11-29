@@ -7,13 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.store import (
-    open_runtime_event_store,
     resolve_runtime_event_persistence,
     resolve_runtime_events_db_path,
 )

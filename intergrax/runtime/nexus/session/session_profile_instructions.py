@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Protocol, Sequence, runtime_checkable
+from collections.abc import Sequence
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.memory.user_profile_manager import UserProfileManager
 from intergrax.runtime.nexus.session.chat_session import ChatSession
@@ -22,13 +23,13 @@ class SessionProfileInstructionResolver:
     def __init__(
         self,
         *,
-        user_profile_manager: Optional[UserProfileManager] = None,
-        organization_profile_manager: Optional[OrganizationProfileManager] = None,
+        user_profile_manager: UserProfileManager | None = None,
+        organization_profile_manager: OrganizationProfileManager | None = None,
     ) -> None:
         self._user_profile_manager = user_profile_manager
         self._organization_profile_manager = organization_profile_manager
 
-    async def user_instructions_for_session(self, session: ChatSession) -> Optional[str]:
+    async def user_instructions_for_session(self, session: ChatSession) -> str | None:
         if not session.user_id or self._user_profile_manager is None:
             return None
 
@@ -38,9 +39,7 @@ class SessionProfileInstructionResolver:
             if stripped:
                 return stripped
 
-        instructions = await self._user_profile_manager.get_system_instructions_for_user(
-            session.user_id
-        )
+        instructions = await self._user_profile_manager.get_system_instructions_for_user(session.user_id)
         if not isinstance(instructions, str):
             return None
 
@@ -52,7 +51,7 @@ class SessionProfileInstructionResolver:
         session.needs_user_instructions_refresh = False
         return stripped
 
-    async def org_instructions_for_session(self, session: ChatSession) -> Optional[str]:
+    async def org_instructions_for_session(self, session: ChatSession) -> str | None:
         if not session.tenant_id or self._organization_profile_manager is None:
             return None
 
@@ -62,10 +61,8 @@ class SessionProfileInstructionResolver:
             if stripped:
                 return stripped
 
-        instructions = (
-            await self._organization_profile_manager.get_system_instructions_for_organization(
-                organization_id=session.tenant_id,
-            )
+        instructions = await self._organization_profile_manager.get_system_instructions_for_organization(
+            organization_id=session.tenant_id,
         )
         if not isinstance(instructions, str):
             return None
@@ -94,7 +91,7 @@ def _entry_type_label(entry: Any) -> str:
 
 def build_consolidation_diag(entries: Sequence[Any]) -> SessionConsolidationDiagV1:
     """Build JSON-safe consolidation debug payload without reflection."""
-    type_counts: Dict[str, int] = {}
+    type_counts: dict[str, int] = {}
     for entry in entries:
         label = _entry_type_label(entry)
         type_counts[label] = type_counts.get(label, 0) + 1

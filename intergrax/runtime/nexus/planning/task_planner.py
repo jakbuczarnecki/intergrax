@@ -3,13 +3,12 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from intergrax.contracts.orchestration_enums import MultiAgentOrder
 from intergrax.contracts.delegation import DelegationSpec
+from intergrax.contracts.orchestration_enums import MultiAgentOrder
 from intergrax.contracts.routable_tier2_agent import RoutableTier2Agent
 from intergrax.contracts.task_envelope import task_envelope_for_capability_routing
 from intergrax.contracts.tier2_agent import Tier2Agent
@@ -22,10 +21,10 @@ class PlanStep(BaseModel):
     """Single step in a Nexus task plan (§10.3)."""
 
     step_id: str
-    agent_id: Optional[str] = None
-    capability: Optional[str] = None
+    agent_id: str | None = None
+    capability: str | None = None
     description: str = ""
-    depends_on: List[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
     delegation: DelegationSpec | None = None
 
 
@@ -35,8 +34,8 @@ class NexusPlan(BaseModel):
     plan_id: str = Field(default_factory=lambda: f"plan_{uuid4().hex}")
     task_id: str
     classification: str
-    steps: List[PlanStep] = Field(default_factory=list)
-    validation_criteria: List[str] = Field(default_factory=list)
+    steps: list[PlanStep] = Field(default_factory=list)
+    validation_criteria: list[str] = Field(default_factory=list)
     graph_retry_on_error: int | None = None
     plan_metadata: dict[str, str] = Field(default_factory=dict)
 
@@ -106,8 +105,8 @@ class TaskPlanner:
         capability = task.context.capability or ""
         agents = registry.find_by_capability(capability) if capability else []
         agents = self._sort_agents(agents, capability=capability)
-        steps: List[PlanStep] = []
-        prev_id: Optional[str] = None
+        steps: list[PlanStep] = []
+        prev_id: str | None = None
         for idx, agent in enumerate(agents, start=1):
             step_id = f"step_{idx}"
             steps.append(
@@ -167,7 +166,11 @@ class TaskPlanner:
         if self._multi_agent_order is MultiAgentOrder.STABLE_ALPHA:
             return sorted(agents, key=lambda agent: agent.get_contract().id)
         if self._multi_agent_order is MultiAgentOrder.PRIORITY:
-            context = task_envelope_for_capability_routing(capability=capability) if capability else task_envelope_for_capability_routing()
+            context = (
+                task_envelope_for_capability_routing(capability=capability)
+                if capability
+                else task_envelope_for_capability_routing()
+            )
             routable = [agent for agent in agents if isinstance(agent, RoutableTier2Agent)]
             pool = routable if routable else agents
             return sorted(

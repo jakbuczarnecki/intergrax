@@ -18,8 +18,8 @@ from intergrax.runtime.human.governed_continuation_bridge import (
 )
 from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
-from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.runtime.nexus.tracing.tools.tool_invocation import ToolInvocationErrorDiagV1
+from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.runtime.task.task import TaskState
 from intergrax.tools.execution_models import ToolExecutionRequest
 

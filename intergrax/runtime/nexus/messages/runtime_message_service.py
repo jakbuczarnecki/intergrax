@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.responses.response_schema import StopReason
@@ -26,7 +25,7 @@ class RuntimeMessageService:
     such as HITL escalation prompts, abort messages, etc.
     """
 
-    def __init__(self, config: Optional[RuntimeMessageConfig] = None) -> None:
+    def __init__(self, config: RuntimeMessageConfig | None = None) -> None:
         self._config = config or RuntimeMessageConfig()
 
     def build_message(
@@ -34,7 +33,7 @@ class RuntimeMessageService:
         *,
         stop_reason: StopReason,
         state: RuntimeState,
-        error: Optional[Exception] = None,
+        error: Exception | None = None,
     ) -> str:
         if stop_reason == StopReason.NEEDS_USER_INPUT:
             return self._build_hitl_message(state=state, error=error)
@@ -45,7 +44,7 @@ class RuntimeMessageService:
         self,
         *,
         state: RuntimeState,
-        error: Optional[Exception],
+        error: Exception | None,
     ) -> str:
         # Future extension: inspect state, last step, error, etc.
         return self._config.default_hitl_message

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -13,7 +13,7 @@ from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 @dataclass(frozen=True)
 class PlannerExecutionRequestedReplanDiagV1(DiagnosticPayload):
     iterations_used: int
-    replan_reason: Optional[str]
+    replan_reason: str | None
     last_plan_id: str
 
     def redact(self) -> PlannerExecutionRequestedReplanDiagV1:
@@ -28,7 +28,7 @@ class PlannerExecutionRequestedReplanDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.planner.execution_requested_replan"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "iterations_used": self.iterations_used,
             "replan_reason": self.replan_reason,

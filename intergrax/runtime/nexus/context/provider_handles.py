@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from intergrax.context.session_history import SessionHistorySnapshotRequiredError
+from intergrax.context.source_inputs import ContextProviderSourceInputs
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.assembly_runtime_deps import (
@@ -13,9 +15,6 @@ from intergrax.runtime.nexus.context.assembly_runtime_deps import (
     build_context_assembly_runtime_dependencies,
 )
 from intergrax.runtime.task.task import Task
-
-from intergrax.context.session_history import SessionHistorySnapshotRequiredError
-from intergrax.context.source_inputs import ContextProviderSourceInputs
 
 SESSION_HISTORY_SNAPSHOT_METADATA_KEY = "session_history_snapshot"
 SESSION_CONTEXT_REVISION_METADATA_KEY = "session_context_revision_id"
@@ -58,9 +57,7 @@ def _require_non_empty_task_string(value: object) -> str:
 def _session_history_binding_inputs(task: Task) -> tuple[str, str, str]:
     tenant_id = _require_non_empty_task_string(task.tenant_id)
     session_id = _require_non_empty_task_string(task.session_id)
-    revision_id = _require_non_empty_task_string(
-        task.metadata.get(SESSION_CONTEXT_REVISION_METADATA_KEY)
-    )
+    revision_id = _require_non_empty_task_string(task.metadata.get(SESSION_CONTEXT_REVISION_METADATA_KEY))
     return tenant_id, session_id, revision_id
 
 
@@ -268,7 +265,6 @@ def build_graph_provider_context_bundle(
     shared_context_reads: dict[str, Any] | None = None,
 ) -> tuple[ContextAssemblyRuntimeDependencies, dict[str, Any], ContextProviderSourceInputs]:
     """Typed runtime, legacy auxiliary handles, and semantic sources for graph assembly."""
-    from intergrax.context.source_inputs import ContextProviderSourceInputs
 
     runtime = build_graph_provider_runtime(
         task,

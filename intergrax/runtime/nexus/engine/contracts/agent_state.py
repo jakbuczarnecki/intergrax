@@ -3,6 +3,7 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
+
 from abc import ABC
 
 
@@ -13,4 +14,5 @@ class AgentState(ABC):
     Runtime MUST treat this as opaque container.
     Agents provide concrete implementations (e.g. LegalAgentState).
     """
+
     pass

@@ -5,14 +5,15 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Awaitable, Callable, Optional, TypeVar
+from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
-from intergrax.runtime.nexus.policies.runtime_policies import (    
+from intergrax.runtime.nexus.policies.runtime_policies import (
     ExecutionKind,
     RuntimePolicies,
 )
+from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 
 T = TypeVar("T")
 
@@ -36,12 +37,12 @@ class PolicyEnforcer:
     async def execute(
         self,
         *,
-        kind: Optional[ExecutionKind],
+        kind: ExecutionKind | None,
         op_name: str,
         fn: Callable[[], Awaitable[T]],
         state: RuntimeState,
     ) -> T:
-        
+
         if kind is None:
             state.trace_event(
                 component=TraceComponent.POLICY,
@@ -71,7 +72,7 @@ class PolicyEnforcer:
             except asyncio.CancelledError:
                 raise
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
             except TransientOperationError:

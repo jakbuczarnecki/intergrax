@@ -12,7 +12,7 @@ Retrieval for the LLM context is performed via ``rag.retrieve`` (catalog) in ``o
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.rag.profiles.rag_profile import RagProfile
@@ -33,7 +33,7 @@ from intergrax.runtime.nexus.session.chat_session import ChatSession
 class RetrievedChunk:
     id: str
     text: str
-    metadata: Dict[str, Any]
+    metadata: dict[str, Any]
     score: float
 
     @property
@@ -46,8 +46,8 @@ class RetrievedChunk:
 
 @dataclass
 class BuiltContext:
-    history_messages: List[ChatMessage]
-    retrieved_chunks: List[RetrievedChunk]
+    history_messages: list[ChatMessage]
+    retrieved_chunks: list[RetrievedChunk]
     rag_used: bool
     rag_reason: str
 
@@ -57,10 +57,10 @@ class ContextBuilder:
 
     def __init__(
         self,
-        config: "RuntimeConfig",
+        config: RuntimeConfig,
         vectorstore_manager: BaseVectorstoreManager,
         *,
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> None:
         self._config = config
         self._vectorstore = vectorstore_manager
@@ -70,14 +70,14 @@ class ContextBuilder:
         self,
         session: ChatSession,
         request: RuntimeRequest,
-        base_history: List[ChatMessage],
+        base_history: list[ChatMessage],
         *,
         perform_retrieval: bool = True,
     ) -> BuiltContext:
         use_rag, rag_reason = self._should_use_rag(session, request)
 
-        retrieved_chunks: List[RetrievedChunk] = []
-        retrieval_reason: Optional[str] = None
+        retrieved_chunks: list[RetrievedChunk] = []
+        retrieval_reason: str | None = None
 
         if use_rag and perform_retrieval:
             retrieved_chunks, retrieval_reason = self._retrieve_for_session(session, request)
@@ -101,7 +101,7 @@ class ContextBuilder:
         self,
         session: ChatSession,
         request: RuntimeRequest,
-    ) -> Tuple[bool, str]:
+    ) -> tuple[bool, str]:
         if not self._config.enable_rag:
             return False, "rag_disabled_in_config"
 
@@ -133,7 +133,7 @@ class ContextBuilder:
         self,
         session: ChatSession,
         request: RuntimeRequest,
-    ) -> Tuple[List[RetrievedChunk], Optional[str]]:
+    ) -> tuple[list[RetrievedChunk], str | None]:
         query_text = str(request.message or "")
 
         scope, scope_reason = self._resolve_scope(session, request)
@@ -141,14 +141,14 @@ class ContextBuilder:
             return [], scope_reason
         assert scope is not None
 
-        where: Dict[str, Any] = {}
+        where: dict[str, Any] = {}
         if session.id:
             where["session_id"] = session.id
         if session.user_id is not None:
             where["user_id"] = session.user_id
 
         max_docs: int = int(self._config.max_docs_per_query)
-        score_threshold: Optional[float] = self._config.rag_score_threshold
+        score_threshold: float | None = self._config.rag_score_threshold
 
         metadata_filter = MetadataFilter(conditions=where) if where else None
 
@@ -200,7 +200,7 @@ class ContextBuilder:
         self,
         session: ChatSession,
         request: RuntimeRequest,
-    ) -> Tuple[Optional[VectorStoreScope], Optional[str]]:
+    ) -> tuple[VectorStoreScope | None, str | None]:
         def canonical(value: object) -> tuple[str | None, bool]:
             if value is None:
                 return None, False
@@ -214,7 +214,7 @@ class ContextBuilder:
             *,
             invalid_reason: str,
             conflict_reason: str,
-        ) -> tuple[str | None, Optional[str]]:
+        ) -> tuple[str | None, str | None]:
             if any(invalid for _, invalid in values):
                 return None, invalid_reason
             canonical_values = tuple(value for value, _ in values)

@@ -8,23 +8,12 @@ from __future__ import annotations
 import copy
 import json
 from collections.abc import Mapping, Sequence
-from typing import Dict, List, Optional, Sequence, Union
 
 from intergrax.llm.messages import ChatMessage, compute_model_facing_messages_hash
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.native_tool_choice import NativeToolChoice
 from intergrax.llm_adapters.contracts.strict_tool_arguments import (
-    CanonicalFunctionToolDefinition,
     assert_strict_tool_argument_conformance_supported,
-)
-from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
-from intergrax.tools.exporters.openai import compute_openai_tools_schema_hash, to_openai_tools
-from intergrax.tools.exporters.schema import pydantic_parameters_schema
-from intergrax.tools.registry import ToolRegistry
-from intergrax.tools.registry.runtime import RegisteredTool
-from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
-    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.nexus.tools.atomic_planner_round import (
     AtomicPlannerRoundError,
@@ -32,6 +21,9 @@ from intergrax.runtime.nexus.tools.atomic_planner_round import (
     materialize_atomic_round_to_tool_plan,
     mint_materialized_tool_calls_from_plan,
     resolve_atomic_planner_round_calls,
+)
+from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
+    materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
     NATIVE_PLANNER_PROTOCOL_NONE,
@@ -44,7 +36,12 @@ from intergrax.runtime.nexus.tools.native_planner_transcript import (
     canonical_native_planner_messages,
 )
 from intergrax.runtime.nexus.tools.tool_planning_config import ToolPlanningConfig
+from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
+from intergrax.tools.exporters.openai import compute_openai_tools_schema_hash, to_openai_tools
+from intergrax.tools.exporters.schema import pydantic_parameters_schema
+from intergrax.tools.registry import ToolRegistry
+from intergrax.tools.registry.runtime import RegisteredTool
 
 # Backward-compatible alias for ENG-5 transcript pruning tests.
 _prune_messages_for_openai = canonical_native_planner_messages
@@ -64,7 +61,7 @@ def build_tool_planning_schema(
     registry: ToolRegistry,
     *,
     allowed_tool_ids: Sequence[str] | None = None,
-) -> List[Dict[str, object]]:
+) -> list[dict[str, object]]:
     """Export registered tools in deterministic lexicographic tool_id order."""
     registered = _registered_tools_for_planning(registry, allowed_tool_ids)
     ordered = sorted(registered, key=lambda item: item.contract.tool_id)
@@ -75,22 +72,14 @@ def _expected_tool_ids(
     registry: ToolRegistry,
     allowed_tool_ids: Sequence[str] | None,
 ) -> frozenset[str]:
-    return frozenset(
-        item.contract.tool_id
-        for item in _registered_tools_for_planning(registry, allowed_tool_ids)
-    )
+    return frozenset(item.contract.tool_id for item in _registered_tools_for_planning(registry, allowed_tool_ids))
 
 
 def _expected_ordered_tool_ids(
     registry: ToolRegistry,
     allowed_tool_ids: Sequence[str] | None,
 ) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            item.contract.tool_id
-            for item in _registered_tools_for_planning(registry, allowed_tool_ids)
-        )
-    )
+    return tuple(sorted(item.contract.tool_id for item in _registered_tools_for_planning(registry, allowed_tool_ids)))
 
 
 def _validate_prepared_tools_schema(
@@ -98,10 +87,8 @@ def _validate_prepared_tools_schema(
     *,
     expected_tool_ids: frozenset[str],
     expected_ordered_tool_ids: tuple[str, ...],
-) -> List[Dict[str, object]]:
-    materialized: List[Dict[str, object]] = [
-        copy.deepcopy(dict(entry)) for entry in prepared_tools_schema
-    ]
+) -> list[dict[str, object]]:
+    materialized: list[dict[str, object]] = [copy.deepcopy(dict(entry)) for entry in prepared_tools_schema]
     observed: list[str] = []
     for entry in materialized:
         function = entry.get("function")
@@ -120,9 +107,7 @@ def _validate_prepared_tools_schema(
         if missing:
             raise ValueError(f"prepared_tools_schema missing expected tools: {sorted(missing)}")
         if unexpected:
-            raise ValueError(
-                f"prepared_tools_schema contains unexpected tools: {sorted(unexpected)}"
-            )
+            raise ValueError(f"prepared_tools_schema contains unexpected tools: {sorted(unexpected)}")
     if tuple(observed) != expected_ordered_tool_ids:
         raise ValueError("prepared tools schema order mismatch")
     return materialized
@@ -132,7 +117,7 @@ def _build_openai_tools_schema(
     registry: ToolRegistry,
     *,
     allowed_tool_ids: Sequence[str] | None = None,
-) -> List[Dict[str, object]]:
+) -> list[dict[str, object]]:
     return build_tool_planning_schema(registry, allowed_tool_ids=allowed_tool_ids)
 
 
@@ -140,7 +125,7 @@ def _build_native_planning_messages(
     messages: Sequence[ChatMessage],
     *,
     investigation_instructions: str,
-) -> List[ChatMessage]:
+) -> list[ChatMessage]:
     """Model-facing messages for one native round — does not mutate caller list."""
     model_messages = list(messages)
     policy = investigation_instructions.strip()
@@ -186,7 +171,7 @@ class ToolPlanningService:
         llm: LLMAdapter,
         tools: ToolRegistry,
         *,
-        config: Optional[ToolPlanningConfig] = None,
+        config: ToolPlanningConfig | None = None,
     ) -> None:
         self.llm = llm
         self.tools = tools
@@ -204,15 +189,15 @@ class ToolPlanningService:
 
     def plan_tools(
         self,
-        input_data: Union[str, List[ChatMessage]],
+        input_data: str | list[ChatMessage],
         *,
-        context: Optional[str] = None,
+        context: str | None = None,
         tool_choice: NativeToolChoice | None = None,
         allowed_tool_ids: Sequence[str] | None = None,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
     ) -> ToolPlanDecision:
         if isinstance(input_data, list):
-            base_messages: List[ChatMessage] = list(input_data)
+            base_messages: list[ChatMessage] = list(input_data)
             if context:
                 ctx_msg = ChatMessage(
                     role="system",
@@ -233,15 +218,11 @@ class ToolPlanningService:
             sys = ChatMessage(
                 role="system",
                 content=self.cfg.system_instructions
-                + (
-                    f"\n\n{self.cfg.system_context_template.format(context=context)}"
-                    if context
-                    else ""
-                ),
+                + (f"\n\n{self.cfg.system_context_template.format(context=context)}" if context else ""),
             )
             messages = [sys, ChatMessage(role="user", content=user_input)]
 
-        calls: List[PlannedToolCall] = []
+        calls: list[PlannedToolCall] = []
 
         allowed = frozenset(allowed_tool_ids) if allowed_tool_ids is not None else None
 
@@ -333,10 +314,10 @@ class ToolPlanningService:
 
     def plan_native_round(
         self,
-        messages: List[ChatMessage],
+        messages: list[ChatMessage],
         *,
         allowed_tool_ids: Sequence[str] | None = None,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
         tool_choice: NativeToolChoice | None = None,
         prepared_tools_schema: Sequence[Mapping[str, object]] | None = None,
         prepared_tools_schema_hash: str | None = None,
@@ -365,23 +346,15 @@ class ToolPlanningService:
                 self.tools,
                 allowed_tool_ids=allowed_tool_ids,
             )
-        effective_protocol = (
-            protocol_config
-            if protocol_config is not None
-            else NATIVE_PLANNER_PROTOCOL_NONE
-        )
+        effective_protocol = protocol_config if protocol_config is not None else NATIVE_PLANNER_PROTOCOL_NONE
         if effective_protocol.atomic_round_active:
             round_definition = build_atomic_planner_round_tool_definition(tools_schema)
             canonical_tool_definitions = (round_definition,)
         elif effective_protocol.protocol_active:
             wire_tool_schemas = append_planner_action_context_schema(tools_schema)
-            canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(
-                wire_tool_schemas
-            )
+            canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(wire_tool_schemas)
         else:
-            canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(
-                tools_schema
-            )
+            canonical_tool_definitions = materialize_canonical_tool_definitions_for_llm_dispatch(tools_schema)
         pruned = canonical_native_planner_messages(messages)
         if prepared_messages_hash is not None:
             computed_messages_hash = compute_model_facing_messages_hash(pruned)
@@ -391,9 +364,7 @@ class ToolPlanningService:
             pruned,
             investigation_instructions=self.cfg.investigation_instructions,
         )
-        effective_tool_choice: NativeToolChoice = (
-            tool_choice if tool_choice is not None else "auto"
-        )
+        effective_tool_choice: NativeToolChoice = tool_choice if tool_choice is not None else "auto"
         _sync_routing_before_tool_planner_llm(
             self._routing_runtime_config,
             run_id=run_id,
@@ -445,7 +416,7 @@ class ToolPlanningService:
             protocol_config=effective_protocol,
         )
 
-        calls: List[PlannedToolCall] = []
+        calls: list[PlannedToolCall] = []
         for tc in business_tool_calls:
             name = tc.name
             if allowed is not None and name not in allowed:

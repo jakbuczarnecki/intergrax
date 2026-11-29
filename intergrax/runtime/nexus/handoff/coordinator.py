@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 from intergrax.contracts.agent_handoff import AgentHandoff
@@ -25,7 +23,7 @@ class HandoffValidationError(ValueError):
 class HandoffValidationResult(BaseModel):
     valid: bool
     errors: list[str] = Field(default_factory=list)
-    resolved_agent_id: Optional[str] = None
+    resolved_agent_id: str | None = None
 
 
 class HandoffCoordinator:
@@ -43,15 +41,13 @@ class HandoffCoordinator:
         handoff: AgentHandoff,
         *,
         from_agent_id: str,
-        task: Optional[Task] = None,
+        task: Task | None = None,
     ) -> HandoffValidationResult:
         errors: list[str] = []
         if handoff.from_agent_id != from_agent_id:
-            errors.append(
-                f"handoff.from_agent_id mismatch: expected {from_agent_id}, got {handoff.from_agent_id}"
-            )
+            errors.append(f"handoff.from_agent_id mismatch: expected {from_agent_id}, got {handoff.from_agent_id}")
 
-        resolved_agent_id: Optional[str] = None
+        resolved_agent_id: str | None = None
         try:
             resolved_agent_id = self.resolve_target_agent_id(handoff)
         except HandoffValidationError as exc:
@@ -80,9 +76,7 @@ class HandoffCoordinator:
             capability = handoff.to_capability
             matches = self._registry.find_by_capability(capability)
             if not matches:
-                raise HandoffValidationError(
-                    f"no agent registered for capability: {capability}"
-                )
+                raise HandoffValidationError(f"no agent registered for capability: {capability}")
             context = TaskContext(capability=capability)
             envelope = task_envelope_from_task_context(context)
             try:
@@ -94,9 +88,7 @@ class HandoffCoordinator:
             except AgentRoutingContractError as exc:
                 raise HandoffValidationError(str(exc)) from exc
             if route.selected is None:
-                raise HandoffValidationError(
-                    f"no routable agent for capability: {capability}"
-                )
+                raise HandoffValidationError(f"no routable agent for capability: {capability}")
             return route.selected.get_contract().id
 
         raise HandoffValidationError("handoff requires to_agent_id or to_capability")

@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from intergrax.context.contracts import IterativeToolOutputBlock
+from intergrax.context.session_history import SessionHistorySnapshot
 from intergrax.context.source_inputs import (
     ContextAttachmentSummaryInput,
     ContextMemoryEntryInput,
@@ -20,7 +21,6 @@ from intergrax.context.source_inputs import (
     ContextSystemInstructionsInput,
     ContextWebSearchResultInput,
 )
-from intergrax.context.session_history import SessionHistorySnapshot
 from intergrax.runtime.nexus.context.provider_handles import (
     ATTACHMENT_SUMMARIES_METADATA_KEY,
     LTM_ENTRIES_METADATA_KEY,
@@ -86,10 +86,7 @@ def rag_inputs_from_rows(rows: list[Any]) -> tuple[ContextRagChunkInput, ...]:
             if not text:
                 continue
             chunk_id = (
-                _str_field(meta, "chunk_id")
-                or _str_field(meta, "doc_id")
-                or _str_field(meta, "id")
-                or f"rag-{index}"
+                _str_field(meta, "chunk_id") or _str_field(meta, "doc_id") or _str_field(meta, "id") or f"rag-{index}"
             )
             citations: list[ContextRagCitationField] = []
             if isinstance(meta, dict):
@@ -99,7 +96,19 @@ def rag_inputs_from_rows(rows: list[Any]) -> tuple[ContextRagChunkInput, ...]:
             extra = tuple(
                 (str(k), str(v))
                 for k, v in meta.items()
-                if k not in {"source", "url", "doc_id", "file", "page", "page_number", "id", "chunk_id", "text", "content"}
+                if k
+                not in {
+                    "source",
+                    "url",
+                    "doc_id",
+                    "file",
+                    "page",
+                    "page_number",
+                    "id",
+                    "chunk_id",
+                    "text",
+                    "content",
+                }
             )
             score_raw = meta.get("score") if isinstance(meta, dict) else None
             signal = float(score_raw) if isinstance(score_raw, (int, float)) else None
@@ -305,9 +314,7 @@ def sources_from_task_metadata(
         tools=tool_inputs_from_rows(list(tool_rows)) if isinstance(tool_rows, list) else (),
         session=session_input,
         system=system_input,
-        attachments=attachment_inputs_from_rows(list(attachment_rows))
-        if isinstance(attachment_rows, list)
-        else (),
+        attachments=attachment_inputs_from_rows(list(attachment_rows)) if isinstance(attachment_rows, list) else (),
         policy_overlay=policy_overlay_inputs_from_rows(list(policy_rows)) if isinstance(policy_rows, list) else (),
         shared_context=shared_context_inputs_from_mapping(shared_context_reads or {}),
         graph_prior=prior_output_inputs_from_records(list(prior_output_records or ())),

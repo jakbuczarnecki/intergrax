@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
 import json
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.tools.core.contracts import ToolContract

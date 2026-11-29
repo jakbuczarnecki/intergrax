@@ -13,22 +13,21 @@ from dataclasses import dataclass, replace
 
 from pydantic import BaseModel
 
-from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
-
 from intergrax.context.contracts import IterativeToolOutputBlock
 from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
+from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
+from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.budget.budget_ticks import (
     enforce_tool_call_budget,
     record_tool_call_and_enforce,
 )
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
-from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
 )
@@ -42,12 +41,14 @@ from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     resolve_grant_scope_candidate,
     unique_candidate_from_resolution,
 )
+from intergrax.runtime.nexus.tools.investigation_proof import (
+    mint_runtime_observation_evidence_reference,
+)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import (
     raise_mse_governed_continuation_hitl_pause,
 )
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
-from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import (
     ToolInvocationPattern,
     ToolInvocationResult,
@@ -58,9 +59,7 @@ from intergrax.runtime.nexus.tools.tool_planner_protocol import (
     IterativeToolPlannerProtocol,
     ToolPlannerProtocol,
 )
-from intergrax.runtime.nexus.tools.investigation_proof import (
-    mint_runtime_observation_evidence_reference,
-)
+from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.core.tool_plan import PlannedToolCall
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult, ToolModelObservation
@@ -104,9 +103,7 @@ def _require_canonical_tool_execution_scope(state: RuntimeState) -> None:
     active_execution_id = require_active_execution_id()
     del active_attempt_id, active_execution_id
     if state.run_id != active_run_id:
-        raise RuntimeError(
-            "tool execution run_id does not match active execution"
-        )
+        raise RuntimeError("tool execution run_id does not match active execution")
 
 
 def _build_planned_request(
@@ -319,9 +316,7 @@ def validate_round_tool_call_count(state: RuntimeState, planned_count: int) -> N
     limit = state.context.config.max_tool_calls_per_round
     if planned_count <= limit:
         return
-    raise ValueError(
-        f"Planned tool calls ({planned_count}) exceed max_tool_calls_per_round ({limit})"
-    )
+    raise ValueError(f"Planned tool calls ({planned_count}) exceed max_tool_calls_per_round ({limit})")
 
 
 def validate_identical_tool_call_repeats(
@@ -378,11 +373,7 @@ def execute_planned_tool_calls(
     if not calls:
         return []
     validate_round_tool_call_count(state, len(calls))
-    assignment_state = (
-        DeclarativeHitlScopeAssignmentState()
-        if state.declarative_hitl_grant is not None
-        else None
-    )
+    assignment_state = DeclarativeHitlScopeAssignmentState() if state.declarative_hitl_grant is not None else None
     unique_candidate = None
     if state.declarative_hitl_grant is not None:
         built_requests = [

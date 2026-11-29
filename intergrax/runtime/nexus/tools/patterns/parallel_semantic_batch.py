@@ -10,9 +10,9 @@ from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.tool_input_defaults import default_tool_input
 from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import ToolInvocationResult
-from intergrax.runtime.nexus.tools.tool_input_defaults import default_tool_input
 from intergrax.runtime.nexus.tools.tool_loop import execute_planned_tool_calls
 from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProtocol
 from intergrax.runtime.nexus.tools.tool_selection import (
@@ -51,9 +51,7 @@ class ParallelSemanticBatchPattern:
                 skill_profile=state.context.config.skill_profile,
                 skill_registry=state.context.config.skill_registry,
                 skill_pinning_store=state.context.config.skill_pinning_store,
-                skill_execution_recovery_required=(
-                    state.context.config.skill_execution_recovery_required
-                ),
+                skill_execution_recovery_required=(state.context.config.skill_execution_recovery_required),
                 tenant_id=state.context.config.tenant_id,
                 plan_allowed_tool_ids=allowed_tool_ids,
                 top_k=state.context.config.tool_selection_top_k,
