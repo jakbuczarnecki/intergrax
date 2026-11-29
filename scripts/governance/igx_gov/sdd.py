@@ -1711,10 +1711,13 @@ def _validate_completed_batch(
 
 
 def cmd_qualify(
-    repo: Path, handoff: HandoffFields, *, expected_revision: int, event_key: str
+    repo: Path, handoff: HandoffFields, *, expected_revision: int, event_key: str,
+    force_rerun: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """Qualify the final tree, reusing only fully verified exact-input witnesses."""
     request = {"op": "qualify", "expected_revision": expected_revision}
+    if force_rerun:
+        request["force_rerun"] = True
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
         if state is None or state.simulated or not event_key:
@@ -1745,7 +1748,7 @@ def cmd_qualify(
                 # Dependency-bound tasks retain their mandatory rerun. For local
                 # tasks, full-tree identity is deliberately conservative: no
                 # cross-tree inference or partial fixture compatibility.
-                if not contract.external_dependencies.get(task_id):
+                if not force_rerun and not contract.external_dependencies.get(task_id):
                     try:
                         ev.validate_stored_task_witnesses(repo, contract, task_id, stored, root)
                     except (ValueError, OSError, TypeError):
@@ -1779,22 +1782,23 @@ def cmd_qualify(
 def cmd_advance(
     repo: Path, handoff: HandoffFields, *, completed_task: str | None = None,
     blocked_task: str | None = None, blocker: dict[str, str] | None = None,
+    qualify: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """One bounded executor-facing transition over existing authoritative operations.
 
     No auto-approval, push, gate skipping or invented result. A reported completion
     still executes the bound witness via cmd_record; revision conflicts fail closed.
     """
-    if completed_task and blocked_task:
-        return EXIT_USAGE, {"error": "only one task outcome per advance"}
+    if sum(bool(value) for value in (completed_task, blocked_task, qualify)) > 1:
+        return EXIT_USAGE, {"error": "only one outcome or qualification per advance"}
     if bool(blocked_task) != bool(blocker):
         return EXIT_USAGE, {"error": "blocked task requires exact blocker details"}
     path = ledger_path(repo, handoff)
     try:
         state = _load_ledger(path)
         if state is None:
-            if completed_task or blocked_task:
-                return EXIT_PREFLIGHT, {"error": "no enrollment for task outcome"}
+            if completed_task or blocked_task or qualify:
+                return EXIT_PREFLIGHT, {"error": "no enrollment for task outcome or qualification"}
             text = "\n".join(f"{key.upper()}: {value}" for key, value in asdict(handoff).items())
             code, out = run_preflight(repo, text)
             if code != EXIT_OK:
@@ -1808,6 +1812,8 @@ def cmd_advance(
             return EXIT_PREFLIGHT, {"error": "matching active host binding required"}
         contract = resolve_contract(repo, handoff)
         _assert_ledger_contract(state, contract)
+        if qualify and (not state.tasks or any(t["status"] != "DONE" for t in state.tasks.values())):
+            return EXIT_SCOPE, {"error": "qualification requires a completed implementation batch"}
         if completed_task or blocked_task:
             task_id = completed_task or blocked_task
             task = state.tasks.get(task_id)
@@ -1833,9 +1839,24 @@ def cmd_advance(
             return code, out
         if out.get("status") == "NO_READY_TASKS_USE_FINISH":
             code, final = cmd_finish(repo, handoff)
+            qualification = None
+            if code == EXIT_EVIDENCE and final.get("action") == "VALIDATION_REQUIRED":
+                # One attempt after a newly completed last task, or explicitly
+                # requested recovery. A bare poll never loops failed tests.
+                if completed_task or qualify:
+                    code, qualification = cmd_qualify(
+                        repo, handoff, expected_revision=state.revision,
+                        event_key=f"advance:qualify:{state.revision}",
+                    )
+                    if code != EXIT_OK:
+                        return code, {"action": "VALIDATION_FAILED", **qualification}
+                    code, final = cmd_finish(repo, handoff)
+                else:
+                    return code, {**final, "resume": "advance --qualify"}
             if code == EXIT_OK:
                 return EXIT_OK, {
                     "action": "MANDATORY_GATES_REQUIRED",
+                    "qualification": qualification,
                     "publication_mode": contract.publication_mode,
                     "test_commands": contract.test_commands,
                     "independent_acceptance": "PENDING",
@@ -2050,6 +2071,7 @@ def main(argv: list[str] | None = None) -> int:
     outcome = adv.add_mutually_exclusive_group()
     outcome.add_argument("--completed-task")
     outcome.add_argument("--blocked-task")
+    outcome.add_argument("--qualify", action="store_true", help="Explicit final-tree validation recovery")
     adv.add_argument("--blocker-json")
     nxt = sub.add_parser("next")
     nxt.add_argument("--handoff")
@@ -2073,11 +2095,12 @@ def main(argv: list[str] | None = None) -> int:
     fin = sub.add_parser("finish")
     fin.add_argument("--handoff")
     fin.add_argument("--handoff-file", type=Path)
-    qual = sub.add_parser("qualify", help="Rerun bound witnesses against the final committed tree")
+    qual = sub.add_parser("qualify", help="Verify bound witnesses against the final committed tree")
     qual.add_argument("--handoff")
     qual.add_argument("--handoff-file", type=Path)
     qual.add_argument("--expected-revision", required=True, type=int)
     qual.add_argument("--event-key", required=True)
+    qual.add_argument("--force-rerun", action="store_true", help="Run all bound witnesses anew when policy requires")
     sc = sub.add_parser("scope", help="Validate staged paths against enrolled write set (R05)")
     sc.add_argument("--handoff")
     sc.add_argument("--handoff-file", type=Path)
@@ -2109,7 +2132,8 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(json.dumps({"error": str(exc)}))
             return EXIT_USAGE
-        code, out = cmd_advance(repo, handoff, completed_task=args.completed_task, blocked_task=args.blocked_task, blocker=blocker)
+        code, out = cmd_advance(repo, handoff, completed_task=args.completed_task,
+                                blocked_task=args.blocked_task, blocker=blocker, qualify=args.qualify)
     elif args.cmd == "next":
         code, out = cmd_next(repo, handoff, event_key=args.event_key, expected_revision=args.expected_revision)
     elif args.cmd == "record":
@@ -2127,7 +2151,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "finish":
         code, out = cmd_finish(repo, handoff)
     elif args.cmd == "qualify":
-        code, out = cmd_qualify(repo, handoff, expected_revision=args.expected_revision, event_key=args.event_key)
+        code, out = cmd_qualify(repo, handoff, expected_revision=args.expected_revision,
+                                event_key=args.event_key, force_rerun=args.force_rerun)
     elif args.cmd == "report":
         from scripts.governance.igx_gov import sdd_evidence as ev
 
