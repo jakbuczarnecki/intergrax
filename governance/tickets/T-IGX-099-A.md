@@ -12,7 +12,8 @@ Plan: governance/tickets/plans/PLAN_T-IGX-099-A.md
 
 ## Approved
 
-The operator commissioned the delivery programme. The digest-bound approval of the canonical plan is pending.
+Approved: operator-delegate @ 2026-11-29T14:45:49+01:00
+Delegation: governance/tickets/T-IGX-099-A.md@b8c97c3083cda0af9ec1072e5ea029b112bfbc70
 
 ## Operator signing delegation
 
@@ -40,8 +41,8 @@ Domain implementations, production configuration, external owner decisions, prot
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
 
 ## Checkpoint
 
-K0 prepares two governance files. Product delivery, measurement and rollout remain pending.
+K0 published the digest-bound ticket and plan. The designated signing session recorded the prior operator decision. K1–K5 delivery, K6 measurement, and K7 rollout remain pending.
