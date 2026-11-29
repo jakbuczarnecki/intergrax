@@ -461,9 +461,15 @@ def test_dmc_does_not_invent_intervals() -> None:
 
 def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> None:
     from types import SimpleNamespace
-    repo = tmp_path
-    (repo / "tests").mkdir()
-    (repo / "tests/test_bound.py").write_text("def test_bound():\n    assert 2 + 2 == 4\n", encoding="utf-8")
+    # Reproduce nested pytest infrastructure: ancestor options and conftest must
+    # not contaminate the independent candidate or mask its own config.
+    (tmp_path / "pytest.ini").write_text("[pytest]\naddopts = --invalid-ancestor-option\n", encoding="utf-8")
+    (tmp_path / "conftest.py").write_text("raise RuntimeError('ancestor conftest leaked')\n", encoding="utf-8")
+    repo = tmp_path / "candidate"
+    (repo / "tests").mkdir(parents=True)
+    (repo / "pytest.ini").write_text("[pytest]\naddopts = --strict-markers\n", encoding="utf-8")
+    (repo / "conftest.py").write_text("import pytest\n@pytest.fixture\ndef own_fixture():\n    return 4\n", encoding="utf-8")
+    (repo / "tests/test_bound.py").write_text("def test_bound(own_fixture):\n    assert 2 + 2 == own_fixture\n", encoding="utf-8")
     (repo / "uv.lock").write_text("fixture lock", encoding="utf-8")
     (repo / ".gitignore").write_text(".tmp/\n__pycache__/\n.pytest_cache/\n", encoding="utf-8")
     for args in (["init"], ["config", "user.email", "test@example.com"],
@@ -479,6 +485,8 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     assert witnesses[0]["axes"]["acceptance"] == "PENDING"
     assert witnesses[0]["locator"] == "tests/test_bound.py::test_bound"
     assert intervals[0]["exit_code"] == 0 and intervals[0]["monotonic_seconds"] > 0
+    assert Path(intervals[0]["stdout_path"]).is_file()
+    assert Path(intervals[0]["stderr_path"]).is_file()
     evidence_root = repo / ".tmp/session/sdd/fixture"
     ev.validate_stored_task_witnesses(repo, contract, "K1", witnesses, evidence_root)
     reused, no_intervals = ev.execute_task_witnesses(repo, contract, "K1", evidence_root)
@@ -490,8 +498,16 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     with pytest.raises(ValueError, match="digest mismatch"):
         ev.validate_stored_task_witnesses(repo, contract, "K1", witnesses, evidence_root)
     contract.witness_nodes["R01"] = ("tests/test_bound.py::missing",)
-    with pytest.raises(ValueError, match="required witness failed"):
+    with pytest.raises(ValueError, match="required witness failed") as failed:
         ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")
+    assert "exit=" in str(failed.value) and "stderr=" in str(failed.value)
+    import json
+    failed_records = [
+        json.loads(p.read_text(encoding="utf-8"))["record"]
+        for p in evidence_root.glob("*.execution.json")
+    ]
+    failed_record = next(r for r in failed_records if r.get("exit_code") not in (0, None))
+    assert ev.digest_bytes(Path(failed_record["stderr_path"]).read_bytes()) == failed_record["stderr_digest"]
 
 
 

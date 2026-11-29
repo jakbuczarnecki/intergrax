@@ -882,13 +882,32 @@ def _witness_environment(repo: Path) -> str:
     return digest_bytes(json.dumps({
         "lock": digest_bytes(lock.read_bytes()), "python": sys.version,
         "platform": platform.platform(), "packages": packages,
+        "pytest_environment": {
+            name: digest_bytes(os.environ[name].encode("utf-8"))
+            for name in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "PYTHONPATH")
+            if name in os.environ
+        },
     }, sort_keys=True).encode("utf-8"))
 
 
 def _witness_argv(repo: Path, node: str, artifact: Path) -> list[str]:
     import sys
 
-    return [sys.executable, "-m", "pytest", "-q", f"--rootdir={repo.resolve()}",
+    # --rootdir alone does not stop pytest inheriting an ancestor's ini or conftest.
+    # Require the candidate's own tracked configuration; retain all its settings.
+    repo = repo.resolve()
+    config = next((repo / name for name in (
+        "pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg",
+    ) if (repo / name).is_file()), None)
+    if config is None:
+        raise ValueError("candidate has no local pytest configuration; ancestor configuration is not authorized")
+    if not config.resolve().is_relative_to(repo):
+        raise ValueError("pytest configuration outside candidate checkout")
+    tracked = _git(repo, "ls-files", "--error-unmatch", "--", config.name)
+    if tracked.returncode:
+        raise ValueError("candidate pytest configuration must be tracked")
+    return [sys.executable, "-m", "pytest", "-q", f"--rootdir={repo}",
+            f"--confcutdir={repo}", "-c", str(config),
             "-o", "junit_family=xunit1", node, f"--junitxml={artifact}"]
 
 
@@ -1067,7 +1086,12 @@ def execute_task_witnesses(
             argv = _witness_argv(repo, node, junit)
             identity = json.dumps(argv, ensure_ascii=False)
             if recorded["exit_code"] != 0 or not junit.is_file():
-                raise ValueError(f"required witness failed: {node}")
+                raise ValueError(
+                    f"required witness failed: {node}; status={recorded.get('status')}; "
+                    f"exit={recorded.get('exit_code')}; "
+                    f"checkpoint={junit.with_suffix('.execution.json')}; "
+                    f"stdout={recorded.get('stdout_path')}; stderr={recorded.get('stderr_path')}"
+                )
             _check_exact_junit(junit, node)
             require_clean()
             if git_value("rev-parse", "HEAD^{tree}") != tree or git_value("rev-parse", f"HEAD:{path}") != fixture:
@@ -1136,10 +1160,23 @@ class CommandIntervalRecorder:
                 exit_code=proc.returncode, status="SUCCESS" if proc.returncode == 0 else "FAILED",
                 stdout_digest=digest_bytes(proc.stdout), stderr_digest=digest_bytes(proc.stderr),
             )
-            if proc.returncode == 0 and artifact_path is not None and artifact_path.is_file():
+            if checkpoint_path is not None:
+                # Local evidence only. Do not copy command output into inline reports or publish it automatically.
+                for name, output in (("stdout", proc.stdout), ("stderr", proc.stderr)):
+                    log = checkpoint_path.with_suffix(f".{name}.log")
+                    log.write_bytes(output)
+                    record[f"{name}_path"] = str(log.resolve())
+            if artifact_path is not None and artifact_path.is_file():
                 record.update(artifact=str(artifact_path.resolve()), artifact_digest=digest_bytes(artifact_path.read_bytes()))
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             record["status"] = "BUDGET_EXHAUSTED"
+            if checkpoint_path is not None:
+                for name, output in (("stdout", exc.stdout), ("stderr", exc.stderr)):
+                    if output is not None:
+                        log = checkpoint_path.with_suffix(f".{name}.log")
+                        log.write_bytes(output)
+                        record[f"{name}_path"] = str(log.resolve())
+                        record[f"{name}_digest"] = digest_bytes(output)
         except OSError as exc:
             record.update(status="FAILED", error_type=type(exc).__name__)
         except KeyboardInterrupt:
