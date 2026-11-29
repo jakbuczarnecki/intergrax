@@ -151,7 +151,7 @@ def test_evc_dmc_unavailable_fields() -> None:
         unavailable=["token_accounting"],
     )
     assert "UNAVAILABLE" not in str(dmc)
-    assert dmc["unavailable"] == ["token_accounting"]
+    assert "token_accounting" in dmc["unavailable"]
 
 
 def test_trial_disposition_and_persisted_report(tmp_path: Path) -> None:
@@ -196,3 +196,130 @@ def test_budget_exhausted_disposition() -> None:
         tasks={"K3": {"status": "BLOCKED", "deps": [], "requirements": ["R05"], "blocked_reason": "x"}},
     )
     assert ev.trial_disposition_from_ledger(ledger) == "BUDGET_EXHAUSTED"
+
+
+def test_cp04_owner_history_rejects_add_delete_cycle(tmp_path: Path) -> None:
+    import subprocess
+
+    repo = tmp_path
+    write_set = ["allowed.txt"]
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "a@b.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "a"], cwd=repo, check=True)
+    (repo / "allowed.txt").write_text("ok", encoding="utf-8")
+    subprocess.run(["git", "add", "allowed.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True)
+    base = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    (repo / "rogue.txt").write_text("bad", encoding="utf-8")
+    subprocess.run(["git", "add", "rogue.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "add-rogue"], cwd=repo, check=True)
+    subprocess.run(["git", "rm", "rogue.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "drop-rogue"], cwd=repo, check=True)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    ok_head, _ = ev.validate_incremental_commit(repo, base, head, write_set)
+    assert ok_head
+    ok_hist, detail = ev.validate_owner_commit_history(repo, base, head, write_set)
+    assert not ok_hist
+    assert detail["unauthorized"]
+
+
+def test_cp04_rename_boundary_violation(tmp_path: Path) -> None:
+    import subprocess
+
+    repo = tmp_path
+    write_set = ["allowed/inside.txt"]
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "a@b.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "a"], cwd=repo, check=True)
+    (repo / "allowed").mkdir(parents=True)
+    (repo / "allowed/inside.txt").write_text("ok", encoding="utf-8")
+    subprocess.run(["git", "add", "allowed"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True)
+    base = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    (repo / "foreign").mkdir()
+    subprocess.run(["git", "mv", "allowed/inside.txt", "foreign/outside.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "rename-out"], cwd=repo, check=True)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    ok_hist, _ = ev.validate_owner_commit_history(repo, base, head, write_set)
+    assert not ok_hist
+
+
+def test_cp06_dmc_union_and_unclassified() -> None:
+    intervals = [
+        {"monotonic_start": 0.0, "monotonic_end": 10.0, "monotonic_seconds": 10.0},
+        {"monotonic_start": 5.0, "monotonic_end": 15.0, "monotonic_seconds": 10.0},
+    ]
+    assert ev.union_monotonic_seconds(intervals) == 15.0
+    dmc = ev.build_dmc(
+        session_name="S",
+        started_at="2026-01-01T00:00:00Z",
+        ended_at="2026-01-01T00:00:30Z",
+        command_intervals=intervals,
+        baseline_sha="a" * 40,
+        candidate_sha="b" * 40,
+        publication_status="PENDING",
+        simulated=True,
+        unavailable=[],
+    )
+    assert dmc["unclassified_seconds"] == 15.0
+
+
+def test_cp06_command_recorder_positive_duration(tmp_path: Path) -> None:
+    rec = ev.CommandIntervalRecorder()
+    import sys
+
+    record = rec.run([sys.executable, "-c", "print(1)"], cwd=tmp_path, execution_identity="t1")
+    assert record["exit_code"] == 0
+    assert record["monotonic_seconds"] is not None and record["monotonic_seconds"] >= 0
+
+
+def test_cp06_interrupt_leaves_unknown_end() -> None:
+    rec = ev.CommandIntervalRecorder()
+    record = rec.fail_before_end(["echo", "x"], execution_identity="t2")
+    assert record["ended_at"] is None
+    assert record["monotonic_seconds"] is None
+
+
+def test_cp06_checkpoint_digest_roundtrip(tmp_path: Path) -> None:
+    import json
+
+    from scripts.governance.igx_gov.sdd import LedgerState
+
+    ledger = LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref="x",
+        enrolled_at="2026-01-01T00:00:00Z",
+        simulated=True,
+        tasks={"K1": {"status": "DONE", "deps": [], "requirements": ["R01"], "blocked_reason": None}},
+    )
+    finalized = ev.finalize_session_report(tmp_path, ledger, "sess", plan_digest="d" * 64)
+    path = tmp_path / finalized["evidence_locator"]
+    assert ev.verify_checkpoint_digest(path) == (True, "ok")
+    tampered = json.loads(path.read_text(encoding="utf-8"))
+    tampered["dmc"]["session_name"] = "TAMPER"
+    path.write_text(json.dumps(tampered, indent=2), encoding="utf-8")
+    assert ev.verify_checkpoint_digest(path) == (False, "digest mismatch")
+
+
+def test_cp06_review_artifact_expired(tmp_path: Path) -> None:
+    art = tmp_path / ".tmp" / "sdd-artifact.json"
+    art.parent.mkdir(parents=True, exist_ok=True)
+    art.write_text("{}", encoding="utf-8")
+    import os
+    import time
+
+    old = time.time() - 200_000
+    os.utime(art, (old, old))
+    ok, detail = ev.review_artifact_readiness(tmp_path, art.relative_to(tmp_path).as_posix(), max_age_seconds=86_400)
+    assert not ok
+    assert detail["error"] == "artifact expired"

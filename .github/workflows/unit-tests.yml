@@ -147,6 +147,15 @@ jobs:
       - name: Governance unit suite (DCP)
         run: uv run --frozen pytest tests/unit/governance/ -q --tb=line
 
+      - name: Upload IGX-SDD durable session evidence (when present)
+        if: always()
+        uses: actions/upload-artifact@bbbca0d7abc4d071314601546434b450d2cad9505  # v7.0.0
+        with:
+          name: igx-sdd-session-evidence-${{ github.run_id }}
+          path: .tmp/session/sdd/**/report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
   evol-x-b4-preflight:
     # T-IGX-019-A: the EVOL-X two-gate closure preflight (anchor, exact scope, blocker lifecycle, operator records,
     # byte contracts) and its adversarial matrix. tests/unit/governance (governance-fast) runs the real activation

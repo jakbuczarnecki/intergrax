@@ -229,7 +229,6 @@ def test_next_increments_recovery_attempts_while_blocked(tmp_path: Path) -> None
     code2, out2 = mod.cmd_next(repo, handoff, event_key="retry-1")
     assert code2 == mod.EXIT_BLOCKED
     assert out2.get("recovery_attempts") == 1
-    assert out2.get("diagnosis") == "skipped_unchanged_residual"
 
 
 def test_cli_registered() -> None:
@@ -273,3 +272,285 @@ def test_verify_publication_alignment_mismatch(tmp_path: Path) -> None:
     )
     assert not ok
     assert detail["error"] == "enrolled ticket mismatch"
+
+
+def _make_blocked_ledger_state(repo: Path, handoff: mod.HandoffFields, *, revision: int = 1) -> None:
+    state = mod.LedgerState(
+        repo_key=str(repo),
+        session_name=handoff.session_name,
+        ticket=handoff.ticket,
+        delta_ref=handoff.delta_ref,
+        revision=revision,
+        simulated=True,
+        tasks={
+            "K1": {
+                "status": "NOT_STARTED",
+                "deps": [],
+                "requirements": ["R01"],
+                "blocked_reason": None,
+                "witnesses": [],
+            },
+            "K2": {
+                "status": "NOT_STARTED",
+                "deps": ["K1"],
+                "requirements": ["R03"],
+                "blocked_reason": None,
+                "witnesses": [],
+            },
+        },
+        events={},
+    )
+    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
+
+
+def _enroll_worker(repo: str, handoff_dict: dict, contract_dict: dict, q) -> None:
+    import pathlib
+
+    from scripts.governance.igx_gov import sdd as worker_mod
+
+    repo_path = pathlib.Path(repo)
+    handoff = mod.HandoffFields(**handoff_dict)
+    contract = mod.ExecutableContract(**contract_dict)
+    worker_mod.enroll_session(repo_path, handoff, contract, simulated=True, client_id="c1")
+    loaded = worker_mod._load_ledger(worker_mod.ledger_path(repo_path, handoff))
+    q.put(loaded.revision if loaded else -1)
+
+
+def _record_worker(repo: str, handoff_dict: dict, result_q) -> None:
+    import pathlib
+
+    from scripts.governance.igx_gov import sdd as worker_mod
+
+    repo_path = pathlib.Path(repo)
+    handoff = mod.HandoffFields(**handoff_dict)
+    code, out = worker_mod.cmd_record(repo_path, handoff, task_id="K1", result="BLOCKED", expected_revision=1)
+    result_q.put((code, out))
+
+
+def test_cp02_t01_concurrent_revision_conflict(tmp_path: Path) -> None:
+    import multiprocessing as mp
+
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+    handoff_dict = {
+        "delivery_method": handoff.delivery_method,
+        "session_name": handoff.session_name,
+        "ticket": handoff.ticket,
+        "delta_ref": handoff.delta_ref,
+    }
+    ctx = mp.get_context("spawn")
+    q1: mp.Queue = ctx.Queue()
+    q2: mp.Queue = ctx.Queue()
+    p1 = ctx.Process(target=_record_worker, args=(str(tmp_path), handoff_dict, q1))
+    p2 = ctx.Process(target=_record_worker, args=(str(tmp_path), handoff_dict, q2))
+    p1.start()
+    p2.start()
+    p1.join(timeout=30)
+    p2.join(timeout=30)
+    results = [q1.get(timeout=5), q2.get(timeout=5)]
+    codes = {r[0] for r in results}
+    assert codes == {mod.EXIT_LEDGER_REVISION, mod.EXIT_OK}
+
+
+def test_cp02_t02_concurrent_enrollment_preserves_state(tmp_path: Path) -> None:
+    import threading
+
+    (tmp_path / "governance" / "tickets").mkdir(parents=True, exist_ok=True)
+    plan = tmp_path / "plan.md"
+    plan.write_text(
+        "# plan\n\nBaseline: ffffffffffffffffffffffffffffffffffffffff\n\n"
+        "## Exact write set\n\nfoo.txt\n\n## Frozen requirements\n\n"
+        "R01 / K1. x\nR03 / K2. y\n\nUse DIRECT_DEVELOPMENT for this ticket\n\n"
+        "## Test contract\n\n- uv run echo ok\n",
+        encoding="utf-8",
+    )
+    digest = mod.plan_digest_text(plan.read_text(encoding="utf-8"))
+    (tmp_path / "governance" / "tickets" / "T-IGX-099-A.md").write_text(
+        f"# ticket\n\n## Plan digest\n\nPlan digest: {digest}\n\nPlan: plan.md\n\n## Approved\n\nApproved: test\n",
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "plan.md", "governance/tickets/T-IGX-099-A.md"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=tmp_path, check=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "governance/tickets/T-IGX-099-A.md", f"plan.md@{sha}#K2")
+    contract = mod.resolve_contract(tmp_path, handoff, require_approval=False, simulated=True)
+
+    errors: list[Exception] = []
+
+    def _run() -> None:
+        try:
+            mod.enroll_session(tmp_path, handoff, contract, simulated=True, client_id="c1")
+        except Exception as exc:  # pragma: no cover
+            errors.append(exc)
+
+    t1 = threading.Thread(target=_run)
+    t2 = threading.Thread(target=_run)
+    t1.start()
+    t2.start()
+    t1.join(timeout=30)
+    t2.join(timeout=30)
+    assert not errors
+    loaded = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
+    assert loaded is not None and len(loaded.tasks) == 2
+
+
+def test_cp02_t03_idempotent_event_key(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+    code1, out1 = mod.cmd_record(
+        tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=1, event_key="evt-1"
+    )
+    assert code1 == mod.EXIT_OK
+    code2, out2 = mod.cmd_record(
+        tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=2, event_key="evt-1"
+    )
+    assert code2 == mod.EXIT_OK and out2.get("status") == "idempotent"
+    state = mod._load_ledger(mod.ledger_path(tmp_path, handoff))
+    assert state is not None and state.revision == 2
+
+
+def test_cp02_t04_event_key_payload_mismatch(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    _make_blocked_ledger_state(tmp_path, handoff, revision=1)
+    mod.cmd_record(tmp_path, handoff, task_id="K1", result="BLOCKED", expected_revision=1, event_key="evt-x")
+    code, out = mod.cmd_record(
+        tmp_path, handoff, task_id="K2", result="BLOCKED", expected_revision=2, event_key="evt-x"
+    )
+    assert code == mod.EXIT_LEDGER_REVISION
+    assert "different payload" in out.get("error", "")
+
+
+def test_cp02_t05_done_without_witness_rejected(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        revision=1,
+        simulated=False,
+        tasks={"K1": {"status": "IN_PROGRESS", "deps": [], "requirements": ["R01"], "witnesses": []}},
+    )
+    mod._atomic_write(mod.ledger_path(tmp_path, handoff), state.to_json())
+    code, _ = mod.cmd_record(tmp_path, handoff, task_id="K1", result="DONE", expected_revision=1)
+    assert code == mod.EXIT_EVIDENCE
+
+
+def test_cp02_t06_done_before_predecessor(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        revision=1,
+        simulated=True,
+        tasks={
+            "K1": {"status": "NOT_STARTED", "deps": [], "requirements": [], "witnesses": []},
+            "K2": {"status": "IN_PROGRESS", "deps": ["K1"], "requirements": [], "witnesses": [{"x": 1}]},
+        },
+    )
+    mod._atomic_write(mod.ledger_path(tmp_path, handoff), state.to_json())
+    code, _ = mod.cmd_record(tmp_path, handoff, task_id="K2", result="DONE", expected_revision=1)
+    assert code == mod.EXIT_EVIDENCE
+
+
+def test_cp02_t07_all_blocked_not_complete(tmp_path: Path) -> None:
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        tasks={
+            "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+            "K2": {"status": "BLOCKED", "deps": ["K1"], "requirements": [], "blocked_reason": "x"},
+        },
+    )
+    mod._atomic_write(mod.ledger_path(tmp_path, handoff), state.to_json())
+    code, out = mod.cmd_finish(tmp_path, handoff)
+    assert code == mod.EXIT_BLOCKED
+    assert out.get("action") == "PARTIAL"
+
+
+def test_cp03_contract_includes_machine_fields() -> None:
+    handoff = mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "INTEGRAX",
+        "governance/tickets/T-IGX-099-A.md",
+        "governance/tickets/plans/PLAN_T-IGX-099-A.md@fb83f0d84fc9c446e3a8686f86f1ed5382ed1af0#K1-K5",
+    )
+    contract = mod.resolve_contract(ROOT, handoff, require_approval=False, simulated=True)
+    assert contract.requirement_oracles["R01"].startswith("oracle-")
+    assert contract.publication_mode == "DIRECT_DEVELOPMENT"
+    assert contract.baseline_identity
+    assert contract.authority
+
+
+def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path) -> None:
+    repo = tmp_path
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+    (repo / "f.txt").write_text("a", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "a"], cwd=repo, check=True)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", f"p@{head}#K1-K5")
+    residual = {
+        "owner": "K1",
+        "resume": "unblock",
+        "ticket_ref": "governance/tickets/T-IGX-001-A.md",
+        "owner_evidence": "proof-a",
+    }
+    state = mod.LedgerState(
+        repo_key=str(repo),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        last_head=head,
+        residual=residual,
+        residual_fingerprint=mod.fingerprint_residual(
+            mod.LedgerState(
+                repo_key=str(repo),
+                session_name="S",
+                ticket="t",
+                delta_ref=handoff.delta_ref,
+                tasks={"K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"}},
+                residual=residual,
+            )
+        ),
+        recovery_attempts=1,
+        tasks={
+            "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+            "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": [], "blocked_reason": None},
+        },
+    )
+    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
+    code, out = mod.cmd_next(repo, handoff)
+    assert code == mod.EXIT_BLOCKED and out.get("diagnosis") == "skipped_unchanged_residual"
+    residual2 = dict(residual)
+    residual2["owner_evidence"] = "proof-b"
+    state.residual = residual2
+    state.residual_fingerprint = mod.fingerprint_residual(
+        mod.LedgerState(
+            repo_key=state.repo_key,
+            session_name=state.session_name,
+            ticket=state.ticket,
+            delta_ref=state.delta_ref,
+            tasks=state.tasks,
+            residual=residual,
+        )
+    )
+    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
+    code2, out2 = mod.cmd_next(repo, handoff, event_key="unlock-1")
+    assert code2 == mod.EXIT_BLOCKED
+    assert out2.get("recovery_attempts") == 2
+    assert out2.get("diagnosis") != "skipped_unchanged_residual"

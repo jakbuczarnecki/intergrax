@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -56,6 +57,9 @@ class DeliveryMetrics:
     unavailable: list[str]
     simulated: bool
     publication_status: str
+    union_command_seconds: float | None = None
+    classified_command_seconds: float | None = None
+    unclassified_seconds: float | None = None
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -309,10 +313,14 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
             {
                 "kind": kind,
                 "event_key": key,
-                "started_at": at,
-                "ended_at": at,
-                "monotonic_seconds": None,
-                "command": f"igx_gov sdd {op}",
+                "started_at": evt.get("started_at") or at,
+                "ended_at": evt.get("ended_at") or at,
+                "monotonic_start": evt.get("monotonic_start"),
+                "monotonic_end": evt.get("monotonic_end"),
+                "monotonic_seconds": evt.get("monotonic_seconds"),
+                "execution_identity": evt.get("execution_identity"),
+                "command": evt.get("command") or f"igx_gov sdd {op}",
+                "exit_code": evt.get("exit_code"),
             }
         )
     return intervals
@@ -338,6 +346,43 @@ def build_evc(
     }
 
 
+def union_monotonic_seconds(intervals: list[dict[str, Any]]) -> float:
+    """Union of overlapping monotonic command intervals (R09 T02)."""
+    spans: list[tuple[float, float]] = []
+    for itv in intervals:
+        start = itv.get("monotonic_start")
+        end = itv.get("monotonic_end")
+        if start is not None and end is not None and end >= start:
+            spans.append((float(start), float(end)))
+        elif itv.get("monotonic_seconds") is not None:
+            duration = float(itv["monotonic_seconds"])
+            if duration > 0:
+                spans.append((0.0, duration))
+    if not spans:
+        return 0.0
+    spans.sort()
+    merged: list[tuple[float, float]] = []
+    cur_start, cur_end = spans[0]
+    for start, end in spans[1:]:
+        if start <= cur_end:
+            cur_end = max(cur_end, end)
+        else:
+            merged.append((cur_start, cur_end))
+            cur_start, cur_end = start, end
+    merged.append((cur_start, cur_end))
+    return sum(end - start for start, end in merged)
+
+
+def classified_monotonic_seconds(intervals: list[dict[str, Any]]) -> float:
+    return sum(float(itv["monotonic_seconds"]) for itv in intervals if itv.get("monotonic_seconds") is not None)
+
+
+def unclassified_wall_seconds(wall_seconds: float | None, classified: float) -> float | None:
+    if wall_seconds is None:
+        return None
+    return max(0.0, wall_seconds - classified)
+
+
 def build_dmc(
     *,
     session_name: str,
@@ -350,6 +395,7 @@ def build_dmc(
     simulated: bool,
     unavailable: list[str] | None = None,
 ) -> dict[str, Any]:
+    unavailable = list(unavailable or [])
     elapsed = None
     if ended_at:
         try:
@@ -357,7 +403,15 @@ def build_dmc(
             end = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
             elapsed = (end - start).total_seconds()
         except ValueError:
-            unavailable = (unavailable or []) + ["elapsed_seconds"]
+            unavailable.append("elapsed_seconds")
+    union_cmd = union_monotonic_seconds(command_intervals)
+    classified = classified_monotonic_seconds(command_intervals)
+    unclassified = unclassified_wall_seconds(elapsed, union_cmd)
+    if "token_accounting" not in unavailable:
+        unavailable.append("token_accounting")
+    if not any(itv.get("monotonic_seconds") is not None for itv in command_intervals):
+        if "monotonic_command_duration" not in unavailable:
+            unavailable.append("monotonic_command_duration")
     return asdict(
         DeliveryMetrics(
             methodology="IGX-SDD v0.2",
@@ -369,9 +423,12 @@ def build_dmc(
             ended_at=ended_at,
             elapsed_seconds=elapsed,
             command_intervals=command_intervals,
-            unavailable=unavailable or [],
+            unavailable=unavailable,
             simulated=simulated,
             publication_status=publication_status,
+            union_command_seconds=union_cmd,
+            classified_command_seconds=classified,
+            unclassified_seconds=unclassified,
         )
     )
 
@@ -504,3 +561,154 @@ def finalize_session_report(
         raise OSError("failed to persist session report")
     stored["evidence_locator"] = path.relative_to(repo).as_posix()
     return stored
+
+
+def commit_lineage(repo: Path, base: str, head: str) -> list[str]:
+    proc = _git(repo, "rev-list", f"{base}..{head}", "--reverse")
+    if proc.returncode != 0:
+        raise ValueError(proc.stderr.strip() or "rev-list failed")
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def validate_owner_commit_history(
+    repo: Path,
+    base: str,
+    head: str,
+    write_set: list[str],
+) -> tuple[bool, dict[str, Any]]:
+    violations: list[dict[str, Any]] = []
+    commits = commit_lineage(repo, base, head)
+    parent = base
+    for commit in commits:
+        parents_proc = _git(repo, "rev-list", "--parents", "-n", "1", commit)
+        if parents_proc.returncode != 0:
+            return False, {"error": "git parents failed", "commit": commit}
+        parts = parents_proc.stdout.strip().split()
+        if len(parts) > 2:
+            for merge_parent in parts[2:]:
+                ok, detail = validate_incremental_commit(repo, merge_parent, commit, write_set)
+                if not ok:
+                    violations.extend(detail.get("unauthorized", []))
+            continue
+        ok, detail = validate_incremental_commit(repo, parent, commit, write_set)
+        if not ok:
+            violations.extend(detail.get("unauthorized", []))
+        parent = commit
+    return not violations, {"commits": commits, "unauthorized": violations}
+
+
+def validate_witness_pass(
+    witness: RequirementWitness,
+    *,
+    expected_oracle: str,
+    expected_tree_sha: str,
+    artifact_repo: Path | None = None,
+    fixture_identity: str | None = None,
+    environment_identity: str | None = None,
+    dependency_identity: str | None = None,
+) -> tuple[int, str]:
+    code, msg = reject_witness_binding(
+        witness,
+        requirement_id=witness.requirement_id,
+        expected_oracle=expected_oracle,
+        expected_tree_sha=expected_tree_sha,
+    )
+    if code:
+        return code, msg
+    if witness.result != "PASS":
+        return EXIT_EVIDENCE, "not a pass witness"
+    if witness.exit_code != 0:
+        return EXIT_EVIDENCE, "pass requires exit 0"
+    if not witness.command or not witness.command.strip():
+        return EXIT_EVIDENCE, "pass without argv command"
+    if not witness.locator:
+        return EXIT_EVIDENCE, "pass without collected node locator"
+    if witness.evidence_digest is None:
+        if witness.artifact and artifact_repo is not None:
+            art = Path(witness.artifact)
+            if not art.is_absolute():
+                art = artifact_repo / art
+            if not art.is_file():
+                return EXIT_EVIDENCE, "unverifiable artifact"
+            if digest_bytes(art.read_bytes()) != witness.evidence_digest:
+                return EXIT_EVIDENCE, "artifact digest mismatch"
+        else:
+            return EXIT_EVIDENCE, "pass without verifiable digest"
+    if fixture_identity and witness.axes.get("fixture_identity") not in (None, fixture_identity):
+        return EXIT_EVIDENCE, "fixture identity mismatch"
+    if environment_identity and witness.axes.get("environment_identity") not in (None, environment_identity):
+        return EXIT_EVIDENCE, "environment identity mismatch"
+    if dependency_identity and witness.axes.get("dependency_identity") not in (None, dependency_identity):
+        return EXIT_EVIDENCE, "dependency identity mismatch"
+    return 0, "ok"
+
+
+@dataclass
+class CommandIntervalRecorder:
+    intervals: list[dict[str, Any]]
+
+    def __init__(self) -> None:
+        self.intervals: list[dict[str, Any]] = []
+
+    def run(self, command: list[str], *, cwd: Path, execution_identity: str) -> dict[str, Any]:
+        started_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        mono_start = time.monotonic()
+        proc = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
+        mono_end = time.monotonic()
+        ended_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        record = {
+            "command": " ".join(command),
+            "started_at": started_at,
+            "ended_at": ended_at,
+            "monotonic_start": mono_start,
+            "monotonic_end": mono_end,
+            "monotonic_seconds": max(0.0, mono_end - mono_start),
+            "execution_identity": execution_identity,
+            "exit_code": proc.returncode,
+            "op": "command",
+        }
+        self.intervals.append(record)
+        return record
+
+    def fail_before_end(self, command: list[str], *, execution_identity: str) -> dict[str, Any]:
+        started_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        mono_start = time.monotonic()
+        record = {
+            "command": " ".join(command),
+            "started_at": started_at,
+            "ended_at": None,
+            "monotonic_start": mono_start,
+            "monotonic_end": None,
+            "monotonic_seconds": None,
+            "execution_identity": execution_identity,
+            "exit_code": None,
+            "op": "command",
+            "status": "interrupted",
+        }
+        self.intervals.append(record)
+        return record
+
+
+def verify_checkpoint_digest(report_path: Path) -> tuple[bool, str]:
+    if not report_path.is_file():
+        return False, "missing checkpoint"
+    raw = json.loads(report_path.read_text(encoding="utf-8"))
+    stored = raw.pop("report_digest", None)
+    if not stored:
+        return False, "missing digest"
+    calc = digest_bytes((json.dumps(raw, sort_keys=True) + "\n").encode("utf-8"))
+    if calc != stored:
+        return False, "digest mismatch"
+    return True, "ok"
+
+
+def review_artifact_readiness(
+    repo: Path, locator: str, *, max_age_seconds: int = 86_400
+) -> tuple[bool, dict[str, Any]]:
+    path = (repo / locator).resolve()
+    if not path.is_file():
+        return False, {"error": "artifact missing", "locator": locator}
+    age = time.time() - path.stat().st_mtime
+    if age > max_age_seconds:
+        return False, {"error": "artifact expired", "locator": locator, "age_seconds": age}
+    return True, {"locator": locator, "digest": digest_bytes(path.read_bytes())}

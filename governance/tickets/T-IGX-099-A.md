@@ -2,7 +2,7 @@
 
 ## Scope
 
-Delivery DevOS only. Prepare the digest-bound plan, then implement K1â€“K5 subject to approval. Independent empirical qualification precedes rollout. The baseline, exact owner paths, requirements R01â€“R12, publication modes, measurement rules and recovery criteria are in the plan.
+Delivery DevOS only. Prepare the digest-bound plan, then implement K1–K5 subject to approval. Independent empirical qualification precedes rollout. The baseline, exact owner paths, requirements R01–R12, publication modes, measurement rules and recovery criteria are in the plan.
 
 ## Plan digest
 
@@ -19,17 +19,17 @@ Delegation: governance/tickets/T-IGX-099-A.md@b8c97c3083cda0af9ec1072e5ea029b112
 
 Commission date: 2026-11-29 (Europe/Warsaw), operator chat.
 
-> Wyznaczam nowÄ…, niezaleĹĽnÄ… sesjÄ™ wyĹ‚Ä…cznie do podpisania w moim imieniu juĹĽ udzielonej zgody na T-IGX-099-A o digescie `059ef73a954e81fd7566d39ce2f594fdc67cf74478fb8aa64d4afceb59e32020`. Mandat wygasa po zapisaniu tej decyzji.
+> Wyznaczam nową, niezależną sesję wyłącznie do podpisania w moim imieniu już udzielonej zgody na T-IGX-099-A o digescie `059ef73a954e81fd7566d39ce2f594fdc67cf74478fb8aa64d4afceb59e32020`. Mandat wygasa po zapisaniu tej decyzji.
 
 Prior operator decision (verbatim):
 
 > Zatwierdzam plan T-IGX-099-A o digescie `059ef73a954e81fd7566d39ce2f594fdc67cf74478fb8aa64d4afceb59e32020`.
 
-Designated session: `/root/sdd_plan_signer` (fresh independent signing session). Scope: record the already granted approval of the exact plan digest above. Expires: â€śpo zapisaniu tej decyzjiâ€ť (upon recording this decision). Assurance: `process_enforced`.
+Designated session: `/root/sdd_plan_signer` (fresh independent signing session). Scope: record the already granted approval of the exact plan digest above. Expires: “po zapisaniu tej decyzji” (upon recording this decision). Assurance: `process_enforced`.
 
 R-2 attestation supplied by the designated session:
 
-> I am a newly started Codex agent session, dedicated solely to recording the Operatorâ€™s previously granted approval of the T-IGX-099-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+> I am a newly started Codex agent session, dedicated solely to recording the Operator’s previously granted approval of the T-IGX-099-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
 
 ## Test contract
 

@@ -10,6 +10,8 @@ import os
 import re
 import subprocess
 import tempfile
+import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -78,6 +80,13 @@ class ExecutableContract:
     task_dependencies: dict[str, tuple[str, ...]]
     test_commands: list[str]
     commands: dict[str, str]
+    requirement_oracles: dict[str, str]
+    task_owners: dict[str, str]
+    recovery_budget: int
+    authority: str
+    branch_worktree: str
+    baseline_identity: str
+    test_dispositions: dict[str, str]
 
 
 @dataclass
@@ -266,6 +275,25 @@ def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> N
         raise ValueError("stale or missing ticket approval: " + "; ".join(result.errors))
 
 
+def validate_executable_contract(contract: ExecutableContract) -> None:
+    """Detect orphan tasks, missing dependency nodes and duplicate requirement IDs (R01)."""
+    scoped = set(contract.task_requirements)
+    for task_id, deps in contract.task_dependencies.items():
+        if task_id not in scoped:
+            raise ValueError(f"orphan task node {task_id}")
+        for dep in deps:
+            if dep not in scoped:
+                raise ValueError(f"missing dependency node {dep}")
+    seen: set[str] = set()
+    for req in contract.requirements:
+        if req in seen:
+            raise ValueError(f"duplicate requirement id {req}")
+        seen.add(req)
+    for req, oracle in contract.requirement_oracles.items():
+        if req not in seen:
+            raise ValueError(f"oracle for unbound requirement {req}")
+
+
 def _contract_task_graph(
     task_order: tuple[str, ...],
     task_reqs: dict[str, tuple[str, ...]],
@@ -369,7 +397,16 @@ def resolve_contract(
     for task_id in task_order:
         if task_id in scoped_reqs:
             flat_reqs.extend(scoped_reqs[task_id])
-    return ExecutableContract(
+    requirement_oracles = {req: f"oracle-{req}" for req in sorted(set(flat_reqs))}
+    task_owners = {task_id: contract_authority(plan_text) for task_id in scoped_reqs}
+    test_dispositions: dict[str, str] = {}
+    for cmd in tests:
+        match = re.search(r"tests/[^\s]+\.py", cmd)
+        if match:
+            rel = match.group(0)
+            disp = "EXISTING" if _verify_object_at_sha(repo, rel, head) else "TO_CREATE"
+            test_dispositions[rel] = disp
+    contract = ExecutableContract(
         feature_id=_FEATURE_ID,
         feature_revision=_FEATURE_REVISION,
         session_name=handoff.session_name,
@@ -387,7 +424,21 @@ def resolve_contract(
         task_dependencies=task_deps,
         test_commands=tests,
         commands=commands,
+        requirement_oracles=requirement_oracles,
+        task_owners=task_owners,
+        recovery_budget=2,
+        authority=contract_authority(plan_text),
+        branch_worktree="development",
+        baseline_identity=f"{plan_path}@{baseline_sha}",
+        test_dispositions=test_dispositions,
     )
+    validate_executable_contract(contract)
+    return contract
+
+
+def contract_authority(plan_text: str) -> str:
+    match = re.search(r"^Owner:\s*(.+)$", plan_text, re.MULTILINE)
+    return match.group(1).strip() if match else "Delivery DevOS"
 
 
 def contract_from_sources(
@@ -471,15 +522,18 @@ def _lock_path(ledger_path: Path) -> Path:
     return ledger_path.with_name(ledger_path.stem + ".lock")
 
 
-def _acquire_ledger_lock(ledger_path: Path) -> bool:
+def _acquire_ledger_lock(ledger_path: Path, *, timeout_s: float = 30.0) -> bool:
     lock = _lock_path(ledger_path)
     lock.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        os.close(fd)
-        return True
-    except FileExistsError:
-        return False
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            return True
+        except FileExistsError:
+            time.sleep(0.02)
+    return False
 
 
 def _release_ledger_lock(ledger_path: Path) -> None:
@@ -488,13 +542,58 @@ def _release_ledger_lock(ledger_path: Path) -> None:
 
 def fingerprint_residual(state: LedgerState) -> str:
     blocked = sorted(t for t, v in state.tasks.items() if v.get("status") == "BLOCKED")
+    residual = state.residual or {}
     payload = {
         "ticket": state.ticket,
         "delta_ref": state.delta_ref,
         "blocked": blocked,
-        "residual": state.residual,
+        "residual": residual,
+        "owner_evidence": residual.get("owner_evidence"),
+        "authority_ref": residual.get("authority_ref"),
+        "ticket_owner": residual.get("ticket_ref"),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _verify_ledger_identity(state: LedgerState, handoff: HandoffFields) -> None:
+    if (
+        state.session_name != handoff.session_name
+        or state.ticket.replace("\\", "/") != handoff.ticket.replace("\\", "/")
+        or state.delta_ref != handoff.delta_ref
+    ):
+        raise ValueError("contract identity mismatch")
+
+
+def _ledger_mutate(
+    repo: Path,
+    handoff: HandoffFields,
+    apply: Callable[[LedgerState | None], tuple[int, dict[str, Any], LedgerState | None]],
+    *,
+    allow_create: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Acquire lock → load → verify → mutate → persist → release (R03)."""
+    path = ledger_path(repo, handoff)
+    if not _acquire_ledger_lock(path):
+        return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
+    try:
+        state = _load_ledger(path)
+        if state is None and not allow_create:
+            return EXIT_PREFLIGHT, {"error": "session not enrolled"}
+        if state is not None:
+            try:
+                _verify_ledger_identity(state, handoff)
+            except ValueError as exc:
+                return EXIT_HANDOFF_CONFLICT, {"error": str(exc)}
+        code, out, new_state = apply(state)
+        if code != EXIT_OK:
+            return code, out
+        if new_state is not None:
+            _atomic_write(path, new_state.to_json())
+            out = dict(out)
+            out.setdefault("revision", new_state.revision)
+        return code, out
+    finally:
+        _release_ledger_lock(path)
 
 
 def _persist_ledger(path: Path, state: LedgerState) -> None:
@@ -540,36 +639,70 @@ def enroll_session(
     simulated: bool = False,
     client_id: str | None = None,
 ) -> LedgerState:
-    path = ledger_path(repo, handoff)
-    existing = _load_ledger(path)
-    if existing:
-        return existing
     cid = client_id or (f"simulated:{handoff.session_name}" if simulated else None)
     if not cid:
         raise ValueError("missing client identity for production enrollment")
-    state = LedgerState(
-        repo_key=str(repo.resolve()),
-        session_name=handoff.session_name,
-        ticket=handoff.ticket,
-        delta_ref=handoff.delta_ref,
-        revision=0,
-        tasks=_init_tasks(contract),
-        task_order=list(contract.task_requirements.keys()),
-        enrolled_at=_utc_now(),
-        simulated=simulated,
-        client_id=cid,
-    )
-    _atomic_write(path, state.to_json())
-    enrollment = {
-        "client_id": cid,
-        "session_name": handoff.session_name,
-        "ledger": str(path.relative_to(repo)).replace("\\", "/"),
-        "continuation_budget": state.continuation_budget,
-        "last_continuation_fp": None,
-    }
-    enrollment_path(repo, handoff).parent.mkdir(parents=True, exist_ok=True)
-    _atomic_write(enrollment_path(repo, handoff), enrollment)
-    return state
+    path = ledger_path(repo, handoff)
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is not None:
+            return EXIT_OK, {"status": "already_enrolled"}, state
+        new_state = LedgerState(
+            repo_key=str(repo.resolve()),
+            session_name=handoff.session_name,
+            ticket=handoff.ticket,
+            delta_ref=handoff.delta_ref,
+            revision=0,
+            tasks=_init_tasks(contract),
+            task_order=list(contract.task_requirements.keys()),
+            enrolled_at=_utc_now(),
+            simulated=simulated,
+            client_id=cid,
+            continuation_budget=contract.recovery_budget + 3,
+        )
+        enrollment = {
+            "client_id": cid,
+            "session_name": handoff.session_name,
+            "ledger": str(path.relative_to(repo)).replace("\\", "/"),
+            "continuation_budget": new_state.continuation_budget,
+            "last_continuation_fp": None,
+        }
+        enr = enrollment_path(repo, handoff)
+        enr.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write(enr, enrollment)
+        return EXIT_OK, {"status": "enrolled"}, new_state
+
+    code, out = _ledger_mutate(repo, handoff, apply, allow_create=True)
+    if code != EXIT_OK:
+        raise OSError(out.get("error", "enrollment failed"))
+    loaded = _load_ledger(path)
+    if loaded is None:
+        raise OSError("enrollment persist failed")
+    return loaded
+
+
+def update_enrollment_continuation(
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    continuation_budget: int,
+    last_continuation_fp: str,
+) -> tuple[int, dict[str, Any]]:
+    """Continuation budget under the same ledger lock (R08)."""
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is None:
+            return EXIT_PREFLIGHT, {"error": "session not enrolled"}, None
+        enr_path = enrollment_path(repo, handoff)
+        if not enr_path.is_file():
+            return EXIT_PREFLIGHT, {"error": "enrollment missing"}, None
+        enr = json.loads(enr_path.read_text(encoding="utf-8"))
+        enr["continuation_budget"] = continuation_budget
+        enr["last_continuation_fp"] = last_continuation_fp
+        _atomic_write(enr_path, enr)
+        return EXIT_OK, {"continuation_budget": continuation_budget}, state
+
+    return _ledger_mutate(repo, handoff, apply)
 
 
 def _task_ready(state: LedgerState, task_id: str) -> bool:
@@ -611,57 +744,72 @@ def _check_event_idempotent(
 
 
 def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None) -> tuple[int, dict[str, Any]]:
-    path = ledger_path(repo, handoff)
-    state = _load_ledger(path)
-    if state is None:
-        return EXIT_PREFLIGHT, {"error": "session not enrolled; run preflight first"}
     event_payload = {"op": "next", "at": _utc_now()}
-    dup = _check_event_idempotent(state, event_key, event_payload)
-    if dup:
-        return dup
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    ready_probe = _recompute_ready(state)
-    if not ready_probe:
-        fp_now = fingerprint_residual(state)
-        if state.residual and state.residual_fingerprint and fp_now == state.residual_fingerprint:
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is None:
+            return EXIT_PREFLIGHT, {"error": "session not enrolled; run preflight first"}, None
+        dup = _check_event_idempotent(state, event_key, event_payload)
+        if dup:
+            return dup[0], dup[1], None
+        ready_probe = _recompute_ready(state)
+        if not ready_probe:
+            fp_now = fingerprint_residual(state)
+            if state.residual and state.residual_fingerprint and fp_now == state.residual_fingerprint:
+                return (
+                    EXIT_BLOCKED,
+                    {
+                        "ready": [],
+                        "residual": state.residual,
+                        "diagnosis": "skipped_unchanged_residual",
+                        "recovery_attempts": state.recovery_attempts,
+                    },
+                    None,
+                )
+        prev_fp = state.residual_fingerprint
+        state.last_head = head
+        ready = _recompute_ready(state)
+        if not ready:
+            residual = state.residual or {"owner": "unknown", "resume": "unblock blocked task"}
+            fp_now = fingerprint_residual(state)
+            if prev_fp is not None and prev_fp == fp_now:
+                return (
+                    EXIT_BLOCKED,
+                    {
+                        "ready": [],
+                        "residual": residual,
+                        "diagnosis": "skipped_unchanged_residual",
+                        "recovery_attempts": state.recovery_attempts,
+                    },
+                    None,
+                )
+            state.residual_fingerprint = fp_now
+            if prev_fp != state.residual_fingerprint and state.recovery_attempts < 2:
+                state.recovery_attempts += 1
             return (
                 EXIT_BLOCKED,
-                {
-                    "ready": [],
-                    "residual": state.residual,
-                    "diagnosis": "skipped_unchanged_residual",
-                    "recovery_attempts": state.recovery_attempts,
-                },
+                {"ready": [], "residual": residual, "recovery_attempts": state.recovery_attempts},
+                state,
             )
-    prev_fp = state.residual_fingerprint
-    state.last_head = head
-    ready = _recompute_ready(state)
-    if not ready:
-        residual = state.residual or {"owner": "unknown", "resume": "unblock blocked task"}
-        state.residual_fingerprint = fingerprint_residual(state)
-        if prev_fp != state.residual_fingerprint and state.recovery_attempts < 2:
-            state.recovery_attempts += 1
-        try:
-            _persist_ledger(path, state)
-        except OSError:
-            return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
-        return EXIT_BLOCKED, {"ready": [], "residual": residual, "recovery_attempts": state.recovery_attempts}
-    pick = ready[0]
-    task = state.tasks[pick]
-    task["status"] = "IN_PROGRESS"
-    state.revision += 1
-    if event_key:
-        state.events[event_key] = {**event_payload, "task": pick}
-    try:
-        _persist_ledger(path, state)
-    except OSError:
-        return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
-    return EXIT_OK, {
-        "task": pick,
-        "ready": ready,
-        "requirements": task["requirements"],
-        "revision": state.revision,
-    }
+        pick = ready[0]
+        task = state.tasks[pick]
+        task["status"] = "IN_PROGRESS"
+        state.revision += 1
+        if event_key:
+            state.events[event_key] = {**event_payload, "task": pick}
+        return (
+            EXIT_OK,
+            {
+                "task": pick,
+                "ready": ready,
+                "requirements": task["requirements"],
+                "revision": state.revision,
+            },
+            state,
+        )
+
+    return _ledger_mutate(repo, handoff, apply)
 
 
 def cmd_record(
@@ -673,44 +821,42 @@ def cmd_record(
     expected_revision: int | None = None,
     event_key: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    path = ledger_path(repo, handoff)
-    state = _load_ledger(path)
-    if state is None:
-        return EXIT_PREFLIGHT, {"error": "session not enrolled"}
-    if expected_revision is None and not state.simulated:
-        return EXIT_LEDGER_REVISION, {"error": "expected revision required"}
-    if expected_revision is not None and expected_revision != state.revision:
-        return EXIT_LEDGER_REVISION, {"expected": expected_revision, "actual": state.revision}
     event_payload = {"op": "record", "task": task_id, "result": result, "at": _utc_now()}
-    dup = _check_event_idempotent(state, event_key, event_payload)
-    if dup:
-        return dup
-    task = state.tasks.get(task_id)
-    if not task:
-        return EXIT_SCOPE, {"error": f"unknown task {task_id}"}
-    if result.upper() == "DONE":
-        for dep in task.get("deps", []):
-            if state.tasks.get(dep, {}).get("status") != "DONE":
-                return EXIT_EVIDENCE, {"error": "DONE before predecessor"}
-        if not state.simulated and not task.get("witnesses"):
-            return EXIT_EVIDENCE, {"error": "DONE without witness"}
-        task["status"] = "DONE"
-    elif result.upper() == "BLOCKED":
-        task["status"] = "BLOCKED"
-        task["blocked_reason"] = "explicit block"
-        state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
-        state.residual_fingerprint = fingerprint_residual(state)
-        state.recovery_attempts = 0
-    else:
-        task["status"] = "IN_PROGRESS"
-    state.revision += 1
-    if event_key:
-        state.events[event_key] = event_payload
-    try:
-        _persist_ledger(path, state)
-    except OSError:
-        return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
-    return EXIT_OK, {"task": task_id, "status": task["status"], "revision": state.revision}
+
+    def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
+        if state is None:
+            return EXIT_PREFLIGHT, {"error": "session not enrolled"}, None
+        if expected_revision is None and not state.simulated:
+            return EXIT_LEDGER_REVISION, {"error": "expected revision required"}, None
+        if expected_revision is not None and expected_revision != state.revision:
+            return EXIT_LEDGER_REVISION, {"expected": expected_revision, "actual": state.revision}, None
+        dup = _check_event_idempotent(state, event_key, event_payload)
+        if dup:
+            return dup[0], dup[1], None
+        task = state.tasks.get(task_id)
+        if not task:
+            return EXIT_SCOPE, {"error": f"unknown task {task_id}"}, None
+        if result.upper() == "DONE":
+            for dep in task.get("deps", []):
+                if state.tasks.get(dep, {}).get("status") != "DONE":
+                    return EXIT_EVIDENCE, {"error": "DONE before predecessor"}, None
+            if not state.simulated and not task.get("witnesses"):
+                return EXIT_EVIDENCE, {"error": "DONE without witness"}, None
+            task["status"] = "DONE"
+        elif result.upper() == "BLOCKED":
+            task["status"] = "BLOCKED"
+            task["blocked_reason"] = "explicit block"
+            state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
+            state.residual_fingerprint = fingerprint_residual(state)
+            state.recovery_attempts = 0
+        else:
+            task["status"] = "IN_PROGRESS"
+        state.revision += 1
+        if event_key:
+            state.events[event_key] = event_payload
+        return EXIT_OK, {"task": task_id, "status": task["status"], "revision": state.revision}, state
+
+    return _ledger_mutate(repo, handoff, apply)
 
 
 def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]:

@@ -96,9 +96,16 @@ def main() -> int:
         print(json.dumps({}))
         return 0
     nxt = out.get("next_task", "next authorized task")
-    enr["continuation_budget"] = budget - 1
-    enr["last_continuation_fp"] = fp
-    sdd._atomic_write(ledger_file.parent / "enrollment.json", enr)
+    new_budget = budget - 1
+    code, _ = sdd.update_enrollment_continuation(
+        root,
+        handoff,
+        continuation_budget=new_budget,
+        last_continuation_fp=fp,
+    )
+    if code != sdd.EXIT_OK:
+        print(json.dumps({}))
+        return 0
     print(json.dumps({"followup_message": f"IGX-SDD CONTINUE: execute {nxt} per enrolled contract."}))
     return 0
 
