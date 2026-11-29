@@ -14,6 +14,22 @@ Plan: governance/tickets/plans/PLAN_T-IGX-099-A.md
 
 The operator commissioned the delivery programme. The digest-bound approval of the canonical plan is pending.
 
+## Operator signing delegation
+
+Commission date: 2026-11-29 (Europe/Warsaw), operator chat.
+
+> Wyznaczam nową, niezależną sesję wyłącznie do podpisania w moim imieniu już udzielonej zgody na T-IGX-099-A o digescie `059ef73a954e81fd7566d39ce2f594fdc67cf74478fb8aa64d4afceb59e32020`. Mandat wygasa po zapisaniu tej decyzji.
+
+Prior operator decision (verbatim):
+
+> Zatwierdzam plan T-IGX-099-A o digescie `059ef73a954e81fd7566d39ce2f594fdc67cf74478fb8aa64d4afceb59e32020`.
+
+Designated session: `/root/sdd_plan_signer` (fresh independent signing session). Scope: record the already granted approval of the exact plan digest above. Expires: “po zapisaniu tej decyzji” (upon recording this decision). Assurance: `process_enforced`.
+
+R-2 attestation supplied by the designated session:
+
+> I am a newly started Codex agent session, dedicated solely to recording the Operator’s previously granted approval of the T-IGX-099-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+
 ## Test contract
 
 K0 checks the plan digest, pre-plan lifecycle and strict ticket validation, owner diff and applicable pre-push gates. The implementation, independent paired trials and rollout use the test contract in the plan.
