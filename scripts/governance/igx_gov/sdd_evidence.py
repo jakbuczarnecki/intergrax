@@ -5,6 +5,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
+import re
+import tempfile
 import subprocess
 import time
 from dataclasses import asdict, dataclass, field
@@ -14,7 +18,7 @@ from typing import Any, Literal
 
 ResultKind = Literal["PASS", "FAIL", "BLOCKED", "NOT_RUN", "PARTIAL"]
 PlannedTestDisposition = Literal["EXISTING", "TO_CREATE", "MISSING"]
-TrialDisposition = Literal["SUCCESS", "FAILED", "BLOCKED", "INTERRUPTED", "BUDGET_EXHAUSTED", "IN_PROGRESS"]
+TrialDisposition = Literal["SUCCESS", "FAILED", "BLOCKED", "PARTIAL", "INTERRUPTED", "BUDGET_EXHAUSTED", "IN_PROGRESS"]
 
 
 EXIT_EVIDENCE = 17
@@ -108,6 +112,35 @@ def _parse_status_paths(status_text: str) -> dict[str, set[str]]:
     return buckets
 
 
+def _parse_status_paths_z(status_text: str) -> dict[str, set[str]]:
+    buckets: dict[str, set[str]] = {"staged": set(), "unstaged": set(), "untracked": set()}
+    if not status_text:
+        return buckets
+    if not status_text.endswith("\0"):
+        raise ValueError("truncated git status")
+    entries = iter(status_text[:-1].split("\0"))
+    try:
+        for line in entries:
+            if len(line) < 4 or line[2] != " ":
+                raise ValueError("invalid git status entry")
+            index, work, path = line[0], line[1], line[3:]
+            paths = [path]
+            if index in "RC" or work in "RC":
+                paths.append(next(entries))
+            if any(not p or "\ufffd" in p for p in paths):
+                raise ValueError("unreadable git status path")
+            if index == work == "?":
+                buckets["untracked"].update(paths)
+                continue
+            if index != " ":
+                buckets["staged"].update(paths)
+            if work != " ":
+                buckets["unstaged"].update(paths)
+    except StopIteration as exc:
+        raise ValueError("truncated rename/copy status") from exc
+    return buckets
+
+
 def validate_staged_write_set(
     repo: Path,
     write_set: list[str],
@@ -115,8 +148,13 @@ def validate_staged_write_set(
     allow_missing: bool = False,
 ) -> tuple[bool, dict[str, Any]]:
     """Check staged owner paths; preserve foreign changes (R05)."""
-    status = _git(repo, "status", "--porcelain")
-    buckets = _parse_status_paths(status.stdout)
+    status = _git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    if status.returncode:
+        return False, {"error": f"git status failed: {status.stderr.strip()}"}
+    try:
+        buckets = _parse_status_paths_z(status.stdout)
+    except ValueError as exc:
+        return False, {"error": str(exc)}
     staged = buckets["staged"]
     owned_staged = {p for p in staged if path_in_write_set(p, write_set)}
     unauthorized_staged = staged - owned_staged
@@ -137,17 +175,29 @@ def validate_staged_write_set(
 
 
 def commit_incremental_paths(repo: Path, base: str, head: str) -> list[dict[str, str]]:
-    proc = _git(repo, "diff", "--name-status", f"{base}..{head}")
+    proc = _git(repo, "diff", "--name-status", "-z", "--find-renames", base, head, "--")
+    if proc.returncode:
+        raise ValueError(f"git diff failed: {proc.stderr.strip()}")
+    if not proc.stdout:
+        return []
+    if not proc.stdout.endswith("\0"):
+        raise ValueError("truncated git name-status output")
+    fields = iter(proc.stdout[:-1].split("\0"))
     out: list[dict[str, str]] = []
-    for line in proc.stdout.splitlines():
-        if not line.strip():
-            continue
-        parts = line.split("\t")
-        code = parts[0]
-        if code.startswith("R") and len(parts) >= 3:
-            out.append({"status": "R", "from": parts[1].replace("\\", "/"), "to": parts[2].replace("\\", "/")})
-        elif len(parts) >= 2:
-            out.append({"status": code[0], "path": parts[-1].replace("\\", "/")})
+    try:
+        for code in fields:
+            if not re.fullmatch(r"[ACDMRTUXB][0-9]*", code):
+                raise ValueError("invalid git name-status record")
+            first = next(fields)
+            if code[0] in {"R", "C"}:
+                second = next(fields)
+                out.append({"status": code[0], "from": first, "to": second})
+            else:
+                out.append({"status": code[0], "path": first})
+    except StopIteration as exc:
+        raise ValueError("incomplete git name-status record") from exc
+    if any(not p or "\ufffd" in p for change in out for k,p in change.items() if k != "status"):
+        raise ValueError("unreadable git path")
     return out
 
 
@@ -158,7 +208,10 @@ def validate_incremental_commit(
     write_set: list[str],
 ) -> tuple[bool, dict[str, Any]]:
     """Every path touched between base and head must stay inside the write set (R05)."""
-    changes = commit_incremental_paths(repo, base, head)
+    try:
+        changes = commit_incremental_paths(repo, base, head)
+    except (ValueError, OSError) as exc:
+        return False, {"error": str(exc), "changes": [], "unauthorized": []}
     unauthorized: list[dict[str, str]] = []
     for change in changes:
         paths = [change.get("path"), change.get("from"), change.get("to")]
@@ -281,12 +334,20 @@ def reject_axis_substitution(witness: RequirementWitness) -> tuple[int, str]:
 
 def trial_disposition_from_ledger(ledger: Any) -> TrialDisposition:
     tasks = ledger.tasks or {}
-    if any(v.get("status") == "BLOCKED" for v in tasks.values()):
+    statuses = {v.get("status") for v in tasks.values()}
+    if not tasks:
+        return "IN_PROGRESS"
+    if "FAILED" in statuses:
+        return "FAILED"
+    if "INTERRUPTED" in statuses:
+        return "INTERRUPTED"
+    if "BLOCKED" in statuses:
         if (ledger.recovery_attempts or 0) >= 2 and ledger.residual:
             return "BUDGET_EXHAUSTED"
-        return "BLOCKED"
-    open_tasks = [v for v in tasks.values() if v.get("status") not in {"DONE", "BLOCKED"}]
-    if not open_tasks:
+        return "PARTIAL" if "DONE" in statuses else "BLOCKED"
+    if statuses == {"DONE"}:
+        if not ledger.simulated and any(not v.get("witnesses") for v in tasks.values()):
+            return "PARTIAL"
         return "SUCCESS"
     return "IN_PROGRESS"
 
@@ -313,8 +374,9 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
             {
                 "kind": kind,
                 "event_key": key,
-                "started_at": evt.get("started_at") or at,
-                "ended_at": evt.get("ended_at") or at,
+                "started_at": evt.get("started_at"),
+                "ended_at": evt.get("ended_at"),
+                "observed_at": at,
                 "monotonic_start": evt.get("monotonic_start"),
                 "monotonic_end": evt.get("monotonic_end"),
                 "monotonic_seconds": evt.get("monotonic_seconds"),
@@ -347,34 +409,25 @@ def build_evc(
 
 
 def union_monotonic_seconds(intervals: list[dict[str, Any]]) -> float:
-    """Union of overlapping monotonic command intervals (R09 T02)."""
+    """Union observed intervals only; never invent their endpoints."""
     spans: list[tuple[float, float]] = []
     for itv in intervals:
-        start = itv.get("monotonic_start")
-        end = itv.get("monotonic_end")
-        if start is not None and end is not None and end >= start:
+        start, end = itv.get("monotonic_start"), itv.get("monotonic_end")
+        if type(start) not in (int, float) or type(end) not in (int, float):
+            continue
+        if math.isfinite(start) and math.isfinite(end) and 0 <= start <= end:
             spans.append((float(start), float(end)))
-        elif itv.get("monotonic_seconds") is not None:
-            duration = float(itv["monotonic_seconds"])
-            if duration > 0:
-                spans.append((0.0, duration))
-    if not spans:
-        return 0.0
-    spans.sort()
     merged: list[tuple[float, float]] = []
-    cur_start, cur_end = spans[0]
-    for start, end in spans[1:]:
-        if start <= cur_end:
-            cur_end = max(cur_end, end)
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
         else:
-            merged.append((cur_start, cur_end))
-            cur_start, cur_end = start, end
-    merged.append((cur_start, cur_end))
+            merged.append((start, end))
     return sum(end - start for start, end in merged)
 
 
 def classified_monotonic_seconds(intervals: list[dict[str, Any]]) -> float:
-    return sum(float(itv["monotonic_seconds"]) for itv in intervals if itv.get("monotonic_seconds") is not None)
+    return union_monotonic_seconds(intervals)
 
 
 def unclassified_wall_seconds(wall_seconds: float | None, classified: float) -> float | None:
@@ -416,7 +469,7 @@ def build_dmc(
         DeliveryMetrics(
             methodology="IGX-SDD v0.2",
             session_name=session_name,
-            harness="cursor",
+            harness="UNAVAILABLE",
             baseline_sha=baseline_sha,
             candidate_sha=candidate_sha,
             started_at=started_at,
@@ -480,6 +533,7 @@ def build_session_report(
     publication = {
         "SUCCESS": "LOCAL",
         "BLOCKED": "BLOCKED",
+        "PARTIAL": "PENDING",
         "BUDGET_EXHAUSTED": "BLOCKED",
         "INTERRUPTED": "INTERRUPTED",
         "FAILED": "FAILED",
@@ -501,8 +555,8 @@ def build_session_report(
         started_at=ledger.enrolled_at or datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         ended_at=ended_at,
         command_intervals=intervals,
-        baseline_sha=head,
-        candidate_sha=head,
+        baseline_sha=getattr(ledger, "baseline_sha", None) or "UNAVAILABLE",
+        candidate_sha=head or None,
         publication_status=publication,
         simulated=ledger.simulated,
         unavailable=unavailable,
@@ -529,21 +583,60 @@ def verify_publication_remote(repo: Path) -> dict[str, Any]:
     }
 
 
-def persist_report(repo: Path, session_key: str, payload: dict[str, Any]) -> Path:
-    out = repo / ".tmp" / "session" / "sdd" / session_key / "report.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    digest = digest_bytes((json.dumps(payload, sort_keys=True) + "\n").encode("utf-8"))
-    payload = dict(payload)
-    payload["report_digest"] = digest
-    out.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+def _report_path(repo: Path, session_key: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", session_key):
+        raise ValueError("invalid report session key")
+    root = (repo / ".tmp" / "session" / "sdd").resolve()
+    out = root / session_key / "report.json"
+    if not out.resolve().is_relative_to(root):
+        raise ValueError("report outside trusted root")
     return out
 
 
-def load_persisted_report(repo: Path, session_key: str) -> dict[str, Any] | None:
-    out = repo / ".tmp" / "session" / "sdd" / session_key / "report.json"
+def persist_report(repo: Path, session_key: str, payload: dict[str, Any]) -> Path:
+    out = _report_path(repo, session_key)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    payload = dict(payload)
+    payload.pop("report_digest", None)
+    payload["report_digest"] = digest_bytes((json.dumps(payload, sort_keys=True) + "\n").encode("utf-8"))
+    fd, tmp = tempfile.mkstemp(dir=out.parent, prefix=".report-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, out)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return out
+
+
+def load_persisted_report(
+    repo: Path, session_key: str, *, plan_digest: str | None = None,
+    candidate_sha: str | None = None,
+) -> dict[str, Any] | None:
+    out = _report_path(repo, session_key)
     if not out.is_file():
         return None
-    return json.loads(out.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(out.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None
+        stored = data.get("report_digest")
+        unsigned = {k: v for k, v in data.items() if k != "report_digest"}
+        actual = digest_bytes((json.dumps(unsigned, sort_keys=True) + "\n").encode("utf-8"))
+        if stored != actual:
+            return None
+        evc, dmc = data.get("evc"), data.get("dmc")
+        if not isinstance(evc, dict) or not isinstance(dmc, dict):
+            return None
+        if plan_digest is not None and evc.get("plan_digest") != plan_digest:
+            return None
+        if candidate_sha is not None and dmc.get("candidate_sha") != candidate_sha:
+            return None
+        return data
+    except (ValueError, OSError, TypeError):
+        return None
 
 
 def finalize_session_report(
@@ -576,24 +669,37 @@ def validate_owner_commit_history(
     head: str,
     write_set: list[str],
 ) -> tuple[bool, dict[str, Any]]:
+    """Validate every commit from the trusted base, including all merge parents.
+
+    Callers must supply the actual trusted integration base, not an arbitrary
+    candidate-selected revision. Unclassified merge changes fail conservatively.
+    """
+    ancestry = _git(repo, "merge-base", "--is-ancestor", base, head)
+    if ancestry.returncode:
+        return False, {"error": "base is not a verified ancestor", "unauthorized": []}
+    try:
+        commits = commit_lineage(repo, base, head)
+    except (ValueError, OSError) as exc:
+        return False, {"error": str(exc), "unauthorized": []}
     violations: list[dict[str, Any]] = []
-    commits = commit_lineage(repo, base, head)
-    parent = base
     for commit in commits:
         parents_proc = _git(repo, "rev-list", "--parents", "-n", "1", commit)
-        if parents_proc.returncode != 0:
+        if parents_proc.returncode:
             return False, {"error": "git parents failed", "commit": commit}
         parts = parents_proc.stdout.strip().split()
-        if len(parts) > 2:
-            for merge_parent in parts[2:]:
-                ok, detail = validate_incremental_commit(repo, merge_parent, commit, write_set)
-                if not ok:
-                    violations.extend(detail.get("unauthorized", []))
-            continue
-        ok, detail = validate_incremental_commit(repo, parent, commit, write_set)
-        if not ok:
-            violations.extend(detail.get("unauthorized", []))
-        parent = commit
+        if len(parts) < 2 or parts[0] != commit:
+            return False, {"error": "invalid commit parents", "commit": commit}
+        for parent in parts[1:]:
+            ok, detail = validate_incremental_commit(repo, parent, commit, write_set)
+            if not ok:
+                if detail.get("error"):
+                    return False, {"error": detail["error"], "commit": commit, "parent": parent}
+                violations.extend(
+                    {"commit": commit, "parent": parent, **change}
+                    for change in detail.get("unauthorized", [])
+                )
+                if not detail.get("unauthorized"):
+                    return False, {"error": "unclassified history failure", "commit": commit}
     return not violations, {"commits": commits, "unauthorized": violations}
 
 
@@ -710,16 +816,21 @@ class CommandIntervalRecorder:
 
 
 def verify_checkpoint_digest(report_path: Path) -> tuple[bool, str]:
-    if not report_path.is_file():
-        return False, "missing checkpoint"
-    raw = json.loads(report_path.read_text(encoding="utf-8"))
-    stored = raw.pop("report_digest", None)
-    if not stored:
-        return False, "missing digest"
-    calc = digest_bytes((json.dumps(raw, sort_keys=True) + "\n").encode("utf-8"))
-    if calc != stored:
-        return False, "digest mismatch"
-    return True, "ok"
+    try:
+        if not report_path.is_file():
+            return False, "missing checkpoint"
+        raw = json.loads(report_path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return False, "invalid checkpoint schema"
+        stored = raw.pop("report_digest", None)
+        if not stored:
+            return False, "missing digest"
+        calc = digest_bytes((json.dumps(raw, sort_keys=True) + "\n").encode("utf-8"))
+        if calc != stored:
+            return False, "digest mismatch"
+        return True, "ok"
+    except (ValueError, OSError, TypeError):
+        return False, "unreadable checkpoint"
 
 
 def review_artifact_readiness(

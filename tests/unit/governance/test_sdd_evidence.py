@@ -398,3 +398,47 @@ def test_strict_witness_rejects_invalid_evidence(strict_witness_case, case: str)
     elif case == "exit_one":
         w.exit_code = 1
     assert ev.validate_witness_pass(w, **expected)[0] != 0
+
+
+
+def test_scope_fails_closed_when_git_is_unavailable(tmp_path: Path) -> None:
+    assert not ev.validate_staged_write_set(tmp_path, ["owned.txt"], allow_missing=True)[0]
+    assert not ev.validate_incremental_commit(tmp_path, "bad", "bad", ["owned.txt"])[0]
+    assert not ev.validate_owner_commit_history(tmp_path, "bad", "bad", ["owned.txt"])[0]
+
+
+def test_nul_status_preserves_both_rename_paths() -> None:
+    out = ev._parse_status_paths_z("R  allowed.txt\0outside file.txt\0?? a\tb.txt\0")
+    assert out["staged"] == {"allowed.txt", "outside file.txt"}
+    assert out["untracked"] == {"a\tb.txt"}
+
+
+def test_checkpoint_loader_rejects_tampering_and_wrong_identity(tmp_path: Path) -> None:
+    import json
+    payload = {"evc": {"plan_digest": "p"}, "dmc": {"candidate_sha": "c"}}
+    path = ev.persist_report(tmp_path, "test-session", payload)
+    assert ev.load_persisted_report(tmp_path, "test-session", plan_digest="p", candidate_sha="c")
+    assert ev.load_persisted_report(tmp_path, "test-session", candidate_sha="other") is None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["dmc"]["candidate_sha"] = "other"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert ev.load_persisted_report(tmp_path, "test-session") is None
+    path.write_text("{", encoding="utf-8")
+    assert ev.load_persisted_report(tmp_path, "test-session") is None
+    assert ev.verify_checkpoint_digest(path)[0] is False
+
+
+def test_report_rejects_path_escape(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        ev.persist_report(tmp_path, "../escape", {})
+
+
+def test_dmc_does_not_invent_intervals() -> None:
+    intervals = ev.intervals_from_ledger_events({"e": {"op": "record", "at": "2026-01-01T00:00:00Z"}})
+    assert intervals[0]["started_at"] is None
+    assert intervals[0]["ended_at"] is None
+    assert ev.union_monotonic_seconds([{"monotonic_seconds": 50}]) == 0
+    assert ev.classified_monotonic_seconds([
+        {"monotonic_start": 0, "monotonic_end": 10, "monotonic_seconds": 10},
+        {"monotonic_start": 5, "monotonic_end": 15, "monotonic_seconds": 10},
+    ]) == 15
