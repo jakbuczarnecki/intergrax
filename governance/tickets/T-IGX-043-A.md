@@ -125,3 +125,7 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-03`. Authorization
 | FRZ-EXE-02 / FRZ-PLG-05 | `EVIDENCE_MISSING` |
 | STRICT host authority | OPEN_RESIDUAL |
 | Ticket lifecycle | `plan_approved`; not full DONE |
+
+## AF-W3-FUNCTIONAL-DELIVERY-07 formal implementation landing (2026-11-29)
+
+Reuse PT-FC1 settlements; FRZ-EXE-02/PLG-05 EVIDENCE_MISSING; BND-05 RED_AT_PREFIX preserved. Landing SATISFIED for firm FC1 on development. Qualification: 49/49 PASS (FC1 modules + test_scan_flags_a_rogue_agent). Lifecycle: implemented_pending_pt_q02.
