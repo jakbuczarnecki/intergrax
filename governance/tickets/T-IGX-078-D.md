@@ -18,9 +18,11 @@ T-IGX-056-A moved the emitters to `intergrax/runtime/nexus/uaep/uaep_executor.py
 
 The candidate write set is listed under this ticket in `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`. It is indicative. This ticket grants no write authority: a plan with an explicit write set and its approval are required first.
 
-## Plan
+## Plan digest
 
-No plan exists yet.
+Plan digest: 12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d
+
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IGX-078-D.md) (DRAFT — no `Approved:` line).
 
 ## Out of scope
 

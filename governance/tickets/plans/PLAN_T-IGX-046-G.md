@@ -8,6 +8,8 @@
 
 PT-G02 inventories integrity of existing FRZ evidence bindings (`governance/qualification/frz_evidence_surface_inventory.v1.json`). It does not create a second FRZ register, does not reassign row owners, and does not replace independent G6 audit.
 
+The published inventory is a **family-level evidence surface inventory**, not a per-row qualification status register. Actual EVIDENCE_MISSING comes from canonical RW binding and GA2R result — not from ad-hoc fields added to the inventory file.
+
 Inventory integrity is separate from qualification completeness: file presence ≠ PASS; known `EVIDENCE_MISSING` must not auto-PASS.
 
 ## Write set (exact)
@@ -23,12 +25,12 @@ Edits to `governance/qualification/frz_evidence_surface_inventory.v1.json` for p
 
 ## NT-G02-01 — row evidence inventory
 
-Controls:
+Controls reconcile **existing** sources (RW plan bindings, GA2R, published evidence paths) without creating a second authority:
 
 - Canonical FRZ row identity in inventory
 - Existing evidence path references
 - No dangling references for rows declaring present evidence
-- Explicit `EVIDENCE_MISSING` for unsettled obligations
+- Explicit `EVIDENCE_MISSING` from canonical binding (not inventory-only fields)
 - Owner boundary preservation
 - Seeded missing evidence reference → failure
 - Known `EVIDENCE_MISSING` → not auto-PASS
@@ -55,6 +57,4 @@ Does not require running full STATE-X suite for existence proof only.
 - `uv run pytest tests/qualification/test_g02_frz_row_evidence_inventory.py tests/qualification/state_x/test_g02_citation_targets_exist.py -q`
 - `uv run pytest tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py -q` (regression)
 
-## Plan digest
-
-`a88fbd3e5ca818182887098dea306bb8f80a2ec9ea14c3c664a979e0642ee7a7`
+Sensitivity: qualification/test-only; no product-path remediation; no change to canonical gate semantics beyond this approved contract. Do not update FRZ statuses from this plan alone.

@@ -17,9 +17,11 @@ Relation to T-IGX-051-F: that ticket owns the NOT_COMPOSED reachability gate and
 
 The candidate write set is listed under this ticket in `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`. It is indicative. This ticket grants no write authority: a plan with an explicit write set and its approval are required first.
 
-## Plan
+## Plan digest
 
-No plan exists yet.
+Plan digest: 41ad889e5cc37c19592ada459adfc842151ceec326b4fb18a44b81d3e143497c
+
+Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-E.md](plans/PLAN_T-IGX-078-E.md) (DRAFT — no Approved: line).
 
 ## Out of scope
 

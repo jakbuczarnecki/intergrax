@@ -12,7 +12,7 @@ FRZ-PLG-08 remains OPEN (DP-30, DP-37). The NOT_COMPOSED reachability gate must 
 
 | Condition | Exit code |
 |---|---:|
-| Expected `RevisionTrustAdmissionNotComposedError` (or equivalent documented refusal type) | 0 |
+| Expected `RevisionTrustAdmissionNotComposedError` (sole expected refusal for the current probe) | 0 |
 | No exception (pass-through) | 1 |
 | Unexpected exception | 1 with diagnostic naming the actual exception type |
 
@@ -36,13 +36,9 @@ No change to trust admission product semantics. No edit to `deploy_activate_pipe
 3. Injected unexpected `AssertionError` → gate failure (exit 1).
 4. Unexpected successful pass-through → gate failure (exit 1).
 
-Scope: NOT_COMPOSED enforcement; DP-30 exception handling; DP-37 disposition. Does not prove full dynamic registration capability; UPGRADE stays in DP-30 exception scope.
+Scope: NOT_COMPOSED enforcement; DP-30 exception handling; DP-37 disposition. Does not prove full dynamic registration capability or declare full FRZ-PLG-08 closure; UPGRADE stays in DP-30 exception scope. Unexpected `RuntimeError`, `AssertionError`, or any other accidental exception must not yield gate PASS.
 
 ## Verification (post-approval)
 
 - `uv run pytest tests/unit/architecture/test_rw_plg08_dynamic_registration_scope.py -q`
 - `uv run python scripts/gates/check_not_composed_reachability.py --probe` (steady control after fix)
-
-## Plan digest
-
-`049a670e43208b0ebcc43bd5ad3427b88b30be41dd2e278fcdb549688aa0ee74`

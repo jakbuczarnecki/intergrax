@@ -27,9 +27,11 @@ The candidate write set is listed under this ticket in `docs/project/maintainers
 
 Inverting the EBH-6 Q2-D2 gate, which the typed seam depends on, is reserved to the Operator (question Q-WF-04). The DW0-03 paths do not cover these Nexus files. See `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_OPERATOR_ITEMS.md`, item 3.
 
-## Plan
+## Plan digest
 
-No plan exists yet.
+Plan digest: e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36
+
+Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-C.md](plans/PLAN_T-IGX-078-C.md) (DRAFT — no Approved: line).
 
 ## Out of scope
 

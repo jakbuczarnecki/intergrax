@@ -2,7 +2,7 @@
 
 **Status:** DRAFT — IMPLEMENTATION AUTHORITY REQUIRED. No `Approved:` line.
 
-**Owner ticket:** T-IGX-052-I. **Lifecycle:** pre-G2 technical preparation (this plan); W5 activation; W8 verification. **Do not activate before W5.**
+**Owner ticket:** T-IGX-052-I. **Lifecycle schedule (canonical):** technical implementation of guard scripts and required CI integration **completed before G2**; **W5** activates the existing mechanism; **W8** verifies operation. Do not activate before W5. Do not defer creation of held-path scripts to the post-G2 period.
 
 ## Purpose
 
@@ -29,12 +29,14 @@ Guard must not auto-refresh freeze baseline or use its own output as exception a
 |---|---|
 | `governance/tickets/plans/PLAN_T-IGX-052-I.md` | This plan (pre-G2) |
 
-## Planned write set (requires separate approval before implementation)
+Held-path protected scope is defined by RW-PLAN and applicable IIAC material governance paths — not invented in this plan.
+
+## Planned write set (requires separate approval before implementation; must land before G2)
 
 | Path | Marker |
 |---|---|
 | `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` | NT-FRZ-10-1 |
-| Held-path guard script, schema, CI wiring | **Not authorized** in this wave |
+| Held-path guard script, JSON schema, CI wiring | Implementation + CI integration before G2; **activation** W5; **verification** W8 |
 
 Unauthorized until explicit write-set amendment: new gate script paths, JSON schema, `.github/` workflow edits, `governance/qualification/**` freeze pin mutations.
 
@@ -47,6 +49,4 @@ Canonical negative test file listed above; not authored until implementation aut
 - `uv run pytest tests/unit/governance/test_pfp_post_freeze_policy_gate.py -q`
 - Policy gate integration per T-B7-PFP-ACTIVATE / T-B7-PFP-VERIFY tickets
 
-## Plan digest
-
-`d50b6540517223a8e1f9bc92feaeceea396eac0732661a13a9eb1ccc1807616f`
+Implementation, activation, and verification remain separated: this wave does not activate the guard or generate an unauthorized G2 pin.

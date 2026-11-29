@@ -8,13 +8,13 @@ Sensitivity: UNVERIFIED (per WP-12 draft). Target branch: `arch-freeze/rw-train`
 
 ## Plan digest
 
-Plan digest: pending
+Plan digest: 4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-046-G.md` (to be added after sensitivity review).
 
 ## Lifecycle state
 
-draft — P-R0-6: RC-1 scaffold only; no product PR
+plan_pending
 
 ## Out of scope
 

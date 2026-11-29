@@ -15,9 +15,11 @@ The ticket owns:
 
 The candidate write set is listed under this ticket in `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`. It is indicative. This ticket grants no write authority: a plan with an explicit write set and its approval are required first.
 
-## Plan
+## Plan digest
 
-No plan exists yet.
+Plan digest: fe1dc170121da0fab02f851a9a02578501848446d5752d6a01048ff64d1cc922
+
+Canonical plan: [governance/tickets/plans/PLAN_T-IGX-052-I.md](plans/PLAN_T-IGX-052-I.md) (DRAFT — no Approved: line).
 
 ## Out of scope
 
