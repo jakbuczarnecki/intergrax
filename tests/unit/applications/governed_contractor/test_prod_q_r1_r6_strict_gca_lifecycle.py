@@ -10,20 +10,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.main import create_governed_contractor_process_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
 )
@@ -52,22 +38,93 @@ from intergrax.contracts.execution_continuation import (
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
-from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
-from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
-    SerializedSealExecutionContinuationStateStore,
-)
 from intergrax.runtime.execution.continuation.durability_policy import (
     validate_execution_continuation_for_composition,
+)
+from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
+    SerializedSealExecutionContinuationStateStore,
 )
 from intergrax.runtime.execution.continuation.persistence import (
     InMemoryExecutionContinuationStateStore,
 )
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from starlette.testclient import TestClient
+from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
 )
+from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.main import create_governed_contractor_process_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
+
 pytestmark = [pytest.mark.unit]
+
+
+@pytest.fixture(autouse=True)
+def _r6_qualification_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.applications._shared.package_wiring import (
+        PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT,
+    )
+    from intergrax.contracts.observability_export import (
+        OtlpExportConfiguration,
+        OtlpTransportPort,
+    )
+    from intergrax.runtime.observability.exporters.otlp import otlp_transport
+    from intergrax.runtime.observability.exporters.otlp.otlp_configuration import (
+        validate_otlp_export_configuration,
+    )
+    from tests.qualification.ebh_5.test_ebh_5_behavioral_proofs import (
+        _Ebh5RecordingOtlpTransport,
+    )
+
+    recording = _Ebh5RecordingOtlpTransport()
+
+    def _recording_factory(config: OtlpExportConfiguration) -> OtlpTransportPort:
+        validate_otlp_export_configuration(config)
+        return recording
+
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_factory)
+
+    from governed_contractor_application.host import environment_profile as gca_env
+
+    _original = gca_env.build_governed_contractor_environment_profile
+
+    def _profile_with_qualification_otlp(settings):
+        profile = _original(settings)
+        return profile.model_copy(
+            update={
+                "observability_profile": profile.observability_profile.model_copy(
+                    update={
+                        "otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT,
+                    },
+                ),
+            },
+        )
+
+    monkeypatch.setattr(
+        gca_env,
+        "build_governed_contractor_environment_profile",
+        _profile_with_qualification_otlp,
+    )
+
+    import tests.unit.applications.governed_contractor.test_prod_q_r1_r6_strict_gca_lifecycle as r6_mod
+
+    monkeypatch.setattr(
+        r6_mod,
+        "build_governed_contractor_environment_profile",
+        _profile_with_qualification_otlp,
+    )
 
 
 def _seed_active_registry_projection(
@@ -113,14 +170,15 @@ def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
     from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
         _test_policy_bundle,
     )
+    from intergrax.contracts.execution_identity import mint_task_id
+    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
     from external_contractor_adapter.tests.fakes.deterministic_external_work import (
         DeterministicExternalWorkFake,
     )
     from governed_contractor_application.host.collaborative_work_local_fixture import (
         build_in_memory_collaborative_work_repositories,
     )
-    from intergrax.contracts.execution_identity import mint_task_id
-    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
     fake = DeterministicExternalWorkFake()
     cw = build_in_memory_collaborative_work_repositories()

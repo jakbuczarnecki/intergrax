@@ -135,6 +135,29 @@ def _isolate_production_process_lifecycle_slot() -> None:
         active_after.close_process_resources()
 
 
+@pytest.fixture(autouse=True)
+def _p2c_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.contracts.observability_export import (
+        OtlpExportConfiguration,
+        OtlpTransportPort,
+    )
+    from intergrax.runtime.observability.exporters.otlp import otlp_transport
+    from intergrax.runtime.observability.exporters.otlp.otlp_configuration import (
+        validate_otlp_export_configuration,
+    )
+    from tests.qualification.ebh_5.test_ebh_5_behavioral_proofs import (
+        _Ebh5RecordingOtlpTransport,
+    )
+
+    recording = _Ebh5RecordingOtlpTransport()
+
+    def _recording_factory(config: OtlpExportConfiguration) -> OtlpTransportPort:
+        validate_otlp_export_configuration(config)
+        return recording
+
+    monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_factory)
+
+
 def test_p2c_g00_qualification_baseline_ancestor() -> None:
     import subprocess as sp
 

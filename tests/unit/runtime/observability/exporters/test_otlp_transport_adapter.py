@@ -8,7 +8,6 @@ import asyncio
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.runtime_event_delivery_wiring import (
     resolve_application_runtime_event_delivery_wiring,
 )
@@ -35,8 +34,8 @@ from intergrax.runtime.observability.event_delivery import (
     BoundedEventSink,
     InternalDeliveryMetrics,
     NoopEventExportSink,
-    OtlpEventExportSink,
     ObservabilityExportSinkFactory,
+    OtlpEventExportSink,
     RuntimeEventExportSink,
 )
 from intergrax.runtime.observability.exporters.otlp.otlp_configuration import (
@@ -73,9 +72,7 @@ def _event() -> RuntimeEvent:
         ),
     ],
 )
-def test_factory_selection(
-    profile: ObservabilityExportProfile, expected_type: type
-) -> None:
+def test_factory_selection(profile: ObservabilityExportProfile, expected_type: type) -> None:
     sink = ObservabilityExportSinkFactory().create(profile)
     assert isinstance(sink, expected_type)
 
@@ -163,9 +160,7 @@ async def test_transport_failure_isolated_from_runtime_export_bridge() -> None:
         ("http://collector", -1.0),
     ],
 )
-def test_configuration_validation_rejects_invalid(
-    endpoint: str, timeout: float
-) -> None:
+def test_configuration_validation_rejects_invalid(endpoint: str, timeout: float) -> None:
     config = OtlpExportConfiguration(
         endpoint=endpoint,
         protocol=OtlpProtocol.HTTP_PROTOBUF,
@@ -173,6 +168,51 @@ def test_configuration_validation_rejects_invalid(
     )
     with pytest.raises(ConfigurationError):
         validate_otlp_export_configuration(config)
+
+
+def test_otlp_transport_export_invokes_sdk_with_readable_log_record() -> None:
+    from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
+        observability_export_payload_from_runtime_event,
+    )
+    from opentelemetry.sdk._logs import ReadableLogRecord
+    from opentelemetry.sdk._logs.export import LogExportResult
+
+    config = OtlpExportConfiguration(
+        endpoint="http://127.0.0.1:4318/v1/logs",
+        protocol=OtlpProtocol.HTTP_PROTOBUF,
+        timeout_seconds=1.0,
+    )
+    transport = OtlpTransport(config)
+    calls: list[tuple[ReadableLogRecord, ...]] = []
+
+    def _recording_export(_self, batch) -> LogExportResult:
+        calls.append(tuple(batch))
+        return LogExportResult.SUCCESS
+
+    transport._exporter.export = _recording_export.__get__(
+        transport._exporter,
+        type(transport._exporter),
+    )
+    transport.export(observability_export_payload_from_runtime_event(_event()))
+    assert len(calls) == 1
+    assert isinstance(calls[0][0], ReadableLogRecord)
+
+
+def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
+    from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
+        observability_export_payload_from_runtime_event,
+    )
+    from opentelemetry.sdk._logs.export import LogExportResult
+
+    config = OtlpExportConfiguration(
+        endpoint="http://127.0.0.1:4318/v1/logs",
+        protocol=OtlpProtocol.HTTP_PROTOBUF,
+        timeout_seconds=1.0,
+    )
+    transport = OtlpTransport(config)
+    transport._exporter.export = lambda _batch: LogExportResult.FAILURE
+    with pytest.raises(OtlpTransportError):
+        transport.export(observability_export_payload_from_runtime_event(_event()))
 
 
 def test_wiring_injects_otlp_transport_when_endpoint_configured() -> None:

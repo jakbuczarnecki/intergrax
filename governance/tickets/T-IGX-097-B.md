@@ -12,6 +12,8 @@ Plan digest: n/a (EC-ACCELERATION-02 operator batch Package C)
 
 Approved: operator-delegate @ 2026-11-28T16:05:00+01:00
 
+Approved: operator @ 2026-11-29T07:39:00+01:00 — EC04-DELTA-01 (OD-EC-02-01; OD-EC-02-02 A; OD-EC-02-03 A; OD-EC-03-04 A; OD-EC-03-05 A).
+
 Delegation: EC-ACCELERATION-02 operator execution authority (Maximum Safe Batch 2.0 Package C)
 
 ## Write set
@@ -74,6 +76,11 @@ governance/tickets/T-IGX-097-B.md
 The named `test_strict_host_dependency_injection.py` follow-up must cover exact configuration and policy-bundle propagation, rejection of missing TOOL dependency admission or missing admitted policy authority, same-instance authoritative agent injection, and preservation of existing durable port/store ownership. The existing GCA smoke and D4 negative controls must continue to prove actual behavior. The factory reference and package metadata remain tied to the real GCA factory; the existing wrapper is the bounded context-injection seam, so changing the production authority resolver, shared LAB runtime helper, or adding a runtime framework is outside this proposal.
 
 **Recommendation:** authorize this bounded runtime-context binding as the owner follow-up; retain this ticket as `in_progress` until its actual acceptance is verified. No approval is inferred from this proposal.
+
+## Checkpoint
+
+- 2026-11-29 EC04-DELTA-01 Package A: OTLP SDK adapter uses API `LogRecord` + `ReadableLogRecord` export path; unit adapter tests + P2C 7/7 after external `OtlpTransport` boundary fixture (admission/oracle unchanged).
+- 2026-11-29 EC04-DELTA-01 Package B (partial): STRICT host runtime materialization via factory injection; registry reprojection binds serving `ApplicationCompositionContext` with frozen `agent_registry`; `environment=env` on strict reprojection. GCA smoke health/list PASS; authenticated run residual `ProductionRuntimeToolInvokerCompositionError` (production MSE/guard/sandbox composition on strict agent `build_context`). R6 OTLP boundary fixture restored; 3 lifecycle cases residual `SandboxCompositionError`. Evidence: `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_01/`.
 
 ## Lifecycle state
 

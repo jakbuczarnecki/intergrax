@@ -14,10 +14,10 @@ from intergrax.contracts.observability_export import (
     OtlpTransportError,
     OtlpTransportPort,
 )
+from intergrax.runtime.events.runtime_event import RuntimeEvent
 from intergrax.runtime.observability.event_delivery.observability_export_payload_mapping import (
     envelope_from_observability_export_payload,
 )
-from intergrax.runtime.events.runtime_event import RuntimeEvent
 from intergrax.runtime.observability.export_boundary import (
     ObservabilityExportEnvelope,
     envelope_from_runtime_event,
@@ -30,7 +30,7 @@ from intergrax.runtime.observability.exporters.otlp.otlp_dependency import (
 )
 
 if TYPE_CHECKING:
-    from opentelemetry.sdk._logs import LogRecord
+    from opentelemetry._logs import LogRecord
 
 _EXPORT_SCOPE_NAME = "intergrax.runtime.event_delivery"
 _DEFAULT_SERVICE_NAME = "intergrax"
@@ -76,14 +76,14 @@ def runtime_event_to_otlp_log_record(event: RuntimeEvent) -> LogRecord:
 
 def _log_record_from_envelope(envelope: ObservabilityExportEnvelope) -> LogRecord:
     require_otlp_observability_dependency_profile()
+    from opentelemetry._logs import LogRecord as ApiLogRecord
     from opentelemetry._logs import SeverityNumber
-    from opentelemetry.sdk._logs import LogRecord
 
     body = envelope.event_type or envelope.record_kind.value
-    return LogRecord(
+    return ApiLogRecord(
         timestamp=int(envelope.recorded_at.timestamp() * 1_000_000_000),
-        trace_id=0,
-        span_id=0,
+        trace_id=None,
+        span_id=None,
         trace_flags=None,
         severity_text=envelope.status.value.upper(),
         severity_number=SeverityNumber.INFO,
@@ -148,12 +148,17 @@ class OtlpTransport(OtlpTransportPort):
     def export(self, payload: ObservabilityExportPayload) -> None:
         if self._closed:
             return
-        from opentelemetry.sdk._logs import LogData
+        from opentelemetry.sdk._logs import ReadableLogRecord
         from opentelemetry.sdk._logs.export import LogExportResult
 
-        record = _log_record_from_payload(payload)
+        api_record = _log_record_from_payload(payload)
+        readable = ReadableLogRecord(
+            log_record=api_record,
+            resource=self._resource,
+            instrumentation_scope=self._scope,
+        )
         try:
-            result = self._exporter.export((LogData(record, self._scope),))
+            result = self._exporter.export((readable,))
         except Exception as exc:
             raise OtlpTransportError(str(exc)) from exc
         if result is not LogExportResult.SUCCESS:
