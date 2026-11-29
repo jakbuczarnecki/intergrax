@@ -99,6 +99,105 @@ def test_record_revision_conflict(tmp_path: Path) -> None:
     assert code == mod.EXIT_LEDGER_REVISION
 
 
+def test_blocked_dependency_does_not_block_independent_task() -> None:
+    state = mod.LedgerState(
+        repo_key=".",
+        session_name="S",
+        ticket="t",
+        delta_ref="x",
+        tasks={
+            "A": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+            "B": {"status": "NOT_STARTED", "deps": ["A"], "requirements": [], "blocked_reason": None},
+            "C": {"status": "NOT_STARTED", "deps": [], "requirements": [], "blocked_reason": None},
+        },
+    )
+    ready = mod._recompute_ready(state)
+    assert ready == ["C"]
+
+
+def test_next_skips_repeated_diagnosis_on_unchanged_residual(tmp_path: Path) -> None:
+    repo = tmp_path
+    (repo / ".git").mkdir()
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+    (repo / "f.txt").write_text("a", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "a"], cwd=repo, check=True)
+    head_a = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", f"p@{head_a}#K1-K5")
+    residual = {"owner": "K1", "resume": "unblock K1", "ticket_ref": "governance/tickets/T-IGX-099-A.md"}
+    state = mod.LedgerState(
+        repo_key=str(repo),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        last_head=head_a,
+        residual=residual,
+        residual_fingerprint=mod.fingerprint_residual(
+            mod.LedgerState(
+                repo_key=str(repo),
+                session_name="S",
+                ticket="t",
+                delta_ref=handoff.delta_ref,
+                tasks={
+                    "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+                    "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": [], "blocked_reason": None},
+                },
+                residual=residual,
+            )
+        ),
+        recovery_attempts=2,
+        tasks={
+            "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+            "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": [], "blocked_reason": None},
+        },
+    )
+    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
+    (repo / "f.txt").write_text("b", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "b"], cwd=repo, check=True)
+    code, out = mod.cmd_next(repo, handoff)
+    assert code == mod.EXIT_BLOCKED
+    assert out.get("diagnosis") == "skipped_unchanged_residual"
+    assert out.get("recovery_attempts") == 2
+
+
+def test_next_increments_recovery_attempts_while_blocked(tmp_path: Path) -> None:
+    repo = tmp_path
+    (repo / ".git").mkdir()
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+    (repo / "f.txt").write_text("a", encoding="utf-8")
+    subprocess.run(["git", "add", "f.txt"], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "init"], cwd=repo, check=True)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", f"p@{head}#K1-K5")
+    state = mod.LedgerState(
+        repo_key=str(repo),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        residual={"owner": "K1", "resume": "unblock K1"},
+        tasks={
+            "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
+            "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": [], "blocked_reason": None},
+        },
+    )
+    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
+    code, out = mod.cmd_next(repo, handoff)
+    assert code == mod.EXIT_BLOCKED
+    assert out.get("recovery_attempts") == 1
+    code2, out2 = mod.cmd_next(repo, handoff, event_key="retry-1")
+    assert code2 == mod.EXIT_BLOCKED
+    assert out2.get("recovery_attempts") == 2
+
+
 def test_cli_registered() -> None:
     proc = subprocess.run(
         [sys.executable, "-m", "scripts.governance.igx_gov", "sdd", "preflight", "--help"],

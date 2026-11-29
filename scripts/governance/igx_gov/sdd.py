@@ -91,6 +91,8 @@ class LedgerState:
     events: dict[str, dict[str, Any]] = field(default_factory=dict)
     last_head: str | None = None
     residual: dict[str, Any] | None = None
+    residual_fingerprint: str | None = None
+    recovery_attempts: int = 0
     enrolled_at: str | None = None
     simulated: bool = False
 
@@ -321,7 +323,47 @@ def _load_ledger(path: Path) -> LedgerState | None:
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    return LedgerState(**data)
+    known = {f.name for f in LedgerState.__dataclass_fields__.values()}
+    return LedgerState(**{k: v for k, v in data.items() if k in known})
+
+
+def _lock_path(ledger_path: Path) -> Path:
+    return ledger_path.with_name(ledger_path.stem + ".lock")
+
+
+def _acquire_ledger_lock(ledger_path: Path) -> bool:
+    lock = _lock_path(ledger_path)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.close(fd)
+        return True
+    except FileExistsError:
+        return False
+
+
+def _release_ledger_lock(ledger_path: Path) -> None:
+    _lock_path(ledger_path).unlink(missing_ok=True)
+
+
+def fingerprint_residual(state: LedgerState) -> str:
+    blocked = sorted(t for t, v in state.tasks.items() if v.get("status") == "BLOCKED")
+    payload = {
+        "ticket": state.ticket,
+        "delta_ref": state.delta_ref,
+        "blocked": blocked,
+        "residual": state.residual,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _persist_ledger(path: Path, state: LedgerState) -> None:
+    if not _acquire_ledger_lock(path):
+        raise OSError("ledger lock held by another writer")
+    try:
+        _atomic_write(path, state.to_json())
+    finally:
+        _release_ledger_lock(path)
 
 
 def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
@@ -388,16 +430,18 @@ def _task_ready(state: LedgerState, task_id: str) -> bool:
         return False
     for dep in task.get("deps", []):
         dep_status = state.tasks.get(dep, {}).get("status")
+        if dep_status == "BLOCKED":
+            return False
         if dep_status != "DONE":
             return False
     return task["status"] in {"NOT_STARTED", "IN_PROGRESS"}
 
 
 def _recompute_ready(state: LedgerState) -> list[str]:
+    ordered = [t for t in _TASK_ORDER if t in state.tasks]
+    extra = sorted(k for k in state.tasks if k not in _TASK_ORDER)
     ready: list[str] = []
-    for task_id in _TASK_ORDER:
-        if task_id not in state.tasks:
-            continue
+    for task_id in ordered + extra:
         if _task_ready(state, task_id):
             ready.append(task_id)
     return ready
@@ -411,21 +455,48 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
     if event_key and event_key in state.events:
         return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    if state.last_head and state.last_head != head and state.residual:
-        pass  # unrelated HEAD movement — no repeated diagnosis (R04)
+    fp = fingerprint_residual(state) if state.residual else None
+    head_moved = state.last_head and state.last_head != head
+    ready_probe = _recompute_ready(state)
+    if not ready_probe:
+        if state.residual and head_moved and fp and fp == state.residual_fingerprint:
+            return (
+                EXIT_BLOCKED,
+                {
+                    "ready": [],
+                    "residual": state.residual,
+                    "diagnosis": "skipped_unchanged_residual",
+                    "recovery_attempts": state.recovery_attempts,
+                },
+            )
     state.last_head = head
     ready = _recompute_ready(state)
     if not ready:
         residual = state.residual or {"owner": "unknown", "resume": "unblock blocked task"}
-        return EXIT_BLOCKED, {"ready": [], "residual": residual}
+        state.residual_fingerprint = fingerprint_residual(state)
+        if state.recovery_attempts < 2:
+            state.recovery_attempts += 1
+        try:
+            _persist_ledger(path, state)
+        except OSError:
+            return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
+        return EXIT_BLOCKED, {"ready": [], "residual": residual, "recovery_attempts": state.recovery_attempts}
     pick = ready[0]
     task = state.tasks[pick]
     task["status"] = "IN_PROGRESS"
     state.revision += 1
     if event_key:
         state.events[event_key] = {"op": "next", "task": pick, "at": _utc_now()}
-    _atomic_write(path, state.to_json())
-    return EXIT_OK, {"task": pick, "requirements": task["requirements"], "revision": state.revision}
+    try:
+        _persist_ledger(path, state)
+    except OSError:
+        return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
+    return EXIT_OK, {
+        "task": pick,
+        "ready": ready,
+        "requirements": task["requirements"],
+        "revision": state.revision,
+    }
 
 
 def cmd_record(
@@ -454,12 +525,17 @@ def cmd_record(
         task["status"] = "BLOCKED"
         task["blocked_reason"] = "explicit block"
         state.residual = {"owner": task_id, "resume": f"unblock {task_id}"}
+        state.residual_fingerprint = fingerprint_residual(state)
+        state.recovery_attempts = 0
     else:
         task["status"] = "IN_PROGRESS"
     state.revision += 1
     if event_key:
         state.events[event_key] = {"op": "record", "task": task_id, "result": result, "at": _utc_now()}
-    _atomic_write(path, state.to_json())
+    try:
+        _persist_ledger(path, state)
+    except OSError:
+        return EXIT_LEDGER_REVISION, {"error": "ledger lock not acquired"}
     return EXIT_OK, {"task": task_id, "status": task["status"], "revision": state.revision}
 
 

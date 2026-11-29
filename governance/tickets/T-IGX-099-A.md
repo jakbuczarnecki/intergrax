@@ -91,5 +91,9 @@ plan_pending
 
 ## Checkpoint
 
+<<<<<<< HEAD
 K0 prepares two governance files. Product delivery, measurement and rollout remain pending.
 >>>>>>> c4fa974c7 (﻿Implement IGX-SDD K1-K5 delivery controls for T-IGX-099-A.)
+=======
+K0 published digest-bound plan and ticket. K1 delivery controls (R01–R02) landed on development. K2 session ledger semantics (R03–R04): atomic replace, lock, idempotent events, ready-task selection, residual fingerprint and recovery budget qualified in `test_sdd_delivery.py`. K3–K7 and independent qualification remain pending.
+>>>>>>> 05e197e36 (Harden IGX-SDD K2 session ledger residual and recovery semantics.)
