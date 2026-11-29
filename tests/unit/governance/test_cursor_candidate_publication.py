@@ -422,3 +422,295 @@ def test_ahe_topology_fields_are_validatable(mod):
         "prior_pr_blob_manifest",
     }
     assert required.issubset(p.keys())
+
+
+APPROVED_DIGEST = "2" * 64
+
+
+def _ticket_with_od(*, decision: str, od_status: str, plan_digest: str, approved_digest: str | None = None) -> str:
+    if approved_digest is None:
+        approved_digest = plan_digest
+    return (
+        f"# Ticket\n\nPlan digest: {plan_digest}\n\n"
+        "Approved: operator @ 2026-11-28T00:00:00+01:00\n\n"
+        "## Lifecycle state\n\nplan_approved\n\n"
+        f"## {decision}\n\nStatus: {od_status}\n"
+        f"Approved plan digest: {approved_digest}\n"
+    )
+
+
+def test_schema2_ticket_binds_operator_decision_section(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "_plan_digest", lambda _text: APPROVED_DIGEST)
+
+    def gh(path: str, _ref: str) -> str:
+        if "PLAN_" in path:
+            return "plan\n"
+        return _ticket_with_od(decision="OD-AHE-08", od_status="APPROVED", plan_digest=APPROVED_DIGEST)
+
+    monkeypatch.setattr(mod, "gh_file_at_ref", gh)
+    mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
+
+
+@pytest.mark.parametrize(
+    "decision,status,match",
+    [
+        ("OD-AHE-07", "APPROVED", "operator decision section missing"),
+        ("OD-AHE-08", "PENDING", "contradictory"),
+        ("OD-AHE-08", "REJECTED", "contradictory"),
+        ("OD-WRONG", "APPROVED", "operator decision section missing"),
+    ],
+)
+def test_schema2_rejects_unbound_operator_decisions(mod, monkeypatch, tmp_path, decision, status, match):
+    p = schema2_packet()
+    p["operator_decision"] = decision
+    monkeypatch.setattr(mod, "_plan_digest", lambda _text: APPROVED_DIGEST)
+
+    def gh(path: str, _ref: str) -> str:
+        if "PLAN_" in path:
+            return "plan\n"
+        return _ticket_with_od(decision="OD-AHE-08", od_status=status, plan_digest=APPROVED_DIGEST)
+
+    monkeypatch.setattr(mod, "gh_file_at_ref", gh)
+    with pytest.raises(mod.Blocked, match=match):
+        mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
+
+
+def test_schema2_rejects_substring_operator_mention_without_section(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "_plan_digest", lambda _text: APPROVED_DIGEST)
+    ticket = (
+        f"# Ticket\n\nPlan digest: {APPROVED_DIGEST}\n\n"
+        "Approved: operator @ 2026-11-28T00:00:00+01:00\n\n"
+        "## Lifecycle state\n\nplan_approved\n\n"
+        "See OD-AHE-08 in commentary; not a registration block.\n"
+    )
+
+    def gh(path: str, _ref: str) -> str:
+        if "PLAN_" in path:
+            return "plan\n"
+        return ticket
+
+    monkeypatch.setattr(mod, "gh_file_at_ref", gh)
+    with pytest.raises(mod.Blocked, match="operator decision section missing"):
+        mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
+
+
+@pytest.mark.parametrize(
+    "auth_digest,ticket_digest",
+    [
+        (APPROVED_DIGEST, "3" * 64),
+        ("4" * 64, APPROVED_DIGEST),
+    ],
+)
+def test_schema2_rejects_ticket_plan_digest_mismatch(mod, monkeypatch, tmp_path, auth_digest, ticket_digest):
+    p = schema2_packet()
+    p["approved_plan_digest"] = auth_digest
+    monkeypatch.setattr(mod, "_plan_digest", lambda _text: APPROVED_DIGEST)
+
+    def gh(path: str, _ref: str) -> str:
+        if "PLAN_" in path:
+            return "plan\n"
+        return _ticket_with_od(
+            decision="OD-AHE-08",
+            od_status="APPROVED",
+            plan_digest=ticket_digest,
+            approved_digest=ticket_digest,
+        )
+
+    monkeypatch.setattr(mod, "gh_file_at_ref", gh)
+    with pytest.raises(mod.Blocked, match="approved plan digest mismatch"):
+        mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
+
+
+def test_schema2_rejects_od_approved_digest_mismatch(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "_plan_digest", lambda _text: APPROVED_DIGEST)
+
+    def gh(path: str, _ref: str) -> str:
+        if "PLAN_" in path:
+            return "plan\n"
+        return _ticket_with_od(
+            decision="OD-AHE-08",
+            od_status="APPROVED",
+            plan_digest=APPROVED_DIGEST,
+            approved_digest="5" * 64,
+        )
+
+    monkeypatch.setattr(mod, "gh_file_at_ref", gh)
+    with pytest.raises(mod.Blocked, match="approved plan digest mismatch"):
+        mod.verify_ticket_on_development(p, tmp_path, "d" * 40)
+
+
+def _init_git(checkout: Path) -> None:
+    import subprocess
+
+    for args in (
+        ["init"],
+        ["config", "user.email", "t@example.invalid"],
+        ["config", "user.name", "t"],
+    ):
+        subprocess.check_call(["git", "-C", str(checkout), *args])
+
+
+def _commit(checkout: Path, paths: dict[str, str], message: str) -> str:
+    import subprocess
+
+    for rel, content in paths.items():
+        file_path = checkout / rel
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        file_path.write_text(content, encoding="utf-8")
+        subprocess.check_call(["git", "-C", str(checkout), "add", rel])
+    subprocess.check_call(["git", "-C", str(checkout), "commit", "-m", message])
+    return subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True).strip()
+
+
+def _tree_at(checkout: Path, commit: str) -> str:
+    import subprocess
+
+    return subprocess.check_output(
+        ["git", "-C", str(checkout), "rev-parse", f"{commit}^{{tree}}"],
+        text=True,
+    ).strip()
+
+
+def _blob_at(checkout: Path, commit: str, path: str) -> str:
+    import subprocess
+
+    return subprocess.check_output(
+        ["git", "-C", str(checkout), "rev-parse", f"{commit}:{path}"],
+        text=True,
+    ).strip()
+
+
+def _real_git(mod, checkout: Path, args: tuple[str, ...]) -> str:
+    import subprocess
+
+    completed = subprocess.run(
+        ["git", "-C", str(checkout), *args],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise mod.Blocked(completed.stderr.strip() or completed.stdout.strip() or "git failed")
+    return completed.stdout.strip()
+
+
+def test_schema2_prior_pr_topology_requires_complete_inventory(mod, monkeypatch, tmp_path):
+    checkout = tmp_path / "wt"
+    checkout.mkdir()
+    _init_git(checkout)
+    target = _commit(checkout, {"intergrax/target_base.py": "t\n"}, "target")
+    integration = _commit(
+        checkout,
+        {
+            "applications/adas/existing.py": "e\n",
+            "applications/adas/missing_from_manifest.py": "m\n",
+        },
+        "prior",
+    )
+
+    p = schema2_packet()
+    p["target_base_sha"] = target
+    p["integration_base_sha"] = integration
+    p["integration_base_tree_sha"] = _tree_at(checkout, integration)
+    p["prior_pr_write_set"] = ["applications/adas/existing.py"]
+    p["prior_pr_blob_manifest"] = {
+        "applications/adas/existing.py": _blob_at(checkout, integration, "applications/adas/existing.py"),
+    }
+
+    monkeypatch.setattr(mod, "git", lambda c, *a: _real_git(mod, c, a))
+    with pytest.raises(mod.Blocked, match="unauthorized prior PR path"):
+        mod.verify_prior_pr_topology(p, checkout)
+
+
+def test_schema2_prior_pr_topology_accepts_exact_inventory(mod, monkeypatch, tmp_path):
+    checkout = tmp_path / "wt2"
+    checkout.mkdir()
+    _init_git(checkout)
+    target = _commit(checkout, {"intergrax/target_base.py": "t\n"}, "target")
+    path = "applications/adas/existing.py"
+    integration = _commit(checkout, {path: "e\n"}, "prior")
+
+    p = schema2_packet()
+    p["target_base_sha"] = target
+    p["integration_base_sha"] = integration
+    p["integration_base_tree_sha"] = _tree_at(checkout, integration)
+    p["prior_pr_write_set"] = [path]
+    p["prior_pr_blob_manifest"] = {path: _blob_at(checkout, integration, path)}
+
+    monkeypatch.setattr(mod, "git", lambda c, *a: _real_git(mod, c, a))
+    mod.verify_prior_pr_topology(p, checkout)
+
+
+def test_schema2_rejects_incorrect_prior_blob(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+
+    def git(_, *args):
+        if args[0] == "rev-parse" and args[1].endswith("^{tree}"):
+            return SCHEMA2_TREE
+        if args[0] == "rev-parse" and ":" in args[1]:
+            return "9" * 40
+        return ""
+
+    monkeypatch.setattr(mod, "git", git)
+    with pytest.raises(mod.Blocked, match="preserved prior PR blobs"):
+        mod.verify_prior_blob_manifest(p, tmp_path)
+
+
+def test_schema2_rejects_unauthorized_intermediate_commit_path(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    base = SCHEMA2_SHA
+    first = "1" * 40
+    head = HEAD
+    commits = [first, head]
+
+    def git(_, *args):
+        if args[0] == "rev-list":
+            return "\n".join(commits)
+        if args[2] == "--format=%P":
+            return base if args[-1] == first else first
+        if args[2] == "--format=%B":
+            return f"fix\n\nRef: {p['ticket']}\n"
+        return ""
+
+    def diff_paths(_checkout, parent, commit):
+        if commit == first:
+            return {"applications/adas/new.py"}
+        if commit == head:
+            return {"applications/adas/extra.py"}
+        return set()
+
+    monkeypatch.setattr(mod, "verify_checkout", lambda *_: head)
+    monkeypatch.setattr(mod, "git", git)
+    monkeypatch.setattr(mod, "diff_paths", diff_paths)
+    with pytest.raises(mod.Blocked, match="outside exact authorized"):
+        mod.verify_local(p, tmp_path)
+
+
+def test_schema2_remote_divergence_refused(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "verify_checkout", lambda *_: HEAD)
+    monkeypatch.setattr(mod, "verify_target", lambda *_: None)
+    monkeypatch.setattr(mod, "verify_draft", lambda *_: {})
+    monkeypatch.setattr(mod, "open_prs", lambda _: [{"number": 815}])
+
+    def git(_, *args):
+        if args[0] == "merge-base":
+            raise mod.Blocked("remote candidate diverged")
+        return ""
+
+    monkeypatch.setattr(mod, "remote_sha", lambda *_: "9" * 40)
+    monkeypatch.setattr(mod, "git", git)
+    with pytest.raises(mod.Blocked, match="diverged"):
+        mod.verify_remote_candidate(p, tmp_path, HEAD)
+
+
+def test_schema2_incorrect_pr_number_refused(mod, monkeypatch, tmp_path):
+    p = schema2_packet()
+    monkeypatch.setattr(mod, "verify_target", lambda *_: None)
+    monkeypatch.setattr(mod, "verify_draft", lambda *_: {})
+    monkeypatch.setattr(mod, "open_prs", lambda _: [{"number": 999}])
+    with pytest.raises(mod.Blocked, match="incorrect PR number"):
+        mod.verify_remote_candidate(p, tmp_path, HEAD)

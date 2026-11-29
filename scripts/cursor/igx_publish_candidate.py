@@ -34,6 +34,12 @@ WORKER = re.compile(r"^(?:ec-v[0-9]+|af2|feat|fix)/[A-Za-z0-9][A-Za-z0-9._/-]{0,
 INTEGRATE = re.compile(r"^integrate/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 TARGETS = {"development", "arch-freeze/rw-train"}
 PLAN_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+OPERATOR_DECISION_ID = re.compile(r"^OD-[A-Z0-9][A-Z0-9-]*$")
+_TICKET_PLAN_DIGEST = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
+_TICKET_APPROVED_DIGEST = re.compile(
+    r"^Approved plan digest:\s*([0-9a-f]{64})\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 REMOTE = re.compile(
     r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
     r"jakbuczarnecki/intergrax(?:\.git)?/?$",
@@ -291,6 +297,34 @@ def tree_at(checkout: Path, commit: str) -> str:
     return tree
 
 
+def _operator_decision_section(ticket: str, decision_id: str) -> str | None:
+    pattern = rf"(?ms)^## {re.escape(decision_id)}\s*\n(.*?)(?=^## |\Z)"
+    match = re.search(pattern, ticket)
+    return match.group(1) if match else None
+
+
+def verify_operator_decision_binding(ticket: str, decision_id: str) -> None:
+    if not OPERATOR_DECISION_ID.fullmatch(decision_id):
+        raise Blocked("invalid operator decision identifier")
+    section = _operator_decision_section(ticket, decision_id)
+    if section is None:
+        raise Blocked("operator decision section missing from canonical ticket")
+    statuses = [m.group(1).strip().upper() for m in re.finditer(r"(?m)^Status:\s*(\S+)", section)]
+    if not statuses:
+        raise Blocked("operator decision not approved")
+    if any(status in {"PENDING", "REJECTED", "DENIED", "REVOKED"} for status in statuses):
+        raise Blocked("contradictory operator decision status")
+    if "APPROVED" not in statuses:
+        raise Blocked("operator decision not approved")
+
+
+def _ticket_recorded_digests(ticket: str) -> tuple[str | None, list[str]]:
+    plan_match = _TICKET_PLAN_DIGEST.search(ticket)
+    plan_digest = plan_match.group(1).lower() if plan_match else None
+    approved = [m.group(1).lower() for m in _TICKET_APPROVED_DIGEST.finditer(ticket)]
+    return plan_digest, approved
+
+
 def verify_ticket_on_development(p: dict[str, Any], checkout: Path, dev_sha: str) -> None:
     ticket = gh_file_at_ref(p["ticket"], dev_sha)
     if not re.search(r"(?m)^Approved: (?!PENDING\b).+", ticket):
@@ -300,13 +334,35 @@ def verify_ticket_on_development(p: dict[str, Any], checkout: Path, dev_sha: str
         ticket,
     ):
         raise Blocked("canonical ticket does not authorize implementation")
+    if p.get("schema") == 2:
+        verify_operator_decision_binding(ticket, p["operator_decision"].strip())
     plan_path = f"governance/tickets/plans/PLAN_{Path(p['ticket']).stem}.md"
     try:
         plan_text = gh_file_at_ref(plan_path, dev_sha)
     except Blocked as exc:
         raise Blocked("approved plan missing on canonical development") from exc
-    if _plan_digest(plan_text) != p["approved_plan_digest"]:
+    auth_digest = p["approved_plan_digest"].lower()
+    actual_digest = _plan_digest(plan_text).lower()
+    ticket_plan_digest, ticket_approved_digests = _ticket_recorded_digests(ticket)
+    if ticket_plan_digest is None:
+        raise Blocked("ticket plan digest missing")
+    if actual_digest != auth_digest or ticket_plan_digest != auth_digest:
         raise Blocked("approved plan digest mismatch")
+    for recorded in ticket_approved_digests:
+        if recorded != auth_digest:
+            raise Blocked("approved plan digest mismatch")
+
+
+def verify_prior_pr_topology(p: dict[str, Any], checkout: Path) -> None:
+    target = p["target_base_sha"]
+    integration = p["integration_base_sha"]
+    git(checkout, "merge-base", "--is-ancestor", target, integration)
+    prior_paths = diff_paths(checkout, target, integration)
+    authorized = set(p["prior_pr_write_set"])
+    if prior_paths != authorized:
+        if prior_paths - authorized:
+            raise Blocked("unauthorized prior PR path")
+        raise Blocked("incomplete prior PR manifest")
 
 
 def verify_prior_blob_manifest(p: dict[str, Any], checkout: Path) -> None:
@@ -384,6 +440,7 @@ def verify_checkout(p: dict[str, Any], checkout: Path) -> str:
             p["_canonical_development_sha"] = dev_sha
         verify_ticket_on_development(p, checkout, dev_sha)
         verify_prior_blob_manifest(p, checkout)
+        verify_prior_pr_topology(p, checkout)
         return head
     ticket = git(checkout, "show", f"{base}:{p['ticket']}")
     if not re.search(r"(?m)^Approved: (?!PENDING\b).+", ticket):
