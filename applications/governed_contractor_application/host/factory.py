@@ -123,19 +123,6 @@ from governed_contractor_application.manifest import build_governed_contractor_m
 from governed_contractor_application.serving.fastapi_router import mount_governed_contractor_routes
 
 
-def _ensure_strict_external_work_runtime_context_builder_registered() -> None:
-    from external_contractor_adapter.strict_host_dependency_injection import (
-        register_strict_external_work_host_runtime_context_builder,
-    )
-    from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
-        _build_strict_external_work_host_runtime_context,
-    )
-
-    register_strict_external_work_host_runtime_context_builder(
-        _build_strict_external_work_host_runtime_context,
-    )
-
-
 def create_governed_contractor_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -151,8 +138,6 @@ def create_governed_contractor_backend_app(
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     observability_export: ObservabilityExportOperatorConfig | None = None,
 ) -> FastAPI:
-    _ensure_strict_external_work_runtime_context_builder_registered()
-
     settings = settings or GovernedContractorBackendSettings.from_env()
     bootstrap_application_integration_catalog(
         integration_preset="full",
@@ -320,7 +305,6 @@ def create_governed_contractor_backend_app(
             serving_handoff.runtime_agent_factory_resolver,
             host_runtime=resolved_host_runtime,
             manifest=manifest_for_runtime,
-            environment=env,
         )
     elif (
         strict_topology_reliability

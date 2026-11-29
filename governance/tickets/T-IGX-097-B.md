@@ -21,8 +21,11 @@ Delegation: EC-ACCELERATION-02 operator execution authority (Maximum Safe Batch 
 ```text
 applications/governed_contractor_application/tests/host/**
 tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py
+agents/external_contractor_adapter/tests/test_strict_host_dependency_injection.py
 governance/tickets/T-IGX-097-B.md
 ```
+
+OTLP (R02–R04), COMPAT/REPLAY (R10–R12), W4 (R13), and EDER (R14) owner batches: `T-IGX-098-C` through `T-IGX-098-E` (not this ticket).
 
 ## Test contract
 
@@ -85,3 +88,4 @@ The named `test_strict_host_dependency_injection.py` follow-up must cover exact 
 ## Lifecycle state
 
 in_progress
+
