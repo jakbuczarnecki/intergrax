@@ -856,3 +856,50 @@ def test_advance_drives_existing_scheduler_without_manual_revision(tmp_path: Pat
     assert mod._load_ledger(path).tasks["A"]["status"] == "BLOCKED"
     monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: None)
     assert mod.cmd_advance(tmp_path, handoff)[0] == mod.EXIT_PREFLIGHT
+
+
+
+def _hold_ledger_until_terminated(path: str, ready) -> None:
+    import time
+    from scripts.governance.igx_gov import sdd as worker_mod
+    assert worker_mod._acquire_ledger_lock(Path(path))
+    ready.set()
+    while True:
+        time.sleep(0.1)
+
+
+def test_os_ledger_lock_released_after_writer_termination(tmp_path: Path) -> None:
+    import multiprocessing as mp
+    ledger = tmp_path / "ledger.json"
+    mod._atomic_write(ledger, {"revision": 7})
+    ctx = mp.get_context("spawn")
+    ready = ctx.Event()
+    proc = ctx.Process(target=_hold_ledger_until_terminated, args=(str(ledger), ready))
+    proc.start()
+    try:
+        assert ready.wait(15)
+        assert not mod._acquire_ledger_lock(ledger, timeout_s=0.15)
+    finally:
+        if proc.is_alive():
+            proc.terminate()
+        proc.join(10)
+    assert not proc.is_alive()
+    assert mod._acquire_ledger_lock(ledger, timeout_s=2.0)
+    try:
+        import json
+        assert json.loads(ledger.read_text(encoding="utf-8"))["revision"] == 7
+    finally:
+        mod._release_ledger_lock(ledger)
+    assert mod._lock_path(ledger).read_bytes() == mod._LOCK_PROTOCOL
+
+
+def test_unknown_legacy_lock_is_not_removed(tmp_path: Path) -> None:
+    ledger = tmp_path / "ledger.json"
+    lock = mod._lock_path(ledger)
+    lock.write_bytes(b"")
+    assert not mod._acquire_ledger_lock(ledger, timeout_s=0.1)
+    assert lock.is_file() and lock.read_bytes() == b""
+
+
+def test_exact_write_set_accepts_root_file() -> None:
+    assert mod._read_plan_section_write_set("## Exact write set\n\nfoo.txt\n\n## Test contract\n") == ["foo.txt"]

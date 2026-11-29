@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -200,8 +202,8 @@ def _read_plan_section_write_set(plan_text: str) -> list[str]:
         if line.startswith("## "):
             break
         stripped = line.strip()
-        if stripped and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+", stripped):
-            if ".." in stripped.split("/") or stripped.startswith(".git/") or stripped.startswith(".tmp/"):
+        if stripped and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", stripped):
+            if any(part in {".", ".."} for part in stripped.split("/")) or stripped.split("/")[0].lower() in {".git", ".tmp"}:
                 raise ValueError("invalid owner write path")
             if stripped in out:
                 raise ValueError("duplicate owner write path")
@@ -486,9 +488,9 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
         raise ValueError("orphan requirement")
     write_set = doc["write_set"]
     if not isinstance(write_set, list) or not write_set or any(
-        not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+", path)
-        or any(part in {".", ".."} for part in path.split("/"))
-        or path.startswith((".git/", ".tmp/")) for path in write_set
+        not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
+        or any(part in {".", ".."} or part.endswith(".") for part in path.split("/"))
+        or path.split("/")[0].lower() in {".git", ".tmp"} for path in write_set
     ):
         raise ValueError("invalid exact write set")
     if len(set(write_set)) != len(write_set):
@@ -863,26 +865,78 @@ def _load_ledger(path: Path) -> LedgerState | None:
     return LedgerState(**{k: v for k, v in data.items() if k in known})
 
 
+# A persistent marker prevents older O_EXCL-based writers from entering.
+# The operating system releases the byte/file lock when its owner exits,
+# including abnormal process termination. Never unlink the marker on release:
+# another process may already have opened its inode.
+_LOCK_PROTOCOL = b"IGX-SDD-OSLOCK-v1\n"
+_LOCK_GUARD = threading.Lock()
+_HELD_LOCKS: dict[Path, tuple[int, int]] = {}
+
+
 def _lock_path(ledger_path: Path) -> Path:
     return ledger_path.with_name(ledger_path.stem + ".lock")
 
 
+def _try_os_lock(fd: int) -> bool:
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            # Lock one byte beyond the protocol marker, which readers may inspect.
+            os.lseek(fd, len(_LOCK_PROTOCOL), os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError as exc:
+        if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            raise
+        return False
+
+
 def _acquire_ledger_lock(ledger_path: Path, *, timeout_s: float = 30.0) -> bool:
-    lock = _lock_path(ledger_path)
+    lock = _lock_path(ledger_path).resolve()
     lock.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout_s
+    flags = os.O_RDWR | getattr(os, "O_BINARY", 0)
     while time.monotonic() < deadline:
-        try:
-            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.close(fd)
-            return True
-        except FileExistsError:
-            time.sleep(0.02)
+        with _LOCK_GUARD:
+            if lock not in _HELD_LOCKS:
+                fd = None
+                acquired = False
+                try:
+                    try:
+                        fd = os.open(str(lock), flags | os.O_CREAT | os.O_EXCL, 0o600)
+                        os.write(fd, _LOCK_PROTOCOL)
+                        os.fsync(fd)
+                    except FileExistsError:
+                        fd = os.open(str(lock), flags)
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    marker = os.read(fd, len(_LOCK_PROTOCOL))
+                    # An unmarked legacy lock has an unknown owner. Never remove
+                    # or claim it automatically, even when it looks stale.
+                    if marker == _LOCK_PROTOCOL and _try_os_lock(fd):
+                        _HELD_LOCKS[lock] = (fd, threading.get_ident())
+                        acquired = True
+                        return True
+                finally:
+                    if fd is not None and not acquired:
+                        os.close(fd)
+        time.sleep(0.02)
     return False
 
 
 def _release_ledger_lock(ledger_path: Path) -> None:
-    _lock_path(ledger_path).unlink(missing_ok=True)
+    lock = _lock_path(ledger_path).resolve()
+    with _LOCK_GUARD:
+        held = _HELD_LOCKS.get(lock)
+        if held is None or held[1] != threading.get_ident():
+            raise OSError("ledger lock not held by this writer")
+        del _HELD_LOCKS[lock]
+        os.close(held[0])
 
 
 def fingerprint_residual(state: LedgerState) -> str:
@@ -953,10 +1007,12 @@ def _persist_ledger(path: Path, state: LedgerState) -> None:
 def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".ledger-", suffix=".json")
-    os.close(fd)
     tmp_path = Path(tmp)
     try:
-        tmp_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(tmp_path, path)
     finally:
         if tmp_path.exists():
@@ -1803,12 +1859,17 @@ def verify_publication_alignment(
     base_sha: str | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """Resolve the actual candidate ticket(s), not the last session in a workspace."""
+    states = [state for _, _, state in _iter_enrollments(repo) if not state.simulated]
+    declared = {state.ticket.replace("\\", "/") for state in states}
     try:
+        # The trusted integration publisher already checks the exact authorized
+        # ticket and candidate Ref. Do not impose SDD on its legacy non-SDD route.
+        if (route == "AUTHORIZED_INTEGRATION" and ticket and not declared
+                and not _required_sdd_ticket(repo, ticket)):
+            return True, {"enrolled": False}
         refs = _candidate_ref_tickets(repo, base_sha)
     except (ValueError, OSError) as exc:
         return False, {"enrolled": True, "error": str(exc)}
-    states = [state for _, _, state in _iter_enrollments(repo) if not state.simulated]
-    declared = {state.ticket.replace("\\", "/") for state in states}
     if ticket and ticket not in refs and refs & declared:
         return False, {"enrolled": True, "error": "enrolled ticket mismatch"}
     targets = {ticket} if ticket else refs
