@@ -88,6 +88,7 @@ class ExecutableContract:
     baseline_identity: str
     test_dispositions: dict[str, str]
     witness_nodes: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    external_dependencies: dict[str, list[dict[str, str]]] = field(default_factory=dict)
 
 
 @dataclass
@@ -113,6 +114,7 @@ class LedgerState:
     baseline_sha: str | None = None
     contract_digest: str | None = None
     publication_base_sha: str | None = None
+    recovery_history: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -410,14 +412,7 @@ def _requirement_oracles(plan_text: str) -> dict[str, str]:
     return result
 
 
-def _machine_contract(
-    plan_text: str, task_reqs: dict[str, tuple[str, ...]], delta: str, tests: list[str]
-) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, str]] | None:
-    """Optional executable block embedded in the digest-approved plan.
-
-    The legacy K/R prose adapter is inspection-only when witness bindings are
-    absent. A candidate may not invent the missing acceptance mapping.
-    """
+def _read_machine_block(plan_text: str) -> dict[str, Any] | None:
     header = "## SDD executable contract"
     if header not in plan_text:
         return None
@@ -428,8 +423,19 @@ def _machine_contract(
     if not match:
         raise ValueError("missing executable contract JSON")
     doc = json.loads(match.group(1), object_pairs_hook=_unique_json_object)
-    if not isinstance(doc, dict) or set(doc) != {"schema", "tasks", "deltas", "witness_nodes"}:
+    required = {"schema", "tasks", "deltas", "witness_nodes"}
+    if not isinstance(doc, dict) or not required.issubset(doc) or set(doc) - required - {"identity", "external_dependencies"}:
         raise ValueError("invalid executable contract schema")
+    return doc
+
+
+def _machine_contract(
+    plan_text: str, task_reqs: dict[str, tuple[str, ...]], delta: str, tests: list[str]
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, tuple[str, ...]], dict[str, str]] | None:
+    """Resolve the digest-approved machine block; legacy prose is inspection-only."""
+    doc = _read_machine_block(plan_text)
+    if doc is None:
+        return None
     if doc["schema"] != "igx.sdd.executable.v1":
         raise ValueError("unsupported executable contract schema")
     if not isinstance(doc["tasks"], list) or not isinstance(doc["deltas"], dict):
@@ -503,6 +509,55 @@ def _machine_contract(
         {req: normalized[req] for rs in reqs.values() for req in rs},
         {tid: owners[tid] for tid in selected},
     )
+
+
+def _machine_metadata(
+    plan_text: str, task_reqs: dict[str, tuple[str, ...]], scoped: dict[str, tuple[str, ...]],
+    handoff: HandoffFields, branch: str, *, simulated: bool,
+) -> tuple[str, str, dict[str, list[dict[str, str]]]]:
+    doc = _read_machine_block(plan_text)
+    if doc is None:
+        return _FEATURE_ID, _FEATURE_REVISION, {}
+    identity = doc.get("identity")
+    if identity is None and not simulated:
+        raise ValueError("approved feature/domain/session/branch identity is missing")
+    feature, revision = _FEATURE_ID, _FEATURE_REVISION
+    if identity is not None:
+        keys = {"feature_id", "feature_revision", "session_prefix", "branch"}
+        if not isinstance(identity, dict) or set(identity) != keys or any(
+            not isinstance(identity[k], str) or not identity[k].strip() for k in keys
+        ):
+            raise ValueError("invalid machine contract identity")
+        feature, revision = identity["feature_id"], identity["feature_revision"]
+        prefix = identity["session_prefix"]
+        if handoff.session_name != prefix and not handoff.session_name.startswith(prefix + " | "):
+            raise ValueError("wrong domain/session for approved contract")
+        if not simulated and identity["branch"] != branch:
+            raise ValueError("wrong branch for approved contract")
+    dependencies = doc.get("external_dependencies", {})
+    if not isinstance(dependencies, dict) or set(dependencies) - set(task_reqs):
+        raise ValueError("external dependency refers to unknown task")
+    selected: dict[str, list[dict[str, str]]] = {}
+    for tid, entries in dependencies.items():
+        if not isinstance(entries, list):
+            raise ValueError("invalid external dependency population")
+        seen: set[tuple[str, str, str]] = set()
+        for item in entries:
+            keys = {"owner_ticket", "requirement_id", "oracle", "resume"}
+            if not isinstance(item, dict) or set(item) != keys or any(
+                not isinstance(item[k], str) or not item[k].strip() for k in keys
+            ):
+                raise ValueError("unbound external dependency")
+            owner = item["owner_ticket"]
+            if not re.fullmatch(r"governance/tickets/T-IGX-\d{3}-[A-Z]\.md", owner) or owner == handoff.ticket:
+                raise ValueError("invalid or cyclic external owner ticket")
+            key = (owner, item["requirement_id"], item["oracle"])
+            if key in seen:
+                raise ValueError("duplicate external dependency")
+            seen.add(key)
+            if tid in scoped:
+                selected.setdefault(tid, []).append(dict(item))
+    return feature, revision, selected
 
 
 def resolve_contract(
@@ -580,9 +635,12 @@ def resolve_contract(
         for rel in re.findall(r"tests/[A-Za-z0-9_./-]+\.py", cmd):
             disp = "EXISTING" if _verify_object_at_sha(repo, rel, baseline_sha) else "TO_CREATE"
             test_dispositions[rel] = disp
+    feature, revision, external = _machine_metadata(
+        plan_text, task_reqs, scoped_reqs, handoff, branch_name, simulated=simulated
+    )
     contract = ExecutableContract(
-        feature_id=_FEATURE_ID,
-        feature_revision=_FEATURE_REVISION,
+        feature_id=feature,
+        feature_revision=revision,
         session_name=handoff.session_name,
         ticket=ticket_rel,
         plan_path=plan_path,
@@ -606,6 +664,7 @@ def resolve_contract(
         baseline_identity=f"{plan_path}@{baseline_sha}",
         test_dispositions=test_dispositions,
         witness_nodes=witness_nodes,
+        external_dependencies=external,
     )
     validate_executable_contract(contract)
     return contract
@@ -982,6 +1041,117 @@ def update_enrollment_continuation(
 
 
 
+def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None:
+    """Resolve a single independently accepted owner record from the trusted ref.
+
+    The owner ticket carries the immutable record reference. Missing or
+    unqualified owner evidence never authorizes consumers to unblock.
+    """
+    trusted = _git(repo, "rev-parse", "refs/remotes/origin/development")
+    if trusted.returncode:
+        return None
+    tip = trusted.stdout.strip()
+    owner = dependency["owner_ticket"]
+    raw = _object_bytes_at_sha(repo, owner, tip)
+    if raw is None:
+        return None
+    try:
+        from scripts.governance.ticket_approval import Git, check_ticket, parse_state, load_exceptions, EXCEPTIONS_REL
+
+        ticket_text = raw.decode("utf-8")
+        if parse_state(ticket_text) != "closed":
+            return None
+        git = Git(repo)
+        exceptions, errors = load_exceptions(git.show(tip, EXCEPTIONS_REL))
+        if errors or not check_ticket(git, owner, ticket_text, tip, exceptions, allow_exceptions=True).ok:
+            return None
+        pattern = r"^Dependency acceptance: ([^\s]+) ([^\s]+) ([^\s@]+)@([0-9a-f]{40})\s*$"
+        matches = [
+            (path, sha) for req, oracle, path, sha in re.findall(pattern, ticket_text, re.MULTILINE)
+            if req == dependency["requirement_id"] and oracle == dependency["oracle"]
+        ]
+        if len(matches) != 1:
+            return None
+        path, sha = matches[0]
+        if path.startswith(("/", ".tmp/", ".git/")) or "\\" in path or ".." in path.split("/"):
+            return None
+        if _git(repo, "merge-base", "--is-ancestor", sha, tip).returncode:
+            return None
+        record_bytes = _object_bytes_at_sha(repo, path, sha)
+        if record_bytes is None:
+            return None
+        record = json.loads(record_bytes, object_pairs_hook=_unique_json_object)
+        if not isinstance(record, dict) or record.get("schema") != "igx.sdd.owner-evidence.v1":
+            return None
+        if (
+            record.get("owner_ticket") != owner or record.get("requirement_id") != dependency["requirement_id"]
+            or record.get("oracle") != dependency["oracle"] or record.get("verdict") != "ACCEPTED"
+            or not record.get("reviewer") or not record.get("implementer")
+            or record["reviewer"] == record["implementer"]
+        ):
+            return None
+        candidate = record.get("candidate_sha", "")
+        if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{40}", candidate):
+            return None
+        if _git(repo, "merge-base", "--is-ancestor", candidate, sha).returncode:
+            return None
+        return f"{path}@{sha}:{hashlib.sha256(record_bytes).hexdigest()}"
+    except (ValueError, OSError, TypeError, KeyError):
+        return None
+
+
+def refresh_external_dependencies(repo: Path, state: LedgerState, contract: ExecutableContract) -> bool:
+    """Resolve each shared owner once; release only its matching consumers."""
+    cache: dict[tuple[str, str, str], str | None] = {}
+    changed = False
+    blockers = []
+    for task_id, dependencies in contract.external_dependencies.items():
+        task = state.tasks[task_id]
+        bindings = {}
+        missing = []
+        for dependency in dependencies:
+            key = (dependency["owner_ticket"], dependency["requirement_id"], dependency["oracle"])
+            if key not in cache:
+                cache[key] = resolve_owner_evidence(repo, dependency)
+            proof = cache[key]
+            if proof:
+                bindings["|".join(key)] = proof
+            else:
+                missing.append(dependency)
+        if task.get("dependency_evidence", {}) != bindings:
+            task["dependency_evidence"] = bindings
+            changed = True
+        if missing:
+            blockers.extend({"task_id": task_id, **dep} for dep in missing)
+            if task.get("status") != "BLOCKED" or task.get("blocked_reason") == "external_dependency":
+                if task.get("status") != "BLOCKED":
+                    task["status"] = "BLOCKED"
+                    task["blocked_reason"] = "external_dependency"
+                    task["witnesses"] = []
+                    changed = True
+        elif task.get("status") == "BLOCKED" and task.get("blocked_reason") == "external_dependency":
+            task["status"] = "NOT_STARTED"
+            task["blocked_reason"] = None
+            changed = True
+    external = {"kind": "external_dependency", "blockers": blockers} if blockers else None
+    if external is not None and state.residual != external:
+        state.residual = external
+        changed = True
+    elif external is None and state.residual and state.residual.get("kind") == "external_dependency":
+        state.residual = None
+        changed = True
+    return changed
+
+
+def _assert_ledger_contract(state: LedgerState, contract: ExecutableContract) -> None:
+    if state.contract_digest != contract.plan_digest or set(state.tasks) != set(contract.task_requirements):
+        raise ValueError("ledger contract identity mismatch")
+    for tid, requirements in contract.task_requirements.items():
+        task = state.tasks[tid]
+        if tuple(task.get("requirements", ())) != requirements or tuple(task.get("deps", ())) != contract.task_dependencies[tid]:
+            raise ValueError("ledger task or dependency identity mismatch")
+
+
 def _task_ready(state: LedgerState, task_id: str) -> bool:
     task = state.tasks.get(task_id)
     if not task or task["status"] in {"DONE", "BLOCKED"}:
@@ -992,18 +1162,38 @@ def _task_ready(state: LedgerState, task_id: str) -> bool:
             return False
         if dep_status != "DONE":
             return False
-    return task["status"] in {"NOT_STARTED", "IN_PROGRESS"}
+    return task["status"] in {"NOT_STARTED", "READY", "IN_PROGRESS"}
 
 
 def _recompute_ready(state: LedgerState) -> list[str]:
-    order = state.task_order or sorted(state.tasks.keys(), key=_task_sort_key)
-    ordered = [t for t in order if t in state.tasks]
-    extra = sorted(k for k in state.tasks if k not in order)
-    ready: list[str] = []
-    for task_id in ordered + extra:
-        if _task_ready(state, task_id):
-            ready.append(task_id)
-    return ready
+    ready = [tid for tid in state.tasks if _task_ready(state, tid)]
+    active = [tid for tid in ready if state.tasks[tid]["status"] == "IN_PROGRESS"]
+    if active:
+        return active if len(active) == 1 else []
+    order = {tid: index for index, tid in enumerate(state.task_order)}
+    successors = {tid: [] for tid in state.tasks}
+    for tid, task in state.tasks.items():
+        for dep in task.get("deps", []):
+            if dep in successors:
+                successors[dep].append(tid)
+    memo: dict[str, int] = {}
+    visiting: set[str] = set()
+
+    def length(tid: str) -> int:
+        if tid in visiting:
+            raise ValueError("cyclic ledger dependency")
+        if tid in memo:
+            return memo[tid]
+        visiting.add(tid)
+        memo[tid] = 1 + max((length(n) for n in successors[tid] if state.tasks[n]["status"] != "DONE"), default=0)
+        visiting.remove(tid)
+        return memo[tid]
+
+    try:
+        return sorted(ready, key=lambda tid: (-length(tid), order.get(tid, len(order)), _task_sort_key(tid), tid))
+    except ValueError:
+        return []
+
 
 
 def _check_event_idempotent(
@@ -1020,8 +1210,11 @@ def _check_event_idempotent(
     return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
 
 
-def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None) -> tuple[int, dict[str, Any]]:
-    event_payload = {"op": "next"}
+def cmd_next(
+    repo: Path, handoff: HandoffFields, *, event_key: str | None = None,
+    expected_revision: int | None = None,
+) -> tuple[int, dict[str, Any]]:
+    event_payload = {"op": "next", "expected_revision": expected_revision}
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
@@ -1030,6 +1223,18 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
         dup = _check_event_idempotent(state, event_key, event_payload)
         if dup:
             return dup[0], dup[1], None
+        if not state.simulated:
+            if not event_key or expected_revision != state.revision:
+                return EXIT_LEDGER_REVISION, {"error": "event key and current revision required"}, None
+            try:
+                contract = resolve_contract(repo, handoff)
+                _assert_ledger_contract(state, contract)
+                if refresh_external_dependencies(repo, state, contract):
+                    state.residual_fingerprint = None
+            except (ValueError, OSError, TypeError) as exc:
+                return EXIT_PREFLIGHT, {"error": str(exc)}, None
+        if state.tasks and all(task["status"] == "DONE" for task in state.tasks.values()):
+            return EXIT_OK, {"status": "NO_READY_TASKS_USE_FINISH", "ready": []}, None
         ready_probe = _recompute_ready(state)
         if not ready_probe:
             fp_now = fingerprint_residual(state)
@@ -1071,6 +1276,7 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
             )
         pick = ready[0]
         task = state.tasks[pick]
+        was_active = task["status"] == "IN_PROGRESS"
         task["status"] = "IN_PROGRESS"
         state.revision += 1
         if event_key:
@@ -1079,6 +1285,7 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
             EXIT_OK,
             {
                 "task": pick,
+                "action": "RESUME" if was_active else "DISPATCH",
                 "ready": ready,
                 "requirements": task["requirements"],
                 "revision": state.revision,
@@ -1164,6 +1371,14 @@ def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]
     state = _load_ledger(path)
     if state is None:
         return EXIT_PREFLIGHT, {"error": "session not enrolled"}
+    if not state.simulated and state.contract_digest:
+        try:
+            contract = resolve_contract(repo, handoff)
+            _assert_ledger_contract(state, contract)
+            if refresh_external_dependencies(repo, state, contract):
+                return EXIT_BLOCKED, {"action": "REFRESH_REQUIRED", "error": "external dependency changed; call next with current revision"}
+        except (ValueError, OSError, TypeError) as exc:
+            return EXIT_PREFLIGHT, {"action": "BLOCKED", "error": str(exc)}
     ready = _recompute_ready(state)
     if ready:
         return EXIT_FINISH_CONTINUE, {"action": "CONTINUE", "next_task": ready[0], "ready": ready}
@@ -1192,6 +1407,9 @@ def _validate_completed_batch(
 
     if state.simulated or state.contract_digest != contract.plan_digest or not state.tasks:
         raise ValueError("production ledger contract identity missing or mismatched")
+    _assert_ledger_contract(state, contract)
+    if refresh_external_dependencies(repo, state, contract):
+        raise ValueError("external dependency state changed; refresh and requalify")
     if set(state.tasks) != set(contract.task_requirements):
         raise ValueError("ledger task population differs from contract")
     for task_id, requirements in contract.task_requirements.items():
@@ -1437,6 +1655,7 @@ def main(argv: list[str] | None = None) -> int:
     nxt.add_argument("--handoff")
     nxt.add_argument("--handoff-file", type=Path)
     nxt.add_argument("--event-key")
+    nxt.add_argument("--expected-revision", type=int)
     rec = sub.add_parser("record")
     rec.add_argument("--handoff")
     rec.add_argument("--handoff-file", type=Path)
@@ -1469,7 +1688,7 @@ def main(argv: list[str] | None = None) -> int:
         return code
     handoff = _handoff_from_args(args)
     if args.cmd == "next":
-        code, out = cmd_next(repo, handoff, event_key=getattr(args, "event_key", None))
+        code, out = cmd_next(repo, handoff, event_key=args.event_key, expected_revision=args.expected_revision)
     elif args.cmd == "record":
         code, out = cmd_record(
             repo,

@@ -164,6 +164,7 @@ def test_next_skips_repeated_diagnosis_on_unchanged_residual(tmp_path: Path) -> 
     residual = {"owner": "K1", "resume": "unblock K1", "ticket_ref": "governance/tickets/T-IGX-099-A.md"}
     state = mod.LedgerState(
         repo_key=str(repo),
+        simulated=True,
         session_name="S",
         ticket="t",
         delta_ref=handoff.delta_ref,
@@ -172,6 +173,7 @@ def test_next_skips_repeated_diagnosis_on_unchanged_residual(tmp_path: Path) -> 
         residual_fingerprint=mod.fingerprint_residual(
             mod.LedgerState(
                 repo_key=str(repo),
+        simulated=True,
                 session_name="S",
                 ticket="t",
                 delta_ref=handoff.delta_ref,
@@ -213,6 +215,7 @@ def test_next_persists_blocker_without_consuming_recovery_attempt(tmp_path: Path
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", f"p@{head}#K1-K5")
     state = mod.LedgerState(
         repo_key=str(repo),
+        simulated=True,
         session_name="S",
         ticket="t",
         delta_ref=handoff.delta_ref,
@@ -519,6 +522,7 @@ def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path) -> None:
     }
     state = mod.LedgerState(
         repo_key=str(repo),
+        simulated=True,
         session_name="S",
         ticket="t",
         delta_ref=handoff.delta_ref,
@@ -527,6 +531,7 @@ def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path) -> None:
         residual_fingerprint=mod.fingerprint_residual(
             mod.LedgerState(
                 repo_key=str(repo),
+        simulated=True,
                 session_name="S",
                 ticket="t",
                 delta_ref=handoff.delta_ref,
@@ -723,3 +728,43 @@ def test_required_sdd_ticket_without_enrollment_fails_closed(tmp_path: Path, mon
     monkeypatch.setattr(mod, "_required_sdd_ticket", lambda *args: True)
     ok, detail = mod.verify_publication_alignment(tmp_path, read_remote=False)
     assert not ok and detail["enrolled"]
+
+
+
+def test_scheduler_prefers_critical_path_and_serial_resume() -> None:
+    state = mod.LedgerState(repo_key=".", session_name="S", ticket="t", delta_ref="x",
+        task_order=["C", "A", "B"],
+        tasks={"A": {"status": "NOT_STARTED", "deps": []},
+               "B": {"status": "NOT_STARTED", "deps": ["A"]},
+               "C": {"status": "NOT_STARTED", "deps": []}})
+    assert mod._recompute_ready(state) == ["A", "C"]
+    state.tasks["C"]["status"] = "IN_PROGRESS"
+    assert mod._recompute_ready(state) == ["C"]
+    state.tasks["C"]["status"] = "NOT_STARTED"
+    state.tasks["A"]["status"] = "BLOCKED"
+    assert mod._recompute_ready(state) == ["C"]
+
+
+def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    owner = {"owner_ticket": "governance/tickets/T-IGX-001-A.md", "requirement_id": "R01",
+             "oracle": "oracle-a", "resume": "owner acceptance"}
+    other = {**owner, "oracle": "oracle-b"}
+    contract = SimpleNamespace(external_dependencies={"A": [owner], "B": [owner], "C": [other]})
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t", delta_ref="x",
+        tasks={tid: {"status": "NOT_STARTED", "deps": []} for tid in "ABC"})
+    calls = []
+    proof = {}
+    def resolve(repo, dep):
+        calls.append(dep["oracle"])
+        return proof.get(dep["oracle"])
+    monkeypatch.setattr(mod, "resolve_owner_evidence", resolve)
+    assert mod.refresh_external_dependencies(tmp_path, state, contract)
+    assert calls == ["oracle-a", "oracle-b"]
+    assert all(task["status"] == "BLOCKED" for task in state.tasks.values())
+    calls.clear()
+    proof["oracle-a"] = "record@trusted"
+    assert mod.refresh_external_dependencies(tmp_path, state, contract)
+    assert calls == ["oracle-a", "oracle-b"]
+    assert state.tasks["A"]["status"] == state.tasks["B"]["status"] == "NOT_STARTED"
+    assert state.tasks["C"]["status"] == "BLOCKED"
