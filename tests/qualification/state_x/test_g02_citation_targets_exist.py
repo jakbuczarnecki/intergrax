@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import ast
-import importlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -18,50 +18,54 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _STATE_X_DIR = _REPO_ROOT / "tests/qualification/state_x"
 _INVENTORY_PATH = _REPO_ROOT / "governance/qualification/frz_evidence_surface_inventory.v1.json"
 
-_WITNESS_MODULE_CANDIDATES = (
-    "tests.qualification.state_x._r3_r2_qualification_tests",
-    "tests.qualification.state_x._r3_r3_qualification_tests",
-    "tests.qualification.state_x._r3_r4_qualification_tests",
-    "tests.qualification.state_x._r4_task_checkpoint_restore_qualification_tests",
-    "tests.qualification.state_x._r4_r1_restore_consumer_convergence_tests",
-    "tests.qualification.state_x._r5_backup_restore_qualification_tests",
-    "tests.qualification.state_x._r5_q1_cross_store_restore_tests",
-    "tests.qualification.state_x._r6_recovery_branching_qualification_tests",
-    "tests.qualification.state_x._state_x_final_parent_qualification_tests",
+_A3_018_RESIDUAL_WITNESSES = frozenset(
+    {
+        "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity",
+    }
 )
 
 
-def _collect_test_names(directory: Path) -> set[str]:
-    names: set[str] = set()
+@dataclass(frozen=True, slots=True)
+class _WitnessIndex:
+    by_module: dict[str, set[str]]
+    all_names: set[str]
+
+
+def _collect_witness_index(directory: Path) -> _WitnessIndex:
+    by_module: dict[str, set[str]] = {}
+    all_names: set[str] = set()
     for path in directory.rglob("*.py"):
+        if path.name == "test_g02_citation_targets_exist.py":
+            continue
+        rel = path.relative_to(_REPO_ROOT).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in tree.body:
-            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
-                names.add(node.name)
-            elif isinstance(node, ast.AsyncFunctionDef) and node.name.startswith("test_"):
-                names.add(node.name)
-    return names
+        names = {
+            node.name
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+        }
+        if names:
+            by_module[rel] = names
+            all_names.update(names)
+    return _WitnessIndex(by_module=by_module, all_names=all_names)
 
 
-_STATE_X_TEST_NAMES = _collect_test_names(_STATE_X_DIR)
-
-# Catalog typos tracked under finding A3-018 (support module cites these; nodes are absent).
-_KNOWN_DANGLING_WITNESSES = frozenset(
-    {"test_r4_r1_worker_recovery_positive_runtime_reconciles_identity"},
-)
+def _owner_modules_for_witness(test_name: str, index: _WitnessIndex) -> list[str]:
+    return sorted(rel for rel, names in index.by_module.items() if test_name in names)
 
 
-def _witness_resolves(test_name: str) -> bool:
-    if test_name in _STATE_X_TEST_NAMES:
-        return True
-    if test_name.startswith("test_sxf_"):
-        mod = importlib.import_module("tests.qualification.state_x._state_x_final_parent_qualification_tests")
-        return hasattr(mod, test_name)
-    for pkg in _WITNESS_MODULE_CANDIDATES:
-        mod = importlib.import_module(pkg)
-        if hasattr(mod, test_name):
-            return True
-    return False
+def _witness_resolves_in_owner_module(test_name: str, index: _WitnessIndex) -> bool:
+    return len(_owner_modules_for_witness(test_name, index)) == 1
+
+
+def _catalog_witnesses_missing_in_owner_module() -> set[str]:
+    index = _collect_witness_index(_STATE_X_DIR)
+    missing: set[str] = set()
+    for row in PRIMARY_FRZ_CRITERION_EVIDENCE:
+        for test_name in row.exact_tests:
+            if not _witness_resolves_in_owner_module(test_name, index):
+                missing.add(test_name)
+    return missing
 
 
 def test_nt_g02_02_qualification_roots_exist() -> None:
@@ -72,9 +76,26 @@ def test_nt_g02_02_qualification_roots_exist() -> None:
         assert (_REPO_ROOT / rel).is_file(), rel
 
 
-def test_nt_g02_02_known_dangling_witness_refused() -> None:
-    for test_name in _KNOWN_DANGLING_WITNESSES:
-        assert not _witness_resolves(test_name), test_name
+def test_nt_g02_02_seeded_missing_witness_in_target_module_fails() -> None:
+    index = _collect_witness_index(_STATE_X_DIR)
+    assert not _witness_resolves_in_owner_module("__g02_seeded_missing_witness__", index)
+
+
+def test_nt_g02_02_seeded_misnamed_witness_not_in_r4_r1_owner_module() -> None:
+    index = _collect_witness_index(_STATE_X_DIR)
+    wrong = "test_r4_r1_worker_recovery_positive_runtime_reconciles_identity"
+    correct = "test_r4_r1_q1_worker_recovery_positive_runtime_reconciles_identity"
+    owner = "tests/qualification/state_x/_r4_r1_restore_consumer_convergence_tests.py"
+    assert owner in index.by_module
+    assert correct in index.by_module[owner]
+    assert wrong not in index.by_module[owner]
+    assert not _witness_resolves_in_owner_module(wrong, index)
+
+
+def test_nt_g02_02_a3_018_citation_residual_exact() -> None:
+    """Expose catalog citation residuals tied to finding A3-018 (no source edits in this ticket)."""
+    missing = _catalog_witnesses_missing_in_owner_module()
+    assert missing == _A3_018_RESIDUAL_WITNESSES, missing
 
 
 @pytest.mark.parametrize(
@@ -83,8 +104,10 @@ def test_nt_g02_02_known_dangling_witness_refused() -> None:
         (row.criterion_id, test_name)
         for row in PRIMARY_FRZ_CRITERION_EVIDENCE
         for test_name in row.exact_tests
-        if test_name not in _KNOWN_DANGLING_WITNESSES
+        if test_name not in _A3_018_RESIDUAL_WITNESSES
     ],
 )
-def test_nt_g02_02_witness_node_exists(criterion_id: str, test_name: str) -> None:
-    assert _witness_resolves(test_name), f"{criterion_id}: missing witness {test_name}"
+def test_nt_g02_02_witness_in_owner_module(criterion_id: str, test_name: str) -> None:
+    index = _collect_witness_index(_STATE_X_DIR)
+    owners = _owner_modules_for_witness(test_name, index)
+    assert len(owners) == 1, f"{criterion_id}: witness {test_name} owners={owners}"
