@@ -51,7 +51,7 @@ class RequirementWitness:
 class DeliveryMetrics:
     methodology: str
     session_name: str
-    harness: str
+    harness: str | None
     baseline_sha: str
     candidate_sha: str | None
     started_at: str
@@ -76,6 +76,17 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
         encoding="utf-8",
         errors="replace",
     )
+
+
+def _require_checkout_root(repo: Path) -> None:
+    try:
+        top = _git(repo, "rev-parse", "--show-toplevel")
+        if top.returncode or not top.stdout.strip():
+            raise ValueError("git checkout root unavailable")
+        if Path(top.stdout.strip()).resolve() != repo.resolve():
+            raise ValueError("git resolved a different checkout root")
+    except OSError as exc:
+        raise ValueError("git checkout inspection unavailable") from exc
 
 
 def digest_bytes(data: bytes) -> str:
@@ -148,12 +159,13 @@ def validate_staged_write_set(
     allow_missing: bool = False,
 ) -> tuple[bool, dict[str, Any]]:
     """Check staged owner paths; preserve foreign changes (R05)."""
-    status = _git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
-    if status.returncode:
-        return False, {"error": f"git status failed: {status.stderr.strip()}"}
     try:
+        _require_checkout_root(repo)
+        status = _git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+        if status.returncode:
+            return False, {"error": f"git status failed: {status.stderr.strip()}"}
         buckets = _parse_status_paths_z(status.stdout)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         return False, {"error": str(exc)}
     staged = buckets["staged"]
     owned_staged = {p for p in staged if path_in_write_set(p, write_set)}
@@ -175,6 +187,7 @@ def validate_staged_write_set(
 
 
 def commit_incremental_paths(repo: Path, base: str, head: str) -> list[dict[str, str]]:
+    _require_checkout_root(repo)
     proc = _git(repo, "diff", "--name-status", "-z", "--find-renames", base, head, "--")
     if proc.returncode:
         raise ValueError(f"git diff failed: {proc.stderr.strip()}")
@@ -530,8 +543,11 @@ def build_dmc(
     publication_status: str,
     simulated: bool,
     unavailable: list[str] | None = None,
+    harness: str | None = None,
 ) -> dict[str, Any]:
     unavailable = list(unavailable or [])
+    if not harness and "harness" not in unavailable:
+        unavailable.append("harness")
     elapsed = None
     if ended_at:
         try:
@@ -552,7 +568,7 @@ def build_dmc(
         DeliveryMetrics(
             methodology="IGX-SDD v0.2",
             session_name=session_name,
-            harness="UNAVAILABLE",
+            harness=harness or None,
             baseline_sha=baseline_sha,
             candidate_sha=candidate_sha,
             started_at=started_at,
@@ -612,7 +628,7 @@ def build_session_report(
         "FAILED": "FAILED",
         "IN_PROGRESS": "PENDING",
     }[disposition]
-    unavailable = ["token_accounting", "monotonic_command_duration"]
+    unavailable = ["token_accounting"]
     if ended_at is None:
         unavailable.append("session_end_time")
     evc = build_evc(
@@ -633,6 +649,10 @@ def build_session_report(
         publication_status=publication,
         simulated=ledger.simulated,
         unavailable=unavailable,
+        harness="cursor" if (
+            not ledger.simulated and getattr(ledger, "client_id", None)
+            and getattr(ledger, "generation_id", None)
+        ) else None,
     )
     return {
         "evc": evc,
@@ -748,16 +768,20 @@ def validate_owner_commit_history(
     Callers must supply the actual trusted integration base, not an arbitrary
     candidate-selected revision. Unclassified merge changes fail conservatively.
     """
-    ancestry = _git(repo, "merge-base", "--is-ancestor", base, head)
-    if ancestry.returncode:
-        return False, {"error": "base is not a verified ancestor", "unauthorized": []}
     try:
+        _require_checkout_root(repo)
+        ancestry = _git(repo, "merge-base", "--is-ancestor", base, head)
+        if ancestry.returncode:
+            return False, {"error": "base is not a verified ancestor", "unauthorized": []}
         commits = commit_lineage(repo, base, head)
     except (ValueError, OSError) as exc:
         return False, {"error": str(exc), "unauthorized": []}
     violations: list[dict[str, Any]] = []
     for commit in commits:
-        parents_proc = _git(repo, "rev-list", "--parents", "-n", "1", commit)
+        try:
+            parents_proc = _git(repo, "rev-list", "--parents", "-n", "1", commit)
+        except OSError as exc:
+            return False, {"error": str(exc), "commit": commit}
         if parents_proc.returncode:
             return False, {"error": "git parents failed", "commit": commit}
         parts = parents_proc.stdout.strip().split()
@@ -861,6 +885,13 @@ def _witness_environment(repo: Path) -> str:
     }, sort_keys=True).encode("utf-8"))
 
 
+def _witness_argv(repo: Path, node: str, artifact: Path) -> list[str]:
+    import sys
+
+    return [sys.executable, "-m", "pytest", "-q", f"--rootdir={repo.resolve()}",
+            "-o", "junit_family=xunit1", node, f"--junitxml={artifact}"]
+
+
 def _check_exact_junit(junit: Path, node: str) -> None:
     import xml.etree.ElementTree as ET
 
@@ -868,16 +899,23 @@ def _check_exact_junit(junit: Path, node: str) -> None:
         cases = list(ET.parse(junit).getroot().iter("testcase"))
     except (ET.ParseError, OSError) as exc:
         raise ValueError("invalid pytest JUnit artifact") from exc
-    parts = node.split("::")
-    expected_class = parts[0][:-3].replace("/", ".")
+    # Match pytest's own address mangling, preserving :: in parametrization IDs.
+    address, bracket, params = node.partition("[")
+    parts = address.split("::")
+    expected_file = parts[0].replace("\\", "/")
+    expected_class = expected_file.removesuffix(".py").replace("/", ".")
     if len(parts) > 2:
         expected_class += "." + ".".join(parts[1:-1])
+    expected_name = parts[-1] + bracket + params
     if (
-        len(cases) != 1 or cases[0].get("name") != parts[-1]
-        or cases[0].get("classname") != expected_class
+        len(parts) < 2 or len(cases) != 1
+        or cases[0].get("name") != expected_name
+        or (cases[0].get("file") or "").replace("\\", "/") != expected_file
+        or (cases[0].get("classname") or "").replace("\\", ".").replace("/", ".") != expected_class
         or any(cases[0].find(tag) is not None for tag in ("failure", "error", "skipped"))
     ):
         raise ValueError(f"JUnit does not prove exact passing collected node: {node}")
+
 
 
 def validate_stored_task_witnesses(
@@ -890,6 +928,7 @@ def validate_stored_task_witnesses(
     evidence_root = evidence_root.resolve()
     if not evidence_root.is_relative_to((repo / ".tmp" / "session" / "sdd").resolve()):
         raise ValueError("invalid witness root")
+    _require_checkout_root(repo)
     tree = _git(repo, "rev-parse", "HEAD^{tree}")
     status = _git(repo, "status", "--porcelain=v1", "--untracked-files=all")
     if tree.returncode or status.returncode or status.stdout:
@@ -918,7 +957,7 @@ def validate_stored_task_witnesses(
         fixture = _git(repo, "rev-parse", f"HEAD:{node.partition('::')[0]}")
         if fixture.returncode:
             raise ValueError("cannot verify witness fixture")
-        argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={artifact}"]
+        argv = _witness_argv(repo, node, artifact)
         code, msg = validate_witness_pass(
             w, requirement_id=req, expected_oracle=contract.requirement_oracles[req],
             expected_tree_sha=sha, expected_command=json.dumps(argv, ensure_ascii=False),
@@ -933,7 +972,7 @@ def validate_stored_task_witnesses(
 
 
 def find_reusable_execution(
-    evidence_root: Path, execution_identity: str, node: str
+    evidence_root: Path, execution_identity: str, node: str, *, repo: Path
 ) -> tuple[Path, dict[str, Any]] | None:
     """Recover a completed exact-input test from an intact local checkpoint."""
     import sys
@@ -950,7 +989,7 @@ def find_reusable_execution(
             artifact = Path(record["artifact"]).resolve(strict=True)
             if not artifact.is_relative_to(evidence_root.resolve()) or digest_bytes(artifact.read_bytes()) != record["artifact_digest"]:
                 continue
-            argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={artifact}"]
+            argv = _witness_argv(repo, node, artifact)
             if record.get("command_argv") != argv:
                 continue
             _check_exact_junit(artifact, node)
@@ -987,6 +1026,7 @@ def execute_task_witnesses(
         if git_value("status", "--porcelain=v1", "--untracked-files=all"):
             raise ValueError("witness execution requires an isolated clean checkout")
 
+    _require_checkout_root(repo)
     require_clean()
     tree = git_value("rev-parse", "HEAD^{tree}")
     env = _witness_environment(repo)
@@ -1009,7 +1049,7 @@ def execute_task_witnesses(
                 "req": req, "oracle": contract.requirement_oracles[req], "tree": tree,
                 "fixture": fixture, "environment": env, "node": node,
             }, sort_keys=True).encode("utf-8"))
-            recovered = None if force_rerun else find_reusable_execution(evidence_root, input_identity, node)
+            recovered = None if force_rerun else find_reusable_execution(evidence_root, input_identity, node, repo=repo)
             if recovered:
                 junit, recorded = recovered
             else:
@@ -1017,14 +1057,14 @@ def execute_task_witnesses(
                 os.close(fd)
                 junit = Path(raw)
                 junit.unlink()
-                argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
+                argv = _witness_argv(repo, node, junit)
                 recorded = CommandIntervalRecorder().run(
                     argv, cwd=repo, execution_identity=input_identity,
                     checkpoint_path=junit.with_suffix(".execution.json"), artifact_path=junit,
                 )
                 recorded["kind"] = "validation"
                 intervals.append(recorded)
-            argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
+            argv = _witness_argv(repo, node, junit)
             identity = json.dumps(argv, ensure_ascii=False)
             if recorded["exit_code"] != 0 or not junit.is_file():
                 raise ValueError(f"required witness failed: {node}")

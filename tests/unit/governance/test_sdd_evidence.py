@@ -152,7 +152,8 @@ def test_evc_dmc_unavailable_fields() -> None:
         simulated=True,
         unavailable=["token_accounting"],
     )
-    assert "UNAVAILABLE" not in str(dmc)
+    assert dmc["harness"] is None
+    assert "harness" in dmc["unavailable"]
     assert "token_accounting" in dmc["unavailable"]
 
 
@@ -401,10 +402,23 @@ def test_strict_witness_rejects_invalid_evidence(strict_witness_case, case: str)
 
 
 
-def test_scope_fails_closed_when_git_is_unavailable(tmp_path: Path) -> None:
+def test_scope_fails_closed_when_git_is_unavailable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def unavailable(*args):
+        raise FileNotFoundError("git unavailable")
+    monkeypatch.setattr(ev, "_git", unavailable)
     assert not ev.validate_staged_write_set(tmp_path, ["owned.txt"], allow_missing=True)[0]
     assert not ev.validate_incremental_commit(tmp_path, "bad", "bad", ["owned.txt"])[0]
     assert not ev.validate_owner_commit_history(tmp_path, "bad", "bad", ["owned.txt"])[0]
+
+
+def test_scope_rejects_parent_checkout_discovery(tmp_path: Path) -> None:
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    child = tmp_path / "not-a-checkout"
+    child.mkdir()
+    assert ev._git(child, "status", "--porcelain").returncode == 0
+    assert not ev.validate_staged_write_set(child, ["owned.txt"], allow_missing=True)[0]
+    assert not ev.validate_incremental_commit(child, "HEAD", "HEAD", ["owned.txt"])[0]
+    assert not ev.validate_owner_commit_history(child, "HEAD", "HEAD", ["owned.txt"])[0]
 
 
 def test_nul_status_preserves_both_rename_paths() -> None:
@@ -533,3 +547,18 @@ def test_failed_command_preserves_actual_execution_checkpoint(tmp_path: Path) ->
     data = json.loads(p.read_text(encoding="utf-8"))
     assert data["record"] == rec
     assert data["digest"] == ev.digest_bytes((json.dumps(rec, sort_keys=True) + "\n").encode("utf-8"))
+
+
+
+def test_junit_exact_node_requires_file_and_handles_parameter_ids(tmp_path: Path) -> None:
+    import xml.etree.ElementTree as ET
+    report = tmp_path / "junit.xml"
+    root = ET.Element("testsuite")
+    case = ET.SubElement(root, "testcase", classname="tests.test_example.TestCase",
+                         name="test_node[a::b]", file="tests\\test_example.py")
+    ET.ElementTree(root).write(report)
+    ev._check_exact_junit(report, "tests/test_example.py::TestCase::test_node[a::b]")
+    case.set("file", "tests/wrong.py")
+    ET.ElementTree(root).write(report)
+    with pytest.raises(ValueError, match="exact passing collected node"):
+        ev._check_exact_junit(report, "tests/test_example.py::TestCase::test_node[a::b]")

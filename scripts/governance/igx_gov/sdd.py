@@ -1104,6 +1104,7 @@ def refresh_external_dependencies(repo: Path, state: LedgerState, contract: Exec
     """Resolve each shared owner once; release only its matching consumers."""
     cache: dict[tuple[str, str, str], str | None] = {}
     changed = False
+    invalidated: set[str] = set()
     blockers = []
     for task_id, dependencies in contract.external_dependencies.items():
         task = state.tasks[task_id]
@@ -1119,9 +1120,10 @@ def refresh_external_dependencies(repo: Path, state: LedgerState, contract: Exec
             else:
                 missing.append(dependency)
         if task.get("dependency_evidence", {}) != bindings:
-            if task.get("status") == "DONE":
+            if task.get("status") in {"DONE", "IN_PROGRESS"}:
                 task["status"] = "NOT_STARTED"
                 task["witnesses"] = []
+                invalidated.add(task_id)
             task["dependency_evidence"] = bindings
             changed = True
         if missing:
@@ -1136,6 +1138,18 @@ def refresh_external_dependencies(repo: Path, state: LedgerState, contract: Exec
             task["status"] = "NOT_STARTED"
             task["blocked_reason"] = None
             changed = True
+    # Hard descendants must not retain completion based on a superseded owner proof.
+    while invalidated:
+        descendants = {
+            tid for tid, task in state.tasks.items()
+            if set(task.get("deps", ())) & invalidated
+            and task.get("status") in {"DONE", "IN_PROGRESS"}
+        }
+        for tid in descendants:
+            state.tasks[tid]["status"] = "NOT_STARTED"
+            state.tasks[tid]["witnesses"] = []
+            changed = True
+        invalidated = descendants
     external = {"kind": "external_dependency", "blockers": blockers} if blockers else None
     if external is not None and state.residual != external:
         state.residual = external
@@ -1269,7 +1283,8 @@ def cmd_next(
                     },
                     None,
                 )
-            state.residual_fingerprint = fp_now
+            state.residual = residual
+            state.residual_fingerprint = fingerprint_residual(state)
             # A poll is not an executed recovery attempt.
             state.revision += 1
             return (

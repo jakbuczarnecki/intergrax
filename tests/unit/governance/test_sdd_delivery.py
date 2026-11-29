@@ -502,70 +502,64 @@ def test_cp03_contract_includes_machine_fields() -> None:
     assert contract.authority
 
 
-def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path) -> None:
-    repo = tmp_path
-    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
-    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
-    subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
-    (repo / "f.txt").write_text("a", encoding="utf-8")
-    subprocess.run(["git", "add", "f.txt"], cwd=repo, check=True)
-    subprocess.run(["git", "commit", "-m", "a"], cwd=repo, check=True)
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
-    ).stdout.strip()
-    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", f"p@{head}#K1-K5")
-    residual = {
-        "owner": "K1",
-        "resume": "unblock",
-        "ticket_ref": "governance/tickets/T-IGX-001-A.md",
-        "owner_evidence": "proof-a",
-    }
-    state = mod.LedgerState(
-        repo_key=str(repo),
-        simulated=True,
-        session_name="S",
-        ticket="t",
-        delta_ref=handoff.delta_ref,
-        last_head=head,
-        residual=residual,
-        residual_fingerprint=mod.fingerprint_residual(
-            mod.LedgerState(
-                repo_key=str(repo),
-        simulated=True,
-                session_name="S",
-                ticket="t",
-                delta_ref=handoff.delta_ref,
-                tasks={"K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"}},
-                residual=residual,
-            )
-        ),
-        recovery_attempts=1,
-        tasks={
-            "K1": {"status": "BLOCKED", "deps": [], "requirements": [], "blocked_reason": "x"},
-            "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": [], "blocked_reason": None},
-        },
-    )
-    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
-    code, out = mod.cmd_next(repo, handoff)
-    assert code == mod.EXIT_BLOCKED and out.get("diagnosis") == "skipped_unchanged_residual"
-    residual2 = dict(residual)
-    residual2["owner_evidence"] = "proof-b"
-    state.residual = residual2
-    state.residual_fingerprint = mod.fingerprint_residual(
-        mod.LedgerState(
-            repo_key=state.repo_key,
-            session_name=state.session_name,
-            ticket=state.ticket,
-            delta_ref=state.delta_ref,
-            tasks=state.tasks,
-            residual=residual,
-        )
-    )
-    mod._atomic_write(mod.ledger_path(repo, handoff), state.to_json())
-    code2, out2 = mod.cmd_next(repo, handoff, event_key="unlock-1")
-    assert code2 == mod.EXIT_BLOCKED
-    assert out2.get("recovery_attempts") == 2
-    assert out2.get("diagnosis") != "skipped_unchanged_residual"
+def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
+    owner = {"owner_ticket": "governance/tickets/T-IGX-001-A.md", "requirement_id": "R01",
+             "oracle": "oracle-a", "resume": "owner acceptance"}
+    other = {**owner, "oracle": "oracle-b"}
+    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",), "B": ("R02",)},
+        task_dependencies={"A": (), "B": ()}, external_dependencies={"A": [owner], "B": [other]})
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
+        delta_ref=handoff.delta_ref, contract_digest="digest",
+        tasks={tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
+               for tid, reqs in contract.task_requirements.items()})
+    monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
+    proof = {}
+    monkeypatch.setattr(mod, "resolve_owner_evidence", lambda repo, dep: proof.get(dep["oracle"]))
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, state.to_json())
+    code, out = mod.cmd_next(tmp_path, handoff, expected_revision=0, event_key="poll-1")
+    assert code == mod.EXIT_BLOCKED and out["recovery_attempts"] == 0
+    revision = mod._load_ledger(path).revision
+    code, out = mod.cmd_next(tmp_path, handoff, expected_revision=revision, event_key="poll-2")
+    assert code == mod.EXIT_BLOCKED and out["diagnosis"] == "skipped_unchanged_residual"
+    assert mod._load_ledger(path).revision == revision
+    proof["oracle-a"] = "record@trusted"
+    code, out = mod.cmd_next(tmp_path, handoff, expected_revision=revision, event_key="unlock-1")
+    assert code == mod.EXIT_OK and out["task"] == "A" and out["action"] == "DISPATCH"
+    loaded = mod._load_ledger(path)
+    assert loaded.recovery_attempts == 0 and loaded.tasks["B"]["status"] == "BLOCKED"
+
+
+def test_recovery_budget_consumed_only_by_explicit_eligible_attempts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
+    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()}, external_dependencies={}, recovery_budget=2)
+    blocker = {"owner": "DevOS", "reason": "blocked", "resume": "qualified changed condition"}
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
+        delta_ref=handoff.delta_ref, contract_digest="digest",
+        tasks={"A": {"status": "BLOCKED", "deps": [], "requirements": ["R01"],
+                     "blocked_reason": "explicit block", "residual": blocker}})
+    monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
+    conditions = ["initial"]
+    monkeypatch.setattr(mod, "recovery_condition_fingerprint", lambda *args: conditions[0])
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, state.to_json())
+    assert mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=0, event_key="recover-1")[1]["attempt"] == 1
+    assert mod.cmd_record(tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=1,
+                          event_key="block-1", blocker=blocker)[0] == mod.EXIT_OK
+    code, out = mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=2, event_key="unchanged")
+    assert code == mod.EXIT_BLOCKED and out["action"] == "BLOCKED_NO_ELIGIBLE_DELTA"
+    conditions[0] = "changed"
+    assert mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=2, event_key="recover-2")[1]["attempt"] == 2
+    assert mod.cmd_record(tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=3,
+                          event_key="block-2", blocker=blocker)[0] == mod.EXIT_OK
+    conditions[0] = "changed again"
+    code, out = mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=4, event_key="over-budget")
+    assert code == mod.EXIT_BLOCKED and out["action"] == "BUDGET_EXHAUSTED"
+    assert mod._load_ledger(path).recovery_attempts == 2
 
 
 
