@@ -145,6 +145,11 @@ def _validate_checkout(root: Path) -> str | None:
     if policy.returncode != 0:
         return _gate_failure("Policy registry validation", policy)
     try:
+        import sys
+
+        root_str = str(root)
+        if root_str not in sys.path:
+            sys.path.insert(0, root_str)
         from scripts.governance.igx_gov import sdd
 
         ok, detail = sdd.verify_publication_alignment(root, read_remote=True)
