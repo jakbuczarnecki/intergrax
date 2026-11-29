@@ -120,3 +120,7 @@ Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section g
 This ticket owns no row of the RW CODE_FIX inventory.
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## AF-W3-FUNCTIONAL-DELIVERY-07 Parts A/B landing (2026-11-29)
+
+EXISTING_IMPLEMENTATION_FORMALLY_LANDED on development (digest 9915282d…). test_rw_supply_attestation_and_revocation.py 17/17 PASS. Q-AB-04/06/07 external.
