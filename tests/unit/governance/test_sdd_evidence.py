@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from scripts.governance.igx_gov import sdd_evidence as ev
 
 
@@ -323,3 +325,76 @@ def test_cp06_review_artifact_expired(tmp_path: Path) -> None:
     ok, detail = ev.review_artifact_readiness(tmp_path, art.relative_to(tmp_path).as_posix(), max_age_seconds=86_400)
     assert not ok
     assert detail["error"] == "artifact expired"
+
+
+
+@pytest.fixture
+def strict_witness_case(tmp_path: Path):
+    artifact = tmp_path / "result.json"
+    artifact.write_text('{"result":"PASS"}', encoding="utf-8")
+    expected = {
+        "requirement_id": "R05", "expected_oracle": "oracle-R05",
+        "expected_tree_sha": "a" * 40, "expected_command": "pytest -q test_a.py::test_a",
+        "expected_node": "test_a.py::test_a", "artifact_repo": tmp_path,
+        "fixture_identity": "fixture-a", "environment_identity": "env-a",
+        "dependency_identity": "dep-a",
+    }
+    witness = ev.RequirementWitness(
+        "R05", "oracle-R05", "test_a.py::test_a", "pytest -q test_a.py::test_a",
+        0, "PASS", "a" * 40, "result.json", ev.digest_bytes(artifact.read_bytes()),
+        {"fixture_identity": "fixture-a", "environment_identity": "env-a",
+         "dependency_identity": "dep-a", "acceptance": "PENDING",
+         "governance": "PENDING", "evidence": "VALID"},
+    )
+    return witness, expected, artifact
+
+
+def test_strict_witness_positive(strict_witness_case) -> None:
+    witness, expected, _ = strict_witness_case
+    assert ev.validate_witness_pass(witness, **expected) == (0, "ok")
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["wrong_req", "wrong_node", "wrong_command", "missing_file", "tamper",
+     "forged_digest", "outside_root", "missing_fixture", "missing_environment",
+     "missing_dependency", "wrong_fixture", "wrong_environment", "wrong_dependency",
+     "self_accept", "wrong_tree", "missing_tree", "exit_one"],
+)
+def test_strict_witness_rejects_invalid_evidence(strict_witness_case, case: str) -> None:
+    w, expected, artifact = strict_witness_case
+    if case == "wrong_req":
+        w.requirement_id = "R06"
+    elif case == "wrong_node":
+        w.locator = "test_a.py::wrong"
+    elif case == "wrong_command":
+        w.command = "echo ok"
+    elif case == "missing_file":
+        artifact.unlink()
+    elif case == "tamper":
+        artifact.write_text("tampered", encoding="utf-8")
+    elif case == "forged_digest":
+        w.evidence_digest = "f" * 64
+    elif case == "outside_root":
+        other = artifact.parent.parent / (artifact.parent.name + "-outside.txt")
+        other.write_text("outside", encoding="utf-8")
+        try:
+            w.artifact = str(other)
+            w.evidence_digest = ev.digest_bytes(other.read_bytes())
+            assert ev.validate_witness_pass(w, **expected)[0] != 0
+        finally:
+            other.unlink()
+        return
+    elif case in {"missing_fixture", "missing_environment", "missing_dependency"}:
+        w.axes.pop(case[8:] + "_identity")
+    elif case in {"wrong_fixture", "wrong_environment", "wrong_dependency"}:
+        w.axes[case[6:] + "_identity"] = "different"
+    elif case == "self_accept":
+        w.axes.update(acceptance="ACCEPTED", governance="PASSED")
+    elif case == "wrong_tree":
+        w.tree_sha = "b" * 40
+    elif case == "missing_tree":
+        w.tree_sha = None
+    elif case == "exit_one":
+        w.exit_code = 1
+    assert ev.validate_witness_pass(w, **expected)[0] != 0

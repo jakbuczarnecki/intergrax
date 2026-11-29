@@ -228,7 +228,7 @@ def parse_frozen_requirements(plan_text: str) -> tuple[dict[str, tuple[str, ...]
         if not _REQ_ID_RE.match(req_id):
             raise ValueError(f"invalid requirement id {req_id}")
         prior = req_owner.get(req_id)
-        if prior and prior != task_id:
+        if prior:
             raise ValueError(f"duplicate requirement {req_id}")
         req_owner[req_id] = task_id
         by_task.setdefault(task_id, []).append(req_id)
@@ -276,22 +276,49 @@ def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> N
 
 
 def validate_executable_contract(contract: ExecutableContract) -> None:
-    """Detect orphan tasks, missing dependency nodes and duplicate requirement IDs (R01)."""
+    """Validate complete scoped graph and one-to-one requirement ownership (R01)."""
     scoped = set(contract.task_requirements)
-    for task_id, deps in contract.task_dependencies.items():
-        if task_id not in scoped:
-            raise ValueError(f"orphan task node {task_id}")
+    if not scoped or set(contract.task_dependencies) != scoped or set(contract.task_owners) != scoped:
+        raise ValueError("incomplete or orphan task graph")
+    if len(contract.task_order) != len(set(contract.task_order)) or not scoped.issubset(contract.task_order):
+        raise ValueError("duplicate or missing task order entry")
+    if any(not str(contract.task_owners[task]).strip() for task in scoped):
+        raise ValueError("missing task owner")
+    if any(not _REQ_ID_RE.fullmatch(req) for req in contract.requirements):
+        raise ValueError("invalid requirement id")
+    declared = set(contract.requirements)
+    assigned = [req for reqs in contract.task_requirements.values() for req in reqs]
+    if len(declared) != len(contract.requirements) or len(assigned) != len(set(assigned)):
+        raise ValueError("duplicate requirement id")
+    if set(assigned) != declared or not declared or any(not reqs for reqs in contract.task_requirements.values()):
+        raise ValueError("orphan or missing requirement")
+    if set(contract.requirement_oracles) != declared or any(
+        not str(oracle).strip() for oracle in contract.requirement_oracles.values()
+    ):
+        raise ValueError("missing or unbound requirement oracle")
+    if not contract.test_commands:
+        raise ValueError("missing mandatory test commands")
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(task: str) -> None:
+        if task in visiting:
+            raise ValueError(f"dependency cycle at {task}")
+        if task in visited:
+            return
+        visiting.add(task)
+        deps = contract.task_dependencies[task]
+        if len(deps) != len(set(deps)):
+            raise ValueError(f"duplicate dependency for {task}")
         for dep in deps:
             if dep not in scoped:
                 raise ValueError(f"missing dependency node {dep}")
-    seen: set[str] = set()
-    for req in contract.requirements:
-        if req in seen:
-            raise ValueError(f"duplicate requirement id {req}")
-        seen.add(req)
-    for req, oracle in contract.requirement_oracles.items():
-        if req not in seen:
-            raise ValueError(f"oracle for unbound requirement {req}")
+            visit(dep)
+        visiting.remove(task)
+        visited.add(task)
+
+    for task in scoped:
+        visit(task)
 
 
 def _contract_task_graph(

@@ -600,46 +600,66 @@ def validate_owner_commit_history(
 def validate_witness_pass(
     witness: RequirementWitness,
     *,
+    requirement_id: str,
     expected_oracle: str,
     expected_tree_sha: str,
-    artifact_repo: Path | None = None,
-    fixture_identity: str | None = None,
-    environment_identity: str | None = None,
-    dependency_identity: str | None = None,
+    expected_command: str,
+    expected_node: str,
+    artifact_repo: Path,
+    fixture_identity: str,
+    environment_identity: str,
+    dependency_identity: str,
 ) -> tuple[int, str]:
+    """Check a PASS against independently resolved expectations and real bytes.
+
+    This is an evidence validator, not independent acceptance. The caller must
+    resolve expectations from the approved contract and verified execution.
+    """
+    expected = (
+        requirement_id, expected_oracle, expected_tree_sha, expected_command,
+        expected_node, fixture_identity, environment_identity, dependency_identity,
+    )
+    if any(not isinstance(value, str) or not value.strip() for value in expected):
+        return EXIT_EVIDENCE, "incomplete trusted witness expectations"
+    if len(expected_tree_sha) != 40 or any(c not in "0123456789abcdef" for c in expected_tree_sha):
+        return EXIT_EVIDENCE, "invalid expected candidate tree"
     code, msg = reject_witness_binding(
-        witness,
-        requirement_id=witness.requirement_id,
-        expected_oracle=expected_oracle,
+        witness, requirement_id=requirement_id, expected_oracle=expected_oracle,
         expected_tree_sha=expected_tree_sha,
     )
     if code:
         return code, msg
-    if witness.result != "PASS":
-        return EXIT_EVIDENCE, "not a pass witness"
-    if witness.exit_code != 0:
-        return EXIT_EVIDENCE, "pass requires exit 0"
-    if not witness.command or not witness.command.strip():
-        return EXIT_EVIDENCE, "pass without argv command"
-    if not witness.locator:
-        return EXIT_EVIDENCE, "pass without collected node locator"
-    if witness.evidence_digest is None:
-        if witness.artifact and artifact_repo is not None:
-            art = Path(witness.artifact)
-            if not art.is_absolute():
-                art = artifact_repo / art
-            if not art.is_file():
-                return EXIT_EVIDENCE, "unverifiable artifact"
-            if digest_bytes(art.read_bytes()) != witness.evidence_digest:
-                return EXIT_EVIDENCE, "artifact digest mismatch"
-        else:
-            return EXIT_EVIDENCE, "pass without verifiable digest"
-    if fixture_identity and witness.axes.get("fixture_identity") not in (None, fixture_identity):
-        return EXIT_EVIDENCE, "fixture identity mismatch"
-    if environment_identity and witness.axes.get("environment_identity") not in (None, environment_identity):
-        return EXIT_EVIDENCE, "environment identity mismatch"
-    if dependency_identity and witness.axes.get("dependency_identity") not in (None, dependency_identity):
-        return EXIT_EVIDENCE, "dependency identity mismatch"
+    if witness.result != "PASS" or type(witness.exit_code) is not int or witness.exit_code != 0:
+        return EXIT_EVIDENCE, "pass requires an actual exit 0"
+    if witness.tree_sha != expected_tree_sha:
+        return EXIT_STALE_DELTA, "candidate tree mismatch"
+    if witness.command != expected_command or witness.locator != expected_node:
+        return EXIT_EVIDENCE, "execution command or collected node mismatch"
+    if witness.axes.get("acceptance") != "PENDING" or witness.axes.get("governance") != "PENDING":
+        return EXIT_GOVERNANCE, "executor witness cannot assign acceptance or governance"
+    for key, value in (
+        ("fixture_identity", fixture_identity),
+        ("environment_identity", environment_identity),
+        ("dependency_identity", dependency_identity),
+    ):
+        if witness.axes.get(key) != value:
+            return EXIT_EVIDENCE, f"{key} missing or mismatched"
+    digest = witness.evidence_digest
+    if (
+        not witness.artifact or not isinstance(digest, str) or len(digest) != 64
+        or any(c not in "0123456789abcdef" for c in digest)
+    ):
+        return EXIT_EVIDENCE, "pass without verifiable artifact digest"
+    try:
+        root = artifact_repo.resolve(strict=True)
+        art = (root / witness.artifact).resolve(strict=True)
+        if not art.is_relative_to(root) or not art.is_file():
+            return EXIT_EVIDENCE, "artifact outside trusted root or not a file"
+        actual_digest = digest_bytes(art.read_bytes())
+    except (OSError, RuntimeError, ValueError):
+        return EXIT_EVIDENCE, "unverifiable artifact"
+    if actual_digest != digest:
+        return EXIT_EVIDENCE, "artifact digest mismatch"
     return 0, "ok"
 
 

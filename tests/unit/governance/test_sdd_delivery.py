@@ -554,3 +554,63 @@ def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path) -> None:
     assert code2 == mod.EXIT_BLOCKED
     assert out2.get("recovery_attempts") == 2
     assert out2.get("diagnosis") != "skipped_unchanged_residual"
+
+
+
+def _strict_graph_fixture():
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        task_requirements={"A": ("R01",), "B": ("R02",), "C": ("R03",)},
+        task_dependencies={"A": (), "B": ("A",), "C": ()},
+        task_owners={"A": "DevOS", "B": "DevOS", "C": "DevOS"},
+        task_order=("A", "B", "C"),
+        requirements=["R01", "R02", "R03"],
+        requirement_oracles={"R01": "a", "R02": "b", "R03": "c"},
+        test_commands=["pytest"],
+    )
+
+
+def test_strict_graph_positive_independent_branch() -> None:
+    mod.validate_executable_contract(_strict_graph_fixture())
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["cycle", "self_cycle", "missing_node", "missing_deps", "duplicate_dep",
+     "duplicate_order", "missing_order", "duplicate_req", "orphan_req",
+     "missing_oracle", "missing_owner", "no_tests"],
+)
+def test_strict_graph_rejects_invalid_contract(case: str) -> None:
+    c = _strict_graph_fixture()
+    if case == "cycle":
+        c.task_dependencies["A"] = ("B",)
+    elif case == "self_cycle":
+        c.task_dependencies["A"] = ("A",)
+    elif case == "missing_node":
+        c.task_dependencies["A"] = ("X",)
+    elif case == "missing_deps":
+        c.task_dependencies.pop("A")
+    elif case == "duplicate_dep":
+        c.task_dependencies["B"] = ("A", "A")
+    elif case == "duplicate_order":
+        c.task_order = ("A", "A", "B", "C")
+    elif case == "missing_order":
+        c.task_order = ("A", "B")
+    elif case == "duplicate_req":
+        c.task_requirements["C"] = ("R02",)
+    elif case == "orphan_req":
+        c.task_requirements["C"] = ("R04",)
+    elif case == "missing_oracle":
+        c.requirement_oracles.pop("R01")
+    elif case == "missing_owner":
+        c.task_owners.pop("A")
+    elif case == "no_tests":
+        c.test_commands = []
+    with pytest.raises(ValueError):
+        mod.validate_executable_contract(c)
+
+
+def test_frozen_plan_rejects_duplicate_requirement_in_same_task() -> None:
+    with pytest.raises(ValueError, match="duplicate requirement"):
+        mod.parse_frozen_requirements("R01 / K1. First.\nR01 / K1. Second.\n")
