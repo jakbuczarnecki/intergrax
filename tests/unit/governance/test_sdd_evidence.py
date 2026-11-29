@@ -474,3 +474,58 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     contract.witness_nodes["R01"] = ("tests/test_bound.py::missing",)
     with pytest.raises(ValueError, match="required witness failed"):
         ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")
+
+
+
+def test_ec_r6_trace_order_and_negative_controls() -> None:
+    events = [
+        {"event": event, "lease_id": "lease", "writer_id": writer}
+        for event, writer in [
+            ("lifespan_enter", "first"), ("first_writer_acquired", "first"),
+            ("second_writer_denied", "second"), ("lifespan_exit", "first"),
+            ("release_observed", "first"),
+        ]
+    ]
+    assert ev.assess_ec_r6_trace(events)["result"] == "PENDING_REVIEW"
+    for idx in (0, 2, 3):
+        assert ev.assess_ec_r6_trace(events[:idx] + events[idx + 1:])["result"] == "FAIL"
+    cleanup = {"event": "manual_cleanup", "lease_id": "lease", "writer_id": "first"}
+    assert ev.assess_ec_r6_trace(events[:4] + [cleanup] + events[4:])["result"] == "FAIL"
+
+
+def test_ahe_named_population_and_failure_cause() -> None:
+    ids = [f"R{i:02}" for i in range(1, 19)]
+    assert ev.assess_named_population(ids, {"ADAS": "PASS"})["result"] == "FAIL"
+    assert ev.assess_named_population(ids, {req: "PASS" for req in ids})["denominator"] == 18
+    base = dict(node="tests/x.py::test_a", failure_type="AssertionError", failure_message="reason-a",
+                failure_frame="x.py:5", fixture_identity="fixture", environment_identity="env",
+                oracle="oracle", exit_code=1)
+    assert ev.equivalent_failure_cause(base, dict(base))
+    assert not ev.equivalent_failure_cause(base, {**base, "failure_message": "reason-b"})
+    assert not ev.equivalent_failure_cause(base, {**base, "environment_identity": "changed"})
+
+
+def test_af_atomic_inputs_never_claim_landing(tmp_path: Path) -> None:
+    kinds = ("owner_record", "reviewed_bindings", "generator_output", "validation", "remote")
+    evidence = {}
+    for kind in kinds:
+        p = tmp_path / (kind + ".json")
+        p.write_text(kind, encoding="utf-8")
+        evidence[kind] = {"tree_sha": "a" * 40, "locator": p.name, "digest": ev.digest_bytes(p.read_bytes())}
+    result = ev.assess_af_landing_inputs(tmp_path, "a" * 40, ["A", "B"], {"A": "PASS", "B": "PASS"}, evidence)
+    assert result["result"] == "PENDING_REVIEW" and not result["landed"]
+    for missing in kinds:
+        partial = {k: v for k, v in evidence.items() if k != missing}
+        assert ev.assess_af_landing_inputs(tmp_path, "a" * 40, ["A", "B"], {"A": "PASS", "B": "PASS"}, partial)["result"] == "FAIL"
+
+
+def test_failed_command_preserves_actual_execution_checkpoint(tmp_path: Path) -> None:
+    import sys
+    import json
+    p = tmp_path / "attempt.json"
+    rec = ev.CommandIntervalRecorder().run([sys.executable, "-c", "raise SystemExit(7)"], cwd=tmp_path,
+                                           execution_identity="failure-fixture", checkpoint_path=p)
+    assert rec["status"] == "FAILED" and rec["exit_code"] == 7 and rec["monotonic_seconds"] > 0
+    data = json.loads(p.read_text(encoding="utf-8"))
+    assert data["record"] == rec
+    assert data["digest"] == ev.digest_bytes((json.dumps(rec, sort_keys=True) + "\n").encode("utf-8"))

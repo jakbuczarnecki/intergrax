@@ -332,6 +332,89 @@ def reject_axis_substitution(witness: RequirementWitness) -> tuple[int, str]:
     return 0, "ok"
 
 
+def assess_ec_r6_trace(events: list[dict[str, Any]]) -> dict[str, Any]:
+    """Check observable order for R6; never manufacture independent acceptance."""
+    required = (
+        "lifespan_enter", "first_writer_acquired", "second_writer_denied",
+        "lifespan_exit", "release_observed",
+    )
+    if not events or any(not isinstance(event, dict) for event in events):
+        return {"result": "FAIL", "reason": "missing lifecycle trace"}
+    indices: dict[str, int] = {}
+    lease = events[0].get("lease_id")
+    if not isinstance(lease, str) or not lease:
+        return {"result": "FAIL", "reason": "unbound lease identity"}
+    for index, event in enumerate(events):
+        if event.get("lease_id") != lease:
+            return {"result": "FAIL", "reason": "trace mixes leases"}
+        kind = event.get("event")
+        if kind in required:
+            if kind in indices:
+                return {"result": "FAIL", "reason": "duplicate lifecycle observation"}
+            indices[kind] = index
+    if set(indices) != set(required) or [indices[key] for key in required] != sorted(indices.values()):
+        return {"result": "FAIL", "reason": "missing or misordered lifecycle/denial/release"}
+    if any(event.get("event") == "manual_cleanup" for event in events[:indices["release_observed"] + 1]):
+        return {"result": "FAIL", "reason": "manual cleanup before observing automatic release"}
+    first = events[indices["first_writer_acquired"]].get("writer_id")
+    second = events[indices["second_writer_denied"]].get("writer_id")
+    if not first or not second or first == second:
+        return {"result": "FAIL", "reason": "second writer identity not distinct"}
+    return {"result": "PENDING_REVIEW", "reason": "ordered trace requires independent semantic inspection"}
+
+
+def assess_named_population(expected_ids: list[str], observations: dict[str, Any]) -> dict[str, Any]:
+    """An aggregate pass cannot stand in for the frozen named requirement set."""
+    if not expected_ids or len(expected_ids) != len(set(expected_ids)):
+        return {"result": "FAIL", "reason": "invalid frozen denominator"}
+    if set(observations) != set(expected_ids):
+        return {"result": "FAIL", "reason": "named population differs from frozen denominator",
+                "missing": sorted(set(expected_ids) - set(observations)),
+                "unexpected": sorted(set(observations) - set(expected_ids))}
+    return {"result": "PENDING_REVIEW", "denominator": len(expected_ids),
+            "reported_pass": sum(value == "PASS" for value in observations.values())}
+
+
+def equivalent_failure_cause(baseline: dict[str, Any], candidate: dict[str, Any]) -> bool:
+    """Conservative exact identity/cause comparison, not equality of exit codes."""
+    keys = ("node", "failure_type", "failure_message", "failure_frame",
+            "fixture_identity", "environment_identity", "oracle")
+    if any(not isinstance(baseline.get(k), str) or not baseline[k] for k in keys):
+        return False
+    if type(baseline.get("exit_code")) is not int or baseline["exit_code"] == 0:
+        return False
+    return baseline["exit_code"] == candidate.get("exit_code") and all(baseline[k] == candidate.get(k) for k in keys)
+
+
+def assess_af_landing_inputs(
+    repo: Path, expected_tree: str, expected_ids: list[str], observations: dict[str, Any],
+    evidence: dict[str, dict[str, str]],
+) -> dict[str, Any]:
+    """Validate the atomic evidence population before an independent AF review."""
+    population = assess_named_population(expected_ids, observations)
+    if population["result"] == "FAIL":
+        return population
+    required = {"owner_record", "reviewed_bindings", "generator_output", "validation", "remote"}
+    if set(evidence) != required:
+        return {"result": "FAIL", "reason": "missing atomic landing evidence", "missing": sorted(required - set(evidence))}
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_tree):
+        return {"result": "FAIL", "reason": "invalid candidate tree"}
+    root = repo.resolve()
+    for kind in sorted(required):
+        item = evidence[kind]
+        if not isinstance(item, dict) or item.get("tree_sha") != expected_tree:
+            return {"result": "FAIL", "reason": f"candidate identity mismatch: {kind}"}
+        try:
+            path = (root / item["locator"]).resolve(strict=True)
+            if not path.is_relative_to(root) or not path.is_file() or digest_bytes(path.read_bytes()) != item["digest"]:
+                return {"result": "FAIL", "reason": f"unverified evidence bytes: {kind}"}
+        except (KeyError, OSError, TypeError, ValueError):
+            return {"result": "FAIL", "reason": f"missing evidence bytes: {kind}"}
+    # Local bytes alone do not prove review, generator semantics, or a live remote.
+    return {**population, "reason": "atomic inputs available; independent domain and remote review required",
+            "landed": False}
+
+
 def trial_disposition_from_ledger(ledger: Any) -> TrialDisposition:
     tasks = ledger.tasks or {}
     statuses = {v.get("status") for v in tasks.values()}
@@ -909,7 +992,10 @@ def execute_task_witnesses(
             junit.unlink()
             argv = [sys.executable, "-m", "pytest", "-q", node, f"--junitxml={junit}"]
             identity = json.dumps(argv, ensure_ascii=False)
-            recorded = CommandIntervalRecorder().run(argv, cwd=repo, execution_identity=f"{req}:{tree}")
+            recorded = CommandIntervalRecorder().run(
+                argv, cwd=repo, execution_identity=f"{req}:{tree}",
+                checkpoint_path=junit.with_suffix(".execution.json"),
+            )
             recorded["kind"] = "validation"
             recorded["command_argv"] = argv
             intervals.append(recorded)
@@ -945,23 +1031,58 @@ class CommandIntervalRecorder:
     def __init__(self) -> None:
         self.intervals: list[dict[str, Any]] = []
 
-    def run(self, command: list[str], *, cwd: Path, execution_identity: str) -> dict[str, Any]:
-        started_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    def run(
+        self, command: list[str], *, cwd: Path, execution_identity: str,
+        checkpoint_path: Path | None = None, timeout_s: float = 600.0,
+    ) -> dict[str, Any]:
+        started_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         mono_start = time.monotonic()
-        proc = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)
-        mono_end = time.monotonic()
-        ended_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        record = {
-            "command": " ".join(command),
-            "started_at": started_at,
-            "ended_at": ended_at,
-            "monotonic_start": mono_start,
-            "monotonic_end": mono_end,
-            "monotonic_seconds": max(0.0, mono_end - mono_start),
-            "execution_identity": execution_identity,
-            "exit_code": proc.returncode,
-            "op": "command",
+        record: dict[str, Any] = {
+            "command": " ".join(command), "command_argv": list(command),
+            "started_at": started_at, "ended_at": None, "monotonic_start": mono_start,
+            "monotonic_end": None, "monotonic_seconds": None,
+            "execution_identity": execution_identity, "exit_code": None,
+            "op": "command", "status": "RUNNING",
         }
+
+        def checkpoint() -> None:
+            if checkpoint_path is None:
+                return
+            checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+            body = json.dumps(record, sort_keys=True) + "\n"
+            wrapper = {"record": record, "digest": digest_bytes(body.encode("utf-8"))}
+            fd, tmp = tempfile.mkstemp(dir=checkpoint_path.parent, prefix=".execution-", suffix=".json")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    handle.write(json.dumps(wrapper, sort_keys=True) + "\n")
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(tmp, checkpoint_path)
+            finally:
+                Path(tmp).unlink(missing_ok=True)
+
+        checkpoint()
+        try:
+            proc = subprocess.run(command, cwd=cwd, capture_output=True, check=False, timeout=timeout_s)
+            record.update(
+                exit_code=proc.returncode, status="SUCCESS" if proc.returncode == 0 else "FAILED",
+                stdout_digest=digest_bytes(proc.stdout), stderr_digest=digest_bytes(proc.stderr),
+            )
+        except subprocess.TimeoutExpired:
+            record["status"] = "BUDGET_EXHAUSTED"
+        except OSError as exc:
+            record.update(status="FAILED", error_type=type(exc).__name__)
+        except KeyboardInterrupt:
+            record["status"] = "INTERRUPTED"
+            checkpoint()
+            self.intervals.append(record)
+            raise
+        mono_end = time.monotonic()
+        record.update(
+            ended_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+            monotonic_end=mono_end, monotonic_seconds=max(0.0, mono_end - mono_start),
+        )
+        checkpoint()
         self.intervals.append(record)
         return record
 
