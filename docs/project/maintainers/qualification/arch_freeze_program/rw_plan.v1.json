@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-11-29T08:31:14.408262+00:00",
-  "execution_sha": "a4e35e45861fab420fecdadc1ba5d2cbd141d45b",
+  "generated_at": "2026-11-29T08:53:20.407926+00:00",
+  "execution_sha": "4478457339db36a9007963c2f7d3f41dc8298eb0",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "db4313708b7eb2cf9bf96db0b73ca2d2362c2339d7dc889c58d91dd6d00b17be",
+  "bindings_sha256": "034a1bb64eeb08fbfc75dc2126d6a6745ca9a525a049cb300bc3ad3698e3e342",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -1363,7 +1363,7 @@
       "remediation_track": "CODE_FIX: Appendix C, T-IGX-043-H",
       "traceability": {
         "ticket_file": "governance/tickets/T-IGX-043-H.md",
-        "ticket_file_names_row": true,
+        "ticket_file_names_row": false,
         "plan_file": "governance/tickets/plans/PLAN_T-IGX-043-H.md",
         "plan_names_row": false
       },
@@ -4269,223 +4269,9 @@
       "hard_predecessors": []
     },
     {
-      "ticket": "T-IGX-051-D",
-      "lifecycle": "plan_approved",
-      "landed": true,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-051-D.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "agents/model_routing_qualifier/qualification_types.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/_shared/openai_completion_mapping.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/_shared/provider_stream_admission.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/base/base_llm_adapter.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/contracts/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/llm_adapters/providers/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/multimedia/image_smart_loader.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/multimedia/images_loader.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/llm/*",
-          "state": "glob"
-        },
-        {
-          "path": "tests/qualification/ebh_6/_findings_register.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G RUNTIME: a stream-open failure trips the breaker; the timeout is enforced"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 15). Landed per ticket and merge records.",
-      "code_fix_rows": [
-        "FRZ-CTR-01",
-        "FRZ-CTR-02",
-        "FRZ-CTR-06"
-      ],
-      "regression_tests": [
-        "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
-        "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
-        "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
-        "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
-        "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
-        "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
-        "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": null,
-      "merge_position": 2,
-      "hard_predecessors": []
-    },
-    {
-      "ticket": "T-IGX-051-E",
-      "lifecycle": "plan_approved",
-      "landed": true,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-051-E.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "applications/local_workspace_application/background_ingest/worker_handler.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/durable_registry_projection_input_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/queue_worker_wiring.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/background_tasks/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/hosting/engine/engine.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/hosting/runner.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/hosting/shutdown.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/memory/retention_sweep.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/long_running/scheduler.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/queueing/test_rw_recovery_producer_identity.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [
-        "intergrax/contracts/**",
-        "pyproject.toml",
-        "uv.lock"
-      ],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G RECOVERY: no double execution across restart or stop"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 13 (touching code, tests, CI or project files: 12). Landed per ticket and merge records.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
-        "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
-        "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
-        "tests/unit/queueing/test_rw_recovery_producer_identity.py",
-        "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/applications/test_rw_recovery_durable_cas_projection.py tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/unit/queueing/test_rw_recovery_producer_identity.py tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": null,
-      "merge_position": 3,
-      "hard_predecessors": []
-    },
-    {
       "ticket": "T-IGX-043-H",
-      "lifecycle": "plan_approved",
-      "landed": false,
+      "lifecycle": "implemented_pending_pt_q02",
+      "landed": true,
       "wave": "W3",
       "post_freeze_policy": null,
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-H.md",
@@ -4733,7 +4519,7 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 15 (touching code, tests, CI or project files: 14). Completion is not claimed.",
+      "note": "Formal implementation landing recorded on development; firm Parts A–E landed with documented residuals (Part G conditional not authorized; importlib b1/b2 → T-IGX-051-I; queue_worker closed-root → T-IGX-043-B). PT-Q02 audit pending.",
       "code_fix_rows": [
         "FRZ-BND-05",
         "FRZ-OWN-03",
@@ -4768,11 +4554,225 @@
       ],
       "regression_source": null,
       "regression_absent_reason": null,
-      "lane": "lane_2",
-      "merge_position": 4,
+      "lane": null,
+      "merge_position": 2,
       "hard_predecessors": [
         "T-IGX-043-G"
       ]
+    },
+    {
+      "ticket": "T-IGX-051-D",
+      "lifecycle": "plan_approved",
+      "landed": true,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-051-D.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "agents/model_routing_qualifier/qualification_types.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/_shared/openai_completion_mapping.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/_shared/provider_stream_admission.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/base/base_llm_adapter.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/contracts/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/llm_adapters/providers/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/multimedia/image_smart_loader.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/multimedia/images_loader.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/llm/*",
+          "state": "glob"
+        },
+        {
+          "path": "tests/qualification/ebh_6/_findings_register.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G RUNTIME: a stream-open failure trips the breaker; the timeout is enforced"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 15). Landed per ticket and merge records.",
+      "code_fix_rows": [
+        "FRZ-CTR-01",
+        "FRZ-CTR-02",
+        "FRZ-CTR-06"
+      ],
+      "regression_tests": [
+        "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
+        "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
+        "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
+        "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
+        "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
+        "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
+        "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": null,
+      "merge_position": 3,
+      "hard_predecessors": []
+    },
+    {
+      "ticket": "T-IGX-051-E",
+      "lifecycle": "plan_approved",
+      "landed": true,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-051-E.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "applications/local_workspace_application/background_ingest/worker_handler.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/durable_registry_projection_input_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/queue_worker_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/background_tasks/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/hosting/engine/engine.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/hosting/runner.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/hosting/shutdown.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/memory/retention_sweep.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/long_running/scheduler.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/queueing/test_rw_recovery_producer_identity.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [
+        "intergrax/contracts/**",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G RECOVERY: no double execution across restart or stop"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 13 (touching code, tests, CI or project files: 12). Landed per ticket and merge records.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
+        "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
+        "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
+        "tests/unit/queueing/test_rw_recovery_producer_identity.py",
+        "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/applications/test_rw_recovery_durable_cas_projection.py tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/unit/queueing/test_rw_recovery_producer_identity.py tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": null,
+      "merge_position": 4,
+      "hard_predecessors": []
     },
     {
       "ticket": "T-IGX-043-B",
@@ -7956,6 +7956,10 @@
           "state": "exists"
         },
         {
+          "path": "platform_proofs/scenarios/ai_incident_investigation/integration/production_validation.py",
+          "state": "exists"
+        },
+        {
           "path": "testing_support/canonical_agent_lifecycle_composition.py",
           "state": "exists"
         },
@@ -7977,7 +7981,14 @@
         }
       ],
       "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
+      "write_set_adjustments": {
+        "extra_paths": [
+          {
+            "path": "platform_proofs/scenarios/ai_incident_investigation/integration/production_validation.py",
+            "reason": "Exact firm P2 path explicitly listed in approved PLAN_T-IGX-051-N section 5; mechanical extractor recovery, no scope expansion."
+          }
+        ]
+      },
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
@@ -9409,9 +9420,7 @@
     ],
     [
       "lane_2",
-      [
-        "T-IGX-043-H"
-      ],
+      [],
       "PT-WB"
     ],
     [
@@ -9508,9 +9517,9 @@
   ],
   "merge_order": [
     "T-IGX-043-G",
+    "T-IGX-043-H",
     "T-IGX-051-D",
     "T-IGX-051-E",
-    "T-IGX-043-H",
     "T-IGX-043-B",
     "T-IGX-043-A",
     "T-IGX-043-C",
@@ -9605,6 +9614,7 @@
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
       "T-IGX-043-G",
+      "T-IGX-043-H",
       "T-IGX-051-D",
       "T-IGX-051-E"
     ],

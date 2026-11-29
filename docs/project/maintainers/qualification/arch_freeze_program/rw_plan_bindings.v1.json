@@ -1556,7 +1556,7 @@
       "landed": true
     },
     "T-IGX-043-H": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-H.md",
       "write_set": {
         "sections": [
@@ -1569,7 +1569,8 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 15 (touching code, tests, CI or project files: 14). Completion is not claimed."
+      "note": "Formal implementation landing recorded on development; firm Parts A–E landed with documented residuals (Part G conditional not authorized; importlib b1/b2 → T-IGX-051-I; queue_worker closed-root → T-IGX-043-B). PT-Q02 audit pending.",
+      "landed": true
     },
     "T-IGX-043-I": {
       "lifecycle": "plan_approved",
@@ -1912,7 +1913,14 @@
           {
             "heading": "## 5. Write set"
           }
-        ]
+        ],
+        "extra_paths": [
+          {
+            "path": "platform_proofs/scenarios/ai_incident_investigation/integration/production_validation.py",
+            "reason": "Exact firm P2 path explicitly listed in approved PLAN_T-IGX-051-N section 5; mechanical extractor recovery, no scope expansion."
+          }
+        ],
+        "expected_count": 11
       },
       "quality": "EXPLICIT",
       "mandatory_tests": [
@@ -2286,9 +2294,7 @@
     },
     {
       "lane": "lane_2",
-      "tickets": [
-        "T-IGX-043-H"
-      ],
+      "tickets": [],
       "label": "PT-WB"
     },
     {
@@ -2422,6 +2428,7 @@
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
       "T-IGX-043-G",
+      "T-IGX-043-H",
       "T-IGX-051-D",
       "T-IGX-051-E"
     ],
@@ -2515,3 +2522,4 @@
     "pre_g2_op_b_gate_enforce": false
   }
 }
+

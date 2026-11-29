@@ -178,3 +178,30 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-03`. Authorization
 | FRZ-EXE-02 / FRZ-PLG-05 | `EVIDENCE_MISSING` |
 | STRICT host authority | OPEN_RESIDUAL |
 | Ticket lifecycle | `plan_approved`; not full DONE |
+
+## AF-W3-FINAL-IMPLEMENTATION-06 formal implementation landing (2026-11-29)
+
+Session: `INTEGRAX | ARCH-FREEZE | W3 | CRITICAL-PATH-FUNCTIONAL-CONVERGENCE | AF-W3-FINAL-IMPLEMENTATION-06`. Verified baseline ancestor `c286a01aebca99f9e276d0721c7b0575bd1dc358` on `origin/development`.
+
+**Formal implementation landing:** SATISFIED for approved firm write-set Parts A–E (reuse PT-WB-01..03; no firm re-implementation). Not PT-Q02, G2 sign-off, FRZ promotion, or Part G (Q-WB-12 conditional not authorized).
+
+| Requirement | Result | Owner if residual |
+|---|---|---|
+| Part A canonical LLM resolver | GREEN: V1 delegation/canonical tests; NT-OWN-03 PASS | — |
+| Part B explicit profile projections | GREEN: V1 projection/registry tests | — |
+| Part C closed provider roots | Detector active; **NT-BND-05-2** documents `queue_worker_wiring.py` outside closed roots | T-IGX-043-B (not 043-H write set) |
+| Part D serving lifecycle | GREEN at mechanism level; LKW bootstrap/env admission failures remain qualification-only (WB-01 V4 class) | environment / PT-Q02 |
+| Part E importlib allowlist | Loader refusal GREEN; **b1/b2 caller threading** not closed on production paths | T-IGX-051-I (A4-007 callers) |
+| Part G strict GCA serving | `CONDITIONAL_NOT_AUTHORIZED` (Q-WB-12) | Operator scope ruling |
+| FRZ-BND-05 construction scan | `test_scan_flags_a_rogue_agent` PASS @ head; four FC-1-owned `RuntimeContext.build` sites remain product work | T-IGX-043-A |
+| FRZ-OWN-05 | NT-OWN-05-1 PASS (8/8 duplicate-mechanism tests) | — |
+
+**Qualification (this session, one pytest process per step):** BND05 architecture pair 11/11 PASS; V1 firm suite 37/37 PASS; `igx_gov ticket` PASS with `uv` at `C:\Users\XPS\.local\bin\uv.exe` on PATH.
+
+**PT-Q02:** PENDING. **G2:** OPEN. **FRZ promotion:** NONE.
+
+## Lifecycle state (implementation landing)
+
+implemented_pending_pt_q02
+
+
