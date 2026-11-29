@@ -76,7 +76,7 @@ def test_preflight_stale_approval_without_canonical_line(tmp_path: Path) -> None
 
 
 def test_preflight_ready_on_approved_development() -> None:
-    code, out = mod.run_preflight(ROOT, _handoff_block(), simulated=True)
+    code, out = mod.run_preflight(ROOT, _handoff_block(), require_approval=False, simulated=True)
     assert code == mod.EXIT_OK
     assert out["status"] == "PREFLIGHT_OK"
 
@@ -228,7 +228,8 @@ def test_next_increments_recovery_attempts_while_blocked(tmp_path: Path) -> None
     assert out.get("recovery_attempts") == 1
     code2, out2 = mod.cmd_next(repo, handoff, event_key="retry-1")
     assert code2 == mod.EXIT_BLOCKED
-    assert out2.get("recovery_attempts") == 2
+    assert out2.get("recovery_attempts") == 1
+    assert out2.get("diagnosis") == "skipped_unchanged_residual"
 
 
 def test_cli_registered() -> None:
@@ -258,11 +259,14 @@ def test_verify_publication_alignment_mismatch(tmp_path: Path) -> None:
     )
     path = mod.ledger_path(tmp_path, handoff)
     mod._atomic_write(path, ledger.to_json())
-    active = mod.active_session_path(tmp_path)
-    active.parent.mkdir(parents=True, exist_ok=True)
     mod._atomic_write(
-        active,
-        {"session_name": "S", "ledger": str(path.relative_to(tmp_path)).replace("\\", "/")},
+        path.parent / "enrollment.json",
+        {
+            "client_id": "simulated:S",
+            "session_name": "S",
+            "ledger": str(path.relative_to(tmp_path)).replace("\\", "/"),
+            "continuation_budget": 5,
+        },
     )
     ok, detail = mod.verify_publication_alignment(
         tmp_path, ticket="governance/tickets/T-IGX-001-A.md", read_remote=False

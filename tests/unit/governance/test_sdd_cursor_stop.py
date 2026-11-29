@@ -36,10 +36,8 @@ def test_enrolled_stop_emits_continue(tmp_path: Path) -> None:
         ticket="t.md",
         delta_ref="p@ffffffffffffffffffffffffffffffffffffffff#K1-K5",
     )
-    active = repo / ".tmp" / "session" / "sdd" / "active.json"
     ledger = sdd_mod.ledger_path(repo, handoff)
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    active.parent.mkdir(parents=True, exist_ok=True)
     ledger.write_text(
         json.dumps(
             {
@@ -62,10 +60,26 @@ def test_enrolled_stop_emits_continue(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     rel = ledger.relative_to(repo).as_posix()
-    active.write_text(json.dumps({"session_name": "S", "ledger": rel}), encoding="utf-8")
+    (ledger.parent / "enrollment.json").write_text(
+        json.dumps(
+            {
+                "client_id": "conv-test-1",
+                "session_name": "S",
+                "ledger": rel,
+                "continuation_budget": 5,
+            }
+        ),
+        encoding="utf-8",
+    )
     proc = subprocess.run(
         [sys.executable, str(HOOK)],
-        input=json.dumps({"status": "completed", "workspace_roots": [str(repo)]}),
+        input=json.dumps(
+            {
+                "status": "completed",
+                "conversation_id": "conv-test-1",
+                "workspace_roots": [str(repo)],
+            }
+        ),
         capture_output=True,
         text=True,
         cwd=tmp_path,
@@ -110,20 +124,26 @@ def test_enrolled_stop_ignores_session_mismatch(tmp_path: Path) -> None:
             "tasks": {"K1": {"status": "DONE", "deps": [], "requirements": [], "blocked_reason": None}},
         },
     )
-    active = repo / ".tmp" / "session" / "sdd" / "active.json"
-    active.parent.mkdir(parents=True, exist_ok=True)
-    active.write_text(
+    (ledger.parent / "enrollment.json").write_text(
         json.dumps(
             {
+                "client_id": "conv-mismatch",
                 "session_name": "OTHER-SESSION",
                 "ledger": str(ledger.relative_to(repo)).replace("\\", "/"),
+                "continuation_budget": 5,
             }
         ),
         encoding="utf-8",
     )
     proc = subprocess.run(
         [sys.executable, str(HOOK)],
-        input=json.dumps({"status": "completed", "workspace_roots": [str(repo)]}),
+        input=json.dumps(
+            {
+                "status": "completed",
+                "conversation_id": "conv-mismatch",
+                "workspace_roots": [str(repo)],
+            }
+        ),
         capture_output=True,
         text=True,
         cwd=repo,

@@ -12,18 +12,32 @@ if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
 
+def _client_identity(payload: dict) -> str | None:
+    for key in ("conversation_id", "generation_id", "session_id"):
+        val = payload.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
 def _find_root(payload: dict) -> Path | None:
     roots = payload.get("workspace_roots") or []
     for raw in roots:
-        path = Path(raw.replace("file:///", "").replace("file://", ""))
+        path = Path(str(raw).replace("file:///", "").replace("file://", ""))
         if (path / ".git").exists():
             return path
-    cwd = Path.cwd()
-    if (cwd / ".git").exists():
-        return cwd
-    if (_REPO / ".git").exists():
-        return _REPO
     return None
+
+
+def _continuation_fingerprint(state: object, ready: list[str]) -> str:
+    import hashlib
+
+    payload = {
+        "ready": ready,
+        "residual": getattr(state, "residual", None),
+        "revision": getattr(state, "revision", 0),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def main() -> int:
@@ -32,56 +46,60 @@ def main() -> int:
     except json.JSONDecodeError:
         print(json.dumps({}))
         return 0
-    status = payload.get("status", "completed")
+    status = str(payload.get("status", "completed"))
     if status in {"error", "aborted"}:
+        print(json.dumps({}))
+        return 0
+    client_id = _client_identity(payload)
+    if not client_id:
         print(json.dumps({}))
         return 0
     root = _find_root(payload)
     if root is None:
         print(json.dumps({}))
         return 0
-    active = root / ".tmp" / "session" / "sdd" / "active.json"
-    if not active.is_file():
-        print(json.dumps({}))
-        return 0
-    data = json.loads(active.read_text(encoding="utf-8"))
-    session = data.get("session_name", "")
-    if not session:
-        print(json.dumps({}))
-        return 0
     from scripts.governance.igx_gov import sdd
 
-    ledger_data = json.loads((root / data["ledger"]).read_text(encoding="utf-8"))
-    if ledger_data.get("session_name") and ledger_data.get("session_name") != session:
+    match = None
+    for ledger_file, enr, state in sdd._iter_enrollments(root):
+        if enr.get("client_id") != client_id:
+            continue
+        enr_session = (enr.get("session_name") or "").strip()
+        if enr_session and enr_session != state.session_name:
+            continue
+        match = (ledger_file, enr, state)
+        break
+    if match is None:
         print(json.dumps({}))
         return 0
+    ledger_file, enr, state = match
     handoff = sdd.HandoffFields(
         delivery_method="IGX-SDD v0.2",
-        session_name=session,
-        ticket=ledger_data.get("ticket", ""),
-        delta_ref=ledger_data.get("delta_ref", ""),
+        session_name=state.session_name,
+        ticket=state.ticket,
+        delta_ref=state.delta_ref,
     )
-    ledger_file = root / data["ledger"]
-    if not ledger_file.is_file():
-        print(json.dumps({}))
-        return 0
-    state = sdd._load_ledger(ledger_file)
-    if state is None:
-        print(json.dumps({}))
-        return 0
-    if state.session_name and state.session_name != session:
-        print(json.dumps({}))
-        return 0
     ready = sdd._recompute_ready(state)
     if ready:
         code, out = sdd.EXIT_FINISH_CONTINUE, {"action": "CONTINUE", "next_task": ready[0], "ready": ready}
     else:
         code, out = sdd.cmd_finish(root, handoff)
-    if code == sdd.EXIT_FINISH_CONTINUE:
-        nxt = out.get("next_task", "next authorized task")
-        print(json.dumps({"followup_message": f"IGX-SDD CONTINUE: execute {nxt} per enrolled contract."}))
+    if code != sdd.EXIT_FINISH_CONTINUE:
+        print(json.dumps({}))
         return 0
-    print(json.dumps({}))
+    budget = int(enr.get("continuation_budget", 0))
+    if budget <= 0:
+        print(json.dumps({}))
+        return 0
+    fp = _continuation_fingerprint(state, ready or list(out.get("ready") or []))
+    if enr.get("last_continuation_fp") == fp:
+        print(json.dumps({}))
+        return 0
+    nxt = out.get("next_task", "next authorized task")
+    enr["continuation_budget"] = budget - 1
+    enr["last_continuation_fp"] = fp
+    sdd._atomic_write(ledger_file.parent / "enrollment.json", enr)
+    print(json.dumps({"followup_message": f"IGX-SDD CONTINUE: execute {nxt} per enrolled contract."}))
     return 0
 
 

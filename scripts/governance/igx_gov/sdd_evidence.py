@@ -253,6 +253,10 @@ def reject_witness_binding(
             return EXIT_EVIDENCE, "pass without command"
         if witness.exit_code is None:
             return EXIT_EVIDENCE, "pass without exit code"
+    if witness.result == "PASS" and witness.exit_code not in (0, None):
+        return EXIT_EVIDENCE, "pass with non-zero exit code"
+    if witness.result == "PASS" and not witness.tree_sha:
+        return EXIT_EVIDENCE, "pass without candidate tree"
     if witness.result == "PASS" and witness.evidence_digest is None and witness.artifact is None:
         return EXIT_EVIDENCE, "pass without accessible digest"
     return 0, "ok"
@@ -384,23 +388,37 @@ def build_session_report(
     tree = _git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
     disposition = trial_disposition_from_ledger(ledger)
     witnesses: list[RequirementWitness] = []
-    for task in ledger.tasks.values():
-        task_status = str(task.get("status", "NOT_STARTED"))
-        for req in task.get("requirements", []):
-            witnesses.append(
-                bind_witness(
-                    requirement_id=req,
-                    oracle=f"oracle-{req}",
-                    locator="scripts/governance/igx_gov/sdd.py",
-                    command=None,
-                    exit_code=None,
-                    result=_witness_result_for_task(task_status, disposition),
-                    tree_sha=tree,
-                    artifact=None,
-                    implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
-                    evidence="VALID" if task_status == "DONE" else "MISSING",
+    stored = getattr(ledger, "witnesses", None) or []
+    if stored:
+        for raw in stored:
+            witnesses.append(RequirementWitness(**raw))
+    else:
+        for task in ledger.tasks.values():
+            task_status = str(task.get("status", "NOT_STARTED"))
+            stored_task = task.get("witnesses") or []
+            if stored_task:
+                for raw in stored_task:
+                    witnesses.append(RequirementWitness(**raw))
+                continue
+            for req in task.get("requirements", []):
+                if task_status == "DONE":
+                    result: ResultKind = "MISSING"
+                else:
+                    result = _witness_result_for_task(task_status, disposition)
+                witnesses.append(
+                    bind_witness(
+                        requirement_id=req,
+                        oracle="UNBOUND",
+                        locator="MISSING",
+                        command=None,
+                        exit_code=None,
+                        result=result,
+                        tree_sha=tree,
+                        artifact=None,
+                        implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
+                        evidence="MISSING" if task_status == "DONE" else "MISSING",
+                    )
                 )
-            )
     intervals = intervals_from_ledger_events(getattr(ledger, "events", {}) or {})
     publication = {
         "SUCCESS": "LOCAL",

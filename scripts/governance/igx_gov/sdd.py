@@ -27,15 +27,12 @@ _FIELD_RE = re.compile(
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
 _WRITE_SET_HEAD = "## Exact write set"
-_TASK_ORDER = ("K1", "K2", "K3", "K4", "K5")
+_REQ_TASK_RE = re.compile(r"^(R\d{2})\s*/\s*(K\d+)\b", re.MULTILINE)
+_BASELINE_SHA_RE = re.compile(r"^Baseline:\s*([0-9a-f]{40})\b", re.MULTILINE | re.IGNORECASE)
+_TICKET_PLAN_RE = re.compile(r"^Plan:\s*(\S+)\s*$", re.MULTILINE)
+_REQ_ID_RE = re.compile(r"^R\d{2}$")
 _DELTA_ALIASES = {"K1-K5": "K5"}
-_TASK_REQS: dict[str, tuple[str, ...]] = {
-    "K1": ("R01", "R02"),
-    "K2": ("R03", "R04"),
-    "K3": ("R05", "R06"),
-    "K4": ("R07", "R08"),
-    "K5": ("R09",),
-}
+_TASK_STATUSES = frozenset({"NOT_STARTED", "READY", "IN_PROGRESS", "DONE", "FAILED", "BLOCKED", "INTERRUPTED"})
 
 # Distinct CLI exit codes (failure-cause equivalence — R06).
 EXIT_OK = 0
@@ -76,6 +73,9 @@ class ExecutableContract:
     publication_mode: str
     write_set: list[str]
     requirements: list[str]
+    task_order: tuple[str, ...]
+    task_requirements: dict[str, tuple[str, ...]]
+    task_dependencies: dict[str, tuple[str, ...]]
     test_commands: list[str]
     commands: dict[str, str]
 
@@ -95,6 +95,10 @@ class LedgerState:
     recovery_attempts: int = 0
     enrolled_at: str | None = None
     simulated: bool = False
+    task_order: list[str] = field(default_factory=list)
+    client_id: str | None = None
+    continuation_budget: int = 5
+    last_continuation_fp: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -136,8 +140,13 @@ def plan_digest_text(text: str) -> str:
 
 def parse_field_block(text: str) -> HandoffFields:
     found: dict[str, str] = {}
+    seen: dict[str, int] = {}
     for match in _FIELD_RE.finditer(text):
-        found[match.group(1).upper()] = match.group(2).strip()
+        key = match.group(1).upper()
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            raise ValueError(f"duplicate handoff field {key}")
+        found[key] = match.group(2).strip()
     missing = [k for k in ("DELIVERY_METHOD", "SESSION_NAME", "TICKET", "DELTA_REF") if k not in found]
     if missing:
         raise ValueError(f"missing handoff fields: {', '.join(missing)}")
@@ -186,9 +195,92 @@ def _read_plan_test_contract(plan_text: str) -> list[str]:
     for line in lines[start + 1 :]:
         if line.startswith("## "):
             break
-        if line.strip().startswith("uv run") or line.strip().startswith("python "):
-            out.append(line.strip().lstrip("- "))
+        stripped = line.strip()
+        if stripped.startswith("- uv run"):
+            out.append(stripped[1:].strip())
+        elif stripped.startswith("uv run") or stripped.startswith("python "):
+            out.append(stripped.lstrip("- "))
     return out
+
+
+def _task_sort_key(task_id: str) -> int:
+    match = re.match(r"^K(\d+)$", task_id)
+    if match:
+        return int(match.group(1))
+    return 10_000 + sum(ord(c) for c in task_id)
+
+
+def parse_frozen_requirements(plan_text: str) -> tuple[dict[str, tuple[str, ...]], tuple[str, ...]]:
+    """Deterministic K/R mapping from the approved plan (R01–R02)."""
+    by_task: dict[str, list[str]] = {}
+    req_owner: dict[str, str] = {}
+    for match in _REQ_TASK_RE.finditer(plan_text):
+        req_id, task_id = match.group(1), match.group(2)
+        if not _REQ_ID_RE.match(req_id):
+            raise ValueError(f"invalid requirement id {req_id}")
+        prior = req_owner.get(req_id)
+        if prior and prior != task_id:
+            raise ValueError(f"duplicate requirement {req_id}")
+        req_owner[req_id] = task_id
+        by_task.setdefault(task_id, []).append(req_id)
+    if not by_task:
+        raise ValueError("plan missing frozen requirements")
+    task_order = tuple(sorted(by_task.keys(), key=_task_sort_key))
+    task_reqs = {task: tuple(reqs) for task, reqs in sorted(by_task.items())}
+    for idx, task_id in enumerate(task_order):
+        if idx and _task_sort_key(task_id) != _task_sort_key(task_order[idx - 1]) + 1:
+            raise ValueError(f"missing dependency task node before {task_id}")
+    return task_reqs, task_order
+
+
+def resolve_publication_mode(plan_text: str) -> str:
+    if re.search(r"Use\s+DIRECT_DEVELOPMENT\s+for\s+this\s+ticket", plan_text, re.IGNORECASE):
+        return "DIRECT_DEVELOPMENT"
+    if re.search(r"Use\s+AUTHORIZED_INTEGRATION\s+for\s+this\s+ticket", plan_text, re.IGNORECASE):
+        return "AUTHORIZED_INTEGRATION"
+    modes = re.findall(r"\b(DIRECT_DEVELOPMENT|AUTHORIZED_INTEGRATION)\b", plan_text)
+    if not modes:
+        raise ValueError("plan missing publication mode")
+    uniq = sorted(set(modes))
+    if len(uniq) != 1:
+        raise ValueError("conflicting publication modes")
+    return uniq[0]
+
+
+def _plan_baseline_sha(plan_text: str, plan_sha: str) -> str:
+    match = _BASELINE_SHA_RE.search(plan_text)
+    return match.group(1).lower() if match else plan_sha
+
+
+def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> None:
+    from scripts.governance.ticket_approval import EXCEPTIONS_REL, Git, check_ticket, load_exceptions
+
+    git = Git(repo)
+    head = git.rev_parse("HEAD") or "HEAD"
+    exc_blob = git.show(head, EXCEPTIONS_REL)
+    exceptions, exc_errors = load_exceptions(exc_blob)
+    if exc_errors:
+        raise ValueError("approval exceptions invalid: " + "; ".join(exc_errors))
+    result = check_ticket(git, ticket_rel, ticket_text, head, exceptions, allow_exceptions=True)
+    if not result.ok:
+        raise ValueError("stale or missing ticket approval: " + "; ".join(result.errors))
+
+
+def _contract_task_graph(
+    task_order: tuple[str, ...],
+    task_reqs: dict[str, tuple[str, ...]],
+    delta_id: str,
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]]]:
+    if delta_id not in task_order:
+        raise ValueError(f"unknown delta scope: {delta_id}")
+    limit = task_order.index(delta_id)
+    scoped = task_order[: limit + 1]
+    deps: dict[str, tuple[str, ...]] = {}
+    reqs: dict[str, tuple[str, ...]] = {}
+    for i, task_id in enumerate(scoped):
+        deps[task_id] = (scoped[i - 1],) if i else ()
+        reqs[task_id] = task_reqs[task_id]
+    return deps, reqs
 
 
 def _verify_object_at_sha(repo: Path, path: str, sha: str) -> bool:
@@ -225,32 +317,43 @@ def load_ticket_and_plan(repo: Path, ticket_rel: str, plan_path: str, plan_sha: 
     return ticket_text, plan_text, current_digest, has_approved
 
 
-def resolve_contract(repo: Path, handoff: HandoffFields, *, require_approval: bool = True) -> ExecutableContract:
+def resolve_contract(
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    require_approval: bool = True,
+    simulated: bool = False,
+) -> ExecutableContract:
     if handoff.delivery_method.strip() != _DELIVERY_MARKER:
         raise ValueError("DELIVERY_METHOD must be IGX-SDD v0.2")
-    if not handoff.ticket.replace("\\", "/").startswith("governance/tickets/T-IGX-"):
+    ticket_rel = handoff.ticket.replace("\\", "/")
+    if not ticket_rel.startswith("governance/tickets/T-IGX-"):
         raise ValueError("TICKET must be under governance/tickets/")
     plan_path, plan_sha, delta_id = parse_delta_ref(handoff.delta_ref)
     if not _verify_object_at_sha(repo, plan_path, plan_sha):
         raise ValueError("DELTA_REF plan path not present at pinned SHA")
-    _text, plan_text, plan_digest, has_approved = load_ticket_and_plan(repo, handoff.ticket, plan_path, plan_sha)
+    ticket_text, plan_text, plan_digest, _has_line = load_ticket_and_plan(repo, ticket_rel, plan_path, plan_sha)
+    bound = _TICKET_PLAN_RE.search(ticket_text)
+    if bound and bound.group(1).replace("\\", "/") != plan_path:
+        raise ValueError("wrong ticket/plan binding")
     if delta_id in _DELTA_ALIASES:
         delta_id = _DELTA_ALIASES[delta_id]
-    if delta_id not in _TASK_ORDER:
-        raise ValueError(f"unknown delta scope: {delta_id}")
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
     ancestor = _git(repo, "merge-base", "--is-ancestor", plan_sha, head)
     if ancestor.returncode != 0:
         raise ValueError("plan SHA is not an ancestor of HEAD")
+    task_reqs, task_order = parse_frozen_requirements(plan_text)
+    task_deps, scoped_reqs = _contract_task_graph(task_order, task_reqs, delta_id)
+    if not scoped_reqs:
+        raise ValueError(f"unknown delta scope: {delta_id}")
+    if delta_id not in task_order:
+        raise ValueError(f"unknown delta scope: {delta_id}")
     write_set = _read_plan_section_write_set(plan_text)
     tests = _read_plan_test_contract(plan_text)
-    idx = _TASK_ORDER.index(delta_id) if delta_id in _TASK_ORDER else len(_TASK_ORDER) - 1
-    reqs: list[str] = []
-    for task in _TASK_ORDER[: idx + 1]:
-        reqs.extend(_TASK_REQS[task])
-    publication = "DIRECT_DEVELOPMENT"
-    if "AUTHORIZED_INTEGRATION" in plan_text:
-        publication = "DIRECT_DEVELOPMENT"
+    if not tests:
+        raise ValueError("plan missing mandatory test commands")
+    publication = resolve_publication_mode(plan_text)
+    baseline_sha = _plan_baseline_sha(plan_text, plan_sha)
     commands = {
         "preflight": "uv run python -m scripts.governance.igx_gov sdd preflight",
         "next": "uv run python -m scripts.governance.igx_gov sdd next",
@@ -258,21 +361,30 @@ def resolve_contract(repo: Path, handoff: HandoffFields, *, require_approval: bo
         "finish": "uv run python -m scripts.governance.igx_gov sdd finish",
         "report": "uv run python -m scripts.governance.igx_gov sdd report",
     }
-    if require_approval and not has_approved:
-        raise ValueError("stale or missing ticket approval")
+    if require_approval:
+        _assert_trusted_approval(repo, ticket_rel, ticket_text)
+    elif not simulated:
+        raise ValueError("approval cannot be skipped outside simulated tests")
+    flat_reqs: list[str] = []
+    for task_id in task_order:
+        if task_id in scoped_reqs:
+            flat_reqs.extend(scoped_reqs[task_id])
     return ExecutableContract(
         feature_id=_FEATURE_ID,
         feature_revision=_FEATURE_REVISION,
         session_name=handoff.session_name,
-        ticket=handoff.ticket.replace("\\", "/"),
+        ticket=ticket_rel,
         plan_path=plan_path,
         plan_sha=plan_sha,
         delta_id=delta_id,
         plan_digest=plan_digest,
-        baseline_sha=plan_sha,
+        baseline_sha=baseline_sha,
         publication_mode=publication,
         write_set=write_set,
-        requirements=sorted(set(reqs)),
+        requirements=sorted(set(flat_reqs)),
+        task_order=task_order,
+        task_requirements=scoped_reqs,
+        task_dependencies=task_deps,
         test_commands=tests,
         commands=commands,
     )
@@ -316,7 +428,35 @@ def ledger_path(repo: Path, handoff: HandoffFields) -> Path:
 
 
 def active_session_path(repo: Path) -> Path:
+    """Legacy path; prefer per-ledger enrollment.json (R08)."""
     return repo / ".tmp" / "session" / "sdd" / "active.json"
+
+
+def enrollment_path(repo: Path, handoff: HandoffFields) -> Path:
+    return ledger_path(repo, handoff).parent / "enrollment.json"
+
+
+def _iter_enrollments(repo: Path) -> list[tuple[Path, dict[str, Any], LedgerState]]:
+    base = repo / ".tmp" / "session" / "sdd"
+    if not base.is_dir():
+        return []
+    found: list[tuple[Path, dict[str, Any], LedgerState]] = []
+    for key_dir in sorted(base.iterdir()):
+        if not key_dir.is_dir():
+            continue
+        ledger_file = key_dir / "ledger.json"
+        enr_file = key_dir / "enrollment.json"
+        if not ledger_file.is_file() or not enr_file.is_file():
+            continue
+        try:
+            enr = json.loads(enr_file.read_text(encoding="utf-8"))
+            state = _load_ledger(ledger_file)
+        except (json.JSONDecodeError, OSError):
+            continue
+        if state is None:
+            continue
+        found.append((ledger_file, enr, state))
+    return found
 
 
 def _load_ledger(path: Path) -> LedgerState | None:
@@ -379,18 +519,15 @@ def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
             tmp_path.unlink(missing_ok=True)
 
 
-def _init_tasks(delta_id: str) -> dict[str, dict[str, Any]]:
-    if delta_id in _DELTA_ALIASES:
-        delta_id = _DELTA_ALIASES[delta_id]
+def _init_tasks(contract: ExecutableContract) -> dict[str, dict[str, Any]]:
     tasks: dict[str, dict[str, Any]] = {}
-    idx_limit = _TASK_ORDER.index(delta_id) if delta_id in _TASK_ORDER else len(_TASK_ORDER) - 1
-    for i, task_id in enumerate(_TASK_ORDER[: idx_limit + 1]):
-        deps = [_TASK_ORDER[i - 1]] if i > 0 else []
+    for task_id, reqs in contract.task_requirements.items():
         tasks[task_id] = {
             "status": "NOT_STARTED",
-            "deps": deps,
-            "requirements": list(_TASK_REQS[task_id]),
+            "deps": list(contract.task_dependencies.get(task_id, ())),
+            "requirements": list(reqs),
             "blocked_reason": None,
+            "witnesses": [],
         }
     return tasks
 
@@ -401,26 +538,37 @@ def enroll_session(
     contract: ExecutableContract,
     *,
     simulated: bool = False,
+    client_id: str | None = None,
 ) -> LedgerState:
     path = ledger_path(repo, handoff)
     existing = _load_ledger(path)
     if existing:
         return existing
-    _, _, delta = parse_delta_ref(handoff.delta_ref)
+    cid = client_id or (f"simulated:{handoff.session_name}" if simulated else None)
+    if not cid:
+        raise ValueError("missing client identity for production enrollment")
     state = LedgerState(
         repo_key=str(repo.resolve()),
         session_name=handoff.session_name,
         ticket=handoff.ticket,
         delta_ref=handoff.delta_ref,
         revision=0,
-        tasks=_init_tasks(delta),
+        tasks=_init_tasks(contract),
+        task_order=list(contract.task_requirements.keys()),
         enrolled_at=_utc_now(),
         simulated=simulated,
+        client_id=cid,
     )
     _atomic_write(path, state.to_json())
-    active = {"session_name": handoff.session_name, "ledger": str(path.relative_to(repo)).replace("\\", "/")}
-    active_session_path(repo).parent.mkdir(parents=True, exist_ok=True)
-    _atomic_write(active_session_path(repo), active)
+    enrollment = {
+        "client_id": cid,
+        "session_name": handoff.session_name,
+        "ledger": str(path.relative_to(repo)).replace("\\", "/"),
+        "continuation_budget": state.continuation_budget,
+        "last_continuation_fp": None,
+    }
+    enrollment_path(repo, handoff).parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write(enrollment_path(repo, handoff), enrollment)
     return state
 
 
@@ -438,8 +586,9 @@ def _task_ready(state: LedgerState, task_id: str) -> bool:
 
 
 def _recompute_ready(state: LedgerState) -> list[str]:
-    ordered = [t for t in _TASK_ORDER if t in state.tasks]
-    extra = sorted(k for k in state.tasks if k not in _TASK_ORDER)
+    order = state.task_order or sorted(state.tasks.keys(), key=_task_sort_key)
+    ordered = [t for t in order if t in state.tasks]
+    extra = sorted(k for k in state.tasks if k not in order)
     ready: list[str] = []
     for task_id in ordered + extra:
         if _task_ready(state, task_id):
@@ -447,19 +596,34 @@ def _recompute_ready(state: LedgerState) -> list[str]:
     return ready
 
 
+def _check_event_idempotent(
+    state: LedgerState,
+    event_key: str | None,
+    payload: dict[str, Any],
+) -> tuple[int, dict[str, Any]] | None:
+    if not event_key:
+        return None
+    if event_key not in state.events:
+        return None
+    if state.events[event_key] != payload:
+        return EXIT_LEDGER_REVISION, {"error": "event key reused with different payload"}
+    return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
+
+
 def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None) -> tuple[int, dict[str, Any]]:
     path = ledger_path(repo, handoff)
     state = _load_ledger(path)
     if state is None:
         return EXIT_PREFLIGHT, {"error": "session not enrolled; run preflight first"}
-    if event_key and event_key in state.events:
-        return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
+    event_payload = {"op": "next", "at": _utc_now()}
+    dup = _check_event_idempotent(state, event_key, event_payload)
+    if dup:
+        return dup
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    fp = fingerprint_residual(state) if state.residual else None
-    head_moved = state.last_head and state.last_head != head
     ready_probe = _recompute_ready(state)
     if not ready_probe:
-        if state.residual and head_moved and fp and fp == state.residual_fingerprint:
+        fp_now = fingerprint_residual(state)
+        if state.residual and state.residual_fingerprint and fp_now == state.residual_fingerprint:
             return (
                 EXIT_BLOCKED,
                 {
@@ -469,12 +633,13 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
                     "recovery_attempts": state.recovery_attempts,
                 },
             )
+    prev_fp = state.residual_fingerprint
     state.last_head = head
     ready = _recompute_ready(state)
     if not ready:
         residual = state.residual or {"owner": "unknown", "resume": "unblock blocked task"}
         state.residual_fingerprint = fingerprint_residual(state)
-        if state.recovery_attempts < 2:
+        if prev_fp != state.residual_fingerprint and state.recovery_attempts < 2:
             state.recovery_attempts += 1
         try:
             _persist_ledger(path, state)
@@ -486,7 +651,7 @@ def cmd_next(repo: Path, handoff: HandoffFields, *, event_key: str | None = None
     task["status"] = "IN_PROGRESS"
     state.revision += 1
     if event_key:
-        state.events[event_key] = {"op": "next", "task": pick, "at": _utc_now()}
+        state.events[event_key] = {**event_payload, "task": pick}
     try:
         _persist_ledger(path, state)
     except OSError:
@@ -512,14 +677,23 @@ def cmd_record(
     state = _load_ledger(path)
     if state is None:
         return EXIT_PREFLIGHT, {"error": "session not enrolled"}
+    if expected_revision is None and not state.simulated:
+        return EXIT_LEDGER_REVISION, {"error": "expected revision required"}
     if expected_revision is not None and expected_revision != state.revision:
         return EXIT_LEDGER_REVISION, {"expected": expected_revision, "actual": state.revision}
-    if event_key and event_key in state.events:
-        return EXIT_OK, {"status": "idempotent", "event": state.events[event_key]}
+    event_payload = {"op": "record", "task": task_id, "result": result, "at": _utc_now()}
+    dup = _check_event_idempotent(state, event_key, event_payload)
+    if dup:
+        return dup
     task = state.tasks.get(task_id)
     if not task:
         return EXIT_SCOPE, {"error": f"unknown task {task_id}"}
     if result.upper() == "DONE":
+        for dep in task.get("deps", []):
+            if state.tasks.get(dep, {}).get("status") != "DONE":
+                return EXIT_EVIDENCE, {"error": "DONE before predecessor"}
+        if not state.simulated and not task.get("witnesses"):
+            return EXIT_EVIDENCE, {"error": "DONE without witness"}
         task["status"] = "DONE"
     elif result.upper() == "BLOCKED":
         task["status"] = "BLOCKED"
@@ -531,7 +705,7 @@ def cmd_record(
         task["status"] = "IN_PROGRESS"
     state.revision += 1
     if event_key:
-        state.events[event_key] = {"op": "record", "task": task_id, "result": result, "at": _utc_now()}
+        state.events[event_key] = event_payload
     try:
         _persist_ledger(path, state)
     except OSError:
@@ -547,45 +721,41 @@ def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]
     ready = _recompute_ready(state)
     if ready:
         return EXIT_FINISH_CONTINUE, {"action": "CONTINUE", "next_task": ready[0], "ready": ready}
+    if state.tasks and all(v.get("status") == "BLOCKED" for v in state.tasks.values()):
+        return EXIT_BLOCKED, {"action": "PARTIAL", "residual": state.residual, "tasks": state.tasks}
     incomplete = [t for t, v in state.tasks.items() if v["status"] not in {"DONE", "BLOCKED"}]
     if incomplete:
         return EXIT_BLOCKED, {"action": "BLOCKED", "incomplete": incomplete, "residual": state.residual}
+    if any(v.get("status") != "DONE" for v in state.tasks.values()):
+        return EXIT_BLOCKED, {"action": "PARTIAL", "tasks": state.tasks}
     return EXIT_OK, {"action": "COMPLETE", "tasks": state.tasks}
 
 
 def is_sdd_enrolled(repo: Path) -> bool:
-    active = active_session_path(repo)
-    return active.is_file()
+    return bool(_iter_enrollments(repo))
 
 
 def enrollment_ticket(repo: Path) -> str | None:
-    active = active_session_path(repo)
-    if not active.is_file():
+    enrollments = _iter_enrollments(repo)
+    if not enrollments:
         return None
-    data = json.loads(active.read_text(encoding="utf-8"))
-    ledger_rel = data.get("ledger")
-    if not ledger_rel:
+    if len(enrollments) > 1:
         return None
-    ledger = json.loads((repo / ledger_rel).read_text(encoding="utf-8"))
-    return ledger.get("ticket")
+    return enrollments[0][2].ticket
 
 
-def enrolled_handoff(repo: Path) -> HandoffFields | None:
+def enrolled_handoff(repo: Path, *, ticket: str | None = None) -> HandoffFields | None:
     """Resolve the active enrolled contract without a fresh DELIVERY_METHOD marker (R07)."""
-    active = active_session_path(repo)
-    if not active.is_file():
+    matches: list[LedgerState] = []
+    for _ledger_file, _enr, state in _iter_enrollments(repo):
+        if ticket and state.ticket.replace("\\", "/") != ticket.replace("\\", "/"):
+            continue
+        matches.append(state)
+    if not matches:
         return None
-    data = json.loads(active.read_text(encoding="utf-8"))
-    ledger_rel = data.get("ledger")
-    if not ledger_rel:
+    if len(matches) > 1 and not ticket:
         return None
-    ledger_file = repo / Path(str(ledger_rel).replace("\\", "/"))
-    state = _load_ledger(ledger_file)
-    if state is None:
-        return None
-    active_session = (data.get("session_name") or "").strip()
-    if active_session and active_session != state.session_name:
-        return None
+    state = matches[0]
     return HandoffFields(
         delivery_method=_DELIVERY_MARKER,
         session_name=state.session_name,
@@ -603,6 +773,8 @@ def verify_publication_alignment(
     """Bind push, publisher and ticket gates to the same enrolled SDD contract (R07)."""
     handoff = enrolled_handoff(repo)
     if handoff is None:
+        if is_sdd_enrolled(repo):
+            return False, {"enrolled": True, "error": "corrupt or ambiguous enrollment"}
         return True, {"enrolled": False}
     expected = handoff.ticket.replace("\\", "/")
     candidate = (ticket or expected).replace("\\", "/")
@@ -614,7 +786,7 @@ def verify_publication_alignment(
             "provided_ticket": candidate,
         }
     try:
-        contract = resolve_contract(repo, handoff, require_approval=False)
+        contract = resolve_contract(repo, handoff, require_approval=True)
     except ValueError as exc:
         return False, {"enrolled": True, "error": str(exc)}
     payload: dict[str, Any] = {
@@ -640,7 +812,7 @@ def run_preflight(
 ) -> tuple[int, dict[str, Any]]:
     try:
         handoff = parse_field_block(handoff_text)
-        contract = resolve_contract(repo, handoff, require_approval=require_approval)
+        contract = resolve_contract(repo, handoff, require_approval=require_approval, simulated=simulated)
     except ValueError as exc:
         msg = str(exc)
         if "approval" in msg:
@@ -680,7 +852,6 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--handoff", help="Handoff text with four fields")
     pf.add_argument("--handoff-file", type=Path)
     pf.add_argument("--simulated", action="store_true")
-    pf.add_argument("--skip-approval", action="store_true", help="Test/fixture only")
 
     nxt = sub.add_parser("next")
     nxt.add_argument("--handoff")
@@ -708,7 +879,7 @@ def main(argv: list[str] | None = None) -> int:
     repo = _repo_toplevel()
     if args.cmd == "preflight":
         text = args.handoff or Path(args.handoff_file).read_text(encoding="utf-8")
-        code, out = run_preflight(repo, text, require_approval=not args.skip_approval, simulated=args.simulated)
+        code, out = run_preflight(repo, text, require_approval=True, simulated=args.simulated)
         print(json.dumps(out, indent=2))
         return code
     handoff = _handoff_from_args(args)
@@ -735,7 +906,12 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_PREFLIGHT
         plan_digest = "UNAVAILABLE"
         try:
-            contract = resolve_contract(repo, handoff, require_approval=False)
+            contract = resolve_contract(
+                repo,
+                handoff,
+                require_approval=not bool(state.simulated),
+                simulated=bool(state.simulated),
+            )
             plan_digest = contract.plan_digest
         except ValueError:
             pass
@@ -746,8 +922,16 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "scope":
         from scripts.governance.igx_gov import sdd_evidence as ev
 
+        path = ledger_path(repo, handoff)
+        ledger_state = _load_ledger(path)
+        simulated = bool(ledger_state and ledger_state.simulated)
         try:
-            contract = resolve_contract(repo, handoff, require_approval=False)
+            contract = resolve_contract(
+                repo,
+                handoff,
+                require_approval=not simulated,
+                simulated=simulated,
+            )
         except ValueError as exc:
             out = {"error": str(exc)}
             print(json.dumps(out, indent=2))
