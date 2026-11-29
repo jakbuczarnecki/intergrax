@@ -47,3 +47,6 @@ Commands and paths are only in the promoted plan §7; this ticket does not run p
 ## Lifecycle state
 
 in_progress
+## AF-W3-FUNCTIONAL-DELIVERY-07 TYP qualification (2026-11-29)
+
+Ratchet pytest quartet 8/8 PASS; check_frozen_contract_typ_ratchet.py TYP_RATCHET_PASS. Baselines not raised. QUALIFIED_EXISTING_IMPLEMENTATION; FRZ-TYP-05 OP-B EVIDENCE_MISSING.
