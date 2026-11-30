@@ -26,6 +26,10 @@ governance/tickets/T-IGX-098-E.md
 uv run python -c "import json; from pathlib import Path; p=Path('docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl'); rows=[json.loads(l) for l in p.read_text(encoding='utf-8').splitlines() if l.strip()]; assert len(rows)==1073"
 ```
 
+## Checkpoint — R14 steward validation (EC04-CONTROLLED-FALLBACK-01)
+
+Validated apply `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b` against parent `3bf6b00ba13c457662581652f830411cb93cd5c6` and EC03 `EDER_E02_PROPOSED_DELTA.jsonl` / `EDER_E02_TRIAGE.jsonl` (1073 unique `reg_id`; histogram UNKNOWN 215 / CHANGED 667 / UNCHANGED 191; DP-02 holds preserved; reconciliation match). Command: `python .tmp/session/ec04-group1/eder_apply_validation.py` exit 0. Session artifact: `.tmp/session/ec04-group1/eder_validation_result.json`.
+
 ## Lifecycle state
 
-in_progress
+validation_complete
