@@ -35,6 +35,11 @@ uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposit
 
 Classifier/discovery changes; DUP-X re-pin; GCA product deltas.
 
+## Owner checkpoint — EC04-CONTROLLED-FALLBACK-05
+
+- `_prod_delta_disposition.py`: EC04 supplemental scoped rows (`strict_host_dependency_injection`, `tools_summary`, `otlp_transport`); `historical_evidence_invalidation_violations` exempts EC03 residual (RED) accounting paths.
+- **Residual:** `test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x` still non-zero on `development` (unscoped intergrax tier delta vs DUP-X pin `a7d83925`) — full EC04 replay settlement out of single incremental patch.
+
 ## Lifecycle state
 
 in_progress

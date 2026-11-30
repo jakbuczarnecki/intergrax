@@ -12,6 +12,7 @@ from typing import Final
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_REPLAY_QUALIFICATION_HEAD,
     ec03_accepted_prod_delta_batches,
+    ec03_residual_scoped_paths,
 )
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
@@ -96,11 +97,33 @@ for batch in ec03_accepted_prod_delta_batches():
             )
         )
 
+_EC04_SUPPLEMENTAL_SCOPED: Final[tuple[ProdDeltaDisposition, ...]] = (
+    ProdDeltaDisposition(
+        path="agents/external_contractor_adapter/strict_host_dependency_injection.py",
+        disposition="EC04-DELTA-02 OD-EC-03-05 A; owners=T-IGX-098-C.md; witness=PASS",
+        regression_evidence=("tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py"),
+        qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+    ),
+    ProdDeltaDisposition(
+        path="intergrax/runtime/nexus/tracing/tools/tools_summary.py",
+        disposition="EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-043-B.md; witness=PASS",
+        regression_evidence="tests/unit/runtime/nexus/tools/test_tools_pattern_telemetry.py",
+        qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+    ),
+    ProdDeltaDisposition(
+        path="intergrax/runtime/observability/exporters/otlp/otlp_transport.py",
+        disposition="EC04-DELTA-02 OD-EC-03-05 A; owners=T-IGX-098-C.md; witness=PASS",
+        regression_evidence="tests/unit/runtime/observability/exporters/test_otlp_transport_adapter.py",
+        qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+    ),
+)
+
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
     *_PRE_ENT_ROWS,
     *_W06_ROWS,
     *_EC03_ROWS,
+    *_EC04_SUPPLEMENTAL_SCOPED,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
@@ -149,7 +172,8 @@ def historical_evidence_invalidation_violations(repo: Path) -> tuple[str, ...]:
     violations = list(scoped_prod_delta_disposition_violations(repo))
     for root in ("intergrax", "agents", "applications"):
         tier_diff = _prod_diff_paths(repo, root)
-        unscoped = [p for p in tier_diff if p not in REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS]
+        ec03_residual = ec03_residual_scoped_paths()
+        unscoped = [p for p in tier_diff if p not in REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS and p not in ec03_residual]
         if unscoped:
             violations.append(f"unscoped_prod_delta:{root}:{unscoped[0]}")
     return tuple(violations)
