@@ -45,6 +45,12 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R03:** P2C seven-node `test_prod_q_r1_r7_q_p2_c_http_execution_admission.py` → **7 passed**, exit **0** (re-run this batch; recording transport on `OtlpTransportPort` only).
 - **R04:** unchanged / open (no Package A closure).
 
+## Owner checkpoint — EC04-FINISH-03 (A)
+
+- **R02:** collector witnesses inject `TaskProgressPayloadV1.message` forbidden sentinel pre-export and assert absence on decoded protobuf with canonical identity oracles; bounded failure elapsed oracle via `time.monotonic()` (≤3s at `timeout_seconds=0.5`); gRPC SDK constructor `endpoint` unchanged for http/https/bare host with `"insecure" not in kwargs`; typed protobuf helpers (`ExportLogsServiceRequest`, `Iterable[KeyValue]`); HTTP `server_close` on collector teardown. Mandatory: `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **33 passed**, exit **0**.
+- **R03:** P2C **7/7** reused @ `bc4a79afd` (no transport delta).
+- **R04:** unchanged / open (no Package A closure).
+
 ## Lifecycle state
 
 validation_complete

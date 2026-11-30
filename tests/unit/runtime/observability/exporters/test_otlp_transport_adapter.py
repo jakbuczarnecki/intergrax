@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from collections.abc import Iterable
 from unittest.mock import MagicMock
 
 import pytest
@@ -29,6 +31,8 @@ from intergrax.contracts.observability_export import (
     OtlpTransportPort,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.payload_registry import runtime_event_with_payload
+from intergrax.runtime.events.payloads.spine_families import TaskProgressPayloadV1
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.observability.event_delivery import (
     BoundedEventSink,
@@ -50,15 +54,18 @@ from intergrax.runtime.observability.exporters.otlp.otlp_transport import (
     OtlpTransport,
     runtime_event_to_otlp_log_record,
 )
+from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceRequest
+from opentelemetry.proto.common.v1.common_pb2 import KeyValue
 from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _EXPORT_SCOPE_NAME = "intergrax.runtime.event_delivery"
 _FORBIDDEN_CONTENT_SENTINELS = frozenset({f"__forbidden_{field}__" for field in FORBIDDEN_EXPORT_CONTENT_FIELDS})
+_MESSAGE_FORBIDDEN_SENTINEL = "__forbidden_message__"
 
 
-def _otlp_attribute_string_map(attributes: object) -> dict[str, str]:
+def _otlp_attribute_string_map(attributes: Iterable[KeyValue]) -> dict[str, str]:
     mapped: dict[str, str] = {}
     for kv in attributes:
         value = kv.value
@@ -71,8 +78,22 @@ def _otlp_attribute_string_map(attributes: object) -> dict[str, str]:
     return mapped
 
 
+def _assert_forbidden_sentinel_present_in_input(event: RuntimeEvent) -> None:
+    typed = TaskProgressPayloadV1.from_envelope(event.payload)
+    assert typed.message == _MESSAGE_FORBIDDEN_SENTINEL
+    assert envelope_is_content_safe(envelope_from_runtime_event(event))
+
+
+def _collector_witness_event() -> RuntimeEvent:
+    typed = TaskProgressPayloadV1(
+        progress_kind="qualification.w5e",
+        message=_MESSAGE_FORBIDDEN_SENTINEL,
+    )
+    return runtime_event_with_payload(_event(), typed)
+
+
 def _assert_collector_request_matches_runtime_event(
-    request: object,
+    request: ExportLogsServiceRequest,
     event: RuntimeEvent,
 ) -> None:
     envelope = envelope_from_runtime_event(event)
@@ -317,10 +338,7 @@ def test_otlp_sdk_http_protobuf_exports_to_local_collector_and_decodes_request()
     from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
         observability_export_payload_from_runtime_event,
     )
-    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
-        ExportLogsServiceRequest,
-        ExportLogsServiceResponse,
-    )
+    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceResponse
 
     bodies: list[bytes] = []
     status_codes: list[int] = []
@@ -349,7 +367,8 @@ def test_otlp_sdk_http_protobuf_exports_to_local_collector_and_decodes_request()
     thread.start()
     transport: OtlpTransport | None = None
     try:
-        event = _event()
+        event = _collector_witness_event()
+        _assert_forbidden_sentinel_present_in_input(event)
         config = OtlpExportConfiguration(
             endpoint=f"http://{host}:{port}/v1/logs",
             protocol=OtlpProtocol.HTTP_PROTOBUF,
@@ -366,6 +385,7 @@ def test_otlp_sdk_http_protobuf_exports_to_local_collector_and_decodes_request()
         if transport is not None:
             transport.close()
         server.shutdown()
+        server.server_close()
         thread.join(timeout=2.0)
 
 
@@ -377,10 +397,7 @@ def test_otlp_sdk_grpc_exports_to_local_collector() -> None:
         observability_export_payload_from_runtime_event,
     )
     from opentelemetry.proto.collector.logs.v1 import logs_service_pb2_grpc
-    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
-        ExportLogsServiceRequest,
-        ExportLogsServiceResponse,
-    )
+    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceResponse
 
     collected: list[ExportLogsServiceRequest] = []
 
@@ -396,7 +413,8 @@ def test_otlp_sdk_grpc_exports_to_local_collector() -> None:
     server.start()
     transport: OtlpTransport | None = None
     try:
-        event = _event()
+        event = _collector_witness_event()
+        _assert_forbidden_sentinel_present_in_input(event)
         config = OtlpExportConfiguration(
             endpoint=f"http://127.0.0.1:{port}",
             protocol=OtlpProtocol.GRPC,
@@ -449,6 +467,7 @@ def test_otlp_sdk_http_collector_terminal_rejection_fail_closed() -> None:
         if transport is not None:
             transport.close()
         server.shutdown()
+        server.server_close()
         thread.join(timeout=2.0)
 
 
@@ -460,7 +479,6 @@ def test_otlp_sdk_grpc_collector_terminal_rejection_fail_closed() -> None:
         observability_export_payload_from_runtime_event,
     )
     from opentelemetry.proto.collector.logs.v1 import logs_service_pb2_grpc
-    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceRequest
 
     class _RejectServicer(logs_service_pb2_grpc.LogsServiceServicer):
         def Export(self, request: ExportLogsServiceRequest, context: grpc.ServicerContext):
@@ -506,14 +524,26 @@ def test_otlp_sdk_bounded_transport_failure_raises_otlp_transport_error() -> Non
     )
     transport = OtlpTransport(config)
     try:
+        started = time.monotonic()
         with pytest.raises(OtlpTransportError):
             transport.export(observability_export_payload_from_runtime_event(_event()))
+        elapsed = time.monotonic() - started
+        assert elapsed <= 3.0
     finally:
         transport.close()
 
 
+@pytest.mark.parametrize(
+    "endpoint",
+    (
+        "http://127.0.0.1:4317",
+        "https://collector.example:4317",
+        "collector.example:4317",
+    ),
+)
 def test_otlp_transport_grpc_constructor_passes_endpoint_without_insecure_default(
     monkeypatch: pytest.MonkeyPatch,
+    endpoint: str,
 ) -> None:
     captured: dict[str, object] = {}
 
@@ -532,7 +562,6 @@ def test_otlp_transport_grpc_constructor_passes_endpoint_without_insecure_defaul
         "intergrax.runtime.observability.exporters.otlp.otlp_transport.require_otlp_observability_dependency_profile",
         lambda: None,
     )
-    endpoint = "https://collector.example:4317"
     config = OtlpExportConfiguration(
         endpoint=endpoint,
         protocol=OtlpProtocol.GRPC,
@@ -543,7 +572,7 @@ def test_otlp_transport_grpc_constructor_passes_endpoint_without_insecure_defaul
         assert captured["endpoint"] == endpoint
         kwargs = captured["kwargs"]
         assert isinstance(kwargs, dict)
-        assert kwargs.get("insecure") is not True
+        assert "insecure" not in kwargs
     finally:
         transport.close()
 
