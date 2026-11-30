@@ -313,6 +313,8 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/prompts/registry/pin_config.py",
     "intergrax/prompts/registry/yaml_registry.py",
     "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+    # PDC wave-diff residual — exact file (EQOA / T-IGX-097-A lifecycle); no fastapi_core package prefix.
+    "intergrax/fastapi_core/app_factory.py",
 )
 
 

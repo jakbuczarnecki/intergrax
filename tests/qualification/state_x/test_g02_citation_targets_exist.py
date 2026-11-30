@@ -117,6 +117,20 @@ def test_nt_g02_02_a3_018_citation_residual_exact() -> None:
     assert validate_witness_citation(wrong, index)
 
 
+def test_nt_g02_02_seeded_name_present_only_in_non_cited_module_fails() -> None:
+    """Exact cited-module proof: the name may not live in a sibling module only."""
+    index = _collect_witness_index(_STATE_X_DIR)
+    correct = "test_r4_r1_q1_worker_recovery_positive_runtime_reconciles_identity"
+    owner = "tests/qualification/state_x/_r4_r1_restore_consumer_convergence_tests.py"
+    decoy_module = "tests/qualification/state_x/test_g02_citation_targets_exist.py"
+    assert correct in index.by_module[owner]
+    poisoned_modules = dict(index.by_module)
+    poisoned_modules[owner] = poisoned_modules[owner] - {correct}
+    poisoned_modules[decoy_module] = poisoned_modules.get(decoy_module, set()) | {correct}
+    poisoned = _WitnessIndex(by_module=poisoned_modules, all_names=index.all_names)
+    assert validate_witness_citation(correct, poisoned)
+
+
 @pytest.mark.parametrize(
     "criterion_id,test_name",
     [(row.criterion_id, test_name) for row in PRIMARY_FRZ_CRITERION_EVIDENCE for test_name in row.exact_tests],
