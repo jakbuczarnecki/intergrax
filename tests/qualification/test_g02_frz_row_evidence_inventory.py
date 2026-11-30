@@ -20,6 +20,9 @@ _GA2R_PATH = (
 )
 _BINDINGS_PATH = _REPO_ROOT / "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json"
 _RW_PLAN_PATH = _REPO_ROOT / "docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json"
+_GA2R_JSON_SEGMENT = "RED_FIRST_GA2R_RESULT.json"
+_NON_ACCEPTED_RED_DISPOSITIONS = frozenset({"RED_FIRST_OUT", "RED_FIRST_LATER_WAVE"})
+_GA2R_SCHEMA_ID = "af2.red_first_ga2r.v1"
 
 
 def _load_inventory() -> dict[str, Any]:
@@ -37,6 +40,157 @@ def _load_ga2r_rows() -> dict[str, dict[str, Any]]:
 def _load_code_fix_rows() -> dict[str, dict[str, Any]]:
     bindings = json.loads(_BINDINGS_PATH.read_text(encoding="utf-8"))
     return dict(bindings["code_fix_rows"])
+
+
+def _load_code_fix_inventory() -> dict[str, dict[str, Any]]:
+    data = json.loads(_RW_PLAN_PATH.read_text(encoding="utf-8"))
+    rows = data.get("code_fix_inventory")
+    if not isinstance(rows, list):
+        msg = "rw_plan.v1.json missing code_fix_inventory list"
+        raise AssertionError(msg)
+    return {str(row["frz_id"]): row for row in rows if isinstance(row, dict) and row.get("frz_id")}
+
+
+def _parse_evidence_ref(ref: object) -> tuple[str | None, str | None]:
+    if not ref or not isinstance(ref, str):
+        return None, None
+    text = ref.strip()
+    if "::" in text:
+        path_part, anchor = text.split("::", 1)
+        if not path_part or not anchor:
+            return None, None
+        return path_part.replace("\\", "/"), anchor
+    if "#" not in text:
+        return None, None
+    path_part, anchor = text.split("#", 1)
+    if not path_part or not anchor or anchor.strip() != anchor:
+        return None, None
+    return path_part.replace("\\", "/"), anchor
+
+
+def _evidence_ref_targets_ga2r(ref: object) -> bool:
+    if not ref or not isinstance(ref, str):
+        return False
+    return _GA2R_JSON_SEGMENT in ref
+
+
+def _ga2r_index_from_file(path: Path) -> dict[str, dict[str, Any]]:
+    if not path.is_file():
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema") != _GA2R_SCHEMA_ID:
+        return {}
+    rows = payload.get("rows")
+    if not isinstance(rows, list):
+        return {}
+    return {str(row["frz_id"]): row for row in rows if isinstance(row, dict) and row.get("frz_id")}
+
+
+def _validate_historical_evidence_anchor(frz_id: str, path: Path, anchor: str) -> list[str]:
+    if not path.is_file():
+        return [f"{frz_id}: historical evidence path missing: {path.as_posix()}"]
+    if path.suffix == ".json":
+        index = _ga2r_index_from_file(path)
+        if index:
+            if anchor not in index or anchor != frz_id:
+                return [f"{frz_id}: invalid referenced row identity {anchor!r} in {path.name}"]
+            return []
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return [f"{frz_id}: historical evidence JSON invalid: {path.name}"]
+        if isinstance(payload, dict):
+            rows = payload.get("rows")
+            if not isinstance(rows, list):
+                rows = payload.get("results")
+            if isinstance(rows, list):
+                keyed = {str(r.get("frz_id")): r for r in rows if isinstance(r, dict) and r.get("frz_id")}
+                if anchor not in keyed:
+                    return [f"{frz_id}: invalid referenced row identity {anchor!r}"]
+                if anchor != frz_id:
+                    return [f"{frz_id}: invalid referenced row identity {anchor!r}"]
+                return []
+        return [f"{frz_id}: historical evidence JSON missing row table"]
+    content = path.read_text(encoding="utf-8")
+    if anchor != frz_id and frz_id not in content:
+        return [f"{frz_id}: invalid referenced row identity {anchor!r} in historical record"]
+    return []
+
+
+def _validate_pytest_evidence_ref(frz_id: str, rel_path: str, node_id: str) -> list[str]:
+    path = _REPO_ROOT / rel_path
+    if not path.is_file():
+        return [f"{frz_id}: missing historical evidence path: {rel_path}"]
+    text = path.read_text(encoding="utf-8")
+    if f"def {node_id}" not in text and node_id not in text:
+        return [f"{frz_id}: invalid referenced test node {node_id!r}"]
+    return []
+
+
+def validate_canonical_owner_binding(
+    frz_id: str,
+    canonical_row: dict[str, Any],
+    code_fix_row: dict[str, Any],
+) -> list[str]:
+    owners = _negative_test_owners(code_fix_row)
+    if not owners:
+        return [f"{frz_id}: CODE_FIX binding has no negative_test owner_ticket"]
+    owner = canonical_row.get("owner_ticket")
+    if owner and owner not in owners:
+        return [f"{frz_id}: canonical owner_ticket {owner!r} not in owners {sorted(owners)}"]
+    return []
+
+
+def validate_effective_evidence_reference(
+    frz_id: str,
+    canonical_row: dict[str, Any],
+    ga2r: dict[str, dict[str, Any]],
+) -> list[str]:
+    ref = canonical_row.get("red_first_evidence_ref")
+    status = canonical_row.get("red_first_status")
+    if not ref or not isinstance(ref, str):
+        return [f"{frz_id}: missing effective evidence reference"]
+    if status in _NON_ACCEPTED_RED_DISPOSITIONS and status != "RED_FIRST_OUT":
+        return []
+    if _evidence_ref_targets_ga2r(ref):
+        rel, anchor = _parse_evidence_ref(ref)
+        if rel is None or anchor is None:
+            return [f"{frz_id}: malformed GA2R evidence reference"]
+        ga2r_row = ga2r.get(frz_id)
+        if ga2r_row is None:
+            return [f"{frz_id}: missing required GA2R record for GA2R evidence ref"]
+        if anchor != frz_id:
+            return [f"{frz_id}: invalid referenced row identity {anchor!r} in GA2R ref"]
+        ga2r_status = ga2r_row.get("status")
+        if status == "RED_AT_PREFIX" and ga2r_status in _NON_ACCEPTED_RED_DISPOSITIONS:
+            return [f"{frz_id}: incompatible GA2R disposition {ga2r_status!r} for RED_AT_PREFIX"]
+        return []
+    rel, anchor = _parse_evidence_ref(ref)
+    if rel is None:
+        return [f"{frz_id}: malformed effective evidence reference"]
+    if "::" in ref:
+        node = anchor or ""
+        return _validate_pytest_evidence_ref(frz_id, rel, node)
+    if anchor is None:
+        return [f"{frz_id}: malformed effective evidence reference"]
+    path = _REPO_ROOT / rel
+    return _validate_historical_evidence_anchor(frz_id, path, anchor)
+
+
+def _expected_unresolved_evidence_missing(
+    inventory: dict[str, Any],
+    *,
+    code_fix: dict[str, dict[str, Any]],
+    canonical: dict[str, dict[str, Any]],
+    ga2r: dict[str, dict[str, Any]],
+) -> set[str]:
+    unresolved: set[str] = set()
+    for frz_id in sorted(_inventory_frz_ids(inventory) & set(code_fix)):
+        if canonical.get(frz_id, {}).get("red_first_status") == "EVIDENCE_MISSING":
+            unresolved.add(frz_id)
+        elif ga2r.get(frz_id, {}).get("status") == "EVIDENCE_MISSING":
+            unresolved.add(frz_id)
+    return unresolved
 
 
 def _rw_plan_frz_ids() -> set[str]:
@@ -163,19 +317,23 @@ def validate_qualification_completeness_zero_missing(
     return []
 
 
-def validate_frz_qualification_binding_gaps(
+def validate_unresolved_qualification_findings(
     inventory: dict[str, Any],
     *,
     code_fix: dict[str, dict[str, Any]],
+    canonical: dict[str, dict[str, Any]],
     ga2r: dict[str, dict[str, Any]],
 ) -> list[str]:
-    """Unresolved qualification evidence: inventory CODE_FIX rows with no GA2R record."""
-    inv_ids = _inventory_frz_ids(inventory)
-    gaps: list[str] = []
-    for frz_id in sorted(inv_ids):
-        if frz_id in code_fix and frz_id not in ga2r:
-            gaps.append(f"{frz_id}: CODE_FIX inventory row missing GA2R record")
-    return gaps
+    """Unresolved qualification obligations distinct from inventory malformation."""
+    findings: list[str] = []
+    for frz_id in sorted(_inventory_frz_ids(inventory) & set(code_fix)):
+        canon_status = canonical.get(frz_id, {}).get("red_first_status")
+        ga2r_status = ga2r.get(frz_id, {}).get("status")
+        if canon_status == "EVIDENCE_MISSING":
+            findings.append(f"{frz_id}: unresolved EVIDENCE_MISSING (canonical)")
+        elif ga2r_status == "EVIDENCE_MISSING":
+            findings.append(f"{frz_id}: unresolved EVIDENCE_MISSING (GA2R)")
+    return findings
 
 
 def validate_frz_inventory_integrity(
@@ -183,19 +341,27 @@ def validate_frz_inventory_integrity(
     *,
     rw_plan: set[str],
     code_fix: dict[str, dict[str, Any]],
+    canonical: dict[str, dict[str, Any]],
     ga2r: dict[str, dict[str, Any]],
 ) -> list[str]:
-    """Shared inventory integrity: canonical identities and owner bindings for bound rows."""
+    """Shared inventory integrity: canonical identities and effective evidence bindings."""
     errors: list[str] = []
     errors.extend(validate_inventory_paths(inventory))
     inv_ids = _inventory_frz_ids(inventory)
     code_fix_keys = set(code_fix)
     for frz_id in sorted(inv_ids):
         errors.extend(validate_frz_id_canonical(frz_id, rw_plan=rw_plan, code_fix=code_fix_keys))
-        if frz_id not in code_fix or frz_id not in ga2r:
+        if frz_id not in code_fix:
             continue
-        errors.extend(validate_ga2r_owner_binding(frz_id, ga2r[frz_id], code_fix[frz_id]))
-        errors.extend(validate_inventory_cannot_promote_evidence_missing(frz_id, ga2r[frz_id]))
+        canonical_row = canonical.get(frz_id)
+        if canonical_row is None:
+            errors.append(f"{frz_id}: CODE_FIX inventory row missing canonical code_fix_inventory entry")
+            continue
+        errors.extend(validate_canonical_owner_binding(frz_id, canonical_row, code_fix[frz_id]))
+        errors.extend(validate_effective_evidence_reference(frz_id, canonical_row, ga2r))
+        if frz_id in ga2r and _evidence_ref_targets_ga2r(canonical_row.get("red_first_evidence_ref")):
+            errors.extend(validate_ga2r_owner_binding(frz_id, ga2r[frz_id], code_fix[frz_id]))
+            errors.extend(validate_inventory_cannot_promote_evidence_missing(frz_id, ga2r[frz_id]))
     return errors
 
 
@@ -204,12 +370,31 @@ def validate_frz_inventory_and_qualification(
     *,
     rw_plan: set[str],
     code_fix: dict[str, dict[str, Any]],
+    canonical: dict[str, dict[str, Any]] | None = None,
     ga2r: dict[str, dict[str, Any]],
 ) -> tuple[list[str], list[str]]:
     """Same validation path for canonical inventory and seeded negative controls."""
-    integrity = validate_frz_inventory_integrity(inventory, rw_plan=rw_plan, code_fix=code_fix, ga2r=ga2r)
-    gaps = validate_frz_qualification_binding_gaps(inventory, code_fix=code_fix, ga2r=ga2r)
-    return integrity, gaps
+    canon = canonical if canonical is not None else _load_code_fix_inventory()
+    integrity = validate_frz_inventory_integrity(
+        inventory, rw_plan=rw_plan, code_fix=code_fix, canonical=canon, ga2r=ga2r
+    )
+    unresolved = validate_unresolved_qualification_findings(inventory, code_fix=code_fix, canonical=canon, ga2r=ga2r)
+    return integrity, unresolved
+
+
+def _validation_sources(
+    ga2r: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    return {
+        "rw_plan": _rw_plan_frz_ids(),
+        "code_fix": _load_code_fix_rows(),
+        "canonical": _load_code_fix_inventory(),
+        "ga2r": _load_ga2r_rows() if ga2r is None else ga2r,
+    }
+
+
+def _unresolved_frz_ids(findings: list[str]) -> set[str]:
+    return {finding.split(":", 1)[0] for finding in findings}
 
 
 def test_nt_g02_01_inventory_integrity_paths_and_identities() -> None:
@@ -241,25 +426,22 @@ def test_nt_g02_01_inventory_frz_ids_are_canonical_not_regex_only() -> None:
 
 def test_nt_g02_01_canonical_inventory_integrity_passes() -> None:
     inventory = _load_inventory()
-    integrity, gaps = validate_frz_inventory_and_qualification(
-        inventory,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=_load_ga2r_rows(),
-    )
+    ctx = _validation_sources()
+    integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **ctx)
     assert integrity == [], integrity
-    assert gaps
+    expected = _expected_unresolved_evidence_missing(
+        inventory, code_fix=ctx["code_fix"], canonical=ctx["canonical"], ga2r=ctx["ga2r"]
+    )
+    assert _unresolved_frz_ids(unresolved) == expected
+    if expected:
+        assert unresolved
 
 
 def test_nt_g02_01_ga2r_owner_bindings_match_code_fix_negative_tests() -> None:
     """Ownership boundary: GA2R due_ticket aligns with CODE_FIX negative-test owners."""
     inventory = _load_inventory()
-    errors = validate_frz_inventory_integrity(
-        inventory,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=_load_ga2r_rows(),
-    )
+    ctx = _validation_sources()
+    errors = validate_frz_inventory_integrity(inventory, **ctx)
     binding_errors = [e for e in errors if "due_ticket" in e or "missing GA2R" in e or "negative_test" in e]
     assert binding_errors == [], binding_errors
 
@@ -282,58 +464,38 @@ def test_nt_g02_01_zero_unresolved_evidence_missing_is_valid_future_state() -> N
 
 
 def test_nt_g02_01_evidence_missing_does_not_imply_inventory_corruption() -> None:
-    ga2r = _load_ga2r_rows()
     inventory = _load_inventory()
-    integrity, gaps = validate_frz_inventory_and_qualification(
-        inventory,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=ga2r,
-    )
+    ctx = _validation_sources()
+    integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **ctx)
     assert integrity == []
-    assert gaps
-    assert validate_qualification_completeness_zero_missing(ga2r)
+    assert unresolved
+    assert validate_qualification_completeness_zero_missing(ctx["ga2r"])
 
 
 def test_nt_g02_01_seeded_unknown_frz_id_refused() -> None:
     inventory = _load_inventory()
     poisoned = json.loads(json.dumps(inventory))
     poisoned["families"][0]["frz_rows"].append("FRZ-UNKNOWN-999")
-    errors = validate_frz_inventory_integrity(
-        poisoned,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=_load_ga2r_rows(),
-    )
+    errors = validate_frz_inventory_integrity(poisoned, **_validation_sources())
     assert any("FRZ-UNKNOWN-999" in e for e in errors)
 
 
 def test_nt_g02_01_seeded_missing_ga2r_for_code_fix_row_refused() -> None:
     inventory = _load_inventory()
     ga2r = _load_ga2r_rows()
-    without_bnd06 = {k: v for k, v in ga2r.items() if k != "FRZ-BND-06"}
-    _, gaps = validate_frz_inventory_and_qualification(
-        inventory,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=without_bnd06,
-    )
-    assert any("FRZ-BND-06" in e and "missing GA2R" in e for e in gaps)
+    without_bnd05 = {k: v for k, v in ga2r.items() if k != "FRZ-BND-05"}
+    integrity, _ = validate_frz_inventory_and_qualification(inventory, **_validation_sources(ga2r=without_bnd05))
+    assert any("FRZ-BND-05" in e and "GA2R" in e for e in integrity)
 
 
 def test_nt_g02_01_seeded_ownership_mismatch_refused() -> None:
     inventory = _load_inventory()
-    code_fix = _load_code_fix_rows()
     ga2r = _load_ga2r_rows()
     poisoned_ga2r = dict(ga2r)
     frz_id = "FRZ-BND-05"
     poisoned_ga2r[frz_id] = {**ga2r[frz_id], "due_ticket": "T-IGX-999-Z"}
-    errors = validate_frz_inventory_integrity(
-        inventory,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=code_fix,
-        ga2r=poisoned_ga2r,
-    )
+    ctx = _validation_sources(ga2r=poisoned_ga2r)
+    errors = validate_frz_inventory_integrity(inventory, **ctx)
     assert any(frz_id in e for e in errors)
 
 
@@ -341,25 +503,88 @@ def test_nt_g02_01_legitimate_non_code_fix_frz_id_allowed() -> None:
     inventory = _load_inventory()
     inv_ids = _inventory_frz_ids(inventory)
     assert inv_ids - set(_load_code_fix_rows())
-    assert (
-        validate_frz_inventory_integrity(
-            inventory,
-            rw_plan=_rw_plan_frz_ids(),
-            code_fix=_load_code_fix_rows(),
-            ga2r=_load_ga2r_rows(),
-        )
-        == []
-    )
+    assert validate_frz_inventory_integrity(inventory, **_validation_sources()) == []
 
 
 def test_nt_g02_01_seeded_invalid_evidence_path_refused() -> None:
     inventory = _load_inventory()
     poisoned = json.loads(json.dumps(inventory))
     poisoned["families"][0]["gate_inventory"] = "tests/unit/__g02_seeded_missing_evidence__.py"
-    errors = validate_frz_inventory_integrity(
-        poisoned,
-        rw_plan=_rw_plan_frz_ids(),
-        code_fix=_load_code_fix_rows(),
-        ga2r=_load_ga2r_rows(),
-    )
+    errors = validate_frz_inventory_integrity(poisoned, **_validation_sources())
     assert any("__g02_seeded_missing_evidence__" in e for e in errors)
+
+
+def test_nt_g02_01_historical_v5_evidence_does_not_require_duplicate_ga2r_entry() -> None:
+    inventory = _load_inventory()
+    ga2r = _load_ga2r_rows()
+    historical = {k: v for k, v in ga2r.items() if k not in {"FRZ-PLG-06", "FRZ-OWN-02", "FRZ-CTR-01"}}
+    integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **_validation_sources(ga2r=historical))
+    assert integrity == []
+    assert unresolved
+
+
+def test_nt_g02_01_red_first_out_remains_distinct_from_red_at_prefix() -> None:
+    canonical = _load_code_fix_inventory()
+    row = canonical["FRZ-PLG-07"]
+    assert row["red_first_status"] == "RED_FIRST_OUT"
+    assert "RED_FIRST_GA2R_RESULT.json" not in row["red_first_evidence_ref"]
+
+
+def test_nt_g02_01_seeded_missing_historical_evidence_path_refused() -> None:
+    inventory = _load_inventory()
+    canonical = _load_code_fix_inventory()
+    poisoned = dict(canonical)
+    poisoned["FRZ-PLG-06"] = {
+        **canonical["FRZ-PLG-06"],
+        "red_first_evidence_ref": "tests/unit/__g02_seeded_missing_evidence__.py#FRZ-PLG-06",
+    }
+    ctx = _validation_sources()
+    ctx["canonical"] = poisoned
+    integrity, _ = validate_frz_inventory_and_qualification(inventory, **ctx)
+    assert any("FRZ-PLG-06" in e and "missing" in e for e in integrity)
+
+
+def test_nt_g02_01_seeded_invalid_referenced_row_identity_refused() -> None:
+    inventory = _load_inventory()
+    canonical = _load_code_fix_inventory()
+    poisoned = dict(canonical)
+    poisoned["FRZ-CTR-01"] = {
+        **canonical["FRZ-CTR-01"],
+        "red_first_evidence_ref": (
+            "docs/project/maintainers/qualification/arch_freeze_program/continuation/"
+            "RED_FIRST_V5_RESULT.json#FRZ-NOT-REAL"
+        ),
+    }
+    ctx = _validation_sources()
+    ctx["canonical"] = poisoned
+    integrity, _ = validate_frz_inventory_and_qualification(inventory, **ctx)
+    assert any("FRZ-CTR-01" in e and "invalid referenced row identity" in e for e in integrity)
+
+
+def test_nt_g02_01_seeded_canonical_owner_mismatch_refused() -> None:
+    inventory = _load_inventory()
+    canonical = _load_code_fix_inventory()
+    poisoned = dict(canonical)
+    poisoned["FRZ-OWN-03"] = {**canonical["FRZ-OWN-03"], "owner_ticket": "T-IGX-999-Z"}
+    ctx = _validation_sources()
+    ctx["canonical"] = poisoned
+    integrity, _ = validate_frz_inventory_and_qualification(inventory, **ctx)
+    assert any("FRZ-OWN-03" in e and "canonical owner_ticket" in e for e in integrity)
+
+
+def test_nt_g02_01_fully_settled_synthetic_inventory_passes() -> None:
+    inventory = {
+        "schema_version": "frz_evidence_surface_inventory.v1",
+        "owner_ticket": "T-IGX-046-G",
+        "families": [
+            {
+                "family_id": "SYN",
+                "frz_rows": ["FRZ-PLG-07"],
+                "gate_inventory": "tests/qualification/ebh_6/_family_l9_evidence.py",
+            }
+        ],
+    }
+    ctx = _validation_sources(ga2r={})
+    integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **ctx)
+    assert integrity == []
+    assert unresolved == []
