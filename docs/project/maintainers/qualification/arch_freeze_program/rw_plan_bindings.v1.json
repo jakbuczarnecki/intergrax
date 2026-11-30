@@ -1224,7 +1224,7 @@
       "note": "Commits with this Ref on development 32005c212: 26 (touching code, tests, CI or project files: 11). Completion is not claimed."
     },
     "T-IGX-043-B": {
-      "lifecycle": "quality_gate",
+      "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-B.md",
       "write_set": {
         "sections": [
@@ -1403,7 +1403,8 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 24 (touching code, tests, CI or project files: 16). Completion is not claimed."
+      "note": "Formal FC2 implementation landing recorded on development; PT-Q02 audit pending.",
+      "landed": true
     },
     "T-IGX-043-C": {
       "lifecycle": "plan_approved",
@@ -2307,7 +2308,6 @@
     {
       "lane": "lane_4",
       "tickets": [
-        "T-IGX-043-B",
         "T-IGX-043-D",
         "T-IGX-043-I",
         "T-IGX-044-F",
@@ -2427,6 +2427,7 @@
   "implementation_disposition": {
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
+      "T-IGX-043-B",
       "T-IGX-043-G",
       "T-IGX-043-H",
       "T-IGX-051-D",
