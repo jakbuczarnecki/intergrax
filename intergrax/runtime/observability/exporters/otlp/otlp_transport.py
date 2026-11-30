@@ -131,9 +131,21 @@ class OtlpTransport(OtlpTransportPort):
         self._scope = InstrumentationScope(_EXPORT_SCOPE_NAME, "")
         timeout_seconds = max(0.001, float(validated.timeout_seconds))
         if validated.protocol is OtlpProtocol.GRPC:
+            grpc_endpoint = validated.endpoint
+            insecure = False
+            if grpc_endpoint.startswith("http://"):
+                insecure = True
+                grpc_endpoint = grpc_endpoint.removeprefix("http://")
+            elif grpc_endpoint.startswith("https://"):
+                grpc_endpoint = grpc_endpoint.removeprefix("https://")
+            else:
+                loopback_host = grpc_endpoint.partition(":")[0]
+                if loopback_host in {"127.0.0.1", "localhost", "[::1]"}:
+                    insecure = True
             exporter = GrpcOTLPLogExporter(
-                endpoint=validated.endpoint,
+                endpoint=grpc_endpoint,
                 timeout=timeout_seconds,
+                insecure=insecure,
             )
         else:
             exporter = HttpOTLPLogExporter(
@@ -149,7 +161,7 @@ class OtlpTransport(OtlpTransportPort):
         if self._closed:
             return
         from opentelemetry.sdk._logs import ReadableLogRecord
-        from opentelemetry.sdk._logs.export import LogExportResult
+        from opentelemetry.sdk._logs.export import LogRecordExportResult
 
         api_record = _log_record_from_payload(payload)
         readable = ReadableLogRecord(
@@ -161,7 +173,7 @@ class OtlpTransport(OtlpTransportPort):
             result = self._exporter.export((readable,))
         except Exception as exc:
             raise OtlpTransportError(str(exc)) from exc
-        if result is not LogExportResult.SUCCESS:
+        if result is not LogRecordExportResult.SUCCESS:
             raise OtlpTransportError("otlp log export rejected by exporter")
 
     def flush(self) -> None:

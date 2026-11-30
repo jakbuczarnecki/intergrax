@@ -23,6 +23,10 @@ tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecyc
 governance/tickets/T-IGX-098-C.md
 ```
 
+## Checkpoint — EC04-CONTROLLED-FALLBACK-04 (R02–R04)
+
+R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `LogRecordExportResult.SUCCESS` in `otlp_transport.py`. R03: P2C 7/7. R04: `create_governed_contractor_process_app` factory shutdown oracle.
+
 ## Lifecycle state
 
-in_progress
+validation_complete

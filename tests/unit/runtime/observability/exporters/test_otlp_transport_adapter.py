@@ -175,7 +175,7 @@ def test_otlp_transport_export_invokes_sdk_with_readable_log_record() -> None:
         observability_export_payload_from_runtime_event,
     )
     from opentelemetry.sdk._logs import ReadableLogRecord
-    from opentelemetry.sdk._logs.export import LogExportResult
+    from opentelemetry.sdk._logs.export import LogRecordExportResult
 
     config = OtlpExportConfiguration(
         endpoint="http://127.0.0.1:4318/v1/logs",
@@ -185,9 +185,9 @@ def test_otlp_transport_export_invokes_sdk_with_readable_log_record() -> None:
     transport = OtlpTransport(config)
     calls: list[tuple[ReadableLogRecord, ...]] = []
 
-    def _recording_export(_self, batch) -> LogExportResult:
+    def _recording_export(_self, batch) -> LogRecordExportResult:
         calls.append(tuple(batch))
-        return LogExportResult.SUCCESS
+        return LogRecordExportResult.SUCCESS
 
     transport._exporter.export = _recording_export.__get__(
         transport._exporter,
@@ -202,7 +202,7 @@ def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
     from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
         observability_export_payload_from_runtime_event,
     )
-    from opentelemetry.sdk._logs.export import LogExportResult
+    from opentelemetry.sdk._logs.export import LogRecordExportResult
 
     config = OtlpExportConfiguration(
         endpoint="http://127.0.0.1:4318/v1/logs",
@@ -210,7 +210,7 @@ def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
         timeout_seconds=1.0,
     )
     transport = OtlpTransport(config)
-    transport._exporter.export = lambda _batch: LogExportResult.FAILURE
+    transport._exporter.export = lambda _batch: LogRecordExportResult.FAILURE
     with pytest.raises(OtlpTransportError):
         transport.export(observability_export_payload_from_runtime_event(_event()))
 
@@ -226,7 +226,9 @@ def test_otlp_transport_passes_timeout_seconds_to_http_and_grpc_exporters(
         exporter.export = MagicMock(return_value=None)
         return exporter
 
-    def _fake_grpc_exporter(*, endpoint: str, timeout: float) -> MagicMock:
+    def _fake_grpc_exporter(
+        *, endpoint: str, timeout: float, insecure: bool | None = None, **_kwargs: object
+    ) -> MagicMock:
         captured["grpc"].append(timeout)
         exporter = MagicMock()
         exporter.export = MagicMock(return_value=None)
@@ -259,6 +261,134 @@ def test_otlp_transport_passes_timeout_seconds_to_http_and_grpc_exporters(
     OtlpTransport(grpc_config)
     assert captured["http"] == [2.5]
     assert captured["grpc"] == [3.75]
+
+
+def test_otlp_sdk_http_protobuf_exports_to_local_collector_and_decodes_request() -> None:
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
+        observability_export_payload_from_runtime_event,
+    )
+    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
+        ExportLogsServiceRequest,
+        ExportLogsServiceResponse,
+    )
+
+    bodies: list[bytes] = []
+    status_codes: list[int] = []
+
+    class _CollectorHandler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            bodies.append(self.rfile.read(length))
+            status_codes.append(200)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-protobuf")
+            response = ExportLogsServiceResponse()
+            body = response.SerializeToString()
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args: object) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _CollectorHandler)
+    host, port = server.server_address
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        config = OtlpExportConfiguration(
+            endpoint=f"http://{host}:{port}/v1/logs",
+            protocol=OtlpProtocol.HTTP_PROTOBUF,
+            timeout_seconds=2.0,
+        )
+        transport = OtlpTransport(config)
+        payload = observability_export_payload_from_runtime_event(_event())
+        transport.export(payload)
+        transport.close()
+        assert status_codes == [200]
+        request = ExportLogsServiceRequest()
+        request.ParseFromString(bodies[0])
+        resource_attrs = {a.key: a.value.string_value for a in request.resource_logs[0].resource.attributes}
+        assert resource_attrs.get("service.name") == "intergrax"
+        assert request.resource_logs[0].scope_logs[0].log_records
+    finally:
+        server.shutdown()
+        thread.join(timeout=2.0)
+
+
+def test_otlp_sdk_grpc_exports_to_local_collector() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    import grpc
+    from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
+        observability_export_payload_from_runtime_event,
+    )
+    from opentelemetry.proto.collector.logs.v1 import logs_service_pb2_grpc
+    from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
+        ExportLogsServiceRequest,
+        ExportLogsServiceResponse,
+    )
+
+    class _LogsServicer(logs_service_pb2_grpc.LogsServiceServicer):
+        def Export(self, request: ExportLogsServiceRequest, context: grpc.ServicerContext):
+            assert request.resource_logs
+            return ExportLogsServiceResponse()
+
+    server = grpc.server(ThreadPoolExecutor(max_workers=2))
+    logs_service_pb2_grpc.add_LogsServiceServicer_to_server(_LogsServicer(), server)
+    port = server.add_insecure_port("127.0.0.1:0")
+    server.start()
+    try:
+        config = OtlpExportConfiguration(
+            endpoint=f"127.0.0.1:{port}",
+            protocol=OtlpProtocol.GRPC,
+            timeout_seconds=3.0,
+        )
+        transport = OtlpTransport(config)
+        transport.export(observability_export_payload_from_runtime_event(_event()))
+        transport.close()
+    finally:
+        server.stop(grace=0)
+
+
+def test_otlp_sdk_http_collector_terminal_rejection_fail_closed() -> None:
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
+        observability_export_payload_from_runtime_event,
+    )
+
+    class _RejectHandler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            self.rfile.read(length)
+            self.send_response(503)
+            self.end_headers()
+
+        def log_message(self, *_args: object) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _RejectHandler)
+    host, port = server.server_address
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        config = OtlpExportConfiguration(
+            endpoint=f"http://{host}:{port}/v1/logs",
+            protocol=OtlpProtocol.HTTP_PROTOBUF,
+            timeout_seconds=2.0,
+        )
+        transport = OtlpTransport(config)
+        with pytest.raises(OtlpTransportError):
+            transport.export(observability_export_payload_from_runtime_event(_event()))
+        transport.close()
+    finally:
+        server.shutdown()
+        thread.join(timeout=2.0)
 
 
 def test_wiring_injects_otlp_transport_when_endpoint_configured() -> None:

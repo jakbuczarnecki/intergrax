@@ -28,7 +28,7 @@ uv run python -c "import json; from pathlib import Path; p=Path('docs/project/ma
 
 ## Checkpoint — R14 steward validation (EC04-CONTROLLED-FALLBACK-01)
 
-Validated apply `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b` against parent `3bf6b00ba13c457662581652f830411cb93cd5c6` and EC03 `EDER_E02_PROPOSED_DELTA.jsonl` / `EDER_E02_TRIAGE.jsonl` (1073 unique `reg_id`; histogram UNKNOWN 215 / CHANGED 667 / UNCHANGED 191; DP-02 holds preserved; reconciliation match). Command: `python .tmp/session/ec04-group1/eder_apply_validation.py` exit 0. Session artifact: `.tmp/session/ec04-group1/eder_validation_result.json`.
+Validated apply `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b` against parent `3bf6b00ba13c457662581652f830411cb93cd5c6` and EC03 `EDER_E02_PROPOSED_DELTA.jsonl` / `EDER_E02_TRIAGE.jsonl`. Command: `python .tmp/session/ec04-group1/eder_apply_validation.py` exit 0; artifact `.tmp/session/ec04-group1/eder_validation_result.json`. Criteria: 1073 unique `reg_id`; exact before/after DP-02; zero unauthorized mutations; owner/impact/exception/lifecycle holds; histogram UNKNOWN 215 / CHANGED 667 / UNCHANGED 191; reconciliation match; `unrated_meta_link_holds` 434 per `EDER_E02_SUMMARY.json`.
 
 ## Lifecycle state
 

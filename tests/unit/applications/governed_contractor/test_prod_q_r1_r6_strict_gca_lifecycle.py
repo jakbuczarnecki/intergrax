@@ -52,6 +52,7 @@ from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_pro
     _storage_and_adapter,
 )
 
+from governed_contractor_application.host.main import create_governed_contractor_process_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.strict_production_serving import (
     create_governed_contractor_strict_production_asgi_app,
@@ -295,12 +296,14 @@ def test_factory_shutdown_does_not_close_composition_owned_store(
     session = _open_with_activation(tmp_path, environment=_gca_environment())
     try:
         store = session.composition.execution_continuation_state_store
-        app = _strict_serving_app(session, settings=settings)
-        client = TestClient(app, headers=strict_http_auth_headers())
-        client.get("/health")
-        # Composition store must survive a completed serve cycle and client teardown.
-        client.close()
-        del client
+        app = create_governed_contractor_process_app(
+            process_composition=session.composition,
+            production_governance=session.lifecycle.governance,
+            settings=settings,
+            host_runtime=_host_runtime_for_startup(settings, execution_tenant_id=_GCA_ENV),
+        )
+        with TestClient(app, headers=strict_http_auth_headers()) as client:
+            client.get("/health")
         # ASGI factory teardown must not close the launcher-owned composition store.
         probe = PendingExecutionContinuation(
             continuation_id="cont_r6_factory_probe",

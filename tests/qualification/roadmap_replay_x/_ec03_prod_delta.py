@@ -125,6 +125,8 @@ def ec03_batch_witness(disposition: str) -> str:
         return "RED"
     if "; witness=MISSING" in disposition:
         return "MISSING"
+    if "; witness=INVALIDATED" in disposition:
+        return "INVALIDATED"
     if "; witness=PASS" in disposition:
         return "PASS"
     return "UNKNOWN"
@@ -151,7 +153,7 @@ def ec03_residual_scoped_paths() -> frozenset[str]:
     paths: set[str] = set()
     for batch in EC03_PROD_DELTA_BATCHES:
         *batch_paths, disposition, _ = batch
-        if ec03_batch_witness(disposition) in {"RED", "MISSING"}:
+        if ec03_batch_witness(disposition) in {"RED", "MISSING", "UNKNOWN", "INVALIDATED"}:
             paths.update(batch_paths)
     return frozenset(paths)
 
