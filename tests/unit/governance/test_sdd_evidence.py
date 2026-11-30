@@ -684,7 +684,7 @@ def test_direct_publication_reconciles_real_remote_and_owner_paths(
     if scenario == "fetch_failed":
         assert proof["remote_sha"] is None and proof["fetch_exit"] != 0
 
-@pytest.mark.parametrize("defect", [None, "identity", "digest", "missing_module", "failed_node", "count", "checkpoint"])
+@pytest.mark.parametrize("defect", [None, "identity", "digest", "missing_module", "failed_node", "count", "checkpoint", "duplicate_node"])
 def test_correction_ci_archive_fails_closed(defect) -> None:
     import io
     import json
@@ -696,6 +696,8 @@ def test_correction_ci_archive_fails_closed(defect) -> None:
     cases = [f'<testcase file="{path}" name="test_node"/>' for path in modules]
     if defect == "missing_module":
         cases.pop()
+    if defect == "duplicate_node":
+        cases.append(cases[0])
     if defect == "failed_node":
         cases[0] = f'<testcase file="{modules[0]}" name="test_node"><failure/></testcase>'
     files = {"junit.xml": ("<testsuites><testsuite>" + "".join(cases) + "</testsuite></testsuites>").encode()}

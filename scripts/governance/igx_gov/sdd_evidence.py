@@ -1378,6 +1378,8 @@ def _ci_candidate_identity(repo: Path, candidate: str, base: str) -> dict[str, s
     for sha in (candidate, base):
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("CI requires full immutable commit identities")
+    if candidate == base:
+        raise ValueError("empty correction qualification range")
     tree = _git(repo, "rev-parse", "--verify", f"{candidate}^{{tree}}")
     plan = _git(repo, "show", f"{candidate}:{SDD_CI_PLAN}")
     workflow = _git(repo, "rev-parse", "--verify", f"{candidate}:{SDD_CI_WORKFLOW}")
@@ -1412,11 +1414,16 @@ def _ci_junit_population(data: bytes, modules: list[str]) -> int:
     cases = list(ET.fromstring(data).iter("testcase"))
     expected = set(modules)
     seen = set()
+    nodes = set()
     for case in cases:
         file = (case.get("file") or "").replace("\\", "/")
-        if file not in expected or any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
-            raise ValueError("CI JUnit contains a nonpassing or unexpected node")
+        node = (file, case.get("classname"), case.get("name"))
+        if file not in expected or not case.get("name") or node in nodes or any(
+            case.find(tag) is not None for tag in ("failure", "error", "skipped")
+        ):
+            raise ValueError("CI JUnit contains a nonpassing, duplicate or unexpected node")
         seen.add(file)
+        nodes.add(node)
     if seen != expected:
         raise ValueError("incomplete CI JUnit module population")
     return len(cases)
@@ -1431,6 +1438,8 @@ def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> di
         raise ValueError("dedicated CI qualification requires its actual workflow")
     if os.environ.get("GITHUB_SHA") != candidate or _git(repo, "rev-parse", "HEAD").stdout.strip() != candidate:
         raise ValueError("CI checkout differs from dispatched candidate")
+    if _git(repo, "diff", "--quiet", "HEAD", "--").returncode:
+        raise ValueError("CI tracked checkout differs from candidate")
     repo = repo.resolve()
     output = output.resolve()
     if not output.is_relative_to(repo / ".tmp" / "ci") or output.exists():
@@ -1455,7 +1464,8 @@ def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> di
         r["status"] == "SUCCESS" and r["exit_code"] == 0 for r in records
     )
     count = _ci_junit_population((output / "junit.xml").read_bytes(), modules) if passed else None
-    if _git(repo, "rev-parse", "HEAD").stdout.strip() != candidate:
+    if (_git(repo, "rev-parse", "HEAD").stdout.strip() != candidate
+            or _git(repo, "diff", "--quiet", "HEAD", "--").returncode):
         raise ValueError("candidate changed during CI")
     files = {path.name: digest_bytes(path.read_bytes()) for path in output.iterdir() if path.is_file()}
     manifest = {"schema": SDD_CI_SCHEMA, **identity, "repository": os.environ["GITHUB_REPOSITORY"],
@@ -1543,6 +1553,11 @@ def read_correction_ci(
     matches = [job for job in jobs["jobs"] if job.get("name") == "sdd-correction-qualification"]
     if len(matches) != 1 or matches[0].get("conclusion") != "success":
         raise ValueError("required CI qualification job absent or unsuccessful")
+    job = matches[0]
+    for step_name in ("Execute exact correction contract", "Upload exact correction evidence"):
+        steps = [step for step in job.get("steps", []) if step.get("name") == step_name]
+        if len(steps) != 1 or steps[0].get("conclusion") != "success":
+            raise ValueError(f"required CI step absent or unsuccessful: {step_name}")
     artifacts = json.loads(api(f"{prefix}/runs/{run_id}/artifacts?per_page=100"))
     name = f"igx-sdd-correction-{candidate}-{run_id}-{attempt}"
     matches = [item for item in artifacts["artifacts"] if item.get("name") == name]
@@ -1558,7 +1573,28 @@ def read_correction_ci(
         raise ValueError("GitHub artifact archive digest mismatch or unavailable")
     manifest = validate_correction_ci_archive(archive, identity=identity, modules=modules,
         repository=repository, run_id=run_id, attempt=attempt, expected_nodes=expected_nodes)
+    recovered_root = (repo / ".tmp" / "ci" / "sdd-recovered").resolve()
+    if not recovered_root.is_relative_to(repo.resolve()):
+        raise ValueError("CI recovery directory outside checkout")
+    recovered_root.mkdir(parents=True, exist_ok=True)
+    target = recovered_root / f"{candidate}-{run_id}-{attempt}-{artifact_id}.zip"
+    if not target.resolve().is_relative_to(recovered_root):
+        raise ValueError("CI recovery target outside evidence directory")
+    if target.exists():
+        if digest_bytes(target.read_bytes()) != digest:
+            raise ValueError("existing recovered archive has different bytes")
+    else:
+        fd, tmp = tempfile.mkstemp(dir=recovered_root, prefix=".recovery-", suffix=".zip")
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(archive)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp, target)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
     return {"status": "CI_EVIDENCE_VERIFIED", "artifact_id": artifact_id,
             "artifact_locator": f"https://github.com/{repository}/actions/runs/{run_id}/artifacts/{artifact_id}",
+            "recovered_archive": str(target.relative_to(repo.resolve()).as_posix()),
             "archive_sha256": digest, "expires_at": artifact.get("expires_at"),
             "manifest": manifest, "independent_acceptance": "PENDING"}
