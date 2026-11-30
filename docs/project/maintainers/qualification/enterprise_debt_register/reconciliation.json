@@ -268,8 +268,8 @@
   },
   "rows_by_current_head_status": {
    "UNKNOWN": 215,
-   "CHANGED": 595,
-   "UNCHANGED": 263
+   "CHANGED": 667,
+   "UNCHANGED": 191
   }
  },
  "iiac_pointer_rows": [
@@ -602,8 +602,8 @@
   "e02_r2_w4_05_holds": 5,
   "e02_r3_head_status_at_646e63953": {
    "UNKNOWN": 215,
-   "CHANGED": 595,
-   "UNCHANGED": 263
+   "CHANGED": 667,
+   "UNCHANGED": 191
   },
   "e02_r4_duplicate_flags": {
    "DUPLICATE_UNRESOLVED": 17,

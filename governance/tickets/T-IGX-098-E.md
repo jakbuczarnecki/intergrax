@@ -33,3 +33,15 @@ Validated apply `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b` against parent `3bf6b
 ## Lifecycle state
 
 validation_complete
+
+## Owner checkpoint — EC04-CONTROLLED-FALLBACK-06 (E)
+
+**Architect review (independent, pre-executor):** register blob `065808a8e72a0bffa1f1b930967df2c9047cf303` unchanged vs approved apply; 1073 unique IDs; exact approved delta / before / after values; unauthorized field changes 0; 434 DP-02 UNRATED holds; duplicate/collision records 34; lifecycle INGESTED 1073.
+
+**Executor validation:** `python .tmp/session/ec04-fallback-06/eder_e_validate.py` exit **0** — register histogram = top-level `reconciliation.json` histogram = triage histogram (UNKNOWN 215 / CHANGED 667 / UNCHANGED 191); unique `reg_id` count 1073.
+
+**Evidence locators:** apply commit `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b`; parent `3bf6b00ba13c457662581652f830411cb93cd5c6`; register before `49b2d373fa08015a4d8cdc3d0f795de8d1eb619a`; register after `065808a8e72a0bffa1f1b930967df2c9047cf303`; approved proposal `e8f75bde31e6041a35614069fa20c87a02286a56`.
+
+**Correction:** aligned `reconciliation.json` → `triage.rows_by_current_head_status` with top-level histogram; preserved `e02_r3_head_status_at_646e63953` historical block.
+
+**Residual:** formal EDER closure / G6 not declared.
