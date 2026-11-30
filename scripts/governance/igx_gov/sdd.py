@@ -1136,14 +1136,23 @@ def _execution_repository_authorized(host_workspace: Path, execution_repository:
         execution.relative_to(host)
     except ValueError:
         return False
-    ticket_path = execution / handoff.ticket.replace("/", os.sep)
-    if not ticket_path.is_file():
+    ticket_rel = handoff.ticket.replace(chr(92), "/")
+    if not re.fullmatch(r"governance/tickets/T-IGX-\d{3}-[A-Z]\.md", ticket_rel):
         return False
     try:
-        resolve_contract(execution, handoff, require_approval=False, simulated=False)
+        plan_path, plan_sha, _ = parse_delta_ref(handoff.delta_ref)
     except ValueError:
         return False
-    return True
+    if not _verify_object_at_sha(execution, plan_path, plan_sha):
+        return False
+    try:
+        ticket_text, _, _, _ = load_ticket_and_plan(execution, ticket_rel, plan_path, plan_sha)
+    except ValueError:
+        return False
+    bound = _TICKET_PLAN_RE.search(ticket_text)
+    if not bound or bound.group(1).replace(chr(92), "/") != plan_path:
+        return False
+    return handoff.delivery_method.strip() == _DELIVERY_MARKER
 
 
 def resolve_execution_repository(host_workspace: Path, handoff: HandoffFields) -> Path | None:
