@@ -1,7 +1,7 @@
 # II-W0-06 — Dependency Adoption Proposal (consolidated preparation)
 
 **Status:** `PROPOSED_PENDING_OPERATOR_AND_AFFECTED_OWNER_ACCEPTANCE`
-**Batch:** `II-W0-CONSOLIDATED-AUTHORITY-RESOLUTION-01` (prior: `II-W0-FINAL-AUTHORITY-AND-DEPENDENCY-SETTLEMENT-01`, `II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01`)
+**Batch:** `II-W0-CROSS-ROADMAP-DEPENDENCY-RESOLUTION-01` (prior: `II-W0-CONSOLIDATED-AUTHORITY-RESOLUTION-01`, `II-W0-FINAL-AUTHORITY-AND-DEPENDENCY-SETTLEMENT-01`, `II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01`)
 **Harness:** Cursor · Composer · execution-only documentary preparation
 **Published preparation binding:** `9e4a306868ed905a5c167ebd71c7c0f8dfdd72` (orchestrator-published; local object resolution not verified at execution time)
 **Prior proposal blob (pre-correction):** `3ae33c21eaf38598141ca5bd0944aa172fa7e252`
@@ -98,7 +98,7 @@
 
 | State | Meaning | Satisfied by this proposal? |
 | --- | --- | --- |
-| **S1 — Foundation binding definition approved** | Owner-approved **definition** of mandatory Foundation scope (§4.1) | **No** — approval is II-W0-06 deliverable |
+| **S1 — Foundation binding definition approved** | Owner-approved **definition** of mandatory Foundation scope (§4.1) | **Partial** — manifest v1.2 + §6.3–§6.5 mechanically settled; competent AF/EQO owner sign-off **pending** (not S2) |
 | **S2 — Actual mandatory Foundation evidence accepted** | `ARCH-FREEZE` closure + authorized acceptance of every bound criterion | **No** — prerequisite of `GATE-II-ENTRY`; not required for II-W0-06 documentary closure |
 | **S3 — GATE-II-ENTRY eligibility** | S2 + compatible baseline and execution authority | **No** — gates `NOT_REACHED` |
 
@@ -910,7 +910,7 @@ Distinguish **criterion definition / classification** (this proposal) from **evi
 **SCOPED item-level scope:** unresolved for all SCOPED IDs — `
 PENDING_ORCHESTRATOR_AND_AFFECTED_OWNER_DECISION`. Finite Foundation EQO binding **not complete** while item-level lists remain open.
 
-**Foundation binding status:** `PROPOSED_S1_DEFINITION_PENDING_OWNER_ACCEPTANCE` (not S2/S3; not GATE-II-ENTRY).
+**Foundation binding status:** `S1_DEFINITION_MECHANICALLY_SETTLED_MANIFEST_v1.2_PENDING_COMPETENT_OWNER_SIGNOFF` — §6.3 per-row definitions + §6.0.2 classification + §6.4 finite populations + §6.5 FA-G joins reconciled at preparation baseline; **not** S2 evidence satisfaction; **not** `GATE-II-ENTRY`.
 
 Do **not** treat EC03 session notes as promotion to MET. Matrix @ `cdca8296fab82f2e2a313e18373f919821495ddd` is historical evidence locator only.
 
@@ -1079,11 +1079,26 @@ Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (st
 
 **Non-grants:** Operator `OD-II-W0-B-R2-QUALIFICATION-01` does not substitute for domain owners; W0-B is **not** closed by W0-C preparation; no II-W0-06 execution through W0-B ticket.
 
+### 9.1.1 Cross-roadmap owner scope resolutions (II-W0-05 formal closure predicates)
+
+Record-only join of `ANNEX_T-IGX-079-E_SCOPED_QUALIFICATION_R2.md` (authority digest `3cbe9efab492e966ea6a6ed137a13bba26c79fb54f555c215612e03b831eda4d`; Git blob `6faef69ebcf52425c07bce6e1ea0275ea7784f6e`) to W0-C §9.1. **No global PASS** on any failing external control; **no** weakening of A8 fail-closed or mandatory gates.
+
+| Residual ID | II-W0-05 closure predicate | Control / evidence PASS? | Owner scope resolution | Cross-roadmap route | Authority still required |
+| --- | --- | --- | --- | --- | --- |
+| W0B-R-EVOL-A8 | **Excluded** — external EVOL-X program control; not a documentary II-W0-05 deliverable predicate | **No** — A8 `FAIL`; `EVOL_X_ACCEPTED_BASELINE_UNAVAILABLE` | Documentary qualification may proceed without A8 PASS; formal W0-B package closure and EVOL disposition remain **blocked** until EVOL-X owner supplies accepted baseline + disposition | FA-G-05; §6.5 join; not II-W0-06 S1 scope | EVOL-X owner |
+| W0B-R-TEN-ID | **Excluded** from II-W0-05 changed semantic scope per R2 §C (1–3) @ qualified candidate `a57ca1ede3efa43fc28da15f33da959bcebbbed7` | **No** — exit `1`; no owner acceptance | Unresolved **tenant identity** obligation routed to TENANT-X; does not retroactively invalidate bound Q01–Q07 @ candidate | §9.1 Group A; `T-IGX-043-I` not executed | TENANT-X owners |
+| W0B-R-TEN-FIN | **Excluded** from II-W0-05 documentary delta scope per R2 §C (1–3) @ `a57ca1ede` | **No** — exit `1`; no owner acceptance | Unresolved **tenant finalization** obligation; distinct from II-W0-05 D2/D4/D5 adoption scope | §9.1 Group A | TENANT-X owners |
+| W0B-R-ENT-PRD | **Excluded** from II-W0-05 documentary delta scope per R2 §C (1–3) @ `a57ca1ede`/`69815bdcf` matched `UnknownToolBundleError: catalog` | **No** — exit `1`; no production-gate owner acceptance | Production-gate / tool-bundle disposition remains ENT-AUDIT-X obligation; not satisfied by Operator R2 integration alone | §9.1 Group A; repair context `T-IGX-043-I` (not executed) | ENT-AUDIT-X / production-gate owner |
+
+**Current-HEAD diagnostic (non-rebinding):** `II-W0-CURRENT-HEAD-BLOCKER-QUALIFICATION-01` @ `4478457339db36a9007963c2f7d3f41dc8298eb0` — TEN-IDENTITY/TEN-FINAL **changed failure signatures** vs candidate-bound evidence; ENT-A-PRD-01 **same signature**. Does not reopen candidate-bound Q evidence; does not grant owner acceptance.
+
+**II-W0-05 formal package closure:** **Still not authorized** — requires formal G6 (`W0B-R-G6-PRE`), competent domain-owner acceptances (rows above), and R2 conditions (4–5) not yet recorded. **II-W0-06 authorized adoption (Group D):** **Still not authorized** — requires digest-bound `PLAN_T-IGX-079-F` `Approved:` line; S2 **not** conflated with S1 settlement in §9.2.
+
 ### 9.2 Group B — Foundation definition and EQO scope authority
 
 | Decision ID | Proposed decision | Competent authority | Existing evidence | Granted authority | Remaining approval condition | Non-grants |
 | --- | --- | --- | --- | --- | --- | --- |
-| W0C-D-FOUND-S1 | Approve §6.4 finite manifest + `SCOPED_FOUNDATION_ACCEPTANCE` (S1 definition) | Operator + AF/EQO owners | Manifest v1.2 in §6.4; witness `.tmp/session/ii-w0-c-finite/manifest_witness_1_2.py` | Operator strategy direction via `OD-II-W0-C-SCOPED-ADOPTION-01` | Per-criterion §6.3 acceptance; §6.5 FA-G-02..03; competent owner S1 sign-off | Not S2/S3; not `GATE-II-ENTRY` |
+| W0C-D-FOUND-S1 | Approve §6.4 finite manifest + `SCOPED_FOUNDATION_ACCEPTANCE` (S1 definition) | Operator + AF/EQO owners | Manifest v1.2 in §6.4; witness `.tmp/session/ii-w0-c-finite/manifest_witness_1_2.py`; mechanical settlement `II-W0-CROSS-ROADMAP-DEPENDENCY-RESOLUTION-01` @ baseline `e9b638517076c70cfae381b65cd7b9102d7f4f86` | Operator strategy direction via `OD-II-W0-C-SCOPED-ADOPTION-01`; §6.3–§6.5 + §9.2 reconciled (definition only) | Competent owner S1 sign-off; §6.5 FA-G-02..03 owner acceptance | **Not S2/S3**; not `GATE-II-ENTRY`; matrix status ≠ satisfaction |
 | W0C-D-EQO-CLS | Accept orchestrator C01–C25 classification §6.0.2 | EQO orchestrator + competent owners | Plan §6 @ `a7b0c49d3bdd99dee863a304f26c853b07b0cbd1c26a2cbaf153c361c3511d5e`; EC03 @ `30b221f68d6c5f59cfc507362a0091932c936062` | Operator classification direction **APPROVED** (`OD-II-W0-C-SCOPED-ADOPTION-01`) | Competent owner acceptance of REQUIRED vs SCOPED rows | Matrix status ≠ satisfaction |
 | W0C-D-S2-BOUND | Bound documentary vs evidence satisfaction (F-W0C-01) | Operator + owners | §6.0.1 states separation | Operator direction ratified in `OD-II-W0-C-SCOPED-ADOPTION-01` | S2 remains distinct; no S2-for-S1 substitution | No false closure |
 
@@ -1159,6 +1174,6 @@ Pre-implementation plan review (rows 1–4 and 7) is distinct from formal G6 (st
 
 ## 11. Terminal preparation state
 
-`W0_OPERATOR_DIRECTION_RATIFIED_AND_COMPETENT_AUTHORITY_RESIDUALS_RESOLVED_OR_EXACTLY_BOUND` (Operator architectural direction recorded; competent owner and plan-execution residuals exact)
+`W0_CROSS_ROADMAP_DEPENDENCIES_RESOLVED_FOR_SCOPE_S1_MECHANICALLY_SETTLED` (W0-B external residuals scope-bound per R2 + §9.1.1; Foundation S1 definition mechanically settled manifest v1.2; competent owner sign-off and `PLAN_T-IGX-079-F` execution approval remain)
 
 **Residual authority:** §9.1 W0-B domain owners; §9.2 Foundation S1 competent owner acceptance (FA-G-02..03); §9.3 cross-program **owner** acceptances; §9.4 digest-bound `PLAN_T-IGX-079-F` `Approved:` line; §6.4 item-level disposition; §6.5 FA-G-02,03,05; II-FIND-11/12 competent reconciliation. **Non-repeat:** `OD-II-W0-C-SCOPED-ADOPTION-01` recorded. **Next eligible action:** Competent owner acceptances and digest-bound plan `Approved:` line — **not** normative W1.

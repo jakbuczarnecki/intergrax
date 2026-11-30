@@ -49,6 +49,8 @@ plan_pending
 
 ## Checkpoint
 
+**II-W0-CROSS-ROADMAP-DEPENDENCY-RESOLUTION-01 (2026-11-30):** Cross-program dependency settlement @ preparation baseline `e9b638517076c70cfae381b65cd7b9102d7f4f86`. Record-only reconciliation per proposal §9.1.1; R2 digest `3cbe9efab492e966ea6a6ed137a13bba26c79fb54f555c215612e03b831eda4d`; **no** global PASS on W0B-R-*; Foundation S1 mechanically settled (manifest v1.2, §6.3–§6.5, §9.2–§9.3); **S2 not established**; `GATE-II-ENTRY` `NOT_REACHED`. Preconditions A–G: A satisfied; **B partial** (S1 mechanical settlement). Lifecycle **`plan_pending`**. Terminal: `W0_CROSS_ROADMAP_DEPENDENCIES_RESOLVED_S1_DEFINITION_READY_FOR_PLAN_APPROVAL`.
+
 **II-W0-CONSOLIDATED-AUTHORITY-RESOLUTION-01 (2026-11-29):** Delta 1.4 — Operator decision `OD-II-W0-C-SCOPED-ADOPTION-01` recorded (architectural direction only). **Operator statement (exact):** „Zatwierdzam OD-II-W0-C-SCOPED-ADOPTION-01 dokładnie w przedstawionym zakresie. Autoryzuję skonsolidowane rozliczenie właściwych akceptacji domenowych i zależności W0-B/W0-C, z zachowaniem wszystkich wymienionych warunków i ograniczeń.” **Source:** Operator chat @ 2026-11-29. **Preconditions A–G:** A satisfied; B–G unresolved. Lifecycle **`plan_pending`**; plan blob/digest unchanged.
 
 **II-W0-FINAL-AUTHORITY-AND-DEPENDENCY-SETTLEMENT-01 (2026-11-29):** Delta 1.3 — §6.5 foundation authority residual joins (manifest v1.2); §9 four-group authority packet (A–D); W0-B dispositions from `T-IGX-079-E` (no W0-B re-qualification); manifest witness `manifest_witness_1_2.py` recovered; P01/P03 PASS; P02 exit 1 expected; `plan_pending`; plan blob/digest unchanged.
