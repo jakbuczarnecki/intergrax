@@ -285,10 +285,19 @@ def test_apply_policy_fragment_version_attaches_domain_fragment() -> None:
 
 
 def test_adaptive_runtime_events_use_typed_event_types() -> None:
-    execution_id = "exec_0123456789abcdef0123456789abcdef"
+    execution_id_raw = "exec_0123456789abcdef0123456789abcdef"
+    from intergrax.contracts.execution_identity import (
+        validate_attempt_id,
+        validate_execution_id,
+        validate_run_id,
+    )
+
+    run_id = validate_run_id("run_0123456789abcdef0123456789abcdef")
+    attempt_id = validate_attempt_id("attempt_0123456789abcdef0123456789abcdef")
+    execution_id = validate_execution_id(execution_id_raw)
     token = bind_active_execution_identity(
-        run_id="run_0123456789abcdef0123456789abcdef",
-        attempt_id="attempt_0123456789abcdef0123456789abcdef",
+        run_id=run_id,
+        attempt_id=attempt_id,
         execution_id=execution_id,
     )
     try:

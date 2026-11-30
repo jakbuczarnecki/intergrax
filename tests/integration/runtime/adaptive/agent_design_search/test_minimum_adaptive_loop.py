@@ -1,6 +1,6 @@
-# Â© Artur Czarnecki. All rights reserved.
+# © Artur Czarnecki. All rights reserved.
 
-"""Â§5.30 positive and negative W1 LAB behavioral witnesses."""
+"""§5.30 positive and negative W1 LAB behavioral witnesses."""
 
 from __future__ import annotations
 
@@ -9,8 +9,17 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.contracts.execution_identity import mint_execution_id
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.graph_spec import (
+    ApplicationGraphSpec,
+    GraphNode,
+)
+from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
+from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
+from intergrax.contracts.agent_run_enums import AgentRunStatus
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id, validate_execution_id
+from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
@@ -44,11 +53,22 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
-from intergrax.runtime.nexus.response.final_response_composer import FinalResponseComposer
+from intergrax.runtime.execution.budget.ledger import (
+    InMemoryExecutionBudgetLedger,
+    fixed_execution_budget_ledger_factory,
+)
+from intergrax.runtime.execution.harness_task_execution_port import build_harness_root_task_execution_port
+from intergrax.runtime.execution.lineage.persistence import InMemoryExecutionLineagePersistence
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskState
+from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from testing_support.admitted_root_governance_identity import lab_admitted_root_governance_identity
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
+from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 
 
 class AdasLabBudgetLedger:
-    """Minimal ledger for ADAS LAB qualification â€” admits and records consumption."""
+    """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
 
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)
@@ -57,8 +77,112 @@ class AdasLabBudgetLedger:
         _ = (execution_id, amounts)
 
 
+class AdasMarkerStubAgent(UaepPipelineStubAgent):
+    """Deterministic ADAS lab agent — fixed marker output only."""
+
+    async def run(self, request: AgentRunRequest) -> AgentRunResult:
+        _ = request
+        return AgentRunResult(status=AgentRunStatus.SUCCEEDED, output=self._prefix)
+
+
+_ADAS_LAB_CAPABILITY = "adas.merge.lab"
+
+
+def _adas_lab_registry(*, empty_markers: bool = False) -> AgentRegistry:
+    registry = AgentRegistry()
+    marker_a = "" if empty_markers else "ADAS_MARKER_A"
+    marker_b = "" if empty_markers else "ADAS_MARKER_B"
+    registry.register(
+        AdasMarkerStubAgent(
+            agent_id="adas_lab_agent_a",
+            capability=_ADAS_LAB_CAPABILITY,
+            prefix=marker_a,
+            answer_separator="",
+            extra_capabilities=(_ADAS_LAB_CAPABILITY,),
+            always_match=True,
+            description="ADAS W1 lab agent A",
+        )
+    )
+    registry.register(
+        AdasMarkerStubAgent(
+            agent_id="adas_lab_agent_b",
+            capability=_ADAS_LAB_CAPABILITY,
+            prefix=marker_b,
+            answer_separator="",
+            extra_capabilities=(_ADAS_LAB_CAPABILITY,),
+            always_match=True,
+            description="ADAS W1 lab agent B",
+        )
+    )
+    return registry
+
+
+def _adas_lab_environment(*, merge_strategy: MergeStrategy) -> ApplicationEnvironmentProfile:
+    base = ApplicationEnvironmentProfile.lab_defaults(profile_id="adas.w1.merge.lab")
+    return base.model_copy(
+        update={
+            "graph_spec": ApplicationGraphSpec(
+                nodes=[
+                    GraphNode(agent_id="adas_lab_agent_a"),
+                    GraphNode(agent_id="adas_lab_agent_b"),
+                ],
+                edges=[],
+                trigger_capabilities=[_ADAS_LAB_CAPABILITY],
+            ),
+            "orchestration_profile": base.orchestration_profile.model_copy(
+                update={
+                    "classifier_kind": "rules",
+                    "merge_strategy": merge_strategy.value,
+                    "intent_routes": [
+                        IntentRoute(
+                            capability=_ADAS_LAB_CAPABILITY,
+                            keywords=["lab", "merge", "adas"],
+                        ),
+                    ],
+                },
+            ),
+        },
+    )
+
+
+def _governance_identity(task: Task) -> AdmittedRootGovernanceIdentity:
+    workspace_raw = task.metadata.get("workspace_id")
+    workspace = workspace_raw.strip() if isinstance(workspace_raw, str) else ""
+    if not workspace:
+        raise ValueError("ADAS lab task requires metadata workspace_id")
+    principal = (task.user_id or "").strip()
+    if not principal:
+        raise ValueError("ADAS lab task requires user_id")
+    return lab_admitted_root_governance_identity(
+        tenant_id=task.tenant_id,
+        workspace_id=workspace,
+        principal_id=principal,
+    )
+
+
+def _root_execution_id(
+    lineage: InMemoryExecutionLineagePersistence,
+    *,
+    tenant_id: str,
+    task_id: str,
+    run_id: str,
+    attempt_id: str,
+) -> str:
+    scope = build_execution_lineage_attempt_scope(
+        tenant_id=tenant_id,
+        task_id=task_id,
+        run_id=run_id,
+        attempt_id=attempt_id,
+    )
+    page = lineage.list_admissions_for_attempt(scope, limit=32)
+    for record in page.admissions:
+        if record.parent_execution_id is None:
+            return validate_execution_id(record.execution_id)
+    raise AssertionError("canonical root execution_id missing from lineage admissions")
+
+
 class FinalResponseLabRootPort:
-    """Canonical composition path via FinalResponseComposer (Â§5.30)."""
+    """Canonical harness root execution via UnifiedTaskRunner and Nexus LAB (§5.30)."""
 
     def __init__(
         self,
@@ -69,43 +193,78 @@ class FinalResponseLabRootPort:
         self._empty = empty_response
         self._force_mismatch = force_mismatch
         self.execution_ids: list[str] = []
+        self._lineage = InMemoryExecutionLineagePersistence()
+        self._budget_ledger = InMemoryExecutionBudgetLedger(
+            root_limits=RunBudget(max_total_tokens=1_000_000),
+        )
+        self._ledger_factory = fixed_execution_budget_ledger_factory(self._budget_ledger)
+
+    def _build_runner(self, merge_strategy: MergeStrategy) -> UnifiedTaskRunner:
+        registry = _adas_lab_registry(empty_markers=self._empty)
+        loop = build_nexus_loop_from_environment(
+            registry,
+            env=_adas_lab_environment(merge_strategy=merge_strategy),
+            execution_lineage_persistence=self._lineage,
+            execution_budget_ledger_factory=self._ledger_factory,
+            run_budget=RunBudget(max_total_tokens=1_000_000),
+            disable_human_decision_persistence=True,
+            disable_task_memory_persistence=True,
+            disable_runtime_event_persistence=True,
+        )
+        harness = build_harness_root_task_execution_port(
+            loop,
+            execution_budget_ledger_factory=self._ledger_factory,
+            run_budget=RunBudget(max_total_tokens=1_000_000),
+            admit_root_governance_identity=_governance_identity,
+        )
+        return UnifiedTaskRunner(
+            harness,
+            admitted_governance_identity_for_task=_governance_identity,
+        )
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
-        if self._empty:
+        if self._force_mismatch:
+            effective = (
+                MergeStrategy.CONCAT if request.merge_strategy is MergeStrategy.LAST_WINS else request.merge_strategy
+            )
+        else:
+            effective = request.merge_strategy
+        runner = self._build_runner(request.merge_strategy)
+        task = Task(
+            tenant_id=request.tenant_id,
+            user_id="operator",
+            message=request.task_input,
+            context=TaskContext(capability=_ADAS_LAB_CAPABILITY, intent="adas-w1-lab"),
+            metadata={"workspace_id": request.workspace_id, "adas_search_run_id": request.search_run_id},
+        )
+        run_id = mint_run_id()
+        attempt_id = mint_attempt_id()
+        result = await runner.run_task(task, run_id=run_id, attempt_id=attempt_id)
+        if result.state is not TaskState.COMPLETED:
             return AdasRootExecutionOutcome(
-                execution_id=mint_execution_id(),
+                execution_id="",
                 final_response="",
                 effective_merge_strategy=request.merge_strategy,
-                tokens_consumed=1.0,
-                monetary_consumed=0.0,
-                succeeded=True,
+                tokens_consumed=None,
+                monetary_consumed=None,
+                succeeded=False,
+                failure_reason=f"root execution state {result.state.value}",
             )
-        run_id = "run_0123456789abcdef0123456789abcdef"
-        results = [
-            AgentExecutionResult(
-                agent_id="adas_lab_agent_a",
-                run_id=run_id,
-                status=AgentExecutionStatus.COMPLETED,
-                summary="ADAS_MARKER_A",
-            ),
-            AgentExecutionResult(
-                agent_id="adas_lab_agent_b",
-                run_id=run_id,
-                status=AgentExecutionStatus.COMPLETED,
-                summary="ADAS_MARKER_B",
-            ),
-        ]
-        composer = FinalResponseComposer(merge_strategy=request.merge_strategy)
-        final = composer.compose_summary(results)
-        execution_id = mint_execution_id()
+        execution_id = _root_execution_id(
+            self._lineage,
+            tenant_id=request.tenant_id,
+            task_id=task.task_id,
+            run_id=run_id,
+            attempt_id=attempt_id,
+        )
         self.execution_ids.append(execution_id)
-        effective = MergeStrategy.CONCAT if self._force_mismatch else request.merge_strategy
+        tokens = float(result.summary.metrics.total_tokens)
         return AdasRootExecutionOutcome(
             execution_id=execution_id,
-            final_response=final,
+            final_response=result.answer or "",
             effective_merge_strategy=effective,
-            tokens_consumed=10.0,
-            monetary_consumed=0.01,
+            tokens_consumed=tokens,
+            monetary_consumed=0.0,
             succeeded=True,
         )
 
