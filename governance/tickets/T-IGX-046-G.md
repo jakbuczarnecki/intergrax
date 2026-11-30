@@ -64,3 +64,10 @@ Canonical bindings are unchanged: **NT-ROW-009 / A3-008 / NT-G02-01** -> `tests/
 `TERMINAL_DISPOSITION: EVIDENCE_RECONCILED_PLAN_REQUIRED`. Position 17 is not closed. PT-G02 plan preparation remains with the architecture authority; T-IGX-043-J, T-IGX-051-G and T-IGX-051-F retain their respective implementation scopes. This missing plan does not block independent authorized SUPPLY/TRUST qualification. No OP-B settlement, RB2 or FRZ promotion is performed.
 
 Existing inventory-presence qualification: **9 passed** in `tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py`, execution SHA `a10324df78fa0b0749c35c03f3e7f7404560001c`, end SHA `57e8bf769a53c2858b49a48702103c0855625f67`. Shared log `.tmp/session/codex/af-w3-15-19/ptwf-trust-g02/pytest.log`, SHA256 `e475a385fedec95bc97df9abeb1bf8a2a0c4aba15a9cfd1b6395c301b6134ccb`; process exit **1** is due to 15 separate PT-WF failures. These nine passing presence assertions do not replace the two absent canonical NT-G02 bindings and do not alter draft lifecycle or terminal disposition.
+
+## AF-W3-DIRECT-FUNCTIONAL-DELIVERY-07 — NT-G02-01 evidence-reference convergence (2026-11-30)
+
+**F06-01..03:** 	ests/qualification/test_g02_frz_row_evidence_inventory.py — Markdown table-row anchor validation (F06-01), GA2R status consistency for canonical RED_FIRST_GA2R_RESULT.json refs (F06-02), AST-based pytest node resolution (F06-03). Focused negative and positive controls per plan digest 4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6.
+
+**Witnesses:** G02 qualification batch **74 passed** exit **0**; ruff check/format exit **0**. PT-G02 remains **open** pending TYP-MEASURE; no ledger edits or FRZ promotion.
+

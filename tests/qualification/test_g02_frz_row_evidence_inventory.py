@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,9 @@ _GA2R_PATH = (
 _BINDINGS_PATH = _REPO_ROOT / "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json"
 _RW_PLAN_PATH = _REPO_ROOT / "docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json"
 _GA2R_JSON_SEGMENT = "RED_FIRST_GA2R_RESULT.json"
+_GA2R_CANONICAL_REL = (
+    "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json"
+)
 _NON_ACCEPTED_RED_DISPOSITIONS = frozenset({"RED_FIRST_OUT", "RED_FIRST_LATER_WAVE"})
 _GA2R_SCHEMA_ID = "af2.red_first_ga2r.v1"
 
@@ -71,7 +75,52 @@ def _parse_evidence_ref(ref: object) -> tuple[str | None, str | None]:
 def _evidence_ref_targets_ga2r(ref: object) -> bool:
     if not ref or not isinstance(ref, str):
         return False
-    return _GA2R_JSON_SEGMENT in ref
+    text = ref.strip().replace("\\", "/")
+    if "#" not in text:
+        return False
+    path_part, anchor = text.split("#", 1)
+    if not path_part or not anchor or anchor.strip() != anchor:
+        return False
+    return path_part == _GA2R_CANONICAL_REL
+
+
+def _normalize_frz_table_cell(cell: str) -> str:
+    text = cell.strip()
+    if text.startswith("`") and text.endswith("`") and len(text) >= 2:
+        text = text[1:-1].strip()
+    return text
+
+
+def _markdown_table_has_frz_row(content: str, frz_id: str) -> bool:
+    for line in content.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [part.strip() for part in line.strip().strip("|").split("|")]
+        if not cells or cells[0] == "Row" or all(set(cell) <= {"-"} for cell in cells):
+            continue
+        if _normalize_frz_table_cell(cells[0]) == frz_id:
+            return True
+    return False
+
+
+def _pytest_target_function_name(node_id: str) -> str:
+    base = node_id.strip()
+    if "[" in base:
+        base = base.split("[", 1)[0]
+    if "::" in base:
+        base = base.rsplit("::", 1)[-1]
+    return base
+
+
+def _python_module_defines_function(path: Path, function_name: str) -> bool:
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name:
+            return True
+    return False
 
 
 def _ga2r_index_from_file(path: Path) -> dict[str, dict[str, Any]]:
@@ -112,17 +161,21 @@ def _validate_historical_evidence_anchor(frz_id: str, path: Path, anchor: str) -
                 return []
         return [f"{frz_id}: historical evidence JSON missing row table"]
     content = path.read_text(encoding="utf-8")
-    if anchor != frz_id and frz_id not in content:
+    if anchor != frz_id:
         return [f"{frz_id}: invalid referenced row identity {anchor!r} in historical record"]
-    return []
+    if path.suffix.lower() == ".md":
+        if not _markdown_table_has_frz_row(content, frz_id):
+            return [f"{frz_id}: invalid referenced row identity {anchor!r} in historical record"]
+        return []
+    return [f"{frz_id}: unsupported historical evidence format: {path.name}"]
 
 
 def _validate_pytest_evidence_ref(frz_id: str, rel_path: str, node_id: str) -> list[str]:
     path = _REPO_ROOT / rel_path
     if not path.is_file():
         return [f"{frz_id}: missing historical evidence path: {rel_path}"]
-    text = path.read_text(encoding="utf-8")
-    if f"def {node_id}" not in text and node_id not in text:
+    fn_name = _pytest_target_function_name(node_id)
+    if not _python_module_defines_function(path, fn_name):
         return [f"{frz_id}: invalid referenced test node {node_id!r}"]
     return []
 
@@ -162,8 +215,17 @@ def validate_effective_evidence_reference(
         if anchor != frz_id:
             return [f"{frz_id}: invalid referenced row identity {anchor!r} in GA2R ref"]
         ga2r_status = ga2r_row.get("status")
-        if status == "RED_AT_PREFIX" and ga2r_status in _NON_ACCEPTED_RED_DISPOSITIONS:
-            return [f"{frz_id}: incompatible GA2R disposition {ga2r_status!r} for RED_AT_PREFIX"]
+        if ga2r_status is None or (isinstance(ga2r_status, str) and not str(ga2r_status).strip()):
+            return [f"{frz_id}: missing GA2R status for GA2R evidence ref"]
+        if status == "EVIDENCE_MISSING":
+            if ga2r_status != "EVIDENCE_MISSING":
+                return [f"{frz_id}: incompatible GA2R disposition {ga2r_status!r} for EVIDENCE_MISSING"]
+            return []
+        if status == "RED_AT_PREFIX":
+            if ga2r_status in _NON_ACCEPTED_RED_DISPOSITIONS or ga2r_status == "EVIDENCE_MISSING":
+                return [f"{frz_id}: incompatible GA2R disposition {ga2r_status!r} for RED_AT_PREFIX"]
+            if ga2r_status != "RED_AT_PREFIX":
+                return [f"{frz_id}: incompatible GA2R disposition {ga2r_status!r} for RED_AT_PREFIX"]
         return []
     rel, anchor = _parse_evidence_ref(ref)
     if rel is None:
@@ -570,6 +632,86 @@ def test_nt_g02_01_seeded_canonical_owner_mismatch_refused() -> None:
     ctx["canonical"] = poisoned
     integrity, _ = validate_frz_inventory_and_qualification(inventory, **ctx)
     assert any("FRZ-OWN-03" in e and "canonical owner_ticket" in e for e in integrity)
+
+
+def test_nt_g02_01_markdown_anchor_without_table_row_refused(tmp_path: Path) -> None:
+    md = tmp_path / "seeded_v5_anchor.md"
+    md.write_text(
+        "# disposition\n\nMention of FRZ-PLG-99 in prose without a table row.\n",
+        encoding="utf-8",
+    )
+    errors = _validate_historical_evidence_anchor("FRZ-PLG-99", md, "FRZ-PLG-99")
+    assert errors
+    assert any("invalid referenced row identity" in item for item in errors)
+
+
+def test_nt_g02_01_markdown_frz_id_only_in_prose_refused(tmp_path: Path) -> None:
+    md = tmp_path / "seeded_v5_prose.md"
+    md.write_text(
+        "# disposition\n\n| Row | note |\n| --- | --- |\n| `FRZ-OTHER` | x |\n\nFRZ-PLG-99 appears only here.\n",
+        encoding="utf-8",
+    )
+    errors = _validate_historical_evidence_anchor("FRZ-PLG-99", md, "FRZ-PLG-99")
+    assert errors
+
+
+def test_nt_g02_01_markdown_valid_table_row_accepted(tmp_path: Path) -> None:
+    frz_id = "FRZ-PLG-99"
+    md = tmp_path / "seeded_v5_valid.md"
+    md.write_text(
+        f"# disposition\n\n| Row | note |\n| --- | --- |\n| `{frz_id}` | seeded |\n",
+        encoding="utf-8",
+    )
+    assert _validate_historical_evidence_anchor(frz_id, md, frz_id) == []
+
+
+def test_nt_g02_01_ga2r_red_at_prefix_with_evidence_missing_refused() -> None:
+    canonical = _load_code_fix_inventory()
+    ga2r = _load_ga2r_rows()
+    frz_id = "FRZ-BND-05"
+    row = {**canonical[frz_id], "red_first_status": "RED_AT_PREFIX"}
+    poisoned_ga2r = {**ga2r[frz_id], "status": "EVIDENCE_MISSING"}
+    errors = validate_effective_evidence_reference(frz_id, row, {frz_id: poisoned_ga2r})
+    assert any("incompatible GA2R disposition" in item for item in errors)
+
+
+def test_nt_g02_01_ga2r_missing_status_refused() -> None:
+    canonical = _load_code_fix_inventory()
+    ga2r = _load_ga2r_rows()
+    frz_id = "FRZ-BND-05"
+    row = canonical[frz_id]
+    poisoned_ga2r = {**ga2r[frz_id], "status": ""}
+    errors = validate_effective_evidence_reference(frz_id, row, {frz_id: poisoned_ga2r})
+    assert any("missing GA2R status" in item for item in errors)
+
+
+def test_nt_g02_01_ga2r_matching_status_accepted() -> None:
+    canonical = _load_code_fix_inventory()
+    ga2r = _load_ga2r_rows()
+    frz_id = "FRZ-BND-05"
+    row = canonical[frz_id]
+    assert validate_effective_evidence_reference(frz_id, row, ga2r) == []
+
+
+def test_nt_g02_01_pytest_name_only_in_comment_refused(tmp_path: Path) -> None:
+    mod = tmp_path / "mod.py"
+    mod.write_text(
+        '# def test_only_in_comment():\n"""test_only_in_comment"""\nx = "test_only_in_comment"\n',
+        encoding="utf-8",
+    )
+    assert not _python_module_defines_function(mod, "test_only_in_comment")
+    mod.write_text("def test_only_in_comment():\n    assert True\n", encoding="utf-8")
+    assert _python_module_defines_function(mod, "test_only_in_comment")
+
+
+def test_nt_g02_01_pytest_parametrized_node_resolves_function_name() -> None:
+    node = "test_nt_plg_02_external_structural_plugin_registers_without_core_patch[param]"
+    assert _pytest_target_function_name(node) == (
+        "test_nt_plg_02_external_structural_plugin_registers_without_core_patch"
+    )
+    path_part = "tests/unit/applications/test_nt_plg_red_first_probes.py"
+    node_id = "test_nt_plg_02_external_structural_plugin_registers_without_core_patch"
+    assert _validate_pytest_evidence_ref("FRZ-PLG-02", path_part, node_id) == []
 
 
 def test_nt_g02_01_fully_settled_synthetic_inventory_passes() -> None:
