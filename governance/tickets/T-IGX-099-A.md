@@ -78,3 +78,27 @@ DIRECT_DEVELOPMENT continues to require normal guarded development push; AUTHORI
 CONT publication and automatic continuation are reported by the executor; independent evidence acceptance remains pending. CANCEL oracle FAIL (reported followup to B; binding cancelled; B not implemented). Preserve both trials, ledgers and evidence, including .tmp/session/SDD-K6-CANARY-02/k6_cancel_reconciliation.json. No new live SDD enrollment or engine-driven domain pilot is authorized by this fallback. Further SDD qualification requires its own applicable authorized plan/ticket and independent review, separate from feature delivery. No K6 GO, K7 activation, retrospective certification, or gate waiver.
 
 Recording baseline: dda4db140a4fccc04422d4dc90d84e7d9e45bdf7. Ticket lifecycle remains plan_approved. This record does not close T-IGX-099-A.
+
+## Operator decision — OD-DEVOS-DELIVERY-SIMPLIFICATION-01 (2026-11-30)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DELIVERY-SIMPLIFICATION-01.
+>
+> Autoryzuję konsolidację i uproszczenie istniejącego DevOS, wycofanie dodatkowych obowiązków metodycznych FSC/EXC/EVC/RCC/Delta/DMC w kontrolowanym profilu dostarczania oraz zastąpienie ich istniejącymi mechanizmami DevOS i minimalną automatyczną telemetrią.
+>
+> Autoryzuję przygotowanie odpowiednich zmian kanonicznych, wykorzystanie istniejących komponentów i implementację wyłącznie brakujących mechanizmów.
+>
+> Wszystkie obowiązkowe bramy jakości, uprawnienia, kontrola zakresu, niezależna akceptacja, istniejące wymagania enrollmentów i bezpieczeństwo publikacji pozostają zachowane.
+>
+> Nie autoryzuję rozbudowy silnika SDD, aktywacji K7 ani tworzenia kolejnego frameworka bez wykazanej konieczności.
+>
+> Pierwszym kryterium skuteczności będzie ukończenie rzeczywistego wymagania Enterprise Campaign R02.
+
+### Effective scope and precedence
+
+Upon guarded publication on trusted origin/development, this decision supersedes the additional FSC/EXC/EVC/RCC/Delta/DMC planning/reporting obligations in OD-SDD-CONTROLLED-FALLBACK-01 for the simplified direct delivery profile only. Existing approved tickets/plans or approved batches, domain-native acceptance oracles, required evidence, freshness, mandatory gates, independent review, lifecycle, scope, role and publication rules remain binding. The canonical skill defines the simplified procedure. Existing domain-specific records and required evidence are not removed or renamed.
+
+The first controlled pilot is EC04 R02 under its existing T-IGX-098-C authority. This decision does not enlarge that write set, grant a new domain approval, accept R02, authorize G6/IIAC/FRZ, or release other paused work. All four roadmap sessions remain paused except for the expressly dispatched R02 pilot after publication. Any later expansion requires an actual pilot result and applicable authority. No required/active enrollment changes, no live SDD activation, no K6 GO, no K7, no change to the approved T-IGX-099-A plan/digest or lifecycle. Prior decisions and qualification evidence remain historical records. No new framework, publisher or gate exemption.
+
+Recording baseline: d20a3eac1616115878421b658006b0d9433dd035. This decision records the Operator's direct authorization, not a delegated signature or independent verdict. The initial change is limited to this ticket, the canonical skill and the DevOS documentation hub; no SDD engine change. Existing guarded publication and mandatory validation apply.
