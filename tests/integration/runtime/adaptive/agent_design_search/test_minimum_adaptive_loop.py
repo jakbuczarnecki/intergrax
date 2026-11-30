@@ -75,6 +75,8 @@ from testing_support.admitted_root_governance_identity import lab_admitted_root_
 from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 
+W1_LAB_PER_ROOT_TOKEN_CEILING = 5_000
+
 
 class AdasLabBudgetLedger:
     """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
@@ -117,15 +119,27 @@ class AdasAggregateCanonicalLedger:
     """ADAS aggregate envelope via canonical ledger admission and reconciliation."""
 
     _pool: InMemoryExecutionBudgetLedger
+    _per_dispatch_token_ceiling: int | None = None
 
     @classmethod
-    def for_objective(cls, objective: AgentDesignObjective) -> AdasAggregateCanonicalLedger:
+    def for_objective(
+        cls,
+        objective: AgentDesignObjective,
+        *,
+        per_dispatch_token_ceiling: int | None = None,
+    ) -> AdasAggregateCanonicalLedger:
         token_cap = int(objective.aggregate_limits.aggregate_token_allowance)
-        return cls(_pool=InMemoryExecutionBudgetLedger(root_limits=NexusRunBudget(max_total_tokens=token_cap)))
+        return cls(
+            _pool=InMemoryExecutionBudgetLedger(root_limits=NexusRunBudget(max_total_tokens=token_cap)),
+            _per_dispatch_token_ceiling=per_dispatch_token_ceiling,
+        )
 
     def snapshot_root_available(self) -> RunBudget:
         remaining = self._pool.snapshot_root_available()
-        return RunBudget(max_total_tokens=remaining.max_total_tokens)
+        tokens = remaining.max_total_tokens
+        if tokens is not None and self._per_dispatch_token_ceiling is not None:
+            tokens = min(tokens, self._per_dispatch_token_ceiling)
+        return RunBudget(max_total_tokens=tokens)
 
     def grant_child_budget(
         self,
@@ -496,36 +510,39 @@ async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: P
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline)
-    aggregate = AdasAggregateCanonicalLedger.for_objective(objective)
+    envelope_cap = int(objective.aggregate_limits.aggregate_token_allowance)
+    aggregate = AdasAggregateCanonicalLedger.for_objective(
+        objective,
+        per_dispatch_token_ceiling=W1_LAB_PER_ROOT_TOKEN_CEILING,
+    )
     controller, objective, port, _, _ = _build_controller(
         archive,
         objective=objective,
         aggregate_ledger=aggregate,
     )
-    envelope_cap = int(objective.aggregate_limits.aggregate_token_allowance)
     aggregate_before = aggregate._pool.snapshot_root_available().max_total_tokens
+    assert aggregate_before is not None
     assert aggregate_before == envelope_cap
     result = await controller.run(objective)
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert result.baseline_execution_ref != result.candidate_execution_ref
     assert len(port.execution_ids) == 2
     assert len(port.admitted_dispatch_budgets) == 2
-    # R12-A — admitted per-run ceiling fits remaining aggregate allowance before each dispatch
+    # R12-A — equal per-run admission ceilings within the aggregate envelope
     baseline_admitted = port.admitted_dispatch_budgets[0].max_total_tokens
     candidate_admitted = port.admitted_dispatch_budgets[1].max_total_tokens
-    assert baseline_admitted == envelope_cap
-    assert candidate_admitted is not None and baseline_admitted is not None
-    assert candidate_admitted <= baseline_admitted
+    assert baseline_admitted is not None and candidate_admitted is not None
+    assert baseline_admitted == candidate_admitted == W1_LAB_PER_ROOT_TOKEN_CEILING
     assert baseline_admitted <= envelope_cap
     assert candidate_admitted <= envelope_cap
+    assert 2 * W1_LAB_PER_ROOT_TOKEN_CEILING <= envelope_cap
     assert port.ledger_for_root_execution(port.execution_ids[0]) is not port.ledger_for_root_execution(
         port.execution_ids[1]
     )
     for execution_id in port.execution_ids:
         validated = validate_execution_id(execution_id)
         admitted_for_run = port.admitted_for_execution(validated)
-        assert admitted_for_run.max_total_tokens is not None
-        assert admitted_for_run.max_total_tokens <= envelope_cap
+        assert admitted_for_run.max_total_tokens == W1_LAB_PER_ROOT_TOKEN_CEILING
         reserved = port.ledger_for_root_execution(validated).snapshot_reservation_remaining(validated)
         # R12-C — isolated engine ledger tracks each admitted root identity
         assert reserved.max_total_tokens is not None
