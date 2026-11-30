@@ -16,8 +16,49 @@ _REPO = Path(__file__).resolve().parents[3]
 _TABLE_B_DOC = (
     _REPO / "docs" / "project" / "maintainers" / "qualification" / "PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md"
 )
+_PDC_DEBT_REGISTER = (
+    _REPO
+    / "docs"
+    / "project"
+    / "maintainers"
+    / "qualification"
+    / "platform_domain_completeness"
+    / "PDC_DEBT_REGISTER.md"
+)
 
 _REQUIRED_COLUMNS = ("EXCEPTION_ID", "ARCH_FREEZE_IMPACT", "REMEDIATION", "OWNER")
+_CANONICAL_ROW_ID = re.compile(r"PDC-D[1-8]-R\d{3}")
+
+
+def load_canonical_partial_row_identities(
+    path: Path = _PDC_DEBT_REGISTER,
+) -> tuple[frozenset[str], list[str]]:
+    violations: list[str] = []
+    text = path.read_text(encoding="utf-8")
+    start = text.find("## 13.")
+    if start < 0:
+        return frozenset(), ["canonical PDC debt register section 13 missing"]
+    section = text[start:]
+    header: list[str] | None = None
+    identities: set[str] = set()
+    for line in section.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [part.strip() for part in line.strip().strip("|").split("|")]
+        if not cells or cells[0] == "Row":
+            header = cells
+            continue
+        if header is None or set(cells) <= {"---"} or all(set(cell) <= {"-"} for cell in cells):
+            continue
+        if len(cells) != len(header):
+            violations.append("canonical section 13: malformed debt row table")
+            continue
+        identities.update(_CANONICAL_ROW_ID.findall(cells[0]))
+    if not identities and not violations:
+        violations.append("canonical section 13: no PARTIAL row identities found")
+    elif len(identities) != 13:
+        violations.append(f"canonical section 13 expected 13 row identities, got {len(identities)}")
+    return frozenset(identities), violations
 
 
 def load_pdc_partial_debt_table_b(path: Path = _TABLE_B_DOC) -> tuple[list[dict[str, str]], list[str]]:
@@ -81,6 +122,15 @@ def validate_pdc_partial_inventory(
     for exc_id, owners in by_id.items():
         if len(owners) > 1:
             violations.append(f"{exc_id}: multiple owners {sorted(owners)}")
+    expected, canonical_violations = load_canonical_partial_row_identities()
+    violations.extend(canonical_violations)
+    if expected and not canonical_violations:
+        observed = {entry.get("EXCEPTION_ID", "").strip() for entry in entries}
+        observed.discard("")
+        for missing in sorted(expected - observed):
+            violations.append(f"missing canonical identifier: {missing}")
+        for unexpected in sorted(observed - expected):
+            violations.append(f"unexpected identifier: {unexpected}")
     return violations
 
 
@@ -139,3 +189,38 @@ def test_nt_debt_04_1_duplicate_id_refusal() -> None:
     duplicate.append(deepcopy(entries[0]))
     violations = validate_pdc_partial_inventory(duplicate)
     assert any("duplicate EXCEPTION_ID" in item for item in violations)
+
+
+def test_nt_debt_04_1_refuses_replaced_canonical_identity() -> None:
+    entries, _parse = load_pdc_partial_debt_table_b()
+    substituted = deepcopy(entries)
+    replaced_id = substituted[0]["EXCEPTION_ID"]
+    substituted[0]["EXCEPTION_ID"] = "PDC-D1-R999"
+    assert len(substituted) == 13
+    violations = validate_pdc_partial_inventory(substituted)
+    assert any(f"missing canonical identifier: {replaced_id}" in item for item in violations)
+    assert any("unexpected identifier: PDC-D1-R999" in item for item in violations)
+
+
+def test_nt_debt_04_1_refuses_extra_canonical_identity() -> None:
+    entries, _parse = load_pdc_partial_debt_table_b()
+    extra = deepcopy(entries)
+    extra.append(deepcopy(entries[0]))
+    extra[-1]["EXCEPTION_ID"] = "PDC-D8-R001"
+    violations = validate_pdc_partial_inventory(extra)
+    assert any("unexpected identifier: PDC-D8-R001" in item for item in violations)
+
+
+def test_nt_debt_04_1_refuses_missing_canonical_identity() -> None:
+    entries, _parse = load_pdc_partial_debt_table_b()
+    removed = deepcopy(entries[1:])
+    violations = validate_pdc_partial_inventory(removed)
+    assert any("missing canonical identifier:" in item for item in violations)
+
+
+def test_nt_debt_04_1_refuses_canonical_section_absent(tmp_path: Path) -> None:
+    dent = tmp_path / "empty_register.md"
+    dent.write_text("# no section 13\n", encoding="utf-8")
+    expected, parse_issues = load_canonical_partial_row_identities(dent)
+    assert not expected
+    assert any("section 13" in item for item in parse_issues)
