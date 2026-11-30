@@ -47,16 +47,17 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
     if registry.returncode != 0:
         return registry.returncode
 
-    gate = subprocess.run(
-        [
-            sys.executable,
-            str(_REPO / "scripts/ci/run_regression_gate_ci.py"),
-            "--profile",
-            profile,
-        ],
-        cwd=_REPO,
-        check=False,
-    )
+    gate_command = [
+        sys.executable,
+        str(_REPO / "scripts/ci/run_regression_gate_ci.py"),
+        "--profile",
+        profile,
+    ]
+    if profile == "fast":
+        # Match the existing pre-push fast path: validate the active environment
+        # and lock without synchronizing a venv another process may be using.
+        gate_command.append("--skip-uv-sync")
+    gate = subprocess.run(gate_command, cwd=_REPO, check=False)
     if gate.returncode != 0:
         return gate.returncode
 

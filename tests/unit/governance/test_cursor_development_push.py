@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -594,3 +595,56 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
     result = m._run_sdd_publication_gate(execution, "uv")
     assert result.returncode == 1
     assert "module origin mismatch" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("profile", "failed_step"),
+    [
+        ("fast", None),
+        ("fast", 1),
+        ("fast", 2),
+        ("fast", 3),
+        ("smoke", None),
+        ("enterprise", None),
+        ("full", None),
+    ],
+)
+def test_ticket_fast_gate_does_not_resync(
+    monkeypatch: pytest.MonkeyPatch, profile: str, failed_step: int | None
+) -> None:
+    from scripts.governance.igx_gov import sdd, ticket
+
+    monkeypatch.setattr(sdd, "verify_publication_alignment", lambda *args, **kwargs: (True, {"enrolled": False}))
+    calls: list[list[str]] = []
+
+    def run(command: list[str], *, cwd: Path, check: bool) -> subprocess.CompletedProcess[str]:
+        assert cwd == ticket._REPO
+        assert check is False
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 7 if len(calls) == failed_step else 0)
+
+    monkeypatch.setattr(ticket.subprocess, "run", run)
+    assert ticket.run_ticket(profile=profile, skip_smoke=True) == (7 if failed_step else 0)
+
+    expected = [
+        [sys.executable, str(ticket._REPO / "scripts/governance/verify_commit_ticket_refs.py"), "--mode", "push"],
+        [sys.executable, str(ticket._REPO / "scripts/governance/validate_policy_registry.py")],
+        [sys.executable, str(ticket._REPO / "scripts/ci/run_regression_gate_ci.py"), "--profile", profile],
+    ]
+    if profile == "fast":
+        expected[2].append("--skip-uv-sync")
+    assert calls == expected[:failed_step]
+
+
+def test_ticket_rejects_invalid_enrollment_before_any_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts.governance.igx_gov import sdd, ticket
+
+    monkeypatch.setattr(
+        sdd, "verify_publication_alignment", lambda *args, **kwargs: (False, {"enrolled": True, "error": "fixture"})
+    )
+
+    def unexpected_run(*args: object, **kwargs: object) -> None:
+        pytest.fail("invalid enrollment must not dispatch a subprocess")
+
+    monkeypatch.setattr(ticket.subprocess, "run", unexpected_run)
+    assert ticket.run_ticket(skip_smoke=True) == 14
