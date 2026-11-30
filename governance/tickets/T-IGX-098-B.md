@@ -35,10 +35,13 @@ uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposit
 
 Classifier/discovery changes; DUP-X re-pin; GCA product deltas.
 
-## Owner checkpoint — EC04-CONTROLLED-FALLBACK-05
+## Owner checkpoint — EC04-CONTROLLED-FALLBACK-06 (C0)
 
-- `_prod_delta_disposition.py`: EC04 supplemental scoped rows (`strict_host_dependency_injection`, `tools_summary`, `otlp_transport`); `historical_evidence_invalidation_violations` exempts EC03 residual (RED) accounting paths.
-- **Residual:** `test_roadmap_replay_x_mechanical_exit_gates.py::test_replay_x_prod_delta_empty_since_dup_x` still non-zero on `development` (unscoped intergrax tier delta vs DUP-X pin `a7d83925`) — full EC04 replay settlement out of single incremental patch.
+- Removed unauthorized `_EC04_SUPPLEMENTAL_SCOPED` disposition rows (`368ce2f16` regression); production paths unchanged.
+- Restored fail-closed `historical_evidence_invalidation_violations()` — EC03 RED/MISSING/UNKNOWN/INVALIDATED residual paths are not exempt from unscoped prod-delta tally.
+- Negative controls: `test_ec04_rejects_unauthorized_supplemental_paths_from_ec03_membership`, `test_ec03_red_residual_witnesses_remain_unqualified_production_deltas`, `test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate`.
+- Qualification: `uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py -q` → **8 passed**, exit **0**.
+- Mechanical gates: `test_replay_x_prod_delta_empty_since_dup_x`, `historical_evidence_invalidated_by_later_changes` remain **FAIL** on `development` (explicit unscoped prod delta; not masked).
 
 ## Lifecycle state
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Final
 
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_PROD_DELTA_BATCHES,
@@ -17,6 +18,7 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
+    historical_evidence_invalidation_violations,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -26,6 +28,14 @@ _EC03_RUN = (
 _JSONL = _REPO_ROOT / _EC03_RUN / "REPLAY_UNSCOPED_PATHS.jsonl"
 
 _UNAUTHORIZED_EXTRA_PATH = "intergrax/runtime/otlp_transport.py"
+
+_EC04_REJECTED_SUPPLEMENTAL_PATHS: Final[frozenset[str]] = frozenset(
+    {
+        "agents/external_contractor_adapter/strict_host_dependency_injection.py",
+        "intergrax/runtime/nexus/tracing/tools/tools_summary.py",
+        "intergrax/runtime/observability/exporters/otlp/otlp_transport.py",
+    }
+)
 
 
 def _ec03_authoritative_paths() -> frozenset[str]:
@@ -87,3 +97,29 @@ def test_ec03_rejects_unauthorized_additional_path_in_accepted_set() -> None:
     assert _UNAUTHORIZED_EXTRA_PATH not in accepted
     assert _UNAUTHORIZED_EXTRA_PATH not in ec03_accounting_paths()
     assert _UNAUTHORIZED_EXTRA_PATH not in REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS
+
+
+def test_ec04_rejects_unauthorized_supplemental_paths_from_ec03_membership() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    accounting = ec03_accounting_paths()
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(accepted)
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(accounting)
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def test_ec03_red_residual_witnesses_remain_unqualified_production_deltas() -> None:
+    residual = ec03_residual_scoped_paths()
+    red_paths = {
+        path for batch in EC03_PROD_DELTA_BATCHES for path in batch[:-2] if ec03_batch_witness(batch[-2]) == "RED"
+    }
+    assert red_paths <= residual
+    assert red_paths.isdisjoint(ec03_accepted_scoped_paths())
+    assert red_paths.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate() -> None:
+    residual = ec03_residual_scoped_paths()
+    violations = historical_evidence_invalidation_violations(_REPO_ROOT)
+    unscoped_violations = [v for v in violations if v.startswith("unscoped_prod_delta:")]
+    assert unscoped_violations
+    assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
