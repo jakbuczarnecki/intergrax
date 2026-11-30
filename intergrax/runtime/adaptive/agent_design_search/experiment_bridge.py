@@ -9,6 +9,7 @@ from typing import Protocol
 
 from intergrax.contracts.execution_identity import validate_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class AdasRootExecutionRequest:
     search_run_id: str
     objective_id: str
     label: str
+    admitted_run_budget: RunBudget
 
 
 @dataclass(frozen=True, slots=True)

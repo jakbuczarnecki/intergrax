@@ -106,6 +106,7 @@ class AgentDesignSearchController:
             detail = stop.detail if stop and stop.detail else str(admission.value)
             return self._cancelled_run(objective, search_run, started, detail)
 
+        admitted_run_budget = self._policy.admitted_run_budget
         self._policy.mark_dispatched()
         baseline_exec = await self._bridge.run_configuration_arm(
             AdasRootExecutionRequest(
@@ -116,6 +117,7 @@ class AgentDesignSearchController:
                 search_run_id=search_run_id,
                 objective_id=objective.objective_id,
                 label="baseline",
+                admitted_run_budget=admitted_run_budget,
             )
         )
         if not baseline_exec.succeeded:
@@ -196,6 +198,7 @@ class AgentDesignSearchController:
             detail = stop.detail if stop and stop.detail else str(admission.value)
             return self._cancelled_run(objective, search_run, started, detail)
 
+        candidate_admitted = self._policy.admitted_run_budget
         self._policy.mark_dispatched()
         candidate_exec = await self._bridge.run_configuration_arm(
             AdasRootExecutionRequest(
@@ -206,6 +209,7 @@ class AgentDesignSearchController:
                 search_run_id=search_run_id,
                 objective_id=objective.objective_id,
                 label="candidate",
+                admitted_run_budget=candidate_admitted,
             )
         )
         if not candidate_exec.succeeded:

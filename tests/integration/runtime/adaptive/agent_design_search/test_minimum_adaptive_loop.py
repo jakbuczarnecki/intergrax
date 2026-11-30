@@ -275,13 +275,13 @@ class FinalResponseLabRootPort:
         self._force_mismatch = force_mismatch
         self.execution_ids: list[str] = []
         self._lineage = InMemoryExecutionLineagePersistence()
-        self._per_run_admission = RunBudget(max_total_tokens=1_000_000)
         self._ledger_by_execution_id: dict[str, InMemoryExecutionBudgetLedger] = {}
+        self._admitted_by_execution_id: dict[str, RunBudget] = {}
+        self.admitted_dispatch_budgets: list[RunBudget] = []
 
-    @property
-    def execution_budget_ledger(self) -> InMemoryExecutionBudgetLedger:
-        """Per-run admission probe — each root Run receives its own ledger at dispatch."""
-        return InMemoryExecutionBudgetLedger(root_limits=self._per_run_admission)
+    def admitted_for_execution(self, execution_id: str) -> RunBudget:
+        validated = validate_execution_id(execution_id)
+        return self._admitted_by_execution_id[validated]
 
     def ledger_for_root_execution(self, execution_id: str) -> InMemoryExecutionBudgetLedger:
         """Ledger instance that owned the canonical harness Run for this root execution_id."""
@@ -291,8 +291,9 @@ class FinalResponseLabRootPort:
     def _build_runner(
         self,
         merge_strategy: MergeStrategy,
+        admitted_run_budget: RunBudget,
     ) -> tuple[UnifiedTaskRunner, InMemoryExecutionBudgetLedger]:
-        run_ledger = InMemoryExecutionBudgetLedger(root_limits=self._per_run_admission)
+        run_ledger = InMemoryExecutionBudgetLedger(root_limits=admitted_run_budget)
         ledger_factory = fixed_execution_budget_ledger_factory(run_ledger)
         registry = _adas_lab_registry(empty_markers=self._empty)
         loop = build_nexus_loop_from_environment(
@@ -300,7 +301,7 @@ class FinalResponseLabRootPort:
             env=_adas_lab_environment(merge_strategy=merge_strategy),
             execution_lineage_persistence=self._lineage,
             execution_budget_ledger_factory=ledger_factory,
-            run_budget=self._per_run_admission,
+            run_budget=admitted_run_budget,
             disable_human_decision_persistence=True,
             disable_task_memory_persistence=True,
             disable_runtime_event_persistence=True,
@@ -308,7 +309,7 @@ class FinalResponseLabRootPort:
         harness = build_harness_root_task_execution_port(
             loop,
             execution_budget_ledger_factory=ledger_factory,
-            run_budget=self._per_run_admission,
+            run_budget=admitted_run_budget,
             admit_root_governance_identity=_governance_identity,
         )
         runner = UnifiedTaskRunner(
@@ -324,7 +325,19 @@ class FinalResponseLabRootPort:
             )
         else:
             effective = request.merge_strategy
-        runner, run_ledger = self._build_runner(request.merge_strategy)
+        admitted = request.admitted_run_budget
+        if admitted.max_total_tokens is not None and admitted.max_total_tokens < 1:
+            return AdasRootExecutionOutcome(
+                execution_id="",
+                final_response="",
+                effective_merge_strategy=request.merge_strategy,
+                tokens_consumed=None,
+                monetary_consumed=None,
+                succeeded=False,
+                failure_reason="admission rejected",
+            )
+        self.admitted_dispatch_budgets.append(admitted)
+        runner, run_ledger = self._build_runner(request.merge_strategy, admitted)
         task = Task(
             tenant_id=request.tenant_id,
             user_id="operator",
@@ -354,6 +367,7 @@ class FinalResponseLabRootPort:
         )
         self.execution_ids.append(execution_id)
         self._ledger_by_execution_id[execution_id] = run_ledger
+        self._admitted_by_execution_id[execution_id] = admitted
         tokens = float(result.summary.metrics.total_tokens)
         return AdasRootExecutionOutcome(
             execution_id=execution_id,
@@ -488,34 +502,42 @@ async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: P
         objective=objective,
         aggregate_ledger=aggregate,
     )
-    per_run_admission = RunBudget(max_total_tokens=1_000_000)
-    # R12-A — finite per-run admission at the execution engine
-    assert port.execution_budget_ledger.snapshot_root_available().max_total_tokens == (
-        per_run_admission.max_total_tokens
-    )
+    envelope_cap = int(objective.aggregate_limits.aggregate_token_allowance)
     aggregate_before = aggregate._pool.snapshot_root_available().max_total_tokens
+    assert aggregate_before == envelope_cap
     result = await controller.run(objective)
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert result.baseline_execution_ref != result.candidate_execution_ref
     assert len(port.execution_ids) == 2
+    assert len(port.admitted_dispatch_budgets) == 2
+    # R12-A — admitted per-run ceiling fits remaining aggregate allowance before each dispatch
+    baseline_admitted = port.admitted_dispatch_budgets[0].max_total_tokens
+    candidate_admitted = port.admitted_dispatch_budgets[1].max_total_tokens
+    assert baseline_admitted == envelope_cap
+    assert candidate_admitted is not None and baseline_admitted is not None
+    assert candidate_admitted <= baseline_admitted
+    assert baseline_admitted <= envelope_cap
+    assert candidate_admitted <= envelope_cap
     assert port.ledger_for_root_execution(port.execution_ids[0]) is not port.ledger_for_root_execution(
         port.execution_ids[1]
     )
     for execution_id in port.execution_ids:
         validated = validate_execution_id(execution_id)
+        admitted_for_run = port.admitted_for_execution(validated)
+        assert admitted_for_run.max_total_tokens is not None
+        assert admitted_for_run.max_total_tokens <= envelope_cap
         reserved = port.ledger_for_root_execution(validated).snapshot_reservation_remaining(validated)
         # R12-C — isolated engine ledger tracks each admitted root identity
         assert reserved.max_total_tokens is not None
     aggregate_after = aggregate._pool.snapshot_root_available().max_total_tokens
-    assert aggregate_before is not None and aggregate_after is not None
-    envelope_cap = objective.aggregate_limits.aggregate_token_allowance
+    assert aggregate_after is not None
     measured = result.resource_accounting.tokens_consumed
     assert measured is not None
     # R12-B — measured consumption fits the ADAS aggregate envelope
     assert measured <= envelope_cap
     # R12-D — two roots reconciled sequentially before SELECT_CANDIDATE
     assert result.resource_accounting.root_executions_consumed == 2
-    assert aggregate_after <= aggregate_before
+    assert aggregate_after == aggregate_before - int(measured)
     assert result.resource_accounting.monetary_consumed == 0.0
 
     with sqlite3.connect(db_path) as conn:

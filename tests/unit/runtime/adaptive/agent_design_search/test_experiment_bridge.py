@@ -6,6 +6,7 @@ import pytest
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -79,6 +80,7 @@ async def test_bridge_returns_composed_response() -> None:
         search_run_id="run-1",
         objective_id="obj-1",
         label="candidate",
+        admitted_run_budget=RunBudget(max_total_tokens=10_000),
     )
     outcome = await bridge.run_configuration_arm(req)
     assert outcome.succeeded
@@ -99,6 +101,7 @@ async def test_bridge_rejects_configuration_mismatch() -> None:
         search_run_id="run-1",
         objective_id="obj-1",
         label="baseline",
+        admitted_run_budget=RunBudget(max_total_tokens=10_000),
     )
     outcome = await bridge.run_configuration_arm(req)
     assert not outcome.succeeded

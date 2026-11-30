@@ -40,6 +40,7 @@ class AgentDesignSearchPolicy:
     _monetary: float | None = None
     _accounting_complete: bool = True
     _reconciliation_pending: bool = False
+    _last_admitted_run_budget: RunBudget | None = None
 
     def request_cancel(self) -> None:
         self.cancelled = True
@@ -47,6 +48,13 @@ class AgentDesignSearchPolicy:
     @property
     def root_executions_consumed(self) -> int:
         return self._root_executions
+
+    @property
+    def admitted_run_budget(self) -> RunBudget:
+        if self._last_admitted_run_budget is None:
+            msg = "root execution was not admitted"
+            raise RuntimeError(msg)
+        return self._last_admitted_run_budget
 
     def _aggregate_limits(self) -> tuple[float, float, int, datetime]:
         limits = self.objective.aggregate_limits
@@ -128,20 +136,22 @@ class AgentDesignSearchPolicy:
                 tenant_id=scope.tenant_id,
                 workspace_id=scope.workspace_id,
             )
-        if available.max_total_tokens is not None and remaining.max_total_tokens is not None:
-            if available.max_total_tokens < 1:
-                return SearchAdmissionOutcome.REJECTED_BUDGET, _stop(
-                    kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
-                    detail="canonical admission rejected",
-                    search_run_id=search_run_id,
-                    candidate_id=candidate_id,
-                    tenant_id=scope.tenant_id,
-                    workspace_id=scope.workspace_id,
-                )
+        admitted = _derive_admitted_run_budget(remaining, available)
+        if admitted.max_total_tokens is not None and admitted.max_total_tokens < 1:
+            return SearchAdmissionOutcome.REJECTED_BUDGET, _stop(
+                kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                detail="canonical admission rejected",
+                search_run_id=search_run_id,
+                candidate_id=candidate_id,
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+            )
+        self._last_admitted_run_budget = admitted
         return SearchAdmissionOutcome.ADMITTED, None
 
     def mark_dispatched(self) -> None:
         self._reconciliation_pending = True
+        self._last_admitted_run_budget = None
 
     def reconcile_execution(
         self,
@@ -175,6 +185,18 @@ class AgentDesignSearchPolicy:
             monetary_consumed=self._monetary,
             root_executions_consumed=self._root_executions,
         )
+
+
+def _derive_admitted_run_budget(remaining: RunBudget, available: RunBudget) -> RunBudget:
+    remain_tokens = remaining.max_total_tokens
+    available_tokens = available.max_total_tokens
+    if remain_tokens is not None and available_tokens is not None:
+        return RunBudget(max_total_tokens=min(remain_tokens, available_tokens))
+    if remain_tokens is not None:
+        return RunBudget(max_total_tokens=remain_tokens)
+    if available_tokens is not None:
+        return RunBudget(max_total_tokens=available_tokens)
+    return RunBudget()
 
 
 def _stop(

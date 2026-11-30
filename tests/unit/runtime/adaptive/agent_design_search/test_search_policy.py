@@ -208,3 +208,42 @@ def test_deadline_exceeded() -> None:
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     outcome, _ = policy.admit_root_execution(search_run_id="run-1", now=now)
     assert outcome is SearchAdmissionOutcome.REJECTED_DEADLINE
+
+
+def test_admitted_run_budget_derived_from_aggregate_and_ledger() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    now = datetime.now(UTC)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10_000.0,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=now + timedelta(hours=1),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    outcome, _ = policy.admit_root_execution(search_run_id="run-1")
+    assert outcome is SearchAdmissionOutcome.ADMITTED
+    assert policy.admitted_run_budget.max_total_tokens == 10_000
+
+
+def test_admitted_run_budget_caps_to_remaining_aggregate() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    now = datetime.now(UTC)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10_000.0,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=now + timedelta(hours=1),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    policy.mark_dispatched()
+    policy.reconcile_execution(
+        tokens=9_500.0,
+        monetary=0.0,
+        execution_id="exec_0123456789abcdef0123456789abcdef",
+    )
+    outcome, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand")
+    assert outcome is SearchAdmissionOutcome.ADMITTED
+    assert policy.admitted_run_budget.max_total_tokens == 500
