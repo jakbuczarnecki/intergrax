@@ -329,6 +329,12 @@ def test_factory_shutdown_does_not_close_composition_owned_store(
         if not session.lifecycle._process_closed:
             session.close()
 
+    reopened = open_production_execution_continuation_state_store(
+        state_file,
+        missing_file_policy="empty",
+    )
+    reopened.close()
+
 
 def test_strict_continuation_fail_closed_non_durable_unchanged() -> None:
     lab_store = InMemoryExecutionContinuationStateStore()

@@ -32,6 +32,12 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R02:** loopback hostname no longer forces insecure=True; gRPC collector witness uses explicit http://127.0.0.1:{port} (SDK 1.45.2).
 - **R04:** normal startup reopens durable store before manual session.close(); factory shutdown asserts STORE_QUERY_FAILED on contending writer while composition-owned store remains open.
 - **R04 residual:** startup-failure path still releases writer lease only after session.close() — product ownership boundary unchanged (no T-IGX-098-C production fix authorized).
+## Owner checkpoint — EC04-CONTROLLED-FALLBACK-06 (A)
+
+- **R02:** restored SDK-owned gRPC `endpoint` resolution (removed local scheme strip + explicit `insecure=False` default); HTTP exporter unchanged. Mandatory: `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **32 passed** combined run exit **0**.
+- **R04:** `test_factory_shutdown_does_not_close_composition_owned_store` — final `reopen` + `close` after composition owner `session.close()` (post-writer STORE_QUERY_FAILED oracle).
+- **R04 residual:** startup-failure automatic lease release not proven (`create_governed_contractor_strict_production_asgi_app` builds before proper lifecycle cleanup boundary); not authorized for product fix in this ticket.
+- **R03:** prior P2C **7/7** witness reused (no transport delta invalidation requiring re-run this batch).
 
 
 ## Lifecycle state

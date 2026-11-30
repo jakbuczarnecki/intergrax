@@ -131,17 +131,9 @@ class OtlpTransport(OtlpTransportPort):
         self._scope = InstrumentationScope(_EXPORT_SCOPE_NAME, "")
         timeout_seconds = max(0.001, float(validated.timeout_seconds))
         if validated.protocol is OtlpProtocol.GRPC:
-            grpc_endpoint = validated.endpoint
-            insecure = False
-            if grpc_endpoint.startswith("http://"):
-                insecure = True
-                grpc_endpoint = grpc_endpoint.removeprefix("http://")
-            elif grpc_endpoint.startswith("https://"):
-                grpc_endpoint = grpc_endpoint.removeprefix("https://")
             exporter = GrpcOTLPLogExporter(
-                endpoint=grpc_endpoint,
+                endpoint=validated.endpoint,
                 timeout=timeout_seconds,
-                insecure=insecure,
             )
         else:
             exporter = HttpOTLPLogExporter(
