@@ -908,12 +908,13 @@ def test_unknown_legacy_lock_is_not_removed(tmp_path: Path) -> None:
 def test_exact_write_set_accepts_root_file() -> None:
     assert mod._read_plan_section_write_set("## Exact write set\n\nfoo.txt\n\n## Test contract\n") == ["foo.txt"]
 
-@pytest.mark.parametrize("stale,external,expected", [
-    (False, False, "REUSED"), (True, False, "REEXECUTED"),
-    (False, True, "REEXECUTED"),
+@pytest.mark.parametrize("stale,external,force,expected", [
+    (False, False, False, "REUSED"), (True, False, False, "REEXECUTED"),
+    (False, True, False, "REEXECUTED"), (False, False, True, "REEXECUTED"),
 ])
 def test_final_qualification_reuses_only_verified_local_witnesses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool, external: bool, expected: str,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool, external: bool,
+    force: bool, expected: str,
 ) -> None:
     from types import SimpleNamespace
     from scripts.governance.igx_gov import sdd_evidence as ev
@@ -942,8 +943,56 @@ def test_final_qualification_reuses_only_verified_local_witnesses(
 
     monkeypatch.setattr(ev, "validate_stored_task_witnesses", validate)
     monkeypatch.setattr(ev, "execute_task_witnesses", execute)
-    code, out = mod.cmd_qualify(tmp_path, handoff, expected_revision=1, event_key="q")
+    code, out = mod.cmd_qualify(tmp_path, handoff, expected_revision=1, event_key="q", force_rerun=force)
     assert code == mod.EXIT_OK
     assert out["witness_dispositions"] == {"A": expected}
     assert calls == ([] if expected == "REUSED" else ["A"])
     assert mod._load_ledger(path).events["q"]["witness_dispositions"] == {"A": expected}
+
+@pytest.mark.parametrize("mode,fail", [("poll", False), ("explicit", False), ("explicit", True), ("completed", False)])
+def test_advance_final_qualification_is_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                mode: str, fail: bool) -> None:
+    from types import SimpleNamespace
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
+    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()}, external_dependencies={}, publication_mode="DIRECT_DEVELOPMENT",
+        test_commands=["mandatory"])
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
+        delta_ref=handoff.delta_ref, client_id="client", generation_id="gen", contract_digest="digest",
+        tasks={"A": {"status": "IN_PROGRESS" if mode == "completed" else "DONE",
+                     "deps": [], "requirements": ["R01"]}}, task_order=["A"], revision=3)
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, state.to_json())
+    monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
+    monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: {"client_id": "client", "generation_id": "gen"})
+    monkeypatch.setattr(mod, "refresh_external_dependencies", lambda *args: False)
+    calls = []
+
+    def record(*args, **kwargs):
+        state.tasks["A"]["status"] = "DONE"
+        state.revision += 1
+        mod._atomic_write(path, state.to_json())
+        return mod.EXIT_OK, {"status": "DONE"}
+
+    def finish(*args):
+        return (mod.EXIT_OK, {"action": "COMPLETE"}) if calls and not fail else (
+            mod.EXIT_EVIDENCE, {"action": "VALIDATION_REQUIRED", "error": "stale tree"})
+
+    def qualify(*args, **kwargs):
+        calls.append(kwargs)
+        return (mod.EXIT_EVIDENCE, {"error": "witness failed"}) if fail else (
+            mod.EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED"})
+
+    monkeypatch.setattr(mod, "cmd_record", record)
+    monkeypatch.setattr(mod, "cmd_finish", finish)
+    monkeypatch.setattr(mod, "cmd_qualify", qualify)
+    code, out = mod.cmd_advance(tmp_path, handoff, qualify=mode == "explicit",
+                                completed_task="A" if mode == "completed" else None)
+    if mode == "poll":
+        assert code == mod.EXIT_EVIDENCE and out["resume"] == "advance --qualify" and not calls
+    elif fail:
+        assert code == mod.EXIT_EVIDENCE and out["action"] == "VALIDATION_FAILED" and len(calls) == 1
+    else:
+        assert code == mod.EXIT_OK and out["action"] == "MANDATORY_GATES_REQUIRED"
+        assert out["test_commands"] == ["mandatory"] and out["independent_acceptance"] == "PENDING"
+        assert len(calls) == 1 and calls[0]["expected_revision"] == state.revision
