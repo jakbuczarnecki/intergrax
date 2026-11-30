@@ -1,10 +1,13 @@
 {
-  "generated_at": "2026-11-30T14:06:00.056677+00:00",
-  "tested_sha": "a33f724e05eeaef93884ee28b9dba2b9a2bd5b36",
+  "generated_at": "2026-11-30T15:42:32.498229+00:00",
+  "tested_sha": "08716b4c0494cf353124c5077bf6c5cf64a44382",
   "moa_count": 57,
   "dispositions": {
     "ALREADY_CORRECTED_VERIFIED": 2,
-    "NOT_RUN": 44,
-    "OWNER_PATCH_DELIVERED": 11
-  }
+    "OWNER_PATCH_DELIVERED": 20,
+    "PARTIAL_OWNER_PATCH": 20,
+    "BLOCKED_FORMAL_ACCEPTANCE": 1,
+    "BLOCKED_EXACT_AUTHORITY": 14
+  },
+  "session": "EC04-W4-D-EC04-CONTROLLED-FALLBACK-05"
 }

@@ -22,6 +22,12 @@ Materialized under OD-EC-02-03 A (no new approval):
 - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_EVIDENCE.jsonl
 - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_SUMMARY.json
 
+## Owner checkpoint (2026-11-30 — EC04-CONTROLLED-FALLBACK-05)
+
+- Documentary commit: `08716b4c0494cf353124c5077bf6c5cf64a44382` — roadmap/checklist owner patches (EQOA-A1-006, A1-010, A1-014, A1-023, A2-010/011/018/045, A3-005).
+- Evidence commit: `fcf4bb86c` — `PACKAGE_D_W4_OWNER_DELIVERY_*` tested @ `08716b4c0` (documentary SHA).
+- **AUD-EC04-29:** historical mixed-owner SHA `d7f77f3ea9e9854d297c03ab250f148cb94dae0c` (R02–R04 product + stale D evidence) — **process finding only**; no retrospective governance PASS; no rewrite of published history.
+
 ## Lifecycle state
 
 in_progress
