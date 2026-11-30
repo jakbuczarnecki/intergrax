@@ -138,10 +138,6 @@ class OtlpTransport(OtlpTransportPort):
                 grpc_endpoint = grpc_endpoint.removeprefix("http://")
             elif grpc_endpoint.startswith("https://"):
                 grpc_endpoint = grpc_endpoint.removeprefix("https://")
-            else:
-                loopback_host = grpc_endpoint.partition(":")[0]
-                if loopback_host in {"127.0.0.1", "localhost", "[::1]"}:
-                    insecure = True
             exporter = GrpcOTLPLogExporter(
                 endpoint=grpc_endpoint,
                 timeout=timeout_seconds,

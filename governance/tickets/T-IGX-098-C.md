@@ -27,6 +27,13 @@ governance/tickets/T-IGX-098-C.md
 
 R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `LogRecordExportResult.SUCCESS` in `otlp_transport.py`. R03: P2C 7/7. R04: `create_governed_contractor_process_app` factory shutdown oracle.
 
+## Owner checkpoint — EC04-CONTROLLED-FALLBACK-05
+
+- **R02:** loopback hostname no longer forces insecure=True; gRPC collector witness uses explicit http://127.0.0.1:{port} (SDK 1.45.2).
+- **R04:** normal startup reopens durable store before manual session.close(); factory shutdown asserts STORE_QUERY_FAILED on contending writer while composition-owned store remains open.
+- **R04 residual:** startup-failure path still releases writer lease only after session.close() — product ownership boundary unchanged (no T-IGX-098-C production fix authorized).
+
+
 ## Lifecycle state
 
 validation_complete

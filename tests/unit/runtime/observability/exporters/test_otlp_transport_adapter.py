@@ -343,7 +343,7 @@ def test_otlp_sdk_grpc_exports_to_local_collector() -> None:
     server.start()
     try:
         config = OtlpExportConfiguration(
-            endpoint=f"127.0.0.1:{port}",
+            endpoint=f"http://127.0.0.1:{port}",
             protocol=OtlpProtocol.GRPC,
             timeout_seconds=3.0,
         )

@@ -237,15 +237,14 @@ def test_launcher_owned_normal_startup_serve_and_shutdown_releases_writer_lease(
         with TestClient(app, headers=strict_http_auth_headers()) as client:
             assert client.app is app
             assert store.begin_current_episode_if_predecessor_allows(pending)
+        reopened = open_production_execution_continuation_state_store(
+            state_file,
+            missing_file_policy="empty",
+        )
+        reopened.close()
     finally:
         if not session.lifecycle._process_closed:
             session.close()
-
-    reopened = open_production_execution_continuation_state_store(
-        state_file,
-        missing_file_policy="empty",
-    )
-    reopened.close()
 
 
 def test_launcher_owned_startup_failure_releases_writer_lease(
@@ -304,6 +303,12 @@ def test_factory_shutdown_does_not_close_composition_owned_store(
         )
         with TestClient(app, headers=strict_http_auth_headers()) as client:
             client.get("/health")
+        with pytest.raises(ExecutionContinuationError) as writer_exc:
+            open_production_execution_continuation_state_store(
+                state_file,
+                missing_file_policy="empty",
+            )
+        assert writer_exc.value.code is ExecutionContinuationErrorCode.STORE_QUERY_FAILED
         # ASGI factory teardown must not close the launcher-owned composition store.
         probe = PendingExecutionContinuation(
             continuation_id="cont_r6_factory_probe",
@@ -323,12 +328,6 @@ def test_factory_shutdown_does_not_close_composition_owned_store(
     finally:
         if not session.lifecycle._process_closed:
             session.close()
-
-    second = open_production_execution_continuation_state_store(
-        state_file,
-        missing_file_policy="empty",
-    )
-    second.close()
 
 
 def test_strict_continuation_fail_closed_non_durable_unchanged() -> None:
