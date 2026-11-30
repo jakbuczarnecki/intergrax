@@ -24,17 +24,19 @@
 
 W0-A closure commit: `bdbea023e9b64be178eadbbc66d06e0778b508d9`. Formal G6: `II-W0-A-FORMAL-G6-01` (`91ab1df1aea6e7a4976fc8b5d05c4c2fac91a585`).
 
-## W0-B evidence (this batch; not formally accepted)
+## W0-B evidence (documentary publication; formal package acceptance not established)
 
 | Artifact | Path | Status |
 |---|---|---|
-| Adoption register | [II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md](w0/II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md) | candidate |
-| Environment trial specification | [II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md](w0/II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md) | document-only; no trial execution |
+| Adoption register | [II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md](w0/II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md) | published on `development` (`57e8bf769a53c2858b49a48702103c0855625f67`); corrective candidate pending qualification |
+| Environment trial specification | [II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md](w0/II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md) | document-only; no trial execution; `ENV-QUALIFIED` **NOT_REACHED** |
 | Acceptance navigation | [INTELLIGENCE_X_ACCEPTANCE_MATRIX.md](INTELLIGENCE_X_ACCEPTANCE_MATRIX.md) | evidence index only |
 | Ownership navigation | [INTELLIGENCE_X_OWNERSHIP_MATRIX.md](INTELLIGENCE_X_OWNERSHIP_MATRIX.md) | references W0-A ownership matrix |
 
+**Historical qualification candidate (preserved):** commit `a57ca1ede3efa43fc28da15f33da959bcebbbed7`; tree `0a8c8f4e0b8b1c0efb7d8ad34c3b3fa1fa2079f0`. **Phase B baseline proposal:** `NOT_ACCEPTED` (content SHA-256 `08f9dc3400409d63fc14396190eaaa940ba4fd6cd7cfccc0584737c6417f55f7`). **EVOL-X A8:** `FAIL` / `EVOL_X_ACCEPTED_BASELINE_UNAVAILABLE`. **Formal G6:** `NOT_REACHED`.
+
 ## Status distinction
 
-- **Available:** ratified architecture and roadmap; W0-A documentary acceptance; W0-B adoption artifacts at candidate SHA (pending publication).
-- **Pending:** Phase B EVOL-X accepted manifest; independent II-W0-05 review; formal package closure; W1 executable qualification; `ENV-QUALIFIED`; all program gates remain **NOT_REACHED**.
-- **Not claimed:** complete Intelligence runtime implementation, production readiness, or program certification.
+- **Published (documentary):** W0-B D2/D4/D5 lineage on `development` @ `57e8bf769a53c2858b49a48702103c0855625f67` (does not imply formal II-W0-05 package acceptance or lifecycle promotion).
+- **Pending:** corrected documentary defects on new candidate; Phase B independently accepted manifest; independent II-W0-05 review; formal package closure; W1 executable qualification; `ENV-QUALIFIED`; all program gates remain **NOT_REACHED**.
+- **Not claimed:** complete Intelligence runtime implementation, production readiness, program certification, or acceptance of this corrective batch before qualification and authorized publication.
