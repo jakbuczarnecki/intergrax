@@ -1713,7 +1713,7 @@ def _validate_completed_batch(
 def cmd_qualify(
     repo: Path, handoff: HandoffFields, *, expected_revision: int, event_key: str
 ) -> tuple[int, dict[str, Any]]:
-    """Refresh all completed-task evidence against the final committed tree."""
+    """Qualify the final tree, reusing only fully verified exact-input witnesses."""
     request = {"op": "qualify", "expected_revision": expected_revision}
 
     def apply(state: LedgerState | None) -> tuple[int, dict[str, Any], LedgerState | None]:
@@ -1731,15 +1731,34 @@ def cmd_qualify(
             from scripts.governance.igx_gov import sdd_evidence as ev
             if any(task.get("status") != "DONE" for task in state.tasks.values()):
                 raise ValueError("finish implementation before final-tree qualification")
+            _assert_ledger_contract(state, contract)
+            if refresh_external_dependencies(repo, state, contract):
+                raise ValueError("external dependency state changed; refresh through next before qualification")
             collected = {}
             intervals = []
+            dispositions = {}
             for task_id, reqs in contract.task_requirements.items():
                 if tuple(state.tasks[task_id].get("requirements", ())) != reqs:
                     raise ValueError("qualification requirement population mismatch")
+                root = ledger_path(repo, handoff).parent
+                stored = state.tasks[task_id].get("witnesses", [])
+                # Dependency-bound tasks retain their mandatory rerun. For local
+                # tasks, full-tree identity is deliberately conservative: no
+                # cross-tree inference or partial fixture compatibility.
+                if not contract.external_dependencies.get(task_id):
+                    try:
+                        ev.validate_stored_task_witnesses(repo, contract, task_id, stored, root)
+                    except (ValueError, OSError, TypeError):
+                        pass
+                    else:
+                        collected[task_id] = stored
+                        dispositions[task_id] = "REUSED"
+                        continue
                 witnesses, timings = ev.execute_task_witnesses(
-                    repo, contract, task_id, ledger_path(repo, handoff).parent, force_rerun=True
+                    repo, contract, task_id, root, force_rerun=True
                 )
                 collected[task_id] = witnesses
+                dispositions[task_id] = "REEXECUTED"
                 intervals.extend(timings)
             for task_id, witnesses in collected.items():
                 state.tasks[task_id]["witnesses"] = witnesses
@@ -1748,9 +1767,11 @@ def cmd_qualify(
             return EXIT_EVIDENCE, {"error": str(exc)}, None
         for index, interval in enumerate(intervals):
             state.events[f"{event_key}:witness:{index}"] = interval
-        state.events[event_key] = {**request, "request": request, "at": _utc_now()}
+        state.events[event_key] = {**request, "request": request, "at": _utc_now(),
+                                   "witness_dispositions": dispositions}
         state.revision += 1
-        return EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED", "revision": state.revision}, state
+        return EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED", "revision": state.revision,
+                         "witness_dispositions": dispositions}, state
 
     return _ledger_mutate(repo, handoff, apply)
 

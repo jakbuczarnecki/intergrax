@@ -578,3 +578,16 @@ def test_junit_exact_node_requires_file_and_handles_parameter_ids(tmp_path: Path
     ET.ElementTree(root).write(report)
     with pytest.raises(ValueError, match="exact passing collected node"):
         ev._check_exact_junit(report, "tests/test_example.py::TestCase::test_node[a::b]")
+
+def test_dmc_preserves_measured_validation_kind_without_double_counting() -> None:
+    events = {
+        "w1": {"op": "command", "kind": "validation", "monotonic_start": 1,
+               "monotonic_end": 6, "monotonic_seconds": 5},
+        "w2": {"op": "command", "kind": "validation", "monotonic_start": 4,
+               "monotonic_end": 8, "monotonic_seconds": 4},
+        "q": {"op": "qualify", "witness_dispositions": {"A": "REUSED"}},
+    }
+    intervals = ev.intervals_from_ledger_events(events)
+    assert all(interval["kind"] == "validation" for interval in intervals)
+    assert ev.union_monotonic_seconds(intervals) == 7
+    assert next(i for i in intervals if i["event_key"] == "q")["monotonic_seconds"] is None

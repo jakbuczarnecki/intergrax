@@ -907,3 +907,43 @@ def test_unknown_legacy_lock_is_not_removed(tmp_path: Path) -> None:
 
 def test_exact_write_set_accepts_root_file() -> None:
     assert mod._read_plan_section_write_set("## Exact write set\n\nfoo.txt\n\n## Test contract\n") == ["foo.txt"]
+
+@pytest.mark.parametrize("stale,external,expected", [
+    (False, False, "REUSED"), (True, False, "REEXECUTED"),
+    (False, True, "REEXECUTED"),
+])
+def test_final_qualification_reuses_only_verified_local_witnesses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool, external: bool, expected: str,
+) -> None:
+    from types import SimpleNamespace
+    from scripts.governance.igx_gov import sdd_evidence as ev
+
+    handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
+    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()}, external_dependencies={"A": [{}]} if external else {})
+    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
+        delta_ref=handoff.delta_ref, contract_digest="digest", revision=1,
+        tasks={"A": {"status": "DONE", "deps": [], "requirements": ["R01"],
+                     "witnesses": [{"fixture": "old"}]}}, task_order=["A"])
+    path = mod.ledger_path(tmp_path, handoff)
+    mod._atomic_write(path, state.to_json())
+    monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
+    monkeypatch.setattr(mod, "refresh_external_dependencies", lambda *args: False)
+    calls = []
+
+    def validate(repo, contract, task, witnesses, root):
+        if stale and witnesses == [{"fixture": "old"}]:
+            raise ValueError("candidate tree mismatch")
+
+    def execute(repo, contract, task, root, *, force_rerun):
+        assert force_rerun
+        calls.append(task)
+        return [{"fixture": "fresh"}], [{"kind": "validation", "op": "command"}]
+
+    monkeypatch.setattr(ev, "validate_stored_task_witnesses", validate)
+    monkeypatch.setattr(ev, "execute_task_witnesses", execute)
+    code, out = mod.cmd_qualify(tmp_path, handoff, expected_revision=1, event_key="q")
+    assert code == mod.EXIT_OK
+    assert out["witness_dispositions"] == {"A": expected}
+    assert calls == ([] if expected == "REUSED" else ["A"])
+    assert mod._load_ledger(path).events["q"]["witness_dispositions"] == {"A": expected}

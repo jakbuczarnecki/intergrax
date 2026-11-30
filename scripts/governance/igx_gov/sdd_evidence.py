@@ -464,7 +464,11 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
     intervals: list[dict[str, Any]] = []
     for key, evt in sorted(events.items()):
         op = str(evt.get("op", "unknown"))
-        kind = {"next": "implementation", "record": "validation", "preflight": "planning"}.get(op, "unclassified")
+        explicit_kind = evt.get("kind")
+        kind = explicit_kind if explicit_kind in {
+            "planning", "implementation", "validation", "recovery", "publication", "acceptance", "wait"
+        } else {"next": "implementation", "record": "validation", "preflight": "planning",
+                "qualify": "validation", "recover": "recovery"}.get(op, "unclassified")
         at = evt.get("at")
         intervals.append(
             {
