@@ -358,3 +358,85 @@ def test_windows_cmd_launcher_invokes_hook(tmp_path):
     )
     assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
     assert json.loads(proc.stdout.decode("utf-8")) == {}
+
+
+def test_ambiguous_conflict_preserves_historical_evidence(tmp_path):
+    from dataclasses import asdict
+
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    sdd_mod._atomic_write(
+        sdd_mod.cursor_binding_path(tmp_path, h),
+        {"handoff": asdict(h), "client_id": "client-a", "generation_id": "gen-a", "cancelled": False},
+    )
+    assert not sdd_mod.observe_cursor_handoff(tmp_path, h, client_id="foreign", generation_id="other")
+    raw = sdd_mod.read_raw_cursor_binding(tmp_path, h)
+    assert raw is not None and raw.get("ambiguous") is True
+    assert raw.get("conflict_client_id") == "foreign"
+
+
+def test_enrollment_binding_recovery_restores_original_client(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    path = _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    binding_path = sdd_mod.cursor_binding_path(tmp_path, h)
+    sdd_mod._atomic_write(binding_path, {"ambiguous": True, "client_id": "client-a", "generation_id": "gen-a"})
+    state = sdd_mod._load_ledger(path)
+    assert state is not None
+    state.tasks = {k: {**v, "status": "DONE"} for k, v in state.tasks.items()}
+    sdd_mod._atomic_write(path, state.to_json())
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type("C", (), {"authority": "operator-delegate", "plan_digest": "d" * 64})(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    ok, detail = sdd_mod.recover_enrollment_binding(tmp_path, h, client_id="client-a", generation_id="gen-fresh")
+    assert ok and detail.get("status") == "recovered"
+    assert detail.get("publication_only") is True
+    binding = sdd_mod.read_cursor_binding(tmp_path, h)
+    assert binding is not None and binding["generation_id"] == "gen-fresh"
+    assert binding.get("ambiguous_evidence", {}).get("ambiguous") is True
+    reloaded = sdd_mod._load_ledger(path)
+    assert reloaded is not None and reloaded.generation_id == "gen-fresh"
+    assert any(k.startswith("enrollment_binding_recovery:") for k in reloaded.events)
+
+
+def test_enrollment_binding_recovery_rejects_foreign_conversation(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    sdd_mod._atomic_write(sdd_mod.cursor_binding_path(tmp_path, h), {"ambiguous": True})
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type("C", (), {"authority": "operator-delegate"})(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    ok, detail = sdd_mod.recover_enrollment_binding(tmp_path, h, client_id="foreign", generation_id="gen-fresh")
+    assert not ok and detail.get("error") == "foreign conversation"
+    assert detail.get("ownership_transfer") == "explicit operator ownership transfer required"
+
+
+def test_enrollment_recovery_requires_explicit_marker(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    sdd_mod._atomic_write(sdd_mod.cursor_binding_path(tmp_path, h), {"ambiguous": True})
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type("C", (), {"authority": "operator-delegate", "plan_digest": "d" * 64})(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    assert not sdd_mod.observe_cursor_handoff(
+        tmp_path, h, client_id="client-a", generation_id="gen-fresh", enrollment_recovery=False
+    )
+    assert sdd_mod.observe_cursor_handoff(
+        tmp_path,
+        h,
+        client_id="client-a",
+        generation_id="gen-fresh",
+        enrollment_recovery=True,
+    )

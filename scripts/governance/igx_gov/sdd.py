@@ -32,6 +32,10 @@ _EXECUTION_REPOSITORY_RE = re.compile(
     r"^EXECUTION_REPOSITORY\s*:\s*(.+?)\s*$",
     re.MULTILINE | re.IGNORECASE,
 )
+_ENROLLMENT_RECOVERY_RE = re.compile(
+    r"^ENROLLMENT_RECOVERY\s*:\s*(confirm|authorized)\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
 _WRITE_SET_HEAD = "## Exact write set"
@@ -192,6 +196,11 @@ def parse_field_block(text: str) -> HandoffFields:
 def parse_prose_handoff(text: str) -> HandoffFields:
     """Polish or English prose with the same four logical fields."""
     return parse_field_block(text)
+
+
+def handoff_requests_enrollment_recovery(text: str) -> bool:
+    """Explicit operator recovery marker; never inferred from ambiguous binding alone."""
+    return bool(_ENROLLMENT_RECOVERY_RE.search(text))
 
 
 def parse_delta_ref(delta_ref: str) -> tuple[str, str, str]:
@@ -1221,6 +1230,119 @@ def cursor_binding_path(repo: Path, handoff: HandoffFields) -> Path:
     return ledger_path(repo, handoff).parent / "cursor-binding.json"
 
 
+def read_raw_cursor_binding(repo: Path, handoff: HandoffFields) -> dict[str, Any] | None:
+    """Read cursor-binding.json without validity filtering (audit and recovery only)."""
+    binding = cursor_binding_path(repo, handoff)
+    if not binding.is_file():
+        return None
+    try:
+        data = json.loads(binding.read_text(encoding="utf-8"))
+    except (ValueError, OSError, TypeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _all_tasks_terminal(state: LedgerState) -> bool:
+    return bool(state.tasks) and all(
+        task.get("status") in {"DONE", "BLOCKED", "FAILED"} for task in state.tasks.values()
+    )
+
+
+def recover_enrollment_binding(
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    client_id: str,
+    generation_id: str,
+    host_workspace_root: Path | None = None,
+) -> tuple[bool, dict[str, Any]]:
+    """Restore a valid binding after an irreversible ambiguous conflict for the enrolled client."""
+    detail: dict[str, Any] = {"op": "enrollment_binding_recovery"}
+    if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
+        return False, {**detail, "error": "missing host identity"}
+    path = ledger_path(repo, handoff)
+    if not _acquire_ledger_lock(path):
+        return False, {**detail, "error": "ledger lock not acquired"}
+    try:
+        binding = cursor_binding_path(repo, handoff)
+        raw = read_raw_cursor_binding(repo, handoff)
+        state = _load_ledger(path)
+        if state is None or state.simulated:
+            return False, {**detail, "error": "no production enrollment"}
+        if state.client_id != client_id:
+            try:
+                contract = resolve_contract(repo, handoff, require_approval=True, simulated=False)
+            except ValueError:
+                contract = None
+            authority = contract.authority if contract else "unavailable"
+            return False, {
+                **detail,
+                "error": "foreign conversation",
+                "required_authority": authority,
+                "ownership_transfer": "explicit operator ownership transfer required",
+            }
+        if raw is None or not raw.get("ambiguous"):
+            return False, {**detail, "error": "binding is not ambiguous"}
+        if raw.get("cancelled"):
+            return False, {**detail, "error": "cancelled binding cannot be recovered silently"}
+        try:
+            _verify_ledger_identity(state, handoff)
+        except ValueError as exc:
+            return False, {**detail, "error": str(exc)}
+        if str(repo.resolve()) != state.repo_key:
+            return False, {**detail, "error": "repository session mismatch"}
+        try:
+            contract = resolve_contract(repo, handoff, require_approval=True, simulated=False)
+            _assert_ledger_contract(state, contract)
+        except ValueError as exc:
+            return False, {**detail, "error": f"contract verification failed: {exc}"}
+        if state.generation_id == generation_id:
+            return False, {**detail, "error": "recovery requires a fresh host generation identity"}
+        publication_only = _all_tasks_terminal(state)
+        event_key = f"enrollment_binding_recovery:{generation_id}"
+        if event_key in state.events:
+            return True, {**detail, "status": "idempotent", "revision": state.revision}
+        preserved = dict(raw)
+        binding_payload: dict[str, Any] = {
+            "handoff": asdict(handoff),
+            "client_id": client_id,
+            "generation_id": generation_id,
+            "cancelled": False,
+            "ambiguous_evidence": preserved,
+            "execution_repository": str(repo.resolve()),
+            "recovered_at": _utc_now(),
+        }
+        if host_workspace_root is not None:
+            binding_payload["host_workspace_root"] = str(host_workspace_root.resolve())
+        state.generation_id = generation_id
+        state.revision += 1
+        state.events[event_key] = {
+            **detail,
+            "at": _utc_now(),
+            "client_id": client_id,
+            "generation_id": generation_id,
+            "preserved_binding": preserved,
+            "publication_only": publication_only,
+            "authority": contract.authority,
+            "revision": state.revision,
+        }
+        _atomic_write(binding, binding_payload)
+        _atomic_write(path, state.to_json())
+        out = {
+            **detail,
+            "status": "recovered",
+            "revision": state.revision,
+            "publication_only": publication_only,
+        }
+        if publication_only:
+            out["note"] = "no additional implementation authorized"
+        return True, out
+    except (ValueError, OSError, TypeError) as exc:
+        return False, {**detail, "error": str(exc)}
+    finally:
+        _release_ledger_lock(path)
+
+
 def observe_cursor_handoff(
     repo: Path,
     handoff: HandoffFields,
@@ -1228,10 +1350,20 @@ def observe_cursor_handoff(
     client_id: str,
     generation_id: str,
     host_workspace_root: Path | None = None,
+    enrollment_recovery: bool = False,
 ) -> bool:
     """Capture only the host-observed handoff identity, never authorize edits."""
     if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
         return False
+    if enrollment_recovery:
+        ok, _detail = recover_enrollment_binding(
+            repo,
+            handoff,
+            client_id=client_id,
+            generation_id=generation_id,
+            host_workspace_root=host_workspace_root,
+        )
+        return ok
     path = ledger_path(repo, handoff)
     if not _acquire_ledger_lock(path):
         return False
@@ -1239,8 +1371,14 @@ def observe_cursor_handoff(
         binding = cursor_binding_path(repo, handoff)
         if binding.is_file():
             old = json.loads(binding.read_text(encoding="utf-8"))
-            if old.get("client_id") != client_id or old.get("ambiguous"):
-                _atomic_write(binding, {"ambiguous": True})
+            if old.get("ambiguous"):
+                return False
+            if old.get("client_id") != client_id:
+                preserved = dict(old)
+                preserved["ambiguous"] = True
+                preserved["conflict_client_id"] = client_id
+                preserved["conflict_generation_id"] = generation_id
+                _atomic_write(binding, preserved)
                 return False
         state = _load_ledger(path)
         if state is not None and (state.simulated or state.client_id != client_id):
@@ -2366,6 +2504,11 @@ def main(argv: list[str] | None = None) -> int:
     rec.add_argument("--event-key")
     rec.add_argument("--blocker-json")
     recovery = sub.add_parser("recover")
+    recover_enrollment = sub.add_parser("recover-enrollment")
+    recover_enrollment.add_argument("--handoff")
+    recover_enrollment.add_argument("--handoff-file", type=Path)
+    recover_enrollment.add_argument("--client-id", required=True)
+    recover_enrollment.add_argument("--generation-id", required=True)
     recovery.add_argument("--handoff")
     recovery.add_argument("--handoff-file", type=Path)
     recovery.add_argument("--task", required=True)
@@ -2464,6 +2607,24 @@ def main(argv: list[str] | None = None) -> int:
             event_key=getattr(args, "event_key", None),
             blocker=json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None,
         )
+    elif args.cmd == "recover":
+        ok, detail = recover_enrollment_binding(
+            repo,
+            handoff,
+            client_id=args.client_id,
+            generation_id=args.generation_id,
+        )
+        print(json.dumps(detail, indent=2))
+        return EXIT_OK if ok else EXIT_PREFLIGHT
+    elif args.cmd == "recover-enrollment":
+        ok, detail = recover_enrollment_binding(
+            repo,
+            handoff,
+            client_id=args.client_id,
+            generation_id=args.generation_id,
+        )
+        print(json.dumps(detail, indent=2))
+        return EXIT_OK if ok else EXIT_PREFLIGHT
     elif args.cmd == "recover":
         code, out = cmd_recover(
             repo, handoff, task_id=args.task, expected_revision=args.expected_revision, event_key=args.event_key

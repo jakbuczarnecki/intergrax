@@ -1193,3 +1193,8 @@ def test_resolve_execution_repository_rejects_outside_host_tree(tmp_path: Path) 
         execution_repository=str(outsider),
     )
     assert mod.resolve_execution_repository(host, handoff) is None
+
+
+def test_handoff_requests_enrollment_recovery_flag() -> None:
+    assert mod.handoff_requests_enrollment_recovery(_handoff_block() + "\nENROLLMENT_RECOVERY: confirm\n")
+    assert not mod.handoff_requests_enrollment_recovery(_handoff_block())

@@ -85,6 +85,49 @@ def _hook_repository_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+_SDD_MODULE_ORIGIN_PROBE = (
+    "import importlib.util, pathlib; "
+    "spec = importlib.util.find_spec('scripts.governance.igx_gov.sdd'); "
+    "assert spec and spec.origin; "
+    "print(pathlib.Path(spec.origin).resolve())"
+)
+
+
+def _verify_trusted_sdd_module_origin(host: Path, uv: str, env: dict[str, str], cwd: Path) -> str | None:
+    """Return an error when publication would import SDD from outside the trusted host tree."""
+    expected = (host / "scripts/governance/igx_gov/sdd.py").resolve()
+    probe = subprocess.run(
+        [
+            uv,
+            "run",
+            "--no-sync",
+            "--project",
+            str(host),
+            "python",
+            "-P",
+            "-c",
+            _SDD_MODULE_ORIGIN_PROBE,
+        ],
+        cwd=cwd,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    if probe.returncode != 0:
+        detail = (probe.stderr + probe.stdout).strip()
+        return f"SDD publication preflight: module origin probe failed ({detail[-400:]})"
+    try:
+        origin = Path(probe.stdout.strip()).resolve()
+    except OSError:
+        return "SDD publication preflight: module origin probe returned invalid path"
+    if origin != expected:
+        return f"SDD publication preflight: module origin mismatch ({origin} != {expected})"
+    return None
+
+
 def _run_sdd_publication_gate(execution: Path, uv: str) -> subprocess.CompletedProcess[str]:
     """Run SDD publication-check with host module origin when enrollment binds a nested repo."""
     execution = execution.resolve()
@@ -160,9 +203,11 @@ def _run_sdd_publication_gate(execution: Path, uv: str) -> subprocess.CompletedP
                 "SDD publication preflight: trusted host module origin missing.",
             )
         env = _child_env_with_uv(uv)
-        path = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = host_str if not path else f"{host_str}{os.pathsep}{path}"
+        env.pop("PYTHONPATH", None)
         env.setdefault("PYTHONNOUSERSITE", "1")
+        origin_error = _verify_trusted_sdd_module_origin(host, uv, env, execution)
+        if origin_error:
+            return subprocess.CompletedProcess([], 1, "", origin_error)
         return subprocess.run(
             [
                 uv,

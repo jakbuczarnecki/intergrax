@@ -436,6 +436,9 @@ def test_run_sdd_publication_gate_nested_uses_host_module(monkeypatch, tmp_path)
 
     def fake_run(argv, **kwargs):
         captured.append((argv, kwargs))
+        if "-c" in argv:
+            trusted = host / "scripts" / "governance" / "igx_gov" / "sdd.py"
+            return subprocess.CompletedProcess(argv, 0, str(trusted.resolve()), "")
         return subprocess.CompletedProcess(argv, 0, "", "")
 
     (host / "scripts" / "governance" / "igx_gov").mkdir(parents=True)
@@ -457,7 +460,10 @@ def test_run_sdd_publication_gate_nested_uses_host_module(monkeypatch, tmp_path)
     Path(uv_path).parent.mkdir(parents=True)
     Path(uv_path).write_text("", encoding="utf-8")
     m._run_sdd_publication_gate(execution, uv_path)
-    argv, kwargs = captured[0]
+    assert len(captured) >= 2
+    probe_argv, _probe_kwargs = captured[0]
+    assert "-P" in probe_argv and "-c" in probe_argv
+    argv, kwargs = captured[-1]
     assert argv[:10] == [
         uv_path,
         "run",
@@ -471,7 +477,7 @@ def test_run_sdd_publication_gate_nested_uses_host_module(monkeypatch, tmp_path)
         "publication-check",
     ]
     assert kwargs["cwd"] == execution
-    assert str(host) in kwargs["env"]["PYTHONPATH"].split(os.pathsep)[0]
+    assert "PYTHONPATH" not in kwargs["env"]
 
 
 def test_run_sdd_publication_gate_rejects_missing_binding(monkeypatch, tmp_path):
@@ -547,3 +553,44 @@ def test_run_sdd_publication_gate_rejects_execution_binding_mismatch(monkeypatch
     result = m._run_sdd_publication_gate(execution, "uv")
     assert result.returncode == 1
     assert "execution repository binding mismatch" in result.stderr
+
+
+def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tmp_path):
+    m = _load()
+    host = tmp_path / "host"
+    execution = host / "nested" / "trial"
+    execution.mkdir(parents=True)
+    outsider = tmp_path / "outsider"
+    outsider.mkdir()
+    (outsider / "scripts" / "governance" / "igx_gov").mkdir(parents=True)
+    (outsider / "scripts" / "governance" / "igx_gov" / "sdd.py").write_text("# shadow\n", encoding="utf-8")
+
+    class _Handoff:
+        delivery_method = "IGX-SDD v0.2"
+        session_name = "session"
+        ticket = "governance/tickets/T-IGX-099-A.md"
+        delta_ref = "governance/tickets/plans/PLAN.md@" + "a" * 40 + "#X"
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    def fake_probe(argv, **kwargs):
+        return subprocess.CompletedProcess(argv, 0, str(outsider / "scripts/governance/igx_gov/sdd.py"), "")
+
+    (host / "scripts" / "governance" / "igx_gov").mkdir(parents=True)
+    (host / "scripts" / "governance" / "igx_gov" / "sdd.py").write_text("# trusted\n", encoding="utf-8")
+    monkeypatch.setattr(m, "_hook_repository_root", lambda: host)
+    monkeypatch.setattr(m.subprocess, "run", fake_probe)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: True)
+    monkeypatch.setattr(sdd_module, "enrolled_handoff", lambda _repo: _Handoff())
+    monkeypatch.setattr(
+        sdd_module,
+        "read_cursor_binding",
+        lambda _repo, _handoff: {
+            "host_workspace_root": str(host),
+            "execution_repository": str(execution),
+        },
+    )
+    monkeypatch.setattr(sdd_module, "_execution_repository_authorized", lambda *_a, **_k: True)
+    result = m._run_sdd_publication_gate(execution, "uv")
+    assert result.returncode == 1
+    assert "module origin mismatch" in result.stderr
