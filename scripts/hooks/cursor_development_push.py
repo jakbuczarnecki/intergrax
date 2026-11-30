@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 _ALLOWED_REFS = frozenset({"development", "refs/heads/development", "HEAD:refs/heads/development"})
@@ -80,6 +81,113 @@ def _run_gate(root: Path, uv: str, script: str, *args: str) -> subprocess.Comple
     )
 
 
+def _hook_repository_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def _run_sdd_publication_gate(execution: Path, uv: str) -> subprocess.CompletedProcess[str]:
+    """Run SDD publication-check with host module origin when enrollment binds a nested repo."""
+    execution = execution.resolve()
+    host = _hook_repository_root().resolve()
+    try:
+        host_str = str(host)
+        if host_str not in sys.path:
+            sys.path.insert(0, host_str)
+        from scripts.governance.igx_gov import sdd
+    except (ImportError, OSError, ValueError) as exc:
+        return subprocess.CompletedProcess(
+            [],
+            1,
+            "",
+            f"SDD publication preflight: cannot load trusted host controls ({exc})",
+        )
+
+    if not sdd.is_sdd_enrolled(execution):
+        return _run_gate(execution, uv, "scripts/governance/igx_gov/sdd.py", "publication-check")
+
+    handoff = sdd.enrolled_handoff(execution)
+    if handoff is None:
+        return subprocess.CompletedProcess([], 1, "", "SDD publication preflight: ambiguous SDD enrollment.")
+
+    binding = sdd.read_cursor_binding(execution, handoff)
+    nested_under_host = False
+    if execution != host:
+        try:
+            execution.relative_to(host)
+            nested_under_host = True
+        except ValueError:
+            nested_under_host = False
+
+    if nested_under_host:
+        if binding is None:
+            return subprocess.CompletedProcess(
+                [],
+                1,
+                "",
+                "SDD publication preflight: missing or invalid host enrollment binding.",
+            )
+        host_raw = binding.get("host_workspace_root")
+        if not isinstance(host_raw, str) or not host_raw.strip():
+            return subprocess.CompletedProcess([], 1, "", "SDD publication preflight: host workspace binding missing.")
+        bound_host = Path(host_raw).resolve()
+        exec_raw = binding.get("execution_repository")
+        if not isinstance(exec_raw, str) or Path(exec_raw).resolve() != execution:
+            return subprocess.CompletedProcess(
+                [],
+                1,
+                "",
+                "SDD publication preflight: execution repository binding mismatch.",
+            )
+        if bound_host != host:
+            return subprocess.CompletedProcess(
+                [],
+                1,
+                "",
+                "SDD publication preflight: unauthorized host workspace routing.",
+            )
+        if not sdd._execution_repository_authorized(host, execution, handoff):
+            return subprocess.CompletedProcess(
+                [],
+                1,
+                "",
+                "SDD publication preflight: unauthorized nested SDD execution.",
+            )
+        if not (host / "scripts/governance/igx_gov/sdd.py").is_file():
+            return subprocess.CompletedProcess(
+                [],
+                1,
+                "",
+                "SDD publication preflight: trusted host module origin missing.",
+            )
+        env = _child_env_with_uv(uv)
+        path = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = host_str if not path else f"{host_str}{os.pathsep}{path}"
+        env.setdefault("PYTHONNOUSERSITE", "1")
+        return subprocess.run(
+            [
+                uv,
+                "run",
+                "--no-sync",
+                "--project",
+                host_str,
+                "python",
+                "-P",
+                "-m",
+                "scripts.governance.igx_gov.sdd",
+                "publication-check",
+            ],
+            cwd=execution,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+        )
+
+    return _run_gate(execution, uv, "scripts/governance/igx_gov/sdd.py", "publication-check")
+
+
 def _gate_failure(name: str, result: subprocess.CompletedProcess[str]) -> str:
     details = (result.stderr + "\n" + result.stdout).strip()
     return f"{name} failed (exit {result.returncode}): {details[-1200:] or 'no diagnostic output'}"
@@ -144,7 +252,7 @@ def _validate_checkout(root: Path) -> str | None:
     policy = _run_gate(root, uv, "scripts/governance/validate_policy_registry.py")
     if policy.returncode != 0:
         return _gate_failure("Policy registry validation", policy)
-    sdd = _run_gate(root, uv, "scripts/governance/igx_gov/sdd.py", "publication-check")
+    sdd = _run_sdd_publication_gate(root, uv)
     if sdd.returncode != 0:
         return _gate_failure("SDD publication preflight", sdd)
     return None

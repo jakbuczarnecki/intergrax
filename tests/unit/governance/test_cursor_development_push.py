@@ -395,12 +395,155 @@ def test_sdd_publication_gate_denies_failed_project_check(ff_repo, monkeypatch):
     m, repo, _base, _head = ff_repo
     before = _snapshot_tree(repo)
 
-    def run_gate(_cwd, _uv, script, *args):
-        if script.endswith("/sdd.py"):
-            assert args == ("publication-check",)
-            return subprocess.CompletedProcess(args, 1, "", "stale witness")
-        return subprocess.CompletedProcess(args, 0, "", "")
+    def run_publication(_cwd, _uv):
+        return subprocess.CompletedProcess((), 1, "", "stale witness")
 
-    monkeypatch.setattr(m, "_run_gate", run_gate)
+    monkeypatch.setattr(m, "_run_sdd_publication_gate", run_publication)
     assert m.validate_development_push(repo) == "SDD publication preflight failed (exit 1): stale witness"
     _assert_unchanged(repo, before)
+
+
+def test_run_sdd_publication_gate_non_enrolled_uses_project_script(monkeypatch, tmp_path):
+    m = _load()
+    calls = []
+
+    def run_gate(cwd, uv, script, *args):
+        calls.append((cwd, uv, script, args))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    monkeypatch.setattr(m, "_run_gate", run_gate)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: False)
+    m._run_sdd_publication_gate(tmp_path, "uv")
+    assert calls == [(tmp_path, "uv", "scripts/governance/igx_gov/sdd.py", ("publication-check",))]
+
+
+def test_run_sdd_publication_gate_nested_uses_host_module(monkeypatch, tmp_path):
+    m = _load()
+    host = tmp_path / "host"
+    execution = host / "nested" / "trial"
+    execution.mkdir(parents=True)
+    captured = []
+
+    class _Handoff:
+        delivery_method = "IGX-SDD v0.2"
+        session_name = "session"
+        ticket = "governance/tickets/T-IGX-989-A.md"
+        delta_ref = "governance/tickets/plans/PLAN.md@" + "a" * 40 + "#X"
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    def fake_run(argv, **kwargs):
+        captured.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    (host / "scripts" / "governance" / "igx_gov").mkdir(parents=True)
+    (host / "scripts" / "governance" / "igx_gov" / "sdd.py").write_text("# stub\n", encoding="utf-8")
+    monkeypatch.setattr(m, "_hook_repository_root", lambda: host)
+    monkeypatch.setattr(m.subprocess, "run", fake_run)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: True)
+    monkeypatch.setattr(sdd_module, "enrolled_handoff", lambda _repo: _Handoff())
+    monkeypatch.setattr(
+        sdd_module,
+        "read_cursor_binding",
+        lambda _repo, _handoff: {
+            "host_workspace_root": str(host),
+            "execution_repository": str(execution),
+        },
+    )
+    monkeypatch.setattr(sdd_module, "_execution_repository_authorized", lambda *_a, **_k: True)
+    uv_path = str(tmp_path / "uv-tools" / "uv.exe")
+    Path(uv_path).parent.mkdir(parents=True)
+    Path(uv_path).write_text("", encoding="utf-8")
+    m._run_sdd_publication_gate(execution, uv_path)
+    argv, kwargs = captured[0]
+    assert argv[:10] == [
+        uv_path,
+        "run",
+        "--no-sync",
+        "--project",
+        str(host),
+        "python",
+        "-P",
+        "-m",
+        "scripts.governance.igx_gov.sdd",
+        "publication-check",
+    ]
+    assert kwargs["cwd"] == execution
+    assert str(host) in kwargs["env"]["PYTHONPATH"].split(os.pathsep)[0]
+
+
+def test_run_sdd_publication_gate_rejects_missing_binding(monkeypatch, tmp_path):
+    m = _load()
+    host = tmp_path / "host"
+    execution = host / "nested"
+    execution.mkdir(parents=True)
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    class _Handoff:
+        pass
+
+    monkeypatch.setattr(m, "_hook_repository_root", lambda: host)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: True)
+    monkeypatch.setattr(sdd_module, "enrolled_handoff", lambda _repo: _Handoff())
+    monkeypatch.setattr(sdd_module, "read_cursor_binding", lambda _repo, _handoff: None)
+    result = m._run_sdd_publication_gate(execution, "uv")
+    assert result.returncode == 1
+    assert "missing or invalid host enrollment binding" in result.stderr
+
+
+def test_run_sdd_publication_gate_rejects_unauthorized_host_routing(monkeypatch, tmp_path):
+    m = _load()
+    hook_host = tmp_path / "hook-host"
+    other_host = tmp_path / "other-host"
+    execution = hook_host / "trial"
+    execution.mkdir(parents=True)
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    class _Handoff:
+        pass
+
+    monkeypatch.setattr(m, "_hook_repository_root", lambda: hook_host)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: True)
+    monkeypatch.setattr(sdd_module, "enrolled_handoff", lambda _repo: _Handoff())
+    monkeypatch.setattr(
+        sdd_module,
+        "read_cursor_binding",
+        lambda _repo, _handoff: {
+            "host_workspace_root": str(other_host),
+            "execution_repository": str(execution),
+        },
+    )
+    result = m._run_sdd_publication_gate(execution, "uv")
+    assert result.returncode == 1
+    assert "unauthorized host workspace routing" in result.stderr
+
+
+def test_run_sdd_publication_gate_rejects_execution_binding_mismatch(monkeypatch, tmp_path):
+    m = _load()
+    host = tmp_path / "host"
+    execution = host / "trial"
+    execution.mkdir(parents=True)
+
+    import scripts.governance.igx_gov.sdd as sdd_module
+
+    class _Handoff:
+        pass
+
+    monkeypatch.setattr(m, "_hook_repository_root", lambda: host)
+    monkeypatch.setattr(sdd_module, "is_sdd_enrolled", lambda _repo: True)
+    monkeypatch.setattr(sdd_module, "enrolled_handoff", lambda _repo: _Handoff())
+    monkeypatch.setattr(
+        sdd_module,
+        "read_cursor_binding",
+        lambda _repo, _handoff: {
+            "host_workspace_root": str(host),
+            "execution_repository": str(host / "other"),
+        },
+    )
+    result = m._run_sdd_publication_gate(execution, "uv")
+    assert result.returncode == 1
+    assert "execution repository binding mismatch" in result.stderr
