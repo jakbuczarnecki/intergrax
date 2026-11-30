@@ -44,11 +44,35 @@ Nothing was run as a test when this ticket was drafted. One process at a time, o
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
 
 ## Implementer session
 
 Implementer session: local_eaf9ef72-d1c1-44d0-acbc-fac05f02edf7
+
+### AF-W3-FF-02 owner settlement — Import Authority DIRECT-02 (2026-11-30)
+
+Session: `INTEGRAX | ARCH-FREEZE | W3 | FINISH-FIRST-02-IMPORT-AUTHORITY`. Batch `AF-W3-FF-02`. **Baseline SHA:** `bc4a79afdfc804c086f56d94858c2a2fa03be8ed` (ancestor check PASS). **Approved plan digest:** `646fdfb58226876a55fc643f6cc90a977a6b4d1485d109e2f532c96025e33c70` (recomputed PASS). **Publication mode:** `DIRECT_DEVELOPMENT`. **Implementation commits on `development`:** lint `032a47c00`, tests `1941a42c1d89fff1b363b07c646953b65506b18a`, feature `a766d2a7ddded1c29ea13a78401bdf9fd74f289e` (predecessor `1941a42c1`). This pass edits this ticket only.
+
+**Predecessors:** PT-FC2 and PT-WB landed. No gate-meaning edit in this pass.
+
+**Implementation disposition:** `IMPLEMENTATION_ALREADY_LANDED` at `a766d2a7`. RED-FIRST, V1, V3–V5 and census replayed; mandatory V2 **not green** (foreign failures). Not PASS, not FRZ promotion, not A4-007 closure.
+
+**RED-FIRST (base `1941a42c1`, worktree `D:/Projekty/_wt/intergrax/t-igx-051-i-red-first`):** `REPLAY_COMPLETE`. `uv run pytest` behavioural files only — **10 failed, 6 passed**, exit **1** (NT-A7C-01..10 fail by assertion; controls pass). Derivation file absent-module collection error (not behavioural negative). Log SHA-256 `0CFE463B141949B94C230847261878E2EE303FFB2069EFC9B1E1B24AB2AE8298` under `.tmp/session/arch-freeze/T-IGX-051-I/red-first/`.
+
+**V1:** `EXECUTED_GREEN`. `uv run pytest` three new files — **21 passed**, exit **0** at `bc4a79af`. `-p no:cacheprovider` **invalidated** (`pytest_temp_plugin` / `cache_dir` config). Log SHA-256 `0387191BF8C69CE9CFCAFBBBB49266E6CA862954163B534ED1124BFB005CECCA`.
+
+**V2:** `FAIL_FOREIGN_BLOCKER`. One pytest over 25 plan files at `bc4a79af` — **24 failed, 254 passed**, exit **1**; at `a766d2a7` — **16 failed, 262 passed**, exit **1**. Dominant cause: strict host `vector_store 'inmemory'` beta catalog vs `IntegrationStatus.STABLE` (outside write-set). Import-oracle files (`test_wb_import_allowlist.py`, `test_agent_resolution.py`, `test_migration_wiring.py`, EBH pins) not in failure summary. Log SHA-256 `4AC1A1E4F83F618F9AE5527BFE6F3AEC83D801A31E8F588D485E604CCBCA6BBB`.
+
+**V3:** `EXECUTED_GREEN`. `uv run python scripts/maintenance/check_application_migrations.py` exit **0**. Log SHA-256 `3CA1D194F1A3F7A08AAD657EB452C326530C8906419E38ADA50912F968F906DC`.
+
+**V4:** `FINAL_CENSUS_READ` at `bc4a79af` — census callers threaded; **RES-1..RES-5** preserved per plan §13.
+
+**V5:** ruff exit **0**; pyright exit **1** on write-set (pre-existing typing drift; no product edit this pass).
+
+**V6:** at publication on `development`.
+
+**Owner verdict:** `A4007_IMPLEMENTATION_LANDED_OWNER_EVIDENCE_PARTIAL` — focused qualification settled; V2 mandatory regression open (foreign); **PT-Q02** pending.
 
 ## RW traceability (GA.2R)
 
