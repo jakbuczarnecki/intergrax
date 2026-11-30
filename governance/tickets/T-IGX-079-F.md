@@ -49,6 +49,10 @@ plan_pending
 
 ## Checkpoint
 
+**II-W0-CONSOLIDATED-AUTHORITY-RESOLUTION-01 (2026-11-29):** Delta 1.4 — Operator decision `OD-II-W0-C-SCOPED-ADOPTION-01` recorded (architectural direction only). **Operator statement (exact):** „Zatwierdzam OD-II-W0-C-SCOPED-ADOPTION-01 dokładnie w przedstawionym zakresie. Autoryzuję skonsolidowane rozliczenie właściwych akceptacji domenowych i zależności W0-B/W0-C, z zachowaniem wszystkich wymienionych warunków i ograniczeń.” **Source:** Operator chat @ 2026-11-29. **Preconditions A–G:** A satisfied; B–G unresolved. Lifecycle **`plan_pending`**; plan blob/digest unchanged.
+
+**II-W0-FINAL-AUTHORITY-AND-DEPENDENCY-SETTLEMENT-01 (2026-11-29):** Delta 1.3 — §6.5 foundation authority residual joins (manifest v1.2); §9 four-group authority packet (A–D); W0-B dispositions from `T-IGX-079-E` (no W0-B re-qualification); manifest witness `manifest_witness_1_2.py` recovered; P01/P03 PASS; P02 exit 1 expected; `plan_pending`; plan blob/digest unchanged.
+
 **II-W0-C-FINAL-MANIFEST-REPRODUCIBILITY-AND-CONVERGENCE-01 (2026-11-29):** Delta 1.2 manifest reproducibility — C07 membership=2, C04/C20/C21 source_records, dual membership/unique accounting, independent mechanical witness in `.tmp/session/ii-w0-c-finite/`; `plan_pending`.
 
 **II-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01 (2026-11-29):** Reconciled §6.4 manifest bindings, EDER `reg_id`, C07 severity/impact split, membership accounting; P02 exit 1 expected; P03 ticket-only exit 0; foreign `development` commits preserved; `plan_pending`.
