@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -60,11 +61,13 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedV
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.execution.budget.ledger import (
+    ROOT_BUDGET_POOL_PARENT,
     InMemoryExecutionBudgetLedger,
     fixed_execution_budget_ledger_factory,
 )
 from intergrax.runtime.execution.harness_task_execution_port import build_harness_root_task_execution_port
 from intergrax.runtime.execution.lineage.persistence import InMemoryExecutionLineagePersistence
+from intergrax.runtime.nexus.budget.budget_models import RunBudget as NexusRunBudget
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
@@ -107,6 +110,52 @@ class AdasLabBudgetLedger:
 
     def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
         _ = (execution_id, amounts)
+
+
+@dataclass(frozen=True, slots=True)
+class AdasAggregateCanonicalLedger:
+    """ADAS aggregate envelope via canonical ledger admission and reconciliation."""
+
+    _pool: InMemoryExecutionBudgetLedger
+
+    @classmethod
+    def for_objective(cls, objective: AgentDesignObjective) -> AdasAggregateCanonicalLedger:
+        token_cap = int(objective.aggregate_limits.aggregate_token_allowance)
+        return cls(_pool=InMemoryExecutionBudgetLedger(root_limits=NexusRunBudget(max_total_tokens=token_cap)))
+
+    def snapshot_root_available(self) -> RunBudget:
+        remaining = self._pool.snapshot_root_available()
+        return RunBudget(max_total_tokens=remaining.max_total_tokens)
+
+    def grant_child_budget(
+        self,
+        *,
+        execution_id: ExecutionId,
+        parent_execution_id: ExecutionId,
+        decision: ChildBudgetAllocationDecision,
+    ) -> ExecutionBudgetReservationGrant:
+        _ = decision
+        return ExecutionBudgetReservationGrant(
+            execution_id=execution_id,
+            parent_execution_id=parent_execution_id,
+            mode=ExecutionBudgetAllocationMode.SHARED,
+            reservation_allowance=None,
+        )
+
+    def release_child_budget(self, execution_id: ExecutionId) -> None:
+        _ = execution_id
+
+    def ensure_shared_participant(
+        self,
+        execution_id: ExecutionId,
+        *,
+        parent_execution_id: ExecutionId,
+    ) -> None:
+        _ = (execution_id, parent_execution_id)
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        self._pool.ensure_shared_participant(execution_id, parent_execution_id=ROOT_BUDGET_POOL_PARENT)
+        self._pool.consume_budget(execution_id, amounts)
 
 
 class AdasMarkerStubAgent(UaepPipelineStubAgent):
@@ -230,6 +279,11 @@ class FinalResponseLabRootPort:
             root_limits=RunBudget(max_total_tokens=1_000_000),
         )
         self._ledger_factory = fixed_execution_budget_ledger_factory(self._budget_ledger)
+
+    @property
+    def execution_budget_ledger(self) -> InMemoryExecutionBudgetLedger:
+        """Canonical per-run ledger wired through the execution engine factory."""
+        return self._budget_ledger
 
     def _build_runner(self, merge_strategy: MergeStrategy) -> UnifiedTaskRunner:
         registry = _adas_lab_registry(empty_markers=self._empty)
@@ -384,12 +438,15 @@ def _build_controller(
     port: FinalResponseLabRootPort | None = None,
     policy: AgentDesignSearchPolicy | None = None,
     objective=None,
+    aggregate_ledger: AdasAggregateCanonicalLedger | None = None,
 ):
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = objective or sample_w1_objective(baseline=baseline)
     port = port or FinalResponseLabRootPort()
-    policy = policy or AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    if policy is None:
+        ledger = aggregate_ledger or AdasAggregateCanonicalLedger.for_objective(objective)
+        policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
     return (
         AgentDesignSearchController(
             archive=archive,
@@ -412,11 +469,41 @@ def _build_controller(
 async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: Path) -> None:
     db_path = tmp_path / "adas-w1.sqlite3"
     archive = SQLiteAgentDesignArchive(db_path)
-    controller, objective, port, _, _ = _build_controller(archive)
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    aggregate = AdasAggregateCanonicalLedger.for_objective(objective)
+    controller, objective, port, _, _ = _build_controller(
+        archive,
+        objective=objective,
+        aggregate_ledger=aggregate,
+    )
+    per_run_admission = RunBudget(max_total_tokens=1_000_000)
+    # R12-A — finite per-run admission at the execution engine
+    assert port.execution_budget_ledger.snapshot_root_available().max_total_tokens == (
+        per_run_admission.max_total_tokens
+    )
+    aggregate_before = aggregate._pool.snapshot_root_available().max_total_tokens
     result = await controller.run(objective)
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert result.baseline_execution_ref != result.candidate_execution_ref
     assert len(port.execution_ids) == 2
+    for execution_id in port.execution_ids:
+        validated = validate_execution_id(execution_id)
+        reserved = port.execution_budget_ledger.snapshot_reservation_remaining(validated)
+        # R12-C — engine ledger tracks each admitted root identity
+        assert reserved.max_total_tokens is not None
+    aggregate_after = aggregate._pool.snapshot_root_available().max_total_tokens
+    assert aggregate_before is not None and aggregate_after is not None
+    envelope_cap = objective.aggregate_limits.aggregate_token_allowance
+    measured = result.resource_accounting.tokens_consumed
+    assert measured is not None
+    # R12-B — measured consumption fits the ADAS aggregate envelope
+    assert measured <= envelope_cap
+    # R12-D — two roots reconciled sequentially before SELECT_CANDIDATE
+    assert result.resource_accounting.root_executions_consumed == 2
+    assert aggregate_after <= aggregate_before
+    assert result.resource_accounting.monetary_consumed == 0.0
 
     with sqlite3.connect(db_path) as conn:
         row = conn.execute("SELECT bundle_id FROM adas_evidence_bundles LIMIT 1").fetchone()
@@ -557,3 +644,109 @@ async def test_retain_baseline_no_improvement() -> None:
         SearchSelectionOutcome.RETAIN_BASELINE,
         SearchSelectionOutcome.ABSTAIN,
     }
+
+
+class _HighTokenLabRootPort(FinalResponseLabRootPort):
+    """Reports deterministic high token usage for aggregate exhaustion (R13)."""
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        if not outcome.succeeded:
+            return outcome
+        return AdasRootExecutionOutcome(
+            execution_id=outcome.execution_id,
+            final_response=outcome.final_response,
+            effective_merge_strategy=outcome.effective_merge_strategy,
+            tokens_consumed=10_000.0,
+            monetary_consumed=0.0,
+            succeeded=True,
+        )
+
+
+@pytest.mark.asyncio
+async def test_r13_budget_exhaustion_prevents_select_candidate() -> None:
+    archive = InMemoryAgentDesignArchive()
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    now = datetime.now(UTC)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10_000.0,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=now + timedelta(hours=1),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    port = _HighTokenLabRootPort()
+    controller, objective, port, _, _ = _build_controller(archive, objective=objective, port=port)
+    result = await controller.run(objective)
+    assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
+    assert len(port.execution_ids) == 1
+
+
+@pytest.mark.asyncio
+async def test_r14_deadline_prevents_additional_controller_dispatch() -> None:
+    archive = InMemoryAgentDesignArchive()
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    now = datetime.now(UTC)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10_000.0,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=now - timedelta(minutes=5),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    controller, objective, port, _, _ = _build_controller(archive, objective=objective)
+    result = await controller.run(objective)
+    assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
+    assert port.execution_ids == []
+
+
+@pytest.mark.asyncio
+async def test_r14_cancellation_prevents_controller_dispatch() -> None:
+    archive = InMemoryAgentDesignArchive()
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    ledger = AdasAggregateCanonicalLedger.for_objective(objective)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
+    policy.request_cancel()
+    controller = AgentDesignSearchController(
+        archive=archive,
+        static_gate=AgentStaticGate(store),
+        strategy=RuleBasedVariantStrategy(),
+        experiment_bridge=AdasExperimentBridge(FinalResponseLabRootPort()),
+        evaluator=AgentCandidateEvaluator(),
+        policy=policy,
+        task_input="lab-input",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+    )
+    result = await controller.run(objective)
+    assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
+    assert policy.root_executions_consumed == 0
+
+
+@pytest.mark.asyncio
+async def test_r12_ef_missing_vs_zero_telemetry_distinction() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasAggregateCanonicalLedger.for_objective(objective))
+    policy.mark_dispatched()
+    zero = policy.reconcile_execution(
+        tokens=0.0,
+        monetary=0.0,
+        execution_id="exec_0123456789abcdef0123456789abcdef",
+    )
+    assert zero.tokens_consumed == 0.0
+    blocked, _ = policy.admit_root_execution(search_run_id="run-2")
+    assert blocked is SearchAdmissionOutcome.ADMITTED
+
+    policy2 = AgentDesignSearchPolicy(objective=objective, ledger=AdasAggregateCanonicalLedger.for_objective(objective))
+    policy2.mark_dispatched()
+    missing = policy2.reconcile_execution(
+        tokens=None,
+        monetary=None,
+        execution_id="exec_f123456789abcdef0123456789abcdef",
+    )
+    assert missing.tokens_consumed is None
+    refused, _ = policy2.admit_root_execution(search_run_id="run-2")
+    assert refused is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
