@@ -6,7 +6,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.contracts.execution_identity import mint_execution_id
+from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
+from intergrax.contracts.execution_budget_ledger_port import (
+    ChildBudgetAllocationDecision,
+    ExecutionBudgetAllocationMode,
+    ExecutionBudgetReservationGrant,
+)
+from intergrax.contracts.execution_identity import ExecutionId, mint_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
@@ -36,12 +42,38 @@ from intergrax.runtime.nexus.response.final_response_composer import FinalRespon
 
 
 class AdasLabBudgetLedger:
-    """Minimal ledger for ADAS LAB qualification â€” admits and records consumption."""
+    """Minimal ledger for ADAS LAB qualification — admits and records consumption."""
 
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)
 
-    def consume_budget(self, execution_id: object, amounts: object) -> None:
+    def grant_child_budget(
+        self,
+        *,
+        execution_id: ExecutionId,
+        parent_execution_id: ExecutionId,
+        decision: ChildBudgetAllocationDecision,
+    ) -> ExecutionBudgetReservationGrant:
+        _ = decision
+        return ExecutionBudgetReservationGrant(
+            execution_id=execution_id,
+            parent_execution_id=parent_execution_id,
+            mode=ExecutionBudgetAllocationMode.SHARED,
+            reservation_allowance=None,
+        )
+
+    def release_child_budget(self, execution_id: ExecutionId) -> None:
+        _ = execution_id
+
+    def ensure_shared_participant(
+        self,
+        execution_id: ExecutionId,
+        *,
+        parent_execution_id: ExecutionId,
+    ) -> None:
+        _ = (execution_id, parent_execution_id)
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
         _ = (execution_id, amounts)
 
 

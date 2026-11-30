@@ -18,7 +18,13 @@ from intergrax.applications.contracts.intent_route import IntentRoute
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.agent_run_enums import AgentRunStatus
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id, validate_execution_id
+from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
+from intergrax.contracts.execution_budget_ledger_port import (
+    ChildBudgetAllocationDecision,
+    ExecutionBudgetAllocationMode,
+    ExecutionBudgetReservationGrant,
+)
+from intergrax.contracts.execution_identity import ExecutionId, mint_attempt_id, mint_run_id, validate_execution_id
 from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
@@ -73,7 +79,33 @@ class AdasLabBudgetLedger:
     def snapshot_root_available(self) -> RunBudget:
         return RunBudget(max_total_tokens=1_000_000)
 
-    def consume_budget(self, execution_id: object, amounts: object) -> None:
+    def grant_child_budget(
+        self,
+        *,
+        execution_id: ExecutionId,
+        parent_execution_id: ExecutionId,
+        decision: ChildBudgetAllocationDecision,
+    ) -> ExecutionBudgetReservationGrant:
+        _ = decision
+        return ExecutionBudgetReservationGrant(
+            execution_id=execution_id,
+            parent_execution_id=parent_execution_id,
+            mode=ExecutionBudgetAllocationMode.SHARED,
+            reservation_allowance=None,
+        )
+
+    def release_child_budget(self, execution_id: ExecutionId) -> None:
+        _ = execution_id
+
+    def ensure_shared_participant(
+        self,
+        execution_id: ExecutionId,
+        *,
+        parent_execution_id: ExecutionId,
+    ) -> None:
+        _ = (execution_id, parent_execution_id)
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
         _ = (execution_id, amounts)
 
 
@@ -356,8 +388,8 @@ def _build_controller(
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = objective or sample_w1_objective(baseline=baseline)
-    policy = policy or AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     port = port or FinalResponseLabRootPort()
+    policy = policy or AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     return (
         AgentDesignSearchController(
             archive=archive,
