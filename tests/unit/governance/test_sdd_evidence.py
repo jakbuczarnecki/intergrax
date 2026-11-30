@@ -683,3 +683,49 @@ def test_direct_publication_reconciles_real_remote_and_owner_paths(
         assert proof["owner_path_mismatches"] == ["owner.txt"]
     if scenario == "fetch_failed":
         assert proof["remote_sha"] is None and proof["fetch_exit"] != 0
+
+@pytest.mark.parametrize("defect", [None, "identity", "digest", "missing_module", "failed_node", "count", "checkpoint"])
+def test_correction_ci_archive_fails_closed(defect) -> None:
+    import io
+    import json
+    import zipfile
+
+    identity = {"candidate_sha": "a" * 40, "candidate_tree": "b" * 40, "base_sha": "c" * 40,
+                "plan_digest": "d" * 64, "workflow_blob": "e" * 40}
+    modules = ["tests/unit/governance/test_first.py", "tests/unit/governance/test_second.py"]
+    cases = [f'<testcase file="{path}" name="test_node"/>' for path in modules]
+    if defect == "missing_module":
+        cases.pop()
+    if defect == "failed_node":
+        cases[0] = f'<testcase file="{modules[0]}" name="test_node"><failure/></testcase>'
+    files = {"junit.xml": ("<testsuites><testsuite>" + "".join(cases) + "</testsuite></testsuites>").encode()}
+    for name in ev.SDD_CI_COMMANDS:
+        record = {"execution_identity": f"{identity['candidate_sha']}:{name}", "status": "SUCCESS",
+                  "exit_code": 0, "stdout_digest": ev.digest_bytes(b"out"), "stderr_digest": ev.digest_bytes(b"")}
+        files[f"{name}.stdout.log"] = b"out"
+        files[f"{name}.stderr.log"] = b""
+        digest = ev.digest_bytes((json.dumps(record, sort_keys=True) + "\n").encode())
+        if defect == "checkpoint" and name == "pytest":
+            digest = "wrong"
+        files[f"{name}.json"] = json.dumps({"record": record, "digest": digest}).encode()
+    manifest = {"schema": ev.SDD_CI_SCHEMA, **identity, "repository": "owner/repo", "run_id": 1,
+                "run_attempt": 2, "modules": modules, "status": "PASS", "independent_acceptance": "PENDING",
+                "commands": [{"name": name, "status": "SUCCESS", "exit_code": 0} for name in ev.SDD_CI_COMMANDS],
+                "files": {name: ev.digest_bytes(data) for name, data in files.items()}, "passing_nodes": 2}
+    if defect == "identity":
+        manifest["candidate_sha"] = "f" * 40
+    if defect == "digest":
+        manifest["files"]["junit.xml"] = "wrong"
+    if defect == "count":
+        manifest["passing_nodes"] = 3
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+        archive.writestr("manifest.json", json.dumps(manifest))
+    kwargs = dict(identity=identity, modules=modules, repository="owner/repo", run_id=1, attempt=2, expected_nodes=2)
+    if defect:
+        with pytest.raises(ValueError):
+            ev.validate_correction_ci_archive(buffer.getvalue(), **kwargs)
+    else:
+        assert ev.validate_correction_ci_archive(buffer.getvalue(), **kwargs)["passing_nodes"] == 2

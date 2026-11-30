@@ -1363,3 +1363,202 @@ def review_artifact_readiness(
     if age > max_age_seconds:
         return False, {"error": "artifact expired", "locator": locator, "age_seconds": age}
     return True, {"locator": locator, "digest": digest_bytes(path.read_bytes())}
+
+# Dedicated correction-candidate CI evidence (not a domain acceptance or pilot result).
+SDD_CI_PLAN = "governance/tickets/plans/PLAN_T-IGX-099-A.md"
+SDD_CI_TICKET = "governance/tickets/T-IGX-099-A.md"
+SDD_CI_WORKFLOW = ".github/workflows/unit-tests.yml"
+SDD_CI_SCHEMA = "igx.sdd.correction-ci.v1"
+SDD_CI_COMMANDS = ("strict_ref", "plan_approval", "ticket_lifecycle", "sync_agent_env", "pytest")
+
+
+def _ci_candidate_identity(repo: Path, candidate: str, base: str) -> dict[str, str]:
+    from scripts.governance.igx_gov.sdd import plan_digest_text
+
+    for sha in (candidate, base):
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise ValueError("CI requires full immutable commit identities")
+    tree = _git(repo, "rev-parse", "--verify", f"{candidate}^{{tree}}")
+    plan = _git(repo, "show", f"{candidate}:{SDD_CI_PLAN}")
+    workflow = _git(repo, "rev-parse", "--verify", f"{candidate}:{SDD_CI_WORKFLOW}")
+    ancestor = _git(repo, "merge-base", "--is-ancestor", base, candidate)
+    if any(p.returncode for p in (tree, plan, workflow, ancestor)):
+        raise ValueError("cannot resolve CI candidate, workflow, plan or base")
+    return {"candidate_sha": candidate, "candidate_tree": tree.stdout.strip(),
+            "base_sha": base, "plan_digest": plan_digest_text(plan.stdout),
+            "workflow_blob": workflow.stdout.strip()}
+
+
+def _ci_test_modules(repo: Path, candidate: str) -> list[str]:
+    import shlex
+
+    plan = _git(repo, "show", f"{candidate}:{SDD_CI_PLAN}")
+    if plan.returncode:
+        raise ValueError("missing frozen CI test contract")
+    lines = [line for line in plan.stdout.splitlines() if line.startswith("- uv run --no-sync pytest -q ")]
+    if len(lines) != 1:
+        raise ValueError("ambiguous frozen pytest contract")
+    modules = shlex.split(lines[0])[6:]
+    if len(modules) != 10 or len(set(modules)) != len(modules) or any(
+        not re.fullmatch(r"tests/unit/governance/test_[a-z0-9_]+\.py", path) for path in modules
+    ):
+        raise ValueError("unexpected frozen pytest module population")
+    return modules
+
+
+def _ci_junit_population(data: bytes, modules: list[str]) -> int:
+    import xml.etree.ElementTree as ET
+
+    cases = list(ET.fromstring(data).iter("testcase"))
+    expected = set(modules)
+    seen = set()
+    for case in cases:
+        file = (case.get("file") or "").replace("\\", "/")
+        if file not in expected or any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+            raise ValueError("CI JUnit contains a nonpassing or unexpected node")
+        seen.add(file)
+    if seen != expected:
+        raise ValueError("incomplete CI JUnit module population")
+    return len(cases)
+
+
+def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> dict[str, Any]:
+    """Run the frozen correction contract in the exact CI checkout."""
+    import sys
+
+    identity = _ci_candidate_identity(repo, candidate, base)
+    if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
+        raise ValueError("dedicated CI qualification requires its actual workflow")
+    if os.environ.get("GITHUB_SHA") != candidate or _git(repo, "rev-parse", "HEAD").stdout.strip() != candidate:
+        raise ValueError("CI checkout differs from dispatched candidate")
+    repo = repo.resolve()
+    output = output.resolve()
+    if not output.is_relative_to(repo / ".tmp" / "ci") or output.exists():
+        raise ValueError("CI evidence requires a fresh .tmp/ci directory")
+    output.mkdir(parents=True)
+    modules = _ci_test_modules(repo, candidate)
+    commands = {
+        "strict_ref": [sys.executable, "scripts/governance/verify_commit_ticket_refs.py", "--ci", "--mode", "range", "--rev-range", f"{base}..{candidate}"],
+        "plan_approval": [sys.executable, "scripts/governance/verify_plan_approval.py", SDD_CI_TICKET, "--plan", SDD_CI_PLAN],
+        "ticket_lifecycle": [sys.executable, "scripts/governance/verify_ticket_lifecycle.py", SDD_CI_TICKET, "--plan", SDD_CI_PLAN],
+        "sync_agent_env": [sys.executable, "scripts/governance/sync_agent_env.py", "--check"],
+        "pytest": [sys.executable, "-m", "pytest", "-q", "-o", "junit_family=xunit1", *modules, f"--junitxml={output / 'junit.xml'}"],
+    }
+    records = []
+    for name, argv in commands.items():
+        record = CommandIntervalRecorder().run(argv, cwd=repo, execution_identity=f"{candidate}:{name}",
+                                               checkpoint_path=output / f"{name}.json", timeout_s=600)
+        records.append({"name": name, "status": record["status"], "exit_code": record["exit_code"]})
+        if record["status"] != "SUCCESS" or record["exit_code"] != 0:
+            break
+    passed = [r["name"] for r in records] == list(SDD_CI_COMMANDS) and all(
+        r["status"] == "SUCCESS" and r["exit_code"] == 0 for r in records
+    )
+    count = _ci_junit_population((output / "junit.xml").read_bytes(), modules) if passed else None
+    if _git(repo, "rev-parse", "HEAD").stdout.strip() != candidate:
+        raise ValueError("candidate changed during CI")
+    files = {path.name: digest_bytes(path.read_bytes()) for path in output.iterdir() if path.is_file()}
+    manifest = {"schema": SDD_CI_SCHEMA, **identity, "repository": os.environ["GITHUB_REPOSITORY"],
+                "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                "modules": modules, "commands": records, "files": files, "passing_nodes": count,
+                "status": "PASS" if passed else "FAIL", "independent_acceptance": "PENDING"}
+    (output / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def validate_correction_ci_archive(
+    archive: bytes, *, identity: dict[str, str], modules: list[str],
+    repository: str, run_id: int, attempt: int, expected_nodes: int,
+) -> dict[str, Any]:
+    """Validate downloaded bytes against independently resolved immutable expectations."""
+    import io
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            entries = bundle.infolist()
+            names = [entry.filename for entry in entries]
+            if len(names) != len(set(names)) or any(
+                not re.fullmatch(r"[a-zA-Z0-9_.-]+", name) or name in {".", ".."} for name in names
+            ) or sum(entry.file_size for entry in entries) > 64 * 1024 * 1024:
+                raise ValueError("invalid CI archive population")
+            manifest = json.loads(bundle.read("manifest.json"))
+            expected = {"schema": SDD_CI_SCHEMA, **identity, "repository": repository,
+                        "run_id": run_id, "run_attempt": attempt, "modules": modules,
+                        "status": "PASS", "independent_acceptance": "PENDING"}
+            if any(manifest.get(k) != v for k, v in expected.items()):
+                raise ValueError("CI manifest identity or disposition mismatch")
+            files = manifest["files"]
+            if not isinstance(files, dict) or set(files) != set(names) - {"manifest.json"}:
+                raise ValueError("CI archive manifest population mismatch")
+            for name, digest in files.items():
+                if digest_bytes(bundle.read(name)) != digest:
+                    raise ValueError(f"CI evidence digest mismatch: {name}")
+            records = manifest["commands"]
+            if records != [{"name": name, "status": "SUCCESS", "exit_code": 0} for name in SDD_CI_COMMANDS]:
+                raise ValueError("CI mandatory command population mismatch")
+            for name in SDD_CI_COMMANDS:
+                wrapper = json.loads(bundle.read(f"{name}.json"))
+                record = wrapper["record"]
+                if wrapper["digest"] != digest_bytes((json.dumps(record, sort_keys=True) + "\n").encode("utf-8")):
+                    raise ValueError("CI command checkpoint digest mismatch")
+                if record.get("execution_identity") != f"{identity['candidate_sha']}:{name}" or record.get("status") != "SUCCESS" or record.get("exit_code") != 0:
+                    raise ValueError("CI command checkpoint identity mismatch")
+                for stream in ("stdout", "stderr"):
+                    if record.get(f"{stream}_digest") != digest_bytes(bundle.read(f"{name}.{stream}.log")):
+                        raise ValueError("CI command log digest mismatch")
+            count = _ci_junit_population(bundle.read("junit.xml"), modules)
+            if count != expected_nodes or manifest["passing_nodes"] != count:
+                raise ValueError("CI JUnit count differs from independently expected population")
+            return manifest
+    except (OSError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, ET.ParseError) as exc:
+        raise ValueError("invalid CI evidence archive") from exc
+
+
+def read_correction_ci(
+    repo: Path, candidate: str, base: str, repository: str, run_id: int,
+    attempt: int, expected_nodes: int,
+) -> dict[str, Any]:
+    """Read GitHub metadata first, then recover the exact retained CI artifact."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or min(run_id, attempt, expected_nodes) < 1:
+        raise ValueError("invalid CI read parameters")
+    identity = _ci_candidate_identity(repo, candidate, base)
+    modules = _ci_test_modules(repo, candidate)
+
+    def api(path: str) -> bytes:
+        result = subprocess.run(["gh", "api", path], cwd=repo, capture_output=True, check=False, timeout=120)
+        if result.returncode:
+            raise ValueError(f"GitHub CI evidence API unavailable: {path}")
+        return result.stdout
+
+    prefix = f"repos/{repository}/actions"
+    run = json.loads(api(f"{prefix}/runs/{run_id}"))
+    if (run.get("id"), run.get("head_sha"), run.get("run_attempt"), run.get("event"),
+        run.get("status"), run.get("conclusion"), run.get("path")) != (
+        run_id, candidate, attempt, "workflow_dispatch", "completed", "success", SDD_CI_WORKFLOW
+    ) or run.get("repository", {}).get("full_name") != repository:
+        raise ValueError("remote workflow identity or conclusion mismatch")
+    jobs = json.loads(api(f"{prefix}/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"))
+    matches = [job for job in jobs["jobs"] if job.get("name") == "sdd-correction-qualification"]
+    if len(matches) != 1 or matches[0].get("conclusion") != "success":
+        raise ValueError("required CI qualification job absent or unsuccessful")
+    artifacts = json.loads(api(f"{prefix}/runs/{run_id}/artifacts?per_page=100"))
+    name = f"igx-sdd-correction-{candidate}-{run_id}-{attempt}"
+    matches = [item for item in artifacts["artifacts"] if item.get("name") == name]
+    if len(matches) != 1 or matches[0].get("expired") is not False:
+        raise ValueError("exact retained CI artifact missing or expired")
+    artifact = matches[0]
+    artifact_id = artifact["id"]
+    if type(artifact_id) is not int or artifact_id < 1 or not 0 < artifact.get("size_in_bytes", 0) <= 64 * 1024 * 1024:
+        raise ValueError("invalid CI artifact identity or size")
+    archive = api(f"{prefix}/artifacts/{artifact_id}/zip")
+    digest = digest_bytes(archive)
+    if artifact.get("digest") != f"sha256:{digest}":
+        raise ValueError("GitHub artifact archive digest mismatch or unavailable")
+    manifest = validate_correction_ci_archive(archive, identity=identity, modules=modules,
+        repository=repository, run_id=run_id, attempt=attempt, expected_nodes=expected_nodes)
+    return {"status": "CI_EVIDENCE_VERIFIED", "artifact_id": artifact_id,
+            "artifact_locator": f"https://github.com/{repository}/actions/runs/{run_id}/artifacts/{artifact_id}",
+            "archive_sha256": digest, "expires_at": artifact.get("expires_at"),
+            "manifest": manifest, "independent_acceptance": "PENDING"}

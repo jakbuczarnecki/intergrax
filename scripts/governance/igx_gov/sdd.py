@@ -2120,8 +2120,31 @@ def main(argv: list[str] | None = None) -> int:
     publication.add_argument("--route", default="DIRECT_DEVELOPMENT", choices=("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"))
     publication.add_argument("--phase", default="publish", choices=("preflight", "publish"))
     publication.add_argument("--base-sha")
+    ci_run = sub.add_parser("ci-qualify", help="Execute the dedicated correction CI contract")
+    ci_read = sub.add_parser("ci-read", help="Recover verified correction CI evidence from GitHub")
+    for command in (ci_run, ci_read):
+        command.add_argument("--candidate", required=True)
+        command.add_argument("--base", required=True)
+    ci_run.add_argument("--output", type=Path, required=True)
+    ci_read.add_argument("--repository", required=True)
+    ci_read.add_argument("--run-id", type=int, required=True)
+    ci_read.add_argument("--attempt", type=int, required=True)
+    ci_read.add_argument("--expected-nodes", type=int, required=True)
     args = parser.parse_args(argv)
     repo = _repo_toplevel()
+    if args.cmd in {"ci-qualify", "ci-read"}:
+        from scripts.governance.igx_gov import sdd_evidence as ev
+        try:
+            if args.cmd == "ci-qualify":
+                out = ev.run_correction_ci(repo, args.candidate, args.base, args.output)
+            else:
+                out = ev.read_correction_ci(repo, args.candidate, args.base, args.repository,
+                                            args.run_id, args.attempt, args.expected_nodes)
+            print(json.dumps(out, indent=2))
+            return EXIT_OK if out["status"] in {"PASS", "CI_EVIDENCE_VERIFIED"} else EXIT_EVIDENCE
+        except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            print(json.dumps({"status": "CI_EVIDENCE_UNVERIFIED", "error": str(exc)}))
+            return EXIT_EVIDENCE
     if args.cmd == "publication-check":
         ok, out = verify_publication_alignment(repo, ticket=args.ticket, route=args.route, phase=args.phase, base_sha=args.base_sha)
         print(json.dumps(out, indent=2))

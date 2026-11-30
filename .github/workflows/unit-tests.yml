@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "smoke (PR default), enterprise (smoke+governance), full (nightly parity), diagnostics_full, ebh7_p3_l3, or evol_x_p3_l3"
+        description: "smoke, enterprise, full, diagnostics_full, ebh7_p3_l3, evol_x_p3_l3, or sdd_correction"
         type: choice
         options:
           - smoke
@@ -39,9 +39,14 @@ on:
           - diagnostics_full
           - ebh7_p3_l3
           - evol_x_p3_l3
+          - sdd_correction
         default: smoke
       qualification_sha:
-        description: "40-char Git commit SHA (required when profile is diagnostics_full)"
+        description: "40-char candidate SHA (required for diagnostics_full or sdd_correction)"
+        type: string
+        required: false
+      sdd_base_sha:
+        description: "Exact approved 40-char correction comparison base (required for sdd_correction)"
         type: string
         required: false
       ebh7_test_execution_sha:
@@ -78,6 +83,37 @@ permissions:
   contents: read
 
 jobs:
+  sdd-correction-qualification:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'sdd_correction'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout dispatched ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install CI dependencies
+        run: uv sync --extra dev-ci --frozen
+      - name: Execute exact correction contract
+        id: sdd_contract
+        env:
+          SDD_CANDIDATE: ${{ inputs.qualification_sha }}
+          SDD_BASE: ${{ inputs.sdd_base_sha }}
+        run: uv run --no-sync python -m scripts.governance.igx_gov sdd ci-qualify --candidate "$env:SDD_CANDIDATE" --base "$env:SDD_BASE" --output .tmp/ci/sdd-correction
+      - name: Upload exact correction evidence
+        if: always() && (steps.sdd_contract.outcome == 'success' || steps.sdd_contract.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: igx-sdd-correction-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/sdd-correction/
+          if-no-files-found: error
+          retention-days: 30
+
   ci-smoke:
     if: >-
       github.event_name == 'pull_request' ||
