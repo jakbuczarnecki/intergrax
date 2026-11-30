@@ -45,3 +45,11 @@ validation_complete
 **Correction:** aligned `reconciliation.json` → `triage.rows_by_current_head_status` with top-level histogram; preserved `e02_r3_head_status_at_646e63953` historical block.
 
 **Residual:** formal EDER closure / G6 not declared.
+
+## Owner checkpoint — EC04-FINISH-01 (R14 historical histogram)
+
+**Correction:** restored `e01_to_e04_reconciliation.e02_r3_head_status_at_646e63953` to UNKNOWN 215 / CHANGED 595 / UNCHANGED 263 (historical at `368ce2f1657f01228f7302c33ed6b90cb8cce218`); preserved current histograms in top-level and `triage.rows_by_current_head_status` (UNKNOWN 215 / CHANGED 667 / UNCHANGED 191). Baseline ancestry `1ae4f0e5f6b00938791446db3c1a43ab3f35401f`; `register.jsonl` git blob unchanged `065808a8e72a0bffa1f1b930967df2c9047cf303`.
+
+**Validation:** `.tmp/session/ec04-finish-01/r14_validate.py` exit **0**; ticket contract `uv run --no-sync python -c …` assert 1073 records exit **0**; `git diff --check` clean. Reused architect/executor witness (434 UNRATED holds, 34 duplicate/collision-related, zero unauthorized register mutations per EC04-CONTROLLED-FALLBACK-06).
+
+**Evidence locators (prior preserved):** apply commit `9b456ca7cb8da8e721f90cf0b9aa4c9e4b76bd7b`; parent `3bf6b00ba13c457662581652f830411cb93cd5c6`; register after `065808a8e72a0bffa1f1b930967df2c9047cf303`; approved proposal `e8f75bde31e6041a35614069fa20c87a02286a56`.

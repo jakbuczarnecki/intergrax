@@ -602,8 +602,8 @@
   "e02_r2_w4_05_holds": 5,
   "e02_r3_head_status_at_646e63953": {
    "UNKNOWN": 215,
-   "CHANGED": 667,
-   "UNCHANGED": 191
+   "CHANGED": 595,
+   "UNCHANGED": 263
   },
   "e02_r4_duplicate_flags": {
    "DUPLICATE_UNRESOLVED": 17,
