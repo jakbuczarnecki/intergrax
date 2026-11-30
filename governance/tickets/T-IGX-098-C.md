@@ -39,6 +39,11 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R04 residual:** startup-failure automatic lease release not proven (`create_governed_contractor_strict_production_asgi_app` builds before proper lifecycle cleanup boundary); not authorized for product fix in this ticket.
 - **R03:** prior P2C **7/7** witness reused (no transport delta invalidation requiring re-run this batch).
 
+## Owner checkpoint — EC04-FINISH-02 (A)
+
+- **R02:** HTTP+gRPC collector witnesses decode protobuf `ExportLogsServiceRequest` (path `/v1/logs`, `service.name`, scope `intergrax.runtime.event_delivery`, body/attrs vs canonical event identities, safe-envelope + forbidden-sentinel negatives); terminal HTTP **400** and gRPC **INVALID_ARGUMENT** → `OtlpTransportError`; bounded unused-port HTTP failure witness; gRPC constructor passes `endpoint` unchanged without forced `insecure=True`. Mandatory: `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **31 passed**, exit **0**.
+- **R03:** P2C seven-node `test_prod_q_r1_r7_q_p2_c_http_execution_admission.py` → **7 passed**, exit **0** (re-run this batch; recording transport on `OtlpTransportPort` only).
+- **R04:** unchanged / open (no Package A closure).
 
 ## Lifecycle state
 
