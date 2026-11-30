@@ -8,8 +8,8 @@ import json
 import math
 import os
 import re
-import tempfile
 import subprocess
+import tempfile
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -209,7 +209,7 @@ def commit_incremental_paths(repo: Path, base: str, head: str) -> list[dict[str,
                 out.append({"status": code[0], "path": first})
     except StopIteration as exc:
         raise ValueError("incomplete git name-status record") from exc
-    if any(not p or "\ufffd" in p for change in out for k,p in change.items() if k != "status"):
+    if any(not p or "\ufffd" in p for change in out for k, p in change.items() if k != "status"):
         raise ValueError("unreadable git path")
     return out
 
@@ -348,8 +348,11 @@ def reject_axis_substitution(witness: RequirementWitness) -> tuple[int, str]:
 def assess_ec_r6_trace(events: list[dict[str, Any]]) -> dict[str, Any]:
     """Check observable order for R6; never manufacture independent acceptance."""
     required = (
-        "lifespan_enter", "first_writer_acquired", "second_writer_denied",
-        "lifespan_exit", "release_observed",
+        "lifespan_enter",
+        "first_writer_acquired",
+        "second_writer_denied",
+        "lifespan_exit",
+        "release_observed",
     )
     if not events or any(not isinstance(event, dict) for event in events):
         return {"result": "FAIL", "reason": "missing lifecycle trace"}
@@ -367,7 +370,7 @@ def assess_ec_r6_trace(events: list[dict[str, Any]]) -> dict[str, Any]:
             indices[kind] = index
     if set(indices) != set(required) or [indices[key] for key in required] != sorted(indices.values()):
         return {"result": "FAIL", "reason": "missing or misordered lifecycle/denial/release"}
-    if any(event.get("event") == "manual_cleanup" for event in events[:indices["release_observed"] + 1]):
+    if any(event.get("event") == "manual_cleanup" for event in events[: indices["release_observed"] + 1]):
         return {"result": "FAIL", "reason": "manual cleanup before observing automatic release"}
     first = events[indices["first_writer_acquired"]].get("writer_id")
     second = events[indices["second_writer_denied"]].get("writer_id")
@@ -381,17 +384,30 @@ def assess_named_population(expected_ids: list[str], observations: dict[str, Any
     if not expected_ids or len(expected_ids) != len(set(expected_ids)):
         return {"result": "FAIL", "reason": "invalid frozen denominator"}
     if set(observations) != set(expected_ids):
-        return {"result": "FAIL", "reason": "named population differs from frozen denominator",
-                "missing": sorted(set(expected_ids) - set(observations)),
-                "unexpected": sorted(set(observations) - set(expected_ids))}
-    return {"result": "PENDING_REVIEW", "denominator": len(expected_ids),
-            "reported_pass": sum(value == "PASS" for value in observations.values())}
+        return {
+            "result": "FAIL",
+            "reason": "named population differs from frozen denominator",
+            "missing": sorted(set(expected_ids) - set(observations)),
+            "unexpected": sorted(set(observations) - set(expected_ids)),
+        }
+    return {
+        "result": "PENDING_REVIEW",
+        "denominator": len(expected_ids),
+        "reported_pass": sum(value == "PASS" for value in observations.values()),
+    }
 
 
 def equivalent_failure_cause(baseline: dict[str, Any], candidate: dict[str, Any]) -> bool:
     """Conservative exact identity/cause comparison, not equality of exit codes."""
-    keys = ("node", "failure_type", "failure_message", "failure_frame",
-            "fixture_identity", "environment_identity", "oracle")
+    keys = (
+        "node",
+        "failure_type",
+        "failure_message",
+        "failure_frame",
+        "fixture_identity",
+        "environment_identity",
+        "oracle",
+    )
     if any(not isinstance(baseline.get(k), str) or not baseline[k] for k in keys):
         return False
     if type(baseline.get("exit_code")) is not int or baseline["exit_code"] == 0:
@@ -400,7 +416,10 @@ def equivalent_failure_cause(baseline: dict[str, Any], candidate: dict[str, Any]
 
 
 def assess_af_landing_inputs(
-    repo: Path, expected_tree: str, expected_ids: list[str], observations: dict[str, Any],
+    repo: Path,
+    expected_tree: str,
+    expected_ids: list[str],
+    observations: dict[str, Any],
     evidence: dict[str, dict[str, str]],
 ) -> dict[str, Any]:
     """Validate the atomic evidence population before an independent AF review."""
@@ -409,7 +428,11 @@ def assess_af_landing_inputs(
         return population
     required = {"owner_record", "reviewed_bindings", "generator_output", "validation", "remote"}
     if set(evidence) != required:
-        return {"result": "FAIL", "reason": "missing atomic landing evidence", "missing": sorted(required - set(evidence))}
+        return {
+            "result": "FAIL",
+            "reason": "missing atomic landing evidence",
+            "missing": sorted(required - set(evidence)),
+        }
     if not re.fullmatch(r"[0-9a-f]{40}", expected_tree):
         return {"result": "FAIL", "reason": "invalid candidate tree"}
     root = repo.resolve()
@@ -424,8 +447,11 @@ def assess_af_landing_inputs(
         except (KeyError, OSError, TypeError, ValueError):
             return {"result": "FAIL", "reason": f"missing evidence bytes: {kind}"}
     # Local bytes alone do not prove review, generator semantics, or a live remote.
-    return {**population, "reason": "atomic inputs available; independent domain and remote review required",
-            "landed": False}
+    return {
+        **population,
+        "reason": "atomic inputs available; independent domain and remote review required",
+        "landed": False,
+    }
 
 
 def trial_disposition_from_ledger(ledger: Any) -> TrialDisposition:
@@ -465,10 +491,19 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
     for key, evt in sorted(events.items()):
         op = str(evt.get("op", "unknown"))
         explicit_kind = evt.get("kind")
-        kind = explicit_kind if isinstance(explicit_kind, str) and explicit_kind in {
-            "planning", "implementation", "validation", "recovery", "publication", "acceptance", "wait"
-        } else {"next": "implementation", "record": "validation", "preflight": "planning",
-                "qualify": "validation", "recover": "recovery"}.get(op, "unclassified")
+        kind = (
+            explicit_kind
+            if isinstance(explicit_kind, str)
+            and explicit_kind
+            in {"planning", "implementation", "validation", "recovery", "publication", "acceptance", "wait"}
+            else {
+                "next": "implementation",
+                "record": "validation",
+                "preflight": "planning",
+                "qualify": "validation",
+                "recover": "recovery",
+            }.get(op, "unclassified")
+        )
         at = evt.get("at")
         intervals.append(
             {
@@ -493,7 +528,9 @@ def intervals_from_ledger_events(events: dict[str, dict[str, Any]]) -> list[dict
 
 
 def recover_execution_events(
-    repo: Path, evidence_root: Path, events: dict[str, dict[str, Any]],
+    repo: Path,
+    evidence_root: Path,
+    events: dict[str, dict[str, Any]],
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
     """Include digest-verified session attempts lost before a ledger mutation.
 
@@ -533,15 +570,19 @@ def recover_execution_events(
             if record.get("status") not in {"RUNNING", "SUCCESS", "FAILED", "INTERRUPTED", "BUDGET_EXHAUSTED"}:
                 raise ValueError("unknown attempt status")
             if record.get("status") in {"RUNNING", "INTERRUPTED"} and (
-                record.get("ended_at") is not None or record.get("monotonic_end") is not None
-                or record.get("monotonic_seconds") is not None or record.get("exit_code") is not None
+                record.get("ended_at") is not None
+                or record.get("monotonic_end") is not None
+                or record.get("monotonic_seconds") is not None
+                or record.get("exit_code") is not None
             ):
                 raise ValueError("unobserved end on interrupted attempt")
             if key in known:
                 continue
             known.add(key)
             merged["checkpoint:" + path.name] = {
-                **record, "kind": "validation", "source": "execution_checkpoint",
+                **record,
+                "kind": "validation",
+                "source": "execution_checkpoint",
                 "checkpoint_locator": locator,
             }
         except (OSError, ValueError, TypeError, KeyError, RuntimeError):
@@ -661,7 +702,6 @@ def build_session_report(
 ) -> dict[str, Any]:
     """Inline EVC/DMC for the enrolled session (R09)."""
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    tree = _git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
     disposition = trial_disposition_from_ledger(ledger)
     witnesses: list[RequirementWitness] = []
     validated = validated_task_ids or set()
@@ -676,8 +716,14 @@ def build_session_report(
             result = "NOT_RUN" if task_status == "DONE" else _witness_result_for_task(task_status, disposition)
             witnesses.append(
                 bind_witness(
-                    requirement_id=req, oracle="UNBOUND", locator="MISSING", command=None,
-                    exit_code=None, result=result, tree_sha=None, artifact=None,
+                    requirement_id=req,
+                    oracle="UNBOUND",
+                    locator="MISSING",
+                    command=None,
+                    exit_code=None,
+                    result=result,
+                    tree_sha=None,
+                    artifact=None,
                     implementation="IMPLEMENTED" if task_status == "DONE" else "NOT_STARTED",
                     evidence="INVALIDATED" if stored_task else "MISSING",
                 )
@@ -721,10 +767,9 @@ def build_session_report(
         publication_status=publication,
         simulated=ledger.simulated,
         unavailable=unavailable,
-        harness="cursor" if (
-            not ledger.simulated and getattr(ledger, "client_id", None)
-            and getattr(ledger, "generation_id", None)
-        ) else None,
+        harness="cursor"
+        if (not ledger.simulated and getattr(ledger, "client_id", None) and getattr(ledger, "generation_id", None))
+        else None,
     )
     return {
         "evc": evc,
@@ -736,7 +781,9 @@ def build_session_report(
 
 
 def verify_publication_remote(
-    repo: Path, *, owner_paths: list[str] | None = None,
+    repo: Path,
+    *,
+    owner_paths: list[str] | None = None,
 ) -> dict[str, Any]:
     """Reconcile direct-development publication against a fresh remote ref.
 
@@ -747,9 +794,13 @@ def verify_publication_remote(
     remote_ref = "refs/remotes/origin/development"
     fetch = _git(repo, "fetch", "origin", f"refs/heads/development:{remote_ref}")
     payload: dict[str, Any] = {
-        "fetch_exit": fetch.returncode, "remote_sha": None, "local_sha": None,
-        "local_is_ancestor_of_remote": False, "owner_paths_verified": False,
-        "owner_path_mismatches": [], "status": "UNVERIFIED",
+        "fetch_exit": fetch.returncode,
+        "remote_sha": None,
+        "local_sha": None,
+        "local_is_ancestor_of_remote": False,
+        "owner_paths_verified": False,
+        "owner_path_mismatches": [],
+        "status": "UNVERIFIED",
     }
     if fetch.returncode:
         return payload
@@ -779,7 +830,12 @@ def verify_publication_remote(
     # owner path. A literal pathspec avoids wildcard expansion.
     mismatches = []
     for path in sorted(set(owner_paths)):
-        if not isinstance(path, str) or not path or path.startswith(("/", "\\")) or ".." in path.replace("\\", "/").split("/"):
+        if (
+            not isinstance(path, str)
+            or not path
+            or path.startswith(("/", "\\"))
+            or ".." in path.replace("\\", "/").split("/")
+        ):
             return payload
         path = path.rstrip("/")
         if not path:
@@ -825,7 +881,10 @@ def persist_report(repo: Path, session_key: str, payload: dict[str, Any]) -> Pat
 
 
 def load_persisted_report(
-    repo: Path, session_key: str, *, plan_digest: str | None = None,
+    repo: Path,
+    session_key: str,
+    *,
+    plan_digest: str | None = None,
     candidate_sha: str | None = None,
 ) -> dict[str, Any] | None:
     out = _report_path(repo, session_key)
@@ -862,8 +921,12 @@ def finalize_session_report(
     validated_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     report = build_session_report(
-        repo, ledger, plan_digest=plan_digest, ended_at=ended_at,
-        validated_task_ids=validated_task_ids, execution_root=_report_path(repo, session_key).parent,
+        repo,
+        ledger,
+        plan_digest=plan_digest,
+        ended_at=ended_at,
+        validated_task_ids=validated_task_ids,
+        execution_root=_report_path(repo, session_key).parent,
     )
     path = persist_report(repo, session_key, report)
     stored = load_persisted_report(repo, session_key)
@@ -916,8 +979,7 @@ def validate_owner_commit_history(
                 if detail.get("error"):
                     return False, {"error": detail["error"], "commit": commit, "parent": parent}
                 violations.extend(
-                    {"commit": commit, "parent": parent, **change}
-                    for change in detail.get("unauthorized", [])
+                    {"commit": commit, "parent": parent, **change} for change in detail.get("unauthorized", [])
                 )
                 if not detail.get("unauthorized"):
                     return False, {"error": "unclassified history failure", "commit": commit}
@@ -943,15 +1005,23 @@ def validate_witness_pass(
     resolve expectations from the approved contract and verified execution.
     """
     expected = (
-        requirement_id, expected_oracle, expected_tree_sha, expected_command,
-        expected_node, fixture_identity, environment_identity, dependency_identity,
+        requirement_id,
+        expected_oracle,
+        expected_tree_sha,
+        expected_command,
+        expected_node,
+        fixture_identity,
+        environment_identity,
+        dependency_identity,
     )
     if any(not isinstance(value, str) or not value.strip() for value in expected):
         return EXIT_EVIDENCE, "incomplete trusted witness expectations"
     if len(expected_tree_sha) != 40 or any(c not in "0123456789abcdef" for c in expected_tree_sha):
         return EXIT_EVIDENCE, "invalid expected candidate tree"
     code, msg = reject_witness_binding(
-        witness, requirement_id=requirement_id, expected_oracle=expected_oracle,
+        witness,
+        requirement_id=requirement_id,
+        expected_oracle=expected_oracle,
         expected_tree_sha=expected_tree_sha,
     )
     if code:
@@ -973,7 +1043,9 @@ def validate_witness_pass(
             return EXIT_EVIDENCE, f"{key} missing or mismatched"
     digest = witness.evidence_digest
     if (
-        not witness.artifact or not isinstance(digest, str) or len(digest) != 64
+        not witness.artifact
+        or not isinstance(digest, str)
+        or len(digest) != 64
         or any(c not in "0123456789abcdef" for c in digest)
     ):
         return EXIT_EVIDENCE, "pass without verifiable artifact digest"
@@ -999,18 +1071,24 @@ def _witness_environment(repo: Path) -> str:
     if not lock.is_file():
         raise ValueError("missing lockfile for witness execution")
     packages = sorted(
-        (str(dist.metadata.get("Name", "")).lower(), dist.version)
-        for dist in importlib.metadata.distributions()
+        (str(dist.metadata.get("Name", "")).lower(), dist.version) for dist in importlib.metadata.distributions()
     )
-    return digest_bytes(json.dumps({
-        "lock": digest_bytes(lock.read_bytes()), "python": sys.version,
-        "platform": platform.platform(), "packages": packages,
-        "pytest_environment": {
-            name: digest_bytes(os.environ[name].encode("utf-8"))
-            for name in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "PYTHONPATH")
-            if name in os.environ
-        },
-    }, sort_keys=True).encode("utf-8"))
+    return digest_bytes(
+        json.dumps(
+            {
+                "lock": digest_bytes(lock.read_bytes()),
+                "python": sys.version,
+                "platform": platform.platform(),
+                "packages": packages,
+                "pytest_environment": {
+                    name: digest_bytes(os.environ[name].encode("utf-8"))
+                    for name in ("PYTEST_ADDOPTS", "PYTEST_PLUGINS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "PYTHONPATH")
+                    if name in os.environ
+                },
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    )
 
 
 def _witness_argv(repo: Path, node: str, artifact: Path) -> list[str]:
@@ -1019,9 +1097,20 @@ def _witness_argv(repo: Path, node: str, artifact: Path) -> list[str]:
     # --rootdir alone does not stop pytest inheriting an ancestor's ini or conftest.
     # Require the candidate's own tracked configuration; retain all its settings.
     repo = repo.resolve()
-    config = next((repo / name for name in (
-        "pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg",
-    ) if (repo / name).is_file()), None)
+    config = next(
+        (
+            repo / name
+            for name in (
+                "pytest.ini",
+                ".pytest.ini",
+                "pyproject.toml",
+                "tox.ini",
+                "setup.cfg",
+            )
+            if (repo / name).is_file()
+        ),
+        None,
+    )
     if config is None:
         raise ValueError("candidate has no local pytest configuration; ancestor configuration is not authorized")
     if not config.resolve().is_relative_to(repo):
@@ -1029,9 +1118,20 @@ def _witness_argv(repo: Path, node: str, artifact: Path) -> list[str]:
     tracked = _git(repo, "ls-files", "--error-unmatch", "--", config.name)
     if tracked.returncode:
         raise ValueError("candidate pytest configuration must be tracked")
-    return [sys.executable, "-m", "pytest", "-q", f"--rootdir={repo}",
-            f"--confcutdir={repo}", "-c", str(config),
-            "-o", "junit_family=xunit1", node, f"--junitxml={artifact}"]
+    return [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        f"--rootdir={repo}",
+        f"--confcutdir={repo}",
+        "-c",
+        str(config),
+        "-o",
+        "junit_family=xunit1",
+        node,
+        f"--junitxml={artifact}",
+    ]
 
 
 def _check_exact_junit(junit: Path, node: str) -> None:
@@ -1050,7 +1150,8 @@ def _check_exact_junit(junit: Path, node: str) -> None:
         expected_class += "." + ".".join(parts[1:-1])
     expected_name = parts[-1] + bracket + params
     if (
-        len(parts) < 2 or len(cases) != 1
+        len(parts) < 2
+        or len(cases) != 1
         or cases[0].get("name") != expected_name
         or (cases[0].get("file") or "").replace("\\", "/") != expected_file
         or (cases[0].get("classname") or "").replace("\\", ".").replace("/", ".") != expected_class
@@ -1059,12 +1160,10 @@ def _check_exact_junit(junit: Path, node: str) -> None:
         raise ValueError(f"JUnit does not prove exact passing collected node: {node}")
 
 
-
 def validate_stored_task_witnesses(
     repo: Path, contract: Any, task_id: str, witnesses: list[dict[str, Any]], evidence_root: Path
 ) -> None:
     """Revalidate all stored nodes against the current tree, environment and actual artifacts."""
-    import sys
 
     repo = repo.resolve()
     evidence_root = evidence_root.resolve()
@@ -1077,7 +1176,9 @@ def validate_stored_task_witnesses(
         raise ValueError("cannot verify current clean witness candidate")
     sha = tree.stdout.strip()
     env = _witness_environment(repo)
-    expected = {(req, node) for req in contract.task_requirements[task_id] for node in contract.witness_nodes.get(req, ())}
+    expected = {
+        (req, node) for req in contract.task_requirements[task_id] for node in contract.witness_nodes.get(req, ())
+    }
     if not expected or any(not contract.witness_nodes.get(req) for req in contract.task_requirements[task_id]):
         raise ValueError("missing bound requirement witnesses")
     seen: set[tuple[str, str]] = set()
@@ -1101,10 +1202,16 @@ def validate_stored_task_witnesses(
             raise ValueError("cannot verify witness fixture")
         argv = _witness_argv(repo, node, artifact)
         code, msg = validate_witness_pass(
-            w, requirement_id=req, expected_oracle=contract.requirement_oracles[req],
-            expected_tree_sha=sha, expected_command=json.dumps(argv, ensure_ascii=False),
-            expected_node=node, artifact_repo=repo, fixture_identity=fixture.stdout.strip(),
-            environment_identity=env, dependency_identity=sha,
+            w,
+            requirement_id=req,
+            expected_oracle=contract.requirement_oracles[req],
+            expected_tree_sha=sha,
+            expected_command=json.dumps(argv, ensure_ascii=False),
+            expected_node=node,
+            artifact_repo=repo,
+            fixture_identity=fixture.stdout.strip(),
+            environment_identity=env,
+            dependency_identity=sha,
         )
         if code:
             raise ValueError(msg)
@@ -1117,7 +1224,6 @@ def find_reusable_execution(
     evidence_root: Path, execution_identity: str, node: str, *, repo: Path
 ) -> tuple[Path, dict[str, Any]] | None:
     """Recover a completed exact-input test from an intact local checkpoint."""
-    import sys
 
     for checkpoint in sorted(evidence_root.glob("*.execution.json")):
         try:
@@ -1126,10 +1232,17 @@ def find_reusable_execution(
             body = json.dumps(record, sort_keys=True) + "\n"
             if wrapper["digest"] != digest_bytes(body.encode("utf-8")):
                 continue
-            if record.get("execution_identity") != execution_identity or record.get("status") != "SUCCESS" or record.get("exit_code") != 0:
+            if (
+                record.get("execution_identity") != execution_identity
+                or record.get("status") != "SUCCESS"
+                or record.get("exit_code") != 0
+            ):
                 continue
             artifact = Path(record["artifact"]).resolve(strict=True)
-            if not artifact.is_relative_to(evidence_root.resolve()) or digest_bytes(artifact.read_bytes()) != record["artifact_digest"]:
+            if (
+                not artifact.is_relative_to(evidence_root.resolve())
+                or digest_bytes(artifact.read_bytes()) != record["artifact_digest"]
+            ):
                 continue
             argv = _witness_argv(repo, node, artifact)
             if record.get("command_argv") != argv:
@@ -1142,7 +1255,12 @@ def find_reusable_execution(
 
 
 def execute_task_witnesses(
-    repo: Path, contract: Any, task_id: str, evidence_root: Path, *, force_rerun: bool = False,
+    repo: Path,
+    contract: Any,
+    task_id: str,
+    evidence_root: Path,
+    *,
+    force_rerun: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Run digest-approved exact pytest nodes; never accept caller-supplied PASS.
 
@@ -1150,7 +1268,6 @@ def execute_task_witnesses(
     every mapped node. CI gates and semantic independent acceptance remain
     separate. Missing machine bindings cannot be replaced by aggregate tests.
     """
-    import sys
 
     repo = repo.resolve()
     evidence_root = evidence_root.resolve()
@@ -1187,10 +1304,19 @@ def execute_task_witnesses(
             if not sep or not path.startswith("tests/") or ".." in path.split("/"):
                 raise ValueError("invalid approved pytest node")
             fixture = git_value("rev-parse", f"HEAD:{path}")
-            input_identity = digest_bytes(json.dumps({
-                "req": req, "oracle": contract.requirement_oracles[req], "tree": tree,
-                "fixture": fixture, "environment": env, "node": node,
-            }, sort_keys=True).encode("utf-8"))
+            input_identity = digest_bytes(
+                json.dumps(
+                    {
+                        "req": req,
+                        "oracle": contract.requirement_oracles[req],
+                        "tree": tree,
+                        "fixture": fixture,
+                        "environment": env,
+                        "node": node,
+                    },
+                    sort_keys=True,
+                ).encode("utf-8")
+            )
             recovered = None if force_rerun else find_reusable_execution(evidence_root, input_identity, node, repo=repo)
             if recovered:
                 junit, recorded = recovered
@@ -1201,8 +1327,11 @@ def execute_task_witnesses(
                 junit.unlink()
                 argv = _witness_argv(repo, node, junit)
                 recorded = CommandIntervalRecorder().run(
-                    argv, cwd=repo, execution_identity=input_identity,
-                    checkpoint_path=junit.with_suffix(".execution.json"), artifact_path=junit,
+                    argv,
+                    cwd=repo,
+                    execution_identity=input_identity,
+                    checkpoint_path=junit.with_suffix(".execution.json"),
+                    artifact_path=junit,
                 )
                 recorded["kind"] = "validation"
                 intervals.append(recorded)
@@ -1220,16 +1349,35 @@ def execute_task_witnesses(
             if git_value("rev-parse", "HEAD^{tree}") != tree or git_value("rev-parse", f"HEAD:{path}") != fixture:
                 raise ValueError("candidate changed during witness")
             w = RequirementWitness(
-                req, contract.requirement_oracles[req], node, identity, 0, "PASS", tree,
-                junit.relative_to(repo).as_posix(), digest_bytes(junit.read_bytes()),
-                {"implementation": "IMPLEMENTED", "evidence": "VALID", "acceptance": "PENDING",
-                 "governance": "PENDING", "fixture_identity": fixture,
-                 "environment_identity": env, "dependency_identity": tree},
+                req,
+                contract.requirement_oracles[req],
+                node,
+                identity,
+                0,
+                "PASS",
+                tree,
+                junit.relative_to(repo).as_posix(),
+                digest_bytes(junit.read_bytes()),
+                {
+                    "implementation": "IMPLEMENTED",
+                    "evidence": "VALID",
+                    "acceptance": "PENDING",
+                    "governance": "PENDING",
+                    "fixture_identity": fixture,
+                    "environment_identity": env,
+                    "dependency_identity": tree,
+                },
             )
             code, msg = validate_witness_pass(
-                w, requirement_id=req, expected_oracle=contract.requirement_oracles[req],
-                expected_tree_sha=tree, expected_command=identity, expected_node=node,
-                artifact_repo=repo, fixture_identity=fixture, environment_identity=env,
+                w,
+                requirement_id=req,
+                expected_oracle=contract.requirement_oracles[req],
+                expected_tree_sha=tree,
+                expected_command=identity,
+                expected_node=node,
+                artifact_repo=repo,
+                fixture_identity=fixture,
+                environment_identity=env,
                 dependency_identity=tree,
             )
             if code:
@@ -1246,18 +1394,29 @@ class CommandIntervalRecorder:
         self.intervals: list[dict[str, Any]] = []
 
     def run(
-        self, command: list[str], *, cwd: Path, execution_identity: str,
-        checkpoint_path: Path | None = None, timeout_s: float = 600.0,
+        self,
+        command: list[str],
+        *,
+        cwd: Path,
+        execution_identity: str,
+        checkpoint_path: Path | None = None,
+        timeout_s: float = 600.0,
         artifact_path: Path | None = None,
     ) -> dict[str, Any]:
         started_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         mono_start = time.monotonic()
         record: dict[str, Any] = {
-            "command": " ".join(command), "command_argv": list(command),
-            "started_at": started_at, "ended_at": None, "monotonic_start": mono_start,
-            "monotonic_end": None, "monotonic_seconds": None,
-            "execution_identity": execution_identity, "exit_code": None,
-            "op": "command", "status": "RUNNING",
+            "command": " ".join(command),
+            "command_argv": list(command),
+            "started_at": started_at,
+            "ended_at": None,
+            "monotonic_start": mono_start,
+            "monotonic_end": None,
+            "monotonic_seconds": None,
+            "execution_identity": execution_identity,
+            "exit_code": None,
+            "op": "command",
+            "status": "RUNNING",
         }
 
         def checkpoint() -> None:
@@ -1280,8 +1439,10 @@ class CommandIntervalRecorder:
         try:
             proc = subprocess.run(command, cwd=cwd, capture_output=True, check=False, timeout=timeout_s)
             record.update(
-                exit_code=proc.returncode, status="SUCCESS" if proc.returncode == 0 else "FAILED",
-                stdout_digest=digest_bytes(proc.stdout), stderr_digest=digest_bytes(proc.stderr),
+                exit_code=proc.returncode,
+                status="SUCCESS" if proc.returncode == 0 else "FAILED",
+                stdout_digest=digest_bytes(proc.stdout),
+                stderr_digest=digest_bytes(proc.stderr),
             )
             if checkpoint_path is not None:
                 # Local evidence only. Do not copy command output into inline reports or publish it automatically.
@@ -1290,7 +1451,9 @@ class CommandIntervalRecorder:
                     log.write_bytes(output)
                     record[f"{name}_path"] = str(log.resolve())
             if artifact_path is not None and artifact_path.is_file():
-                record.update(artifact=str(artifact_path.resolve()), artifact_digest=digest_bytes(artifact_path.read_bytes()))
+                record.update(
+                    artifact=str(artifact_path.resolve()), artifact_digest=digest_bytes(artifact_path.read_bytes())
+                )
         except subprocess.TimeoutExpired as exc:
             record["status"] = "BUDGET_EXHAUSTED"
             if checkpoint_path is not None:
@@ -1310,7 +1473,8 @@ class CommandIntervalRecorder:
         mono_end = time.monotonic()
         record.update(
             ended_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
-            monotonic_end=mono_end, monotonic_seconds=max(0.0, mono_end - mono_start),
+            monotonic_end=mono_end,
+            monotonic_seconds=max(0.0, mono_end - mono_start),
         )
         checkpoint()
         self.intervals.append(record)
@@ -1364,6 +1528,7 @@ def review_artifact_readiness(
         return False, {"error": "artifact expired", "locator": locator, "age_seconds": age}
     return True, {"locator": locator, "digest": digest_bytes(path.read_bytes())}
 
+
 # Dedicated correction-candidate CI evidence (not a domain acceptance or pilot result).
 SDD_CI_PLAN = "governance/tickets/plans/PLAN_T-IGX-099-A.md"
 SDD_CI_TICKET = "governance/tickets/T-IGX-099-A.md"
@@ -1386,9 +1551,13 @@ def _ci_candidate_identity(repo: Path, candidate: str, base: str) -> dict[str, s
     ancestor = _git(repo, "merge-base", "--is-ancestor", base, candidate)
     if any(p.returncode for p in (tree, plan, workflow, ancestor)):
         raise ValueError("cannot resolve CI candidate, workflow, plan or base")
-    return {"candidate_sha": candidate, "candidate_tree": tree.stdout.strip(),
-            "base_sha": base, "plan_digest": plan_digest_text(plan.stdout),
-            "workflow_blob": workflow.stdout.strip()}
+    return {
+        "candidate_sha": candidate,
+        "candidate_tree": tree.stdout.strip(),
+        "base_sha": base,
+        "plan_digest": plan_digest_text(plan.stdout),
+        "workflow_blob": workflow.stdout.strip(),
+    }
 
 
 def _ci_test_modules(repo: Path, candidate: str) -> list[str]:
@@ -1401,8 +1570,10 @@ def _ci_test_modules(repo: Path, candidate: str) -> list[str]:
     if len(lines) != 1:
         raise ValueError("ambiguous frozen pytest contract")
     modules = shlex.split(lines[0])[6:]
-    if len(modules) != 10 or len(set(modules)) != len(modules) or any(
-        not re.fullmatch(r"tests/unit/governance/test_[a-z0-9_]+\.py", path) for path in modules
+    if (
+        len(modules) != 10
+        or len(set(modules)) != len(modules)
+        or any(not re.fullmatch(r"tests/unit/governance/test_[a-z0-9_]+\.py", path) for path in modules)
     ):
         raise ValueError("unexpected frozen pytest module population")
     return modules
@@ -1418,8 +1589,11 @@ def _ci_junit_population(data: bytes, modules: list[str]) -> int:
     for case in cases:
         file = (case.get("file") or "").replace("\\", "/")
         node = (file, case.get("classname"), case.get("name"))
-        if file not in expected or not case.get("name") or node in nodes or any(
-            case.find(tag) is not None for tag in ("failure", "error", "skipped")
+        if (
+            file not in expected
+            or not case.get("name")
+            or node in nodes
+            or any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
         ):
             raise ValueError("CI JUnit contains a nonpassing, duplicate or unexpected node")
         seen.add(file)
@@ -1447,16 +1621,50 @@ def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> di
     output.mkdir(parents=True)
     modules = _ci_test_modules(repo, candidate)
     commands = {
-        "strict_ref": [sys.executable, "scripts/governance/verify_commit_ticket_refs.py", "--ci", "--mode", "range", "--rev-range", f"{base}..{candidate}"],
-        "plan_approval": [sys.executable, "scripts/governance/verify_plan_approval.py", SDD_CI_TICKET, "--plan", SDD_CI_PLAN],
-        "ticket_lifecycle": [sys.executable, "scripts/governance/verify_ticket_lifecycle.py", SDD_CI_TICKET, "--plan", SDD_CI_PLAN],
+        "strict_ref": [
+            sys.executable,
+            "scripts/governance/verify_commit_ticket_refs.py",
+            "--ci",
+            "--mode",
+            "range",
+            "--rev-range",
+            f"{base}..{candidate}",
+        ],
+        "plan_approval": [
+            sys.executable,
+            "scripts/governance/verify_plan_approval.py",
+            SDD_CI_TICKET,
+            "--plan",
+            SDD_CI_PLAN,
+        ],
+        "ticket_lifecycle": [
+            sys.executable,
+            "scripts/governance/verify_ticket_lifecycle.py",
+            SDD_CI_TICKET,
+            "--plan",
+            SDD_CI_PLAN,
+        ],
         "sync_agent_env": [sys.executable, "scripts/governance/sync_agent_env.py", "--check"],
-        "pytest": [sys.executable, "-m", "pytest", "-q", "-o", "junit_family=xunit1", *modules, f"--junitxml={output / 'junit.xml'}"],
+        "pytest": [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-o",
+            "junit_family=xunit1",
+            *modules,
+            f"--junitxml={output / 'junit.xml'}",
+        ],
     }
     records = []
     for name, argv in commands.items():
-        record = CommandIntervalRecorder().run(argv, cwd=repo, execution_identity=f"{candidate}:{name}",
-                                               checkpoint_path=output / f"{name}.json", timeout_s=600)
+        record = CommandIntervalRecorder().run(
+            argv,
+            cwd=repo,
+            execution_identity=f"{candidate}:{name}",
+            checkpoint_path=output / f"{name}.json",
+            timeout_s=600,
+        )
         records.append({"name": name, "status": record["status"], "exit_code": record["exit_code"]})
         if record["status"] != "SUCCESS" or record["exit_code"] != 0:
             break
@@ -1464,39 +1672,65 @@ def run_correction_ci(repo: Path, candidate: str, base: str, output: Path) -> di
         r["status"] == "SUCCESS" and r["exit_code"] == 0 for r in records
     )
     count = _ci_junit_population((output / "junit.xml").read_bytes(), modules) if passed else None
-    if (_git(repo, "rev-parse", "HEAD").stdout.strip() != candidate
-            or _git(repo, "diff", "--quiet", "HEAD", "--").returncode):
+    if (
+        _git(repo, "rev-parse", "HEAD").stdout.strip() != candidate
+        or _git(repo, "diff", "--quiet", "HEAD", "--").returncode
+    ):
         raise ValueError("candidate changed during CI")
     files = {path.name: digest_bytes(path.read_bytes()) for path in output.iterdir() if path.is_file()}
-    manifest = {"schema": SDD_CI_SCHEMA, **identity, "repository": os.environ["GITHUB_REPOSITORY"],
-                "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-                "modules": modules, "commands": records, "files": files, "passing_nodes": count,
-                "status": "PASS" if passed else "FAIL", "independent_acceptance": "PENDING"}
+    manifest = {
+        "schema": SDD_CI_SCHEMA,
+        **identity,
+        "repository": os.environ["GITHUB_REPOSITORY"],
+        "run_id": int(os.environ["GITHUB_RUN_ID"]),
+        "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+        "modules": modules,
+        "commands": records,
+        "files": files,
+        "passing_nodes": count,
+        "status": "PASS" if passed else "FAIL",
+        "independent_acceptance": "PENDING",
+    }
     (output / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
 def validate_correction_ci_archive(
-    archive: bytes, *, identity: dict[str, str], modules: list[str],
-    repository: str, run_id: int, attempt: int, expected_nodes: int,
+    archive: bytes,
+    *,
+    identity: dict[str, str],
+    modules: list[str],
+    repository: str,
+    run_id: int,
+    attempt: int,
+    expected_nodes: int,
 ) -> dict[str, Any]:
     """Validate downloaded bytes against independently resolved immutable expectations."""
     import io
-    import zipfile
     import xml.etree.ElementTree as ET
+    import zipfile
 
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
             entries = bundle.infolist()
             names = [entry.filename for entry in entries]
-            if len(names) != len(set(names)) or any(
-                not re.fullmatch(r"[a-zA-Z0-9_.-]+", name) or name in {".", ".."} for name in names
-            ) or sum(entry.file_size for entry in entries) > 64 * 1024 * 1024:
+            if (
+                len(names) != len(set(names))
+                or any(not re.fullmatch(r"[a-zA-Z0-9_.-]+", name) or name in {".", ".."} for name in names)
+                or sum(entry.file_size for entry in entries) > 64 * 1024 * 1024
+            ):
                 raise ValueError("invalid CI archive population")
             manifest = json.loads(bundle.read("manifest.json"))
-            expected = {"schema": SDD_CI_SCHEMA, **identity, "repository": repository,
-                        "run_id": run_id, "run_attempt": attempt, "modules": modules,
-                        "status": "PASS", "independent_acceptance": "PENDING"}
+            expected = {
+                "schema": SDD_CI_SCHEMA,
+                **identity,
+                "repository": repository,
+                "run_id": run_id,
+                "run_attempt": attempt,
+                "modules": modules,
+                "status": "PASS",
+                "independent_acceptance": "PENDING",
+            }
             if any(manifest.get(k) != v for k, v in expected.items()):
                 raise ValueError("CI manifest identity or disposition mismatch")
             files = manifest["files"]
@@ -1513,7 +1747,11 @@ def validate_correction_ci_archive(
                 record = wrapper["record"]
                 if wrapper["digest"] != digest_bytes((json.dumps(record, sort_keys=True) + "\n").encode("utf-8")):
                     raise ValueError("CI command checkpoint digest mismatch")
-                if record.get("execution_identity") != f"{identity['candidate_sha']}:{name}" or record.get("status") != "SUCCESS" or record.get("exit_code") != 0:
+                if (
+                    record.get("execution_identity") != f"{identity['candidate_sha']}:{name}"
+                    or record.get("status") != "SUCCESS"
+                    or record.get("exit_code") != 0
+                ):
                     raise ValueError("CI command checkpoint identity mismatch")
                 for stream in ("stdout", "stderr"):
                     if record.get(f"{stream}_digest") != digest_bytes(bundle.read(f"{name}.{stream}.log")):
@@ -1527,8 +1765,13 @@ def validate_correction_ci_archive(
 
 
 def read_correction_ci(
-    repo: Path, candidate: str, base: str, repository: str, run_id: int,
-    attempt: int, expected_nodes: int,
+    repo: Path,
+    candidate: str,
+    base: str,
+    repository: str,
+    run_id: int,
+    attempt: int,
+    expected_nodes: int,
 ) -> dict[str, Any]:
     """Read GitHub metadata first, then recover the exact retained CI artifact."""
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or min(run_id, attempt, expected_nodes) < 1:
@@ -1544,10 +1787,17 @@ def read_correction_ci(
 
     prefix = f"repos/{repository}/actions"
     run = json.loads(api(f"{prefix}/runs/{run_id}"))
-    if (run.get("id"), run.get("head_sha"), run.get("run_attempt"), run.get("event"),
-        run.get("status"), run.get("conclusion"), run.get("path")) != (
-        run_id, candidate, attempt, "workflow_dispatch", "completed", "success", SDD_CI_WORKFLOW
-    ) or run.get("repository", {}).get("full_name") != repository:
+    if (
+        run.get("id"),
+        run.get("head_sha"),
+        run.get("run_attempt"),
+        run.get("event"),
+        run.get("status"),
+        run.get("conclusion"),
+        run.get("path"),
+    ) != (run_id, candidate, attempt, "workflow_dispatch", "completed", "success", SDD_CI_WORKFLOW) or run.get(
+        "repository", {}
+    ).get("full_name") != repository:
         raise ValueError("remote workflow identity or conclusion mismatch")
     jobs = json.loads(api(f"{prefix}/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"))
     matches = [job for job in jobs["jobs"] if job.get("name") == "sdd-correction-qualification"]
@@ -1571,8 +1821,15 @@ def read_correction_ci(
     digest = digest_bytes(archive)
     if artifact.get("digest") != f"sha256:{digest}":
         raise ValueError("GitHub artifact archive digest mismatch or unavailable")
-    manifest = validate_correction_ci_archive(archive, identity=identity, modules=modules,
-        repository=repository, run_id=run_id, attempt=attempt, expected_nodes=expected_nodes)
+    manifest = validate_correction_ci_archive(
+        archive,
+        identity=identity,
+        modules=modules,
+        repository=repository,
+        run_id=run_id,
+        attempt=attempt,
+        expected_nodes=expected_nodes,
+    )
     recovered_root = (repo / ".tmp" / "ci" / "sdd-recovered").resolve()
     if not recovered_root.is_relative_to(repo.resolve()):
         raise ValueError("CI recovery directory outside checkout")
@@ -1593,8 +1850,13 @@ def read_correction_ci(
             os.replace(tmp, target)
         finally:
             Path(tmp).unlink(missing_ok=True)
-    return {"status": "CI_EVIDENCE_VERIFIED", "artifact_id": artifact_id,
-            "artifact_locator": f"https://github.com/{repository}/actions/runs/{run_id}/artifacts/{artifact_id}",
-            "recovered_archive": str(target.relative_to(repo.resolve()).as_posix()),
-            "archive_sha256": digest, "expires_at": artifact.get("expires_at"),
-            "manifest": manifest, "independent_acceptance": "PENDING"}
+    return {
+        "status": "CI_EVIDENCE_VERIFIED",
+        "artifact_id": artifact_id,
+        "artifact_locator": f"https://github.com/{repository}/actions/runs/{run_id}/artifacts/{artifact_id}",
+        "recovered_archive": str(target.relative_to(repo.resolve()).as_posix()),
+        "archive_sha256": digest,
+        "expires_at": artifact.get("expires_at"),
+        "manifest": manifest,
+        "independent_acceptance": "PENDING",
+    }

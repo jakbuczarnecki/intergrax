@@ -16,9 +16,7 @@ HOOK = ROOT / "scripts" / "hooks" / "igx_sdd_cursor_stop.py"
 
 
 def _handoff(session="S", ticket="t.md"):
-    return sdd_mod.HandoffFields(
-        "IGX-SDD v0.2", session, ticket, "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5"
-    )
+    return sdd_mod.HandoffFields("IGX-SDD v0.2", session, ticket, "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
 
 
 def _enroll_fixture(repo, handoff, client, generation, *, simulated=False):
@@ -26,32 +24,51 @@ def _enroll_fixture(repo, handoff, client, generation, *, simulated=False):
     assert sdd_mod.observe_cursor_handoff(repo, handoff, client_id=client, generation_id=generation)
     path = sdd_mod.ledger_path(repo, handoff)
     state = sdd_mod.LedgerState(
-        repo_key=str(repo.resolve()), session_name=handoff.session_name, ticket=handoff.ticket,
-        delta_ref=handoff.delta_ref, client_id=client, generation_id=generation,
-        simulated=simulated, contract_digest="d" * 64, continuation_budget=5,
+        repo_key=str(repo.resolve()),
+        session_name=handoff.session_name,
+        ticket=handoff.ticket,
+        delta_ref=handoff.delta_ref,
+        client_id=client,
+        generation_id=generation,
+        simulated=simulated,
+        contract_digest="d" * 64,
+        continuation_budget=5,
         tasks={
             "K1": {"status": "DONE", "deps": [], "requirements": ["R01"]},
             "K2": {"status": "NOT_STARTED", "deps": ["K1"], "requirements": ["R02"]},
         },
     )
     sdd_mod._atomic_write(path, state.to_json())
-    sdd_mod._atomic_write(sdd_mod.enrollment_path(repo, handoff), {
-        "client_id": client, "session_name": handoff.session_name,
-        "ledger": path.relative_to(repo).as_posix(),
-    })
+    sdd_mod._atomic_write(
+        sdd_mod.enrollment_path(repo, handoff),
+        {
+            "client_id": client,
+            "session_name": handoff.session_name,
+            "ledger": path.relative_to(repo).as_posix(),
+        },
+    )
     return path
 
 
 def _payload(repo, client="client-a", generation="gen-a", status="completed", loop=0):
-    return {"hook_event_name": "stop", "workspace_roots": [str(repo)],
-            "conversation_id": client, "generation_id": generation,
-            "status": status, "loop_count": loop}
+    return {
+        "hook_event_name": "stop",
+        "workspace_roots": [str(repo)],
+        "conversation_id": client,
+        "generation_id": generation,
+        "status": status,
+        "loop_count": loop,
+    }
 
 
 def _stop(repo, **kw):
     proc = subprocess.run(
-        [sys.executable, str(HOOK)], input=json.dumps(_payload(repo, **kw)),
-        capture_output=True, text=True, cwd=repo, check=False,
+        [sys.executable, str(HOOK)],
+        input=json.dumps(_payload(repo, **kw)),
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
@@ -109,10 +126,15 @@ def test_cp05_repeat_stop_without_progress_empty(tmp_path):
 def test_prompt_capture_never_enrolls_and_non_sdd_prompt_invalidates(tmp_path):
     (tmp_path / ".git").mkdir()
     h = _handoff()
-    prompt = "\n".join(f"{key.upper()}: {val}" for key, val in {
-        "delivery_method": h.delivery_method, "session_name": h.session_name,
-        "ticket": h.ticket, "delta_ref": h.delta_ref,
-    }.items())
+    prompt = "\n".join(
+        f"{key.upper()}: {val}"
+        for key, val in {
+            "delivery_method": h.delivery_method,
+            "session_name": h.session_name,
+            "ticket": h.ticket,
+            "delta_ref": h.delta_ref,
+        }.items()
+    )
     payload = {**_payload(tmp_path), "hook_event_name": "beforeSubmitPrompt", "prompt": prompt}
     assert hook_mod.handle_prompt(payload) == {"continue": True}
     assert sdd_mod.read_cursor_binding(tmp_path, h)

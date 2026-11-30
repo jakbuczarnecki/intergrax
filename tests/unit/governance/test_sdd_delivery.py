@@ -173,7 +173,7 @@ def test_next_skips_repeated_diagnosis_on_unchanged_residual(tmp_path: Path) -> 
         residual_fingerprint=mod.fingerprint_residual(
             mod.LedgerState(
                 repo_key=str(repo),
-        simulated=True,
+                simulated=True,
                 session_name="S",
                 ticket="t",
                 delta_ref=handoff.delta_ref,
@@ -504,16 +504,32 @@ def test_cp03_contract_includes_machine_fields() -> None:
 
 def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
+
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
-    owner = {"owner_ticket": "governance/tickets/T-IGX-001-A.md", "requirement_id": "R01",
-             "oracle": "oracle-a", "resume": "owner acceptance"}
+    owner = {
+        "owner_ticket": "governance/tickets/T-IGX-001-A.md",
+        "requirement_id": "R01",
+        "oracle": "oracle-a",
+        "resume": "owner acceptance",
+    }
     other = {**owner, "oracle": "oracle-b"}
-    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",), "B": ("R02",)},
-        task_dependencies={"A": (), "B": ()}, external_dependencies={"A": [owner], "B": [other]})
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
-        delta_ref=handoff.delta_ref, contract_digest="digest",
-        tasks={tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
-               for tid, reqs in contract.task_requirements.items()})
+    contract = SimpleNamespace(
+        plan_digest="digest",
+        task_requirements={"A": ("R01",), "B": ("R02",)},
+        task_dependencies={"A": (), "B": ()},
+        external_dependencies={"A": [owner], "B": [other]},
+    )
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        contract_digest="digest",
+        tasks={
+            tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
+            for tid, reqs in contract.task_requirements.items()
+        },
+    )
     monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
     proof = {}
     monkeypatch.setattr(mod, "resolve_owner_evidence", lambda repo, dep: proof.get(dep["oracle"]))
@@ -532,35 +548,66 @@ def test_cp03_zero_progress_owner_evidence_unlock(tmp_path: Path, monkeypatch: p
     assert loaded.recovery_attempts == 0 and loaded.tasks["B"]["status"] == "BLOCKED"
 
 
-def test_recovery_budget_consumed_only_by_explicit_eligible_attempts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_recovery_budget_consumed_only_by_explicit_eligible_attempts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from types import SimpleNamespace
+
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
-    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
-        task_dependencies={"A": ()}, external_dependencies={}, recovery_budget=2)
+    contract = SimpleNamespace(
+        plan_digest="digest",
+        task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()},
+        external_dependencies={},
+        recovery_budget=2,
+    )
     blocker = {"owner": "DevOS", "reason": "blocked", "resume": "qualified changed condition"}
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
-        delta_ref=handoff.delta_ref, contract_digest="digest",
-        tasks={"A": {"status": "BLOCKED", "deps": [], "requirements": ["R01"],
-                     "blocked_reason": "explicit block", "residual": blocker}})
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        contract_digest="digest",
+        tasks={
+            "A": {
+                "status": "BLOCKED",
+                "deps": [],
+                "requirements": ["R01"],
+                "blocked_reason": "explicit block",
+                "residual": blocker,
+            }
+        },
+    )
     monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
     conditions = ["initial"]
     monkeypatch.setattr(mod, "recovery_condition_fingerprint", lambda *args: conditions[0])
     path = mod.ledger_path(tmp_path, handoff)
     mod._atomic_write(path, state.to_json())
-    assert mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=0, event_key="recover-1")[1]["attempt"] == 1
-    assert mod.cmd_record(tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=1,
-                          event_key="block-1", blocker=blocker)[0] == mod.EXIT_OK
+    assert (
+        mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=0, event_key="recover-1")[1]["attempt"] == 1
+    )
+    assert (
+        mod.cmd_record(
+            tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=1, event_key="block-1", blocker=blocker
+        )[0]
+        == mod.EXIT_OK
+    )
     code, out = mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=2, event_key="unchanged")
     assert code == mod.EXIT_BLOCKED and out["action"] == "BLOCKED_NO_ELIGIBLE_DELTA"
     conditions[0] = "changed"
-    assert mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=2, event_key="recover-2")[1]["attempt"] == 2
-    assert mod.cmd_record(tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=3,
-                          event_key="block-2", blocker=blocker)[0] == mod.EXIT_OK
+    assert (
+        mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=2, event_key="recover-2")[1]["attempt"] == 2
+    )
+    assert (
+        mod.cmd_record(
+            tmp_path, handoff, task_id="A", result="BLOCKED", expected_revision=3, event_key="block-2", blocker=blocker
+        )[0]
+        == mod.EXIT_OK
+    )
     conditions[0] = "changed again"
     code, out = mod.cmd_recover(tmp_path, handoff, task_id="A", expected_revision=4, event_key="over-budget")
     assert code == mod.EXIT_BLOCKED and out["action"] == "BUDGET_EXHAUSTED"
     assert mod._load_ledger(path).recovery_attempts == 2
-
 
 
 def _strict_graph_fixture():
@@ -583,9 +630,20 @@ def test_strict_graph_positive_independent_branch() -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["cycle", "self_cycle", "missing_node", "missing_deps", "duplicate_dep",
-     "duplicate_order", "missing_order", "duplicate_req", "orphan_req",
-     "missing_oracle", "missing_owner", "no_tests"],
+    [
+        "cycle",
+        "self_cycle",
+        "missing_node",
+        "missing_deps",
+        "duplicate_dep",
+        "duplicate_order",
+        "missing_order",
+        "duplicate_req",
+        "orphan_req",
+        "missing_oracle",
+        "missing_owner",
+        "no_tests",
+    ],
 )
 def test_strict_graph_rejects_invalid_contract(case: str) -> None:
     c = _strict_graph_fixture()
@@ -620,7 +678,6 @@ def test_strict_graph_rejects_invalid_contract(case: str) -> None:
 def test_frozen_plan_rejects_duplicate_requirement_in_same_task() -> None:
     with pytest.raises(ValueError, match="duplicate requirement"):
         mod.parse_frozen_requirements("R01 / K1. First.\nR01 / K1. Second.\n")
-
 
 
 def test_next_replay_uses_original_event_after_clock_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -666,9 +723,9 @@ def test_ledger_rejected_mutation_is_not_persisted(tmp_path: Path) -> None:
     assert state is not None and state.revision == 1
 
 
-
 def test_machine_contract_explicit_dependencies_and_witnesses() -> None:
     import json
+
     machine = {
         "schema": "igx.sdd.executable.v1",
         "tasks": [
@@ -679,8 +736,10 @@ def test_machine_contract_explicit_dependencies_and_witnesses() -> None:
         "deltas": {"batch": ["K1", "K2", "K3"]},
         "witness_nodes": {f"R0{i}": [f"tests/test_sdd.py::test_r{i}"] for i in range(1, 4)},
     }
+
     def render():
         return "## SDD executable contract\n```json\n" + json.dumps(machine) + "\n```"
+
     reqs = {"K1": ("R01",), "K2": ("R02",), "K3": ("R03",)}
     graph, scoped, nodes, owners = mod._machine_contract(render(), reqs, "batch", ["uv run pytest tests/test_sdd.py"])
     assert graph["K2"] == ("K1",) and graph["K3"] == ()
@@ -693,6 +752,7 @@ def test_machine_contract_explicit_dependencies_and_witnesses() -> None:
 
 def test_machine_contract_rejects_unapproved_witness() -> None:
     import json
+
     machine = {
         "schema": "igx.sdd.executable.v1",
         "tasks": [{"id": "K1", "requires": ["R01"], "depends_on": [], "owner": "DevOS"}],
@@ -708,11 +768,12 @@ def test_oracle_identity_binds_requirement_text() -> None:
     assert mod._requirement_oracles("R01 / K1. A") != mod._requirement_oracles("R01 / K1. B")
 
 
-
 def test_non_sdd_ticket_not_blocked_by_unrelated_enrollment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mod, "_candidate_ref_tickets", lambda *args: {"governance/tickets/T-IGX-001-A.md"})
     monkeypatch.setattr(mod, "_required_sdd_ticket", lambda *args: False)
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="governance/tickets/T-IGX-099-A.md", delta_ref="x")
+    state = mod.LedgerState(
+        repo_key=str(tmp_path), session_name="S", ticket="governance/tickets/T-IGX-099-A.md", delta_ref="x"
+    )
     monkeypatch.setattr(mod, "_iter_enrollments", lambda *args: [(tmp_path, {}, state)])
     assert mod.verify_publication_alignment(tmp_path, read_remote=False) == (True, {"enrolled": False})
 
@@ -724,13 +785,19 @@ def test_required_sdd_ticket_without_enrollment_fails_closed(tmp_path: Path, mon
     assert not ok and detail["enrolled"]
 
 
-
 def test_scheduler_prefers_critical_path_and_serial_resume() -> None:
-    state = mod.LedgerState(repo_key=".", session_name="S", ticket="t", delta_ref="x",
+    state = mod.LedgerState(
+        repo_key=".",
+        session_name="S",
+        ticket="t",
+        delta_ref="x",
         task_order=["C", "A", "B"],
-        tasks={"A": {"status": "NOT_STARTED", "deps": []},
-               "B": {"status": "NOT_STARTED", "deps": ["A"]},
-               "C": {"status": "NOT_STARTED", "deps": []}})
+        tasks={
+            "A": {"status": "NOT_STARTED", "deps": []},
+            "B": {"status": "NOT_STARTED", "deps": ["A"]},
+            "C": {"status": "NOT_STARTED", "deps": []},
+        },
+    )
     assert mod._recompute_ready(state) == ["A", "C"]
     state.tasks["C"]["status"] = "IN_PROGRESS"
     assert mod._recompute_ready(state) == ["C"]
@@ -739,19 +806,33 @@ def test_scheduler_prefers_critical_path_and_serial_resume() -> None:
     assert mod._recompute_ready(state) == ["C"]
 
 
-def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from types import SimpleNamespace
-    owner = {"owner_ticket": "governance/tickets/T-IGX-001-A.md", "requirement_id": "R01",
-             "oracle": "oracle-a", "resume": "owner acceptance"}
+
+    owner = {
+        "owner_ticket": "governance/tickets/T-IGX-001-A.md",
+        "requirement_id": "R01",
+        "oracle": "oracle-a",
+        "resume": "owner acceptance",
+    }
     other = {**owner, "oracle": "oracle-b"}
     contract = SimpleNamespace(external_dependencies={"A": [owner], "B": [owner], "C": [other]})
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t", delta_ref="x",
-        tasks={tid: {"status": "NOT_STARTED", "deps": []} for tid in "ABC"})
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref="x",
+        tasks={tid: {"status": "NOT_STARTED", "deps": []} for tid in "ABC"},
+    )
     calls = []
     proof = {}
+
     def resolve(repo, dep):
         calls.append(dep["oracle"])
         return proof.get(dep["oracle"])
+
     monkeypatch.setattr(mod, "resolve_owner_evidence", resolve)
     assert mod.refresh_external_dependencies(tmp_path, state, contract)
     assert calls == ["oracle-a", "oracle-b"]
@@ -770,26 +851,34 @@ def test_shared_owner_resolved_once_and_only_matching_consumers_unlock(tmp_path:
     assert state.tasks["A"]["witnesses"] == []
 
 
-
-@pytest.mark.parametrize("req,task,prefix", [
-    ("D1-R015", "T-AF2-RW-GATES", "INTEGRAX | ARCH-FREEZE"),
-    ("EC04-R6", "EC04-DELTA-02", "INTEGRAX | ENTERPRISE CAMPAIGN"),
-    ("AHI-ADAS-20", "AHE-W1-02", "INTEGRAX | ADAPTIVE HARNESS EVOLUTION"),
-    ("II-W0-05", "W0-B", "INTEGRAX INTELLIGENCE"),
-])
+@pytest.mark.parametrize(
+    "req,task,prefix",
+    [
+        ("D1-R015", "T-AF2-RW-GATES", "INTEGRAX | ARCH-FREEZE"),
+        ("EC04-R6", "EC04-DELTA-02", "INTEGRAX | ENTERPRISE CAMPAIGN"),
+        ("AHI-ADAS-20", "AHE-W1-02", "INTEGRAX | ADAPTIVE HARNESS EVOLUTION"),
+        ("II-W0-05", "W0-B", "INTEGRAX INTELLIGENCE"),
+    ],
+)
 def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> None:
     import json
+
     doc = {
         "schema": "igx.sdd.executable.v2",
-        "identity": {"feature_id": prefix, "feature_revision": "fixture",
-                     "session_prefix": prefix, "branch": "development"},
+        "identity": {
+            "feature_id": prefix,
+            "feature_revision": "fixture",
+            "session_prefix": prefix,
+            "branch": "development",
+        },
         "requirements": {req: {"source": "plan#scope", "oracle": "observable positive and negative behavior"}},
         "tasks": [{"id": task, "requires": [req], "depends_on": [], "owner": "fixture-owner"}],
         "deltas": {"batch": {"tasks": [task], "write_set": ["tests/test_domain.py"]}},
         "write_set": ["tests/test_domain.py", "docs/other.md"],
         "test_commands": ["uv run pytest tests/test_domain.py"],
         "baseline_sha": "a" * 40,
-        "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture ticket authority",
+        "publication_mode": "DIRECT_DEVELOPMENT",
+        "authority": "fixture ticket authority",
         "witness_nodes": {req: ["tests/test_domain.py::test_behavior"]},
     }
     plan = "## SDD executable contract\n```json\n" + json.dumps(doc) + "\n```\n"
@@ -803,8 +892,9 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
     handoff = mod.HandoffFields("IGX-SDD v0.2", prefix + " | BATCH", "t", "p")
     assert mod._machine_metadata(plan, reqs, scoped, handoff, "development", simulated=False)[0] == prefix
     with pytest.raises(ValueError, match="wrong domain"):
-        mod._machine_metadata(plan, reqs, scoped, mod.HandoffFields("IGX-SDD v0.2", "foreign", "t", "p"),
-                              "development", simulated=False)
+        mod._machine_metadata(
+            plan, reqs, scoped, mod.HandoffFields("IGX-SDD v0.2", "foreign", "t", "p"), "development", simulated=False
+        )
     doc["requirements"][req]["oracle"] = "changed"
     assert mod._v2_contract_inputs(doc)[4][req] != oracles[req]
     doc["deltas"]["batch"]["write_set"].append("tests/unauthorized.py")
@@ -815,10 +905,14 @@ def test_named_contract_profiles_preserve_ids_and_oracles(req, task, prefix) -> 
 
 def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
     doc = {
-        "schema": "igx.sdd.executable.v2", "requirements": {"R-A": {"source": "plan#scope", "oracle": "o"}},
+        "schema": "igx.sdd.executable.v2",
+        "requirements": {"R-A": {"source": "plan#scope", "oracle": "o"}},
         "tasks": [{"id": "A", "requires": ["R-A"]}, {"id": "B", "requires": ["R-A"]}],
-        "write_set": ["tests/test_a.py"], "test_commands": ["uv run pytest tests/test_a.py"],
-        "baseline_sha": "a" * 40, "publication_mode": "DIRECT_DEVELOPMENT", "authority": "fixture",
+        "write_set": ["tests/test_a.py"],
+        "test_commands": ["uv run pytest tests/test_a.py"],
+        "baseline_sha": "a" * 40,
+        "publication_mode": "DIRECT_DEVELOPMENT",
+        "authority": "fixture",
     }
     with pytest.raises(ValueError, match="duplicate requirement"):
         mod._v2_contract_inputs(doc)
@@ -831,7 +925,6 @@ def test_named_contract_rejects_duplicate_and_unbound_population() -> None:
         mod._v2_contract_inputs(doc)
 
 
-
 def test_publication_ref_inspection_failure_is_not_non_sdd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mod, "_git", lambda *args: subprocess.CompletedProcess(args, 128, "", "bad revision"))
     ok, detail = mod.verify_publication_alignment(tmp_path, read_remote=False)
@@ -839,33 +932,52 @@ def test_publication_ref_inspection_failure_is_not_non_sdd(tmp_path: Path, monke
     assert "cannot inspect publication Ref history" in detail["error"]
 
 
-def test_advance_drives_existing_scheduler_without_manual_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_advance_drives_existing_scheduler_without_manual_revision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from types import SimpleNamespace
+
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
-    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",), "B": ("R02",)},
-        task_dependencies={"A": (), "B": ()}, external_dependencies={})
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
-        delta_ref=handoff.delta_ref, client_id="client", generation_id="gen", contract_digest="digest",
-        tasks={tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
-               for tid, reqs in contract.task_requirements.items()}, task_order=["A", "B"])
+    contract = SimpleNamespace(
+        plan_digest="digest",
+        task_requirements={"A": ("R01",), "B": ("R02",)},
+        task_dependencies={"A": (), "B": ()},
+        external_dependencies={},
+    )
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        client_id="client",
+        generation_id="gen",
+        contract_digest="digest",
+        tasks={
+            tid: {"status": "NOT_STARTED", "deps": [], "requirements": list(reqs)}
+            for tid, reqs in contract.task_requirements.items()
+        },
+        task_order=["A", "B"],
+    )
     monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
     monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: {"client_id": "client", "generation_id": "gen"})
     path = mod.ledger_path(tmp_path, handoff)
     mod._atomic_write(path, state.to_json())
     code, out = mod.cmd_advance(tmp_path, handoff)
     assert code == mod.EXIT_OK and out["task"] == "A"
-    code, out = mod.cmd_advance(tmp_path, handoff, blocked_task="A",
-        blocker={"owner": "fixture", "reason": "blocked", "resume": "owner proof"})
+    code, out = mod.cmd_advance(
+        tmp_path, handoff, blocked_task="A", blocker={"owner": "fixture", "reason": "blocked", "resume": "owner proof"}
+    )
     assert code == mod.EXIT_OK and out["task"] == "B"
     assert mod._load_ledger(path).tasks["A"]["status"] == "BLOCKED"
     monkeypatch.setattr(mod, "read_cursor_binding", lambda *args: None)
     assert mod.cmd_advance(tmp_path, handoff)[0] == mod.EXIT_PREFLIGHT
 
 
-
 def _hold_ledger_until_terminated(path: str, ready) -> None:
     import time
+
     from scripts.governance.igx_gov import sdd as worker_mod
+
     assert worker_mod._acquire_ledger_lock(Path(path))
     ready.set()
     while True:
@@ -874,6 +986,7 @@ def _hold_ledger_until_terminated(path: str, ready) -> None:
 
 def test_os_ledger_lock_released_after_writer_termination(tmp_path: Path) -> None:
     import multiprocessing as mp
+
     ledger = tmp_path / "ledger.json"
     mod._atomic_write(ledger, {"revision": 7})
     ctx = mp.get_context("spawn")
@@ -891,6 +1004,7 @@ def test_os_ledger_lock_released_after_writer_termination(tmp_path: Path) -> Non
     assert mod._acquire_ledger_lock(ledger, timeout_s=2.0)
     try:
         import json
+
         assert json.loads(ledger.read_text(encoding="utf-8"))["revision"] == 7
     finally:
         mod._release_ledger_lock(ledger)
@@ -908,24 +1022,45 @@ def test_unknown_legacy_lock_is_not_removed(tmp_path: Path) -> None:
 def test_exact_write_set_accepts_root_file() -> None:
     assert mod._read_plan_section_write_set("## Exact write set\n\nfoo.txt\n\n## Test contract\n") == ["foo.txt"]
 
-@pytest.mark.parametrize("stale,external,force,expected", [
-    (False, False, False, "REUSED"), (True, False, False, "REEXECUTED"),
-    (False, True, False, "REEXECUTED"), (False, False, True, "REEXECUTED"),
-])
+
+@pytest.mark.parametrize(
+    "stale,external,force,expected",
+    [
+        (False, False, False, "REUSED"),
+        (True, False, False, "REEXECUTED"),
+        (False, True, False, "REEXECUTED"),
+        (False, False, True, "REEXECUTED"),
+    ],
+)
 def test_final_qualification_reuses_only_verified_local_witnesses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool, external: bool,
-    force: bool, expected: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stale: bool,
+    external: bool,
+    force: bool,
+    expected: str,
 ) -> None:
     from types import SimpleNamespace
+
     from scripts.governance.igx_gov import sdd_evidence as ev
 
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
-    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
-        task_dependencies={"A": ()}, external_dependencies={"A": [{}]} if external else {})
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
-        delta_ref=handoff.delta_ref, contract_digest="digest", revision=1,
-        tasks={"A": {"status": "DONE", "deps": [], "requirements": ["R01"],
-                     "witnesses": [{"fixture": "old"}]}}, task_order=["A"])
+    contract = SimpleNamespace(
+        plan_digest="digest",
+        task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()},
+        external_dependencies={"A": [{}]} if external else {},
+    )
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        contract_digest="digest",
+        revision=1,
+        tasks={"A": {"status": "DONE", "deps": [], "requirements": ["R01"], "witnesses": [{"fixture": "old"}]}},
+        task_order=["A"],
+    )
     path = mod.ledger_path(tmp_path, handoff)
     mod._atomic_write(path, state.to_json())
     monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
@@ -949,18 +1084,34 @@ def test_final_qualification_reuses_only_verified_local_witnesses(
     assert calls == ([] if expected == "REUSED" else ["A"])
     assert mod._load_ledger(path).events["q"]["witness_dispositions"] == {"A": expected}
 
+
 @pytest.mark.parametrize("mode,fail", [("poll", False), ("explicit", False), ("explicit", True), ("completed", False)])
-def test_advance_final_qualification_is_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-                                                mode: str, fail: bool) -> None:
+def test_advance_final_qualification_is_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str, fail: bool
+) -> None:
     from types import SimpleNamespace
+
     handoff = mod.HandoffFields("IGX-SDD v0.2", "S", "t", "p@" + "f" * 40 + "#batch")
-    contract = SimpleNamespace(plan_digest="digest", task_requirements={"A": ("R01",)},
-        task_dependencies={"A": ()}, external_dependencies={}, publication_mode="DIRECT_DEVELOPMENT",
-        test_commands=["mandatory"])
-    state = mod.LedgerState(repo_key=str(tmp_path), session_name="S", ticket="t",
-        delta_ref=handoff.delta_ref, client_id="client", generation_id="gen", contract_digest="digest",
-        tasks={"A": {"status": "IN_PROGRESS" if mode == "completed" else "DONE",
-                     "deps": [], "requirements": ["R01"]}}, task_order=["A"], revision=3)
+    contract = SimpleNamespace(
+        plan_digest="digest",
+        task_requirements={"A": ("R01",)},
+        task_dependencies={"A": ()},
+        external_dependencies={},
+        publication_mode="DIRECT_DEVELOPMENT",
+        test_commands=["mandatory"],
+    )
+    state = mod.LedgerState(
+        repo_key=str(tmp_path),
+        session_name="S",
+        ticket="t",
+        delta_ref=handoff.delta_ref,
+        client_id="client",
+        generation_id="gen",
+        contract_digest="digest",
+        tasks={"A": {"status": "IN_PROGRESS" if mode == "completed" else "DONE", "deps": [], "requirements": ["R01"]}},
+        task_order=["A"],
+        revision=3,
+    )
     path = mod.ledger_path(tmp_path, handoff)
     mod._atomic_write(path, state.to_json())
     monkeypatch.setattr(mod, "resolve_contract", lambda *args: contract)
@@ -975,19 +1126,26 @@ def test_advance_final_qualification_is_bounded(tmp_path: Path, monkeypatch: pyt
         return mod.EXIT_OK, {"status": "DONE"}
 
     def finish(*args):
-        return (mod.EXIT_OK, {"action": "COMPLETE"}) if calls and not fail else (
-            mod.EXIT_EVIDENCE, {"action": "VALIDATION_REQUIRED", "error": "stale tree"})
+        return (
+            (mod.EXIT_OK, {"action": "COMPLETE"})
+            if calls and not fail
+            else (mod.EXIT_EVIDENCE, {"action": "VALIDATION_REQUIRED", "error": "stale tree"})
+        )
 
     def qualify(*args, **kwargs):
         calls.append(kwargs)
-        return (mod.EXIT_EVIDENCE, {"error": "witness failed"}) if fail else (
-            mod.EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED"})
+        return (
+            (mod.EXIT_EVIDENCE, {"error": "witness failed"})
+            if fail
+            else (mod.EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED"})
+        )
 
     monkeypatch.setattr(mod, "cmd_record", record)
     monkeypatch.setattr(mod, "cmd_finish", finish)
     monkeypatch.setattr(mod, "cmd_qualify", qualify)
-    code, out = mod.cmd_advance(tmp_path, handoff, qualify=mode == "explicit",
-                                completed_task="A" if mode == "completed" else None)
+    code, out = mod.cmd_advance(
+        tmp_path, handoff, qualify=mode == "explicit", completed_task="A" if mode == "completed" else None
+    )
     if mode == "poll":
         assert code == mod.EXIT_EVIDENCE and out["resume"] == "advance --qualify" and not calls
     elif fail:

@@ -601,8 +601,12 @@ def assert_sdd_publication_binding(
         from scripts.governance.igx_gov import sdd
 
         ok, detail = sdd.verify_publication_alignment(
-            checkout, ticket=ticket, read_remote=True, route="AUTHORIZED_INTEGRATION",
-            phase=phase, base_sha=base_sha,
+            checkout,
+            ticket=ticket,
+            read_remote=True,
+            route="AUTHORIZED_INTEGRATION",
+            phase=phase,
+            base_sha=base_sha,
         )
     except Exception as exc:  # noqa: BLE001
         raise Blocked(f"SDD publication binding failed: {exc}") from exc

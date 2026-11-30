@@ -78,16 +78,15 @@ def handle_stop(payload: dict) -> dict:
     if type(count) is not int or count < 0 or count >= 5:
         return {}
     matches = [
-        state for _, _, state in sdd._iter_enrollments(root)
+        state
+        for _, _, state in sdd._iter_enrollments(root)
         if not state.simulated and state.client_id == client and state.generation_id == generation
     ]
     if len(matches) != 1:
         return {}
     state = matches[0]
     handoff = sdd.HandoffFields("IGX-SDD v0.2", state.session_name, state.ticket, state.delta_ref)
-    code, out = sdd.update_enrollment_continuation(
-        root, handoff, client_id=client, generation_id=generation
-    )
+    code, out = sdd.update_enrollment_continuation(root, handoff, client_id=client, generation_id=generation)
     if code != sdd.EXIT_OK:
         return {}
     return {"followup_message": f"IGX-SDD CONTINUE: execute {out['next_task']} per enrolled contract."}

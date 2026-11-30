@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from scripts.governance.igx_gov import sdd_evidence as ev
 
 
@@ -328,24 +327,39 @@ def test_cp06_review_artifact_expired(tmp_path: Path) -> None:
     assert detail["error"] == "artifact expired"
 
 
-
 @pytest.fixture
 def strict_witness_case(tmp_path: Path):
     artifact = tmp_path / "result.json"
     artifact.write_text('{"result":"PASS"}', encoding="utf-8")
     expected = {
-        "requirement_id": "R05", "expected_oracle": "oracle-R05",
-        "expected_tree_sha": "a" * 40, "expected_command": "pytest -q test_a.py::test_a",
-        "expected_node": "test_a.py::test_a", "artifact_repo": tmp_path,
-        "fixture_identity": "fixture-a", "environment_identity": "env-a",
+        "requirement_id": "R05",
+        "expected_oracle": "oracle-R05",
+        "expected_tree_sha": "a" * 40,
+        "expected_command": "pytest -q test_a.py::test_a",
+        "expected_node": "test_a.py::test_a",
+        "artifact_repo": tmp_path,
+        "fixture_identity": "fixture-a",
+        "environment_identity": "env-a",
         "dependency_identity": "dep-a",
     }
     witness = ev.RequirementWitness(
-        "R05", "oracle-R05", "test_a.py::test_a", "pytest -q test_a.py::test_a",
-        0, "PASS", "a" * 40, "result.json", ev.digest_bytes(artifact.read_bytes()),
-        {"fixture_identity": "fixture-a", "environment_identity": "env-a",
-         "dependency_identity": "dep-a", "acceptance": "PENDING",
-         "governance": "PENDING", "evidence": "VALID"},
+        "R05",
+        "oracle-R05",
+        "test_a.py::test_a",
+        "pytest -q test_a.py::test_a",
+        0,
+        "PASS",
+        "a" * 40,
+        "result.json",
+        ev.digest_bytes(artifact.read_bytes()),
+        {
+            "fixture_identity": "fixture-a",
+            "environment_identity": "env-a",
+            "dependency_identity": "dep-a",
+            "acceptance": "PENDING",
+            "governance": "PENDING",
+            "evidence": "VALID",
+        },
     )
     return witness, expected, artifact
 
@@ -357,10 +371,25 @@ def test_strict_witness_positive(strict_witness_case) -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["wrong_req", "wrong_node", "wrong_command", "missing_file", "tamper",
-     "forged_digest", "outside_root", "missing_fixture", "missing_environment",
-     "missing_dependency", "wrong_fixture", "wrong_environment", "wrong_dependency",
-     "self_accept", "wrong_tree", "missing_tree", "exit_one"],
+    [
+        "wrong_req",
+        "wrong_node",
+        "wrong_command",
+        "missing_file",
+        "tamper",
+        "forged_digest",
+        "outside_root",
+        "missing_fixture",
+        "missing_environment",
+        "missing_dependency",
+        "wrong_fixture",
+        "wrong_environment",
+        "wrong_dependency",
+        "self_accept",
+        "wrong_tree",
+        "missing_tree",
+        "exit_one",
+    ],
 )
 def test_strict_witness_rejects_invalid_evidence(strict_witness_case, case: str) -> None:
     w, expected, artifact = strict_witness_case
@@ -401,10 +430,10 @@ def test_strict_witness_rejects_invalid_evidence(strict_witness_case, case: str)
     assert ev.validate_witness_pass(w, **expected)[0] != 0
 
 
-
 def test_scope_fails_closed_when_git_is_unavailable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def unavailable(*args):
         raise FileNotFoundError("git unavailable")
+
     monkeypatch.setattr(ev, "_git", unavailable)
     assert not ev.validate_staged_write_set(tmp_path, ["owned.txt"], allow_missing=True)[0]
     assert not ev.validate_incremental_commit(tmp_path, "bad", "bad", ["owned.txt"])[0]
@@ -429,6 +458,7 @@ def test_nul_status_preserves_both_rename_paths() -> None:
 
 def test_checkpoint_loader_rejects_tampering_and_wrong_identity(tmp_path: Path) -> None:
     import json
+
     payload = {"evc": {"plan_digest": "p"}, "dmc": {"candidate_sha": "c"}}
     path = ev.persist_report(tmp_path, "test-session", payload)
     assert ev.load_persisted_report(tmp_path, "test-session", plan_digest="p", candidate_sha="c")
@@ -452,15 +482,20 @@ def test_dmc_does_not_invent_intervals() -> None:
     assert intervals[0]["started_at"] is None
     assert intervals[0]["ended_at"] is None
     assert ev.union_monotonic_seconds([{"monotonic_seconds": 50}]) == 0
-    assert ev.classified_monotonic_seconds([
-        {"monotonic_start": 0, "monotonic_end": 10, "monotonic_seconds": 10},
-        {"monotonic_start": 5, "monotonic_end": 15, "monotonic_seconds": 10},
-    ]) == 15
-
+    assert (
+        ev.classified_monotonic_seconds(
+            [
+                {"monotonic_start": 0, "monotonic_end": 10, "monotonic_seconds": 10},
+                {"monotonic_start": 5, "monotonic_end": 15, "monotonic_seconds": 10},
+            ]
+        )
+        == 15
+    )
 
 
 def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> None:
     from types import SimpleNamespace
+
     # Reproduce nested pytest infrastructure: ancestor options and conftest must
     # not contaminate the independent candidate or mask its own config.
     (tmp_path / "pytest.ini").write_text("[pytest]\naddopts = --invalid-ancestor-option\n", encoding="utf-8")
@@ -468,12 +503,21 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
     repo = tmp_path / "candidate"
     (repo / "tests").mkdir(parents=True)
     (repo / "pytest.ini").write_text("[pytest]\naddopts = --strict-markers\n", encoding="utf-8")
-    (repo / "conftest.py").write_text("import pytest\n@pytest.fixture\ndef own_fixture():\n    return 4\n", encoding="utf-8")
-    (repo / "tests/test_bound.py").write_text("def test_bound(own_fixture):\n    assert 2 + 2 == own_fixture\n", encoding="utf-8")
+    (repo / "conftest.py").write_text(
+        "import pytest\n@pytest.fixture\ndef own_fixture():\n    return 4\n", encoding="utf-8"
+    )
+    (repo / "tests/test_bound.py").write_text(
+        "def test_bound(own_fixture):\n    assert 2 + 2 == own_fixture\n", encoding="utf-8"
+    )
     (repo / "uv.lock").write_text("fixture lock", encoding="utf-8")
     (repo / ".gitignore").write_text(".tmp/\n__pycache__/\n.pytest_cache/\n", encoding="utf-8")
-    for args in (["init"], ["config", "user.email", "test@example.com"],
-                 ["config", "user.name", "test"], ["add", "."], ["commit", "-m", "fixture"]):
+    for args in (
+        ["init"],
+        ["config", "user.email", "test@example.com"],
+        ["config", "user.name", "test"],
+        ["add", "."],
+        ["commit", "-m", "fixture"],
+    ):
         subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
     contract = SimpleNamespace(
         task_requirements={"K1": ("R01",)},
@@ -502,27 +546,28 @@ def test_execute_task_witness_uses_actual_pytest_and_junit(tmp_path: Path) -> No
         ev.execute_task_witnesses(repo, contract, "K1", repo / ".tmp/session/sdd/fixture")
     assert "exit=" in str(failed.value) and "stderr=" in str(failed.value)
     import json
+
     failed_records = [
-        json.loads(p.read_text(encoding="utf-8"))["record"]
-        for p in evidence_root.glob("*.execution.json")
+        json.loads(p.read_text(encoding="utf-8"))["record"] for p in evidence_root.glob("*.execution.json")
     ]
     failed_record = next(r for r in failed_records if r.get("exit_code") not in (0, None))
     assert ev.digest_bytes(Path(failed_record["stderr_path"]).read_bytes()) == failed_record["stderr_digest"]
-
 
 
 def test_ec_r6_trace_order_and_negative_controls() -> None:
     events = [
         {"event": event, "lease_id": "lease", "writer_id": writer}
         for event, writer in [
-            ("lifespan_enter", "first"), ("first_writer_acquired", "first"),
-            ("second_writer_denied", "second"), ("lifespan_exit", "first"),
+            ("lifespan_enter", "first"),
+            ("first_writer_acquired", "first"),
+            ("second_writer_denied", "second"),
+            ("lifespan_exit", "first"),
             ("release_observed", "first"),
         ]
     ]
     assert ev.assess_ec_r6_trace(events)["result"] == "PENDING_REVIEW"
     for idx in (0, 2, 3):
-        assert ev.assess_ec_r6_trace(events[:idx] + events[idx + 1:])["result"] == "FAIL"
+        assert ev.assess_ec_r6_trace(events[:idx] + events[idx + 1 :])["result"] == "FAIL"
     cleanup = {"event": "manual_cleanup", "lease_id": "lease", "writer_id": "first"}
     assert ev.assess_ec_r6_trace(events[:4] + [cleanup] + events[4:])["result"] == "FAIL"
 
@@ -531,9 +576,16 @@ def test_ahe_named_population_and_failure_cause() -> None:
     ids = [f"R{i:02}" for i in range(1, 19)]
     assert ev.assess_named_population(ids, {"ADAS": "PASS"})["result"] == "FAIL"
     assert ev.assess_named_population(ids, {req: "PASS" for req in ids})["denominator"] == 18
-    base = dict(node="tests/x.py::test_a", failure_type="AssertionError", failure_message="reason-a",
-                failure_frame="x.py:5", fixture_identity="fixture", environment_identity="env",
-                oracle="oracle", exit_code=1)
+    base = dict(
+        node="tests/x.py::test_a",
+        failure_type="AssertionError",
+        failure_message="reason-a",
+        failure_frame="x.py:5",
+        fixture_identity="fixture",
+        environment_identity="env",
+        oracle="oracle",
+        exit_code=1,
+    )
     assert ev.equivalent_failure_cause(base, dict(base))
     assert not ev.equivalent_failure_cause(base, {**base, "failure_message": "reason-b"})
     assert not ev.equivalent_failure_cause(base, {**base, "environment_identity": "changed"})
@@ -550,28 +602,37 @@ def test_af_atomic_inputs_never_claim_landing(tmp_path: Path) -> None:
     assert result["result"] == "PENDING_REVIEW" and not result["landed"]
     for missing in kinds:
         partial = {k: v for k, v in evidence.items() if k != missing}
-        assert ev.assess_af_landing_inputs(tmp_path, "a" * 40, ["A", "B"], {"A": "PASS", "B": "PASS"}, partial)["result"] == "FAIL"
+        assert (
+            ev.assess_af_landing_inputs(tmp_path, "a" * 40, ["A", "B"], {"A": "PASS", "B": "PASS"}, partial)["result"]
+            == "FAIL"
+        )
 
 
 def test_failed_command_preserves_actual_execution_checkpoint(tmp_path: Path) -> None:
-    import sys
     import json
+    import sys
+
     p = tmp_path / "attempt.json"
-    rec = ev.CommandIntervalRecorder().run([sys.executable, "-c", "raise SystemExit(7)"], cwd=tmp_path,
-                                           execution_identity="failure-fixture", checkpoint_path=p)
+    rec = ev.CommandIntervalRecorder().run(
+        [sys.executable, "-c", "raise SystemExit(7)"],
+        cwd=tmp_path,
+        execution_identity="failure-fixture",
+        checkpoint_path=p,
+    )
     assert rec["status"] == "FAILED" and rec["exit_code"] == 7 and rec["monotonic_seconds"] > 0
     data = json.loads(p.read_text(encoding="utf-8"))
     assert data["record"] == rec
     assert data["digest"] == ev.digest_bytes((json.dumps(rec, sort_keys=True) + "\n").encode("utf-8"))
 
 
-
 def test_junit_exact_node_requires_file_and_handles_parameter_ids(tmp_path: Path) -> None:
     import xml.etree.ElementTree as ET
+
     report = tmp_path / "junit.xml"
     root = ET.Element("testsuite")
-    case = ET.SubElement(root, "testcase", classname="tests.test_example.TestCase",
-                         name="test_node[a::b]", file="tests\\test_example.py")
+    case = ET.SubElement(
+        root, "testcase", classname="tests.test_example.TestCase", name="test_node[a::b]", file="tests\\test_example.py"
+    )
     ET.ElementTree(root).write(report)
     ev._check_exact_junit(report, "tests/test_example.py::TestCase::test_node[a::b]")
     case.set("file", "tests/wrong.py")
@@ -579,12 +640,11 @@ def test_junit_exact_node_requires_file_and_handles_parameter_ids(tmp_path: Path
     with pytest.raises(ValueError, match="exact passing collected node"):
         ev._check_exact_junit(report, "tests/test_example.py::TestCase::test_node[a::b]")
 
+
 def test_dmc_preserves_measured_validation_kind_without_double_counting() -> None:
     events = {
-        "w1": {"op": "command", "kind": "validation", "monotonic_start": 1,
-               "monotonic_end": 6, "monotonic_seconds": 5},
-        "w2": {"op": "command", "kind": "validation", "monotonic_start": 4,
-               "monotonic_end": 8, "monotonic_seconds": 4},
+        "w1": {"op": "command", "kind": "validation", "monotonic_start": 1, "monotonic_end": 6, "monotonic_seconds": 5},
+        "w2": {"op": "command", "kind": "validation", "monotonic_start": 4, "monotonic_end": 8, "monotonic_seconds": 4},
         "q": {"op": "qualify", "witness_dispositions": {"A": "REUSED"}},
     }
     intervals = ev.intervals_from_ledger_events(events)
@@ -592,35 +652,55 @@ def test_dmc_preserves_measured_validation_kind_without_double_counting() -> Non
     assert ev.union_monotonic_seconds(intervals) == 7
     assert next(i for i in intervals if i["event_key"] == "q")["monotonic_seconds"] is None
 
+
 def test_report_recovers_failed_attempt_without_double_counting_or_inventing_end(tmp_path: Path) -> None:
     import json
+
     from scripts.governance.igx_gov.sdd import LedgerState
 
     root = tmp_path / ".tmp/session/sdd/sess"
     root.mkdir(parents=True)
+
     def write(name, record, *, valid=True):
         body = json.dumps(record, sort_keys=True) + "\n"
-        (root / f"{name}.execution.json").write_text(json.dumps({
-            "record": record, "digest": ev.digest_bytes(body.encode()) if valid else "tampered",
-        }), encoding="utf-8")
+        (root / f"{name}.execution.json").write_text(
+            json.dumps(
+                {
+                    "record": record,
+                    "digest": ev.digest_bytes(body.encode()) if valid else "tampered",
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def attempt(identity, start, end, status, exit_code):
-        return {"op": "command", "execution_identity": identity, "command": "pytest fixture",
-                "started_at": f"2026-01-01T00:00:0{start}Z",
-                "ended_at": f"2026-01-01T00:00:0{end}Z" if end is not None else None,
-                "monotonic_start": start, "monotonic_end": end,
-                "monotonic_seconds": end - start if end is not None else None,
-                "status": status, "exit_code": exit_code}
+        return {
+            "op": "command",
+            "execution_identity": identity,
+            "command": "pytest fixture",
+            "started_at": f"2026-01-01T00:00:0{start}Z",
+            "ended_at": f"2026-01-01T00:00:0{end}Z" if end is not None else None,
+            "monotonic_start": start,
+            "monotonic_end": end,
+            "monotonic_seconds": end - start if end is not None else None,
+            "status": status,
+            "exit_code": exit_code,
+        }
 
     completed = attempt("first", 1, 3, "SUCCESS", 0)
     write("completed", completed)
     write("failed", attempt("second", 3, 5, "FAILED", 7))
     write("interrupted", attempt("third", 6, None, "RUNNING", None))
     write("tampered", attempt("fourth", 6, 8, "SUCCESS", 0), valid=False)
-    ledger = LedgerState(repo_key="repo", session_name="S", ticket="T", delta_ref="D",
-                         enrolled_at="2026-01-01T00:00:00Z",
-                         tasks={"A": {"status": "IN_PROGRESS", "requirements": ["R01"]}},
-                         events={"recorded": {**completed, "kind": "validation"}})
+    ledger = LedgerState(
+        repo_key="repo",
+        session_name="S",
+        ticket="T",
+        delta_ref="D",
+        enrolled_at="2026-01-01T00:00:00Z",
+        tasks={"A": {"status": "IN_PROGRESS", "requirements": ["R01"]}},
+        events={"recorded": {**completed, "kind": "validation"}},
+    )
     report = ev.finalize_session_report(tmp_path, ledger, "sess", plan_digest="digest")
     intervals = report["dmc"]["command_intervals"]
     assert len(intervals) == 3
@@ -633,17 +713,23 @@ def test_report_recovers_failed_attempt_without_double_counting_or_inventing_end
     assert "rejected_execution_checkpoints" in report["dmc"]["unavailable"]
     assert report["trial_disposition"] == "IN_PROGRESS"
 
-@pytest.mark.parametrize("scenario,expected", [
-    ("not_published", "NOT_PUBLISHED"),
-    ("exact", "EXACT_REMOTE"),
-    ("unrelated", "ANCESTOR_OWNER_VERIFIED"),
-    ("owner_drift", "ANCESTOR_OWNER_DRIFT"),
-    ("no_scope", "ANCESTOR_OWNER_SCOPE_REQUIRED"),
-    ("diverged", "DIVERGED"),
-    ("fetch_failed", "UNVERIFIED"),
-])
+
+@pytest.mark.parametrize(
+    "scenario,expected",
+    [
+        ("not_published", "NOT_PUBLISHED"),
+        ("exact", "EXACT_REMOTE"),
+        ("unrelated", "ANCESTOR_OWNER_VERIFIED"),
+        ("owner_drift", "ANCESTOR_OWNER_DRIFT"),
+        ("no_scope", "ANCESTOR_OWNER_SCOPE_REQUIRED"),
+        ("diverged", "DIVERGED"),
+        ("fetch_failed", "UNVERIFIED"),
+    ],
+)
 def test_direct_publication_reconciles_real_remote_and_owner_paths(
-    tmp_path: Path, scenario: str, expected: str,
+    tmp_path: Path,
+    scenario: str,
+    expected: str,
 ) -> None:
     remote, local, other = (tmp_path / name for name in ("remote.git", "local", "other"))
 
@@ -684,14 +770,22 @@ def test_direct_publication_reconciles_real_remote_and_owner_paths(
     if scenario == "fetch_failed":
         assert proof["remote_sha"] is None and proof["fetch_exit"] != 0
 
-@pytest.mark.parametrize("defect", [None, "identity", "digest", "missing_module", "failed_node", "count", "checkpoint", "duplicate_node"])
+
+@pytest.mark.parametrize(
+    "defect", [None, "identity", "digest", "missing_module", "failed_node", "count", "checkpoint", "duplicate_node"]
+)
 def test_correction_ci_archive_fails_closed(defect) -> None:
     import io
     import json
     import zipfile
 
-    identity = {"candidate_sha": "a" * 40, "candidate_tree": "b" * 40, "base_sha": "c" * 40,
-                "plan_digest": "d" * 64, "workflow_blob": "e" * 40}
+    identity = {
+        "candidate_sha": "a" * 40,
+        "candidate_tree": "b" * 40,
+        "base_sha": "c" * 40,
+        "plan_digest": "d" * 64,
+        "workflow_blob": "e" * 40,
+    }
     modules = ["tests/unit/governance/test_first.py", "tests/unit/governance/test_second.py"]
     cases = [f'<testcase file="{path}" name="test_node"/>' for path in modules]
     if defect == "missing_module":
@@ -702,18 +796,32 @@ def test_correction_ci_archive_fails_closed(defect) -> None:
         cases[0] = f'<testcase file="{modules[0]}" name="test_node"><failure/></testcase>'
     files = {"junit.xml": ("<testsuites><testsuite>" + "".join(cases) + "</testsuite></testsuites>").encode()}
     for name in ev.SDD_CI_COMMANDS:
-        record = {"execution_identity": f"{identity['candidate_sha']}:{name}", "status": "SUCCESS",
-                  "exit_code": 0, "stdout_digest": ev.digest_bytes(b"out"), "stderr_digest": ev.digest_bytes(b"")}
+        record = {
+            "execution_identity": f"{identity['candidate_sha']}:{name}",
+            "status": "SUCCESS",
+            "exit_code": 0,
+            "stdout_digest": ev.digest_bytes(b"out"),
+            "stderr_digest": ev.digest_bytes(b""),
+        }
         files[f"{name}.stdout.log"] = b"out"
         files[f"{name}.stderr.log"] = b""
         digest = ev.digest_bytes((json.dumps(record, sort_keys=True) + "\n").encode())
         if defect == "checkpoint" and name == "pytest":
             digest = "wrong"
         files[f"{name}.json"] = json.dumps({"record": record, "digest": digest}).encode()
-    manifest = {"schema": ev.SDD_CI_SCHEMA, **identity, "repository": "owner/repo", "run_id": 1,
-                "run_attempt": 2, "modules": modules, "status": "PASS", "independent_acceptance": "PENDING",
-                "commands": [{"name": name, "status": "SUCCESS", "exit_code": 0} for name in ev.SDD_CI_COMMANDS],
-                "files": {name: ev.digest_bytes(data) for name, data in files.items()}, "passing_nodes": 2}
+    manifest = {
+        "schema": ev.SDD_CI_SCHEMA,
+        **identity,
+        "repository": "owner/repo",
+        "run_id": 1,
+        "run_attempt": 2,
+        "modules": modules,
+        "status": "PASS",
+        "independent_acceptance": "PENDING",
+        "commands": [{"name": name, "status": "SUCCESS", "exit_code": 0} for name in ev.SDD_CI_COMMANDS],
+        "files": {name: ev.digest_bytes(data) for name, data in files.items()},
+        "passing_nodes": 2,
+    }
     if defect == "identity":
         manifest["candidate_sha"] = "f" * 40
     if defect == "digest":

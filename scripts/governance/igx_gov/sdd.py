@@ -203,7 +203,10 @@ def _read_plan_section_write_set(plan_text: str) -> list[str]:
             break
         stripped = line.strip()
         if stripped and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", stripped):
-            if any(part in {".", ".."} for part in stripped.split("/")) or stripped.split("/")[0].lower() in {".git", ".tmp"}:
+            if any(part in {".", ".."} for part in stripped.split("/")) or stripped.split("/")[0].lower() in {
+                ".git",
+                ".tmp",
+            }:
                 raise ValueError("invalid owner write path")
             if stripped in out:
                 raise ValueError("duplicate owner write path")
@@ -288,6 +291,7 @@ def _assert_trusted_approval(repo: Path, ticket_rel: str, ticket_text: str) -> N
     if trusted_text is None or trusted_text != ticket_text:
         raise ValueError("ticket approval not identical to trusted origin/development")
     from scripts.governance.ticket_approval import POST_PLAN_STATES, parse_state
+
     if parse_state(trusted_text) not in POST_PLAN_STATES - {"closed"}:
         raise ValueError("ticket lifecycle does not authorize implementation")
     exc_blob = git.show(trusted, EXCEPTIONS_REL)
@@ -440,7 +444,15 @@ def _read_machine_block(plan_text: str) -> dict[str, Any] | None:
     if not isinstance(doc, dict):
         raise ValueError("invalid executable contract schema")
     if doc.get("schema") == "igx.sdd.executable.v2":
-        required |= {"identity", "requirements", "write_set", "test_commands", "baseline_sha", "publication_mode", "authority"}
+        required |= {
+            "identity",
+            "requirements",
+            "write_set",
+            "test_commands",
+            "baseline_sha",
+            "publication_mode",
+            "authority",
+        }
     elif doc.get("schema") != "igx.sdd.executable.v1":
         raise ValueError("unsupported executable contract schema")
     if not required.issubset(doc) or set(doc) - required - optional:
@@ -448,9 +460,9 @@ def _read_machine_block(plan_text: str) -> dict[str, Any] | None:
     return doc
 
 
-def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
-    dict[str, tuple[str, ...]], tuple[str, ...], list[str], list[str], dict[str, str], dict[str, str]
-]:
+def _v2_contract_inputs(
+    doc: dict[str, Any],
+) -> tuple[dict[str, tuple[str, ...]], tuple[str, ...], list[str], list[str], dict[str, str], dict[str, str]]:
     """Resolve named requirements and exact scope from digest-approved plan content."""
     if doc.get("schema") != "igx.sdd.executable.v2":
         raise ValueError("not a v2 executable contract")
@@ -468,9 +480,12 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
         if not (re.fullmatch(r"plan#[A-Za-z0-9][A-Za-z0-9._-]*", source) or _DELTA_REF_RE.fullmatch(source)):
             raise ValueError("requirement source must be plan#anchor or path@full-SHA#anchor")
         sources[req] = source
-        oracles[req] = "oracle-" + hashlib.sha256(json.dumps(
-            {"requirement": req, **item}, sort_keys=True, ensure_ascii=False
-        ).encode("utf-8")).hexdigest()
+        oracles[req] = (
+            "oracle-"
+            + hashlib.sha256(
+                json.dumps({"requirement": req, **item}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+            ).hexdigest()
+        )
     task_reqs: dict[str, tuple[str, ...]] = {}
     assigned: set[str] = set()
     if not isinstance(doc["tasks"], list):
@@ -481,7 +496,11 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
         tid, ids = task.get("id"), task.get("requires")
         if not isinstance(tid, str) or not _NAMED_ID_RE.fullmatch(tid) or tid in task_reqs:
             raise ValueError("duplicate or invalid task id")
-        if not isinstance(ids, list) or not ids or any(not isinstance(req, str) or req not in requirements for req in ids):
+        if (
+            not isinstance(ids, list)
+            or not ids
+            or any(not isinstance(req, str) or req not in requirements for req in ids)
+        ):
             raise ValueError("unbound task requirements")
         if len(set(ids)) != len(ids) or assigned.intersection(ids):
             raise ValueError("duplicate requirement assignment")
@@ -490,18 +509,25 @@ def _v2_contract_inputs(doc: dict[str, Any]) -> tuple[
     if assigned != set(requirements):
         raise ValueError("orphan requirement")
     write_set = doc["write_set"]
-    if not isinstance(write_set, list) or not write_set or any(
-        not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
-        or any(part in {".", ".."} or part.endswith(".") for part in path.split("/"))
-        or path.split("/")[0].lower() in {".git", ".tmp"} for path in write_set
+    if (
+        not isinstance(write_set, list)
+        or not write_set
+        or any(
+            not isinstance(path, str)
+            or not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
+            or any(part in {".", ".."} or part.endswith(".") for part in path.split("/"))
+            or path.split("/")[0].lower() in {".git", ".tmp"}
+            for path in write_set
+        )
     ):
         raise ValueError("invalid exact write set")
     if len({path.casefold() for path in write_set}) != len(write_set):
         raise ValueError("duplicate or case-aliased owner write path")
     tests = doc["test_commands"]
-    if not isinstance(tests, list) or not tests or any(
-        not isinstance(cmd, str) or not cmd.strip() or any(c in cmd for c in "\r\n\0")
-        for cmd in tests
+    if (
+        not isinstance(tests, list)
+        or not tests
+        or any(not isinstance(cmd, str) or not cmd.strip() or any(c in cmd for c in "\r\n\0") for cmd in tests)
     ):
         raise ValueError("invalid mandatory test commands")
     if len(set(tests)) != len(tests):
@@ -573,9 +599,12 @@ def _machine_contract(
                 raise ValueError(f"missing explicit scoped write set for delta {name}")
             ids = entry["tasks"]
             scoped_paths = entry["write_set"]
-            if not isinstance(scoped_paths, list) or not scoped_paths or any(
-                not isinstance(path, str) or path not in doc["write_set"] for path in scoped_paths
-            ) or len(set(scoped_paths)) != len(scoped_paths):
+            if (
+                not isinstance(scoped_paths, list)
+                or not scoped_paths
+                or any(not isinstance(path, str) or path not in doc["write_set"] for path in scoped_paths)
+                or len(set(scoped_paths)) != len(scoped_paths)
+            ):
                 raise ValueError(f"invalid scoped write set for delta {name}")
         else:
             ids = entry
@@ -601,20 +630,32 @@ def _machine_contract(
             raise ValueError(f"duplicate witness node for {req}")
         for node in entries:
             file, sep, test = node.partition("::")
-            if not sep or file not in approved_files or not test or ".." in file.split("/") or any(c in node for c in "\r\n\0"):
+            if (
+                not sep
+                or file not in approved_files
+                or not test
+                or ".." in file.split("/")
+                or any(c in node for c in "\r\n\0")
+            ):
                 raise ValueError(f"unapproved or invalid witness node: {node}")
         normalized[req] = tuple(entries)
     reqs = {tid: task_reqs[tid] for tid in selected}
     return (
-        {tid: graph[tid] for tid in selected}, reqs,
+        {tid: graph[tid] for tid in selected},
+        reqs,
         {req: normalized[req] for rs in reqs.values() for req in rs},
         {tid: owners[tid] for tid in selected},
     )
 
 
 def _machine_metadata(
-    plan_text: str, task_reqs: dict[str, tuple[str, ...]], scoped: dict[str, tuple[str, ...]],
-    handoff: HandoffFields, branch: str, *, simulated: bool,
+    plan_text: str,
+    task_reqs: dict[str, tuple[str, ...]],
+    scoped: dict[str, tuple[str, ...]],
+    handoff: HandoffFields,
+    branch: str,
+    *,
+    simulated: bool,
 ) -> tuple[str, str, dict[str, list[dict[str, str]]]]:
     doc = _read_machine_block(plan_text)
     if doc is None:
@@ -625,8 +666,10 @@ def _machine_metadata(
     feature, revision = _FEATURE_ID, _FEATURE_REVISION
     if identity is not None:
         keys = {"feature_id", "feature_revision", "session_prefix", "branch"}
-        if not isinstance(identity, dict) or set(identity) != keys or any(
-            not isinstance(identity[k], str) or not identity[k].strip() for k in keys
+        if (
+            not isinstance(identity, dict)
+            or set(identity) != keys
+            or any(not isinstance(identity[k], str) or not identity[k].strip() for k in keys)
         ):
             raise ValueError("invalid machine contract identity")
         feature, revision = identity["feature_id"], identity["feature_revision"]
@@ -645,8 +688,10 @@ def _machine_metadata(
         seen: set[tuple[str, str, str]] = set()
         for item in entries:
             keys = {"owner_ticket", "requirement_id", "oracle", "resume"}
-            if not isinstance(item, dict) or set(item) != keys or any(
-                not isinstance(item[k], str) or not item[k].strip() for k in keys
+            if (
+                not isinstance(item, dict)
+                or set(item) != keys
+                or any(not isinstance(item[k], str) or not item[k].strip() for k in keys)
             ):
                 raise ValueError("unbound external dependency")
             owner = item["owner_ticket"]
@@ -717,7 +762,9 @@ def resolve_contract(
     if not scoped_reqs:
         raise ValueError("empty delta scope")
     if not simulated and not witness_nodes:
-        raise ValueError("approved plan lacks explicit requirement witness bindings; bootstrap or approved amendment required")
+        raise ValueError(
+            "approved plan lacks explicit requirement witness bindings; bootstrap or approved amendment required"
+        )
     if schema == "igx.sdd.executable.v2":
         publication, baseline_sha = machine["publication_mode"], machine["baseline_sha"]
         prose_baseline = _BASELINE_SHA_RE.search(plan_text)
@@ -725,7 +772,8 @@ def resolve_contract(
             raise ValueError("machine baseline conflicts with plan")
         explicit_route = re.search(
             r"Use\s+(DIRECT_DEVELOPMENT|AUTHORIZED_INTEGRATION)\s+for\s+this\s+ticket",
-            plan_text, re.IGNORECASE,
+            plan_text,
+            re.IGNORECASE,
         )
         if explicit_route and explicit_route.group(1).upper() != publication:
             raise ValueError("machine publication mode conflicts with plan")
@@ -735,8 +783,10 @@ def resolve_contract(
             if source.startswith("plan#"):
                 continue  # The source and oracle are covered by the approved plan digest.
             source_path, source_sha, _anchor = parse_delta_ref(source)
-            if (not _verify_object_at_sha(repo, source_path, source_sha)
-                    or _git(repo, "merge-base", "--is-ancestor", source_sha, head).returncode):
+            if (
+                not _verify_object_at_sha(repo, source_path, source_sha)
+                or _git(repo, "merge-base", "--is-ancestor", source_sha, head).returncode
+            ):
                 raise ValueError(f"missing or unreachable requirement source: {req}")
     else:
         publication = resolve_publication_mode(plan_text)
@@ -1049,9 +1099,7 @@ def cursor_binding_path(repo: Path, handoff: HandoffFields) -> Path:
     return ledger_path(repo, handoff).parent / "cursor-binding.json"
 
 
-def observe_cursor_handoff(
-    repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str
-) -> bool:
+def observe_cursor_handoff(repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str) -> bool:
     """Capture only the host-observed handoff identity, never authorize edits."""
     if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
         return False
@@ -1068,10 +1116,15 @@ def observe_cursor_handoff(
         state = _load_ledger(path)
         if state is not None and (state.simulated or state.client_id != client_id):
             return False
-        _atomic_write(binding, {
-            "handoff": asdict(handoff), "client_id": client_id,
-            "generation_id": generation_id, "cancelled": False,
-        })
+        _atomic_write(
+            binding,
+            {
+                "handoff": asdict(handoff),
+                "client_id": client_id,
+                "generation_id": generation_id,
+                "cancelled": False,
+            },
+        )
         return True
     except (ValueError, OSError, TypeError):
         return False
@@ -1083,10 +1136,14 @@ def read_cursor_binding(repo: Path, handoff: HandoffFields) -> dict[str, Any] | 
     try:
         data = json.loads(cursor_binding_path(repo, handoff).read_text(encoding="utf-8"))
         if (
-            not isinstance(data, dict) or data.get("ambiguous") or data.get("cancelled")
+            not isinstance(data, dict)
+            or data.get("ambiguous")
+            or data.get("cancelled")
             or data.get("handoff") != asdict(handoff)
-            or not isinstance(data.get("client_id"), str) or not data["client_id"]
-            or not isinstance(data.get("generation_id"), str) or not data["generation_id"]
+            or not isinstance(data.get("client_id"), str)
+            or not data["client_id"]
+            or not isinstance(data.get("generation_id"), str)
+            or not data["generation_id"]
         ):
             return None
         return data
@@ -1202,7 +1259,11 @@ def enroll_session(
 
 
 def update_enrollment_continuation(
-    repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str,
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    client_id: str,
+    generation_id: str,
 ) -> tuple[int, dict[str, Any]]:
     """Reserve at most one continuation per progress state under the ledger lock."""
 
@@ -1211,8 +1272,11 @@ def update_enrollment_continuation(
             return EXIT_PREFLIGHT, {"error": "no production contract"}, None
         binding = read_cursor_binding(repo, handoff)
         if (
-            not binding or state.client_id != client_id or state.generation_id != generation_id
-            or binding["client_id"] != client_id or binding["generation_id"] != generation_id
+            not binding
+            or state.client_id != client_id
+            or state.generation_id != generation_id
+            or binding["client_id"] != client_id
+            or binding["generation_id"] != generation_id
         ):
             return EXIT_PREFLIGHT, {"error": "unmatched host identity"}, None
         if state.continuation_budget <= 0:
@@ -1233,7 +1297,6 @@ def update_enrollment_continuation(
     return _ledger_mutate(repo, handoff, apply)
 
 
-
 def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None:
     """Resolve a single independently accepted owner record from the trusted ref.
 
@@ -1249,7 +1312,7 @@ def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None
     if raw is None:
         return None
     try:
-        from scripts.governance.ticket_approval import Git, check_ticket, parse_state, load_exceptions, EXCEPTIONS_REL
+        from scripts.governance.ticket_approval import EXCEPTIONS_REL, Git, check_ticket, load_exceptions, parse_state
 
         ticket_text = raw.decode("utf-8")
         if parse_state(ticket_text) != "closed":
@@ -1260,7 +1323,8 @@ def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None
             return None
         pattern = r"^Dependency acceptance: ([^\s]+) ([^\s]+) ([^\s@]+)@([0-9a-f]{40})\s*$"
         matches = [
-            (path, sha) for req, oracle, path, sha in re.findall(pattern, ticket_text, re.MULTILINE)
+            (path, sha)
+            for req, oracle, path, sha in re.findall(pattern, ticket_text, re.MULTILINE)
             if req == dependency["requirement_id"] and oracle == dependency["oracle"]
         ]
         if len(matches) != 1:
@@ -1277,9 +1341,12 @@ def resolve_owner_evidence(repo: Path, dependency: dict[str, str]) -> str | None
         if not isinstance(record, dict) or record.get("schema") != "igx.sdd.owner-evidence.v1":
             return None
         if (
-            record.get("owner_ticket") != owner or record.get("requirement_id") != dependency["requirement_id"]
-            or record.get("oracle") != dependency["oracle"] or record.get("verdict") != "ACCEPTED"
-            or not record.get("reviewer") or not record.get("implementer")
+            record.get("owner_ticket") != owner
+            or record.get("requirement_id") != dependency["requirement_id"]
+            or record.get("oracle") != dependency["oracle"]
+            or record.get("verdict") != "ACCEPTED"
+            or not record.get("reviewer")
+            or not record.get("implementer")
             or record["reviewer"] == record["implementer"]
         ):
             return None
@@ -1334,9 +1401,9 @@ def refresh_external_dependencies(repo: Path, state: LedgerState, contract: Exec
     # Hard descendants must not retain completion based on a superseded owner proof.
     while invalidated:
         descendants = {
-            tid for tid, task in state.tasks.items()
-            if set(task.get("deps", ())) & invalidated
-            and task.get("status") in {"DONE", "IN_PROGRESS"}
+            tid
+            for tid, task in state.tasks.items()
+            if set(task.get("deps", ())) & invalidated and task.get("status") in {"DONE", "IN_PROGRESS"}
         }
         for tid in descendants:
             state.tasks[tid]["status"] = "NOT_STARTED"
@@ -1358,7 +1425,10 @@ def _assert_ledger_contract(state: LedgerState, contract: ExecutableContract) ->
         raise ValueError("ledger contract identity mismatch")
     for tid, requirements in contract.task_requirements.items():
         task = state.tasks[tid]
-        if tuple(task.get("requirements", ())) != requirements or tuple(task.get("deps", ())) != contract.task_dependencies[tid]:
+        if (
+            tuple(task.get("requirements", ())) != requirements
+            or tuple(task.get("deps", ())) != contract.task_dependencies[tid]
+        ):
             raise ValueError("ledger task or dependency identity mismatch")
 
 
@@ -1405,7 +1475,6 @@ def _recompute_ready(state: LedgerState) -> list[str]:
         return []
 
 
-
 def _check_event_idempotent(
     state: LedgerState,
     event_key: str | None,
@@ -1421,7 +1490,10 @@ def _check_event_idempotent(
 
 
 def cmd_next(
-    repo: Path, handoff: HandoffFields, *, event_key: str | None = None,
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    event_key: str | None = None,
     expected_revision: int | None = None,
 ) -> tuple[int, dict[str, Any]]:
     event_payload = {"op": "next", "expected_revision": expected_revision}
@@ -1518,7 +1590,10 @@ def cmd_record(
     blocker: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, Any]]:
     event_payload = {
-        "op": "record", "task": task_id, "result": result.upper(), "expected_revision": expected_revision,
+        "op": "record",
+        "task": task_id,
+        "result": result.upper(),
+        "expected_revision": expected_revision,
         "blocker": blocker,
     }
 
@@ -1552,7 +1627,10 @@ def cmd_record(
                     from scripts.governance.igx_gov import sdd_evidence as ev
 
                     validated, intervals = ev.execute_task_witnesses(
-                        repo, contract, task_id, ledger_path(repo, handoff).parent,
+                        repo,
+                        contract,
+                        task_id,
+                        ledger_path(repo, handoff).parent,
                         force_rerun=bool(contract.external_dependencies.get(task_id)),
                     )
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
@@ -1565,8 +1643,10 @@ def cmd_record(
             if not state.simulated:
                 if not event_key or task.get("status") not in {"IN_PROGRESS", "READY", "NOT_STARTED"}:
                     return EXIT_SCOPE, {"error": "invalid production blocker transition"}, None
-                if not isinstance(blocker, dict) or set(blocker) != {"owner", "reason", "resume"} or any(
-                    not isinstance(v, str) or not v.strip() for v in blocker.values()
+                if (
+                    not isinstance(blocker, dict)
+                    or set(blocker) != {"owner", "reason", "resume"}
+                    or any(not isinstance(v, str) or not v.strip() for v in blocker.values())
                 ):
                     return EXIT_EVIDENCE, {"error": "explicit blocker owner, reason and resume required"}, None
                 state.residual = {"task_id": task_id, **blocker}
@@ -1601,9 +1681,12 @@ def recovery_condition_fingerprint(repo: Path, contract: ExecutableContract, tas
         obj = _git(repo, "rev-parse", "--verify", f"HEAD:{path}")
         blobs[path] = obj.stdout.strip() if obj.returncode == 0 else None
     payload = {
-        "plan_digest": contract.plan_digest, "residual": task.get("residual"),
-        "blobs": blobs, "dependencies": task.get("dependency_evidence", {}),
-        "python": sys.executable, "uv": shutil.which("uv"),
+        "plan_digest": contract.plan_digest,
+        "residual": task.get("residual"),
+        "blobs": blobs,
+        "dependencies": task.get("dependency_evidence", {}),
+        "python": sys.executable,
+        "uv": shutil.which("uv"),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
@@ -1628,7 +1711,10 @@ def cmd_recover(
             if refresh_external_dependencies(repo, state, contract):
                 return EXIT_BLOCKED, {"error": "dependency changed; refresh through next"}, None
             task = state.tasks[task_id]
-            if task.get("status") not in {"BLOCKED", "FAILED", "INTERRUPTED"} or task.get("blocked_reason") == "external_dependency":
+            if (
+                task.get("status") not in {"BLOCKED", "FAILED", "INTERRUPTED"}
+                or task.get("blocked_reason") == "external_dependency"
+            ):
                 return EXIT_BLOCKED, {"error": "task has no eligible local recovery"}, None
             if any(state.tasks[d]["status"] != "DONE" for d in task.get("deps", [])):
                 return EXIT_BLOCKED, {"error": "predecessor not complete"}, None
@@ -1665,7 +1751,10 @@ def cmd_finish(repo: Path, handoff: HandoffFields) -> tuple[int, dict[str, Any]]
             contract = resolve_contract(repo, handoff)
             _assert_ledger_contract(state, contract)
             if refresh_external_dependencies(repo, state, contract):
-                return EXIT_BLOCKED, {"action": "REFRESH_REQUIRED", "error": "external dependency changed; call next with current revision"}
+                return EXIT_BLOCKED, {
+                    "action": "REFRESH_REQUIRED",
+                    "error": "external dependency changed; call next with current revision",
+                }
         except (ValueError, OSError, TypeError) as exc:
             return EXIT_PREFLIGHT, {"action": "BLOCKED", "error": str(exc)}
     ready = _recompute_ready(state)
@@ -1711,7 +1800,11 @@ def _validate_completed_batch(
 
 
 def cmd_qualify(
-    repo: Path, handoff: HandoffFields, *, expected_revision: int, event_key: str,
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    expected_revision: int,
+    event_key: str,
     force_rerun: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """Qualify the final tree, reusing only fully verified exact-input witnesses."""
@@ -1732,6 +1825,7 @@ def cmd_qualify(
             if state.contract_digest != contract.plan_digest or set(state.tasks) != set(contract.task_requirements):
                 raise ValueError("qualification contract mismatch")
             from scripts.governance.igx_gov import sdd_evidence as ev
+
             if any(task.get("status") != "DONE" for task in state.tasks.values()):
                 raise ValueError("finish implementation before final-tree qualification")
             _assert_ledger_contract(state, contract)
@@ -1757,9 +1851,7 @@ def cmd_qualify(
                         collected[task_id] = stored
                         dispositions[task_id] = "REUSED"
                         continue
-                witnesses, timings = ev.execute_task_witnesses(
-                    repo, contract, task_id, root, force_rerun=True
-                )
+                witnesses, timings = ev.execute_task_witnesses(repo, contract, task_id, root, force_rerun=True)
                 collected[task_id] = witnesses
                 dispositions[task_id] = "REEXECUTED"
                 intervals.extend(timings)
@@ -1770,18 +1862,33 @@ def cmd_qualify(
             return EXIT_EVIDENCE, {"error": str(exc)}, None
         for index, interval in enumerate(intervals):
             state.events[f"{event_key}:witness:{index}"] = interval
-        state.events[event_key] = {**request, "request": request, "at": _utc_now(),
-                                   "witness_dispositions": dispositions}
+        state.events[event_key] = {
+            **request,
+            "request": request,
+            "at": _utc_now(),
+            "witness_dispositions": dispositions,
+        }
         state.revision += 1
-        return EXIT_OK, {"status": "FINAL_TREE_WITNESSES_VERIFIED", "revision": state.revision,
-                         "witness_dispositions": dispositions}, state
+        return (
+            EXIT_OK,
+            {
+                "status": "FINAL_TREE_WITNESSES_VERIFIED",
+                "revision": state.revision,
+                "witness_dispositions": dispositions,
+            },
+            state,
+        )
 
     return _ledger_mutate(repo, handoff, apply)
 
 
 def cmd_advance(
-    repo: Path, handoff: HandoffFields, *, completed_task: str | None = None,
-    blocked_task: str | None = None, blocker: dict[str, str] | None = None,
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    completed_task: str | None = None,
+    blocked_task: str | None = None,
+    blocker: dict[str, str] | None = None,
     qualify: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """One bounded executor-facing transition over existing authoritative operations.
@@ -1821,8 +1928,13 @@ def cmd_advance(
                 return EXIT_SCOPE, {"error": "outcome must refer to the current dispatched task"}
             result = "DONE" if completed_task else "BLOCKED"
             code, out = cmd_record(
-                repo, handoff, task_id=task_id, result=result, blocker=blocker,
-                expected_revision=state.revision, event_key=f"advance:record:{state.revision}:{task_id}",
+                repo,
+                handoff,
+                task_id=task_id,
+                result=result,
+                blocker=blocker,
+                expected_revision=state.revision,
+                event_key=f"advance:record:{state.revision}:{task_id}",
             )
             if code != EXIT_OK:
                 return code, out
@@ -1832,7 +1944,9 @@ def cmd_advance(
         # cmd_next refreshes dependency evidence and selects the serial task.
         # Avoid polling a still-active task unless a result was supplied.
         code, out = cmd_next(
-            repo, handoff, expected_revision=state.revision,
+            repo,
+            handoff,
+            expected_revision=state.revision,
             event_key=f"advance:next:{state.revision}",
         )
         if code != EXIT_OK:
@@ -1845,7 +1959,9 @@ def cmd_advance(
                 # requested recovery. A bare poll never loops failed tests.
                 if completed_task or qualify:
                     code, qualification = cmd_qualify(
-                        repo, handoff, expected_revision=state.revision,
+                        repo,
+                        handoff,
+                        expected_revision=state.revision,
                         event_key=f"advance:qualify:{state.revision}",
                     )
                     if code != EXIT_OK:
@@ -1932,8 +2048,7 @@ def verify_publication_alignment(
     try:
         # The trusted integration publisher already checks the exact authorized
         # ticket and candidate Ref. Do not impose SDD on its legacy non-SDD route.
-        if (route == "AUTHORIZED_INTEGRATION" and ticket and not declared
-                and not _required_sdd_ticket(repo, ticket)):
+        if route == "AUTHORIZED_INTEGRATION" and ticket and not declared and not _required_sdd_ticket(repo, ticket):
             return True, {"enrolled": False}
         refs = _candidate_ref_tickets(repo, base_sha)
     except (ValueError, OSError) as exc:
@@ -1975,6 +2090,7 @@ def verify_publication_alignment(
             if head.returncode:
                 raise ValueError("cannot resolve candidate")
             from scripts.governance.igx_gov import sdd_evidence as ev
+
             ok, detail = ev.validate_owner_commit_history(
                 repo, state.publication_base_sha, head.stdout.strip(), contract.write_set
             )
@@ -1984,13 +2100,17 @@ def verify_publication_alignment(
     except (ValueError, OSError, TypeError) as exc:
         return False, {"enrolled": True, "error": str(exc)}
     payload: dict[str, Any] = {
-        "enrolled": True, "session_name": handoff.session_name, "ticket": expected,
-        "publication_mode": contract.publication_mode, "plan_digest": contract.plan_digest,
+        "enrolled": True,
+        "session_name": handoff.session_name,
+        "ticket": expected,
+        "publication_mode": contract.publication_mode,
+        "plan_digest": contract.plan_digest,
         "readiness": "PREPUBLICATION_READY" if phase == "publish" else "EDIT_ROUTE_READY",
         "independent_acceptance": "PENDING",
     }
     if read_remote and route == "DIRECT_DEVELOPMENT":
         from scripts.governance.igx_gov import sdd_evidence as ev
+
         try:
             witness = ev.verify_publication_remote(repo, owner_paths=contract.write_set)
         except (ValueError, OSError, TypeError) as exc:
@@ -2001,7 +2121,6 @@ def verify_publication_alignment(
     # AUTHORIZED_INTEGRATION is reconciled by the trusted candidate publisher
     # against its authorized branch and PR, not against development ancestry.
     return True, payload
-
 
 
 def run_preflight(
@@ -2029,15 +2148,20 @@ def run_preflight(
         return EXIT_PREFLIGHT, {"error": msg, "exit_code": EXIT_PREFLIGHT}
     if simulated:
         return EXIT_OK, {
-            "status": "PREFLIGHT_OK", "contract": asdict(contract),
-            "simulated": True, "enrolled": False,
+            "status": "PREFLIGHT_OK",
+            "contract": asdict(contract),
+            "simulated": True,
+            "enrolled": False,
         }
     captured = read_cursor_binding(repo, handoff)
     if not captured:
         return EXIT_PREFLIGHT, {"error": "no matching Cursor user-prompt identity; no enrollment"}
     try:
         state = enroll_session(
-            repo, handoff, contract, client_id=captured["client_id"],
+            repo,
+            handoff,
+            contract,
+            client_id=captured["client_id"],
             generation_id=captured["generation_id"],
         )
     except (ValueError, OSError) as exc:
@@ -2115,9 +2239,13 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--handoff")
     rep.add_argument("--handoff-file", type=Path)
 
-    publication = sub.add_parser("publication-check", help="Validate actual candidate publication in the project interpreter")
+    publication = sub.add_parser(
+        "publication-check", help="Validate actual candidate publication in the project interpreter"
+    )
     publication.add_argument("--ticket")
-    publication.add_argument("--route", default="DIRECT_DEVELOPMENT", choices=("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"))
+    publication.add_argument(
+        "--route", default="DIRECT_DEVELOPMENT", choices=("DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION")
+    )
     publication.add_argument("--phase", default="publish", choices=("preflight", "publish"))
     publication.add_argument("--base-sha")
     ci_run = sub.add_parser("ci-qualify", help="Execute the dedicated correction CI contract")
@@ -2134,19 +2262,23 @@ def main(argv: list[str] | None = None) -> int:
     repo = _repo_toplevel()
     if args.cmd in {"ci-qualify", "ci-read"}:
         from scripts.governance.igx_gov import sdd_evidence as ev
+
         try:
             if args.cmd == "ci-qualify":
                 out = ev.run_correction_ci(repo, args.candidate, args.base, args.output)
             else:
-                out = ev.read_correction_ci(repo, args.candidate, args.base, args.repository,
-                                            args.run_id, args.attempt, args.expected_nodes)
+                out = ev.read_correction_ci(
+                    repo, args.candidate, args.base, args.repository, args.run_id, args.attempt, args.expected_nodes
+                )
             print(json.dumps(out, indent=2))
             return EXIT_OK if out["status"] in {"PASS", "CI_EVIDENCE_VERIFIED"} else EXIT_EVIDENCE
         except (ValueError, OSError, TypeError, KeyError, subprocess.SubprocessError) as exc:
             print(json.dumps({"status": "CI_EVIDENCE_UNVERIFIED", "error": str(exc)}))
             return EXIT_EVIDENCE
     if args.cmd == "publication-check":
-        ok, out = verify_publication_alignment(repo, ticket=args.ticket, route=args.route, phase=args.phase, base_sha=args.base_sha)
+        ok, out = verify_publication_alignment(
+            repo, ticket=args.ticket, route=args.route, phase=args.phase, base_sha=args.base_sha
+        )
         print(json.dumps(out, indent=2))
         return EXIT_OK if ok else EXIT_EVIDENCE
     if args.cmd == "preflight":
@@ -2157,12 +2289,20 @@ def main(argv: list[str] | None = None) -> int:
     handoff = _handoff_from_args(args)
     if args.cmd == "advance":
         try:
-            blocker = json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None
+            blocker = (
+                json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None
+            )
         except ValueError as exc:
             print(json.dumps({"error": str(exc)}))
             return EXIT_USAGE
-        code, out = cmd_advance(repo, handoff, completed_task=args.completed_task,
-                                blocked_task=args.blocked_task, blocker=blocker, qualify=args.qualify)
+        code, out = cmd_advance(
+            repo,
+            handoff,
+            completed_task=args.completed_task,
+            blocked_task=args.blocked_task,
+            blocker=blocker,
+            qualify=args.qualify,
+        )
     elif args.cmd == "next":
         code, out = cmd_next(repo, handoff, event_key=args.event_key, expected_revision=args.expected_revision)
     elif args.cmd == "record":
@@ -2176,12 +2316,19 @@ def main(argv: list[str] | None = None) -> int:
             blocker=json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None,
         )
     elif args.cmd == "recover":
-        code, out = cmd_recover(repo, handoff, task_id=args.task, expected_revision=args.expected_revision, event_key=args.event_key)
+        code, out = cmd_recover(
+            repo, handoff, task_id=args.task, expected_revision=args.expected_revision, event_key=args.event_key
+        )
     elif args.cmd == "finish":
         code, out = cmd_finish(repo, handoff)
     elif args.cmd == "qualify":
-        code, out = cmd_qualify(repo, handoff, expected_revision=args.expected_revision,
-                                event_key=args.event_key, force_rerun=args.force_rerun)
+        code, out = cmd_qualify(
+            repo,
+            handoff,
+            expected_revision=args.expected_revision,
+            event_key=args.event_key,
+            force_rerun=args.force_rerun,
+        )
     elif args.cmd == "report":
         from scripts.governance.igx_gov import sdd_evidence as ev
 
