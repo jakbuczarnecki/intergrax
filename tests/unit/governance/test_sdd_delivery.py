@@ -1198,3 +1198,8 @@ def test_resolve_execution_repository_rejects_outside_host_tree(tmp_path: Path) 
 def test_handoff_requests_enrollment_recovery_flag() -> None:
     assert mod.handoff_requests_enrollment_recovery(_handoff_block() + "\nENROLLMENT_RECOVERY: confirm\n")
     assert not mod.handoff_requests_enrollment_recovery(_handoff_block())
+
+
+def test_handoff_requests_ownership_transfer_flag() -> None:
+    assert mod.handoff_requests_ownership_transfer(_handoff_block() + "\nOWNERSHIP_TRANSFER: authorized\n")
+    assert not mod.handoff_requests_ownership_transfer(_handoff_block())

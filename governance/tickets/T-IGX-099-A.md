@@ -45,4 +45,10 @@ plan_approved
 
 ## Checkpoint
 
-K0 published digest-bound plan and ticket. K1 delivery controls (R01–R02) landed on development. K2 session ledger semantics (R03–R04) qualified in `test_sdd_delivery.py`. K3 evidence and scope gates (R05–R06) qualified in `sdd_evidence.py`. K4 publication binding (R07–R08) on push, publisher and stop hook. K5 EVC/DMC (R09): trial disposition, ledger-interval DMC, digest-persisted reports under `.tmp/session/sdd/`, `sdd report` finalize. K6–K7 and independent qualification remain pending.
+K0 published digest-bound plan and ticket. K1 delivery controls (R01–R02) landed on development. K2 session ledger semantics (R03–R04) qualified in `test_sdd_delivery.py`. K3 evidence and scope gates (R05–R06) qualified in `sdd_evidence.py`. K4 publication binding (R07–R08) on push, publisher and stop hook. K5 EVC/DMC (R09): trial disposition, ledger-interval DMC, digest-persisted reports under `.tmp/session/sdd/`, `sdd report` finalize. K6 recovery: publication-only enrollment ownership transfer (`OWNERSHIP_TRANSFER` marker, `transfer-enrollment` CLI, Cursor prompt hook) qualified in `test_sdd_cursor_stop.py` for SDD-K6-CANARY-02 closeout without historical conversation reopen. K6 independent qualification and K7 rollout remain pending.
+
+## K6 ownership transfer authorization
+
+Authorized: operator @ 2026-11-30 (Europe/Warsaw), Cursor session `INTEGRAX | DEVOS | SDD | K6 | AUTONOMOUS RECOVERY AND FINAL CLOSEOUT` in workspace `D:\Projekty\intergrax`.
+
+Scope: bind the current Cursor conversation to the completed SDD-K6-CANARY-02 continuation ledger at revision 7 in `k6-CANARY-CONT` for publication-only closeout. Preserve ledger revision history, contract digest, publication base `1b244609656843b48ba42d923a3c13b6d20203c6`, candidate `1cb1a167a505199ddc49f2feda712fc6eb9d4445`, and witnesses. No additional implementation under the Canary contract.

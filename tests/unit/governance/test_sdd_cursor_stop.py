@@ -440,3 +440,111 @@ def test_enrollment_recovery_requires_explicit_marker(tmp_path, monkeypatch):
         generation_id="gen-fresh",
         enrollment_recovery=True,
     )
+
+
+def test_enrollment_ownership_transfer_binds_foreign_conversation(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    path = _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    state = sdd_mod._load_ledger(path)
+    assert state is not None
+    state.tasks = {k: {**v, "status": "DONE"} for k, v in state.tasks.items()}
+    sdd_mod._atomic_write(path, state.to_json())
+    sdd_mod._atomic_write(sdd_mod.cursor_binding_path(tmp_path, h), {"ambiguous": True, "client_id": "client-a"})
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type("C", (), {"authority": "operator-delegate", "plan_digest": "d" * 64})(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    ok, detail = sdd_mod.transfer_enrollment_ownership(
+        tmp_path,
+        h,
+        client_id="client-b",
+        generation_id="gen-b",
+        authorized=True,
+    )
+    assert ok and detail.get("status") == "transferred"
+    assert detail.get("prior_client_id") == "client-a"
+    binding = sdd_mod.read_cursor_binding(tmp_path, h)
+    assert binding is not None and binding["client_id"] == "client-b"
+    reloaded = sdd_mod._load_ledger(path)
+    assert reloaded is not None and reloaded.client_id == "client-b"
+    assert any(k.startswith("enrollment_ownership_transfer:") for k in reloaded.events)
+
+
+def test_enrollment_ownership_transfer_rejects_unauthorized(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    path = _enroll_fixture(tmp_path, h, "client-a", "gen-a")
+    state = sdd_mod._load_ledger(path)
+    assert state is not None
+    state.tasks = {k: {**v, "status": "DONE"} for k, v in state.tasks.items()}
+    sdd_mod._atomic_write(path, state.to_json())
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type("C", (), {"authority": "operator-delegate", "plan_digest": "d" * 64})(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    ok, detail = sdd_mod.transfer_enrollment_ownership(
+        tmp_path,
+        h,
+        client_id="client-b",
+        generation_id="gen-b",
+        authorized=False,
+    )
+    assert not ok and detail.get("error") == "ownership transfer not authorized in handoff"
+
+
+def test_enrollment_ownership_transfer_rejects_additional_implementation(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    h = _handoff()
+    path = _enroll_fixture(tmp_path, h, "client-b", "gen-b")
+    state = sdd_mod._load_ledger(path)
+    assert state is not None
+    state.tasks = {k: {**v, "status": "DONE"} for k, v in state.tasks.items()}
+    state.events["enrollment_ownership_transfer:gen-b"] = {
+        "op": "enrollment_ownership_transfer",
+        "publication_only": True,
+    }
+    sdd_mod._atomic_write(path, state.to_json())
+    sdd_mod._atomic_write(
+        sdd_mod.cursor_binding_path(tmp_path, h),
+        {
+            "handoff": {
+                "delivery_method": h.delivery_method,
+                "session_name": h.session_name,
+                "ticket": h.ticket,
+                "delta_ref": h.delta_ref,
+            },
+            "client_id": "client-b",
+            "generation_id": "gen-b",
+            "cancelled": False,
+        },
+    )
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_contract",
+        lambda *a, **k: type(
+            "C",
+            (),
+            {
+                "authority": "operator-delegate",
+                "plan_digest": state.contract_digest or ("d" * 64),
+                "task_requirements": state.tasks,
+                "task_dependencies": state.tasks,
+                "task_owners": state.tasks,
+                "recovery_budget": 2,
+                "write_set": [],
+                "publication_mode": "DIRECT_DEVELOPMENT",
+            },
+        )(),
+    )
+    monkeypatch.setattr(sdd_mod, "_assert_ledger_contract", lambda *a, **k: None)
+    task_id = next(iter(state.tasks))
+    state.tasks[task_id]["status"] = "IN_PROGRESS"
+    sdd_mod._atomic_write(path, state.to_json())
+    code, out = sdd_mod.cmd_advance(tmp_path, h, completed_task=task_id)
+    assert code == sdd_mod.EXIT_SCOPE
+    assert "publication-only" in out.get("error", "")

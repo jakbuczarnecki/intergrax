@@ -60,6 +60,7 @@ def handle_prompt(payload: dict) -> dict:
     client, generation = identity
     prompt = payload.get("prompt")
     enrollment_recovery = isinstance(prompt, str) and sdd.handoff_requests_enrollment_recovery(prompt)
+    ownership_transfer = isinstance(prompt, str) and sdd.handoff_requests_ownership_transfer(prompt)
     handoff = None
     if isinstance(prompt, str):
         try:
@@ -86,6 +87,7 @@ def handle_prompt(payload: dict) -> dict:
         generation_id=generation,
         host_workspace_root=host,
         enrollment_recovery=enrollment_recovery,
+        ownership_transfer=ownership_transfer,
     )
     return {"continue": True}
 

@@ -36,6 +36,10 @@ _ENROLLMENT_RECOVERY_RE = re.compile(
     r"^ENROLLMENT_RECOVERY\s*:\s*(confirm|authorized)\s*$",
     re.MULTILINE | re.IGNORECASE,
 )
+_OWNERSHIP_TRANSFER_RE = re.compile(
+    r"^OWNERSHIP_TRANSFER\s*:\s*(confirm|authorized)\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
 _WRITE_SET_HEAD = "## Exact write set"
@@ -201,6 +205,11 @@ def parse_prose_handoff(text: str) -> HandoffFields:
 def handoff_requests_enrollment_recovery(text: str) -> bool:
     """Explicit operator recovery marker; never inferred from ambiguous binding alone."""
     return bool(_ENROLLMENT_RECOVERY_RE.search(text))
+
+
+def handoff_requests_ownership_transfer(text: str) -> bool:
+    """Explicit operator ownership-transfer marker for publication-only closeout."""
+    return bool(_OWNERSHIP_TRANSFER_RE.search(text))
 
 
 def parse_delta_ref(delta_ref: str) -> tuple[str, str, str]:
@@ -1248,6 +1257,18 @@ def _all_tasks_terminal(state: LedgerState) -> bool:
     )
 
 
+def _publication_only_disposition(state: LedgerState) -> bool:
+    for event in state.events.values():
+        if not isinstance(event, dict):
+            continue
+        if event.get("publication_only") and event.get("op") in {
+            "enrollment_ownership_transfer",
+            "enrollment_binding_recovery",
+        }:
+            return True
+    return False
+
+
 def recover_enrollment_binding(
     repo: Path,
     handoff: HandoffFields,
@@ -1343,6 +1364,122 @@ def recover_enrollment_binding(
         _release_ledger_lock(path)
 
 
+def transfer_enrollment_ownership(
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    client_id: str,
+    generation_id: str,
+    host_workspace_root: Path | None = None,
+    authorized: bool,
+) -> tuple[bool, dict[str, Any]]:
+    """Bind a fresh conversation to a completed ledger for publication-only closeout."""
+    detail: dict[str, Any] = {"op": "enrollment_ownership_transfer"}
+    if not authorized:
+        return False, {**detail, "error": "ownership transfer not authorized in handoff"}
+    if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
+        return False, {**detail, "error": "missing host identity"}
+    path = ledger_path(repo, handoff)
+    if not _acquire_ledger_lock(path):
+        return False, {**detail, "error": "ledger lock not acquired"}
+    try:
+        binding = cursor_binding_path(repo, handoff)
+        raw = read_raw_cursor_binding(repo, handoff)
+        state = _load_ledger(path)
+        if state is None or state.simulated:
+            return False, {**detail, "error": "no production enrollment"}
+        prior_client_id = state.client_id
+        prior_generation_id = state.generation_id
+        if not prior_client_id or not prior_generation_id:
+            return False, {**detail, "error": "ledger missing enrolled conversation identity"}
+        if prior_client_id == client_id:
+            return False, {**detail, "error": "transfer requires a different conversation"}
+        if prior_generation_id == generation_id:
+            return False, {**detail, "error": "transfer requires a fresh host generation identity"}
+        if not _all_tasks_terminal(state):
+            return False, {**detail, "error": "transfer allowed only for publication-only disposition"}
+        if raw and raw.get("cancelled"):
+            return False, {**detail, "error": "cancelled binding cannot be transferred"}
+        try:
+            _verify_ledger_identity(state, handoff)
+        except ValueError as exc:
+            return False, {**detail, "error": str(exc)}
+        if str(repo.resolve()) != state.repo_key:
+            return False, {**detail, "error": "repository session mismatch"}
+        try:
+            contract = resolve_contract(repo, handoff, require_approval=True, simulated=False)
+            _assert_ledger_contract(state, contract)
+        except ValueError as exc:
+            return False, {**detail, "error": f"contract verification failed: {exc}"}
+        event_key = f"enrollment_ownership_transfer:{generation_id}"
+        if event_key in state.events:
+            if state.client_id == client_id and state.generation_id == generation_id:
+                return True, {**detail, "status": "idempotent", "revision": state.revision}
+            return False, {**detail, "error": "stale or ambiguous transfer request"}
+        for key, event in state.events.items():
+            if not key.startswith("enrollment_ownership_transfer:"):
+                continue
+            if isinstance(event, dict) and event.get("generation_id") == generation_id:
+                if state.client_id == client_id:
+                    return True, {**detail, "status": "idempotent", "revision": state.revision}
+                return False, {**detail, "error": "concurrent ownership transfer conflict"}
+        if host_workspace_root is not None:
+            routes = match_host_ledger_enrollments(
+                host_workspace_root, client_id=client_id, generation_id=generation_id
+            )
+            if len(routes) > 1:
+                return False, {**detail, "error": "ambiguous host enrollment route"}
+            if len(routes) == 1 and routes[0][1].repo_key != state.repo_key:
+                return False, {**detail, "error": "conversation already owns a different ledger"}
+        preserved_binding = dict(raw) if isinstance(raw, dict) else {}
+        state.client_id = client_id
+        state.generation_id = generation_id
+        state.revision += 1
+        state.events[event_key] = {
+            **detail,
+            "at": _utc_now(),
+            "authority": contract.authority,
+            "client_id": client_id,
+            "generation_id": generation_id,
+            "prior_client_id": prior_client_id,
+            "prior_generation_id": prior_generation_id,
+            "preserved_binding": preserved_binding,
+            "publication_only": True,
+            "contract_digest": state.contract_digest,
+            "publication_base_sha": state.publication_base_sha,
+            "revision": state.revision,
+        }
+        binding_payload: dict[str, Any] = {
+            "handoff": asdict(handoff),
+            "client_id": client_id,
+            "generation_id": generation_id,
+            "cancelled": False,
+            "prior_owner": {
+                "client_id": prior_client_id,
+                "generation_id": prior_generation_id,
+            },
+            "ownership_transfer_evidence": preserved_binding,
+            "execution_repository": str(repo.resolve()),
+            "transferred_at": _utc_now(),
+        }
+        if host_workspace_root is not None:
+            binding_payload["host_workspace_root"] = str(host_workspace_root.resolve())
+        _atomic_write(binding, binding_payload)
+        _atomic_write(path, state.to_json())
+        return True, {
+            **detail,
+            "status": "transferred",
+            "revision": state.revision,
+            "publication_only": True,
+            "prior_client_id": prior_client_id,
+            "note": "no additional implementation authorized",
+        }
+    except (ValueError, OSError, TypeError) as exc:
+        return False, {**detail, "error": str(exc)}
+    finally:
+        _release_ledger_lock(path)
+
+
 def observe_cursor_handoff(
     repo: Path,
     handoff: HandoffFields,
@@ -1351,10 +1488,21 @@ def observe_cursor_handoff(
     generation_id: str,
     host_workspace_root: Path | None = None,
     enrollment_recovery: bool = False,
+    ownership_transfer: bool = False,
 ) -> bool:
     """Capture only the host-observed handoff identity, never authorize edits."""
     if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
         return False
+    if ownership_transfer:
+        ok, _detail = transfer_enrollment_ownership(
+            repo,
+            handoff,
+            client_id=client_id,
+            generation_id=generation_id,
+            host_workspace_root=host_workspace_root,
+            authorized=True,
+        )
+        return ok
     if enrollment_recovery:
         ok, _detail = recover_enrollment_binding(
             repo,
@@ -2200,6 +2348,8 @@ def cmd_advance(
             state = _load_ledger(path)
         if state is None or state.simulated:
             return EXIT_PREFLIGHT, {"error": "production enrollment required"}
+        if _publication_only_disposition(state) and (completed_task or blocked_task):
+            return EXIT_SCOPE, {"error": "no additional implementation authorized under publication-only disposition"}
         _verify_ledger_identity(state, handoff)
         binding = read_cursor_binding(repo, handoff)
         if not binding or (binding["client_id"], binding["generation_id"]) != (state.client_id, state.generation_id):
@@ -2509,6 +2659,11 @@ def main(argv: list[str] | None = None) -> int:
     recover_enrollment.add_argument("--handoff-file", type=Path)
     recover_enrollment.add_argument("--client-id", required=True)
     recover_enrollment.add_argument("--generation-id", required=True)
+    transfer_enrollment = sub.add_parser("transfer-enrollment")
+    transfer_enrollment.add_argument("--handoff")
+    transfer_enrollment.add_argument("--handoff-file", type=Path)
+    transfer_enrollment.add_argument("--client-id", required=True)
+    transfer_enrollment.add_argument("--generation-id", required=True)
     recovery.add_argument("--handoff")
     recovery.add_argument("--handoff-file", type=Path)
     recovery.add_argument("--task", required=True)
@@ -2607,21 +2762,35 @@ def main(argv: list[str] | None = None) -> int:
             event_key=getattr(args, "event_key", None),
             blocker=json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None,
         )
-    elif args.cmd == "recover":
+    elif args.cmd == "recover-enrollment":
+        text = Path(args.handoff_file).read_text(encoding="utf-8") if args.handoff_file else (args.handoff or "")
         ok, detail = recover_enrollment_binding(
             repo,
             handoff,
             client_id=args.client_id,
             generation_id=args.generation_id,
+            host_workspace_root=_repo_toplevel(),
         )
+        if not ok and text and handoff_requests_ownership_transfer(text):
+            ok, detail = transfer_enrollment_ownership(
+                repo,
+                handoff,
+                client_id=args.client_id,
+                generation_id=args.generation_id,
+                host_workspace_root=_repo_toplevel(),
+                authorized=True,
+            )
         print(json.dumps(detail, indent=2))
         return EXIT_OK if ok else EXIT_PREFLIGHT
-    elif args.cmd == "recover-enrollment":
-        ok, detail = recover_enrollment_binding(
+    elif args.cmd == "transfer-enrollment":
+        text = Path(args.handoff_file).read_text(encoding="utf-8") if args.handoff_file else (args.handoff or "")
+        ok, detail = transfer_enrollment_ownership(
             repo,
             handoff,
             client_id=args.client_id,
             generation_id=args.generation_id,
+            host_workspace_root=_repo_toplevel(),
+            authorized=handoff_requests_ownership_transfer(text),
         )
         print(json.dumps(detail, indent=2))
         return EXIT_OK if ok else EXIT_PREFLIGHT
