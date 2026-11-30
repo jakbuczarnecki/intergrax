@@ -275,38 +275,47 @@ class FinalResponseLabRootPort:
         self._force_mismatch = force_mismatch
         self.execution_ids: list[str] = []
         self._lineage = InMemoryExecutionLineagePersistence()
-        self._budget_ledger = InMemoryExecutionBudgetLedger(
-            root_limits=RunBudget(max_total_tokens=1_000_000),
-        )
-        self._ledger_factory = fixed_execution_budget_ledger_factory(self._budget_ledger)
+        self._per_run_admission = RunBudget(max_total_tokens=1_000_000)
+        self._ledger_by_execution_id: dict[str, InMemoryExecutionBudgetLedger] = {}
 
     @property
     def execution_budget_ledger(self) -> InMemoryExecutionBudgetLedger:
-        """Canonical per-run ledger wired through the execution engine factory."""
-        return self._budget_ledger
+        """Per-run admission probe — each root Run receives its own ledger at dispatch."""
+        return InMemoryExecutionBudgetLedger(root_limits=self._per_run_admission)
 
-    def _build_runner(self, merge_strategy: MergeStrategy) -> UnifiedTaskRunner:
+    def ledger_for_root_execution(self, execution_id: str) -> InMemoryExecutionBudgetLedger:
+        """Ledger instance that owned the canonical harness Run for this root execution_id."""
+        validated = validate_execution_id(execution_id)
+        return self._ledger_by_execution_id[validated]
+
+    def _build_runner(
+        self,
+        merge_strategy: MergeStrategy,
+    ) -> tuple[UnifiedTaskRunner, InMemoryExecutionBudgetLedger]:
+        run_ledger = InMemoryExecutionBudgetLedger(root_limits=self._per_run_admission)
+        ledger_factory = fixed_execution_budget_ledger_factory(run_ledger)
         registry = _adas_lab_registry(empty_markers=self._empty)
         loop = build_nexus_loop_from_environment(
             registry,
             env=_adas_lab_environment(merge_strategy=merge_strategy),
             execution_lineage_persistence=self._lineage,
-            execution_budget_ledger_factory=self._ledger_factory,
-            run_budget=RunBudget(max_total_tokens=1_000_000),
+            execution_budget_ledger_factory=ledger_factory,
+            run_budget=self._per_run_admission,
             disable_human_decision_persistence=True,
             disable_task_memory_persistence=True,
             disable_runtime_event_persistence=True,
         )
         harness = build_harness_root_task_execution_port(
             loop,
-            execution_budget_ledger_factory=self._ledger_factory,
-            run_budget=RunBudget(max_total_tokens=1_000_000),
+            execution_budget_ledger_factory=ledger_factory,
+            run_budget=self._per_run_admission,
             admit_root_governance_identity=_governance_identity,
         )
-        return UnifiedTaskRunner(
+        runner = UnifiedTaskRunner(
             harness,
             admitted_governance_identity_for_task=_governance_identity,
         )
+        return runner, run_ledger
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         if self._force_mismatch:
@@ -315,7 +324,7 @@ class FinalResponseLabRootPort:
             )
         else:
             effective = request.merge_strategy
-        runner = self._build_runner(request.merge_strategy)
+        runner, run_ledger = self._build_runner(request.merge_strategy)
         task = Task(
             tenant_id=request.tenant_id,
             user_id="operator",
@@ -344,6 +353,7 @@ class FinalResponseLabRootPort:
             attempt_id=attempt_id,
         )
         self.execution_ids.append(execution_id)
+        self._ledger_by_execution_id[execution_id] = run_ledger
         tokens = float(result.summary.metrics.total_tokens)
         return AdasRootExecutionOutcome(
             execution_id=execution_id,
@@ -488,10 +498,13 @@ async def test_positive_witness_select_candidate_and_archive_restart(tmp_path: P
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert result.baseline_execution_ref != result.candidate_execution_ref
     assert len(port.execution_ids) == 2
+    assert port.ledger_for_root_execution(port.execution_ids[0]) is not port.ledger_for_root_execution(
+        port.execution_ids[1]
+    )
     for execution_id in port.execution_ids:
         validated = validate_execution_id(execution_id)
-        reserved = port.execution_budget_ledger.snapshot_reservation_remaining(validated)
-        # R12-C — engine ledger tracks each admitted root identity
+        reserved = port.ledger_for_root_execution(validated).snapshot_reservation_remaining(validated)
+        # R12-C — isolated engine ledger tracks each admitted root identity
         assert reserved.max_total_tokens is not None
     aggregate_after = aggregate._pool.snapshot_root_available().max_total_tokens
     assert aggregate_before is not None and aggregate_after is not None
