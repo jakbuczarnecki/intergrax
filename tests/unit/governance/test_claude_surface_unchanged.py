@@ -88,7 +88,7 @@ def test_generated_claude_targets_equal_committed_files() -> None:
 def test_cursor_stop_hook_is_not_the_claude_guard() -> None:
     hooks = json.loads((ROOT / ".cursor" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
     (stop,) = hooks.get("stop", [])
-    assert stop["command"] == "python scripts/hooks/igx_sdd_cursor_stop.py"
+    assert stop["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd"
     assert "igx_stop_guard.py" not in stop["command"]
     assert "beforeShellExecution" in hooks
 

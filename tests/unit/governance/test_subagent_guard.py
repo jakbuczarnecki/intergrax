@@ -74,9 +74,9 @@ def test_hooks_json_uses_native_cursor_lifecycle_and_keeps_permission_guards() -
     assert entry["matcher"] == "^(generalPurpose|general-purpose|GeneralPurpose)$"
     assert entry["command"] == "python scripts/hooks/igx_subagent_guard.py"
     stop = config["hooks"].get("stop", [])
-    assert stop and stop[0]["command"] == "python scripts/hooks/igx_sdd_cursor_stop.py"
+    assert stop and stop[0]["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd"
     assert stop[0].get("loop_limit") == 5
-    assert config["hooks"]["beforeSubmitPrompt"][0]["command"] == "python scripts/hooks/igx_sdd_cursor_stop.py --prompt"
+    assert config["hooks"]["beforeSubmitPrompt"][0]["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd --prompt"
     # Claude Code retains its existing independent Stop hook.
     claude = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     assert any(

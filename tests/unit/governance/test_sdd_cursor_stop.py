@@ -306,3 +306,55 @@ def test_split_host_cancellation_invalidates_execution_binding(tmp_path, monkeyp
     )
     assert proc.returncode == 0
     assert sdd_mod.read_cursor_binding(execution, handoff) is None
+
+
+@pytest.mark.parametrize(
+    "style",
+    ("native", "posix", "leading_slash_posix", "file_uri"),
+)
+def test_host_workspace_root_discovery(tmp_path, style):
+    (tmp_path / ".git").mkdir()
+    resolved = tmp_path.resolve()
+    if style == "native":
+        root = str(resolved)
+    elif style == "posix":
+        root = resolved.as_posix()
+    elif style == "leading_slash_posix":
+        if sys.platform != "win32":
+            pytest.skip("Cursor /d:/ workspace roots are Windows-specific")
+        root = f"/{resolved.drive[0].lower()}:{resolved.as_posix()[2:]}"
+    else:
+        root = resolved.as_uri()
+    assert hook_mod._find_host_workspace({"workspace_roots": [root]}) == resolved
+
+
+def test_main_accepts_utf8_bom_stdin(tmp_path):
+    (tmp_path / ".git").mkdir()
+    payload = _payload(tmp_path)
+    body = bytes((0xEF, 0xBB, 0xBF)) + json.dumps(payload).encode("utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=body,
+        capture_output=True,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
+    assert json.loads(proc.stdout) == {}
+
+
+def test_windows_cmd_launcher_invokes_hook(tmp_path):
+    if sys.platform != "win32":
+        pytest.skip("Windows launcher qualification")
+    cmd = ROOT / "scripts" / "hooks" / "igx_sdd_cursor_stop.cmd"
+    assert cmd.is_file()
+    (tmp_path / ".git").mkdir()
+    proc = subprocess.run(
+        ["cmd.exe", "/c", str(cmd)],
+        input=json.dumps(_payload(tmp_path)).encode("utf-8"),
+        capture_output=True,
+        cwd=ROOT,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
+    assert json.loads(proc.stdout.decode("utf-8")) == {}

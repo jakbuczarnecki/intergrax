@@ -20,22 +20,32 @@ def _identity(payload: dict) -> tuple[str, str] | None:
     return None
 
 
+def _normalize_workspace_root(raw: str) -> str | None:
+    text = raw.strip()
+    if not text:
+        return None
+    if text.startswith("file://"):
+        url = urlsplit(text)
+        if url.netloc not in ("", "localhost"):
+            return None
+        text = unquote(url.path)
+    if sys.platform == "win32" and len(text) >= 3 and text[0] == "/" and text[2] == ":":
+        text = text[1:]
+    return text
+
+
 def _find_host_workspace(payload: dict) -> Path | None:
     roots = payload.get("workspace_roots")
     if not isinstance(roots, list):
         return None
     matches: set[Path] = set()
-    for raw in roots:
-        if not isinstance(raw, str):
+    for item in roots:
+        if not isinstance(item, str):
             continue
-        if raw.startswith("file://"):
-            url = urlsplit(raw)
-            if url.netloc not in ("", "localhost"):
-                continue
-            raw = unquote(url.path)
-            if sys.platform == "win32" and len(raw) >= 3 and raw[0] == "/" and raw[2] == ":":
-                raw = raw[1:]
-        path = Path(raw)
+        normalized = _normalize_workspace_root(item)
+        if normalized is None:
+            continue
+        path = Path(normalized)
         if path.is_absolute() and (path / ".git").exists():
             matches.add(path.resolve())
     return next(iter(matches)) if len(matches) == 1 else None
@@ -105,21 +115,70 @@ def handle_stop(payload: dict) -> dict:
     return {"followup_message": f"IGX-SDD CONTINUE: execute {out['next_task']} per enrolled contract."}
 
 
+def _trace_hook(
+    payload: dict[str, object] | None,
+    result: dict[str, object],
+    *,
+    stage: str,
+    detail: str | None = None,
+) -> None:
+    try:
+        path = _REPO / ".tmp" / "session" / "sdd" / "cursor-hook-trace.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record: dict[str, object] = {
+            "event": (payload or {}).get("hook_event_name"),
+            "conversation_id": (payload or {}).get("conversation_id"),
+            "generation_id": (payload or {}).get("generation_id"),
+            "result_keys": sorted(result.keys()),
+            "stage": stage,
+        }
+        if detail:
+            record["detail"] = detail
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+    except OSError:
+        pass
+
+
+def _read_stdin_json() -> object:
+    raw = sys.stdin.buffer.read()
+    if not raw:
+        return None
+    return json.loads(raw.decode("utf-8-sig"))
+
+
 def main() -> int:
     prompt_mode = "--prompt" in sys.argv[1:]
-    default = {"continue": True} if prompt_mode else {}
+    default: dict[str, object] = {"continue": True} if prompt_mode else {}
+    payload: dict[str, object] | None = None
+    result = default
+    stage = "parsed"
+    detail: str | None = None
     try:
-        payload = json.load(sys.stdin)
-        if not isinstance(payload, dict):
+        loaded = _read_stdin_json()
+        payload = loaded if isinstance(loaded, dict) else None
+        if not isinstance(loaded, dict):
+            detail = "stdin_not_object"
             result = default
-        elif prompt_mode and payload.get("hook_event_name") == "beforeSubmitPrompt":
-            result = handle_prompt(payload)
-        elif not prompt_mode and payload.get("hook_event_name") == "stop":
-            result = handle_stop(payload)
+        elif prompt_mode and loaded.get("hook_event_name") == "beforeSubmitPrompt":
+            _trace_hook(payload, default, stage="pre_route")
+            result = handle_prompt(loaded)
+            stage = "post_route"
+        elif not prompt_mode and loaded.get("hook_event_name") == "stop":
+            _trace_hook(payload, default, stage="pre_route")
+            result = handle_stop(loaded)
+            stage = "post_route"
         else:
+            detail = "event_unhandled"
             result = default
-    except (OSError, ValueError, TypeError, KeyError):
+    except json.JSONDecodeError:
+        detail = "stdin_json_decode"
         result = default
+        stage = "stdin"
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        detail = type(exc).__name__
+        result = default
+    _trace_hook(payload, result, stage=stage, detail=detail)
     print(json.dumps(result))
     return 0
 
