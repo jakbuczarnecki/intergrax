@@ -591,3 +591,44 @@ def test_dmc_preserves_measured_validation_kind_without_double_counting() -> Non
     assert all(interval["kind"] == "validation" for interval in intervals)
     assert ev.union_monotonic_seconds(intervals) == 7
     assert next(i for i in intervals if i["event_key"] == "q")["monotonic_seconds"] is None
+
+def test_report_recovers_failed_attempt_without_double_counting_or_inventing_end(tmp_path: Path) -> None:
+    import json
+    from scripts.governance.igx_gov.sdd import LedgerState
+
+    root = tmp_path / ".tmp/session/sdd/sess"
+    root.mkdir(parents=True)
+    def write(name, record, *, valid=True):
+        body = json.dumps(record, sort_keys=True) + "\n"
+        (root / f"{name}.execution.json").write_text(json.dumps({
+            "record": record, "digest": ev.digest_bytes(body.encode()) if valid else "tampered",
+        }), encoding="utf-8")
+
+    def attempt(identity, start, end, status, exit_code):
+        return {"op": "command", "execution_identity": identity, "command": "pytest fixture",
+                "started_at": f"2026-01-01T00:00:0{start}Z",
+                "ended_at": f"2026-01-01T00:00:0{end}Z" if end is not None else None,
+                "monotonic_start": start, "monotonic_end": end,
+                "monotonic_seconds": end - start if end is not None else None,
+                "status": status, "exit_code": exit_code}
+
+    completed = attempt("first", 1, 3, "SUCCESS", 0)
+    write("completed", completed)
+    write("failed", attempt("second", 3, 5, "FAILED", 7))
+    write("interrupted", attempt("third", 6, None, "RUNNING", None))
+    write("tampered", attempt("fourth", 6, 8, "SUCCESS", 0), valid=False)
+    ledger = LedgerState(repo_key="repo", session_name="S", ticket="T", delta_ref="D",
+                         enrolled_at="2026-01-01T00:00:00Z",
+                         tasks={"A": {"status": "IN_PROGRESS", "requirements": ["R01"]}},
+                         events={"recorded": {**completed, "kind": "validation"}})
+    report = ev.finalize_session_report(tmp_path, ledger, "sess", plan_digest="digest")
+    intervals = report["dmc"]["command_intervals"]
+    assert len(intervals) == 3
+    assert report["dmc"]["union_command_seconds"] == 4
+    failed = next(i for i in intervals if i["status"] == "FAILED")
+    assert failed["exit_code"] == 7 and failed["source"] == "execution_checkpoint"
+    interrupted = next(i for i in intervals if i["status"] == "RUNNING")
+    assert interrupted["ended_at"] is None and interrupted["monotonic_seconds"] is None
+    assert len(report["rejected_execution_checkpoints"]) == 1
+    assert "rejected_execution_checkpoints" in report["dmc"]["unavailable"]
+    assert report["trial_disposition"] == "IN_PROGRESS"
