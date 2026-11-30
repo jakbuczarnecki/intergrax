@@ -735,18 +735,65 @@ def build_session_report(
     }
 
 
-def verify_publication_remote(repo: Path) -> dict[str, Any]:
-    """Read remote before retrying push (R07)."""
-    fetch = _git(repo, "fetch", "origin", "development")
-    remote = _git(repo, "rev-parse", "origin/development")
-    local = _git(repo, "rev-parse", "HEAD")
-    ancestry_ok = _git(repo, "merge-base", "--is-ancestor", local.stdout.strip(), remote.stdout.strip())
-    return {
-        "fetch_exit": fetch.returncode,
-        "remote_sha": remote.stdout.strip() if remote.returncode == 0 else None,
-        "local_sha": local.stdout.strip() if local.returncode == 0 else None,
-        "local_is_ancestor_of_remote": ancestry_ok.returncode == 0,
+def verify_publication_remote(
+    repo: Path, *, owner_paths: list[str] | None = None,
+) -> dict[str, Any]:
+    """Reconcile direct-development publication against a fresh remote ref.
+
+    Remote ancestry alone does not establish that the authorized owner paths
+    remain intact after another delivery advances development. This witness
+    establishes Git identity only; it is not CI or independent acceptance.
+    """
+    remote_ref = "refs/remotes/origin/development"
+    fetch = _git(repo, "fetch", "origin", f"refs/heads/development:{remote_ref}")
+    payload: dict[str, Any] = {
+        "fetch_exit": fetch.returncode, "remote_sha": None, "local_sha": None,
+        "local_is_ancestor_of_remote": False, "owner_paths_verified": False,
+        "owner_path_mismatches": [], "status": "UNVERIFIED",
     }
+    if fetch.returncode:
+        return payload
+    remote = _git(repo, "rev-parse", "--verify", f"{remote_ref}^{{commit}}")
+    local = _git(repo, "rev-parse", "--verify", "HEAD^{commit}")
+    if remote.returncode or local.returncode:
+        return payload
+    remote_sha, local_sha = remote.stdout.strip(), local.stdout.strip()
+    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (remote_sha, local_sha)):
+        return payload
+    payload.update(remote_sha=remote_sha, local_sha=local_sha)
+    ancestry = _git(repo, "merge-base", "--is-ancestor", local_sha, remote_sha)
+    if ancestry.returncode == 1:
+        ahead = _git(repo, "merge-base", "--is-ancestor", remote_sha, local_sha)
+        payload["status"] = {0: "NOT_PUBLISHED", 1: "DIVERGED"}.get(ahead.returncode, "UNVERIFIED")
+        return payload
+    if ancestry.returncode:
+        return payload
+    payload["local_is_ancestor_of_remote"] = True
+    if remote_sha == local_sha:
+        payload.update(owner_paths_verified=True, status="EXACT_REMOTE")
+        return payload
+    if not owner_paths:
+        payload["status"] = "ANCESTOR_OWNER_SCOPE_REQUIRED"
+        return payload
+    # Compare mode, type, blob/tree identities and absence for every approved
+    # owner path. A literal pathspec avoids wildcard expansion.
+    mismatches = []
+    for path in sorted(set(owner_paths)):
+        if not isinstance(path, str) or not path or path.startswith(("/", "\\")) or ".." in path.replace("\\", "/").split("/"):
+            return payload
+        path = path.rstrip("/")
+        if not path:
+            return payload
+        local_entry = _git(repo, "ls-tree", "-r", "-z", local_sha, "--", f":(literal){path}")
+        remote_entry = _git(repo, "ls-tree", "-r", "-z", remote_sha, "--", f":(literal){path}")
+        if local_entry.returncode or remote_entry.returncode:
+            return payload
+        if local_entry.stdout != remote_entry.stdout:
+            mismatches.append(path)
+    payload["owner_path_mismatches"] = mismatches
+    payload["owner_paths_verified"] = not mismatches
+    payload["status"] = "ANCESTOR_OWNER_DRIFT" if mismatches else "ANCESTOR_OWNER_VERIFIED"
+    return payload
 
 
 def _report_path(repo: Path, session_key: str) -> Path:

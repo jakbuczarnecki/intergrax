@@ -632,3 +632,54 @@ def test_report_recovers_failed_attempt_without_double_counting_or_inventing_end
     assert len(report["rejected_execution_checkpoints"]) == 1
     assert "rejected_execution_checkpoints" in report["dmc"]["unavailable"]
     assert report["trial_disposition"] == "IN_PROGRESS"
+
+@pytest.mark.parametrize("scenario,expected", [
+    ("not_published", "NOT_PUBLISHED"),
+    ("exact", "EXACT_REMOTE"),
+    ("unrelated", "ANCESTOR_OWNER_VERIFIED"),
+    ("owner_drift", "ANCESTOR_OWNER_DRIFT"),
+    ("no_scope", "ANCESTOR_OWNER_SCOPE_REQUIRED"),
+    ("diverged", "DIVERGED"),
+    ("fetch_failed", "UNVERIFIED"),
+])
+def test_direct_publication_reconciles_real_remote_and_owner_paths(
+    tmp_path: Path, scenario: str, expected: str,
+) -> None:
+    remote, local, other = (tmp_path / name for name in ("remote.git", "local", "other"))
+
+    def git(cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+    git(tmp_path, "init", "--bare", str(remote))
+    git(tmp_path, "clone", str(remote), str(local))
+    git(local, "checkout", "-b", "development")
+    git(local, "config", "user.email", "test@example.com")
+    git(local, "config", "user.name", "test")
+    (local / "owner.txt").write_text("base", encoding="utf-8")
+    (local / "neighbor.txt").write_text("base", encoding="utf-8")
+    git(local, "add", ".")
+    git(local, "commit", "-m", "base")
+    git(local, "push", "-u", "origin", "development")
+    (local / "owner.txt").write_text("candidate", encoding="utf-8")
+    git(local, "add", ".")
+    git(local, "commit", "-m", "candidate")
+    if scenario in {"exact", "unrelated", "owner_drift", "no_scope"}:
+        git(local, "push", "origin", "development")
+    if scenario in {"unrelated", "owner_drift", "no_scope", "diverged"}:
+        git(tmp_path, "clone", "-b", "development", str(remote), str(other))
+        git(other, "config", "user.email", "test@example.com")
+        git(other, "config", "user.name", "test")
+        path = "owner.txt" if scenario == "owner_drift" else "neighbor.txt"
+        (other / path).write_text("new delivery", encoding="utf-8")
+        git(other, "add", ".")
+        git(other, "commit", "-m", "new delivery")
+        git(other, "push", "origin", "development")
+    if scenario == "fetch_failed":
+        git(local, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
+    proof = ev.verify_publication_remote(local, owner_paths=None if scenario == "no_scope" else ["owner.txt"])
+    assert proof["status"] == expected
+    assert proof["owner_paths_verified"] == (scenario in {"exact", "unrelated"})
+    if scenario == "owner_drift":
+        assert proof["owner_path_mismatches"] == ["owner.txt"]
+    if scenario == "fetch_failed":
+        assert proof["remote_sha"] is None and proof["fetch_exit"] != 0

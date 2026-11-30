@@ -1989,11 +1989,17 @@ def verify_publication_alignment(
         "readiness": "PREPUBLICATION_READY" if phase == "publish" else "EDIT_ROUTE_READY",
         "independent_acceptance": "PENDING",
     }
-    if read_remote:
+    if read_remote and route == "DIRECT_DEVELOPMENT":
         from scripts.governance.igx_gov import sdd_evidence as ev
-        payload["remote_witness"] = ev.verify_publication_remote(repo)
-        if payload["remote_witness"]["fetch_exit"] != 0:
-            return False, {**payload, "error": "remote verification fetch failed"}
+        try:
+            witness = ev.verify_publication_remote(repo, owner_paths=contract.write_set)
+        except (ValueError, OSError, TypeError) as exc:
+            return False, {**payload, "error": f"remote verification failed: {exc}"}
+        payload["remote_witness"] = witness
+        if witness["status"] not in {"NOT_PUBLISHED", "EXACT_REMOTE", "ANCESTOR_OWNER_VERIFIED"}:
+            return False, {**payload, "error": f"remote verification rejected: {witness['status']}"}
+    # AUTHORIZED_INTEGRATION is reconciled by the trusted candidate publisher
+    # against its authorized branch and PR, not against development ancestry.
     return True, payload
 
 
