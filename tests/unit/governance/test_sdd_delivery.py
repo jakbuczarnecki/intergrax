@@ -1154,3 +1154,42 @@ def test_advance_final_qualification_is_bounded(
         assert code == mod.EXIT_OK and out["action"] == "MANDATORY_GATES_REQUIRED"
         assert out["test_commands"] == ["mandatory"] and out["independent_acceptance"] == "PENDING"
         assert len(calls) == 1 and calls[0]["expected_revision"] == state.revision
+
+
+def test_parse_execution_repository_field() -> None:
+    text = (
+        "DELIVERY_METHOD: IGX-SDD v0.2\n"
+        "SESSION_NAME: HOST-SPLIT\n"
+        "TICKET: governance/tickets/T-IGX-099-A.md\n"
+        "DELTA_REF: governance/tickets/plans/PLAN_T-IGX-099-A.md@"
+        "fb83f0d84fc9c446e3a8686f86f1ed5382ed1af0#K1-K5\n"
+        "EXECUTION_REPOSITORY: .tmp/session/canary/trials/iso\n"
+    )
+    parsed = mod.parse_field_block(text)
+    assert parsed.execution_repository == ".tmp/session/canary/trials/iso"
+
+
+def test_resolve_execution_repository_defaults_to_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / ".git").mkdir()
+    handoff = _handoff_block()
+    parsed = mod.parse_field_block(handoff)
+    monkeypatch.setattr(mod, "_execution_repository_authorized", lambda *_a, **_k: True)
+    resolved = mod.resolve_execution_repository(tmp_path, parsed)
+    assert resolved == tmp_path.resolve()
+
+
+def test_resolve_execution_repository_rejects_outside_host_tree(tmp_path: Path) -> None:
+    host = tmp_path / "host"
+    outsider = tmp_path / "outsider"
+    host.mkdir()
+    outsider.mkdir()
+    (host / ".git").mkdir()
+    (outsider / ".git").mkdir()
+    handoff = mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "S",
+        "governance/tickets/T-IGX-099-A.md",
+        "governance/tickets/plans/PLAN_T-IGX-099-A.md@ffffffffffffffffffffffffffffffffffffffff#K1",
+        execution_repository=str(outsider),
+    )
+    assert mod.resolve_execution_repository(host, handoff) is None

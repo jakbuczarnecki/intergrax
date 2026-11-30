@@ -20,7 +20,7 @@ def _identity(payload: dict) -> tuple[str, str] | None:
     return None
 
 
-def _find_root(payload: dict) -> Path | None:
+def _find_host_workspace(payload: dict) -> Path | None:
     roots = payload.get("workspace_roots")
     if not isinstance(roots, list):
         return None
@@ -44,8 +44,8 @@ def _find_root(payload: dict) -> Path | None:
 def handle_prompt(payload: dict) -> dict:
     from scripts.governance.igx_gov import sdd
 
-    identity, root = _identity(payload), _find_root(payload)
-    if not identity or root is None:
+    identity, host = _identity(payload), _find_host_workspace(payload)
+    if not identity or host is None:
         return {"continue": True}
     client, generation = identity
     prompt = payload.get("prompt")
@@ -57,36 +57,49 @@ def handle_prompt(payload: dict) -> dict:
                 handoff = parsed
         except ValueError:
             pass
-    key = sdd._ledger_key(root, handoff) if handoff else None
-    sdd.invalidate_cursor_bindings(root, client_id=client, except_key=key)
-    if handoff:
-        sdd.observe_cursor_handoff(root, handoff, client_id=client, generation_id=generation)
+    if handoff is None:
+        sdd.invalidate_cursor_bindings(host, client_id=client)
+        for repo in sdd.discover_nested_execution_repositories(host):
+            if repo != host:
+                sdd.invalidate_cursor_bindings(repo, client_id=client)
+        return {"continue": True}
+    execution = sdd.resolve_execution_repository(host, handoff)
+    if execution is None:
+        return {"continue": True}
+    key = sdd._ledger_key(execution, handoff)
+    sdd.invalidate_cursor_bindings(execution, client_id=client, except_key=key)
+    sdd.observe_cursor_handoff(
+        execution,
+        handoff,
+        client_id=client,
+        generation_id=generation,
+        host_workspace_root=host,
+    )
     return {"continue": True}
 
 
 def handle_stop(payload: dict) -> dict:
     from scripts.governance.igx_gov import sdd
 
-    identity, root = _identity(payload), _find_root(payload)
-    if not identity or root is None:
+    identity, host = _identity(payload), _find_host_workspace(payload)
+    if not identity or host is None:
         return {}
     client, generation = identity
     if payload.get("status") != "completed":
-        sdd.invalidate_cursor_bindings(root, client_id=client)
+        sdd.invalidate_cursor_bindings(host, client_id=client)
+        for repo in sdd.discover_nested_execution_repositories(host):
+            if repo != host:
+                sdd.invalidate_cursor_bindings(repo, client_id=client)
         return {}
     count = payload.get("loop_count")
     if type(count) is not int or count < 0 or count >= 5:
         return {}
-    matches = [
-        state
-        for _, _, state in sdd._iter_enrollments(root)
-        if not state.simulated and state.client_id == client and state.generation_id == generation
-    ]
-    if len(matches) != 1:
+    route = sdd.match_host_ledger_enrollments(host, client_id=client, generation_id=generation)
+    if len(route) != 1:
         return {}
-    state = matches[0]
-    handoff = sdd.HandoffFields("IGX-SDD v0.2", state.session_name, state.ticket, state.delta_ref)
-    code, out = sdd.update_enrollment_continuation(root, handoff, client_id=client, generation_id=generation)
+    execution, state = route[0]
+    handoff = sdd._handoff_from_ledger_state(state)
+    code, out = sdd.update_enrollment_continuation(execution, handoff, client_id=client, generation_id=generation)
     if code != sdd.EXIT_OK:
         return {}
     return {"followup_message": f"IGX-SDD CONTINUE: execute {out['next_task']} per enrolled contract."}

@@ -28,6 +28,10 @@ _FIELD_RE = re.compile(
     r"^(DELIVERY_METHOD|SESSION_NAME|TICKET|DELTA_REF)\s*:\s*(.+?)\s*$",
     re.MULTILINE | re.IGNORECASE,
 )
+_EXECUTION_REPOSITORY_RE = re.compile(
+    r"^EXECUTION_REPOSITORY\s*:\s*(.+?)\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
 _WRITE_SET_HEAD = "## Exact write set"
@@ -62,6 +66,7 @@ class HandoffFields:
     session_name: str
     ticket: str
     delta_ref: str
+    execution_repository: str | None = None
 
 
 @dataclass
@@ -171,11 +176,16 @@ def parse_field_block(text: str) -> HandoffFields:
     missing = [k for k in ("DELIVERY_METHOD", "SESSION_NAME", "TICKET", "DELTA_REF") if k not in found]
     if missing:
         raise ValueError(f"missing handoff fields: {', '.join(missing)}")
+    exec_matches = list(_EXECUTION_REPOSITORY_RE.finditer(text))
+    if len(exec_matches) > 1:
+        raise ValueError("duplicate handoff field EXECUTION_REPOSITORY")
+    execution_repository = exec_matches[0].group(1).strip() if exec_matches else None
     return HandoffFields(
         delivery_method=found["DELIVERY_METHOD"],
         session_name=found["SESSION_NAME"],
         ticket=found["TICKET"],
         delta_ref=found["DELTA_REF"],
+        execution_repository=execution_repository or None,
     )
 
 
@@ -1095,11 +1105,121 @@ def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
             tmp_path.unlink(missing_ok=True)
 
 
+def _is_git_repository(path: Path) -> bool:
+    return path.is_dir() and (path / ".git").exists()
+
+
+def normalize_repository_ref(raw: str, *, host_workspace: Path) -> Path:
+    candidate = Path(raw.strip())
+    if not candidate.is_absolute():
+        candidate = host_workspace / candidate
+    return candidate.resolve()
+
+
+def discover_nested_execution_repositories(host_workspace: Path) -> tuple[Path, ...]:
+    host = host_workspace.resolve()
+    roots: list[Path] = [host]
+    trials_root = host / ".tmp" / "session"
+    if trials_root.is_dir():
+        for trial in trials_root.glob("*/trials/*"):
+            if _is_git_repository(trial):
+                roots.append(trial.resolve())
+    return tuple(dict.fromkeys(roots))
+
+
+def _execution_repository_authorized(host_workspace: Path, execution_repository: Path, handoff: HandoffFields) -> bool:
+    host = host_workspace.resolve()
+    execution = execution_repository.resolve()
+    if execution == host:
+        return True
+    try:
+        execution.relative_to(host)
+    except ValueError:
+        return False
+    ticket_path = execution / handoff.ticket.replace("/", os.sep)
+    if not ticket_path.is_file():
+        return False
+    try:
+        resolve_contract(execution, handoff, require_approval=False, simulated=False)
+    except ValueError:
+        return False
+    return True
+
+
+def resolve_execution_repository(host_workspace: Path, handoff: HandoffFields) -> Path | None:
+    """Map the Cursor host workspace to the authorized SDD ledger repository."""
+    host = host_workspace.resolve()
+    if not _is_git_repository(host):
+        return None
+    if handoff.execution_repository:
+        explicit = normalize_repository_ref(handoff.execution_repository, host_workspace=host)
+        if not _is_git_repository(explicit):
+            return None
+        if not _execution_repository_authorized(host, explicit, handoff):
+            return None
+        return explicit
+    nested = [
+        candidate
+        for candidate in discover_nested_execution_repositories(host)
+        if candidate != host and _execution_repository_authorized(host, candidate, handoff)
+    ]
+    if len(nested) > 1:
+        return None
+    if nested:
+        return nested[0]
+    if _execution_repository_authorized(host, host, handoff):
+        return host
+    return None
+
+
+def _handoff_from_ledger_state(state: LedgerState) -> HandoffFields:
+    return HandoffFields("IGX-SDD v0.2", state.session_name, state.ticket, state.delta_ref)
+
+
+def _binding_host_workspace(binding: dict[str, Any]) -> str | None:
+    value = binding.get("host_workspace_root")
+    if isinstance(value, str) and value.strip():
+        return str(Path(value).resolve())
+    ledger_repo = binding.get("execution_repository")
+    if isinstance(ledger_repo, str) and ledger_repo.strip():
+        return str(Path(ledger_repo).resolve())
+    return None
+
+
+def match_host_ledger_enrollments(
+    host_workspace: Path, *, client_id: str, generation_id: str
+) -> list[tuple[Path, LedgerState]]:
+    host = str(host_workspace.resolve())
+    matches: list[tuple[Path, LedgerState]] = []
+    for repo in discover_nested_execution_repositories(host_workspace):
+        for _, _, state in _iter_enrollments(repo):
+            if state.simulated or state.client_id != client_id or state.generation_id != generation_id:
+                continue
+            handoff = _handoff_from_ledger_state(state)
+            binding = read_cursor_binding(repo, handoff)
+            if not binding:
+                continue
+            binding_host = _binding_host_workspace(binding)
+            if binding_host is not None and binding_host != host:
+                continue
+            if binding_host is None and str(repo.resolve()) != host:
+                continue
+            matches.append((repo, state))
+    return matches
+
+
 def cursor_binding_path(repo: Path, handoff: HandoffFields) -> Path:
     return ledger_path(repo, handoff).parent / "cursor-binding.json"
 
 
-def observe_cursor_handoff(repo: Path, handoff: HandoffFields, *, client_id: str, generation_id: str) -> bool:
+def observe_cursor_handoff(
+    repo: Path,
+    handoff: HandoffFields,
+    *,
+    client_id: str,
+    generation_id: str,
+    host_workspace_root: Path | None = None,
+) -> bool:
     """Capture only the host-observed handoff identity, never authorize edits."""
     if handoff.delivery_method != _DELIVERY_MARKER or not client_id or not generation_id:
         return False
@@ -1116,20 +1236,40 @@ def observe_cursor_handoff(repo: Path, handoff: HandoffFields, *, client_id: str
         state = _load_ledger(path)
         if state is not None and (state.simulated or state.client_id != client_id):
             return False
-        _atomic_write(
-            binding,
-            {
-                "handoff": asdict(handoff),
-                "client_id": client_id,
-                "generation_id": generation_id,
-                "cancelled": False,
-            },
-        )
+        binding_payload: dict[str, Any] = {
+            "handoff": asdict(handoff),
+            "client_id": client_id,
+            "generation_id": generation_id,
+            "cancelled": False,
+            "execution_repository": str(repo.resolve()),
+        }
+        if host_workspace_root is not None:
+            binding_payload["host_workspace_root"] = str(host_workspace_root.resolve())
+        _atomic_write(binding, binding_payload)
         return True
     except (ValueError, OSError, TypeError):
         return False
     finally:
         _release_ledger_lock(path)
+
+
+def _cursor_handoff_identity(handoff: HandoffFields) -> dict[str, str]:
+    return {
+        "delivery_method": handoff.delivery_method,
+        "session_name": handoff.session_name,
+        "ticket": handoff.ticket,
+        "delta_ref": handoff.delta_ref,
+    }
+
+
+def _stored_cursor_handoff_identity(data: dict[str, Any]) -> dict[str, str] | None:
+    stored = data.get("handoff")
+    if not isinstance(stored, dict):
+        return None
+    keys = ("delivery_method", "session_name", "ticket", "delta_ref")
+    if not all(isinstance(stored.get(key), str) for key in keys):
+        return None
+    return {key: stored[key] for key in keys}
 
 
 def read_cursor_binding(repo: Path, handoff: HandoffFields) -> dict[str, Any] | None:
@@ -1139,7 +1279,7 @@ def read_cursor_binding(repo: Path, handoff: HandoffFields) -> dict[str, Any] | 
             not isinstance(data, dict)
             or data.get("ambiguous")
             or data.get("cancelled")
-            or data.get("handoff") != asdict(handoff)
+            or _stored_cursor_handoff_identity(data) != _cursor_handoff_identity(handoff)
             or not isinstance(data.get("client_id"), str)
             or not data["client_id"]
             or not isinstance(data.get("generation_id"), str)

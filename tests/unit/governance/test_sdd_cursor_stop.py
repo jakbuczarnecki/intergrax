@@ -19,9 +19,15 @@ def _handoff(session="S", ticket="t.md"):
     return sdd_mod.HandoffFields("IGX-SDD v0.2", session, ticket, "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5")
 
 
-def _enroll_fixture(repo, handoff, client, generation, *, simulated=False):
+def _enroll_fixture(repo, handoff, client, generation, *, simulated=False, host_workspace_root=None):
     """Synthetic host payload and ledger; not a real-client qualification."""
-    assert sdd_mod.observe_cursor_handoff(repo, handoff, client_id=client, generation_id=generation)
+    assert sdd_mod.observe_cursor_handoff(
+        repo,
+        handoff,
+        client_id=client,
+        generation_id=generation,
+        host_workspace_root=host_workspace_root,
+    )
     path = sdd_mod.ledger_path(repo, handoff)
     state = sdd_mod.LedgerState(
         repo_key=str(repo.resolve()),
@@ -157,3 +163,146 @@ def test_ambiguous_prompt_binding_and_loop_limit(tmp_path):
     assert _stop(tmp_path, loop=5) == {}
     assert not sdd_mod.observe_cursor_handoff(tmp_path, h, client_id="foreign", generation_id="other")
     assert _stop(tmp_path) == {}
+
+
+def _host_workspace_layout(tmp_path: Path) -> tuple[Path, Path]:
+    host = tmp_path / "host"
+    execution = host / ".tmp" / "session" / "canary" / "trials" / "iso"
+    host.mkdir(parents=True)
+    execution.mkdir(parents=True)
+    (host / ".git").mkdir()
+    (execution / ".git").mkdir()
+    return host, execution
+
+
+def _prompt_payload(host: Path, text: str, client="client-a", generation="gen-a"):
+    return {
+        "hook_event_name": "beforeSubmitPrompt",
+        "workspace_roots": [str(host)],
+        "conversation_id": client,
+        "generation_id": generation,
+        "prompt": text,
+    }
+
+
+def test_main_workspace_equals_execution_repository_unchanged(tmp_path):
+    (tmp_path / ".git").mkdir()
+    _enroll_fixture(tmp_path, _handoff(), "client-a", "gen-a")
+    assert "K2" in _stop(tmp_path)["followup_message"]
+
+
+def test_split_host_binds_ledger_to_execution_repository(tmp_path, monkeypatch):
+    host, execution = _host_workspace_layout(tmp_path)
+    handoff = sdd_mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "ISO",
+        "governance/tickets/t.md",
+        "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5",
+        execution_repository=str(execution),
+    )
+    monkeypatch.setattr(sdd_mod, "_execution_repository_authorized", lambda *_a, **_k: True)
+    text = "\n".join(
+        [
+            "DELIVERY_METHOD: IGX-SDD v0.2",
+            f"SESSION_NAME: {handoff.session_name}",
+            f"TICKET: {handoff.ticket}",
+            f"DELTA_REF: {handoff.delta_ref}",
+            f"EXECUTION_REPOSITORY: {execution}",
+        ]
+    )
+    assert hook_mod.handle_prompt(_prompt_payload(host, text)) == {"continue": True}
+    binding = sdd_mod.read_cursor_binding(execution, handoff)
+    assert binding is not None
+    assert binding["host_workspace_root"] == str(host.resolve())
+    assert not sdd_mod.ledger_path(host, handoff).parent.joinpath("cursor-binding.json").exists()
+
+
+def test_split_host_stop_routes_continuation(tmp_path, monkeypatch):
+    host, execution = _host_workspace_layout(tmp_path)
+    handoff = sdd_mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "ISO",
+        "governance/tickets/t.md",
+        "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5",
+        execution_repository=str(execution),
+    )
+    monkeypatch.setattr(sdd_mod, "_execution_repository_authorized", lambda *_a, **_k: True)
+    _enroll_fixture(execution, handoff, "client-a", "gen-a", host_workspace_root=host)
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps(_payload(host, status="completed")),
+        capture_output=True,
+        text=True,
+        cwd=host,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert "K2" in json.loads(proc.stdout).get("followup_message", "")
+
+
+def test_unauthorized_execution_repository_rejected(tmp_path, monkeypatch):
+    host = tmp_path / "host"
+    outsider = tmp_path / "outsider"
+    host.mkdir()
+    outsider.mkdir()
+    (host / ".git").mkdir()
+    (outsider / ".git").mkdir()
+    monkeypatch.setattr(
+        sdd_mod,
+        "resolve_execution_repository",
+        lambda _host, _handoff: None,
+    )
+    handoff = _handoff()
+    text = "\n".join(
+        [
+            "DELIVERY_METHOD: IGX-SDD v0.2",
+            f"SESSION_NAME: {handoff.session_name}",
+            f"TICKET: {handoff.ticket}",
+            f"DELTA_REF: {handoff.delta_ref}",
+            f"EXECUTION_REPOSITORY: {outsider}",
+        ]
+    )
+    hook_mod.handle_prompt(_prompt_payload(host, text))
+    assert sdd_mod.read_cursor_binding(outsider, handoff) is None
+
+
+def test_ambiguous_nested_execution_repository_rejected(tmp_path, monkeypatch):
+    host = tmp_path / "host"
+    host.mkdir()
+    (host / ".git").mkdir()
+    for slug in ("a", "b"):
+        repo = host / ".tmp" / "session" / "canary" / "trials" / slug
+        repo.mkdir(parents=True)
+        (repo / ".git").mkdir()
+    monkeypatch.setattr(sdd_mod, "_execution_repository_authorized", lambda *_a, **_k: True)
+    handoff = _handoff("ISO", "governance/tickets/t.md")
+    assert sdd_mod.resolve_execution_repository(host, handoff) is None
+
+
+def test_split_host_cancellation_invalidates_execution_binding(tmp_path, monkeypatch):
+    host, execution = _host_workspace_layout(tmp_path)
+    handoff = sdd_mod.HandoffFields(
+        "IGX-SDD v0.2",
+        "ISO",
+        "governance/tickets/t.md",
+        "p@ffffffffffffffffffffffffffffffffffffffff#K1-K5",
+        execution_repository=str(execution),
+    )
+    monkeypatch.setattr(sdd_mod, "_execution_repository_authorized", lambda *_a, **_k: True)
+    assert sdd_mod.observe_cursor_handoff(
+        execution,
+        handoff,
+        client_id="client-a",
+        generation_id="gen-a",
+        host_workspace_root=host,
+    )
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps(_payload(host, status="cancelled")),
+        capture_output=True,
+        text=True,
+        cwd=host,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert sdd_mod.read_cursor_binding(execution, handoff) is None
