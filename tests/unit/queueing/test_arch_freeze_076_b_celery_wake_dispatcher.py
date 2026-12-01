@@ -545,3 +545,136 @@ def test_claimed_durable_request_authority(tmp_path: Path) -> None:
             app2.tasks["intergrax.execute"].apply(kwargs=_valid_wake_kwargs(handle2))
     assert calls.get("n", 0) == 0
     assert queue2.get_status(handle2) is not TaskStatus.SUCCEEDED
+
+
+def _register_legacy_dispatcher(registry: TaskExecutionRegistry) -> Celery:
+    app = Celery("arch-freeze-b-legacy-dispatcher")
+    app.conf.task_always_eager = True
+    app.conf.task_eager_propagates = True
+    kv_store = DispatcherTestKVStore()
+    admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
+    register_dispatcher_task(
+        app=app,
+        registry=registry,
+        identity_persistence=wire_background_execution_identity_persistence(
+            kv_store=kv_store,
+        ),
+        causal_evidence_persistence=dispatcher_test_causal_persistence(),
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
+    )
+    return app
+
+
+def test_wake_without_durable_queue_refused_before_execution(tmp_path: Path) -> None:
+    calls = {"handler": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["handler"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_legacy_dispatcher(_Registry())
+    wake_kwargs = {
+        "logical_task_name": "demo.echo",
+        "tenant_id": "tenant-a",
+        "run_id": "run-1",
+        "payload": b"{}",
+        "document_task_id": "orphan-row-id",
+    }
+    with (
+        patch(
+            "intergrax.queueing.worker.dispatcher.admit_background_execution_reentry",
+        ) as reentry_spy,
+        patch(
+            "intergrax.queueing.worker.dispatcher.admit_background_execution_handler",
+        ) as handler_spy,
+    ):
+        with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+            app.tasks["intergrax.execute"].apply(kwargs=wake_kwargs)
+        reentry_spy.assert_not_called()
+        handler_spy.assert_not_called()
+    assert calls["handler"] == 0
+
+
+@pytest.mark.parametrize(
+    "document_task_id",
+    [pytest.param(None, id="omitted"), pytest.param("", id="empty_string")],
+)
+def test_durable_dispatcher_without_row_id_refused_before_execution(
+    tmp_path: Path,
+    document_task_id: str | None,
+) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-no-row-secret-32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+        )
+    )
+    calls = {"handler": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["handler"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    kw: dict = {
+        "logical_task_name": "demo.echo",
+        "tenant_id": "tenant-a",
+        "run_id": "run-1",
+        "payload": b"{}",
+    }
+    if document_task_id is not None:
+        kw["document_task_id"] = document_task_id
+    with (
+        patch(
+            "intergrax.queueing.worker.dispatcher.admit_background_execution_reentry",
+        ) as reentry_spy,
+        patch(
+            "intergrax.queueing.worker.dispatcher.admit_background_execution_handler",
+        ) as handler_spy,
+    ):
+        with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+            app.tasks["intergrax.execute"].apply(kwargs=kw)
+        reentry_spy.assert_not_called()
+        handler_spy.assert_not_called()
+    assert calls["handler"] == 0
+    assert queue.get_status(handle) is TaskStatus.PENDING
+
+
+def test_explicit_legacy_dispatch_without_row_id_still_executes() -> None:
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_legacy_dispatcher(_Registry())
+    result = app.tasks["intergrax.execute"].apply(
+        kwargs={
+            "logical_task_name": "demo.echo",
+            "tenant_id": "tenant-a",
+            "run_id": "run-1",
+            "payload": b"{}",
+        }
+    )
+    assert result.successful()
+    assert calls["n"] == 1

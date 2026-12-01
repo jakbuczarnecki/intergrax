@@ -55,6 +55,24 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 )
 
 
+def _assert_durable_wake_mode_consistent(
+    *,
+    document_task_id: str | None,
+    document_store_task_queue: DocumentStoreTaskQueue | None,
+) -> None:
+    has_queue = document_store_task_queue is not None
+    if document_task_id == "":
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "document store wake requires a non-empty durable task id",
+        )
+    has_row_ref = document_task_id is not None
+    if has_row_ref != has_queue:
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake binding mismatch: document_task_id and "
+            "document_store_task_queue must both be present or both absent",
+        )
+
+
 def _durable_wake_terminal_ack() -> bytes:
     from pydantic import BaseModel
 
@@ -269,6 +287,11 @@ def register_dispatcher_task(
 
         Dispatches execution to registered logical task handler.
         """
+
+        _assert_durable_wake_mode_consistent(
+            document_task_id=document_task_id,
+            document_store_task_queue=document_store_task_queue,
+        )
 
         # -------------------------
         # Tier-0: Distributed Rate Limiting
