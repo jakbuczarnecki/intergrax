@@ -299,17 +299,19 @@ class LongRunningScheduler:
     def _end_unexecuted_claim(self, claim: ScheduledResumeClaim, *, recurring: bool) -> None:
         """Finish a claim whose target can no longer be resumed (nothing is executed)."""
         assert self._schedule_store is not None
-        self._release_counts.pop(claim.schedule_id, None)
         if not recurring:
             self._schedule_store.complete_claim(claim)
+        else:
+            # A recurrence rule targets exactly one checkpoint; once it cannot be resumed the
+            # occurrence is recorded as skipped and the chain ends (no successor, F-D7-13).
+            logger.warning(
+                "recurrence chain ended: target of schedule_id=%s can no longer be resumed",
+                claim.schedule_id,
+            )
+            self._schedule_store.skip_claim(claim)
+        self._release_counts.pop(claim.schedule_id, None)
+        if not recurring:
             return
-        # A recurrence rule targets exactly one checkpoint; once it cannot be resumed the
-        # occurrence is recorded as skipped and the chain ends (no successor, F-D7-13).
-        logger.warning(
-            "recurrence chain ended: target of schedule_id=%s can no longer be resumed",
-            claim.schedule_id,
-        )
-        self._schedule_store.skip_claim(claim)
 
     def _materialize_successor(self, claim: ScheduledResumeClaim, now: datetime) -> bool:
         """Persist the next occurrence BEFORE this one executes (F-D7-02).
@@ -326,8 +328,8 @@ class LongRunningScheduler:
                 "invalid recurrence rule for schedule_id=%s; occurrence skipped, nothing executed",
                 claim.schedule_id,
             )
-            self._release_counts.pop(claim.schedule_id, None)
             self._schedule_store.skip_claim(claim)
+            self._release_counts.pop(claim.schedule_id, None)
             return False
         except Exception:
             logger.exception(
@@ -347,6 +349,7 @@ class LongRunningScheduler:
         assert self._schedule_store is not None
         released = self._release_counts.get(claim.schedule_id, 0)
         if released >= self._max_claim_release_attempts:
+            self._schedule_store.skip_claim(claim)
             self._release_counts.pop(claim.schedule_id, None)
             logger.error(
                 "%s schedule_id=%s releases=%s; claim skipped, nothing executed",
@@ -354,7 +357,6 @@ class LongRunningScheduler:
                 claim.schedule_id,
                 released,
             )
-            self._schedule_store.skip_claim(claim)
             return
         self._release_counts[claim.schedule_id] = released + 1
         try:
@@ -504,8 +506,8 @@ class LongRunningScheduler:
         )
         result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
         if schedule_claim is not None and self._schedule_store is not None:
-            self._release_counts.pop(schedule_claim.schedule_id, None)
             self._schedule_store.complete_claim(schedule_claim)
+            self._release_counts.pop(schedule_claim.schedule_id, None)
         if action_claim is not None and self._ledger is not None:
             self._ledger.complete_action(action_claim)
         return result
