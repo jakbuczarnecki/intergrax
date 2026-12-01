@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-01T07:44:58.420795+00:00",
-  "tested_sha": "cc035918bc3c03b28436948f65c431c0351e8837",
+  "generated_at": "2026-12-01T07:54:30.938648+00:00",
+  "tested_sha": "1256582d61bcebc54d6dc7caeb8fbaf0d874c12a",
   "moa_count": 57,
   "dispositions": {
     "ALREADY_CORRECTED_VERIFIED": 2,
-    "OWNER_PATCH_DELIVERED": 27,
-    "PARTIAL_OWNER_PATCH": 13,
+    "BLOCKED_EXACT_AUTHORITY": 14,
     "BLOCKED_FORMAL_ACCEPTANCE": 1,
-    "BLOCKED_EXACT_AUTHORITY": 14
+    "OWNER_PATCH_DELIVERED": 27,
+    "PARTIAL_OWNER_PATCH": 13
   },
-  "session": "EC04-W4-D-EC04-RESUME-01"
+  "session": "EC04-W4-D-EC04-RESUME-02"
 }

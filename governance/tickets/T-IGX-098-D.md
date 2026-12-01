@@ -33,6 +33,11 @@ Materialized under OD-EC-02-03 A (no new approval):
 - Documentary commit: `cc035918bc3c03b28436948f65c431c0351e8837` — seven residuals closed (EQOA-A1-013, A2-039, A3-001, A3-006, A3-015, A3-020, A3-029); EQOA-A2-015 remains `BLOCKED_FORMAL_ACCEPTANCE`.
 - `PACKAGE_D_W4_OWNER_DELIVERY_*` tested @ `cc035918bc3c03b28436948f65c431c0351e8837` (evidence commit: same push batch).
 
+## Owner checkpoint (2026-12-01 — EC04-RESUME-02)
+
+- Documentary commit: `1256582d61bcebc54d6dc7caeb8fbaf0d874c12a` — A2-039, A3-001, A3-015, A3-020.
+- Evidence commit: (same push batch) — tested @ `1256582d61bcebc54d6dc7caeb8fbaf0d874c12a`; A3-006 matrix path correction only.
+
 ## Lifecycle state
 
 in_progress
