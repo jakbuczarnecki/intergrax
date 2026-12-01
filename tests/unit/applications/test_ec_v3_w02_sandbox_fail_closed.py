@@ -24,6 +24,14 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.tools.contracts.tool_profile import ToolProfile
+from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
+from intergrax.tools.registry.catalog import (
+    UnknownToolBundleError,
+    clear_tool_catalog,
+    get_bundle,
+    is_tool_bundle_registered,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -131,3 +139,62 @@ def test_product_requires_sandbox_without_qualification_fallback() -> None:
     assert product_requires_sandbox(env)
     with pytest.raises(SandboxCompositionError):
         wire_sandbox_sessions(env.model_copy(update={"sandbox": None}))
+
+
+def _strict_product_env_with_tool_bundles(bundles: list[str]) -> ApplicationEnvironmentProfile:
+    env = ApplicationEnvironmentProfile.product_defaults()
+    return env.model_copy(
+        update={
+            "tool_profile": ToolProfile(enabled_bundles=bundles),
+            "sandbox": SandboxProfile(enable_exec_tool=True),
+        },
+    )
+
+
+def test_package_gate_qualification_bootstraps_catalog_bundle_with_empty_catalog() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        env = _strict_product_env_with_tool_bundles(["catalog", "workspace"])
+        with package_gate_qualification(env) as run:
+            assert run.composition_env.sandbox is not None
+            assert run.composition_env.sandbox.root is not None
+            assert is_tool_bundle_registered("catalog")
+            entry = get_bundle("catalog")
+            assert entry.tool_ids
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
+
+
+def test_package_gate_qualification_rejects_unknown_tool_bundle() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        env = _strict_product_env_with_tool_bundles(["workspace", "not-a-shipped-bundle"])
+        with pytest.raises(UnknownToolBundleError, match="not-a-shipped-bundle"):
+            with package_gate_qualification(env):
+                pass
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
+
+
+def test_package_gate_qualification_does_not_reregister_existing_catalog_bundles() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        register_default_tools(bundle_ids=["eval"])
+        eval_before = get_bundle("eval")
+        env = _strict_product_env_with_tool_bundles(["eval", "catalog", "workspace"])
+        with package_gate_qualification(env) as run:
+            assert run.composition_env.sandbox is not None
+            eval_after = get_bundle("eval")
+            assert eval_after.tool_ids == eval_before.tool_ids
+            assert is_tool_bundle_registered("catalog")
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
