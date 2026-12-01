@@ -12,11 +12,18 @@ from unittest.mock import patch
 
 import pytest
 from celery import Celery
+from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+)
 from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
 )
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
     DocumentStoreWakeClaim,
@@ -34,8 +41,12 @@ from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
 from intergrax.runtime.background_execution.identity_persistence import (
+    BackgroundExecutionIdentityPersistence,
     wire_background_execution_identity_persistence,
 )
+from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
+from intergrax.runtime.execution.attempt_lifecycle.service import AttemptLifecycleService
+from intergrax.runtime.execution.identity_authority import BackgroundTransportIdentity
 from intergrax.runtime.task.nexus_worker_execution import NexusTaskWorkerOutput
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
@@ -994,3 +1005,368 @@ def test_durable_wake_failed_settlement_unconfirmed(tmp_path: Path) -> None:
             },
         )
     assert calls["n"] == 1
+
+
+_AF0006_CELERY_TRANSPORT = "af0006-celery-transport-fixed-id01"
+
+
+def _af0006_carried_identity() -> TaskExecutionIdentity:
+    return TaskExecutionIdentity(
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+
+
+def _af0006_alternate_carried_identity() -> TaskExecutionIdentity:
+    return TaskExecutionIdentity(
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+
+
+def _register_wake_dispatcher_with_lifecycle(
+    registry: TaskExecutionRegistry,
+    queue: DocumentStoreTaskQueue,
+) -> tuple[Celery, BackgroundExecutionIdentityPersistence, AttemptLifecycleService]:
+    kv_store = DispatcherTestKVStore()
+    admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
+    identity_persistence = wire_background_execution_identity_persistence(kv_store=kv_store)
+    app = Celery("arch-freeze-af0006-wake-dispatcher")
+    app.conf.task_always_eager = True
+    app.conf.task_eager_propagates = True
+    register_dispatcher_task(
+        app=app,
+        registry=registry,
+        idempotency_store=queue._idempotency_store,
+        identity_persistence=identity_persistence,
+        causal_evidence_persistence=dispatcher_test_causal_persistence(),
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
+        document_store_task_queue=queue,
+    )
+    return app, identity_persistence, admission.attempt_lifecycle
+
+
+def _af0006_wake_kwargs(handle) -> dict:
+    return {
+        "logical_task_name": "demo.echo",
+        "tenant_id": handle.tenant_id,
+        "run_id": "run-transport-1",
+        "payload": b"{}",
+        "document_task_id": handle.task_id,
+    }
+
+
+def test_durable_wake_preserves_carried_canonical_identity(tmp_path: Path) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"af0006-wake-preserve-carried-32b0",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    recorder: dict = {}
+
+    def _handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
+        recorder["n"] = recorder.get("n", 0) + 1
+        ex = kwargs.get("execution_identity")
+        recorder["tenant"] = kwargs.get("tenant_id")
+        recorder["task_id"] = str(ex.task_id) if ex is not None else None
+        recorder["run_id"] = str(ex.run_id) if ex is not None else None
+        recorder["attempt_id"] = str(ex.attempt_id) if ex is not None else None
+        recorder["execution_id"] = str(ex.execution_id) if ex is not None else None
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry = TaskExecutionRegistry()
+    registry.register("demo.echo", _handler)
+    app = _register_wake_dispatcher(registry, queue)
+    kwargs = _af0006_wake_kwargs(handle)
+    app.tasks["intergrax.execute"].apply(kwargs=kwargs, task_id=_AF0006_CELERY_TRANSPORT)
+    assert recorder.get("n") == 1
+    assert recorder["tenant"] == "tenant-a"
+    assert recorder["task_id"] == carried.task_id
+    assert recorder["run_id"] == carried.run_id
+    assert recorder["attempt_id"] == carried.attempt_id
+    assert recorder["execution_id"] == carried.execution_id
+    assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+    app.tasks["intergrax.execute"].apply(kwargs=kwargs, task_id=_AF0006_CELERY_TRANSPORT)
+    assert recorder.get("n") == 1
+
+
+@pytest.mark.parametrize("conflict_field", ["task_id", "run_id", "attempt_id", "execution_id"])
+def test_durable_wake_refuses_conflicting_carried_identity(
+    tmp_path: Path,
+    conflict_field: str,
+) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=f"af0006-wake-conflict-{conflict_field}-32".encode()[:32].ljust(32, b"0"),
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    alternate = _af0006_alternate_carried_identity()
+    preexisting = replace(carried, **{conflict_field: getattr(alternate, conflict_field)})
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app, identity_persistence, _ = _register_wake_dispatcher_with_lifecycle(_Registry(), queue)
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="tenant-a",
+        provider="celery",
+        transport_task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=preexisting.task_id,
+            run_id=preexisting.run_id,
+            attempt_id=preexisting.attempt_id,
+            execution_id=preexisting.execution_id,
+        ),
+    )
+    with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+        app.tasks["intergrax.execute"].apply(
+            kwargs=_af0006_wake_kwargs(handle),
+            task_id=_AF0006_CELERY_TRANSPORT,
+        )
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is not TaskStatus.SUCCEEDED
+
+
+def test_durable_wake_conflicting_mapping_exact_control_allows_matching(tmp_path: Path) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"af0006-wake-exact-mapping-control-32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app, identity_persistence, _ = _register_wake_dispatcher_with_lifecycle(_Registry(), queue)
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="tenant-a",
+        provider="celery",
+        transport_task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    app.tasks["intergrax.execute"].apply(
+        kwargs=_af0006_wake_kwargs(handle),
+        task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    assert calls["n"] == 1
+    assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        "foreign_tenant",
+        "missing_identity",
+        "task_id",
+        "run_id",
+        "attempt_id",
+        "execution_id",
+    ],
+)
+def test_durable_wake_refuses_claimed_identity_mismatch(tmp_path: Path, tamper: str) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=f"af0006-wake-claim-tamper-{tamper}-32".encode()[:32].ljust(32, b"0"),
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    real_claim = queue.claim_task_for_wake
+
+    def _tampered_claim(h, *, claim_context):
+        granted = real_claim(h, claim_context=claim_context)
+        if granted is None:
+            return None
+        request = granted.request
+        if tamper == "foreign_tenant":
+            request = replace(request, tenant_id="tenant-foreign")
+        elif tamper == "missing_identity":
+            request = replace(request, identity=None)
+        else:
+            alt = _af0006_alternate_carried_identity()
+            request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+        return DocumentStoreWakeClaim(request=request, presented_claim=granted.presented_claim)
+
+    with patch.object(queue, "claim_task_for_wake", side_effect=_tampered_claim):
+        with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+            app.tasks["intergrax.execute"].apply(
+                kwargs=_af0006_wake_kwargs(handle),
+                task_id=_AF0006_CELERY_TRANSPORT,
+            )
+    assert calls["n"] == 0
+    row = store.get(_task_queue_partition("tenant-a"), handle.task_id)
+    assert row is not None
+    assert row.data.get("identity", {}).get("task_id") == carried.task_id
+
+
+def test_durable_wake_refuses_claimed_identity_mismatch_matching_control(tmp_path: Path) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"af0006-wake-claim-match-control-32b",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    app.tasks["intergrax.execute"].apply(
+        kwargs=_af0006_wake_kwargs(handle),
+        task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    assert calls["n"] == 1
+
+
+def test_durable_wake_uses_active_attempt_for_carried_identity(tmp_path: Path) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"af0006-wake-active-attempt-a2---32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    carried = _af0006_carried_identity()
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    recorder: dict = {}
+
+    def _handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
+        recorder["attempts"] = recorder.get("attempts", [])
+        ex = kwargs.get("execution_identity")
+        recorder["attempts"].append(str(ex.attempt_id) if ex is not None else None)
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry = TaskExecutionRegistry()
+    registry.register("demo.echo", _handler)
+    app, identity_persistence, attempt_lifecycle = _register_wake_dispatcher_with_lifecycle(registry, queue)
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="tenant-a",
+        provider="celery",
+        transport_task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    attempt_lifecycle.record_initial_attempt(
+        tenant_id="tenant-a",
+        run_id=carried.run_id,
+        attempt_id=carried.attempt_id,
+    )
+    a2 = attempt_lifecycle.transition_to_next_attempt(
+        tenant_id="tenant-a",
+        run_id=carried.run_id,
+        expected_attempt_id=carried.attempt_id,
+        reason=AttemptTransitionReason.RETRY,
+    ).active_attempt_id
+    app.tasks["intergrax.execute"].apply(
+        kwargs=_af0006_wake_kwargs(handle),
+        task_id=_AF0006_CELERY_TRANSPORT,
+    )
+    assert recorder["attempts"] == [a2]
+    loaded = identity_persistence.load(transport_ref)
+    assert loaded is not None
+    assert str(loaded.attempt_id) == carried.attempt_id

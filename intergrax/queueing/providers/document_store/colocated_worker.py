@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskHandle, TaskRequest
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
     TaskDeliveryMismatchError,
@@ -28,6 +28,9 @@ from intergrax.queueing.worker.result_codec import encode_logical_task_result
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
+)
+from intergrax.runtime.background_execution.identity_types import (
+    PersistedBackgroundExecutionIdentity,
 )
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentryDisposition,
@@ -184,7 +187,6 @@ class DocumentStoreTaskWorker:
                             provider=handle.provider,
                             transport_task_id=handle.task_id,
                         )
-                        self._seed_carried_identity(transport_ref, request)
                         row = self._queue._load(handle)
                         row_claim = (
                             invocation_claim_from_row(row, tenant_id=request.tenant_id) if row is not None else None
@@ -195,6 +197,16 @@ class DocumentStoreTaskWorker:
                                 lease_expires_at=row_claim.lease_expires_at,
                                 fence=row_claim.fence,
                             )
+                        try:
+                            self._require_claimed_identity_matches_row_authority(handle, request)
+                        except TaskDeliveryMismatchError:
+                            continue
+                        carried = request.identity
+                        if carried is not None and carried.has_canonical_execution_ids():
+                            try:
+                                self._bind_carried_bootstrap_identity(transport_ref, carried)
+                            except TaskDeliveryMismatchError:
+                                continue
                         reentry = admit_background_execution_reentry(
                             transport_ref=transport_ref,
                             identity_persistence=self._identity_persistence,
@@ -209,14 +221,13 @@ class DocumentStoreTaskWorker:
                             )
                             continue
                         execution_identity = reentry.identity
-                        try:
-                            self._queue.assert_delivery_matches(
-                                handle,
+                        if carried is not None and carried.has_canonical_execution_ids():
+                            if not self._reentry_matches_carried_row(
+                                carried=carried,
                                 tenant_id=request.tenant_id,
-                                identity=request.identity,
-                            )
-                        except TaskDeliveryMismatchError:
-                            continue
+                                execution_identity=execution_identity,
+                            ):
+                                continue
                         idem_store = self._idempotency_store or self._queue._idempotency_store
                         result = admit_background_execution_handler(
                             transport_ref=transport_ref,
@@ -283,20 +294,45 @@ class DocumentStoreTaskWorker:
             if self._in_flight == 0:
                 self._idle.notify_all()
 
-    def _seed_carried_identity(
+    @staticmethod
+    def _carried_bootstrap_quadruple_matches(
+        persisted: PersistedBackgroundExecutionIdentity,
+        carried: TaskExecutionIdentity,
+    ) -> bool:
+        return (
+            str(persisted.task_id) == carried.task_id
+            and str(persisted.run_id) == carried.run_id
+            and str(persisted.attempt_id) == carried.attempt_id
+            and str(persisted.execution_id) == carried.execution_id
+        )
+
+    def _require_claimed_identity_matches_row_authority(
         self,
-        transport_ref: BackgroundTransportExecutionRef,
+        handle: TaskHandle,
         request: TaskRequest,
     ) -> None:
-        """Adopt canonical identity carried on the envelope (PDC-D7-R016).
-
-        ``store_if_absent`` keeps the first mapping, so redeliveries and retries of the
-        same transport task never re-seed or fork identity. The worker does not mint.
-        """
-        carried = request.identity
-        if carried is None or not carried.has_canonical_execution_ids():
+        row = self._queue._load(handle)
+        row_canonical = self._queue._canonical_identity_from_row(row) if row is not None else None
+        if row_canonical is None:
             return
-        self._identity_persistence.store_if_absent(
+        claimed = request.identity
+        if claimed is None or not claimed.has_canonical_execution_ids():
+            raise TaskDeliveryMismatchError(
+                "document worker refused: claimed request missing full identity required by durable row",
+            )
+        self._queue.assert_delivery_matches(
+            handle,
+            tenant_id=request.tenant_id,
+            identity=claimed,
+        )
+
+    def _bind_carried_bootstrap_identity(
+        self,
+        transport_ref: BackgroundTransportExecutionRef,
+        carried: TaskExecutionIdentity,
+    ) -> None:
+        """Adopt canonical identity carried on the envelope (PDC-D7-R016)."""
+        persisted = self._identity_persistence.store_if_absent(
             transport_ref,
             BackgroundTransportIdentity(
                 task_id=carried.task_id,
@@ -304,6 +340,25 @@ class DocumentStoreTaskWorker:
                 attempt_id=carried.attempt_id,
                 execution_id=carried.execution_id,
             ),
+        )
+        if not self._carried_bootstrap_quadruple_matches(persisted, carried):
+            raise TaskDeliveryMismatchError(
+                "document worker refused: carried identity conflicts with existing bootstrap mapping",
+            )
+
+    @staticmethod
+    def _reentry_matches_carried_row(
+        *,
+        carried: TaskExecutionIdentity,
+        tenant_id: str,
+        execution_identity,
+    ) -> bool:
+        if execution_identity.tenant_id != tenant_id:
+            return False
+        return (
+            str(execution_identity.task_id) == carried.task_id
+            and str(execution_identity.run_id) == carried.run_id
+            and str(execution_identity.execution_id) == carried.execution_id
         )
 
     def _settle_exception(

@@ -15,7 +15,12 @@ from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
 )
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus, is_terminal_task_status
+from intergrax.queueing.contracts.task_queue import (
+    TaskExecutionIdentity,
+    TaskHandle,
+    TaskStatus,
+    is_terminal_task_status,
+)
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
     DocumentStoreTaskQueue,
@@ -38,6 +43,9 @@ from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
 )
+from intergrax.runtime.background_execution.identity_types import (
+    PersistedBackgroundExecutionIdentity,
+)
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentryDisposition,
     admit_background_execution_reentry,
@@ -50,6 +58,7 @@ from intergrax.runtime.background_execution.transport_ref import (
 )
 from intergrax.runtime.execution.attempt_lifecycle.service import AttemptLifecycleService
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.execution.identity_authority import BackgroundTransportIdentity
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
@@ -128,6 +137,81 @@ def _verify_durable_wake_settlement(
     return encode_logical_task_result(result)
 
 
+def _carried_bootstrap_quadruple_matches(
+    persisted: PersistedBackgroundExecutionIdentity,
+    carried: TaskExecutionIdentity,
+) -> bool:
+    return (
+        str(persisted.task_id) == carried.task_id
+        and str(persisted.run_id) == carried.run_id
+        and str(persisted.attempt_id) == carried.attempt_id
+        and str(persisted.execution_id) == carried.execution_id
+    )
+
+
+def _require_claimed_identity_matches_row_authority(
+    *,
+    document_store_task_queue: DocumentStoreTaskQueue,
+    handle: TaskHandle,
+    request,
+) -> None:
+    row = document_store_task_queue._load(handle)
+    row_canonical = document_store_task_queue._canonical_identity_from_row(row) if row is not None else None
+    if row_canonical is None:
+        return
+    claimed = request.identity
+    if claimed is None or not claimed.has_canonical_execution_ids():
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake refused: claimed request missing full identity required by durable row",
+        )
+    document_store_task_queue.assert_delivery_matches(
+        handle,
+        tenant_id=request.tenant_id,
+        identity=claimed,
+    )
+
+
+def _bind_carried_bootstrap_identity(
+    *,
+    identity_persistence: BackgroundExecutionIdentityPersistence,
+    transport_ref: BackgroundTransportExecutionRef,
+    carried: TaskExecutionIdentity,
+) -> None:
+    persisted = identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    if not _carried_bootstrap_quadruple_matches(persisted, carried):
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake refused: carried identity conflicts with existing bootstrap mapping",
+        )
+
+
+def _assert_reentry_matches_carried_row(
+    *,
+    carried: TaskExecutionIdentity,
+    tenant_id: str,
+    execution_identity,
+) -> None:
+    if execution_identity.tenant_id != tenant_id:
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake refused: reentry tenant does not match carried row tenant",
+        )
+    if (
+        str(execution_identity.task_id) != carried.task_id
+        or str(execution_identity.run_id) != carried.run_id
+        or str(execution_identity.execution_id) != carried.execution_id
+    ):
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake refused: reentry identity does not match carried row identity",
+        )
+
+
 def _execute_document_store_wake(
     *,
     self,
@@ -204,11 +288,28 @@ def _execute_document_store_wake(
     except TaskDeliveryMismatchError as exc:
         raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
 
+    try:
+        _require_claimed_identity_matches_row_authority(
+            document_store_task_queue=document_store_task_queue,
+            handle=handle,
+            request=wake_request,
+        )
+    except TaskDeliveryMismatchError as exc:
+        raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
+
     transport_ref = BackgroundTransportExecutionRef(
         tenant_id=tenant_id,
         provider="celery",
         transport_task_id=str(self.request.id),
     )
+    carried = wake_request.identity
+    if carried is not None and carried.has_canonical_execution_ids():
+        _bind_carried_bootstrap_identity(
+            identity_persistence=identity_persistence,
+            transport_ref=transport_ref,
+            carried=carried,
+        )
+
     reentry = admit_background_execution_reentry(
         transport_ref=transport_ref,
         identity_persistence=identity_persistence,
@@ -227,6 +328,12 @@ def _execute_document_store_wake(
         return _durable_wake_terminal_ack()
 
     execution_identity = reentry.identity
+    if carried is not None and carried.has_canonical_execution_ids():
+        _assert_reentry_matches_carried_row(
+            carried=carried,
+            tenant_id=wake_request.tenant_id,
+            execution_identity=execution_identity,
+        )
     row = document_store_task_queue._load(handle)
     row_claim = invocation_claim_from_row(row, tenant_id=tenant_id) if row is not None else None
 
