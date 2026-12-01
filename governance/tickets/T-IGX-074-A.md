@@ -53,12 +53,21 @@ Evidence @ recovery worktree `recovery/ent-prd-01-recovery`:
 
 Corrective: package-gate qualification integration profile binds STABLE qdrant with tenant-scoped options (replaces BETA inmemory under strict admission).
 
-Evidence @ recovery worktree 
-ecovery/ent-prd-01-recovery (after vector-store fix):
+Evidence @ recovery worktree `recovery/ent-prd-01-recovery` (after vector-store fix):
 
-- uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q -> exit 0 (10 passed)
-- uv run python scripts/maintenance/check_sandbox_policy_wiring.py -> exit 0
-- uv run python scripts/gates/check_application_production_gates.py (with dev-unit-cert + qdrant-client available) -> exit 1 residual: strict memory provider qualification evidence and/or embedding env (outside T-074-A write set); BETA inmemory wire refusal cleared
+- `uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q` → exit 0 (10 passed)
+- `uv run python scripts/maintenance/check_sandbox_policy_wiring.py` → exit 0
+- `uv run python scripts/gates/check_application_production_gates.py` (with dev-unit-cert + qdrant-client available) → exit 1 residual: strict memory provider qualification evidence and/or embedding env (outside T-074-A write set); BETA inmemory wire refusal cleared
+
+## Checkpoint (ENT-PRD-01-SCOPE-CLOSE)
+
+Corrective: `package_gate_integration_profile(env)` uses `wiring_fails_closed(env)` — STABLE Qdrant + `PACKAGE_GATE_TENANT_ID` for guarded posture; `INMEMORY` vector store preserved for unguarded LAB (`LAB` + `BALANCED`). Catalog bundle identity assertions strengthened (`is` on existing entries).
+
+Evidence @ recovery worktree `recovery/ent-prd-01-recovery` (ENT-PRD-01-SCOPE-CLOSE):
+
+- `uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q` → exit 0 (14 passed)
+- `uv run python scripts/maintenance/check_sandbox_policy_wiring.py` → exit 0
+- Prior ENT-PRD-01 production gate outcome retained (residual outside T-074-A write set)
 
 ## Checkpoint (ENT-PRD-01-FINALIZE)
 

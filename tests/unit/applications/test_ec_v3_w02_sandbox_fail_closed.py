@@ -23,6 +23,7 @@ from intergrax.applications._shared.sandbox_wiring import (
 )
 from intergrax.applications.contracts.application_host import ApplicationFeatures, ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
@@ -128,12 +129,48 @@ def test_package_gate_metadata_preserves_source_sandbox_policy() -> None:
     assert gate.sandbox.enable_exec_tool is False
 
 
+def _env_with_posture(
+    base: ApplicationEnvironmentProfile,
+    *,
+    profile: ApplicationProfile,
+    mode: ExecutionMode,
+) -> ApplicationEnvironmentProfile:
+    meta = base.meta.model_copy(update={"application_profile": profile, "execution_mode": mode})
+    return base.model_copy(update={"meta": meta})
+
+
+def test_package_gate_integration_profile_lab_balanced_uses_inmemory_vector_store() -> None:
+    env = _env_with_posture(
+        ApplicationEnvironmentProfile.lab_defaults(),
+        profile=ApplicationProfile.LAB,
+        mode=ExecutionMode.BALANCED,
+    )
+    profile = package_gate_integration_profile(env)
+    assert profile.vector_store is not None
+    assert profile.vector_store.resolved_slug() == INMEMORY.slug
+    assert not profile.options
+
+
+def test_package_gate_integration_profile_lab_strict_uses_stable_qdrant() -> None:
+    env = _env_with_posture(
+        ApplicationEnvironmentProfile.lab_defaults(),
+        profile=ApplicationProfile.LAB,
+        mode=ExecutionMode.STRICT,
+    )
+    profile = package_gate_integration_profile(env)
+    assert profile.vector_store is not None
+    assert profile.vector_store.resolved_slug() == QDRANT.slug
+    qdrant_options = (profile.options or {}).get(QDRANT.slug) or {}
+    assert qdrant_options.get("tenant_id") == PACKAGE_GATE_TENANT_ID
+
+
 def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_store() -> None:
     clear_catalog()
     reset_default_integrations_state()
     register_default_integrations(preset="full")
     try:
-        profile = package_gate_integration_profile()
+        product_env = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
+        profile = package_gate_integration_profile(product_env)
         assert profile.vector_store is not None
         assert profile.vector_store.resolved_slug() == QDRANT.slug
         qdrant_options = (profile.options or {}).get(QDRANT.slug) or {}
@@ -150,6 +187,15 @@ def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_sto
         meta_binding = metadata.integration_profile.vector_store
         assert meta_binding is not None
         assert meta_binding.resolved_slug() == QDRANT.slug
+        lab_env = _env_with_posture(
+            ApplicationEnvironmentProfile.lab_defaults(),
+            profile=ApplicationProfile.LAB,
+            mode=ExecutionMode.BALANCED,
+        )
+        lab_metadata = package_gate_metadata_environment(lab_env)
+        lab_binding = lab_metadata.integration_profile.vector_store
+        assert lab_binding is not None
+        assert lab_binding.resolved_slug() == INMEMORY.slug
     finally:
         clear_catalog()
         reset_default_integrations_state()
@@ -225,6 +271,7 @@ def test_package_gate_qualification_does_not_reregister_existing_catalog_bundles
         with package_gate_qualification(env) as run:
             assert run.composition_env.sandbox is not None
             eval_after = get_bundle("eval")
+            assert eval_after is eval_before
             assert eval_after.tool_ids == eval_before.tool_ids
             assert is_tool_bundle_registered("catalog")
     finally:
@@ -249,6 +296,7 @@ def test_package_gate_register_all_catalog_registers_only_missing_bundles() -> N
         with package_gate_qualification(env) as run:
             assert run.composition_env.sandbox is not None
             eval_after = get_bundle("eval")
+            assert eval_after is eval_before
             assert eval_after.tool_ids == eval_before.tool_ids
     finally:
         release_all_package_gate_qualifications()

@@ -59,21 +59,30 @@ _SIDE_EFFECT_TOOL_PREFIXES = ("sandbox.", "workspace.", "gitlab.", "websearch.")
 _active_package_gate_qualifications: list[PackageGateQualificationRun] = []
 
 
-def package_gate_integration_profile() -> IntegrationProfile:
-    """Lab bindings for CI package/capability gates (STABLE vector store for strict admission)."""
+def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> IntegrationProfile:
+    """CI package-gate bindings: STABLE Qdrant under guarded posture, in-memory vector store for LAB."""
+    from intergrax.applications._shared.wiring_posture import wiring_fails_closed
     from intergrax.integrations.contracts.integration_profile import (
         DOCLING,
+        INMEMORY,
         LOG,
         QDRANT,
         SQLITE,
     )
 
+    if wiring_fails_closed(env):
+        return IntegrationProfile(
+            relational_store=SQLITE,
+            notification_channel=LOG,
+            document_parser=DOCLING,
+            vector_store=QDRANT,
+            options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
+        )
     return IntegrationProfile(
         relational_store=SQLITE,
         notification_channel=LOG,
         document_parser=DOCLING,
-        vector_store=QDRANT,
-        options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
+        vector_store=INMEMORY,
     )
 
 
@@ -167,7 +176,7 @@ def package_gate_metadata_environment(env: ApplicationEnvironmentProfile) -> App
     """
     return env.model_copy(
         update={
-            "integration_profile": package_gate_integration_profile(),
+            "integration_profile": package_gate_integration_profile(env),
             "observability_profile": env.observability_profile.model_copy(
                 update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
             ),
