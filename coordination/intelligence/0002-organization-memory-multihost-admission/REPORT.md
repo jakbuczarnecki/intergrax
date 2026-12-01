@@ -1,46 +1,84 @@
 # II-0002 — Execution Report
 
-Template version: 1.4.
+Template version: 1.4.1.
 
 ## 1. Identity & Result
-- Task / session: II-0002 ORGANIZATION-MEMORY-MULTIHOST-ADMISSION; Composer executor; cursor-agent verifier session `10fb932c-09e6-41e4-868d-581027598f41`; SPEC_COMMIT `f60b39bb028b02e72520c21f79a783a68320ec93`.
-- Baseline `44c118f28a475f8eea42db35f51ef9cf86475a16` → product candidate `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2`; **PARTIAL** (pending verified report commit and independent verifier PASS).
-- **Outcome:** After trusted organization restart evidence, `validate_organization_and_session_admission` now refuses local SQLite organization profile stores when `required_persistence_topology` is `SHARED_MULTI_HOST` (`ORG_STORE_NOT_DURABLE` with shared/atomic messaging). Single-host SQLite restart/reopen admission is regression-tested. User-profile and session gates unchanged.
+- Task / session: II-0002; INTEGRAX | INTELLIGENCE | ORGANIZATION-MEMORY-MULTIHOST-ADMISSION.
+- Executor session: Cursor Composer (direct execution); SPEC_COMMIT `f60b39bb028b02e72520c21f79a783a68320ec93` (protocol SDD File Exchange v1.4 @ `44c118f28a475f8eea42db35f51ef9cf86475a16`).
+- Baseline SHA: `44c118f28a475f8eea42db35f51ef9cf86475a16`.
+- Product candidate SHA / tree: `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2` / `b4d9cf2d42db8165191b83b393786a6bce50aea0`.
+- Status: **PARTIAL** (scoped acceptance and verifier PASS; candidate-bound GitHub workflow **failure** on jobs outside Package C scope — see §3).
+- Functional outcome: Organization profile admission now calls `_validate_organization_store_shared_posture` after trusted restart evidence; local SQLite organization stores are refused under `SHARED_MULTI_HOST` with `ORG_STORE_NOT_DURABLE` and shared/atomic messaging, while single-host restart/reopen with matching evidence still admits. Three Package C regression witnesses added in `test_af_c_mem_package_c_session_durability_admission.py`. Implementation was already on `origin/development` at session start (no duplicate product edit this session).
 
 ## 2. Verification
-| R/CP | Executor result | Witness |
+- **CP01** PASS: Ancestor of baseline verified; plan/ticket validators exit 0; RED **not applicable** (fix and witnesses already on remote before Executor GREEN).
+- **CP02** PASS: Guard and witnesses verified locally (36-node GREEN bundle) and by independent verifier on candidate write set.
+- **CP03** PASS (product publication); PARTIAL (CI): product commit pushed on `development`; workflow run bound to product push recorded below.
+- **R01–R04** PASS: `36 passed` on mandatory pytest bundle (exit 0).
+- **R05** PASS: Product diff limited to `memory_provider_admission.py` + Package C tests; `git diff --check`, ruff exit 0.
+
+### Required tests/gates (Executor, local)
+| Command | Exit | Result |
 | --- | --- | --- |
-| CP01 | PASS | Baseline ancestor verified; write set limited to two product paths; ticket/plan validators exit 0 |
-| CP02 | PASS | `70edb98d` GREEN bundle: **36 passed** (see `.tmp/session/II-0002/green-pytest.log`); RED step inapplicable (fix authored with tests) |
-| CP03 | PASS | `igx_gov ticket` + `ticket --profile smoke` exit 0 locally; push-fast on publish exit 0 |
-| R01 | PASS | `test_sqlite_organization_profile_restart_evidence_admits_single_host` |
-| R02 | PASS | `test_sqlite_organization_profile_multi_host_with_restart_evidence_refused` |
-| R03 | PASS | `test_sqlite_organization_profile_without_restart_evidence_refused`; FC2 suite unchanged |
-| R04 | PASS | 36-test GREEN bundle includes audit5a + fc2 + integration org store |
-| R05 | PASS | Diff scope two paths; ruff; pre-commit; `Ref: governance/tickets/T-IGX-076-A.md` |
+| `uv run python scripts/governance/verify_plan_approval.py …` | 0 | OK |
+| `uv run python scripts/governance/verify_ticket_lifecycle.py … --plan …` | 0 | OK |
+| `uv run pytest` (36-node GREEN bundle per SPEC) | 0 | 36 passed |
+| `uv run ruff check` (write set) | 0 | All checks passed |
+| `uv run python -m scripts.governance.igx_gov ticket` | 0 | push-fast PASS |
+| `uv run python -m scripts.governance.igx_gov ticket --profile smoke` | 0 | ci-smoke PASS (1894 passed) |
 
-**Mandatory separate verification agent:** `independent-quality-auditor`, cursor-agent, `session_id=10fb932c-09e6-41e4-868d-581027598f41`, `request_id=734f7f8c-77ee-4397-b240-08966e993652`, reviewed candidate `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2`, **overall BLOCKED** — shell execution denied in verifier process; command oracles NOT_RUN; static traceability PASS for R01–R03 only. Receipt: `.tmp/session/II-0002/verifier-agent.json` plus stdout JSON from verifier launch.
+RED witness: **NOT_RUN** — admission guard shipped in commit `70edb98d7` before this session; preserving RED log would be manufactured.
 
-| R/CP ID | Verifier result | Independent observation | Finding |
+### Mandatory separate verification agent
+- Role: `independent-quality-auditor` (fresh `cursor-agent` process, no `--resume`).
+- Model/runtime: `composer-2.5` via `%LOCALAPPDATA%\cursor-agent\cursor-agent.cmd`.
+- **session_id:** `4a9a7d46-7041-4108-813c-6b0f4a0f8bbc`
+- **request_id:** `2128fc50-1cf8-4a1c-b656-057a3d3fb6f5`
+- Reviewed candidate: `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2` / `b4d9cf2d42db8165191b83b393786a6bce50aea0`
+- **Overall verdict: PASS** (scoped technical receipt only — not G6/IIAC/FRZ).
+
+| R/CP ID | Verifier result | Evidence | Finding |
 | --- | --- | --- | --- |
-| R01 | BLOCKED | Static test/admission read only | Aligns with SPEC; pytest not run in verifier |
-| R02 | BLOCKED | Static read `_validate_organization_store_shared_posture` | Aligns with SPEC; pytest not run |
-| R03 | BLOCKED | Static test read | pytest not run |
-| R04 | NOT_RUN | — | 36-test bundle not executed in verifier |
-| R05 | NOT_RUN | — | diff/check not executed in verifier |
-| CP01–CP03 | NOT_RUN | — | workspace/gates not executed in verifier |
+| CP01 | PASS | plan/lifecycle exit 0; RED n/a | NONE |
+| CP02 | PASS | code + multi-host refusal witness | NONE |
+| CP03 | PASS | `70edb98d` on `development` | NONE |
+| R01 | PASS | restart single-host witness in GREEN | NONE |
+| R02 | PASS | multi-host refusal witness in GREEN | NONE |
+| R03 | PASS | no-evidence refusal + fc2 bundle | NONE |
+| R04 | PASS | 36 pytest nodes | NONE |
+| R05 | PASS | two-file diff; ruff; diff --check | NONE |
 
-**Verifier provenance:** Local-only JSON stub + full cursor-agent stdout captured by executor session (not verifier-hosted log file). **Re-run verifier** with working shell after any hook fix is required for COMPLETE.
+**Verifier receipt provenance:** stdout JSON at `.tmp/session/II-0002/verifier-agent-stdout.json` (local-only); structured copy `.tmp/session/II-0002/verifier-receipt-composer.json`.
 
-**Formal G6/IIAC:** NOT_APPLICABLE per SPEC.
+Verbatim cursor-agent `type: result` excerpt:
+```json
+{"type":"result","subtype":"success","session_id":"4a9a7d46-7041-4108-813c-6b0f4a0f8bbc","request_id":"2128fc50-1cf8-4a1c-b656-057a3d3fb6f5","result":"… overall: PASS (technical File Exchange receipt only; not G6/IIAC/FRZ) …"}
+```
 
-**Definition of Done:** Product publication PASS; executor gates PASS; **independent verifier PASS — FAIL** (BLOCKED). Report publication pending this commit push.
+Additional formal independent review/certification: **N/A** (per SPEC §4; Package C checkpoint only).
+
+### Definition of Done
+| Condition | Result |
+| --- | --- |
+| R/CP evidence on candidate | PASS |
+| Mandatory local/scoped tests | PASS |
+| Separate verifier PASS | PASS |
+| Product published on authorized route | PASS (`70edb98d` on `development`) |
+| Report published | Pending this commit push |
+| Candidate-bound required CI green | **FAIL** — workflow `46691612174` conclusion `failure` (see §3) |
+| Formal Foundation/Intelligence closure | N/A (out of scope) |
 
 ## 3. Publication
-- Product: `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2` on `origin/development` (verified `git rev-parse origin/development`).
-- Report target: `coordination/intelligence/0002-organization-memory-multihost-admission/REPORT.md` on `development` (report-only commit following this file).
+- **Product commit:** `70edb98d7cd58aa3694eac2315964d2ec2dfb0d2` on `origin/development` (verified `git branch -r --contains`).
+- **Product CI (push of `70edb98d`):** https://github.com/jakbuczarnecki/intergrax/actions/runs/46691612174
+  - `ci-smoke`: **success**
+  - `governance-fast` (DCP): **failure** (governance unit suite; unrelated to write set)
+  - `evol-x-b4-preflight`: **failure** (EVOL-X/IIAC preflight guards; unrelated to write set)
+  - Overall workflow: **failure** — blocks COMPLETE per SPEC DoD.
+- **Report target:** `development` / `coordination/intelligence/0002-organization-memory-multihost-admission/REPORT.md` (report-only commit from worktree `D:\Projekty\_wt\intergrax\ii-0002-report`).
 
 ## 4. Remaining Work & Metrics
-- **Blocker:** Independent verifier must rerun mandatory commands and return overall PASS bound to `70edb98d` (or successor if amended). Owner: next eligible verifier session; resume: shell-capable cursor-agent per `verifier-handoff.md`.
-- Foundation/Intelligence formal closure out of scope; TEN-08B unchanged.
-- Operator interventions: none. Elapsed: not measured. Executor pytest/ruff/gov evidence: `.tmp/session/II-0002/`.
+- **Blocker:** Trunk CI workflow failure on product push (`46691612174`); owner: platform/governance CI (EVOL-X B4 + DCP), not Package C write set. Resume: green candidate-bound mandatory workflow or operator acceptance that failures are non-blocking for this checkpoint (not granted by this report).
+- **Formal closure:** Foundation Gate II / W0-06 / Package C full closure remain out of scope; TEN-08B (`test_rw_tenant_strict_unscoped_memory.py`) unchanged.
+- **Elapsed:** ~65 min Executor session (verification + verifier dispatch + report); **Operator interventions:** none.
+- **Next authorized step:** Architect reviews this report; CI owner addresses failed jobs or documents applicability; no W1 work.
