@@ -102,3 +102,19 @@ Upon guarded publication on trusted origin/development, this decision supersedes
 The first controlled pilot is EC04 R02 under its existing T-IGX-098-C authority. This decision does not enlarge that write set, grant a new domain approval, accept R02, authorize G6/IIAC/FRZ, or release other paused work. All four roadmap sessions remain paused except for the expressly dispatched R02 pilot after publication. Any later expansion requires an actual pilot result and applicable authority. No required/active enrollment changes, no live SDD activation, no K6 GO, no K7, no change to the approved T-IGX-099-A plan/digest or lifecycle. Prior decisions and qualification evidence remain historical records. No new framework, publisher or gate exemption.
 
 Recording baseline: d20a3eac1616115878421b658006b0d9433dd035. This decision records the Operator's direct authorization, not a delegated signature or independent verdict. The initial change is limited to this ticket, the canonical skill and the DevOS documentation hub; no SDD engine change. Existing guarded publication and mandatory validation apply.
+
+## Operator decision — OD-DEVOS-DELIVERY-PILOT-02 (2026-12-01)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DELIVERY-PILOT-02. Autoryzuję rozszerzenie uproszczonego procesu DevOS na jedno kolejne, już autoryzowane wymaganie funkcjonalne, wybrane przez architekta. Zachowujemy wszystkie obowiązkowe bramy jakości i niezależną akceptację. Wcześniejsze blokady CI pozostają jawne i nie stanowią podstawy do pomijania obowiązkowych kontroli. Nie autoryzuję dalszej rozbudowy SDD ani generalnego wznowienia czterech roadmap.
+
+### Effective scope and precedence
+
+Architect-selected functional requirement for this pilot extension: **EC04-R03** (HTTP → colocated execution admission continuity and immediate physical reservation release after request completion, success or failure), under existing T-IGX-098-C authority and OD-EC-03-05 A.
+
+This decision extends only the controlled DevOS simplification pilot begun under OD-DEVOS-DELIVERY-SIMPLIFICATION-01 (EC04 R02). It does not amend the approved T-IGX-099-A plan, its digest, ticket lifecycle (`plan_approved`), SDD engine scope, K6/K7 posture, four-roadmap suspension except for this single dispatched R03 qualification batch, write sets of other tickets, independent acceptance, G6/IIAC certification, or mandatory quality gates. Prior CI residuals (IIAC, EVOL-X, NumPy consistency) remain explicit and are not grounds to bypass required controls.
+
+Publication: record on trusted origin/development via existing guarded DIRECT_DEVELOPMENT push before R03 implementation begins. No new enrollment, publisher route, or gate exemption.
+
+Recording baseline: b92ab716012377e722bb721698c9f198e9493ee3. Session: `INTEGRAX | ENTERPRISE CAMPAIGN | P2C | R03-PILOT-02`.
