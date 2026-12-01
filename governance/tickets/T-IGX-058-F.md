@@ -54,6 +54,14 @@ uv run --no-sync python -m scripts.governance.igx_gov ticket
 
 Product paths, SDD engine implementation, K6/K7 activation, domain mandates, IIAC/FRZ/G6, Claude Code surfaces, Git hooks and CI workflow edits (unless pre-existing hook behavior already covered by tests), enrollment changes, T-IGX-058-E mutation, publication hook code without confirmed defect.
 
+## Checkpoint
+
+- Mandatory pytest (6 modules): 289 passed
+- `sync_agent_env.py --check`: OK
+- `igx_gov ticket`: PASS
+- Publication: `git -C D:/Projekty/_wt/intergrax/ii-w0-c-dev-push push origin development` → `dc91fed21` on `origin/development`
+- Hooks: no code change; guard correctly denies compound shell (`;` before push); standalone `git -C <checkout> push origin development` passes
+
 ## Lifecycle state
 
-in_progress
+quality_gate
