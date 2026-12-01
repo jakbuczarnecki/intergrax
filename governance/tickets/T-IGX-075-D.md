@@ -41,3 +41,18 @@ EDER/FRZ register edits, EQO closure promotion, Harness Policy Catalog product f
 ## Lifecycle state
 
 in_progress
+
+## Checkpoint — EC04-R11 LKW witness settlement (REPLAY-X)
+
+Red-first (2026-12-01): three `RuntimeToolInvoker` LKW witnesses failed with `active execution governance identity required` because `canonical_execution_identity_scope` bound run/attempt/execution only.
+
+Corrective (test-only): `canonical_agent_run_smoke_scope` via `_lkw_runtime_governance_identity_scope` aligns `ActiveExecutionGovernanceIdentity` with `build_runtime_state_for_tests` (`test-tenant`, `test-workspace`, `test-user`). Negative control `test_lkw_runtime_invoker_without_active_governance_identity_fails_closed` pins fail-closed without policy bypass. Handler execute count witnesses ALLOW/DENY physical tool execution without mocking policy or invoker.
+
+Residual: one REPLAY-X RED witness cleared (LKW active-governance identity fixture gap). R11 full disposition and remaining REPLAY-X entries remain architect-owned.
+
+## EC04-R11 session write set
+
+```text
+applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py
+governance/tickets/T-IGX-075-D.md
+```

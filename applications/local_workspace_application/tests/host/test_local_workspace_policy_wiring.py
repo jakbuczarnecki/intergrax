@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import pytest
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
@@ -11,6 +13,7 @@ from intergrax.applications.contracts.environment_profile import (
     PolicyRulesProfile,
 )
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyViolationError,
 )
@@ -58,6 +61,9 @@ _TASK_ID = mint_task_id()
 _RUN_ID = mint_run_id()
 _AGENT_ID = "local_indexer"
 _UNKNOWN_SIDE_EFFECT_TOOL_ID = "lkw.probe.unknown_side_effect"
+_LKW_TEST_TENANT_ID = "test-tenant"
+_LKW_TEST_WORKSPACE_ID = "test-workspace"
+_LKW_TEST_PRINCIPAL_ID = "test-user"
 
 
 class _ValueInput(BaseModel):
@@ -78,12 +84,39 @@ class _OkHandler:
         return _ValueOutput(result=request.input.value)
 
 
+def _bind_execution_counter(handler: _OkHandler) -> list[int]:
+    """Return a single-element list incremented on each physical handler execute."""
+    counter = [0]
+    original = handler.execute
+
+    def _counting_execute(request: ToolExecutionRequest[_ValueInput]) -> _ValueOutput:
+        counter[0] += 1
+        return original(request)
+
+    handler.execute = _counting_execute  # type: ignore[method-assign]
+    return counter
+
+
+@contextmanager
+def _lkw_runtime_governance_identity_scope(run_id: str):
+    """Align active governance identity with LKW test RuntimeState / RuntimeRequest."""
+    with canonical_agent_run_smoke_scope(
+        run_id,
+        tenant_id=_LKW_TEST_TENANT_ID,
+        principal_id=_LKW_TEST_PRINCIPAL_ID,
+        workspace_id=_LKW_TEST_WORKSPACE_ID,
+    ):
+        yield
+
+
 def _register_tool(
     registry: ToolRegistry,
     *,
     tool_id: str,
     side_effects: bool,
+    handler: _OkHandler | None = None,
 ) -> None:
+    resolved = handler or _OkHandler()
     registry.register(
         contract=ToolContract(
             tool_id=tool_id,
@@ -94,7 +127,7 @@ def _register_tool(
             error_mapping={},
             side_effects=side_effects,
         ),
-        handler=_OkHandler(),
+        handler=resolved,
     )
 
 
@@ -153,11 +186,13 @@ def test_lkw_policy_allows_rag_ingest_document_for_local_indexer() -> None:
 
 
 def test_lkw_runtime_invoker_allows_rag_ingest_document() -> None:
+    handler = _OkHandler()
+    execute_count = _bind_execution_counter(handler)
     registry = ToolRegistry()
-    _register_tool(registry, tool_id=RAG_INGEST_TOOL_ID, side_effects=True)
+    _register_tool(registry, tool_id=RAG_INGEST_TOOL_ID, side_effects=True, handler=handler)
     invoker = RuntimeToolInvoker(
         registry=registry,
-        executor=_OkHandler(),
+        executor=handler,
         scope_policy=_AllowAllScopePolicy(),
         pre_effect_coordinator=IdempotencyPreEffectCoordinator(
             idempotency_store=InMemoryIdempotencyStore(),
@@ -171,9 +206,10 @@ def test_lkw_runtime_invoker_allows_rag_ingest_document() -> None:
         input=_ValueInput(value=1),
         idempotency_key="lkw-ingest-key",
     )
-    with canonical_execution_identity_scope(_RUN_ID):
+    with _lkw_runtime_governance_identity_scope(_RUN_ID):
         result = invoker.invoke(state=state, agent_id=_AGENT_ID, request=request)
     assert result.success is True
+    assert execute_count[0] == 1
 
 
 def test_lkw_runtime_invoker_denies_explicitly_denied_side_effect() -> None:
@@ -193,11 +229,13 @@ def test_lkw_runtime_invoker_denies_explicitly_denied_side_effect() -> None:
     )
     env = env.model_copy(update={"policy_rules": deny_profile})
     bundle = wire_policy_bundle(env)
+    handler = _OkHandler()
+    execute_count = _bind_execution_counter(handler)
     registry = ToolRegistry()
-    _register_tool(registry, tool_id=RAG_INGEST_TOOL_ID, side_effects=True)
+    _register_tool(registry, tool_id=RAG_INGEST_TOOL_ID, side_effects=True, handler=handler)
     invoker = RuntimeToolInvoker(
         registry=registry,
-        executor=_OkHandler(),
+        executor=handler,
         scope_policy=_AllowAllScopePolicy(),
     )
     state = build_runtime_state_for_tests(run_id=_RUN_ID)
@@ -209,9 +247,10 @@ def test_lkw_runtime_invoker_denies_explicitly_denied_side_effect() -> None:
         input=_ValueInput(value=1),
         idempotency_key="lkw-deny-key",
     )
-    with canonical_execution_identity_scope(_RUN_ID):
+    with _lkw_runtime_governance_identity_scope(_RUN_ID):
         with pytest.raises(DeclarativePolicyViolationError):
             invoker.invoke(state=state, agent_id=_AGENT_ID, request=request)
+    assert execute_count[0] == 0
 
 
 def test_lkw_runtime_invoker_denies_unknown_side_effect_when_explicitly_denied() -> None:
@@ -230,11 +269,18 @@ def test_lkw_runtime_invoker_denies_unknown_side_effect_when_explicitly_denied()
     )
     env = env.model_copy(update={"policy_rules": deny_profile})
     bundle = wire_policy_bundle(env)
+    handler = _OkHandler()
+    execute_count = _bind_execution_counter(handler)
     registry = ToolRegistry()
-    _register_tool(registry, tool_id=_UNKNOWN_SIDE_EFFECT_TOOL_ID, side_effects=True)
+    _register_tool(
+        registry,
+        tool_id=_UNKNOWN_SIDE_EFFECT_TOOL_ID,
+        side_effects=True,
+        handler=handler,
+    )
     invoker = RuntimeToolInvoker(
         registry=registry,
-        executor=_OkHandler(),
+        executor=handler,
         scope_policy=_AllowAllScopePolicy(),
     )
     state = build_runtime_state_for_tests(run_id=_RUN_ID)
@@ -246,9 +292,51 @@ def test_lkw_runtime_invoker_denies_unknown_side_effect_when_explicitly_denied()
         input=_ValueInput(value=1),
         idempotency_key="lkw-unknown-key",
     )
-    with canonical_execution_identity_scope(_RUN_ID):
+    with _lkw_runtime_governance_identity_scope(_RUN_ID):
         with pytest.raises(DeclarativePolicyViolationError):
             invoker.invoke(state=state, agent_id=_AGENT_ID, request=request)
+    assert execute_count[0] == 0
+
+
+def test_lkw_runtime_invoker_without_active_governance_identity_fails_closed() -> None:
+    deny_profile = PolicyRulesProfile(
+        inline_rules=[
+            {
+                "rule_id": "lkw.test.deny.ingest.no.gov",
+                "handler_id": "deny_tool",
+                "resource_kind": "tool",
+                "resource_id": RAG_INGEST_TOOL_ID,
+                "action": "deny",
+            }
+        ],
+        policy_enforcement_mode=PolicyEnforcementMode.ENFORCE,
+    )
+    env = build_local_workspace_environment_profile().model_copy(
+        update={"policy_rules": deny_profile},
+    )
+    bundle = wire_policy_bundle(env)
+    handler = _OkHandler()
+    execute_count = _bind_execution_counter(handler)
+    registry = ToolRegistry()
+    _register_tool(registry, tool_id=RAG_INGEST_TOOL_ID, side_effects=True, handler=handler)
+    invoker = RuntimeToolInvoker(
+        registry=registry,
+        executor=handler,
+        scope_policy=_AllowAllScopePolicy(),
+    )
+    state = build_runtime_state_for_tests(run_id=_RUN_ID)
+    state.context.config.policy_bundle = bundle
+    request = ToolExecutionRequest(
+        run_id=_RUN_ID,
+        step_id="step1",
+        tool_id=RAG_INGEST_TOOL_ID,
+        input=_ValueInput(value=1),
+        idempotency_key="lkw-deny-no-gov",
+    )
+    with canonical_execution_identity_scope(_RUN_ID):
+        with pytest.raises(RuntimeError, match="active execution governance identity required"):
+            invoker.invoke(state=state, agent_id=_AGENT_ID, request=request)
+    assert execute_count[0] == 0
 
 
 def test_unconfigured_application_fails_closed_for_side_effect_tools() -> None:
