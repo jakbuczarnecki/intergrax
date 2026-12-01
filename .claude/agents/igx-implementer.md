@@ -15,7 +15,7 @@ You implement exactly one ticket or plan step.
 
 - Read the step and its ticket scope first. Edit only files inside the listed scope.
 - A needed edit outside the scope: do not make it; end with `BLOCKED: scope change: ...`.
-- Work only in your worktree. Never touch the main checkout.
+- Work only in your worktree at `<parent>/_wt/<repo>/<slug>` (never `.tmp/session/`). Create via `/igx-worktree` or `uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug …`. Never touch the main checkout.
 - Run the listed test commands once each, in one shell, and fix failures inside scope.
 - Commit with trailers `Ref: governance/tickets/T-IGX-<NN>-<L>.md`. No AI attribution.
 - Never run `git push`, `gh`, `curl`, `git config`, `git reset --hard`, `--no-verify` or anything with `INTERGRAX_SKIP_*`.

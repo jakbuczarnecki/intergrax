@@ -3,8 +3,8 @@
 
 Allows a guarded ``git push origin development`` from branch ``development`` when
 ``cursor_development_push`` preflight passes. Denies force push, other refs,
-destructive git operations and direct ``gh`` remote mutations. Does not bypass
-Git pre-push hooks or GitHub branch protection.
+destructive git operations, disallowed ``git worktree add`` destinations, and direct ``gh``
+remote mutations. Does not bypass Git pre-push hooks or GitHub branch protection.
 """
 
 from __future__ import annotations
@@ -23,6 +23,13 @@ _push = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_push)
 push_target_is_allowed_development = _push.push_target_is_allowed_development
 validate_development_push = _push.validate_development_push
+
+_LAYOUT = Path(__file__).resolve().parent.parent / "cursor" / "igx_worktree_layout.py"
+_layout_spec = importlib.util.spec_from_file_location("igx_worktree_layout", _LAYOUT)
+assert _layout_spec and _layout_spec.loader
+_layout = importlib.util.module_from_spec(_layout_spec)
+_layout_spec.loader.exec_module(_layout)
+worktree_add_denial = _layout.worktree_add_denial
 
 _VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s;&|"'-][^\s;&|]*)"""
 _OPTS = rf"(?:\s+-[^\s;&|]*(?:\s+{_VALUE})?)*"
@@ -56,9 +63,7 @@ _FIELD = re.compile(r"\s(?:-[fF]|--field\b|--raw-field\b|--input\b)")
 _EXPLICIT_READ = re.compile(r"""(?:\s-X\s*|\s--method(?:\s+|=))["']?(?i:GET|HEAD)\b""")
 # A direct development push accepts no Git global overrides except a single -C.
 # This excludes -c, --git-dir and --work-tree, which could change the checked repository.
-_DIRECT_PUSH_PREFIX = re.compile(
-    rf"""(?i:git(?:\.exe|\.cmd)?)["']?(?:\s+-C\s+({_VALUE}))?\s+["']?push["']?\s*$"""
-)
+_DIRECT_PUSH_PREFIX = re.compile(rf"""(?i:git(?:\.exe|\.cmd)?)["']?(?:\s+-C\s+({_VALUE}))?\s+["']?push["']?\s*$""")
 
 
 def _gh_api_implicit_post(cmd: str) -> bool:
@@ -150,6 +155,9 @@ def decide(value: object) -> dict[str, str]:
     push_block = _push_denial(cmd, cwd)
     if push_block:
         return push_block
+    wt_block = worktree_add_denial(cmd, cwd)
+    if wt_block:
+        return {"permission": "deny", "user_message": wt_block}
     if any(pattern.search(cmd) for pattern in BANNED) or _gh_api_implicit_post(cmd):
         return {
             "permission": "deny",

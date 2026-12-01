@@ -22,6 +22,7 @@ loading: always
 ## Session artifacts
 
 - Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
+- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository (`.tmp/`, `_agent/`, etc.).
 
 ## Test budget
 

@@ -33,13 +33,13 @@ applications/ MAY import from agents/ and intergrax/
 | [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md) | Full routing, verification, ADR, Full O1 report |
 | [`hep_step.txt`](docs/project/maintainers/bootstrap/hep_step.txt) | HEP step bootstrap (with operator step prompt) |
 
-**Default:** load on-demand rules only when referenced; max 3 extra reads with reason; out-of-scope edit = escalate (`intergrax-core.md`). Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
+**Default:** on-demand rules only when cited; max 3 extra reads with reason; escalate out-of-scope edits (`intergrax-core.md`). Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
 
 ## Delivery DevOS (ticket-first)
 
 - **Tickets SSOT:** [`governance/tickets/`](governance/tickets/) — every product-path batch needs `T-IGX-<NN>-<L>.md`.
 - **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
-- **Default agent role:** `orchestrator` — see [`governance/agent-control-plane/role_registry.yaml`](governance/agent-control-plane/role_registry.yaml).
+- **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
 - **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
 - **Hub:** [DevOS](docs/project/technical/devos/README.md). `DELIVERY_METHOD: IGX-SDD v0.2` opts into `agent-env/skills/igx-devos-ticket-driven-work/SKILL.md`.
 
@@ -59,6 +59,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Session artifacts
 
 - Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
+- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository (`.tmp/`, `_agent/`, etc.).
 
 ## Test budget
 
@@ -67,7 +68,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Token use
 
 - Before an implementation step state: read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why, continue. Editing outside the edit scope is a scope change: escalate.
-- Read with `offset`/`limit` or grep first; no unscoped `coordination/`. `AGENT_INSTRUCTIONS.md`, iteration rule, plan/arch hubs when listed. CI hotfix: `/intergrax-ci-hotfix`.
+- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only; CI hotfix: `/intergrax-ci-hotfix`.
 - Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling
