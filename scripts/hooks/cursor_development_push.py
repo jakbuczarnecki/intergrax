@@ -343,10 +343,17 @@ def validate_coordination_push(
         root = Path(_checked_git(repo, "rev-parse", "--show-toplevel")).resolve()
         _checked_git(root, "symbolic-ref", "HEAD")
         hooks = Path(_checked_git(root, "config", "--get", "core.hooksPath"))
-        if (root / hooks).resolve() != (root / ".githooks").resolve():
+        common = Path(_checked_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+        effective = (root / hooks).resolve()
+        canonical = root / ".githooks"
+        if effective not in {canonical.resolve(), (common.parent / ".githooks").resolve()}:
             return "Canonical .githooks must be installed."
-        if not (root / ".githooks/pre-push").is_file():
-            return "Canonical Git pre-push hook is missing."
+        # Linked worktrees can inherit the main checkout's absolute hooksPath.
+        # Accept it only if the actual pre-push hook is byte-identical.
+        installed = effective / "pre-push"
+        expected = canonical / "pre-push"
+        if not installed.is_file() or not expected.is_file() or installed.read_bytes() != expected.read_bytes():
+            return "Canonical Git pre-push hook is missing or differs from the checked-out hook."
         if _checked_git(root, "status", "--porcelain"):
             return "Coordination publication checkout is not clean."
         origin = _checked_git(root, "rev-parse", "origin/development")

@@ -29,6 +29,15 @@ def main() -> int:
         print("[INFO] Push gate profile is off ([tool.intergrax.push_gate]).")
         return 0
 
+    receipt = subprocess.run(
+        [sys.executable, "-u", str(_REPO / "scripts/governance/check_file_exchange.py"), "range"],
+        cwd=_REPO,
+        check=False,
+    )
+    if receipt.returncode != 0:
+        print("[ERROR] File Exchange receipt validation failed.", file=sys.stderr)
+        return receipt.returncode
+
     if config.diff_scoped_gates:
         rules = "extras" if config.profile == "fast" else "all"
         diff = subprocess.run(

@@ -1,20 +1,22 @@
 # <TASK_ID> — <Functional outcome>
 
-Template version: 1.4.1. Keep the Execution Directive and five numbered headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
+Template version: 1.4.2. Keep the Execution Directive and five numbered headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
 
 ## Execution Directive
-This is an executable assignment under INTEGRAX SDD File Exchange, not a proposal for analysis or drafting. When the Operator supplies this SPEC.md path as the task handoff, fetch/read this exact published file from trusted origin/development, resolve and record its full immutable publication commit (SPEC_COMMIT), not a later development tip, and read the pinned protocol and mandatory sources. Verify actual role eligibility, authority, baseline, workspace, scope and publication prerequisites before edits. Rename the session if supported. Start and carry out the authorized task immediately, including required implementation, tests, a distinct fresh-session read-only verifier, any additional mandatory independent controls, guarded publication and the matching REPORT.md. Do not request routine start, continue, test, commit or publication confirmation for already-authorized work. A specification grants no new permission. Preserve evidence and stop or report partial/blocked/failed only at the protocol's genuine authority, safety, dependency or resource boundary. Return the verified report receipt or exact publication blocker; do not start an unassigned task.
+This is an executable assignment under INTEGRAX SDD File Exchange, not a proposal for analysis or drafting. When the Operator supplies this SPEC.md path as the task handoff, fetch/read this exact published file from trusted origin/development, resolve and record its full immutable publication commit (SPEC_COMMIT), not a later development tip, and read the pinned protocol and mandatory sources. Verify actual role eligibility, authority, baseline, workspace, scope and publication prerequisites before edits. Rename the session if supported. Start immediately and deliver the complete assigned functionality. Implement every in-scope requirement, demonstrate its positive and negative observable behavior, correct in-scope test and independent-review findings, rerun affected evidence and obtain a fresh candidate-bound PASS before claiming COMPLETE. A statement that work was performed, existing passing tests, or merely launching a verifier is not proof. Verify the actual workspace, locked environment, separate verifier shell capability and eligible publication route before expensive execution. Include all mandatory independent controls, guarded publication and the matching REPORT.md. Do not request routine start, continue, test, commit or publication confirmation for already-authorized work. A specification grants no new permission. Preserve evidence and stop or report partial/blocked/failed only at the protocol's genuine authority, safety, dependency or resource boundary. Return the verified report receipt or exact publication blocker; do not start an unassigned task.
 
 ## 1. Identity & References
 - Task / roadmap / session name: <values>
 - Protocol revision: <version and pinned source, or co-published commit>
-- Product baseline: <full SHA>; predecessor: <ID or N/A>
+- Product baseline: <full SHA> / <full tree SHA>
+- Predecessor: <ID or N/A>
 - Ticket, approved plan digest, decisions and publication authority: <exact references for functional scope/digest/write set, role eligibility and separately authorized publication route; explicit PUBLICATION_MODE or report-only/no-change route; applicable gates; no authority inferred from the SPEC>
 - Mandatory reading before edits: <exact repository-relative paths and immutable links/anchors to canonical roadmap, architecture, approved plan/ticket, applicable decisions, existing code and tests; state relevance of each>
 - Skills and roles: <exact existing SKILL.md paths, purpose, stage and authorized role; mandatory separate verification agent and authorized runtime dispatch; additional formal reviewer/certifier when applicable>
 - Assigned coordination paths: <exact SPEC.md, coordination/README.md, coordination/REPORT_TEMPLATE.md, matching REPORT.md; use only assigned paths, no unscoped coordination search>
 - Authorized executor role/environment: <eligible top-level role under current runtime policy, capabilities and real domain-specific restrictions; not a fixed model or vendor>
-- Publication mode: <DIRECT_DEVELOPMENT, REPORT_ONLY or AUTHORIZED_INTEGRATION; exact authority above remains binding>
+- Publication mode: <exactly DIRECT_DEVELOPMENT, REPORT_ONLY or AUTHORIZED_INTEGRATION>
+- Readiness: <owned workspace, frozen environment profile, actual verifier shell capability and publication prerequisite; provision infrastructure separately from product changes>
 
 ## 2. Objective
 <Concrete final behavior, actual gap, user/platform benefit and canonical roadmap requirement. Distinguish new delivery from verification of existing behavior.>
@@ -33,10 +35,12 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 | R01 | <positive requirement> | <test command/node or observation, expected assertion> |
 | R02 | <negative or regression requirement, if applicable> | <test command/node or observation, expected refusal/no side effect> |
 
+- Mandatory evidence IDs: <semicolon-separated R/CP IDs, e.g. R01; R02; CP01; every mandatory criterion>
+- Mandatory gates: <semicolon-separated stable gate names, e.g. ticket-governance; governance-fast; NONE only with canonical reason in the detailed criteria>
 - Required tests/gates: <exact commands and expected exit/results, fixtures and environment limits; applicable adjacent regressions>
 - Separate verification agent: REQUIRED for every task; no N/A. <eligible read-only role, fresh-session dispatch mechanism and exact canonical skill/protocol paths; specify independent test commands/nodes, expected assertions and evidence for each mandatory R/CP; identify additional gates to inspect and permitted environment. Use the README mandatory verification handoff and require the actual verifier receipt in REPORT.md. Require scoped PASS on the exact final product candidate.>
 - Additional formal independent review/certification: <REQUIRED or NOT_APPLICABLE with canonical basis; separate role, protocol, candidate, required verdict and evidence locator. This does not replace the mandatory task verifier.>
-- Evidence contract: bind each R/CP result to the tested full SHA/tree, command or existing evidence locator, actual output/counts and disposition. Reproduce the defect before the fix when applicable; revalidate affected evidence after edits. A test existing in the repository or a self-reported assertion is not a passing witness. Do not waive mandatory reruns.
+- Evidence contract: bind each R/CP result to the tested full SHA/tree, command or existing evidence locator, actual output/counts and disposition. Reproduce the defect before the fix when applicable; revalidate affected evidence after edits. A test existing in the repository or a self-reported assertion is not a passing witness. Run the exact-candidate evidence helper described in README.md; record expected and observed result, real command, exit code and accessible evidence for each mandatory criterion. The separate verifier must independently exercise the specified behavior and return the structured result, not an endorsement. For a REPORT_ONLY task the candidate is exactly the baseline; for implementation the final published candidate must descend from the baseline and include the actual task's nonempty product commits within the authorized write paths. Identify those commits separately from other authorized concurrent development activity. Never accept a newer tree in place of the exact tested final candidate. Do not waive mandatory reruns.
 
 ### Definition of Done
 Declare COMPLETE only when all applicable conditions hold:

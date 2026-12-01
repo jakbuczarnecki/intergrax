@@ -720,3 +720,14 @@ def test_coordination_spec_only_from_assigned_roadmap(coordination_repo):
     assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"intelligence"}) is None
     assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"arch-freeze"}) is not None
     assert m.validate_coordination_push(root) is not None
+
+
+def test_coordination_report_inherits_identical_main_hook(coordination_repo):
+    m, main, _, report, base = coordination_repo
+    linked = main.parent / "linked-report"
+    assert _git(main, "config", "core.hooksPath", str(main / ".githooks")).returncode == 0
+    assert _git(main, "worktree", "add", "-b", "report/linked", str(linked), base).returncode == 0
+    _coordination_commit(linked, report, "# PARTIAL\n")
+    assert m.validate_coordination_push(linked) is None
+    (main / ".githooks/pre-push").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    assert "differs" in m.validate_coordination_push(linked)
