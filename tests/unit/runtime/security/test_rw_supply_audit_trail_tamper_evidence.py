@@ -13,13 +13,19 @@ import dataclasses
 import json
 import secrets
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
+from intergrax.contracts.execution_event_position import ExecutionEventPosition
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
+from intergrax.contracts.positioned_runtime_event import PositionedRuntimeEvent
 from intergrax.runtime.events.store import resolve_runtime_event_persistence
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.security import security_audit_trail as trail_module
 from intergrax.runtime.security.security_audit_trail import (
+    AuditTrailPaginationError,
     EvidencePlaneSecurityAuditTrail,
     SecurityAuditTrail,
 )
@@ -194,3 +200,356 @@ def _clean_trail() -> SecurityAuditTrail:
     trail = SecurityAuditTrail()
     _append_three(trail)
     return trail
+
+
+# --------------------------------------------------------------------- audit stream pagination (EX-D6-01, F-D6-02)
+
+
+class _PaginatingEvidencePort:
+    """Delegate evidence port with a replaceable ``list_positioned_for_run`` (bounded faulty backend)."""
+
+    def __init__(
+        self,
+        inner: EvidencePersistencePort,
+        handler: Callable[..., list[PositionedRuntimeEvent]],
+        *,
+        max_calls: int = 12,
+    ) -> None:
+        self._inner = inner
+        self._handler = handler
+        self._max_calls = max_calls
+        self.list_positioned_for_run_calls = 0
+
+    def list_positioned_for_run(
+        self,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int = 1000,
+        through: object = None,
+        after: object = None,
+    ) -> list[PositionedRuntimeEvent]:
+        self.list_positioned_for_run_calls += 1
+        if self.list_positioned_for_run_calls > self._max_calls:
+            raise RuntimeError("faulty pagination test guard: list_positioned_for_run call budget exceeded")
+        return self._handler(
+            self._inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=self.list_positioned_for_run_calls,
+        )
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._inner, name)
+
+
+def _small_page_trail(db_path: Path, *, page_limit: int = 2) -> EvidencePlaneSecurityAuditTrail:
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(trail_module, "_PAGE_LIMIT", page_limit)
+    trail = EvidencePlaneSecurityAuditTrail(port)
+    trail._pagination_monkeypatch = monkeypatch  # type: ignore[attr-defined]
+    return trail
+
+
+def _append_n(trail: EvidencePlaneSecurityAuditTrail, count: int) -> None:
+    for index in range(count):
+        trail.append(
+            tenant_id=_TENANT,
+            action=f"action-{index}",
+            actor_id="operator-1",
+            resource=f"resource-{index}",
+            metadata={"index": index},
+        )
+
+
+def _pass_through_list(
+    inner: object,
+    run_id: str,
+    *,
+    tenant_id: str,
+    limit: int,
+    through: object,
+    after: object,
+    call_number: int,
+) -> list[PositionedRuntimeEvent]:
+    return inner.list_positioned_for_run(  # type: ignore[union-attr]
+        run_id,
+        tenant_id=tenant_id,
+        limit=limit,
+        through=through,
+        after=after,
+    )
+
+
+def test_sup_07f_multipage_chain_verifies(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    trail = _small_page_trail(db_path, page_limit=2)
+    try:
+        _append_n(trail, 5)
+        report = trail.verify_chain(_TENANT)
+        assert report.intact is True
+        assert report.verified_count == 5
+        assert report.head_digest == trail.head_digest(_TENANT)
+    finally:
+        trail._pagination_monkeypatch.undo()  # type: ignore[attr-defined]
+
+
+def test_sup_07g_append_continues_across_stream_pages(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    trail = _small_page_trail(db_path, page_limit=2)
+    try:
+        _append_n(trail, 4)
+        head_before = trail.head_digest(_TENANT)
+        trail.append(tenant_id=_TENANT, action="action-4", actor_id="operator-1", resource="resource-4")
+        report = trail.verify_chain(_TENANT)
+        assert report.intact is True
+        assert report.verified_count == 5
+        assert report.head_digest != head_before
+    finally:
+        trail._pagination_monkeypatch.undo()  # type: ignore[attr-defined]
+
+
+def test_sup_07h_repeated_page_fails_closed(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+    first_page: list[PositionedRuntimeEvent] = []
+
+    def repeating_list(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        nonlocal first_page
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if after is None:
+            first_page = list(page)
+            return page
+        return first_page
+
+    wrapper = _PaginatingEvidencePort(port, repeating_list, max_calls=6)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(port)
+        _append_n(trail, 4)
+        trail._evidence = cast(EvidencePersistencePort, wrapper)
+        with pytest.raises(AuditTrailPaginationError):
+            trail.verify_chain(_TENANT)
+        assert wrapper.list_positioned_for_run_calls <= 6
+
+
+def test_sup_07i_unordered_page_fails_closed(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+
+    def shuffled_page(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if len(page) >= 2 and after is not None:
+            return [page[1], page[0], *page[2:]]
+        return page
+
+    wrapper = _PaginatingEvidencePort(port, shuffled_page, max_calls=8)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(cast(EvidencePersistencePort, wrapper))
+        _append_n(trail, 4)
+        with pytest.raises(AuditTrailPaginationError):
+            trail.verify_chain(_TENANT)
+
+
+def test_sup_07j_foreign_tenant_on_page_fails_closed(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+
+    def foreign_tenant(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if page and call_number > 1:
+            foreign_event = page[0].event.model_copy(update={"tenant_id": "tenant-b"})
+            return [PositionedRuntimeEvent(event=foreign_event, position=page[0].position), *page[1:]]
+        return page
+
+    wrapper = _PaginatingEvidencePort(port, foreign_tenant, max_calls=8)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(cast(EvidencePersistencePort, wrapper))
+        _append_n(trail, 3)
+        with pytest.raises(AuditTrailPaginationError):
+            trail.verify_chain(_TENANT)
+
+
+def test_sup_07k_bad_terminal_page_fails_closed(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+
+    def corrupt_tail(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if page and len(page) < limit and after is not None:
+            regressed = ExecutionEventPosition(page[-1].position.value - 1)
+            return [*page[:-1], PositionedRuntimeEvent(event=page[-1].event, position=regressed)]
+        return page
+
+    wrapper = _PaginatingEvidencePort(port, corrupt_tail, max_calls=8)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(cast(EvidencePersistencePort, wrapper))
+        _append_n(trail, 3)
+        with pytest.raises(AuditTrailPaginationError):
+            trail.verify_chain(_TENANT)
+
+
+def test_sup_07m_foreign_run_on_page_fails_closed(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+
+    def foreign_run(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if page and call_number > 1:
+            foreign_event = page[0].event.model_copy(update={"run_id": "run_foreign"})
+            return [PositionedRuntimeEvent(event=foreign_event, position=page[0].position), *page[1:]]
+        return page
+
+    wrapper = _PaginatingEvidencePort(port, foreign_run, max_calls=8)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(cast(EvidencePersistencePort, wrapper))
+        _append_n(trail, 3)
+        with pytest.raises(AuditTrailPaginationError):
+            trail.verify_chain(_TENANT)
+
+
+def test_sup_07l_no_append_after_failed_head_read(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+    fault_active = {"enabled": False}
+
+    def repeating_list(
+        inner: object,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int,
+        through: object,
+        after: object,
+        call_number: int,
+    ) -> list[PositionedRuntimeEvent]:
+        page = _pass_through_list(
+            inner,
+            run_id,
+            tenant_id=tenant_id,
+            limit=limit,
+            through=through,
+            after=after,
+            call_number=call_number,
+        )
+        if fault_active["enabled"] and after is not None:
+            return inner.list_positioned_for_run(  # type: ignore[union-attr]
+                run_id,
+                tenant_id=tenant_id,
+                limit=limit,
+                through=through,
+                after=None,
+            )
+        return page
+
+    wrapper = _PaginatingEvidencePort(port, repeating_list, max_calls=6)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(trail_module, "_PAGE_LIMIT", 2)
+        trail = EvidencePlaneSecurityAuditTrail(port)
+        _append_n(trail, 4)
+        trail._evidence = cast(EvidencePersistencePort, wrapper)
+        fault_active["enabled"] = True
+        rows_before = len(_stored_rows(db_path))
+        with pytest.raises(AuditTrailPaginationError):
+            trail.append(tenant_id=_TENANT, action="blocked", actor_id="operator-1", resource="x")
+        assert len(_stored_rows(db_path)) == rows_before
