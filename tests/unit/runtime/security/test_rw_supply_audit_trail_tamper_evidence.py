@@ -15,7 +15,7 @@ import secrets
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from intergrax.contracts.execution_event_position import ExecutionEventPosition
@@ -670,7 +670,7 @@ def test_sup_07r_short_stream_unordered_positions_head_fails_closed(tmp_path: Pa
 class _EvidencePortWithoutPositionedReads:
     """Delegates writes but omits ``list_positioned_for_run`` (hostile persistence)."""
 
-    def __init__(self, store: EvidencePersistencePort, *, decoy_events: list[object]) -> None:
+    def __init__(self, store: EvidencePersistencePort, *, decoy_events: list[Any]) -> None:
         self._store = store
         self._decoy_events = decoy_events
         self.list_for_task_calls = 0
