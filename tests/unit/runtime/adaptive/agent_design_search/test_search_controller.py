@@ -130,6 +130,38 @@ class FinalResponseLabRootPort:
         )
 
 
+class FailingConsumeLedger(AdasLabBudgetLedger):
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        raise RuntimeError("ledger consume failed")
+
+
+class PartialTelemetryLabRootPort(FinalResponseLabRootPort):
+    """Override baseline telemetry to induce partial accounting on the first root."""
+
+    def __init__(
+        self,
+        *,
+        baseline_tokens: float | None = 1.0,
+        baseline_monetary: float | None = 0.0,
+    ) -> None:
+        super().__init__()
+        self._baseline_tokens = baseline_tokens
+        self._baseline_monetary = baseline_monetary
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        if request.label == "baseline" and outcome.succeeded:
+            return AdasRootExecutionOutcome(
+                execution_id=outcome.execution_id,
+                final_response=outcome.final_response,
+                effective_merge_strategy=outcome.effective_merge_strategy,
+                tokens_consumed=self._baseline_tokens,
+                monetary_consumed=self._baseline_monetary,
+                succeeded=True,
+            )
+        return outcome
+
+
 def _envelope(tenant_id: str = "tenant-a", workspace_id: str = "ws-a") -> AdasOperationalEnvelope:
     now = datetime.now(UTC)
     return AdasOperationalEnvelope.model_validate(
@@ -241,3 +273,46 @@ async def test_controller_positive_w1_loop() -> None:
     assert result.baseline_execution_ref is not None
     assert result.candidate_execution_ref is not None
     assert result.resource_accounting.root_executions_consumed == 2
+
+
+@pytest.mark.parametrize(
+    ("port", "ledger"),
+    [
+        pytest.param(
+            PartialTelemetryLabRootPort(baseline_tokens=None, baseline_monetary=0.0),
+            AdasLabBudgetLedger(),
+            id="partial-tokens",
+        ),
+        pytest.param(
+            PartialTelemetryLabRootPort(baseline_tokens=1.0, baseline_monetary=None),
+            AdasLabBudgetLedger(),
+            id="partial-monetary",
+        ),
+        pytest.param(
+            FinalResponseLabRootPort(),
+            FailingConsumeLedger(),
+            id="ledger-failure",
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_incomplete_baseline_accounting_blocks_candidate(port, ledger) -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    archive = InMemoryAgentDesignArchive()
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
+    controller = AgentDesignSearchController(
+        archive=archive,
+        static_gate=AgentStaticGate(store),
+        strategy=RuleBasedVariantStrategy(),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=AgentCandidateEvaluator(),
+        policy=policy,
+        task_input="lab-task",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+    )
+    result = await controller.run(objective)
+    assert len(port.execution_ids) == 1
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.status in {"cancelled", "completed"}

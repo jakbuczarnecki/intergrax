@@ -802,3 +802,130 @@ async def test_r12_ef_missing_vs_zero_telemetry_distinction() -> None:
     assert missing.tokens_consumed is None
     refused, _ = policy2.admit_root_execution(search_run_id="run-2")
     assert refused is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+
+
+class PartialCandidateTelemetryPort(FinalResponseLabRootPort):
+    """Override candidate telemetry without changing canonical LAB composition."""
+
+    def __init__(
+        self,
+        *,
+        candidate_tokens: float | None | object = ...,
+        candidate_monetary: float | None | object = ...,
+    ) -> None:
+        super().__init__()
+        self._candidate_tokens = candidate_tokens
+        self._candidate_monetary = candidate_monetary
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        if request.label != "candidate" or not outcome.succeeded:
+            return outcome
+        tokens = outcome.tokens_consumed if self._candidate_tokens is ... else self._candidate_tokens
+        monetary = outcome.monetary_consumed if self._candidate_monetary is ... else self._candidate_monetary
+        return AdasRootExecutionOutcome(
+            execution_id=outcome.execution_id,
+            final_response=outcome.final_response,
+            effective_merge_strategy=outcome.effective_merge_strategy,
+            tokens_consumed=tokens,  # type: ignore[arg-type]
+            monetary_consumed=monetary,  # type: ignore[arg-type]
+            succeeded=True,
+        )
+
+
+class FailOnNthConsumeLedger:
+    """Fail canonical ledger reconciliation on the Nth consume (baseline succeeds, candidate fails)."""
+
+    def __init__(self, inner: AdasAggregateCanonicalLedger, *, fail_on: int) -> None:
+        self._inner = inner
+        self._fail_on = fail_on
+        self._attempts = 0
+
+    def snapshot_root_available(self) -> RunBudget:
+        return self._inner.snapshot_root_available()
+
+    def grant_child_budget(
+        self,
+        *,
+        execution_id: ExecutionId,
+        parent_execution_id: ExecutionId,
+        decision: ChildBudgetAllocationDecision,
+    ) -> ExecutionBudgetReservationGrant:
+        return self._inner.grant_child_budget(
+            execution_id=execution_id,
+            parent_execution_id=parent_execution_id,
+            decision=decision,
+        )
+
+    def release_child_budget(self, execution_id: ExecutionId) -> None:
+        self._inner.release_child_budget(execution_id)
+
+    def ensure_shared_participant(
+        self,
+        execution_id: ExecutionId,
+        *,
+        parent_execution_id: ExecutionId,
+    ) -> None:
+        self._inner.ensure_shared_participant(execution_id, parent_execution_id=parent_execution_id)
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        self._attempts += 1
+        if self._attempts >= self._fail_on:
+            raise RuntimeError("ledger consume failed")
+        self._inner.consume_budget(execution_id, amounts)
+
+
+@pytest.mark.parametrize(
+    ("port_factory", "ledger_factory"),
+    [
+        pytest.param(
+            lambda: PartialCandidateTelemetryPort(candidate_tokens=None, candidate_monetary=0.0),
+            lambda objective: AdasAggregateCanonicalLedger.for_objective(
+                objective,
+                per_dispatch_token_ceiling=W1_LAB_PER_ROOT_TOKEN_CEILING,
+            ),
+            id="candidate-partial-tokens",
+        ),
+        pytest.param(
+            lambda: PartialCandidateTelemetryPort(candidate_tokens=1.0, candidate_monetary=None),
+            lambda objective: AdasAggregateCanonicalLedger.for_objective(
+                objective,
+                per_dispatch_token_ceiling=W1_LAB_PER_ROOT_TOKEN_CEILING,
+            ),
+            id="candidate-partial-monetary",
+        ),
+        pytest.param(
+            lambda: FinalResponseLabRootPort(),
+            lambda objective: FailOnNthConsumeLedger(
+                AdasAggregateCanonicalLedger.for_objective(
+                    objective,
+                    per_dispatch_token_ceiling=W1_LAB_PER_ROOT_TOKEN_CEILING,
+                ),
+                fail_on=2,
+            ),
+            id="candidate-ledger-failure",
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_incomplete_candidate_accounting_prevents_selection(
+    port_factory,
+    ledger_factory,
+) -> None:
+    archive = InMemoryAgentDesignArchive()
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    port = port_factory()
+    aggregate = ledger_factory(objective)
+    controller, objective, port, _, _ = _build_controller(
+        archive,
+        port=port,
+        objective=objective,
+        policy=AgentDesignSearchPolicy(objective=objective, ledger=aggregate),
+    )
+    result = await controller.run(objective)
+    assert len(port.execution_ids) == 2
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.status == "completed"
+    assert result.candidate_execution_ref is not None

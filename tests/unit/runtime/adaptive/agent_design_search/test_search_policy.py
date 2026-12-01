@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_budget_ledger_port import (
     ChildBudgetAllocationDecision,
@@ -62,6 +63,20 @@ class AdasLabBudgetLedger:
 
     def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
         _ = (execution_id, amounts)
+
+
+class ConsumeTrackingLedger(AdasLabBudgetLedger):
+    def __init__(self) -> None:
+        super().__init__()
+        self.consumed: list[BudgetUsageTotals] = []
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        self.consumed.append(amounts)
+
+
+class FailingConsumeLedger(AdasLabBudgetLedger):
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        raise RuntimeError("ledger consume failed")
 
 
 def _envelope(tenant_id: str = "tenant-a", workspace_id: str = "ws-a") -> AdasOperationalEnvelope:
@@ -247,3 +262,60 @@ def test_admitted_run_budget_caps_to_remaining_aggregate() -> None:
     outcome, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand")
     assert outcome is SearchAdmissionOutcome.ADMITTED
     assert policy.admitted_run_budget.max_total_tokens == 500
+
+
+@pytest.mark.parametrize(
+    ("tokens", "monetary", "missing_field"),
+    [
+        (None, 0.0, "tokens"),
+        (1.0, None, "monetary"),
+    ],
+)
+def test_partial_telemetry_blocks_admission(
+    tokens: float | None,
+    monetary: float | None,
+    missing_field: str,
+) -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    ledger = ConsumeTrackingLedger()
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
+    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    policy.mark_dispatched()
+    evidence = policy.reconcile_execution(
+        tokens=tokens,
+        monetary=monetary,
+        execution_id="exec_0123456789abcdef0123456789abcdef",
+    )
+    assert policy.root_executions_consumed == 0
+    assert not policy.accounting_reconciled
+    assert ledger.consumed == []
+    if missing_field == "tokens":
+        assert evidence.tokens_consumed is None
+        assert evidence.monetary_consumed == monetary
+    else:
+        assert evidence.tokens_consumed == tokens
+        assert evidence.monetary_consumed is None
+    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+
+
+def test_ledger_reconciliation_failure_blocks_admission() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=FailingConsumeLedger())
+    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    policy.mark_dispatched()
+    evidence = policy.reconcile_execution(
+        tokens=1.0,
+        monetary=0.0,
+        execution_id="exec_0123456789abcdef0123456789abcdef",
+    )
+    assert evidence.tokens_consumed == 1.0
+    assert evidence.monetary_consumed == 0.0
+    assert policy.root_executions_consumed == 0
+    assert not policy.accounting_reconciled
+    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING

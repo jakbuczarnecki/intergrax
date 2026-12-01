@@ -50,6 +50,10 @@ class AgentDesignSearchPolicy:
         return self._root_executions
 
     @property
+    def accounting_reconciled(self) -> bool:
+        return self._accounting_complete and not self._reconciliation_pending
+
+    @property
     def admitted_run_budget(self) -> RunBudget:
         if self._last_admitted_run_budget is None:
             msg = "root execution was not admitted"
@@ -168,18 +172,30 @@ class AgentDesignSearchPolicy:
                 monetary_consumed=None,
                 root_executions_consumed=self._root_executions,
             )
-        if tokens is not None:
-            self._tokens = (self._tokens or 0.0) + tokens
-        if monetary is not None:
-            self._monetary = (self._monetary or 0.0) + monetary
-        self._root_executions += 1
-        self._reconciliation_pending = False
-        self._accounting_complete = True
-        amounts = BudgetUsageTotals(total_tokens=int(tokens or 0))
+        if tokens is None or monetary is None:
+            self._accounting_complete = False
+            self._reconciliation_pending = True
+            return ResourceAccountingEvidence(
+                tokens_consumed=tokens,
+                monetary_consumed=monetary,
+                root_executions_consumed=self._root_executions,
+            )
+        amounts = BudgetUsageTotals(total_tokens=int(tokens))
         try:
             self.ledger.consume_budget(execution_id, amounts)  # type: ignore[arg-type]
         except Exception:
             self._accounting_complete = False
+            self._reconciliation_pending = True
+            return ResourceAccountingEvidence(
+                tokens_consumed=tokens,
+                monetary_consumed=monetary,
+                root_executions_consumed=self._root_executions,
+            )
+        self._tokens = (self._tokens or 0.0) + tokens
+        self._monetary = (self._monetary or 0.0) + monetary
+        self._root_executions += 1
+        self._reconciliation_pending = False
+        self._accounting_complete = True
         return ResourceAccountingEvidence(
             tokens_consumed=self._tokens,
             monetary_consumed=self._monetary,

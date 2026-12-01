@@ -133,6 +133,14 @@ class AgentDesignSearchController:
             monetary=baseline_exec.monetary_consumed,
             execution_id=baseline_exec.execution_id,
         )
+        if not self._policy.accounting_reconciled:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                "baseline execution accounting incomplete",
+                accounting,
+            )
 
         draft = self._strategy.propose(
             objective=objective,
@@ -225,6 +233,18 @@ class AgentDesignSearchController:
             monetary=candidate_exec.monetary_consumed,
             execution_id=candidate_exec.execution_id,
         )
+        if not self._policy.accounting_reconciled:
+            return self._completed_run(
+                objective,
+                search_run_id,
+                started,
+                SearchSelectionOutcome.ABSTAIN,
+                accounting,
+                baseline_exec.execution_id,
+                candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+                stop_reason="candidate execution accounting incomplete",
+            )
 
         baseline_eval = self._evaluator.build_eval_result(
             candidate_id=draft.candidate_id,
@@ -254,13 +274,18 @@ class AgentDesignSearchController:
         now = datetime.now(UTC)
         cost_report: dict[str, AdasJsonValue] | None = None
         retention: AdasW1BaselineRetentionProvenance | None = None
-        if selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE:
+        if (
+            selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+            and accounting.tokens_consumed is not None
+            and accounting.monetary_consumed is not None
+            and accounting.root_executions_consumed is not None
+        ):
             cost_report = {
                 "accounting_evidence_ref": f"acct_{search_run_id}",
                 "completeness": "complete",
-                "tokens_consumed": accounting.tokens_consumed or 0.0,
-                "monetary_consumed": accounting.monetary_consumed or 0.0,
-                "root_executions_consumed": accounting.root_executions_consumed or 2,
+                "tokens_consumed": accounting.tokens_consumed,
+                "monetary_consumed": accounting.monetary_consumed,
+                "root_executions_consumed": accounting.root_executions_consumed,
                 "candidate_id": draft.candidate_id,
                 "objective_id": objective.objective_id,
                 "search_run_id": search_run_id,
@@ -427,6 +452,7 @@ class AgentDesignSearchController:
         _search_run: AgentDesignSearchRun,
         started: datetime,
         detail: str,
+        accounting: ResourceAccountingEvidence | None = None,
     ) -> AgentDesignSearchRun:
         completed = datetime.now(UTC)
         return AgentDesignSearchRun(
@@ -439,7 +465,7 @@ class AgentDesignSearchController:
             strategy_name="rule_based_w1_merge",
             status="cancelled",
             baseline=objective.baseline,
-            resource_accounting=ResourceAccountingEvidence(),
+            resource_accounting=accounting or ResourceAccountingEvidence(),
             selection_outcome=SearchSelectionOutcome.ABSTAIN,
             started_at=started,
             completed_at=completed,
