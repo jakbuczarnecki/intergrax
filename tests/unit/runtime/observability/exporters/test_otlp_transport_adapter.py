@@ -514,23 +514,28 @@ def test_otlp_sdk_bounded_transport_failure_raises_otlp_transport_error() -> Non
         observability_export_payload_from_runtime_event,
     )
 
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        _, unused_port = sock.getsockname()
-    config = OtlpExportConfiguration(
-        endpoint=f"http://127.0.0.1:{unused_port}/v1/logs",
-        protocol=OtlpProtocol.HTTP_PROTOBUF,
-        timeout_seconds=0.5,
-    )
-    transport = OtlpTransport(config)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    sock.bind(("127.0.0.1", 0))
+    _, unused_port = sock.getsockname()
     try:
-        started = time.monotonic()
-        with pytest.raises(OtlpTransportError):
-            transport.export(observability_export_payload_from_runtime_event(_event()))
-        elapsed = time.monotonic() - started
-        assert elapsed <= 3.0
+        config = OtlpExportConfiguration(
+            endpoint=f"http://127.0.0.1:{unused_port}/v1/logs",
+            protocol=OtlpProtocol.HTTP_PROTOBUF,
+            timeout_seconds=0.5,
+        )
+        transport = OtlpTransport(config)
+        try:
+            started = time.monotonic()
+            with pytest.raises(OtlpTransportError):
+                transport.export(observability_export_payload_from_runtime_event(_event()))
+            elapsed = time.monotonic() - started
+            assert elapsed <= 3.0
+        finally:
+            transport.close()
     finally:
-        transport.close()
+        sock.close()
 
 
 @pytest.mark.parametrize(
