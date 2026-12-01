@@ -22,6 +22,7 @@ from intergrax.applications.contracts.environment_profile import (
     MemoryProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.persistence_topology import DeploymentTopology, PersistenceTopology
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_durability_evidence import (
@@ -167,6 +168,91 @@ def test_enabled_episodic_recall_without_implementation_fails_closed() -> None:
             session_turn_index_store=None,
         )
     assert direct.value.reason is MemoryOrgSessionAdmissionReason.EPISODIC_RECALL_NOT_BOUND
+
+
+@pytest.mark.asyncio
+async def test_sqlite_organization_profile_restart_evidence_admits_single_host(
+    tmp_path: Path,
+) -> None:
+    from intergrax.runtime.organization.organization_profile import (
+        OrganizationIdentity,
+        OrganizationProfile,
+    )
+    from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
+        SQLiteOrganizationProfileStore,
+    )
+
+    env = _strict_product(MemoryProfile(enable_org_memory=True))
+    env.meta = env.meta.model_copy(update={"deployment_topology": DeploymentTopology.SINGLE_HOST})
+    assert env.meta.required_persistence_topology is PersistenceTopology.DURABLE_SINGLE_HOST
+
+    db_path = tmp_path / "org_restart.db"
+    store = SQLiteOrganizationProfileStore(db_path=str(db_path))
+    profile = OrganizationProfile(
+        identity=OrganizationIdentity(organization_id="org-ii-0002", name="Acme"),
+    )
+    profile.system_instructions = "distinctive-ii-0002-restart-instructions"
+    await store.save_profile(profile)
+    store.close()
+
+    reopened = SQLiteOrganizationProfileStore(db_path=str(db_path))
+    reloaded = await reopened.get_profile("org-ii-0002")
+    assert reloaded.system_instructions == "distinctive-ii-0002-restart-instructions"
+    assert isinstance(reopened, SQLiteOrganizationProfileStore)
+
+    durability = _session_restart_registry("sqlite.organization_profile")
+    validate_organization_and_session_admission(
+        env,
+        session_storage=InMemorySessionStorage(),
+        organization_profile_store=reopened,
+        durability_evidence_registry=durability,
+    )
+
+
+def test_sqlite_organization_profile_multi_host_with_restart_evidence_refused(
+    tmp_path: Path,
+) -> None:
+    from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
+        SQLiteOrganizationProfileStore,
+    )
+
+    env = _strict_product(MemoryProfile(enable_org_memory=True))
+    env.meta = env.meta.model_copy(update={"deployment_topology": DeploymentTopology.MULTI_HOST})
+    assert env.meta.required_persistence_topology is PersistenceTopology.SHARED_MULTI_HOST
+
+    store = SQLiteOrganizationProfileStore(db_path=str(tmp_path / "org_multi.db"))
+    durability = _session_restart_registry("sqlite.organization_profile")
+
+    with pytest.raises(MemoryOrgSessionAdmissionError) as refusal:
+        validate_organization_and_session_admission(
+            env,
+            session_storage=InMemorySessionStorage(),
+            organization_profile_store=store,
+            durability_evidence_registry=durability,
+        )
+    assert refusal.value.reason is MemoryOrgSessionAdmissionReason.ORG_STORE_NOT_DURABLE
+    message = str(refusal.value).lower()
+    assert "shared" in message
+    assert "atomic" in message
+
+
+def test_sqlite_organization_profile_without_restart_evidence_refused(tmp_path: Path) -> None:
+    from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
+        SQLiteOrganizationProfileStore,
+    )
+
+    env = _strict_product(MemoryProfile(enable_org_memory=True))
+    store = SQLiteOrganizationProfileStore(db_path=str(tmp_path / "org_no_evidence.db"))
+
+    with pytest.raises(MemoryOrgSessionAdmissionError) as refusal:
+        validate_organization_and_session_admission(
+            env,
+            session_storage=InMemorySessionStorage(),
+            organization_profile_store=store,
+            durability_evidence_registry=InMemoryMemoryProviderDurabilityEvidenceRegistry(),
+        )
+    assert refusal.value.reason is MemoryOrgSessionAdmissionReason.ORG_STORE_NOT_DURABLE
+    assert "restart-reopen" in str(refusal.value).lower()
 
 
 def test_document_store_session_with_restart_evidence_passes() -> None:

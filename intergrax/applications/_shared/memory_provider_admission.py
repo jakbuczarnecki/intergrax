@@ -614,6 +614,47 @@ def _validate_user_profile_store_shared_posture(
     ) from None
 
 
+def _organization_store_shared_multi_host_refusal_reason(
+    env: ApplicationEnvironmentProfile,
+    *,
+    organization_profile_store: OrganizationProfileStore,
+) -> str | None:
+    """Organization store admission: atomicity is per aggregate save_profile, not document-store CAS."""
+    required = env.meta.required_persistence_topology
+    if required is not PersistenceTopology.SHARED_MULTI_HOST:
+        return None
+    from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
+        SQLiteOrganizationProfileStore,
+    )
+
+    if isinstance(organization_profile_store, SQLiteOrganizationProfileStore):
+        return "organization profile store does not provide shared multi-host atomic aggregate save operations"
+    return (
+        "organization profile store lacks an established contract for shared "
+        "multi-host atomic aggregate save operations"
+    )
+
+
+def _validate_organization_store_shared_posture(
+    env: ApplicationEnvironmentProfile,
+    *,
+    organization_profile_store: OrganizationProfileStore,
+) -> None:
+    """Reject multi-host organization profile stores without atomic aggregate save contract."""
+    if not wiring_fails_closed(env):
+        return
+    refusal = _organization_store_shared_multi_host_refusal_reason(
+        env,
+        organization_profile_store=organization_profile_store,
+    )
+    if refusal is None:
+        return
+    raise MemoryOrgSessionAdmissionError(
+        MemoryOrgSessionAdmissionReason.ORG_STORE_NOT_DURABLE,
+        refusal,
+    )
+
+
 def _validate_document_store_shared_posture(
     env: ApplicationEnvironmentProfile,
     *,
@@ -691,6 +732,10 @@ def validate_organization_and_session_admission(
                 f"organization profile store {type(organization_profile_store).__name__} "
                 "lacks trusted restart-reopen durability evidence",
             )
+        _validate_organization_store_shared_posture(
+            env,
+            organization_profile_store=organization_profile_store,
+        )
     if persistent_canonical_user_profile_memory_required(env):
         if not _session_storage_is_durable(
             session_storage,
