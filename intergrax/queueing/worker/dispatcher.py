@@ -90,6 +90,18 @@ def _execute_document_store_wake(
         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
         tenant_id=tenant_id,
     )
+    try:
+        durable_request = document_store_task_queue.assert_wake_envelope_matches(
+            handle,
+            tenant_id=tenant_id,
+            logical_task_name=logical_task_name,
+            transport_run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
+    except TaskDeliveryMismatchError as exc:
+        raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
+
     status = document_store_task_queue.get_status_if_present(handle)
     if status is not None and is_terminal_task_status(status):
         return _durable_wake_terminal_ack()
@@ -111,9 +123,13 @@ def _execute_document_store_wake(
     presented: LeaseOwnership = wake_claim.presented_claim
     wake_request = wake_claim.request
     try:
-        document_store_task_queue.assert_delivery_matches(
+        document_store_task_queue.assert_wake_envelope_matches(
             handle,
             tenant_id=tenant_id,
+            logical_task_name=logical_task_name,
+            transport_run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
             identity=wake_request.identity,
         )
     except TaskDeliveryMismatchError as exc:
@@ -152,11 +168,11 @@ def _execute_document_store_wake(
             causal_evidence_persistence=causal_evidence_persistence,
             handler=lambda: execute_logical_task(
                 registry=registry,
-                logical_task_name=logical_task_name,
+                logical_task_name=durable_request.task_name,
                 tenant_id=execution_identity.tenant_id,
                 run_id=str(execution_identity.run_id),
-                payload=payload,
-                idempotency_key=idempotency_key,
+                payload=durable_request.payload,
+                idempotency_key=durable_request.idempotency_key,
                 idempotency_store=idempotency_store,
                 lease_seconds=lock_ttl_seconds,
                 completed_ttl_seconds=completed_ttl_seconds,

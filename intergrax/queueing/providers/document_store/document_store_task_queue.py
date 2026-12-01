@@ -160,6 +160,42 @@ def _assert_delivery_matches_row(
             )
 
 
+def _row_idempotency_key(row: dict[str, object]) -> str | None:
+    raw = row.get("idempotency_key")
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None
+
+
+def _assert_wake_envelope_matches_row(
+    row: dict[str, object],
+    *,
+    tenant_id: str,
+    logical_task_name: str,
+    transport_run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+    identity: TaskExecutionIdentity | None,
+) -> None:
+    _assert_delivery_matches_row(row, tenant_id=tenant_id, identity=identity)
+    stored_name = str(row.get("task_name") or "").strip()
+    if stored_name != logical_task_name:
+        raise TaskDeliveryMismatchError(
+            f"delivery logical task name {logical_task_name!r} does not match row {stored_name!r}",
+        )
+    stored_run = str(row.get("run_id") or "").strip()
+    if stored_run != transport_run_id:
+        raise TaskDeliveryMismatchError(
+            f"delivery transport run_id {transport_run_id!r} does not match row {stored_run!r}",
+        )
+    stored_payload = base64.b64decode(str(row["payload_base64"]).encode("ascii"))
+    if stored_payload != payload:
+        raise TaskDeliveryMismatchError("delivery payload does not match stored row payload bytes")
+    if _row_idempotency_key(row) != idempotency_key:
+        raise TaskDeliveryMismatchError("delivery idempotency_key does not match stored row")
+
+
 def _require_live_row_claim(
     row: dict[str, object],
     *,
@@ -239,6 +275,32 @@ class DocumentStoreTaskQueue(TaskQueue):
         if row is None:
             raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
         _assert_delivery_matches_row(row, tenant_id=tenant_id, identity=identity)
+
+    def assert_wake_envelope_matches(
+        self,
+        handle: TaskHandle,
+        *,
+        tenant_id: str,
+        logical_task_name: str,
+        transport_run_id: str,
+        payload: bytes,
+        idempotency_key: str | None,
+        identity: TaskExecutionIdentity | None = None,
+    ) -> TaskRequest:
+        """Validate a Celery wake envelope against the durable row before claim or terminal ack."""
+        row = self._load(handle)
+        if row is None:
+            raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
+        _assert_wake_envelope_matches_row(
+            row,
+            tenant_id=tenant_id,
+            logical_task_name=logical_task_name,
+            transport_run_id=transport_run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            identity=identity,
+        )
+        return self._request_from_row(tenant_id, row)
 
     @property
     def document_store(self) -> DocumentStore:
