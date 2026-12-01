@@ -62,6 +62,34 @@ Read the current operator decisions in `governance/tickets/T-IGX-099-A.md`. **OD
 
 **OD-DEVOS-AUTONOMY-01** (standing mandate, ticket record): within existing approvals on those roadmaps, the orchestrator acts on the mandate — prepares technical authorizations, reconciles dependencies, runs gates, publishes, and **organizes** separate certification or audit sessions per IIAC Amendment 01 section 7 — without prompting the Operator for routine consent templates. Each independent certification still requires a **new dedicated session** (R-2/R-3); Cursor `Task` review subagents are tooling only, not G6/IIAC organizational sign-off (`INDEPENDENT-REVIEW-HANDOFF.md`). Material scope, security-policy, digest approval, write-set expansion, and gate exceptions remain Operator-only.
 
+#### Independent sessions — verified `cursor-agent` CLI dispatch
+
+Use this instead of asking the Operator to paste audit/cert boilerplate or using `Task` when a **new process** with its own `session_id` is required (`INDEPENDENT-CERTIFIER-01` verified on Windows).
+
+1. **Handoff (orchestrator):** Write the audit/cert contract under `.tmp/session/<slug>/…-handoff.md` only — ticket, approved plan digest, pinned SHAs, PR refs, required controls from the ticket/plan (not the full test matrix unless the contract lists it), forbidden edits, and verdict vocabulary. The orchestrator session must not be the auditee.
+2. **Launch (new process, no `--resume` from implementer/orchestrator chat):** PowerShell, repo root; keep existing trust — `--trust` and workspace trust are operator/client prerequisites, not a bypass to add or remove.
+
+```powershell
+& "$env:LOCALAPPDATA\cursor-agent\cursor-agent.cmd" -p --trust `
+  --workspace "<absolute-repo-root>" --output-format json --model composer-2.5 `
+  "SESSION_NAME: <name> | ROLE: independent-quality-auditor | Execute handoff at <handoff-path>"
+```
+
+Binary: `%LOCALAPPDATA%\cursor-agent\cursor-agent.cmd` or `cursor-agent` on PATH (same discovery as `scripts/cursor/igx_factory_supervisor.py`). If the binary or trust is missing, **stop and report** — do not fake independence.
+
+3. **Receipt (orchestrator):** Capture stdout JSON (`type: result`) → `.tmp/session/<slug>/…-agent.json`. Record **`session_id`** and **`request_id`**; require the child’s R-2 attestation in `result`. If the child was denied tools (e.g. `gh`), record that gap; do not treat partial tooling as PASS.
+
+4. **Role separation:** The implementer/orchestrator Composer session must not declare G6/IIAC/FRZ PASS, `IN_FORCE`, or formal ticket/package **closed**. The child runs read-only where the handoff allows; a **certifier** remains a separate dedicated session when IIAC/protocol requires it.
+
+5. **Three levels (do not conflate):**
+   - **Scoped audit / receipt** — cursor-agent or new IDE chat; verdict `PASS` / `PARTIAL` / `FAIL` applies only to the handoff scope (milestones, evidence gaps).
+   - **Organizational independent certification** (G6 / IIAC) — protocol in `INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md` and `INDEPENDENT-REVIEW-HANDOFF.md`; validators and material paths unchanged.
+   - **Formal closure** — plan/ticket acceptance criteria, mandatory CI/gates, integrated publication, and operator/governance lines where still required. Never infer from scoped audit alone.
+
+6. **Positive receipt is forbidden** when mandatory gates fail, canonical registers are unreconciled on trunk, or integration is still open while the plan requires it. Do not merge to evade CI.
+
+`Task` / `igx-reviewer` remains optional for quick diff commentary inside the orchestrator; it does not replace this dispatch.
+
 Orchestration (simplified profile): pick one concrete roadmap requirement → prepare the solution → dispatch maximal safe scope → verify → required receipt → issue the next action. One blocked requirement does not end orchestration; use existing authority, resolve dependencies, or choose another ready requirement.
 
 - ChatGPT owns selection, architecture, acceptance criteria, dependencies and independent review within its permitted role. Composer is the sole execution agent. Select one coherent finishable outcome; for blocked work, identify the actual dependency owner and resume predicate before another dispatch. Do not retry unchanged work or open parallel scopes merely to produce activity.
