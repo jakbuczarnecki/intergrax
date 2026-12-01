@@ -33,13 +33,13 @@ applications/ MAY import from agents/ and intergrax/
 | [`AGENT_INSTRUCTIONS.md`](docs/project/technical/guides/AGENT_INSTRUCTIONS.md) | Full routing, verification, ADR, Full O1 report |
 | [`hep_step.txt`](docs/project/maintainers/bootstrap/hep_step.txt) | HEP step bootstrap (with operator step prompt) |
 
-**Default:** load on-demand rules only when referenced; max 3 extra reads with reason; out-of-scope edit = escalate (`intergrax-core.md`). Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
+**Default:** on-demand rules only when cited; max 3 extra reads with reason; escalate out-of-scope edits (`intergrax-core.md`). Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
 
 ## Delivery DevOS (ticket-first)
 
 - **Tickets SSOT:** [`governance/tickets/`](governance/tickets/) — every product-path batch needs `T-IGX-<NN>-<L>.md`.
 - **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
-- **Default agent role:** `orchestrator` — see [`governance/agent-control-plane/role_registry.yaml`](governance/agent-control-plane/role_registry.yaml).
+- **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
 - **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
 - **Hub:** [DevOS](docs/project/technical/devos/README.md). `DELIVERY_METHOD: IGX-SDD v0.2` opts into `agent-env/skills/igx-devos-ticket-driven-work/SKILL.md`.
 
@@ -67,7 +67,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Token use
 
 - Before an implementation step state: read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why, continue. Editing outside the edit scope is a scope change: escalate.
-- Read with `offset`/`limit` or grep first; no unscoped `coordination/`. `AGENT_INSTRUCTIONS.md`, iteration rule, plan/arch hubs when listed. CI hotfix: `/intergrax-ci-hotfix`.
+- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only; CI hotfix: `/intergrax-ci-hotfix`.
 - Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling
@@ -99,8 +99,8 @@ applications/ MAY import from agents/ and intergrax/
 # Intergrax Codex adapter policy
 
 This policy applies to Codex only. `AGENTS.md`, `agent-env/`, and the Delivery
-DevOS registries remain authoritative. Do not apply Cursor direct-execution
-exceptions, Claude model names, or Antigravity tools in Codex.
+DevOS registries remain authoritative. Do not import Cursor-only integration or publisher exceptions, Claude model names,
+or Antigravity tools in Codex. Apply the task-bound File Exchange role routing below.
 
 ## Loading and skills
 
@@ -124,8 +124,10 @@ exceptions, Claude model names, or Antigravity tools in Codex.
 
 ## Roles and orchestration
 
-- The parent is `orchestrator` (`may_commit: false`). Use typed workers only
-  when delegation is requested by the operator or an applicable workflow.
+- The parent defaults to `orchestrator` (`may_commit: false`) when no role is
+  assigned. Do not select a role from the model name or provider. For an explicit
+  File Exchange handoff, use the task-bound role below instead of the default.
+  Legacy delegated workers retain their registered roles and permissions.
 - Worker roles and concurrency come from
   `governance/agent-control-plane/role_registry.yaml`. The Codex total cap is
   three children; respect the lower per-role cap too.
@@ -153,16 +155,66 @@ exceptions, Claude model names, or Antigravity tools in Codex.
   supplied by the parent. Never silently grant them a shell to compensate.
 - SFX personas in `agent-env/agents/sfx-*.md` remain declarative briefs, selected
   only by the corresponding explicit SFX workflow; no new execution authority.
-- Independent G6/IIAC audit requires a separate new operator session. No worker
-  can certify its parent's work. The Cursor-only integrator is unavailable.
-- Push, PR creation, merge, integration, and GitHub settings stay human under
-  the shared core rules. Setup does not authorize any remote delivery action.
+- Independent G6/IIAC audit requires a separate dedicated eligible session under
+  current canonical authority; no worker can certify its parent's work. The
+  Cursor-only integrator and scoped integration publisher are unavailable.
+- Ordinary orchestration and delegated workers have no new remote rights.
+  Only the task-bound direct-development publication described below is enabled
+  for the assigned top-level session. PR creation/merge, integration, force push,
+  GitHub settings and bypass of any gate remain forbidden.
 
-## Coordination SDD (`coordination/`)
+## Coordination SDD (`coordination/`) — task-bound roles
 
-Never include `coordination/` in unscoped repository search (`rg`, wide globs, or discovery passes).
-Read only operator-cited task `SPEC.md`, shared templates at `coordination/*.md`, or the assigned
-`REPORT.md` path. Do not open sibling task directories.
+Standing runtime policy: an explicit Operator File Exchange handoff selects the
+role for the top-level Codex session, independently of model. A bare assigned
+`coordination/<roadmap>/<task>/SPEC.md` path selects Executor; an explicit
+Architect / Coordinator assignment naming the canonical instructions and
+roadmaps selects Coordinator. Otherwise retain the default orchestrator.
+Do not ask for a separate consent template for each eligible task. The hook
+records the assignment in session-owned temporary state from UserPromptSubmit;
+a new unrelated user prompt clears it. Do not fabricate or edit that state.
+Workers and independent verifiers do not inherit the parent's publication right.
+
+Executor: fetch/pin the assigned SPEC from trusted origin/development and read
+the pinned protocol plus current authority. Execute the assigned ticket, approved
+scope, tests, independent verification and guarded delivery without delegation
+of product work. An eligible top-level Executor may commit its own approved
+changes with the canonical Ref and publish through existing DIRECT_DEVELOPMENT
+or report-only authority. The matching REPORT.md is a separate commit. No
+other tracked files may be changed by report-only work. The role assignment
+does not approve a new plan, scope, enrollment, publisher or integration PR.
+Historical generic Composer/Cursor executor wording in the simplified File
+Exchange profile is not a provider restriction after this standing policy;
+actual domain-specific runtime or integration bindings remain in force.
+
+Coordinator: follow the canonical Architect / Coordinator instructions for
+assigned roadmaps only. May publish only a new immutable SPEC.md within the
+assigned coordination directory via the authorized coordination-only route;
+never product commits, reports for an executor, or approval/certification
+records by virtue of the assignment.
+
+Before edits, verify the clean authorized workspace, actual publication mode,
+existing ticket/plan authority, Git hooks installation and available separate
+read-only verifier (check both PATH and LOCALAPPDATA cursor-agent location
+when using that mechanism). Never stash another agent's changes, change trust,
+disable sandbox/approval controls or edit hooks to finish a task. On a genuine
+blocker preserve the report and use the exact protocol receipt. Reuse valid
+evidence; no fake independent PASS or COMPLETE with missing mandatory checks.
+
+For Codex direct-development publication use the actual authorized development
+checkout as the shell workdir and a standalone `git push origin development`
+after required local gates, including the ticket gate, applicable policy and
+SDD publication controls, and active canonical .githooks/pre-push. Fetch the
+remote once, verify the exact outgoing commits and fast-forward ancestry,
+verify the remote candidate/report and applicable CI after push. Do not use
+another API, credential, publisher or worktree to evade a denial. The hook is
+a scoped behavioral guardrail, not an OS sandbox, proof of approval or a
+substitute for the required gates.
+
+Never search coordination/ indiscriminately. Executors read only assigned
+paths and referenced sources; Coordinators may enumerate their assigned roadmap
+directories. Follow the pinned REPORT template and return only the protocol
+receipt, not an additional inline report.
 
 ## Hooks and boundaries
 

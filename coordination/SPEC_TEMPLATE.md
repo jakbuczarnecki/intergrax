@@ -13,7 +13,8 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 - Mandatory reading before edits: <exact repository-relative paths and immutable links/anchors to canonical roadmap, architecture, approved plan/ticket, applicable decisions, existing code and tests; state relevance of each>
 - Skills and roles: <exact existing SKILL.md paths, purpose, stage and authorized role; mandatory separate verification agent and authorized runtime dispatch; additional formal reviewer/certifier when applicable>
 - Assigned coordination paths: <exact SPEC.md, coordination/README.md, coordination/REPORT_TEMPLATE.md, matching REPORT.md; use only assigned paths, no unscoped coordination search>
-- Authorized executor role/environment: <capability and policy constraints, not a fixed model>
+- Authorized executor role/environment: <eligible top-level role under current runtime policy, capabilities and real domain-specific restrictions; not a fixed model or vendor>
+- Publication mode: <DIRECT_DEVELOPMENT, REPORT_ONLY or AUTHORIZED_INTEGRATION; exact authority above remains binding>
 
 ## 2. Objective
 <Concrete final behavior, actual gap, user/platform benefit and canonical roadmap requirement. Distinguish new delivery from verification of existing behavior.>
@@ -21,6 +22,7 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 ## 3. Implementation
 - Architecture contract: <selected components, interfaces, invariants and decisions to preserve>
 - Exact authorized write set and workspace: <paths, branch, dependencies and restrictions>
+- Product write paths: <exact repository-relative file paths separated by semicolons; NONE for report-only; exclude the matching REPORT.md and temporary evidence>
 - Execution checkpoints: <CP01... with required outcome, prerequisites/order, and observable condition for proceeding; one coherent checkpoint is enough for simple work>
 <Prescribe implementation steps when required by architecture, safety, ordering or reproducibility. Leave routine implementation details to the Executor. No architecture redesign or implied scope expansion.>
 
