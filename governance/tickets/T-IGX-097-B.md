@@ -85,6 +85,10 @@ The named `test_strict_host_dependency_injection.py` follow-up must cover exact 
 - 2026-11-29 EC04-DELTA-01 Package A: OTLP SDK adapter uses API `LogRecord` + `ReadableLogRecord` export path; unit adapter tests + P2C 7/7 after external `OtlpTransport` boundary fixture (admission/oracle unchanged).
 - 2026-11-29 EC04-DELTA-01 Package B (partial): STRICT host runtime materialization via factory injection; registry reprojection binds serving `ApplicationCompositionContext` with frozen `agent_registry`; `environment=env` on strict reprojection. GCA smoke health/list PASS; authenticated run residual `ProductionRuntimeToolInvokerCompositionError` (production MSE/guard/sandbox composition on strict agent `build_context`). R6 OTLP boundary fixture restored; 3 lifecycle cases residual `SandboxCompositionError`. Evidence: `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_01/`.
 
+## Checkpoint
+
+- 2026-12-01 EC04-R05-R09-DELIVERY-01: instance-scoped StrictExternalWorkHostRuntimeMaterialization (TOOL admission + ImmutableRuntimePolicyBundle validation, fail-closed); host build_runtime_context_from_environment materializer via authoritative factory wrapper; serving-phase rebind with agent_registry; build_registry_projection sole materialization. Mandatory injection/architecture/D4+AC3 regressions green except GCA smoke authenticated run residual ProductionRuntimeToolInvokerCompositionError (meaningful_side_effect_authorization in production runtime config — residual beyond authority binding).
+
 ## Lifecycle state
 
 in_progress

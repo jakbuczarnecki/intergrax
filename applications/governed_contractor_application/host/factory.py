@@ -305,6 +305,8 @@ def create_governed_contractor_backend_app(
             serving_handoff.runtime_agent_factory_resolver,
             host_runtime=resolved_host_runtime,
             manifest=manifest_for_runtime,
+            environment=env,
+            immutable_policy_bundle=settings.runtime_policy_bundle,
         )
     elif (
         strict_topology_reliability
