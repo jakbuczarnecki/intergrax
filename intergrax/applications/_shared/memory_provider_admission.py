@@ -40,6 +40,7 @@ from intergrax.memory.contracts.provider_durability_evidence import (
     MemoryProviderDurabilityEvidenceLookup,
     MemoryProviderDurabilityEvidenceRegistry,
     MemoryProviderDurabilityEvidenceResolveStatus,
+    MemoryProviderTrustedDurabilityStatus,
     trusted_memory_provider_restart_reopen_admitted,
 )
 from intergrax.memory.contracts.provider_identity import (
@@ -285,6 +286,16 @@ def validate_memory_platform_wiring_admission(
                 trusted_durability_status=evaluation.trusted_durability_status,
                 durability_run_id=evaluation.durability_run_id,
             )
+        _validate_user_profile_store_shared_posture(
+            env,
+            user_profile_store=user_profile_store,
+            classification=classification,
+            user_profile_store_identity=user_profile_store_identity,
+            trusted_qualification_status=evaluation.trusted_qualification_status,
+            qualification_run_id=evaluation.qualification_run_id,
+            trusted_durability_status=evaluation.trusted_durability_status,
+            durability_run_id=evaluation.durability_run_id,
+        )
         return
 
     resolved_policy = policy or DefaultProductionMemoryProviderAdmissionPolicy.for_environment(
@@ -292,6 +303,12 @@ def validate_memory_platform_wiring_admission(
     )
     decision = resolved_policy.evaluate_user_profile_store(classification)
     if decision.admitted:
+        _validate_user_profile_store_shared_posture(
+            env,
+            user_profile_store=user_profile_store,
+            classification=classification,
+            user_profile_store_identity=user_profile_store_identity,
+        )
         return
     reason = decision.reason_code or MemoryProviderAdmissionReasonCode.PROVIDER_MISSING
     raise MemoryProviderAdmissionError(
@@ -503,41 +520,104 @@ def _session_storage_backing_document_store(
     return None
 
 
+def _document_store_shared_multi_host_refusal_reason(
+    env: ApplicationEnvironmentProfile,
+    *,
+    document_store: DocumentStore | None,
+    mechanism: str,
+) -> str | None:
+    """Return a refusal message when shared multi-host atomic sharing is required but unmet."""
+    required = env.meta.required_persistence_topology
+    if required is not PersistenceTopology.SHARED_MULTI_HOST:
+        return None
+    if document_store is None:
+        return f"{mechanism} requires shared multi-host persistence topology but has no document-store backing"
+    provided = getattr(document_store, "persistence_topology", None)
+    if not isinstance(provided, PersistenceTopology) or not topology_satisfies(
+        required,
+        provided,
+    ):
+        return f"{mechanism} does not provide required shared multi-host persistence topology"
+    if not isinstance(document_store, ConditionalDocumentStore):
+        return (
+            f"{mechanism} requires conditional compare-and-swap writes but backing store "
+            "does not implement ConditionalDocumentStore"
+        )
+    replace_if_match = getattr(document_store, "replace_if_match", None)
+    if not callable(replace_if_match):
+        return f"{mechanism} requires replace_if_match but backing store does not expose it"
+    return None
+
+
+def _user_profile_store_backing_document_store(
+    store: UserProfileStore,
+) -> DocumentStore | None:
+    from intergrax.memory.stores.document_store_user_profile_store import (
+        DocumentStoreUserProfileStore,
+    )
+
+    if isinstance(store, DocumentStoreUserProfileStore):
+        return store._document_store  # noqa: SLF001 — admission-only inspection of composed store
+    return None
+
+
+def _validate_user_profile_store_shared_posture(
+    env: ApplicationEnvironmentProfile,
+    *,
+    user_profile_store: UserProfileStore,
+    classification: UserProfileStoreProviderClassification,
+    user_profile_store_identity: MemoryProviderIdentity | None,
+    trusted_qualification_status: MemoryProviderQualificationStatus | None = None,
+    qualification_run_id: str | None = None,
+    trusted_durability_status: MemoryProviderTrustedDurabilityStatus | None = None,
+    durability_run_id: str | None = None,
+) -> None:
+    """Reject multi-host persistent user profile stores without shared atomic document-store contract."""
+    if not wiring_fails_closed(env):
+        return
+    refusal = _document_store_shared_multi_host_refusal_reason(
+        env,
+        document_store=_user_profile_store_backing_document_store(user_profile_store),
+        mechanism="user profile store",
+    )
+    if refusal is None:
+        return
+    trusted_id = user_profile_store_identity.provider_id if user_profile_store_identity is not None else None
+    raise MemoryProviderAdmissionError(
+        capability=classification.capability,
+        execution_mode=env.execution_mode.value,
+        application_profile=env.application_profile.value,
+        reason_code=MemoryProviderAdmissionReasonCode.PROVIDER_NOT_DURABLE,
+        provider_id=classification.provider_id,
+        durability=classification.durability,
+        declared_qualification_status=classification.declared_qualification_status,
+        trusted_qualification_status=trusted_qualification_status,
+        reference_only=classification.reference_only,
+        qualification_run_id=qualification_run_id,
+        declared_provider_id=classification.provider_id,
+        trusted_provider_id=trusted_id,
+        trusted_durability_status=trusted_durability_status,
+        durability_run_id=durability_run_id,
+    ) from None
+
+
 def _validate_document_store_shared_posture(
     env: ApplicationEnvironmentProfile,
     *,
     document_store: DocumentStore | None,
     mechanism: str,
 ) -> None:
-    required = env.meta.required_persistence_topology
-    if required is not PersistenceTopology.SHARED_MULTI_HOST:
+    refusal = _document_store_shared_multi_host_refusal_reason(
+        env,
+        document_store=document_store,
+        mechanism=mechanism,
+    )
+    if refusal is None:
         return
-    if document_store is None:
-        raise MemoryOrgSessionAdmissionError(
-            MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
-            f"{mechanism} requires shared multi-host persistence topology but has no document-store backing",
-        )
-    provided = getattr(document_store, "persistence_topology", None)
-    if not isinstance(provided, PersistenceTopology) or not topology_satisfies(
-        required,
-        provided,
-    ):
-        raise MemoryOrgSessionAdmissionError(
-            MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
-            f"{mechanism} does not provide required shared multi-host persistence topology",
-        )
-    if not isinstance(document_store, ConditionalDocumentStore):
-        raise MemoryOrgSessionAdmissionError(
-            MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
-            f"{mechanism} requires conditional compare-and-swap writes but backing store "
-            "does not implement ConditionalDocumentStore",
-        )
-    replace_if_match = getattr(document_store, "replace_if_match", None)
-    if not callable(replace_if_match):
-        raise MemoryOrgSessionAdmissionError(
-            MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
-            f"{mechanism} requires replace_if_match but backing store does not expose it",
-        )
+    raise MemoryOrgSessionAdmissionError(
+        MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
+        refusal,
+    )
 
 
 def _organization_store_is_durable(

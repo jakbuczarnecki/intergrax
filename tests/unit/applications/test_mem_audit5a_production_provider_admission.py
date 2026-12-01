@@ -21,6 +21,7 @@ from intergrax.applications.contracts.environment_profile import (
     MemoryProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.persistence_topology import DeploymentTopology, PersistenceTopology
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.memory_store_creation_context import (
     UserProfileStoreCreationContext,
@@ -292,6 +293,33 @@ def test_product_sqlite_with_trusted_evidence_passes(tmp_path: Path) -> None:
         durability_evidence_registry=durability_registry,
     )
     assert isinstance(wiring.user_profile_store, SQLiteUserProfileStore)
+
+
+def test_product_multi_host_sqlite_with_trusted_evidence_rejects_without_shared_atomic_store(
+    tmp_path: Path,
+) -> None:
+    env = ApplicationEnvironmentProfile.product_defaults(
+        profile_id="mem.audit5a.multi_host.sqlite",
+    )
+    env.meta = env.meta.model_copy(
+        update={"deployment_topology": DeploymentTopology.MULTI_HOST},
+    )
+    assert env.meta.required_persistence_topology is PersistenceTopology.SHARED_MULTI_HOST
+    env.memory_profile = _persistent_memory_profile()
+    env.integration_profile = IntegrationProfile.lab_harness_preset()
+    env.integration_profile.options = {
+        **(env.integration_profile.options or {}),
+        "sqlite": {"data_dir": str(tmp_path)},
+    }
+    registry = _evidence_for_provider("sqlite.user_profile")
+    durability_registry = _sqlite_persistent_memory_durability_registry()
+    with pytest.raises(MemoryProviderAdmissionError) as exc_info:
+        _resolve_wiring(
+            env,
+            qualification_evidence_registry=registry,
+            durability_evidence_registry=durability_registry,
+        )
+    assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.PROVIDER_NOT_DURABLE
 
 
 def test_product_external_reference_plugin_rejected() -> None:
