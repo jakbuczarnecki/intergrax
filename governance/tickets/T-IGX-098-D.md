@@ -28,6 +28,11 @@ Materialized under OD-EC-02-03 A (no new approval):
 - Evidence commit: `3ed987e3b` — `PACKAGE_D_W4_OWNER_DELIVERY_*` tested @ `08716b4c0` (documentary SHA).
 - **AUD-EC04-29:** historical mixed-owner SHA `d7f77f3ea9e9854d297c03ab250f148cb94dae0c` (R02–R04 product + stale D evidence) — **process finding only**; no retrospective governance PASS; no rewrite of published history.
 
+## Owner checkpoint (2026-12-01 — EC04-RESUME-01)
+
+- Documentary commit: `cc035918bc3c03b28436948f65c431c0351e8837` — seven residuals closed (EQOA-A1-013, A2-039, A3-001, A3-006, A3-015, A3-020, A3-029); EQOA-A2-015 remains `BLOCKED_FORMAL_ACCEPTANCE`.
+- `PACKAGE_D_W4_OWNER_DELIVERY_*` tested @ `cc035918bc3c03b28436948f65c431c0351e8837` (evidence commit: same push batch).
+
 ## Lifecycle state
 
 in_progress
