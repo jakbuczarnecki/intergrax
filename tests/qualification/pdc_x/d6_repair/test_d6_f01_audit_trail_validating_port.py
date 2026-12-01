@@ -15,6 +15,11 @@ from typing import Any
 import pytest
 from intergrax.applications._shared.security_audit_trail_wiring import resolve_security_audit_trail_wiring
 from intergrax.runtime.events import validating_evidence_persistence_port as validating_module
+from intergrax.runtime.events.execution_position import ExecutionEventPosition, PositionedRuntimeEvent
+from intergrax.runtime.events.persistence_contract import (
+    _filter_positioned_run_rows,
+    _validate_run_list_params,
+)
 from intergrax.runtime.events.schema_guard import RuntimeEventSchemaError
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.events.validating_evidence_persistence_port import (
@@ -32,10 +37,39 @@ class _RecordingPort:
 
     def __init__(self) -> None:
         self.events: list[Any] = []
+        self._by_run: dict[tuple[str, str], list[PositionedRuntimeEvent]] = {}
+        self._next_position: dict[tuple[str, str], int] = {}
 
-    def append(self, event: Any, *, tenant_id: str) -> Any:
+    def append(self, event: Any, *, tenant_id: str) -> PositionedRuntimeEvent:
         self.events.append(event)
-        return event
+        run_key = (tenant_id, event.run_id)
+        position = ExecutionEventPosition(self._next_position.get(run_key, 1))
+        self._next_position[run_key] = position.value + 1
+        positioned = PositionedRuntimeEvent(event=event, position=position)
+        self._by_run.setdefault(run_key, []).append(positioned)
+        return positioned
+
+    def list_positioned_for_run(
+        self,
+        run_id: str,
+        *,
+        tenant_id: str,
+        limit: int = 1000,
+        through: ExecutionEventPosition | None = None,
+        after: ExecutionEventPosition | None = None,
+    ) -> list[PositionedRuntimeEvent]:
+        limit, through, after = _validate_run_list_params(
+            limit=limit,
+            through=through,
+            after=after,
+        )
+        rows = self._by_run.get((tenant_id, run_id), [])
+        return _filter_positioned_run_rows(
+            rows,
+            after=after,
+            through=through,
+            limit=limit,
+        )
 
     def list_for_task(self, task_id: str, *, tenant_id: str, limit: int = 1000) -> list[Any]:
         return [event for event in self.events if event.task_id == task_id and event.tenant_id == tenant_id][:limit]

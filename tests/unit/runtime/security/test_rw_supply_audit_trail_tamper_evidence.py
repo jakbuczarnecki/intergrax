@@ -667,6 +667,53 @@ def test_sup_07r_short_stream_unordered_positions_head_fails_closed(tmp_path: Pa
     assert wrapper.list_positioned_for_run_calls <= 4
 
 
+class _EvidencePortWithoutPositionedReads:
+    """Delegates writes but omits ``list_positioned_for_run`` (hostile persistence)."""
+
+    def __init__(self, store: EvidencePersistencePort, *, decoy_events: list[object]) -> None:
+        self._store = store
+        self._decoy_events = decoy_events
+        self.list_for_task_calls = 0
+        self.append_calls = 0
+
+    def append(self, event: object, *, tenant_id: str) -> object:
+        self.append_calls += 1
+        return self._store.append(event, tenant_id=tenant_id)  # type: ignore[arg-type]
+
+    def list_for_task(self, task_id: str, *, tenant_id: str, limit: int = 1000) -> list[object]:
+        self.list_for_task_calls += 1
+        return [event for event in self._decoy_events if getattr(event, "task_id", None) == task_id][:limit]
+
+
+def test_sup_07u_port_without_positioned_reads_fails_closed_with_decoy_task_data(tmp_path: Path) -> None:
+    db_path = tmp_path / "evidence.db"
+    port = resolve_runtime_event_persistence(db_path=db_path)
+    assert port is not None
+    trail = EvidencePlaneSecurityAuditTrail(port)
+    _append_n(trail, 2)
+    stream = trail_module._tenant_stream(_TENANT)
+    decoys = port.list_for_task(stream.task_id, tenant_id=_TENANT, limit=1000)
+    assert len(decoys) >= 2
+
+    defective = _EvidencePortWithoutPositionedReads(port, decoy_events=decoys)
+    rows_before = len(_stored_rows(db_path))
+    trail._evidence = cast(EvidencePersistencePort, defective)
+
+    with pytest.raises(AuditTrailPaginationError):
+        trail.head_digest(_TENANT)
+    assert defective.list_for_task_calls == 0
+
+    with pytest.raises(AuditTrailPaginationError):
+        trail.verify_chain(_TENANT)
+    assert defective.list_for_task_calls == 0
+
+    with pytest.raises(AuditTrailPaginationError):
+        trail.append(tenant_id=_TENANT, action="blocked", actor_id="operator-1", resource="x")
+    assert defective.append_calls == 0
+    assert defective.list_for_task_calls == 0
+    assert len(_stored_rows(db_path)) == rows_before
+
+
 def test_sup_07s_head_and_append_never_use_list_for_task(tmp_path: Path) -> None:
     db_path = tmp_path / "evidence.db"
     port = resolve_runtime_event_persistence(db_path=db_path)
