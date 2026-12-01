@@ -150,3 +150,43 @@ Reference restoration commit for declarations: 6d51fa2df6c48062f5ef680cd2dd99c59
 Publication: guarded DIRECT_DEVELOPMENT push on development after mandatory validation, including publication of the already-committed OD-DEVOS-DELIVERY-RESUME-01 record (41a35a9089bac1d2bc103eb02deac8049ec44574) when gates permit joint publication.
 
 Recording baseline: local HEAD at ticket/authorship time 41a35a9089bac1d2bc103eb02deac8049ec44574; remote origin/development at d114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a. Session: INTEGRAX | DEVOS | DEPENDENCY-RECOVERY-01. This decision records the Operator's direct authorization, not a delegated signature or independent verdict.
+## Operator decision — OD-DEVOS-AUTONOMY-01 (2026-12-01)
+
+### Accepted proposal (operator-approved scope)
+
+The following scope was presented to the Operator and accepted by the verbatim reply below. It is the accepted proposal, not an Operator-written policy line.
+
+- ChatGPT independently takes architectural, execution and receipt decisions within approved roadmaps.
+- ChatGPT independently prepares technical authorizations, reconciles dependencies and organizes publication.
+- Mandatory independent certifications are delegated to entitled agents without engaging the Operator on every occasion, with role separation preserved.
+- Cursor autonomously implements, tests and publishes changes.
+- The Operator decides only on material scope change, risk or security-policy decisions.
+
+Operator authorization (verbatim):
+
+> Akceptuję.
+
+### Effective scope and precedence
+
+Upon guarded publication on trusted origin/development, this decision grants a **standing autonomy mandate** for routine DevOS orchestration and certification **organization** within the bounds of existing approvals. It supplements **OD-DEVOS-DELIVERY-RESUME-01** and the simplified direct-delivery profile in the canonical DevOS skill; it does not amend the approved T-IGX-099-A plan or digest, ticket lifecycle (`plan_approved`), SDD engine scope, K6/K7 posture, material governance paths, IIAC validators, hooks, CI, branch protection, or domain-specific write sets.
+
+The standing mandate applies only to work already authorized under the four named roadmaps (Arch-Freeze, Enterprise Campaign, Integrax Intelligence, Adaptive Harness Evolution) and other batches that already carry applicable ticket/plan authority. The orchestrator may transcribe commissions, prepare plans for approval when authority already exists, execute guarded publication, and **dispatch** separate certification or audit sessions under IIAC Amendment 01 R-1..R-6 and the **OD-DEVOS-AUTONOMY-01** extension in that amendment — without asking the Operator to restate routine consent formulas.
+
+**Still Operator-only or external:** material scope or security-policy change; new plan digest approval where no prior approval exists; expansion of product write sets, enrollments, publishers or gate exceptions; K6 GO / K7 activation; retrospective legalization of unauthorized publication; any attempt to substitute a signature for a failed or missing independent control outcome; formal G6 / IIAC PASS / FRZ closure claims by the implementer or orchestrator session.
+
+Each mandatory **independent certification or audit** must still be **performed** in a **separate, dedicated session** meeting R-2 and R-3. The standing mandate authorizes the orchestrator to **commission** such sessions, not to perform or attest them in the implementation session.
+
+### Technical delegation verification (2026-12-01, implementer checkpoint)
+
+Local environment supports **dispatch**, not synthetic independence:
+
+| Mechanism | Distinct session / identity | Organizational G6 / IIAC sign-off |
+|-----------|----------------------------|-----------------------------------|
+| New Cursor chat with role `independent-quality-auditor` per `INDEPENDENT-REVIEW-HANDOFF.md` | Yes (new chat) | Eligible path for G6 findings; not IIAC activation alone |
+| Cursor `Task` subagents `igx-reviewer`, `security-review` | Separate subprocess; `security-review` maps to `independent-quality-auditor` in `role_registry.yaml` | **No** — documented as tooling, not EVOL-X B6 or IIAC organizational independence |
+| IIAC operator-designated signing (Amendment 01 R-6) | Requires new dedicated session per commission (R-2); chat commission + transcription | Replaces operator signature line only; does not waive auditor/certifier separation |
+| `bugbot` / `security-review` | Tooling | Explicitly excluded from G6/IIAC PASS in `intergrax-independent-audit` rule |
+
+**Gap:** No mechanical proof that a `Task` subagent is a "new" session vs continuation (assurance remains `process_enforced` per Amendment 01 section 4.4). EVOL-X / IIAC validators still do not recognize `operator-delegate` without separate mechanical enforcement (Amendment 01 section 3). Orchestrator may delegate **work** via Task and **instruct** a fresh chat for true G6/IIAC; it must not claim PASS from the implementer or orchestrator session.
+
+Recording baseline: `252142c780c632432e346ac7e1d2b415316a9693`. Session: `INTEGRAX | DEVOS | AUTONOMY | AUTONOMY-01`. This decision records the Operator's direct authorization, not a delegated signature or independent verdict. This record does not close T-IGX-099-A.

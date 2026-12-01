@@ -163,9 +163,45 @@ The rule of section 1 applies from d82f8b722 regardless of steps 1-6; they conce
 
 The protocol `INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md` ("Policy activation", item 3: operator decision file with the exact line `Approved IIAC policy activation ...: operator @ <timestamp>`) and the activation gate `scripts/governance/iiac_activation_gate.py` are material governance paths. This amendment does not edit them and cannot do so without ending the validity of the current activation (ACT-N11 / stale audit). Consequently: (a) a re-activation or a new policy version is, for the gate, an operator-form line; whether the operator writes it or commissions a session to write it under R-6 is invisible to the gate; (b) the sentence of the protocol that reads "operator" literally is to be reconciled only inside a new audited policy version (P-1). (c) The OD-ENT-01 baseline promotion validator (`scripts/enterprise_audit/iiac_baseline_promotion.py`) reads the template's operator signature line literally and refuses a delegation without it; this enforces S-1, which is struck, so a chat-only commission does not satisfy that validator until it is changed (a change under scripts/enterprise_audit/, which is outside the ACT-N11 product-path prefixes and outside the material governance paths (iiac_common.py:22, iiac_activation_gate.py:40-47), so it does not by itself invalidate the IIAC activation; its other consequences for the ENT-AUDIT-X evidence are not assessed here). This section states the limits; it does not choose between options.
 
-## 7. Open questions for the operator
+## 7. Standing mandate — OD-DEVOS-AUTONOMY-01 (2026-12-01)
+
+**Status:** Operator-adopted extension to the **reading** of R-5 and R-6 for DevOS orchestration. R-1..R-6 text in section 1.1 is **unchanged**. Recorded on the Operator's direct authorization in `governance/tickets/T-IGX-099-A.md`. Not independently audited; assurance remains `process_enforced`.
+
+**Operator acceptance (verbatim, 2026-12-01):** `Akceptuję.` (acceptance of the presented proposal recorded in the ticket; the proposal text is not reproduced here as Operator wording.)
+
+### 7.1 Scope of the standing mandate
+
+The standing mandate applies to routine delivery orchestration under the simplified DevOS direct-delivery profile for the four roadmaps named in **OD-DEVOS-DELIVERY-RESUME-01** (Arch-Freeze, Enterprise Campaign, Integrax Intelligence, Adaptive Harness Evolution) and to other batches that already have applicable ticket, plan or operator decision authority. It does **not** grant new product scope, security privileges, enrollment changes, publisher routes, gate exceptions, or retroactive validation of publications that were not authorized when made.
+
+Within that boundary, the orchestrator may:
+
+- commission separate agent sessions under R-6 for signing, certification preparation and validation acts the Operator could have commissioned individually, without requiring the Operator to repeat routine consent phrasing for each dispatch;
+- transcribe operator chat commissions and delegation records under section 1.2;
+- organize publication registration, dependency reconciliation and receipt handoff when the underlying batch is already authorized.
+
+### 7.2 Limits (R-2, R-3 and tooling unchanged)
+
+- **R-2 and R-3 remain fully binding.** Every designated signing, certification or audit session must still be (a) new, (b) dedicated solely to the commissioned task, (c) not a continuation of another session, and (d) not the implementation session for the same stage. Role separation between implementer, independent auditor and certifier is not relaxed.
+- **Per-commission scope and expiry.** The standing mandate is not a perpetual single certifier identity. Each R-6 commission still names a concrete scope (decision ids, records, stages) and ends when that scope is executed or when `Expires` applies (R-5). A new certification task requires a new commission and, where applicable, a new dedicated session.
+- **No signature substitute for control failure.** A missing or failed mandatory check, gate, validator or independent verdict cannot be cured by an operator or delegated signature line.
+- **Independent certification must actually occur.** The orchestrator may **organize** dispatch; it may not perform independent audit or certification in the implementation or orchestration session and may not declare G6 PASS, IIAC PASS, FRZ closure, or policy `IN_FORCE`.
+- **Historical records.** This extension does not rewrite earlier signatures, decisions or publication chains. The Operator may confirm earlier delegated acts only under section 1.2 ("Earlier chains").
+- **Mechanical enforcement.** Sections 3, 4 and 6a remain in force: validators and material governance paths are unchanged by this section.
+
+### 7.3 Operator decisions still required
+
+Material change of project scope, security policy, or risk posture; approval of a plan digest where no prior approval exists; authorization of write-set expansion, new enrollments, K6 GO, K7, or any exception to mandatory gates; and any decision this repository's existing rules already reserve to the Operator.
+
+### 7.4 Relation to DevOS
+
+Canonical orchestration behavior is referenced from `agent-env/skills/igx-devos-ticket-driven-work/SKILL.md` (standing mandate paragraph). That skill does not alter IIAC protocol text or validators.
+
+## 8. Open questions for the operator
+
+
 
 - OQ-1: ANSWERED by the operator on 2026-11-08 (section 0): S-1 struck, S-3 struck, S-2 kept as a default that may be struck.
 - OQ-2: ANSWERED by the operator on 2026-11-07 (R-4): the designated signing session may also be the certification agent of the same stage, for the duration of the delegation. B-3 therefore uses the permissive reading.
 - OQ-3: Should the audit manifest record delegation fields (P-2)? Open; relevant only for mechanical enforcement.
 - OQ-4: PARTLY ANSWERED (R-5): act immediately after commissioning; validity ends at the delegation record `Expires`. No numeric maximum was set by the operator; the maximum remains a policy choice if one is wanted.
+- OQ-5: ANSWERED by standing mandate OD-DEVOS-AUTONOMY-01 (section 7, 2026-12-01): routine R-6 commissions for authorized DevOS roadmaps may be organized by the orchestrator without per-dispatch Operator consent formulas; each commission remains scope-bound and subject to R-2/R-3.
