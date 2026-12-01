@@ -51,6 +51,14 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R03:** P2C **7/7** reused @ `bc4a79afd` (no transport delta).
 - **R04:** unchanged / open (no Package A closure).
 
+## Owner checkpoint — R02-PILOT-01 (EC04 R02 independent-receipt readiness)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | OTLP | R02-PILOT-01` @ `2026-12-01T05:38:12Z` → `2026-12-01T05:42:05Z` (UTC).
+- **R02:** bounded unused-port HTTP failure witness holds `SO_EXCLUSIVEADDRUSE` bound socket (no listen) through transport configure/export/close (`timeout_seconds=0.5`, `OtlpTransportError`, elapsed ≤3s); prior HTTP+gRPC collector, forbidden-sentinel, fail-closed, and gRPC `insecure` constructor oracles unchanged.
+- **Mandatory pytest:** `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **33 passed**, exit **0** (~6.7s post-fix, worktree `ii-w0-c-dev-push`).
+- **igx_gov ticket:** pending post-commit with `uv` on PATH.
+- **R03/R04:** unchanged / open (no Package A closure; no independent R02 acceptance claimed).
+
 ## Lifecycle state
 
 validation_complete
