@@ -322,6 +322,44 @@ def test_product_multi_host_sqlite_with_trusted_evidence_rejects_without_shared_
     assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.PROVIDER_NOT_DURABLE
 
 
+def test_product_multi_host_document_store_user_profile_rejects_without_profile_save_atomicity() -> None:
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+    from intergrax.memory.stores.document_store_user_profile_store import (
+        DocumentStoreUserProfileStore,
+    )
+
+    class _SharedMultiHostConditionalBacking(InMemoryDocumentStore):
+        @property
+        def persistence_topology(self) -> PersistenceTopology:
+            return PersistenceTopology.SHARED_MULTI_HOST
+
+    env = ApplicationEnvironmentProfile.product_defaults(
+        profile_id="mem.audit5a.multi_host.document_store",
+    )
+    env.meta = env.meta.model_copy(
+        update={"deployment_topology": DeploymentTopology.MULTI_HOST},
+    )
+    assert env.meta.required_persistence_topology is PersistenceTopology.SHARED_MULTI_HOST
+    env.memory_profile = _persistent_memory_profile()
+    store = DocumentStoreUserProfileStore(_SharedMultiHostConditionalBacking())
+    identity = MemoryProviderIdentity(
+        provider_id="document_store.user_profile",
+        capability=MemoryProviderCapabilityKind.USER_PROFILE_STORE,
+        source=MemoryProviderIdentitySource.BUILT_IN,
+    )
+    registry = _evidence_for_provider("document_store.user_profile")
+    durability_registry = _durability_for_provider("document_store.user_profile")
+    with pytest.raises(MemoryProviderAdmissionError) as exc_info:
+        validate_memory_platform_wiring_admission(
+            env,
+            store,
+            user_profile_store_identity=identity,
+            qualification_evidence_registry=registry,
+            durability_evidence_registry=durability_registry,
+        )
+    assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.PROVIDER_NOT_DURABLE
+
+
 def test_product_external_reference_plugin_rejected() -> None:
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.audit5a.plugin.ref")
     env.memory_profile = _persistent_memory_profile()

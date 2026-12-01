@@ -52,6 +52,6 @@ Evidence @ `development` checkout:
 
 ## Checkpoints
 
-### Package C item 7 — user profile multi-host admission (2026-12-01)
+### Package C item 7 — user profile multi-host admission (MEMORY-MULTIHOST-ADMISSION-02)
 
-`validate_memory_platform_wiring_admission` rejects PRODUCT persistent user profile stores when `HostMeta.required_persistence_topology` is `SHARED_MULTI_HOST` but the composed store lacks a `ConditionalDocumentStore` backing with matching topology and `replace_if_match` (SQLite with trusted RESTART_REOPEN evidence remains valid on single-host). Regression: `test_product_multi_host_sqlite_with_trusted_evidence_rejects_without_shared_atomic_store` in `test_mem_audit5a_production_provider_admission.py`.
+`validate_memory_platform_wiring_admission` rejects PRODUCT persistent user profile stores when `HostMeta.required_persistence_topology` is `SHARED_MULTI_HOST`: `SQLiteUserProfileStore`, `DocumentStoreUserProfileStore` (including CAS-capable backends), and other stores without an established shared atomic `save_profile` contract raise `PROVIDER_NOT_DURABLE`; qualification and durability evidence must still bind before this gate (not a qualification miss). Single-host SQLite with trusted evidence unchanged. Regressions: `test_product_multi_host_sqlite_with_trusted_evidence_rejects_without_shared_atomic_store`, `test_product_multi_host_document_store_user_profile_rejects_without_profile_save_atomicity` in `test_mem_audit5a_production_provider_admission.py`.

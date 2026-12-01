@@ -549,16 +549,30 @@ def _document_store_shared_multi_host_refusal_reason(
     return None
 
 
-def _user_profile_store_backing_document_store(
-    store: UserProfileStore,
-) -> DocumentStore | None:
+def _user_profile_store_shared_multi_host_refusal_reason(
+    env: ApplicationEnvironmentProfile,
+    *,
+    user_profile_store: UserProfileStore,
+) -> str | None:
+    """Profile-store admission: atomicity is per save_profile, not document-store CAS."""
+    required = env.meta.required_persistence_topology
+    if required is not PersistenceTopology.SHARED_MULTI_HOST:
+        return None
     from intergrax.memory.stores.document_store_user_profile_store import (
         DocumentStoreUserProfileStore,
     )
+    from intergrax.memory.stores.sqlite_user_profile_store import (
+        SQLiteUserProfileStore,
+    )
 
-    if isinstance(store, DocumentStoreUserProfileStore):
-        return store._document_store  # noqa: SLF001 — admission-only inspection of composed store
-    return None
+    if isinstance(user_profile_store, SQLiteUserProfileStore):
+        return "user profile store does not provide shared multi-host atomic profile operations"
+    if isinstance(user_profile_store, DocumentStoreUserProfileStore):
+        return (
+            "user profile store save_profile does not provide atomic profile "
+            "operations required for shared multi-host persistence"
+        )
+    return "user profile store lacks an established contract for shared multi-host atomic profile operations"
 
 
 def _validate_user_profile_store_shared_posture(
@@ -572,13 +586,12 @@ def _validate_user_profile_store_shared_posture(
     trusted_durability_status: MemoryProviderTrustedDurabilityStatus | None = None,
     durability_run_id: str | None = None,
 ) -> None:
-    """Reject multi-host persistent user profile stores without shared atomic document-store contract."""
+    """Reject multi-host persistent user profile stores without atomic save_profile contract."""
     if not wiring_fails_closed(env):
         return
-    refusal = _document_store_shared_multi_host_refusal_reason(
+    refusal = _user_profile_store_shared_multi_host_refusal_reason(
         env,
-        document_store=_user_profile_store_backing_document_store(user_profile_store),
-        mechanism="user profile store",
+        user_profile_store=user_profile_store,
     )
     if refusal is None:
         return
