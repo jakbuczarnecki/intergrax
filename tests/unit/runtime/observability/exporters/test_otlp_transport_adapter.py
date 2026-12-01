@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from typing import Literal
 from unittest.mock import MagicMock
 
 import pytest
@@ -19,6 +20,12 @@ from intergrax.applications.contracts.environment_profile import (
 from intergrax.contracts.event_delivery import (
     EventDeliveryPolicy,
     ObservabilityExportPayload,
+)
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.observability_export import (
@@ -56,7 +63,6 @@ from intergrax.runtime.observability.exporters.otlp.otlp_transport import (
 )
 from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceRequest
 from opentelemetry.proto.common.v1.common_pb2 import KeyValue
-from testing_support.runtime_events import runtime_event_test_identity
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -123,8 +129,18 @@ def _event() -> RuntimeEvent:
         event_type=RuntimeEventType.TASK_PROGRESS,
         phase=ExecutionPhase.STEP_EXECUTION,
         event_kind="qualification.w5e",
-        **runtime_event_test_identity(),
+        task_id=mint_task_id(),
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
     )
+
+
+def _http_server_host_port(server_address: object) -> tuple[str, int]:
+    assert isinstance(server_address, tuple)
+    assert len(server_address) >= 2
+    host, port = server_address[0], server_address[1]
+    return str(host), int(port)
 
 
 @pytest.mark.parametrize(
@@ -253,7 +269,10 @@ def test_otlp_transport_export_invokes_sdk_with_readable_log_record() -> None:
     transport = OtlpTransport(config)
     calls: list[tuple[ReadableLogRecord, ...]] = []
 
-    def _recording_export(_self, batch) -> LogRecordExportResult:
+    def _recording_export(
+        _self: object,
+        batch: Sequence[ReadableLogRecord],
+    ) -> LogRecordExportResult:
         calls.append(tuple(batch))
         return LogRecordExportResult.SUCCESS
 
@@ -270,6 +289,7 @@ def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
     from intergrax.runtime.observability.event_delivery.runtime_event_delivery import (
         observability_export_payload_from_runtime_event,
     )
+    from opentelemetry.sdk._logs import ReadableLogRecord
     from opentelemetry.sdk._logs.export import LogRecordExportResult
 
     config = OtlpExportConfiguration(
@@ -278,7 +298,14 @@ def test_otlp_transport_export_raises_on_sdk_rejection() -> None:
         timeout_seconds=1.0,
     )
     transport = OtlpTransport(config)
-    transport._exporter.export = lambda _batch: LogRecordExportResult.FAILURE
+
+    def _failing_export(
+        batch: Sequence[ReadableLogRecord],
+    ) -> Literal[LogRecordExportResult.FAILURE]:
+        _ = batch
+        return LogRecordExportResult.FAILURE
+
+    transport._exporter.export = _failing_export
     with pytest.raises(OtlpTransportError):
         transport.export(observability_export_payload_from_runtime_event(_event()))
 
@@ -358,11 +385,11 @@ def test_otlp_sdk_http_protobuf_exports_to_local_collector_and_decodes_request()
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *_args: object) -> None:
-            return
+        def log_message(self, format: str, *args: object) -> None:
+            _ = (format, args)
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), _CollectorHandler)
-    host, port = server.server_address
+    host, port = _http_server_host_port(server.server_address)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     transport: OtlpTransport | None = None
@@ -446,11 +473,11 @@ def test_otlp_sdk_http_collector_terminal_rejection_fail_closed() -> None:
             self.send_response(400)
             self.end_headers()
 
-        def log_message(self, *_args: object) -> None:
-            return
+        def log_message(self, format: str, *args: object) -> None:
+            _ = (format, args)
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), _RejectHandler)
-    host, port = server.server_address
+    host, port = _http_server_host_port(server.server_address)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     transport: OtlpTransport | None = None

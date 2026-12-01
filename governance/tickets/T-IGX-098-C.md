@@ -77,6 +77,15 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R03:** P2C **7/7** witness reused @ `fd114a9f4` / `bc4a79afd` (P2C not re-run; no transport invalidation).
 - **R04 / Package A / G6 / IIAC:** unchanged / open; no independent R02 acceptance claimed.
 
+## Owner checkpoint — EC04-RESUME-05 (R02–R03 qualification gates, not independent acceptance)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | PRE-FCS | EC04-RESUME-05` @ `2026-12-01T09:22:41Z` → `2026-12-01T09:25:13Z` (UTC; publication worktree `ii-w0-c-dev-push`).
+- **Baseline / candidate:** `development` @ `93308b083956f1b5b5843596f1bd7685ae81b70c` (measurement window end `2026-12-01 12:31:07 CET`; workspace root `af-w3-ff-02-import-authority` unchanged — delivery edits only here).
+- **R02:** cleared **I001** (ruff) and **27** scoped pyright findings in authorized test modules (typed mocks/`OtlpLogsJsonPayload`, collector handlers, SDK export stubs) — product OTLP unchanged; oracles and test count unchanged.
+- **R02 gates:** scoped ruff + pyright on authorized paths → exit **0**; pytest **33 passed**, exit **0** (~2.7s).
+- **R03:** fresh P2C `test_prod_q_r1_r7_q_p2_c_http_execution_admission.py` → **7 passed**, exit **0** (~20s).
+- **R04 / Package A / G6 / IIAC:** unchanged / open; no independent R02/R03 acceptance claimed.
+
 ## Lifecycle state
 
 validation_complete
