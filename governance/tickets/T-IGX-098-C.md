@@ -59,6 +59,14 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **igx_gov ticket:** pending post-commit with `uv` on PATH.
 - **R03/R04:** unchanged / open (no Package A closure; no independent R02 acceptance claimed).
 
+## Owner checkpoint — EC04-R03-PILOT-02 (qualification closeout, not independent acceptance)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | P2C | R03-PILOT-02` @ `2026-12-01T08:03:24+01:00` → `2026-12-01T08:07:50+01:00` (Europe/Warsaw).
+- **R03:** P2C seven-node qualification tightened — `in_flight_count()==0` asserted immediately after HTTP response inside active `TestClient` (success: `p2c_01`/`p2c_03`/`p2c_05`; inner failure: `p2c_04`; deny/tenant mismatch: `p2c_02`/`p2c_06`). In-flight occupancy during execution preserved (`p2c_01` inner delegate). Recording `OtlpTransportPort` fixture unchanged; real admission path intact.
+- **Mandatory:** `uv run pytest tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py -q` → **7 passed**, exit **0** (~98s); `uv run ruff check` same file → exit **0**; `git diff --check` → exit **0**.
+- **Pilot authorization:** OD-DEVOS-DELIVERY-PILOT-02 published on T-IGX-099-A (EC04-R03 architect selection) before implementation.
+- **R04 / Package A / G6 / IIAC:** unchanged / open; no independent R03 acceptance claimed.
+
 ## Lifecycle state
 
 validation_complete
