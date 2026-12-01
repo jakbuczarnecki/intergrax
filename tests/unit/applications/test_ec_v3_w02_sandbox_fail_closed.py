@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 from intergrax.applications._shared.package_wiring import (
+    PACKAGE_GATE_TENANT_ID,
     build_application_package,
     package_gate_environment,
+    package_gate_integration_profile,
     package_gate_metadata_environment,
     package_gate_qualification,
     release_all_package_gate_qualifications,
@@ -23,6 +25,10 @@ from intergrax.applications.contracts.application_host import ApplicationFeature
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
+from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
+from intergrax.integrations.registry.catalog import clear_catalog, iter_entries
+from intergrax.integrations.registry.catalog_manifests import INMEMORY, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.tools.contracts.tool_profile import ToolProfile
 from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
@@ -120,6 +126,33 @@ def test_package_gate_metadata_preserves_source_sandbox_policy() -> None:
     assert gate.sandbox is not None
     assert gate.sandbox.root == explicit_root
     assert gate.sandbox.enable_exec_tool is False
+
+
+def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_store() -> None:
+    clear_catalog()
+    reset_default_integrations_state()
+    register_default_integrations(preset="full")
+    try:
+        profile = package_gate_integration_profile()
+        assert profile.vector_store is not None
+        assert profile.vector_store.resolved_slug() == QDRANT.slug
+        qdrant_options = (profile.options or {}).get(QDRANT.slug) or {}
+        assert qdrant_options.get("tenant_id") == PACKAGE_GATE_TENANT_ID
+        beta_slugs = {
+            entry.slug
+            for entry in iter_entries()
+            if IntegrationCategory.VECTOR_STORE in entry.categories and entry.status is not IntegrationStatus.STABLE
+        }
+        assert INMEMORY.slug in beta_slugs
+        assert profile.vector_store.resolved_slug() not in beta_slugs
+        manifest = _strict_product_manifest()
+        metadata = package_gate_metadata_environment(manifest.resolved_environment())
+        meta_binding = metadata.integration_profile.vector_store
+        assert meta_binding is not None
+        assert meta_binding.resolved_slug() == QDRANT.slug
+    finally:
+        clear_catalog()
+        reset_default_integrations_state()
 
 
 def test_package_gate_metadata_yields_stable_package_checksum() -> None:

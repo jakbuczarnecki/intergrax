@@ -60,11 +60,11 @@ _active_package_gate_qualifications: list[PackageGateQualificationRun] = []
 
 
 def package_gate_integration_profile() -> IntegrationProfile:
-    """Lab bindings for CI package/capability gates (RAG vector store without vendor embedding)."""
+    """Lab bindings for CI package/capability gates (STABLE vector store for strict admission)."""
     from intergrax.integrations.contracts.integration_profile import (
         DOCLING,
-        INMEMORY,
         LOG,
+        QDRANT,
         SQLITE,
     )
 
@@ -72,7 +72,8 @@ def package_gate_integration_profile() -> IntegrationProfile:
         relational_store=SQLITE,
         notification_channel=LOG,
         document_parser=DOCLING,
-        vector_store=INMEMORY,
+        vector_store=QDRANT,
+        options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
     )
 
 

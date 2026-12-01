@@ -47,3 +47,15 @@ Evidence @ recovery worktree `recovery/ent-prd-01-recovery`:
 - `uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q` → exit 0 (9 passed)
 - `uv run python scripts/maintenance/check_sandbox_policy_wiring.py` → exit 0
 - `uv run python scripts/gates/check_application_production_gates.py` → exit 1 (residual: strict product wire/health violations for `inmemory` vector_store catalog status beta — outside this ticket write set; no UnknownToolBundleError)
+
+
+## Checkpoint (ENT-PRD-01-COMPLETION)
+
+Corrective: package-gate qualification integration profile binds STABLE qdrant with tenant-scoped options (replaces BETA inmemory under strict admission).
+
+Evidence @ recovery worktree 
+ecovery/ent-prd-01-recovery (after vector-store fix):
+
+- uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q -> exit 0 (10 passed)
+- uv run python scripts/maintenance/check_sandbox_policy_wiring.py -> exit 0
+- uv run python scripts/gates/check_application_production_gates.py (with dev-unit-cert + qdrant-client available) -> exit 1 residual: strict memory provider qualification evidence and/or embedding env (outside T-074-A write set); BETA inmemory wire refusal cleared
