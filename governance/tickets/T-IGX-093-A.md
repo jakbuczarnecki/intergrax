@@ -43,6 +43,22 @@ Historical `igx_gov ticket` **FileNotFoundError** from prior preparation executi
 
 **AHE-W1-B01-PREP-C01:** publication compatibility recorded as **F-AHE-08**; amended plan proposes paired candidates; lifecycle remains `plan_pending`; no `Approved:` line.
 
+## OD-AHE-W1-CLOSURE-01 — W1-B01-D publication authorization and candidate recovery
+
+**Decision ID:** OD-AHE-W1-CLOSURE-01 — APPROVED (observed recording time 2026-12-01T12:00:07+01:00; not an independently verified chat submission timestamp). Transcription under explicit Operator authorization; not approval by the implementing agent.
+
+**Operator statement (binding, verbatim):** „Zatwierdzam OD-AHE-W1-CLOSURE-01 w przedstawionym zakresie, wraz z rejestracją autoryzacji publikacyjnej, odzyskaniem istniejącego kandydata W1-B01-D oraz jego publikacją zgodnie z obowiązującym governance.”
+
+**Scope of decision:**
+
+- Registration of publication authorization for W1-B01-D (wave `AHE-W1-B01-D`, record `.cursor/publication/AHE-W1-B01-D.json`).
+- Recovery of the existing local documentation candidate on branch `feat/ahe-w1-b01-d`.
+- Four previously approved documentation paths (W1-B01-D write set).
+- Recording actual state before full settlement of historical integration.
+- Publication through the existing trusted publisher (`scripts/cursor/igx_publish_candidate.py`).
+
+Does not amend the approved plan digest, retrospective compliance, certification, or formal closure of AHE-W1-01.
+
 ## Lifecycle state
 
 plan_approved
