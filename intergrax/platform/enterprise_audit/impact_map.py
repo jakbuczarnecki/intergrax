@@ -315,6 +315,8 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
     # PDC wave-diff residual — exact file (EQOA / T-IGX-097-A lifecycle); no fastapi_core package prefix.
     "intergrax/fastapi_core/app_factory.py",
+    # PDC wave-diff residual — exact file (T-IGX-078-C); no intergrax/runtime package prefix.
+    "intergrax/runtime/decision_exposure_mapping.py",
     # Slice 7 (T-IGX-093-C / AHE-ACC-01-PDC-IMPACT-01): integration wave residuals — FULL per prefix.
     "intergrax/runtime/adaptive/agent_design_search",
 )
