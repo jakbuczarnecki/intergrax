@@ -44,3 +44,14 @@ in_progress
 ## Checkpoint
 
 - EC04-DELTA-02 Package 0: inverse diff parent `7c9b1eb5` for five GCA files; GCA residual OPEN; AUD-EC04-06 process finding — nominal T-IGX-097-B write-set split to T-IGX-098-B/C/D/E.
+
+## Owner checkpoint — EC04-RESUME-06 (R01 architecture recovery qualification; not independent acceptance)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | PRE-FCS | EC04-RESUME-06` @ `2026-12-01T09:39:59Z` (START_UTC; publication worktree `ii-w0-c-dev-push`).
+- **Recovery evidence:** `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/ARCHITECTURE_RECOVERY_PACKAGE_0.json`; corrective commit `5dff31b5558b77c74af5a8a49c4b8345351ce8d4` (on `development` ancestry @ `0813df985a11eb7f199bf340b7d5ad56b161fcc8`; baseline verified; no production reimplementation).
+- **Rejected candidate:** `23393b4ab5af0142fa60da58946b39273de84395` (parent `7c9b1eb5f28ed891e6eab8c05f5a49f01fb630a1` confirmed).
+- **Architecture disposition:** four removed mechanisms absent in production `.py` @ `5dff31b` and `HEAD`; `build_registry_projection` sole materialization in `strict_sanctioned_external_work_registry_projection.py`.
+- **Mandatory pytest (scoped):** `test_ebh_4_r1_nexus_encapsulation_gate.py` + `test_ebh_4_r1_r3_b6_r3_plugin_abi_gate.py` → **13 passed**, **1 failed** (exit **1**): `test_ebh_4_r1_production_nexus_imports_outside_ee_are_zero` → `intergrax/applications/_shared/memory_provider_admission.py` (pre-existing; out of Package 0 write set; not repaired in-session).
+- **Adjacent D4:** `test_prod_q_r1_r7_d4_strict_production_gca_launcher.py` → **26 passed**, exit **0** (~5.6s).
+- **Scoped gates:** ruff on five GCA production paths → exit **0**; `git diff --check` → exit **0**; `uv` @ `C:/Users/XPS/.local/bin/uv.exe` (session PATH for subprocess).
+- **R19 / G6 / IIAC / Package 0 formal close:** unchanged / open; no independent R01 acceptance claimed.
