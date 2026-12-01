@@ -376,9 +376,30 @@ class EvidencePlaneSecurityAuditTrail:
                 )
             previous_position = row.position
 
+    def _stream_read_port(self) -> object:
+        return getattr(self._evidence, "_inner", self._evidence)
+
     def _iter_stream(self, tenant: str, after: ExecutionEventPosition | None) -> list[PositionedRuntimeEvent]:
         """Every stored event of the tenant's stream after ``after``, oldest first (paged)."""
         run_id = _tenant_stream(tenant).run_id
+        list_positioned = getattr(self._stream_read_port(), "list_positioned_for_run", None)
+        if list_positioned is None:
+            if after is not None:
+                raise AuditTrailPaginationError(
+                    tenant,
+                    "port cannot page audit stream without list_positioned_for_run",
+                )
+            task_id = _tenant_stream(tenant).task_id
+            events = self._evidence.list_for_task(task_id, tenant_id=tenant, limit=_PAGE_LIMIT)
+            if len(events) >= _PAGE_LIMIT:
+                raise AuditTrailPaginationError(
+                    tenant,
+                    "task listing full but port cannot page positioned stream",
+                )
+            return [
+                PositionedRuntimeEvent(event=event, position=ExecutionEventPosition(value=index + 1))
+                for index, event in enumerate(events)
+            ]
         collected: list[PositionedRuntimeEvent] = []
         cursor = after
         while True:
@@ -390,10 +411,8 @@ class EvidencePlaneSecurityAuditTrail:
             cursor = page[-1].position
 
     def _stored_head(self, tenant: str) -> str:
-        """Digest of the tenant's last chained entry as stored; pages the stream only when the task listing is full."""
-        events = self._evidence.list_for_task(_tenant_stream(tenant).task_id, tenant_id=tenant, limit=_PAGE_LIMIT)
-        if len(events) >= _PAGE_LIMIT:
-            events = [positioned.event for positioned in self._iter_stream(tenant, None)]
+        """Digest of the tenant's last chained entry as stored; always reads the tenant's evidence stream."""
+        events = [positioned.event for positioned in self._iter_stream(tenant, None)]
         head = SECURITY_AUDIT_CHAIN_GENESIS
         for event in events:
             if event.event_kind != SECURITY_AUDIT_EVENT_KIND or event.tenant_id != tenant:
