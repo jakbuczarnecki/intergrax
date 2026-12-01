@@ -35,6 +35,14 @@ uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposit
 
 Classifier/discovery changes; DUP-X re-pin; GCA product deltas.
 
+## Owner checkpoint — EC04-R11 LKW replay disposition (EC-0004)
+
+- Promoted exactly one authoritative EC03 path to PASS accounting: `applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py` with path-exact qualification head `5d0b6c67bf960283cde669daf9ec878d3466a202` (T-IGX-075-D owner witness). Accepted/residual: 21/5 (was 20/6); JSONL membership 26 unchanged.
+- Negative controls: stale EC03 head and cross-path LKW head fail closed via `scoped_prod_delta_disposition_violations`.
+- Owner witness: `uv run pytest applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py -q` → 11 passed.
+- Scoped disposition: `uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q` (executor run @ candidate).
+- Package-wide mechanical gates (`test_roadmap_replay_x_mechanical_exit_gates.py`) remain red on `development`; not scoped success.
+
 ## Owner checkpoint — EC04-CONTROLLED-FALLBACK-06 (C0)
 
 - Removed unauthorized `_EC04_SUPPLEMENTAL_SCOPED` disposition rows (`368ce2f16` regression); production paths unchanged.

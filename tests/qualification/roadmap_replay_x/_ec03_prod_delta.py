@@ -7,6 +7,11 @@ from __future__ import annotations
 from typing import Final
 
 EC03_REPLAY_QUALIFICATION_HEAD: Final[str] = "4dc76c0eaf2375e617c9e5a3c3bb0c9a50556b15"
+EC03_LKW_POLICY_WIRING_PATH: Final[str] = (
+    "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py"
+)
+# Owner witness settlement (T-IGX-075-D); path-exact — not a general EC03 qualification head.
+EC03_LKW_REPLAY_QUALIFICATION_HEAD: Final[str] = "5d0b6c67bf960283cde669daf9ec878d3466a202"
 _EC03_EVIDENCE: Final[str] = (
     "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl"
 )
@@ -26,9 +31,9 @@ EC03_PROD_DELTA_BATCHES: Final[tuple[Ec03ProdDeltaBatch, ...]] = (
         "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
     ),
     (
-        "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py",
-        "EC04-DELTA-02 OD-EC-02-02 A; owners=T-IGX-075-D.md; witness=RED",
-        "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py",
+        EC03_LKW_POLICY_WIRING_PATH,
+        "EC04-DELTA-02 OD-EC-02-02 A; EC04-R11; owners=T-IGX-075-D.md; witness=PASS",
+        EC03_LKW_POLICY_WIRING_PATH,
     ),
     (
         "intergrax/applications/_shared/reliability_wiring.py",

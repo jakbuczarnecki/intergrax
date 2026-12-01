@@ -8,8 +8,12 @@ import json
 from pathlib import Path
 from typing import Final
 
+import pytest
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
+    EC03_LKW_POLICY_WIRING_PATH,
+    EC03_LKW_REPLAY_QUALIFICATION_HEAD,
     EC03_PROD_DELTA_BATCHES,
+    EC03_REPLAY_QUALIFICATION_HEAD,
     ec03_accepted_scoped_paths,
     ec03_accounting_paths,
     ec03_batch_witness,
@@ -61,8 +65,8 @@ def test_ec03_accepted_and_residual_subsets_partition_accounting() -> None:
     residual = ec03_residual_scoped_paths()
     assert accepted | residual == accounting
     assert accepted & residual == frozenset()
-    assert len(accepted) == 20
-    assert len(residual) == 6
+    assert len(accepted) == 21
+    assert len(residual) == 5
 
 
 def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
@@ -123,3 +127,74 @@ def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate()
     unscoped_violations = [v for v in violations if v.startswith("unscoped_prod_delta:")]
     assert unscoped_violations
     assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def test_ec04_r11_lkw_exact_red_to_pass_transition() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    residual = ec03_residual_scoped_paths()
+    assert EC03_LKW_POLICY_WIRING_PATH in accepted
+    assert EC03_LKW_POLICY_WIRING_PATH not in residual
+    lkw_batch = next(batch for batch in EC03_PROD_DELTA_BATCHES if EC03_LKW_POLICY_WIRING_PATH in batch[:-2])
+    assert ec03_batch_witness(lkw_batch[-2]) == "PASS"
+    assert "T-IGX-075-D.md" in lkw_batch[-2]
+    assert EC03_LKW_POLICY_WIRING_PATH in _ec03_authoritative_paths()
+
+
+def test_ec04_r11_lkw_path_specific_qualification_head() -> None:
+    rows = {row.path: row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path == EC03_LKW_POLICY_WIRING_PATH}
+    assert rows.keys() == {EC03_LKW_POLICY_WIRING_PATH}
+    lkw_row = rows[EC03_LKW_POLICY_WIRING_PATH]
+    assert lkw_row.qualification_head_sha == EC03_LKW_REPLAY_QUALIFICATION_HEAD
+    assert lkw_row.qualification_head_sha != EC03_REPLAY_QUALIFICATION_HEAD
+    other_ec03 = [
+        row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha == EC03_REPLAY_QUALIFICATION_HEAD
+    ]
+    assert all(row.path != EC03_LKW_POLICY_WIRING_PATH for row in other_ec03)
+
+
+def test_ec04_r11_lkw_rejects_stale_ec03_head_for_path_in_prod_diff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    import tests.qualification.roadmap_replay_x._prod_delta_disposition as disp
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.check_call(
+        [
+            "git",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "init",
+            "-q",
+        ],
+        cwd=repo,
+    )
+    target = repo / EC03_LKW_POLICY_WIRING_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("x = 1\n", encoding="utf-8", newline="\n")
+    subprocess.check_call(["git", "-C", str(repo), "add", "-A"])
+    subprocess.check_call(["git", "-C", str(repo), "commit", "-q", "-m", "pin"])
+    pin = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    target.write_text("x = 2\n", encoding="utf-8", newline="\n")
+    subprocess.check_call(["git", "-C", str(repo), "add", "-A"])
+    subprocess.check_call(["git", "-C", str(repo), "commit", "-q", "-m", "delta"])
+
+    stale_row = disp.ProdDeltaDisposition(
+        path=EC03_LKW_POLICY_WIRING_PATH,
+        disposition="EC04-DELTA-02 OD-EC-02-02 A; witness=PASS",
+        regression_evidence=EC03_LKW_POLICY_WIRING_PATH,
+        qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+    )
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (stale_row,))
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({EC03_LKW_POLICY_WIRING_PATH}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    assert disp.scoped_prod_delta_disposition_violations(repo) == (
+        f"wrong_qualification_head:{EC03_LKW_POLICY_WIRING_PATH}",
+    )
