@@ -1,6 +1,6 @@
 # <TASK_ID> — <Functional outcome>
 
-Template version: 1.4. Keep the Execution Directive and five numbered headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
+Template version: 1.4.1. Keep the Execution Directive and five numbered headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
 
 ## Execution Directive
 This is an executable assignment under INTEGRAX SDD File Exchange, not a proposal for analysis or drafting. When the Operator supplies this SPEC.md path as the task handoff, fetch/read this exact published file from trusted origin/development, resolve and record its full immutable publication commit (SPEC_COMMIT), not a later development tip, and read the pinned protocol and mandatory sources. Verify actual role eligibility, authority, baseline, workspace, scope and publication prerequisites before edits. Rename the session if supported. Start and carry out the authorized task immediately, including required implementation, tests, a distinct fresh-session read-only verifier, any additional mandatory independent controls, guarded publication and the matching REPORT.md. Do not request routine start, continue, test, commit or publication confirmation for already-authorized work. A specification grants no new permission. Preserve evidence and stop or report partial/blocked/failed only at the protocol's genuine authority, safety, dependency or resource boundary. Return the verified report receipt or exact publication blocker; do not start an unassigned task.
@@ -13,7 +13,8 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 - Mandatory reading before edits: <exact repository-relative paths and immutable links/anchors to canonical roadmap, architecture, approved plan/ticket, applicable decisions, existing code and tests; state relevance of each>
 - Skills and roles: <exact existing SKILL.md paths, purpose, stage and authorized role; mandatory separate verification agent and authorized runtime dispatch; additional formal reviewer/certifier when applicable>
 - Assigned coordination paths: <exact SPEC.md, coordination/README.md, coordination/REPORT_TEMPLATE.md, matching REPORT.md; use only assigned paths, no unscoped coordination search>
-- Authorized executor role/environment: <capability and policy constraints, not a fixed model>
+- Authorized executor role/environment: <eligible top-level role under current runtime policy, capabilities and real domain-specific restrictions; not a fixed model or vendor>
+- Publication mode: <DIRECT_DEVELOPMENT, REPORT_ONLY or AUTHORIZED_INTEGRATION; exact authority above remains binding>
 
 ## 2. Objective
 <Concrete final behavior, actual gap, user/platform benefit and canonical roadmap requirement. Distinguish new delivery from verification of existing behavior.>
@@ -21,6 +22,7 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 ## 3. Implementation
 - Architecture contract: <selected components, interfaces, invariants and decisions to preserve>
 - Exact authorized write set and workspace: <paths, branch, dependencies and restrictions>
+- Product write paths: <exact repository-relative file paths separated by semicolons; NONE for report-only; exclude the matching REPORT.md and temporary evidence>
 - Execution checkpoints: <CP01... with required outcome, prerequisites/order, and observable condition for proceeding; one coherent checkpoint is enough for simple work>
 <Prescribe implementation steps when required by architecture, safety, ordering or reproducibility. Leave routine implementation details to the Executor. No architecture redesign or implied scope expansion.>
 

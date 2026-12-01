@@ -263,3 +263,119 @@ def test_large_dump_guard_allows_a_bounded_powershell_read():
         )
         == {}
     )
+
+
+def _run_git(root, *args):
+    return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+
+@pytest.fixture
+def exchange_repo(tmp_path, monkeypatch):
+    module = load_guard()
+    monkeypatch.delenv("IGX_HOOKS", raising=False)
+    monkeypatch.delenv("IGX_CURSOR_PUSH_PRECHECK_SKIP", raising=False)
+    root = tmp_path / "repo"
+    root.mkdir()
+    _run_git(root, "init", "-q", "-b", "development")
+    _run_git(root, "config", "user.name", "Test")
+    _run_git(root, "config", "user.email", "test@example.invalid")
+    _run_git(root, "config", "core.hooksPath", ".githooks")
+    spec = "coordination/intelligence/0002-example/SPEC.md"
+    ticket = "governance/tickets/T-IGX-076-A.md"
+    product = "intergrax/example.py"
+    files = {
+        spec: (
+            f"- Ticket, approved plan digest, decisions and publication authority: {ticket}\n"
+            "- Publication mode: DIRECT_DEVELOPMENT\n"
+            f"- Product write paths: {product}\n"
+        ),
+        ticket: "Approved: operator\n",
+        product: "x = 0\n",
+        ".gitignore": ".tmp/\n",
+        ".githooks/pre-push": "#!/bin/sh\nexit 0\n",
+    }
+    for path, body in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body, encoding="utf-8")
+    _run_git(root, "add", ".")
+    _run_git(root, "commit", "-qm", "base")
+    base = _run_git(root, "rev-parse", "HEAD")
+    _run_git(root, "update-ref", "refs/remotes/origin/development", base)
+    helper = module._publication_helper()
+    monkeypatch.setattr(helper, "_validate_gates", lambda *_args: None)
+    monkeypatch.setattr(module, "_publication_helper", lambda: helper)
+    return module, root, spec, ticket, product, base
+
+
+def _assign(module, root, prompt, session="owner"):
+    return module.handle(event(root, "UserPromptSubmit", session, prompt=prompt))
+
+
+def _push(module, root, command, session="owner", workdir=None, **extra):
+    return module.handle(event(
+        root, "PreToolUse", session, tool_name="exec_command",
+        tool_input={"cmd": command, "workdir": str(workdir or root)}, **extra,
+    ))
+
+
+def _commit_file(root, path, body, message="artifact"):
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(body, encoding="utf-8")
+    _run_git(root, "add", path)
+    _run_git(root, "commit", "-qm", message)
+
+
+def test_codex_executor_role_is_scoped_and_session_owned(exchange_repo):
+    module, root, spec, _, _, base = exchange_repo
+    assert "Executor" in _assign(module, root, spec)["hookSpecificOutput"]["additionalContext"]
+    assert module.assigned_role(event(root, "PreToolUse"), root)["spec"] == spec
+    assert module.assigned_role(event(root, "PreToolUse", "other"), root) == {}
+    _run_git(root, "worktree", "add", "-qb", "report/ii-0002", str(root.parent / "report"), base)
+    report_wt = root.parent / "report"
+    report = spec.replace("SPEC.md", "REPORT.md")
+    _commit_file(report_wt, report, "# PARTIAL\n")
+    assert _push(module, root, "git push origin HEAD:development", workdir=report_wt) == {}
+    assert _push(module, root, "git push origin HEAD:development", "other", report_wt)
+    assert _push(module, root, "git push origin HEAD:development", workdir=report_wt, subagent_id="child")
+    assert _push(module, root, "git push --force origin HEAD:development", workdir=report_wt)
+    _assign(module, root, "Discuss the architecture")
+    assert _push(module, root, "git push origin HEAD:development", workdir=report_wt)
+
+
+def test_codex_product_push_requires_exact_approved_range(exchange_repo):
+    module, root, spec, ticket, product, _ = exchange_repo
+    _assign(module, root, spec)
+    _commit_file(root, product, "x = 1\n", f"product\n\nRef: {ticket}")
+    assert _push(module, root, "git push origin development") == {}
+    assert _push(module, root, "git push origin HEAD:development")
+    _commit_file(root, "foreign.txt", "foreign\n", f"foreign\n\nRef: {ticket}")
+    assert _push(module, root, "git push origin development")
+
+
+def test_codex_coordinator_can_publish_only_new_assigned_spec(exchange_repo):
+    module, root, _, _, _, _ = exchange_repo
+    prompt = (
+        "Przyjmij rolę Architect / Coordinator\n"
+        "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md\n"
+        "Przypisane roadmapy: ENTERPRISE CAMPAIGN"
+    )
+    assert "Coordinator" in _assign(module, root, prompt)["hookSpecificOutput"]["additionalContext"]
+    _commit_file(root, "coordination/enterprise-campaign/0003-next/SPEC.md", "# SPEC\n")
+    assert _push(module, root, "git push origin HEAD:development") == {}
+    assert _push(module, root, "git push origin development")
+    _assign(module, root, "coordination/enterprise-campaign/0002-old/REPORT.md")
+    assert module.assigned_role(event(root, "PreToolUse"), root)["role"] == "coordinator"
+    _assign(module, root, "coordination/intelligence/0002-example/REPORT.md")
+    assert _push(module, root, "git push origin HEAD:development")
+
+
+def test_codex_report_only_contract_does_not_grant_product_scope(exchange_repo):
+    module, _, _, _, _, _ = exchange_repo
+    assert module._product_scope("- Publication mode: REPORT_ONLY\n") == (set(), "")
+    assert module._product_scope(
+        "- Ticket, approved plan digest, decisions and publication authority: report-only\n"
+    ) == (set(), "")
+    with pytest.raises(ValueError):
+        module._product_scope("- Publication mode: AUTHORIZED_INTEGRATION\n")

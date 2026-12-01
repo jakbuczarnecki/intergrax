@@ -246,3 +246,13 @@ def test_push_rejects_ambiguous_context_or_unapproved_options(monkeypatch, cmd):
         guard, "validate_development_push", lambda _: pytest.fail("invalid command must not reach preflight")
     )
     assert _permission(cmd) == "deny"
+
+
+def test_short_head_ref_is_report_only(monkeypatch, tmp_path):
+    monkeypatch.setattr(guard, "validate_development_push", lambda _: pytest.fail("product preflight"))
+    seen = []
+    monkeypatch.setattr(guard, "validate_coordination_push", lambda root: seen.append(root) or None)
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "allow"
+    assert seen == [tmp_path]
+    monkeypatch.setattr(guard, "validate_coordination_push", lambda _: "not a report")
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"

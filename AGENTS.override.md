@@ -100,8 +100,8 @@ applications/ MAY import from agents/ and intergrax/
 # Intergrax Codex adapter policy
 
 This policy applies to Codex only. `AGENTS.md`, `agent-env/`, and the Delivery
-DevOS registries remain authoritative. Do not apply Cursor direct-execution
-exceptions, Claude model names, or Antigravity tools in Codex.
+DevOS registries remain authoritative. Do not import Cursor-only integration or publisher exceptions, Claude model names,
+or Antigravity tools in Codex. Apply the task-bound File Exchange role routing below.
 
 ## Loading and skills
 
@@ -125,8 +125,10 @@ exceptions, Claude model names, or Antigravity tools in Codex.
 
 ## Roles and orchestration
 
-- The parent is `orchestrator` (`may_commit: false`). Use typed workers only
-  when delegation is requested by the operator or an applicable workflow.
+- The parent defaults to `orchestrator` (`may_commit: false`) when no role is
+  assigned. Do not select a role from the model name or provider. For an explicit
+  File Exchange handoff, use the task-bound role below instead of the default.
+  Legacy delegated workers retain their registered roles and permissions.
 - Worker roles and concurrency come from
   `governance/agent-control-plane/role_registry.yaml`. The Codex total cap is
   three children; respect the lower per-role cap too.
@@ -154,16 +156,74 @@ exceptions, Claude model names, or Antigravity tools in Codex.
   supplied by the parent. Never silently grant them a shell to compensate.
 - SFX personas in `agent-env/agents/sfx-*.md` remain declarative briefs, selected
   only by the corresponding explicit SFX workflow; no new execution authority.
-- Independent G6/IIAC audit requires a separate new operator session. No worker
-  can certify its parent's work. The Cursor-only integrator is unavailable.
-- Push, PR creation, merge, integration, and GitHub settings stay human under
-  the shared core rules. Setup does not authorize any remote delivery action.
+- Independent G6/IIAC audit requires a separate dedicated eligible session under
+  current canonical authority; no worker can certify its parent's work. The
+  Cursor-only integrator and scoped integration publisher are unavailable.
+- Ordinary orchestration and delegated workers have no new remote rights.
+  Only the task-bound direct-development publication described below is enabled
+  for the assigned top-level session. PR creation/merge, integration, force push,
+  GitHub settings and bypass of any gate remain forbidden.
 
-## Coordination SDD (`coordination/`)
+## Coordination SDD (`coordination/`) — task-bound roles
 
-Never include `coordination/` in unscoped repository search (`rg`, wide globs, or discovery passes).
-Read only operator-cited task `SPEC.md`, shared templates at `coordination/*.md`, or the assigned
-`REPORT.md` path. Do not open sibling task directories.
+Standing runtime policy (Operator's system-wide role-routing request): this scoped Codex rule supersedes generic human-only remote-delivery wording only for the File Exchange routes below. It does not import Cursor's publisher exception or authorize new domain work. An explicit Operator File Exchange handoff selects the
+role for the top-level Codex session, independently of model. A bare assigned
+`coordination/<roadmap>/<task>/SPEC.md` path selects Executor; an explicit
+Architect / Coordinator assignment naming the canonical instructions and
+roadmaps selects Coordinator. Otherwise retain the default orchestrator.
+Do not ask for a separate consent template for each eligible task. The hook
+records the assignment in session-owned temporary state from UserPromptSubmit;
+a new unrelated user prompt clears it; a bare matching REPORT path or explicit continuation preserves an existing Coordinator assignment. Do not fabricate or edit that state.
+Workers and independent verifiers do not inherit the parent's publication right.
+
+Executor: fetch/pin the assigned SPEC from trusted origin/development and read
+the pinned protocol plus current authority. Execute the assigned ticket, approved
+scope, tests, independent verification and guarded delivery without delegation
+of product work. An eligible top-level Executor may commit its own approved
+changes with the canonical Ref and publish through existing DIRECT_DEVELOPMENT
+or report-only authority. The matching REPORT.md is a separate commit. No
+other tracked files may be changed by report-only work. The role assignment
+does not approve a new plan, scope, enrollment, publisher or integration PR.
+Historical generic Composer/Cursor executor wording in the simplified File
+Exchange profile is not a provider restriction after this standing policy.
+For existing SPECs this compatibility applies only to runtime labels introduced
+by the former default, after verifying the actual approved domain authority is
+not runtime-bound. Actual domain-specific runtime or integration bindings remain
+in force. If uncertain, preserve the immutable SPEC and have its Coordinator
+issue a successor under existing authority; do not invent a new approval.
+
+Coordinator: follow the canonical Architect / Coordinator instructions for
+assigned roadmaps only. May publish only a new immutable SPEC.md within the
+assigned coordination directory via the authorized coordination-only route;
+never product commits, reports for an executor, or approval/certification
+records by virtue of the assignment.
+
+Before edits, verify the clean authorized workspace, actual publication mode,
+existing ticket/plan authority, Git hooks installation and available separate
+read-only verifier (check both PATH and LOCALAPPDATA cursor-agent location
+when using that mechanism). Never stash another agent's changes, change trust,
+disable sandbox/approval controls or edit hooks to finish a task. On a genuine
+blocker preserve the report and use the exact protocol receipt. Reuse valid
+evidence; no fake independent PASS or COMPLETE with missing mandatory checks.
+
+For Codex product publication use the actual authorized development checkout as
+shell workdir and standalone `git push origin development`. For a new SPEC or
+matching REPORT only, use a dedicated clean named publication worktree and
+standalone `git push origin HEAD:development`: exactly one new regular Markdown
+artifact committed directly on fetched origin/development; no product changes,
+merges, replacement of existing artifacts or foreign commits. Both routes require
+all applicable local gates and active canonical .githooks/pre-push. Fetch once,
+verify the outgoing range and remote candidate/report and applicable CI. A
+non-PASS verifier does not prevent truthful report-only publication; it prevents
+COMPLETE, not the transmission of failure evidence. Do not use
+another API, credential, publisher or worktree to evade a denial. The hook is
+a scoped behavioral guardrail, not an OS sandbox, proof of approval or a
+substitute for the required gates.
+
+Never search coordination/ indiscriminately. Executors read only assigned
+paths and referenced sources; Coordinators may enumerate their assigned roadmap
+directories. Follow the pinned REPORT template and return only the protocol
+receipt, not an additional inline report.
 
 ## Hooks and boundaries
 

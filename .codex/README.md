@@ -61,12 +61,14 @@ production configuration, global skill installation, or cloud execution is set.
 
 | Codex profile | Existing DevOS role | Limit | Authority |
 | --- | --- | --- | --- |
-| Parent chat | orchestrator | 1 | Coordinates; cannot commit |
+| Parent chat (default) | orchestrator | 1 | Coordinates; cannot commit product or publish remotely |
 | `igx-researcher` | architect-planner | 3 | Read-only; no shell |
 | `igx-architect` | architect-planner | 1 | Named plans/tickets only |
 | `igx-implementer` | implementer | 2 | Approved isolated worktree; own branch commits with `Ref:` |
 | `ci-investigator` | tester | 1 | Serial Test contract; no product edits or commits |
 | `igx-reviewer` | reviewer | 1 | Read-only; no shell; cannot certify |
+
+An explicit File Exchange SPEC handoff selects the top-level Executor for that task; an explicit Architect / Coordinator assignment selects the scoped Coordinator. See `.codex/AGENTS.md` for current task-bound commit/publication rules. Ordinary orchestration and worker rights remain unchanged.
 
 The Codex total is three children, additionally constrained by each existing
 role limit and client capacity. Test/`uv` processes remain serial across all
@@ -84,8 +86,9 @@ does not spawn workers merely to test delegation.
 
 SFX's six canonical personas remain declarative briefs. Their eight skills
 retain explicit-only invocation. Independent G6/IIAC audit requires a separate
-operator chat. Cursor's integrator and direct-execution exceptions are not
-transferred to Codex. No role registry, routing registry, or trust pin is changed.
+operator chat. Cursor's integrator and integration publisher exceptions are not transferred to
+Codex. File Exchange direct-development role routing is Codex's own scoped policy;
+no role registry, routing registry, or trust pin is changed.
 
 ## Skills and plans
 
@@ -118,7 +121,11 @@ mechanically enforced. The shared Claude/Cursor stop guard is never invoked.
 
 Tool hooks deny common forbidden Git mutations, governance bypasses, secret
 file access through supported paths, large unbounded dumps, and generic/audit
-child profiles. They are guardrails, not a complete shell parser or security
+child profiles. A task-bound hook permits only standalone guarded development
+pushes whose entire outgoing commit range matches the assigned SPEC or Coordinator
+scope. Product publication uses the development checkout; a single new assigned
+SPEC or REPORT may use the clean isolated artifact route, git push origin
+HEAD:development. Other pushes remain denied. They are guardrails, not a complete shell parser or security
 sandbox. `IGX_HOOKS=off` is the existing shared diagnostic kill switch, not normal
 operation. Codex cloud orchestration does not establish local command-hook
 support; this setup preserves the project's Windows execution environment.

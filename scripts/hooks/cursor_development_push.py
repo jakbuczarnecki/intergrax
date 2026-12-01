@@ -6,12 +6,17 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-_ALLOWED_REFS = frozenset({"development", "refs/heads/development", "HEAD:refs/heads/development"})
+_ALLOWED_REFS = frozenset({"development", "refs/heads/development", "HEAD:refs/heads/development", "HEAD:development"})
+_COORDINATION_PATH = re.compile(
+    r"coordination/(arch-freeze|enterprise-campaign|intelligence|adaptive-harness-evolution)/"
+    r"[0-9]{4,}-[a-z0-9][a-z0-9-]*/(SPEC|REPORT)\.md"
+)
 
 
 def _truthy_env(name: str) -> bool:
@@ -277,6 +282,10 @@ def _validate_checkout(root: Path) -> str | None:
             "Fetch and reconcile — force push is not allowed."
         )
 
+    return _validate_gates(root, origin.stdout.strip(), head.stdout.strip())
+
+
+def _validate_gates(root: Path, origin_sha: str, head_sha: str) -> str | None:
     uv = _uv_executable()
     if uv is None:
         return "Cursor push preflight: uv not found on PATH or in the user .local/bin directory."
@@ -290,7 +299,7 @@ def _validate_checkout(root: Path) -> str | None:
         "--mode",
         "range",
         "--rev-range",
-        f"{origin.stdout.strip()}..{head.stdout.strip()}",
+        f"{origin_sha}..{head_sha}",
     )
     if ref_gate.returncode != 0:
         return _gate_failure("Ticket Ref gate", ref_gate)
@@ -301,3 +310,70 @@ def _validate_checkout(root: Path) -> str | None:
     if sdd.returncode != 0:
         return _gate_failure("SDD publication preflight", sdd)
     return None
+
+
+def _checked_git(root: Path, *args: str) -> str:
+    result = _run_git(root, *args)
+    if result.returncode:
+        raise ValueError(f"Git preflight failed: {' '.join(args[:2])}")
+    return result.stdout.strip()
+
+
+def validate_coordination_push(
+    repo: Path,
+    *,
+    artifact: str = "REPORT",
+    expected_path: str | None = None,
+    allowed_roadmaps: set[str] | None = None,
+    spec_commit: str | None = None,
+) -> str | None:
+    """Strict artifact-only fast-forward from an owned, clean checkout.
+
+    A single new SPEC (coordinator) or matching REPORT (executor) is allowed.
+    This is transport, not approval of the report's verdict or product scope.
+    The existing ticket/policy/SDD checks and Git pre-push hook still apply.
+    """
+    try:
+        if _truthy_env("IGX_CURSOR_PUSH_PRECHECK_SKIP") or os.environ.get(
+            "IGX_HOOKS", ""
+        ).strip().lower() == "off":
+            return "Coordination publication cannot skip preflight."
+        if any(key.startswith("INTERGRAX_SKIP_") and value for key, value in os.environ.items()):
+            return "Coordination publication cannot use governance skip variables."
+        root = Path(_checked_git(repo, "rev-parse", "--show-toplevel")).resolve()
+        _checked_git(root, "symbolic-ref", "HEAD")
+        hooks = Path(_checked_git(root, "config", "--get", "core.hooksPath"))
+        if (root / hooks).resolve() != (root / ".githooks").resolve():
+            return "Canonical .githooks must be installed."
+        if not (root / ".githooks/pre-push").is_file():
+            return "Canonical Git pre-push hook is missing."
+        if _checked_git(root, "status", "--porcelain"):
+            return "Coordination publication checkout is not clean."
+        origin = _checked_git(root, "rev-parse", "origin/development")
+        head = _checked_git(root, "rev-parse", "HEAD")
+        parents = _checked_git(root, "rev-list", "--parents", "-n", "1", head).split()
+        if parents != [head, origin]:
+            return "Coordination publication requires one non-merge commit directly on origin/development."
+        delta = _checked_git(root, "diff-tree", "--no-commit-id", "--name-status", "--no-renames", "-r", head)
+        if not delta.startswith("A\t") or "\n" in delta:
+            return "Coordination publication must add exactly one new artifact, not modify existing files."
+        path = delta[2:]
+        match = _COORDINATION_PATH.fullmatch(path)
+        if not match or match[2] != artifact:
+            return f"Expected exactly one new coordination {artifact}.md."
+        if expected_path is not None and path != expected_path:
+            return "Coordination artifact is outside the assigned task."
+        if allowed_roadmaps is not None and match[1] not in allowed_roadmaps:
+            return "Coordination artifact is outside the assigned roadmap."
+        tree = _checked_git(root, "ls-tree", head, "--", path)
+        if not tree.startswith("100644 blob "):
+            return "Coordination artifact must be a regular tracked Markdown file."
+        if artifact == "REPORT":
+            spec = path.removesuffix("REPORT.md") + "SPEC.md"
+            history = _checked_git(root, "log", "--format=%H", origin, "--", spec).splitlines()
+            if len(history) != 1 or (spec_commit is not None and history[0] != spec_commit):
+                return "Matching immutable published SPEC is absent or mismatched."
+            _checked_git(root, "show", f"{history[0]}:{spec}")
+        return _validate_gates(root, origin, head)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return f"Coordination publication preflight failed: {exc}"

@@ -23,6 +23,7 @@ _push = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_push)
 push_target_is_allowed_development = _push.push_target_is_allowed_development
 validate_development_push = _push.validate_development_push
+validate_coordination_push = _push.validate_coordination_push
 
 _LAYOUT = Path(__file__).resolve().parent.parent / "cursor" / "igx_worktree_layout.py"
 _layout_spec = importlib.util.spec_from_file_location("igx_worktree_layout", _LAYOUT)
@@ -121,7 +122,8 @@ def _push_denial(cmd: str, cwd: Path) -> dict[str, str] | None:
                 "permission": "deny",
                 "user_message": (
                     "Only non-force `git push origin development` (or HEAD:refs/heads/development) "
-                    "from branch development is allowed in Cursor direct mode."
+                    "from branch development is allowed in Cursor direct mode; "
+                    "HEAD:development is reserved for guarded report-only publication."
                 ),
             }
         # Do not guess the execution directory of a compound shell command.
@@ -140,7 +142,12 @@ def _push_denial(cmd: str, cwd: Path) -> dict[str, str] | None:
                 "permission": "deny",
                 "user_message": "Unsupported Git global options; use git -C <checkout> push origin development.",
             }
-        reason = validate_development_push(root)
+        # The short HEAD refspec is reserved for a single new report artifact.
+        reason = (
+            validate_coordination_push(root)
+            if tail.split() == ["origin", "HEAD:development"]
+            else validate_development_push(root)
+        )
         if reason:
             return {"permission": "deny", "user_message": reason}
     return None
