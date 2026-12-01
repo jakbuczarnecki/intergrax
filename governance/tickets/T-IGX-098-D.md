@@ -47,6 +47,13 @@ Materialized under OD-EC-02-03 A (no new approval):
 - Documentary commit: `2b627739f4fabf351a105b9b539bf17dc7ac56f9` — A3-001 PARTIAL_OWNER_PATCH (historical scoped status residual); A3-020 FRZ-GOV-08 GX2-10 catalog alignment.
 - Evidence commit: (same push batch) — tested @ `2b627739f4fabf351a105b9b539bf17dc7ac56f9`; push tip `bf92890f1df1dcb81b75ed49c9cc20a59321b994`.
 
+
+## Owner checkpoint (2026-12-01 — EC04-R13-EXISTING-CLOSURE-01)
+
+- Session: INTEGRAX | ENTERPRISE CAMPAIGN | W4 | EC04-R13-EXISTING-CLOSURE-01; baseline `63a7f148549a39e1e83af9d16bc1824704eca43f`.
+- Architect: EQOA-A4-029 satisfied by existing `MEMORY_ARCHITECTURE.md` Scope label (2026-11-16, blob `c24b73c16925719c75ce095783f4a7c1410cb360`, intro `e1d67757f`); EQOA-A8-016 satisfied by existing `PLATFORM_PLUGINS.md` EQO-A remediation note (2026-11-16, blob `5e7b5f6eb089954457dea64cf50435f5b7233980`, intro `e1d67757f`).
+- Dispositions: two residuals `ALREADY_CORRECTED_VERIFIED`; no domain-doc edits; no new FRZ PASS; local commit `5c2206635` preserved on branch, not in this write-set.
+- Evidence-only update: `PACKAGE_D_W4_OWNER_DELIVERY_*` histogram 30/57 (`OWNER_PATCH_DELIVERED` + `ALREADY_CORRECTED_VERIFIED`).
 ## Lifecycle state
 
 in_progress
