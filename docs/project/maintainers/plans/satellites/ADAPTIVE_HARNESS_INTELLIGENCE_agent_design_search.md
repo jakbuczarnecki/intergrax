@@ -9,7 +9,7 @@
 **Architecture satellite:** [`ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](../../../architecture/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)
 **ADR:** [`ADR-ADAPT-002`](../../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md)
 **Status:** Planned - Phase **AHI-ADAS-00** complete; implementation begins at **AHI-ADAS-10**  
-**Last updated:** 2026-06-22
+**Last updated:** 2026-12-01 (W1-B01 product receipt bindings)
 
 ---
 
@@ -190,25 +190,29 @@ Parallel tracing system
 
 ### Phase AHI-ADAS-10 - Contracts and candidate archive
 
-**Status:** Planned  
+**Status:** **Delivered (W1-B01-P, configuration-only LAB)** — phase-level **NOT_CLOSED** until independent acceptance and paired docs publication integrate on development.
+
+**Evidence:** `88b85392559783666c97878d6b620de7dc66517f` (qualified product; tree `95047e21166073d1023db334d7b5768087e291f7`) · `d20a3eac1616115878421b658006b0d9433dd035` (development integration) · `bc744454e7d6c702f7ba0289452cb1fbc48a2122` (prior verified baseline) · publication `base_sha` `67199b2e03fbab00770889c73e5c188712314d3e` · `T-IGX-093-A` / `T-IGX-093-B` / **OD-AHE-W1-CLOSURE-01**.
+
 **Purpose:** Add the minimal typed substrate for ADAS without executing search.
 
 | ID | Deliverable | Status | Priority | Acceptance |
 |----|-------------|--------|----------|------------|
-| AHI-ADAS-10.1 | Package skeleton `intergrax/runtime/adaptive/agent_design_search` | Planned | Critical | Importable package; no runtime side effects; copyright headers present |
-| AHI-ADAS-10.2 | `AdasOperationalEnvelope` | Planned | Critical | Schema version, audit IDs, approval IDs, trace/correlation, hashes, risk, retention fields |
-| AHI-ADAS-10.3 | `AgentDesignObjective` | Planned | Critical | Tenant-scoped objective with baseline, target capability, budgets, approval mode |
-| AHI-ADAS-10.4 | `AgentDesignSearchRun` | Planned | Critical | Search lifecycle record with generated candidates, costs, status, stop reason |
-| AHI-ADAS-10.5 | `AgentCandidateDraft` | Planned | Critical | Draft candidate with lineage, scaffold pattern, capabilities, contract/prompt/tool policy drafts |
-| AHI-ADAS-10.6 | `AgentCandidateRecord` + `AgentCandidateStatus` | Planned | Critical | Immutable candidate record with status, lineage, utility, rejection, promotion refs |
-| AHI-ADAS-10.7 | `AgentCandidateEvaluationResult` | Planned | High | Mirrors signal/eval metrics: quality, cost, latency, tokens, tool calls, regression flags, utility delta |
-| AHI-ADAS-10.8 | `AgentCandidateEvidenceBundle` | Planned | Critical | Sealed bundle can reconstruct promotion/audit report without scattered recomputation |
-| AHI-ADAS-10.9 | `AgentDesignArchive` protocol | Planned | Critical | Append, get, list by tenant/objective/status/lineage; no cross-tenant list by default |
-| AHI-ADAS-10.10 | In-memory archive | Planned | High | Unit-testable store with tenant isolation and append-only semantics |
-| AHI-ADAS-10.11 | SQLite archive | Planned | Critical | Persists under `build/adaptive_harness/agent_design_search/candidates.db` |
-| AHI-ADAS-10.12 | Archive lineage queries | Planned | High | Parent/child lineage listing; rejected and promoted candidates visible |
-| AHI-ADAS-10.13 | Package exports | Planned | Medium | `__init__.py` exports contracts and stores consistently with `runtime/adaptive/__init__.py` style |
-| AHI-ADAS-10.14 | Unit tests for contracts and archive | Planned | Critical | Validation, tenant isolation, append-only behavior, sealed bundle immutability |
+| AHI-ADAS-10.1 | Package skeleton `intergrax/runtime/adaptive/agent_design_search` | Delivered (W1-B01 LAB) | Critical | Importable package; no runtime side effects; copyright headers present |
+| AHI-ADAS-10.2 | `AdasOperationalEnvelope` | Delivered (W1-B01 LAB) | Critical | Schema version, audit IDs, approval IDs, trace/correlation, hashes, risk, retention fields |
+| AHI-ADAS-10.3 | `AgentDesignObjective` | Delivered (W1-B01 LAB) | Critical | Tenant-scoped objective with baseline, target capability, budgets, approval mode |
+| AHI-ADAS-10.4 | `AgentDesignSearchRun` | Delivered (W1-B01 LAB) | Critical | Search lifecycle record with generated candidates, costs, status, stop reason |
+| AHI-ADAS-10.5 | `AgentCandidateDraft` | Delivered (W1-B01 LAB) | Critical | Draft candidate with lineage, scaffold pattern, capabilities, contract/prompt/tool policy drafts |
+| AHI-ADAS-10.6 | `AgentCandidateRecord` + `AgentCandidateStatus` | Delivered (W1-B01 LAB) | Critical | Immutable candidate record with status, lineage, utility, rejection, promotion refs |
+| AHI-ADAS-10.7 | `AgentCandidateEvaluationResult` | Delivered (W1-B01 LAB) | High | Mirrors signal/eval metrics: quality, cost, latency, tokens, tool calls, regression flags, utility delta |
+| AHI-ADAS-10.8 | `AgentCandidateEvidenceBundle` | Delivered (W1-B01 LAB) | Critical | Sealed bundle can reconstruct promotion/audit report without scattered recomputation |
+| AHI-ADAS-10.9 | `AgentDesignArchive` protocol | Delivered (W1-B01 LAB) | Critical | Append, get, list by tenant/objective/status/lineage; no cross-tenant list by default |
+| AHI-ADAS-10.10 | In-memory archive | Delivered (W1-B01 LAB) | High | Unit-testable store with tenant isolation and append-only semantics |
+| AHI-ADAS-10.11 | SQLite archive | Delivered (W1-B01 LAB) | Critical | Persists under `build/adaptive_harness/agent_design_search/candidates.db` |
+| AHI-ADAS-10.12 | Archive lineage queries | Delivered (W1-B01 LAB) | High | Parent/child lineage listing; rejected and promoted candidates visible |
+| AHI-ADAS-10.13 | Package exports | Delivered (W1-B01 LAB) | Medium | `__init__.py` exports contracts and stores consistently with `runtime/adaptive/__init__.py` style |
+| AHI-ADAS-10.14 | Unit tests for contracts and archive | Delivered (W1-B01 LAB) | Critical | Validation, tenant isolation, append-only behavior, sealed bundle immutability |
+
 
 **Gates:**
 
