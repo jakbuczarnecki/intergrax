@@ -5,13 +5,16 @@
 from __future__ import annotations
 
 import inspect
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from celery import Celery
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
+    DocumentStoreWakeClaim,
     DocumentStoreWakeClaimNotGrantedError,
     TaskRowClaimContext,
 )
@@ -290,3 +293,255 @@ def test_mismatched_terminal_wake_not_acknowledged(tmp_path: Path) -> None:
         app.tasks["intergrax.execute"].apply(kwargs=bad)
     assert calls["n"] == 0
     assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+
+
+def _exact_wake_registry(recorder: dict) -> TaskExecutionRegistry:
+    registry = TaskExecutionRegistry()
+
+    def _echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
+        recorder["handler"] = "demo.echo"
+        recorder["n"] = recorder.get("n", 0) + 1
+        recorder["payload"] = kwargs.get("payload", b"")
+        recorder["idempotency_key"] = kwargs.get("idempotency_key")
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    def _ws_echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
+        recorder["handler"] = "demo.echo "
+        recorder["n"] = recorder.get("n", 0) + 1
+        recorder["payload"] = kwargs.get("payload", b"")
+        recorder["idempotency_key"] = kwargs.get("idempotency_key")
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry.register("demo.echo", _echo_handler)
+    registry.register("demo.echo ", _ws_echo_handler)
+    return registry
+
+
+@pytest.mark.parametrize(
+    ("task_name", "run_id", "payload", "idem_key", "wake_idem"),
+    [
+        ("demo.echo", "run-1", b"{}", None, None),
+        ("demo.echo", "run-1", b"{}", "", None),
+        ("demo.echo ", "run-1 ", b"{} ", " key-1 ", " key-1 "),
+    ],
+    ids=["plain", "empty_idem", "whitespace_fields"],
+)
+def test_exact_durable_wake_preserves_request(
+    tmp_path: Path,
+    task_name: str,
+    run_id: str,
+    payload: bytes,
+    idem_key: str | None,
+    wake_idem: str | None,
+) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-exact-secret-32b",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    request = TaskRequest(
+        tenant_id="tenant-a",
+        run_id=run_id,
+        task_name=task_name,
+        payload=payload,
+        idempotency_key=idem_key,
+    )
+    handle = queue.enqueue(request)
+    recorder: dict = {}
+    app = _register_wake_dispatcher(_exact_wake_registry(recorder), queue)
+    wake_kwargs: dict = {
+        "logical_task_name": task_name,
+        "tenant_id": "tenant-a",
+        "run_id": run_id,
+        "payload": payload,
+        "document_task_id": handle.task_id,
+    }
+    if wake_idem is not None:
+        wake_kwargs["idempotency_key"] = wake_idem
+    app.tasks["intergrax.execute"].apply(kwargs=wake_kwargs)
+    assert recorder.get("n") == 1
+    assert recorder.get("handler") == task_name
+    assert recorder.get("payload") == payload
+    row = queue._load(handle)
+    assert row is not None
+    assert recorder.get("idempotency_key") == queue._request_from_row("tenant-a", row).idempotency_key
+    assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["logical_task_name", "run_id", "payload", "idempotency_key"],
+)
+def test_whitespace_changed_wake_rejected_pending(
+    tmp_path: Path,
+    field: str,
+) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-ws-reject-secret-32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1 ",
+            task_name="demo.echo ",
+            payload=b"{} ",
+            idempotency_key=" key-1 ",
+        )
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    kw = {
+        "logical_task_name": "demo.echo ",
+        "tenant_id": "tenant-a",
+        "run_id": "run-1 ",
+        "payload": b"{} ",
+        "idempotency_key": " key-1 ",
+        "document_task_id": handle.task_id,
+    }
+    if field == "payload":
+        bad = {**kw, "payload": b"{}"}
+    elif field == "idempotency_key":
+        bad = {**kw, "idempotency_key": "key-1"}
+    elif field == "logical_task_name":
+        bad = {**kw, "logical_task_name": "demo.echo"}
+    else:
+        bad = {**kw, "run_id": "run-1"}
+    with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+        app.tasks["intergrax.execute"].apply(kwargs=bad)
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.PENDING
+    app.tasks["intergrax.execute"].apply(kwargs=kw)
+    assert calls["n"] == 1
+
+
+@pytest.mark.parametrize("field", ["logical_task_name", "run_id", "payload", "idempotency_key"])
+def test_whitespace_changed_wake_rejected_terminal(
+    tmp_path: Path,
+    field: str,
+) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-ws-term-secret-32b",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+        )
+    )
+    claimed = queue.claim_pending(
+        limit=1,
+        claim_context=TaskRowClaimContext(owner_id="owner-setup", lease_seconds=30),
+    )
+    assert claimed
+    record = store.get(f"intergrax.task_queue.v1:{handle.tenant_id}", handle.task_id)
+    assert record is not None
+    ownership, _ledger_key = read_claim_from_row(record.data)
+    assert ownership is not None
+    queue.mark_succeeded(handle, presented_claim=ownership)
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    kw = {
+        "logical_task_name": "demo.echo",
+        "tenant_id": "tenant-a",
+        "run_id": "run-1",
+        "payload": b"{}",
+        "document_task_id": handle.task_id,
+    }
+    if field == "logical_task_name":
+        bad = {**kw, "logical_task_name": "demo.echo "}
+    elif field == "run_id":
+        bad = {**kw, "run_id": "run-1 "}
+    elif field == "payload":
+        bad = {**kw, "payload": b"{} "}
+    else:
+        bad = {**kw, "idempotency_key": "x"}
+    with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+        app.tasks["intergrax.execute"].apply(kwargs=bad)
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+
+
+def test_claimed_durable_request_authority(tmp_path: Path) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-claim-auth-secret-32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b'{"stored":true}',
+            idempotency_key="wake-idem-1",
+        )
+    )
+    recorder: dict = {}
+
+    def _echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
+        recorder["n"] = recorder.get("n", 0) + 1
+        recorder["payload"] = kwargs.get("payload", b"")
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry = TaskExecutionRegistry()
+    registry.register("demo.echo", _echo_handler)
+    app = _register_wake_dispatcher(registry, queue)
+    wake_kwargs = _valid_wake_kwargs(handle)
+    app.tasks["intergrax.execute"].apply(kwargs=wake_kwargs)
+    assert recorder.get("n") == 1
+    assert recorder.get("payload") == b'{"stored":true}'
+
+    store2 = SqliteFileDocumentStore(
+        tmp_path / "tasks2.db",
+        cursor_secret=b"arch-freeze-b-wake-claim-bad-secret-32b",
+    )
+    queue2 = DocumentStoreTaskQueue(store2, idempotency_store=InMemoryIdempotencyStore())
+    handle2 = queue2.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b'{"stored":true}',
+            idempotency_key="wake-idem-1",
+        )
+    )
+    calls: dict = {}
+    app2 = _register_wake_dispatcher(_exact_wake_registry(calls), queue2)
+    real_claim = queue2.claim_task_for_wake
+
+    def _forged_claim(h, *, claim_context):
+        granted = real_claim(h, claim_context=claim_context)
+        if granted is None:
+            return None
+        forged = replace(granted.request, payload=b'{"forged":true}')
+        return DocumentStoreWakeClaim(request=forged, presented_claim=granted.presented_claim)
+
+    with patch.object(queue2, "claim_task_for_wake", side_effect=_forged_claim):
+        with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+            app2.tasks["intergrax.execute"].apply(kwargs=_valid_wake_kwargs(handle2))
+    assert calls.get("n", 0) == 0
+    assert queue2.get_status(handle2) is not TaskStatus.SUCCEEDED

@@ -160,12 +160,21 @@ def _assert_delivery_matches_row(
             )
 
 
-def _row_idempotency_key(row: dict[str, object]) -> str | None:
-    raw = row.get("idempotency_key")
-    if raw is None:
+def _delivery_idempotency_key(idempotency_key: str | None) -> str | None:
+    if idempotency_key is None or idempotency_key == "":
         return None
-    text = str(raw).strip()
-    return text or None
+    return idempotency_key
+
+
+def _stored_idempotency_key(row: dict[str, object]) -> str | None:
+    raw = row.get("idempotency_key")
+    if not raw:
+        return None
+    return str(raw)
+
+
+def _row_idempotency_key(row: dict[str, object]) -> str | None:
+    return _stored_idempotency_key(row)
 
 
 def _assert_wake_envelope_matches_row(
@@ -179,12 +188,12 @@ def _assert_wake_envelope_matches_row(
     identity: TaskExecutionIdentity | None,
 ) -> None:
     _assert_delivery_matches_row(row, tenant_id=tenant_id, identity=identity)
-    stored_name = str(row.get("task_name") or "").strip()
+    stored_name = str(row.get("task_name") or "")
     if stored_name != logical_task_name:
         raise TaskDeliveryMismatchError(
             f"delivery logical task name {logical_task_name!r} does not match row {stored_name!r}",
         )
-    stored_run = str(row.get("run_id") or "").strip()
+    stored_run = str(row.get("run_id") or "")
     if stored_run != transport_run_id:
         raise TaskDeliveryMismatchError(
             f"delivery transport run_id {transport_run_id!r} does not match row {stored_run!r}",
@@ -192,8 +201,25 @@ def _assert_wake_envelope_matches_row(
     stored_payload = base64.b64decode(str(row["payload_base64"]).encode("ascii"))
     if stored_payload != payload:
         raise TaskDeliveryMismatchError("delivery payload does not match stored row payload bytes")
-    if _row_idempotency_key(row) != idempotency_key:
+    if _stored_idempotency_key(row) != _delivery_idempotency_key(idempotency_key):
         raise TaskDeliveryMismatchError("delivery idempotency_key does not match stored row")
+
+
+def _assert_claimed_request_matches_wake_envelope(
+    request: TaskRequest,
+    *,
+    logical_task_name: str,
+    transport_run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+) -> None:
+    if (
+        request.task_name != logical_task_name
+        or request.run_id != transport_run_id
+        or request.payload != payload
+        or _delivery_idempotency_key(request.idempotency_key) != _delivery_idempotency_key(idempotency_key)
+    ):
+        raise TaskDeliveryMismatchError("claimed durable request does not match validated wake envelope")
 
 
 def _require_live_row_claim(
@@ -301,6 +327,23 @@ class DocumentStoreTaskQueue(TaskQueue):
             identity=identity,
         )
         return self._request_from_row(tenant_id, row)
+
+    def assert_claimed_request_matches_wake_envelope(
+        self,
+        request: TaskRequest,
+        *,
+        logical_task_name: str,
+        transport_run_id: str,
+        payload: bytes,
+        idempotency_key: str | None,
+    ) -> None:
+        _assert_claimed_request_matches_wake_envelope(
+            request,
+            logical_task_name=logical_task_name,
+            transport_run_id=transport_run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
 
     @property
     def document_store(self) -> DocumentStore:

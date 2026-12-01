@@ -91,7 +91,7 @@ def _execute_document_store_wake(
         tenant_id=tenant_id,
     )
     try:
-        durable_request = document_store_task_queue.assert_wake_envelope_matches(
+        document_store_task_queue.assert_wake_envelope_matches(
             handle,
             tenant_id=tenant_id,
             logical_task_name=logical_task_name,
@@ -132,6 +132,13 @@ def _execute_document_store_wake(
             idempotency_key=idempotency_key,
             identity=wake_request.identity,
         )
+        document_store_task_queue.assert_claimed_request_matches_wake_envelope(
+            wake_request,
+            logical_task_name=logical_task_name,
+            transport_run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
     except TaskDeliveryMismatchError as exc:
         raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
 
@@ -168,11 +175,11 @@ def _execute_document_store_wake(
             causal_evidence_persistence=causal_evidence_persistence,
             handler=lambda: execute_logical_task(
                 registry=registry,
-                logical_task_name=durable_request.task_name,
+                logical_task_name=wake_request.task_name,
                 tenant_id=execution_identity.tenant_id,
                 run_id=str(execution_identity.run_id),
-                payload=durable_request.payload,
-                idempotency_key=durable_request.idempotency_key,
+                payload=wake_request.payload,
+                idempotency_key=wake_request.idempotency_key,
                 idempotency_store=idempotency_store,
                 lease_seconds=lock_ttl_seconds,
                 completed_ttl_seconds=completed_ttl_seconds,
