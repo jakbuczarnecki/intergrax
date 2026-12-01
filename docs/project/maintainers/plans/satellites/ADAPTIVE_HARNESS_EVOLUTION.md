@@ -53,7 +53,7 @@ Execution register and implementation work breakdown remain in this document.
 
 **F-AHE-05 disposition (scoped):** combined-candidate exception for PR **#815** only; global one-phase rule unchanged elsewhere.
 
-**F-AHE-08 disposition (scoped):** paired-publication reconciliation extended for combined W1-B01–B03 integration candidate under OD-AHE-08; does not close B01, B02, B03 or W1.
+**F-AHE-08 disposition (scoped):** paired-publication **execution authorization** extended for combined W1-B01–B03 integration candidate under OD-AHE-08 only; **formal F-AHE-08 paired-publication reconciliation is not closed** — mandatory publication gates, independent acceptance, and historical integration accounting remain open. Documentation publication authorization for **W1-B01-D** was recovered under **OD-AHE-W1-CLOSURE-01**; that recovery does **not** settle F-AHE-08.
 
 Do not mark B01, B02, B03 or W1 CLOSED.
 
@@ -118,6 +118,17 @@ Do not mark B01, B02, B03 or W1 CLOSED.
 | `8a4f962e25bd72ab0c183d0d25437f93a8c001d6` | FAIL |
 
 No history rewrite authorized. Future commits, PR text, AI attribution, mandatory gates and publication procedures remain fully applicable.
+
+## Historical commit metadata — authorization registration (not F-AHE-01 waiver scope)
+
+| Item | Record |
+|---|---|
+| Commit | `96079e5459e19fe7160735f1ceae82c579372bb3` |
+| Purpose | Register `.cursor/publication/AHE-W1-B01-D.json` under **OD-AHE-W1-CLOSURE-01** |
+| Finding | Prohibited AI-tool trailer `Co-authored-by: Cursor <cursoragent@cursor.com>` in commit metadata |
+| Status | **HISTORICAL_METADATA_NONCOMPLIANCE / DISPOSITION_PENDING** |
+| Operator disposition | **Not waived** — preserve history; do not infer invalidation of the Operator decision recorded in that commit |
+| Corrective rule | No new AI attribution in future commits or PR text |
 
 ## Non-blocking independent audit observations
 
@@ -245,7 +256,7 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 | F-AHE-05 | Canonical delivery and acceptance reconciliation. | W1-B01_EXCEPTION_APPROVED; OTHER_PHASES_PENDING |
 | F-AHE-06 | Configuration-only versus scaffold materialization boundary. | RESOLVED_ARCHITECTURE_ONLY |
 | F-AHE-07 | Restore historical W0-01 process finding. | RESOLVED |
-| F-AHE-08 | Mixed product and documentation candidate write set incompatible with existing single-kind candidate publisher (`scripts/cursor/igx_publish_candidate.py`, `scripts/cursor/igx_integrator.py`; reviewed base `e2b7a67a89bc9726c5bb1fa446cbc255a32ff74a`). | PAIRED_PUBLICATION_EXCEPTION_APPROVED / EXECUTION_AUTHORIZATION_PENDING |
+| F-AHE-08 | Mixed product and documentation candidate write set incompatible with existing single-kind candidate publisher (`scripts/cursor/igx_publish_candidate.py`, `scripts/cursor/igx_integrator.py`; reviewed base `e2b7a67a89bc9726c5bb1fa446cbc255a32ff74a`). | PAIRED_PUBLICATION_EXCEPTION_APPROVED (OD-AHE-03 / OD-AHE-08) / **W1-B01-D DOCUMENTATION_AUTHORIZATION_RECOVERED** (OD-AHE-W1-CLOSURE-01) / **FORMAL_RECONCILIATION NOT_CLOSED** |
 
 
 ---
@@ -292,8 +303,9 @@ These batches define planned scope. W1-B01-P has Operator-approved scope under O
 
 | Unit | Wave ID | Kind | Branch (proposed) | Status |
 |---|---|---|---|---|
-| W1-B01-P | AHE-W1-B01-P | product | `feat/ahe-w1-b01-p` | QUALIFIED_AND_INTEGRATED @ `d20a3eac1616115878421b658006b0d9433dd035` (candidate `88b85392559783666c97878d6b620de7dc66517f`) |
-| W1-B01-D | AHE-W1-B01-D | docs | `feat/ahe-w1-b01-d` | **PUBLICATION_AUTHORIZED** (`OD-AHE-W1-CLOSURE-01`; record on `origin/development` `96079e545`) / candidate draft **PENDING** |
+| W1-B01-P (seven-file qualification) | AHE-W1-B01-P | product | `feat/ahe-w1-b01-p` | **INDEPENDENT_SEVEN_FILE_QUALIFICATION** @ `88b85392559783666c97878d6b620de7dc66517f` (tree `95047e21166073d1023db334d7b5768087e291f7`) — **not** formal W1-B01 package acceptance |
+| W1-B01-P (historical development integration) | AHE-W1-B01-P | product | `development` | **HISTORICAL_INTEGRATION_EVENT** @ `d20a3eac1616115878421b658006b0d9433dd035` (coordination **T-IGX-093-B**, draft PR **#814**) — paired-publication / mandatory gates **open** |
+| W1-B01-D | AHE-W1-B01-D | docs | `feat/ahe-w1-b01-d` | **PUBLICATION_AUTHORIZED** (`OD-AHE-W1-CLOSURE-01`; record registration on `origin/development` `96079e5459e19fe7160735f1ceae82c579372bb3`, metadata noncompliance **DISPOSITION_PENDING**) / candidate receipt **NOT_CLOSED** |
 
 **Paired publication procedure:** Approved under **OD-AHE-03** as a ticket-specific exception under **F-AHE-08**; the canonical ADAS rule remains unchanged for other tickets. **W1-B02** and **W1-B03** execution on the authorized integration candidate is permitted under **OD-AHE-08**; formal **W1-B01** acceptance remains mandatory before W1 closure (see OD-AHE-08 authorization). Product integration does not by itself close **W1-B01**.
 
@@ -301,24 +313,24 @@ These batches define planned scope. W1-B01-P has Operator-approved scope under O
 
 **Canonical obligation coverage:** AHI-ADAS-10.1 through AHI-ADAS-10.14, subject to exact obligation-level acceptance and explicit residual tracking.
 
-**W1-B01 canonical obligation inventory (product delivered; independent acceptance not claimed):**
+**W1-B01 canonical obligation inventory (configuration-only LAB delivered; independent acceptance PENDING):**
 
-| Canonical obligation | W1-B01 responsibility | Status |
-|---|---|---|
-| AHI-ADAS-10.1 | Importable canonical package skeleton, copyright headers and no import side effects | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.2 | Compatible operational envelope and provenance | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.3 | Compatible objective contract, scope, budgets and approval semantics | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.4 | Compatible search-run lifecycle, accounting and stop reasons | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.5 | Compatible candidate draft, lineage and configuration-only restriction | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.6 | Immutable candidate records and canonical lifecycle status | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.7 | Compatible evaluation result and canonical metric references | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.8 | Sealed evidence bundle and deterministic integrity | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.9 | Scoped archive protocol and query semantics | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.10 | In-memory archive with append-only and isolation semantics | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.11 | SQLite archive and restart durability | DELIVERED_SCOPED_LAB / RESIDUAL_PRODUCTION_PERSISTENCE |
-| AHI-ADAS-10.12 | Candidate lineage and historical queries | DELIVERED_SCOPED_LAB / RESIDUAL_PROMOTION_LIFECYCLE_QUERIES |
-| AHI-ADAS-10.13 | Canonical package exports | DELIVERED_SCOPED_LAB |
-| AHI-ADAS-10.14 | Contract, archive, isolation and evidence integrity tests | DELIVERED_SCOPED_LAB |
+| ID | W1-B01 responsibility | Runtime / protocol anchor | Primary tests | LAB scope | Evidence @ qualified SHA | Residuals (B01) | Independent acceptance |
+|---|---|---|---|---|---|---|---|
+| AHI-ADAS-10.1 | Package skeleton, headers, no import side effects | `intergrax/runtime/adaptive/agent_design_search/` package | `test_q16_import_side_effects_isolated`, `test_c06_eight_adas_contract_field_inventories` | Configuration-only LAB | Seven-file manifest @ `88b85392559783666c97878d6b620de7dc66517f` | — | **PENDING** |
+| AHI-ADAS-10.2 | Operational envelope and provenance | `AdasOperationalEnvelope` | `test_q01_04_envelope_*`, `test_q12_utc_offset_equivalence_on_timestamp` | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.3 | Objective contract | `AgentDesignObjective` | `test_q02_*`, `test_invalid_scope_and_aggregate_limit_contradiction` | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.4 | Search-run lifecycle | `AgentDesignSearchRun` | `test_q03_06_*`, `test_search_run_terminal_rules_and_unknown_costs` | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.5 | Candidate draft (configuration-only) | `AgentCandidateDraft` | `test_draft_w1_absent_scaffold_fields`, `test_q02_08_*` | **Delivered:** typed draft + LAB-only restriction | Same | **Not delivered:** scaffold materialization, executable agent artifacts (**AHI-ADAS-20+**) | **PENDING** |
+| AHI-ADAS-10.6 | Immutable candidate record + status vocabulary | `AgentCandidateRecord`, `AgentCandidateStatus`, `validate_w1_candidate_record_state` | `test_q01_all_candidate_status_values`, `test_evidence_digest_and_rejected_after_evaluation_preservation` | Configuration-only LAB | Same | **Not delivered:** promotion / shadow / canary lifecycle execution (**AHI-ADAS-70+**) | **PENDING** |
+| AHI-ADAS-10.7 | Evaluation result contract | `AgentCandidateEvaluationResult` | `test_evaluation_unknown_metrics_and_passed_requires_evidence` | Configuration-only LAB | Same | Offline evaluation runner not in B01 (**AHI-ADAS-30**) | **PENDING** |
+| AHI-ADAS-10.8 | Sealed evidence bundle | `AgentCandidateEvidenceBundle`, `compute_evidence_bundle_digest`, `verify_evidence_bundle_digest` | `test_q10_*`, `test_q12_evidence_digest_key_order_invariant` | **Delivered:** sealed bundle + digest semantics in LAB | Same | **Not delivered:** promotion-grade evidence assembly / export (**AHI-ADAS-70+**) | **PENDING** |
+| AHI-ADAS-10.9 | Archive protocol | `AgentDesignArchive` (`archive.py`) | `test_archive.py` (protocol semantics) | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.10 | In-memory archive | `InMemoryAgentDesignArchive` | `test_archive.py` (append-only, tenant isolation) | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.11 | SQLite archive (explicit path) | `SQLiteAgentDesignArchive.__init__(db_path: Path)` — caller supplies path; **no fixed LAB directory enforced** | `test_sqlite_persistence_and_reopen`, `test_sqlite_*` (`tmp_path` fixtures) | **Delivered:** restart durability for caller-chosen path | Same | **Not delivered:** enterprise / production persistence integration (**AHE-W4+**) | **PENDING** |
+| AHI-ADAS-10.12 | Lineage queries | `get_child_candidates`, `get_parent_candidate`, `get_candidate_history` | `test_sqlite_parent_child_lineage_survives_reopen`, lineage tests in `test_archive.py` | **Delivered:** parent/child history in LAB stores | Same | **Not delivered:** promotion / later lifecycle query surfaces (**AHI-ADAS-70+**) | **PENDING** |
+| AHI-ADAS-10.13 | Package exports | `intergrax/runtime/adaptive/agent_design_search/__init__.py` `__all__` | import surface covered in contract/archive tests | Configuration-only LAB | Same | — | **PENDING** |
+| AHI-ADAS-10.14 | Unit verification | three focused modules under `tests/unit/runtime/adaptive/agent_design_search/` | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` | Configuration-only LAB | See **scoped unit verification** below | Adjacent adaptive regression families not re-run in this docs receipt | **PENDING** |
 
 
 **W1-B01-P evidence bindings (verified identities):**
@@ -350,16 +362,21 @@ These batches define planned scope. W1-B01-P has Operator-approved scope under O
 
 **Scoped unit verification (W1-B01-P tests only, reused product evidence):**
 
+| Field | Value |
+|---|---|
+| Command | `uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/test_contracts.py tests/unit/runtime/adaptive/agent_design_search/test_archive.py tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py` |
+| Tested product SHA | `88b85392559783666c97878d6b620de7dc66517f` (seven-file manifest) |
+| Reported result | **359 passed** (per coordination batch **T-IGX-093-B** / integration PR **#814** qualification narrative) |
+| Evidence class | **REPORTED / NOT_INDEPENDENTLY_VERIFIED** — no persisted stdout artifact bound in this documentation receipt |
+| This batch (W1-B01-D) | Documentation-only; **not re-run** here |
+
 ```text
-uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/test_contracts.py \
-  tests/unit/runtime/adaptive/agent_design_search/test_archive.py \
-  tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py
-359 passed (historical product qualification evidence @ integrated development; not re-run in this documentation-only batch).
+359 passed @ 88b85392559783666c97878d6b620de7dc66517f — REPORTED / NOT_INDEPENDENTLY_VERIFIED
 ```
 
 **Explicit gate residuals (not waived):**
 
-- **F-AHE-08 historical publication mismatch (settled on development):** documentation authorization `.cursor/publication/AHE-W1-B01-D.json` registered under **OD-AHE-W1-CLOSURE-01**; formal W1-B01 package acceptance remains **NOT_CLOSED**.
+- **F-AHE-08 paired-publication reconciliation (not formally settled):** documentation authorization `.cursor/publication/AHE-W1-B01-D.json` was registered under **OD-AHE-W1-CLOSURE-01** @ `96079e5459e19fe7160735f1ceae82c579372bb3` (commit metadata **HISTORICAL_METADATA_NONCOMPLIANCE / DISPOSITION_PENDING**); **F-AHE-08 remains open**; formal W1-B01 package acceptance remains **NOT_CLOSED**.
 - **Historical integration accounting:** product path integrated @ `d20a3eac1616115878421b658006b0d9433dd035`; full paired-publication settlement and independent review remain open.
 - **Independent acceptance:** G6 / IIAC / formal W1-B01 closure — **PENDING** (implementer does not PASS).
 - **CI / EQO batch-14 class residuals** (IIAC, EVOL-X, NumPy consistency) remain explicit per `OD-DEVOS-DELIVERY-RESUME-01`; not grounds to skip mandatory controls.
@@ -368,7 +385,7 @@ uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/test_
 
 - No production promotion, routing, or tenant-wide retention enforcement.
 - No scaffold materialization, static gate execution, search controller, or promotion lifecycle (W1-B02+).
-- SQLite persistence limited to LAB path under `build/adaptive_harness/agent_design_search/`; enterprise production persistence out of scope.
+- SQLite persistence requires an explicit `db_path` argument; documentation may cite `build/adaptive_harness/agent_design_search/` as canonical LAB intent only — the implementation does not enforce that directory. Enterprise production persistence remains out of W1-B01 scope.
 - Archive query semantics for promotion/later lifecycle states remain deferred to later phases.
 
 Do not infer **CLOSED**, **G6 PASS**, or **IIAC PASS** from this documentation receipt.
@@ -426,6 +443,8 @@ Run the focused tests first. The adjacent invocation may exclude already execute
 Run compilation, applicable lint, typing and mandatory governance gates.
 
 No modifications to existing runtime owners in this batch.
+
+**W1-B02/B03 runtime note:** Under **OD-AHE-08**, B02/B03 product paths are already integrated on `development` (combined candidate PR **#815**). This roadmap section describes **AHE-W1-02–W1-05 obligations and acceptance**; do **not** infer that B02/B03 capabilities are globally unimplemented in W1.
 
 ### W1-B02 — Integrated adaptive search
 

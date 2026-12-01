@@ -100,7 +100,7 @@ ADAS extends AHI with a governed agent-candidate design loop (scaffold → stati
 | Phase | Purpose | Status |
 |-------|---------|--------|
 | **AHI-ADAS-00** | Documentation canon + ADR + top-level and satellite implementation plans | **Done** (2026-06-22) |
-| **AHI-ADAS-10** | Core contracts + candidate archive | **Delivered (W1-B01-P LAB)** / receipt W1-B01-D **NOT_CLOSED** |
+| **AHI-ADAS-10** | Core contracts + candidate archive | **Delivered (W1-B01-P LAB, configuration-only)** / qualification vs integration **separated** / W1-B01-D receipt **NOT_CLOSED** |
 | **AHI-ADAS-20** | Scaffold bridge + static gate | Planned |
 | **AHI-ADAS-30** | Candidate evaluation + utility scoring | Planned |
 | **AHI-ADAS-40** | Search controller + strategies | Planned |

@@ -10,7 +10,7 @@
 **Detailed plan satellite:** [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)  
 **ADR:** [`ADR-ADAPT-002`](../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md)
 **Status:** Planned - Phase **AHI-ADAS-00** complete; implementation begins at **AHI-ADAS-10**  
-**Last updated:** 2026-12-01 (W1-B01-D documentation receipt; product @ `88b85392559783666c97878d6b620de7dc66517f`)
+**Last updated:** 2026-12-01 (W1-B01-D corrective qualification receipt; product @ `88b85392559783666c97878d6b620de7dc66517f`)
 
 ---
 
@@ -221,7 +221,7 @@ implementation plan top-level file and satellite
 
 Status: **Delivered (W1-B01-P, configuration-only LAB profile)** — formal acceptance **NOT_CLOSED**; independent review pending.
 
-Product evidence: qualified commit `88b85392559783666c97878d6b620de7dc66517f`; integration merge `d20a3eac1616115878421b658006b0d9433dd035`. Obligations **AHI-ADAS-10.1–10.14** dispositioned in the ADAS plan satellite and AHE roadmap satellite. Residuals: production persistence, promotion/scaffold/search execution, enterprise retention — out of W1-B01 scope.
+Product evidence (separated): **seven-file independent qualification** @ `88b85392559783666c97878d6b620de7dc66517f`; **historical development integration event** @ `d20a3eac1616115878421b658006b0d9433dd035` (**T-IGX-093-B**, PR **#814**) — distinct from formal W1-B01 acceptance. Obligations **AHI-ADAS-10.1–10.14** individually bound in the ADAS plan satellite and AHE roadmap satellite. Independent acceptance **PENDING**; **F-AHE-08** formal reconciliation **NOT_CLOSED**.
 
 Deliverables (seven qualified paths — see AHE satellite for blob manifest):
 
@@ -233,7 +233,7 @@ tests/unit/runtime/adaptive/agent_design_search/test_{contracts,archive,sqlite_a
 Gates (scoped product evidence):
 
 ```text
-pytest tests/unit/runtime/adaptive/agent_design_search/test_contracts.py test_archive.py test_sqlite_archive.py — **359 passed (historical qualification @ product integration; not re-run in W1-B01-D receipt)**
+pytest (three focused modules) — **359 passed @ `88b85392559783666c97878d6b620de7dc66517f` — REPORTED / NOT_INDEPENDENTLY_VERIFIED** (T-IGX-093-B); not re-run in W1-B01-D docs receipt
 ```
 
 Non-goals unchanged: scaffold bridge, evaluation runner, MAS, promotion (AHI-ADAS-20+).
