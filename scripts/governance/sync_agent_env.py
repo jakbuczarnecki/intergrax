@@ -140,8 +140,9 @@ _CORE_PLAN_DONE = (
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor "
-    "direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); in "
-    "CHATGPT_DIRECT_IMPLEMENTATION, completion includes confirmed candidate publication."
+    "direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); for `AUTHORIZED_INTEGRATION`, "
+    "completion includes confirmed candidate publication; for `DIRECT_DEVELOPMENT`, verified remote SHA after "
+    "guarded push."
 )
 _CORE_MAY_COMMIT = (
     "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right. "
@@ -150,31 +151,33 @@ _CORE_MAY_COMMIT = (
     "(forbidden action: escalate, do not try)."
 )
 _CURSOR_MAY_COMMIT = (
-    "In Cursor direct execution a normal session may commit on the current checkout within approved ticket "
-    "scope with the `Ref:` trailer (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and "
-    "delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. "
-    "Outside CHATGPT_DIRECT_IMPLEMENTATION, `git push origin development` after quality gates from a "
-    "clean `development` checkout is allowed (fast-forward only; no force push). In the explicit direct "
-    "mode, candidate push and draft PR must use the authorized Cursor candidate publisher in the same "
-    "turn. External acceptance, merge, branch integration and GitHub settings stay human."
+    "In Cursor, the top-level Composer is the sole executor for authorized ChatGPT instructions and may "
+    "commit on the current checkout within approved ticket scope with the `Ref:` trailer (see "
+    "`.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow "
+    "`may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory quality gates, "
+    "publish through the contract's `PUBLICATION_MODE`: `DIRECT_DEVELOPMENT` uses guarded "
+    "`git push origin development` (or `git -C <absolute-checkout> push origin development` when the shell "
+    "cwd is uncertain); `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher only. Never "
+    "delegate publication to the Operator. Fast-forward only; no force push. External acceptance, merge, "
+    "branch integration and GitHub settings stay human."
 )
 _CORE_CURSOR_ORCHESTRATION = (
     "Cursor parent may be Grok. Workers: Task `model` `composer-2.5` or `composer-2.5-fast` (do not omit "
     "`model`). Any other worker model needs an Operator override in that chat. IIAC and G6 are unchanged."
 )
 _CURSOR_DIRECT_ORCHESTRATION = (
-    "CHATGPT_DIRECT_IMPLEMENTATION uses one top-level Composer and no parent orchestrator, subagents or "
-    "model approval. Outside that mode, delegated workers are optional only on Operator request; Task "
-    "`model` must be `composer-2.5` or `composer-2.5-fast` unless explicitly overridden. IIAC and G6 are "
-    "unchanged."
+    "For authorized ChatGPT instructions in Cursor, the top-level Composer is the sole executor: no "
+    "mandatory parent orchestrator, subagents, separate architect/tester roles or model approval. "
+    "Delegated workers are optional only on Operator request; Task `model` must be `composer-2.5` or "
+    "`composer-2.5-fast` unless explicitly overridden. IIAC and G6 are unchanged."
 )
 _CORE_PINNED_SHA = (
     "Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD."
 )
 _CURSOR_PINNED_SHA = (
-    "Pinned SHA: use the externally authorized target in CHATGPT_DIRECT_IMPLEMENTATION, otherwise "
-    "`development`; `merge-base --is-ancestor <SHA> HEAD` must pass; record HEAD. Use the candidate "
-    "publisher preflight for direct mode."
+    "Pinned SHA: use the externally authorized target when the contract names one, otherwise "
+    "`development`; `merge-base --is-ancestor <SHA> HEAD` must pass; record HEAD. Run publisher "
+    "`--preflight` only for `AUTHORIZED_INTEGRATION` waves."
 )
 
 # (canonical sentence, Cursor replacement, what drifted) - each canonical sentence must occur exactly once.
@@ -199,74 +202,70 @@ def _cursor_core_text(rule_id: str, text: str) -> str:
 
 _CURSOR_DIRECT_RULE_NOTES = {
     "igx-enterprise-delivery": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, use the authorized isolated worktree and candidate publisher, not "
-        "the shared development push or gh PR fallback."
+        "Cursor Composer publishes per `PUBLICATION_MODE`: `DIRECT_DEVELOPMENT` uses guarded development push; "
+        "`AUTHORIZED_INTEGRATION` uses the authorized worktree and candidate publisher, not direct gh commands."
     ),
     "intergrax-agent-roles": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, the top-level Composer is the sole implementer. No orchestrator, "
-        "separate tester, reviewer or delivery-closure role is required."
+        "In Cursor, the top-level Composer is the sole implementer for authorized ChatGPT instructions. No "
+        "orchestrator, separate tester, reviewer or delivery-closure role is required unless the Operator "
+        "explicitly delegates."
     ),
     "intergrax-independent-audit": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, complete candidate push and draft PR before ending the "
-        "implementation turn. The external authority owns lifecycle transitions and independent G6/IIAC; "
-        "publication is not certification."
+        "For `AUTHORIZED_INTEGRATION`, complete candidate publication before ending the turn. For "
+        "`DIRECT_DEVELOPMENT`, complete guarded push and verify remote SHA. External authority owns lifecycle "
+        "transitions and independent G6/IIAC; publication is not certification."
     ),
     "intergrax-iteration": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, execute only the assigned wave and publish via the candidate "
-        "publisher. External acceptance and ticket transitions remain outside the executor."
+        "For `AUTHORIZED_INTEGRATION`, execute only the assigned wave and publish via the candidate publisher. "
+        "For `DIRECT_DEVELOPMENT`, stay on the authorized development checkout. External acceptance and ticket "
+        "transitions remain outside the executor."
     ),
 }
 
 
 _CURSOR_DIRECT_SKILL_NOTES = {
     "igx-devos-github-pr-workflow": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, use the authorized candidate publisher, not direct gh commands or "
-        "a separate delivery-closure role. Draft publication requires no prior review or lifecycle "
-        "transition."
+        "For `AUTHORIZED_INTEGRATION`, use the authorized candidate publisher, not direct gh commands. For "
+        "`DIRECT_DEVELOPMENT`, use guarded `git push origin development` after gates."
     ),
     "igx-devos-ticket-driven-work": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, run assigned tests and mandatory gates, commit with the canonical "
-        "Ref trailer, then publish the draft via the candidate publisher. External authority owns ticket "
-        "updates outside the write set."
+        "Run assigned tests and mandatory gates, commit with the canonical Ref trailer, then publish per "
+        "`PUBLICATION_MODE`. External authority owns ticket updates outside the write set."
     ),
     "igx-devos-role-tester": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, Composer executes the assigned tests in the same turn. No separate "
-        "tester or out-of-scope ticket checkpoint is required before publication."
+        "Composer executes assigned tests in the same turn unless the Operator delegated a separate tester."
     ),
     "igx-devos-role-implementer": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, the top-level Composer is the implementer, not a delegated worker. "
-        "Complete authorized publication in the same turn."
+        "The top-level Composer is the implementer for authorized ChatGPT instructions, not a mandatory "
+        "delegated worker. Complete authorized publication in the same turn."
     ),
     "igx-devos-enterprise-quality-gate": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, mandatory local gates remain in force; never set skip variables or "
-        "bypass controls. Use the authorized publisher after those gates."
+        "Mandatory local gates remain in force; never set skip variables or bypass controls. Publish only "
+        "through the authorized route after gates pass."
     ),
     "igx-devos-qc-orchestrator": (
-        "Not applicable in CHATGPT_DIRECT_IMPLEMENTATION. Do not route, delegate or request model approval; "
-        "execute the external contract in one Composer session."
+        "Not the default for authorized ChatGPT execution. Do not route, delegate or request model approval "
+        "unless the Operator explicitly requested orchestration."
     ),
     "igx-devos-parallel-orchestration": (
-        "Not applicable in CHATGPT_DIRECT_IMPLEMENTATION. Do not spawn subagents or require their results; "
-        "the named isolated worktree is the execution scope."
+        "Optional only on Operator request. Do not spawn subagents by default for authorized ChatGPT execution."
     ),
     "igx-devos-plan-ticket-scope": (
-        "Not an execution step in CHATGPT_DIRECT_IMPLEMENTATION. External authority resolves plan and ticket "
-        "approval before dispatch. Do not generate another plan or approval."
+        "Plan and ticket approval are external before dispatch unless this chat is explicitly commissioned to "
+        "plan. Do not generate another plan or approval inside implementation."
     ),
     "igx-devos-ticket-scaffold": (
-        "Not an execution step in CHATGPT_DIRECT_IMPLEMENTATION. External authority prepares the canonical "
-        "ticket and publication authorization before dispatch."
+        "Ticket scaffold is external before dispatch unless explicitly commissioned. Do not fabricate approval."
     ),
     "igx-devos-role-architect": (
-        "Not applicable in CHATGPT_DIRECT_IMPLEMENTATION. Architecture and decisions are external."
+        "Architecture and scope decisions are external unless the Operator commissioned planning in this chat."
     ),
     "igx-devos-role-reviewer": (
-        "Not applicable in CHATGPT_DIRECT_IMPLEMENTATION. Independent review and acceptance follow "
-        "publication outside the executor."
+        "Independent review and acceptance follow publication outside the executor; the implementer does not PASS."
     ),
     "igx-worktree": (
-        "In CHATGPT_DIRECT_IMPLEMENTATION, the authorized named worktree is the execution location; never "
-        "change the trusted development checkout during the wave."
+        "For `AUTHORIZED_INTEGRATION`, use the authorized named worktree; keep the trusted development checkout "
+        "read-only as publisher host. For `DIRECT_DEVELOPMENT`, use the authorized development checkout."
     ),
 }
 

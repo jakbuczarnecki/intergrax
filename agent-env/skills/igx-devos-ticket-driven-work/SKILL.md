@@ -10,6 +10,12 @@ description: Ticket-first delivery for InterGRAX product batches. Use when imple
 3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing a batch.
+## Simplified DevOS delivery vs optional IGX-SDD
+
+**Simplified DevOS** (default for authorized roadmap work): ticket + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless `DELIVERY_METHOD: IGX-SDD v0.2` is present.
+
+**IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
+
 ## IGX-SDD v0.2 — opt-in delivery methodology
 Activate only when the authorized task explicitly contains `DELIVERY_METHOD: IGX-SDD v0.2`. Otherwise retain the existing ticket-driven workflow unchanged.
 IGX-SDD is an opt-in delivery-control pilot. Its local engine resolves approved contracts, schedules work and validates evidence; it does not create authorization or certification. The corrected engine remains under qualification until the explicit rollout GO. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
@@ -52,9 +58,9 @@ Resolve the domain sources below at a verified `origin/development` SHA, follow 
 
 ### Canonical DevOS direct delivery — controlled simplification
 
-Read the current operator decisions in `governance/tickets/T-IGX-099-A.md`. OD-DEVOS-DELIVERY-SIMPLIFICATION-01 supersedes only the extra SDD planning/reporting duties of OD-SDD-CONTROLLED-FALLBACK-01. For already-authorized work in this profile, the existing ticket, approved plan (or applicable approved batch), domain roadmap and existing gate/review rules are the contract. The SDD sections above and below are for expressly authorized live SDD work only; FSC/EXC/EVC/RCC/Delta/DMC are not additional required deliverables in this profile. Preserve all existing required/active enrollments and their publication controls. No new enrollment, activation marker, K6 GO or K7.
+Read the current operator decisions in `governance/tickets/T-IGX-099-A.md`. **OD-DEVOS-DELIVERY-RESUME-01** supersedes only the R02/R03-only resume cap from **OD-DEVOS-DELIVERY-SIMPLIFICATION-01**; the four named roadmaps (Arch-Freeze, Enterprise Campaign, Integrax Intelligence, Adaptive Harness Evolution) may resume in this simplified profile under existing domain authorizations. Historical simplification and pilot records remain binding history. **OD-DEVOS-DELIVERY-SIMPLIFICATION-01** still supersedes only the extra SDD planning/reporting duties of **OD-SDD-CONTROLLED-FALLBACK-01**. For already-authorized work in this profile, the existing ticket, approved plan (or applicable approved batch), domain roadmap and existing gate/review rules are the contract. The SDD sections above are for expressly authorized live SDD work only; FSC/EXC/EVC/RCC/Delta/DMC are not additional required deliverables in this profile. Preserve all existing required/active enrollments and their publication controls. No new enrollment, activation marker, K6 GO or K7.
 
-The four roadmaps remain paused except for the expressly selected EC04 R02 pilot when this decision and skill are published on trusted origin/development and the architect dispatches it within its existing authority. No general restart follows from publication.
+Orchestration (simplified profile): pick one concrete roadmap requirement → prepare the solution → dispatch maximal safe scope → verify → required receipt → issue the next action. One blocked requirement does not end orchestration; use existing authority, resolve dependencies, or choose another ready requirement.
 
 - ChatGPT owns selection, architecture, acceptance criteria, dependencies and independent review within its permitted role. Composer is the sole execution agent. Select one coherent finishable outcome; for blocked work, identify the actual dependency owner and resume predicate before another dispatch. Do not retry unchanged work or open parallel scopes merely to produce activity.
 - Give one inline instruction: actual session name, ticket, authority and pinned baseline/plan, specific outcome and acceptance criteria, exact write scope, required tests/gates, existing publication route. No additional plans or instruction files. Rename the current session when supported; report actual result.
