@@ -123,7 +123,9 @@ Tool hooks deny common forbidden Git mutations, governance bypasses, secret
 file access through supported paths, large unbounded dumps, and generic/audit
 child profiles. A task-bound hook permits only standalone guarded development
 pushes whose entire outgoing commit range matches the assigned SPEC or Coordinator
-scope. Other pushes remain denied. They are guardrails, not a complete shell parser or security
+scope. Product publication uses the development checkout; a single new assigned
+SPEC or REPORT may use the clean isolated artifact route, git push origin
+HEAD:development. Other pushes remain denied. They are guardrails, not a complete shell parser or security
 sandbox. `IGX_HOOKS=off` is the existing shared diagnostic kill switch, not normal
 operation. Codex cloud orchestration does not establish local command-hook
 support; this setup preserves the project's Windows execution environment.

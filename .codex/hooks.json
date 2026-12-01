@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "python -c \"import pathlib,runpy; c=pathlib.Path.cwd(); p=next(x/'.codex/hooks/igx_codex_guard.py' for x in (c,*c.parents) if (x/'.codex/hooks/igx_codex_guard.py').is_file()); runpy.run_path(str(p),run_name='__main__')\"",
-            "timeout": 10
+            "timeout": 120
           }
         ]
       }
