@@ -102,3 +102,51 @@ Upon guarded publication on trusted origin/development, this decision supersedes
 The first controlled pilot is EC04 R02 under its existing T-IGX-098-C authority. This decision does not enlarge that write set, grant a new domain approval, accept R02, authorize G6/IIAC/FRZ, or release other paused work. All four roadmap sessions remain paused except for the expressly dispatched R02 pilot after publication. Any later expansion requires an actual pilot result and applicable authority. No required/active enrollment changes, no live SDD activation, no K6 GO, no K7, no change to the approved T-IGX-099-A plan/digest or lifecycle. Prior decisions and qualification evidence remain historical records. No new framework, publisher or gate exemption.
 
 Recording baseline: d20a3eac1616115878421b658006b0d9433dd035. This decision records the Operator's direct authorization, not a delegated signature or independent verdict. The initial change is limited to this ticket, the canonical skill and the DevOS documentation hub; no SDD engine change. Existing guarded publication and mandatory validation apply.
+
+## Operator decision — OD-DEVOS-DELIVERY-PILOT-02 (2026-12-01)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DELIVERY-PILOT-02. Autoryzuję rozszerzenie uproszczonego procesu DevOS na jedno kolejne, już autoryzowane wymaganie funkcjonalne, wybrane przez architekta. Zachowujemy wszystkie obowiązkowe bramy jakości i niezależną akceptację. Wcześniejsze blokady CI pozostają jawne i nie stanowią podstawy do pomijania obowiązkowych kontroli. Nie autoryzuję dalszej rozbudowy SDD ani generalnego wznowienia czterech roadmap.
+
+### Effective scope and precedence
+
+Architect-selected functional requirement for this pilot extension: **EC04-R03** (HTTP → colocated execution admission continuity and immediate physical reservation release after request completion, success or failure), under existing T-IGX-098-C authority and OD-EC-03-05 A.
+
+This decision extends only the controlled DevOS simplification pilot begun under OD-DEVOS-DELIVERY-SIMPLIFICATION-01 (EC04 R02). It does not amend the approved T-IGX-099-A plan, its digest, ticket lifecycle (`plan_approved`), SDD engine scope, K6/K7 posture, four-roadmap suspension except for this single dispatched R03 qualification batch, write sets of other tickets, independent acceptance, G6/IIAC certification, or mandatory quality gates. Prior CI residuals (IIAC, EVOL-X, NumPy consistency) remain explicit and are not grounds to bypass required controls.
+
+Publication: record on trusted origin/development via existing guarded DIRECT_DEVELOPMENT push before R03 implementation begins. No new enrollment, publisher route, or gate exemption.
+
+Recording baseline: b92ab716012377e722bb721698c9f198e9493ee3. Session: `INTEGRAX | ENTERPRISE CAMPAIGN | P2C | R03-PILOT-02`.
+
+## Operator decision — OD-DEVOS-DELIVERY-RESUME-01 (2026-12-01)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DELIVERY-RESUME-01. Autoryzuję wznowienie czterech roadmap: Arch-Freeze, Enterprise Campaign, Integrax Intelligence oraz Adaptive Harness Evolution, w uproszczonym profilu DevOS. Priorytetem jest maksymalne tempo dostarczania i zamykania rzeczywistych funkcjonalności. Zachowujemy wszystkie obowiązkowe bramy jakości, istniejące autoryzacje, enrollmenty, niezależną certyfikację oraz bezpieczeństwo publikacji. Nie autoryzuję dalszej rozbudowy SDD, aktywacji K7 ani obchodzenia kontroli. Autoryzuję czterogodzinny okres pomiarowy dla każdej roadmapy.
+
+### Effective scope and precedence
+
+Upon guarded publication on trusted origin/development, this decision supersedes only the limitation in OD-DEVOS-DELIVERY-SIMPLIFICATION-01 that restricted resumption of the four named roadmaps to the R02/R03 pilots, including prior canonical skill and DevOS documentation records that paused broader roadmap work. All other provisions of OD-DEVOS-DELIVERY-SIMPLIFICATION-01 and existing security constraints remain binding.
+
+Resumption applies solely to existing, already-authorized domain work. No new SDD enrollments, no K6 GO, no K7 activation, no write-set expansion, and no waivers of mandatory gates. Formal acceptance of R02/R03 remains open; known CI blockers remain explicit and unresolved by this record.
+
+Each of the four roadmaps starts its own four-hour measurement period only after this decision record is verified on trusted origin/development. The approved parent plan and digest, ticket lifecycle state, SDD engine, and canonical skill definitions remain unchanged except where this record explicitly supersedes the R02/R03-only resume cap above. No delegated signature, independent verdict, qualification waiver, or K7 authorization is implied.
+
+Recording baseline: fd114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a. This decision records the Operator's direct authorization. This record does not close T-IGX-099-A.
+
+## Operator decision — OD-DEVOS-DEPENDENCY-RECOVERY-01 (2026-12-01)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DEPENDENCY-RECOVERY-01. Autoryzuję przywrócenie wyłącznie pięciu deklaracji zależności NumPy, PyTorch i FastMCP w głównym pyproject.toml do stanu sprzed PR-ów #816, #817 i #818, zgodnego z istniejącym uv.lock. Autoryzuję niezbędny zapis tej decyzji i właściwego ticketu, obowiązkową walidację, commit oraz guarded push na development, a następnie publikację istniejącej decyzji OD-DEVOS-DELIVERY-RESUME-01. Nie autoryzuję aktualizacji pozostałych zależności, zmian SDD ani obchodzenia jakichkolwiek bram jakości.
+
+### Effective scope and precedence
+
+Limited dependency-declaration recovery only. Restore exactly five pins/ranges in the root pyproject.toml (NumPy, PyTorch twice, FastMCP twice) to match the existing uv.lock without regenerating the lockfile or updating transitive dependencies. SDD engine implementation, plan digest, ticket lifecycle, and mandatory quality gates remain unchanged. This record is outside SDD engine scope; it does not amend the approved T-IGX-099-A plan, activate K7, or waive independent review.
+
+Reference restoration commit for declarations: 6d51fa2df6c48062f5ef680cd2dd99c59c5fe402. Expected post-correction pyproject.toml blob: 35cb13972ac3e97b44d49034938748082b316e28. Expected unchanged uv.lock blob: bde0efa0058bc7e70ee60afbd655bd9b1c3f8d5.
+
+Publication: guarded DIRECT_DEVELOPMENT push on development after mandatory validation, including publication of the already-committed OD-DEVOS-DELIVERY-RESUME-01 record (41a35a9089bac1d2bc103eb02deac8049ec44574) when gates permit joint publication.
+
+Recording baseline: local HEAD at ticket/authorship time 41a35a9089bac1d2bc103eb02deac8049ec44574; remote origin/development at d114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a. Session: INTEGRAX | DEVOS | DEPENDENCY-RECOVERY-01. This decision records the Operator's direct authorization, not a delegated signature or independent verdict.

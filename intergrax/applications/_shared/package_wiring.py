@@ -60,11 +60,11 @@ _active_package_gate_qualifications: list[PackageGateQualificationRun] = []
 
 
 def package_gate_integration_profile() -> IntegrationProfile:
-    """Lab bindings for CI package/capability gates (RAG vector store without vendor embedding)."""
+    """Lab bindings for CI package/capability gates (STABLE vector store for strict admission)."""
     from intergrax.integrations.contracts.integration_profile import (
         DOCLING,
-        INMEMORY,
         LOG,
+        QDRANT,
         SQLITE,
     )
 
@@ -72,7 +72,8 @@ def package_gate_integration_profile() -> IntegrationProfile:
         relational_store=SQLITE,
         notification_channel=LOG,
         document_parser=DOCLING,
-        vector_store=INMEMORY,
+        vector_store=QDRANT,
+        options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
     )
 
 
@@ -106,10 +107,50 @@ def _package_gate_has_side_effect_tools(env: ApplicationEnvironmentProfile) -> b
     return any(tool_id.startswith(_SIDE_EFFECT_TOOL_PREFIXES) or tool_id == "sandbox.exec" for tool_id in enabled)
 
 
+def _shipped_bundles_referenced_by_package_gate_profile(
+    env: ApplicationEnvironmentProfile,
+) -> list[str]:
+    from intergrax.tools.registry.shipped_plugins import shipped_tool_bundle_ids
+
+    shipped = shipped_tool_bundle_ids()
+    profile = env.tool_profile
+    if profile.register_all_catalog_bundles:
+        return sorted(shipped)
+    referenced: set[str] = set()
+    for bundle_id in profile.enabled_bundles:
+        normalized = bundle_id.strip().lower()
+        if normalized and normalized in shipped:
+            referenced.add(normalized)
+    return sorted(referenced)
+
+
+def _ensure_package_gate_tool_catalog_for_qualification(
+    env: ApplicationEnvironmentProfile,
+) -> None:
+    """Register shipped bundles required before sandbox admission resolves bundle members."""
+    from intergrax.tools.registry.bootstrap import register_default_tools
+    from intergrax.tools.registry.catalog import is_tool_bundle_registered
+
+    profile = env.tool_profile
+    if profile.register_all_catalog_bundles:
+        bundle_ids = _shipped_bundles_referenced_by_package_gate_profile(env)
+        missing = [bid for bid in bundle_ids if not is_tool_bundle_registered(bid)]
+        if missing:
+            register_default_tools()
+        return
+
+    missing = [
+        bid for bid in _shipped_bundles_referenced_by_package_gate_profile(env) if not is_tool_bundle_registered(bid)
+    ]
+    if missing:
+        register_default_tools(bundle_ids=missing)
+
+
 def _package_gate_requires_sandbox_root(gate_env: ApplicationEnvironmentProfile) -> bool:
     from intergrax.applications._shared.sandbox_wiring import product_requires_sandbox
     from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
+    _ensure_package_gate_tool_catalog_for_qualification(gate_env)
     if product_requires_sandbox(gate_env):
         return True
     if wiring_fails_closed(gate_env) and gate_env.sandbox is not None and gate_env.sandbox.enable_exec_tool:

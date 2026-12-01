@@ -104,3 +104,13 @@ Evidence: `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c
 Additive inventory correction: `.tmp/session/arch-freeze/w3-packet-2/043-I/regression_nodes_split2.txt` is present and describes historical Tier-1/Tier-2 selections. Its discovery is not execution evidence; no 98/98 claim is made. Plan digest, approval and lifecycle are unchanged. Actual executor: Codex; the Operator granted a batch-only commit/push exception in the current chat.
 
 New cross-batch coverage residual found by the authorized SUPPLY regression: `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check` **FAILED**: expected no unmapped module, observed `['intergrax/fastapi_core/app_factory.py']`. Execution SHA `57e8bf769a53c2858b49a48702103c0855625f67`, end SHA `b1768eaddb01627f84f09592449e39cec386b717`; SUPPLY log SHA256 `963937b39a30fcd454339049f7f1e5284ac2087590bab83bd25b987f0830571a`. This is separate from the resolved ENT subprocess-PATH node. No impact-map fixer is authorized by this checkpoint-only residual settlement, so the coverage obligation remains open with the existing ENT impact-map owner; no accepted baseline or plan/approval change.
+
+## EVOL-X-IMPACT-COVERAGE-01 — X-A6-003 fail-closed qualification (2026-12-01)
+
+**Session start (local):** 2026-12-01T08:35+01:00 · **end:** 2026-12-01T08:50+01:00 (~15 min) · Operator interventions: 0.
+
+**Scope delivered:** `unmapped_evol_changed_paths` no longer treats `EVOL_X_TREE_IMPACT_RULES` prefix hits as coverage without manifest entrypoint or effective-map ids intersecting the active manifest. Five behavioral tests (A6-003); B01–B04 unchanged.
+
+**RED → GREEN:** 3/3 new negatives failed pre-fix (static-table false mapped); mandatory trio + full `test_wd_evol_x_tree_mapping.py` **9/9** pass post-fix. Ruff/pyright changed files: 0 issues.
+
+**Tier 1 (`regression_nodes_split2.txt`):** 95/98 nodes collectible; 3 legacy `*_exactly_85_checks` ids absent (manifest 91, owner **T-IGX-043-M**). Runnable batch **139 passed, 3 failed** — PDC wave-diff / `fastapi_core` coverage residuals (out of write-set; owner prior SUPPLY note). No Tier 2 run.

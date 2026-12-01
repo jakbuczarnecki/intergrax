@@ -408,13 +408,13 @@ def test_p2c_01_positive_http_admission_continuity(
                 json=_run_request_json(fixture.tenant_id),
                 headers=strict_http_auth_headers(),
             )
+            assert response.status_code == 200
+            body = response.json()
+            assert body["state"] == TaskState.COMPLETED.value
+            assert body["answer"] == "p2c-admission-proof"
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["state"] == TaskState.COMPLETED.value
-    assert body["answer"] == "p2c-admission-proof"
     assert len(inner_calls) == 1
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
     assert fixture.session.composition.serving_runtime_handoff is not None
     assert fixture.session.composition.serving_runtime_handoff.colocated_execution_admission is not None
 
@@ -438,11 +438,10 @@ def test_p2c_02_admission_deny_prevents_inner_execution(
                 json=_run_request_json(fixture.tenant_id),
                 headers=strict_http_auth_headers(),
             )
-
-    assert response.status_code == 502
-    assert response.json()["detail"].startswith("run_error:")
-    inner_mock.assert_not_called()
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
+            assert response.status_code == 502
+            assert response.json()["detail"].startswith("run_error:")
+            inner_mock.assert_not_called()
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
 
 
 def test_p2c_03_release_after_successful_execution(
@@ -465,8 +464,8 @@ def test_p2c_03_release_after_successful_execution(
                 json=_run_request_json(fixture.tenant_id),
                 headers=strict_http_auth_headers(),
             )
-    assert response.status_code == 200
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
+            assert response.status_code == 200
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
 
 
 def test_p2c_04_release_after_inner_execution_failure(
@@ -487,11 +486,10 @@ def test_p2c_04_release_after_inner_execution_failure(
                 json=_run_request_json(fixture.tenant_id),
                 headers=strict_http_auth_headers(),
             )
-
-    assert response.status_code == 502
-    assert "RuntimeError" in response.json()["detail"]
-    inner_mock.assert_called_once()
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
+            assert response.status_code == 502
+            assert "RuntimeError" in response.json()["detail"]
+            inner_mock.assert_called_once()
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
 
 
 def _assert_serving_admission_matches_handoff(
@@ -652,7 +650,8 @@ def test_p2c_05_identity_and_scope_continuity(
                 json=_run_request_json(fixture.tenant_id),
                 headers=strict_http_auth_headers(),
             )
-    assert response.status_code == 200
+            assert response.status_code == 200
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
     assert inner_calls == 1
     assert len(serving_admission_evidence) == 1
     assert len(governance_admission_evidence) == 1
@@ -665,7 +664,6 @@ def test_p2c_05_identity_and_scope_continuity(
     captured_governance = governance_admission_evidence[0]
     assert captured_governance.binding.application_id == authoritative.application_id
     assert captured_governance.binding.application_environment_id == authoritative.application_environment_id
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
 
 
 def test_p2c_06_request_tenant_mismatch_skips_execution_seam(
@@ -707,7 +705,7 @@ def test_p2c_06_request_tenant_mismatch_skips_execution_seam(
                 json=_run_request_json("forged-execution-tenant"),
                 headers=strict_http_auth_headers(),
             )
-    assert response.status_code == 400
-    inner_mock.assert_not_called()
-    assert admission_calls == []
-    assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
+            assert response.status_code == 400
+            inner_mock.assert_not_called()
+            assert admission_calls == []
+            assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0

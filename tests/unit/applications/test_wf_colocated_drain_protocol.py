@@ -25,21 +25,96 @@ from intergrax.applications._shared.serving_runtime_handoff import (
 pytestmark = pytest.mark.unit
 
 _REPO = Path(__file__).resolve().parents[3]
-_COLOCATED_SOURCE = _REPO / "intergrax/applications/_shared/colocated_serving_runtime_composition.py"
+_DRAIN_BINDING_SOURCES = (_REPO / "intergrax/applications/_shared/colocated_serving_runtime_composition.py",)
+_ADAPTER_CLASS = "VenvBundleColocatedRuntimeDeploymentAdapter"
 
 
-def test_nt_wf_c01_no_isinstance_check_on_colocated_adapter() -> None:
-    tree = ast.parse(_COLOCATED_SOURCE.read_text(encoding="utf-8"))
+def _import_aliases(tree: ast.AST) -> dict[str, str]:
+    aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                bound = alias.asname if alias.asname is not None else alias.name
+                aliases[bound] = alias.name
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.endswith(f".{_ADAPTER_CLASS}"):
+                    bound = alias.asname if alias.asname is not None else alias.name.split(".")[-1]
+                    aliases[bound] = _ADAPTER_CLASS
+    return aliases
+
+
+def _type_expr_refers_to_colocated_adapter(node: ast.expr, aliases: dict[str, str]) -> bool:
+    if isinstance(node, ast.Attribute) and node.attr == _ADAPTER_CLASS:
+        return True
+    if isinstance(node, ast.Name):
+        resolved = aliases.get(node.id, node.id)
+        return resolved == _ADAPTER_CLASS
+    if isinstance(node, ast.Tuple):
+        return any(_type_expr_refers_to_colocated_adapter(elt, aliases) for elt in node.elts)
+    return False
+
+
+def _find_forbidden_concrete_adapter_isinstance(source: str) -> list[str]:
+    tree = ast.parse(source)
+    aliases = _import_aliases(tree)
+    hits: list[str] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         func = node.func
-        if isinstance(func, ast.Name) and func.id == "isinstance":
-            for arg in node.args:
-                if isinstance(arg, ast.Name) and arg.id == "deployment_adapter":
-                    for c in ast.walk(node):
-                        if isinstance(c, ast.Attribute) and c.attr == "VenvBundleColocatedRuntimeDeploymentAdapter":
-                            pytest.fail("concrete adapter isinstance check remains on drain binding")
+        if not (isinstance(func, ast.Name) and func.id == "isinstance"):
+            continue
+        if len(node.args) < 2:
+            continue
+        if _type_expr_refers_to_colocated_adapter(node.args[1], aliases):
+            hits.append(ast.get_source_segment(source, node) or "isinstance(...)")
+    return hits
+
+
+def test_nt_wf_c01_no_isinstance_check_on_colocated_adapter() -> None:
+    for path in _DRAIN_BINDING_SOURCES:
+        source = path.read_text(encoding="utf-8")
+        hits = _find_forbidden_concrete_adapter_isinstance(source)
+        assert hits == [], f"{path.name}: {hits}"
+
+
+@pytest.mark.parametrize(
+    ("snippet", "expect_hit"),
+    [
+        (
+            "from intergrax.foo import VenvBundleColocatedRuntimeDeploymentAdapter\n"
+            "def f(deployment_adapter):\n"
+            "    return isinstance(deployment_adapter, VenvBundleColocatedRuntimeDeploymentAdapter)\n",
+            True,
+        ),
+        (
+            "import intergrax.agent_distribution.venv_bundle as vb\n"
+            "def f(deployment_adapter):\n"
+            "    return isinstance(deployment_adapter, vb.VenvBundleColocatedRuntimeDeploymentAdapter)\n",
+            True,
+        ),
+        (
+            "from intergrax.foo import VenvBundleColocatedRuntimeDeploymentAdapter as ColocatedAdapter\n"
+            "def f(deployment_adapter):\n"
+            "    return isinstance(deployment_adapter, ColocatedAdapter)\n",
+            True,
+        ),
+        (
+            "class ColocatedServingDrainCapable(Protocol):\n"
+            "    pass\n"
+            "def f(adapter):\n"
+            "    return isinstance(adapter, ColocatedServingDrainCapable)\n",
+            False,
+        ),
+    ],
+)
+def test_nt_wf_c01_detector_negative_and_legal_fixtures(snippet: str, expect_hit: bool) -> None:
+    hits = _find_forbidden_concrete_adapter_isinstance(snippet)
+    if expect_hit:
+        assert hits, snippet
+    else:
+        assert hits == []
 
 
 @dataclass

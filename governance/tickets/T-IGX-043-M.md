@@ -82,3 +82,15 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 Only `tests/qualification/ent_audit_x/unit/test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` was replayed: **PASSED**, execution/end SHA `69815bdcf6382b9a1111125b19cbf9534a95dcda`. The corrected session PATH exposes the existing `C:/Users/XPS/.local/bin/uv.exe` to Python subprocess (`uv 0.13.4`, explicit subprocess exit 0). No global PATH or repository/dependency change was made for recovery, and the runner repeats the same PATH prefix for subsequent processes.
 
 Mixed residual-batch exit **1** is caused by FC1/queue nodes, not this ENT control. Log `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`; per-node result in `residuals/results.xml`. The other 304 green ENT nodes were not rerun. The historical split2 inventory is now located at `.tmp/session/arch-freeze/w3-packet-2/043-I/regression_nodes_split2.txt`; its presence does not establish 98/98 execution. No accepted baseline, plan digest, approval or lifecycle change. Actual executor: Codex under the Operator's batch-only commit/push exception.
+
+## ENT-WAVE-DIFF-COMPLETION-01 — PDC wave-diff residual (2026-12-01)
+
+**Session:** `INTEGRAX | ARCH-FREEZE | W3 | ENT-WAVE-DIFF-COMPLETION-01` · start **08:57** / end **~09:05** CET · operator interventions **0**.
+
+**Root cause (3 RED @ `a38cb4405`):** prior Tier-1 log cited `intergrax/fastapi_core/app_factory.py`; reproduction on current HEAD showed **`intergrax/runtime/decision_exposure_mapping.py`** unmapped (T-078-C, exact-file only). `app_factory.py` already mapped — not touched.
+
+**Fix (E2):** exact-file entry in `WAVE_DIFF_FULL_IMPACT_PREFIXES`; JSON regenerated via `build_impact_map.py --emit-ssot`. Witness samples in `test_development_wave_diff_residual_modules_map_to_manifest_ids`.
+
+**Mandatory verify:** 24 passed (§8.4 slice + PDC trio + evol_x B01–B09 + exact-file guard + three `*_exactly_91_checks` successors). Manifest **91** unchanged. X-A6-003 green.
+
+**Historical Tier-1 node successors (not executed as 85):** `test_manifest_still_has_exactly_85_checks` → `test_manifest_still_has_exactly_91_checks` (`p6_impact_map_coverage`, `p6_impact_tier3_root_rule`); `test_the_manifest_still_has_exactly_85_checks` → `test_the_manifest_still_has_exactly_91_checks` (`p8_repair/test_r4_impact_map_classification`).

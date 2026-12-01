@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 from intergrax.applications._shared.package_wiring import (
+    PACKAGE_GATE_TENANT_ID,
     build_application_package,
     package_gate_environment,
+    package_gate_integration_profile,
     package_gate_metadata_environment,
     package_gate_qualification,
     release_all_package_gate_qualifications,
@@ -23,7 +25,19 @@ from intergrax.applications.contracts.application_host import ApplicationFeature
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
+from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
+from intergrax.integrations.registry.catalog import clear_catalog, iter_entries
+from intergrax.integrations.registry.catalog_manifests import INMEMORY, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.tools.contracts.tool_profile import ToolProfile
+from intergrax.tools.registry.bootstrap import register_default_tools, reset_default_tools_bootstrap
+from intergrax.tools.registry.catalog import (
+    UnknownToolBundleError,
+    clear_tool_catalog,
+    get_bundle,
+    is_tool_bundle_registered,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -114,6 +128,33 @@ def test_package_gate_metadata_preserves_source_sandbox_policy() -> None:
     assert gate.sandbox.enable_exec_tool is False
 
 
+def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_store() -> None:
+    clear_catalog()
+    reset_default_integrations_state()
+    register_default_integrations(preset="full")
+    try:
+        profile = package_gate_integration_profile()
+        assert profile.vector_store is not None
+        assert profile.vector_store.resolved_slug() == QDRANT.slug
+        qdrant_options = (profile.options or {}).get(QDRANT.slug) or {}
+        assert qdrant_options.get("tenant_id") == PACKAGE_GATE_TENANT_ID
+        beta_slugs = {
+            entry.slug
+            for entry in iter_entries()
+            if IntegrationCategory.VECTOR_STORE in entry.categories and entry.status is not IntegrationStatus.STABLE
+        }
+        assert INMEMORY.slug in beta_slugs
+        assert profile.vector_store.resolved_slug() not in beta_slugs
+        manifest = _strict_product_manifest()
+        metadata = package_gate_metadata_environment(manifest.resolved_environment())
+        meta_binding = metadata.integration_profile.vector_store
+        assert meta_binding is not None
+        assert meta_binding.resolved_slug() == QDRANT.slug
+    finally:
+        clear_catalog()
+        reset_default_integrations_state()
+
+
 def test_package_gate_metadata_yields_stable_package_checksum() -> None:
     manifest = _strict_product_manifest()
     source = manifest.resolved_environment()
@@ -131,3 +172,62 @@ def test_product_requires_sandbox_without_qualification_fallback() -> None:
     assert product_requires_sandbox(env)
     with pytest.raises(SandboxCompositionError):
         wire_sandbox_sessions(env.model_copy(update={"sandbox": None}))
+
+
+def _strict_product_env_with_tool_bundles(bundles: list[str]) -> ApplicationEnvironmentProfile:
+    env = ApplicationEnvironmentProfile.product_defaults()
+    return env.model_copy(
+        update={
+            "tool_profile": ToolProfile(enabled_bundles=bundles),
+            "sandbox": SandboxProfile(enable_exec_tool=True),
+        },
+    )
+
+
+def test_package_gate_qualification_bootstraps_catalog_bundle_with_empty_catalog() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        env = _strict_product_env_with_tool_bundles(["catalog", "workspace"])
+        with package_gate_qualification(env) as run:
+            assert run.composition_env.sandbox is not None
+            assert run.composition_env.sandbox.root is not None
+            assert is_tool_bundle_registered("catalog")
+            entry = get_bundle("catalog")
+            assert entry.tool_ids
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
+
+
+def test_package_gate_qualification_rejects_unknown_tool_bundle() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        env = _strict_product_env_with_tool_bundles(["workspace", "not-a-shipped-bundle"])
+        with pytest.raises(UnknownToolBundleError, match="not-a-shipped-bundle"):
+            with package_gate_qualification(env):
+                pass
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
+
+
+def test_package_gate_qualification_does_not_reregister_existing_catalog_bundles() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        register_default_tools(bundle_ids=["eval"])
+        eval_before = get_bundle("eval")
+        env = _strict_product_env_with_tool_bundles(["eval", "catalog", "workspace"])
+        with package_gate_qualification(env) as run:
+            assert run.composition_env.sandbox is not None
+            eval_after = get_bundle("eval")
+            assert eval_after.tool_ids == eval_before.tool_ids
+            assert is_tool_bundle_registered("catalog")
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()

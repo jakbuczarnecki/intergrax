@@ -51,6 +51,32 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 - **R03:** P2C **7/7** reused @ `bc4a79afd` (no transport delta).
 - **R04:** unchanged / open (no Package A closure).
 
+## Owner checkpoint — R02-PILOT-01 (EC04 R02 independent-receipt readiness)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | OTLP | R02-PILOT-01` @ `2026-12-01T05:38:12Z` → `2026-12-01T05:42:05Z` (UTC).
+- **R02:** bounded unused-port HTTP failure witness holds `SO_EXCLUSIVEADDRUSE` bound socket (no listen) through transport configure/export/close (`timeout_seconds=0.5`, `OtlpTransportError`, elapsed ≤3s); prior HTTP+gRPC collector, forbidden-sentinel, fail-closed, and gRPC `insecure` constructor oracles unchanged.
+- **Mandatory pytest:** `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **33 passed**, exit **0** (~6.7s post-fix, worktree `ii-w0-c-dev-push`).
+- **igx_gov ticket:** superseded by EC04-RESUME-04 closeout (same worktree; `uv` on PATH).
+- **R03/R04:** unchanged / open (no Package A closure; no independent R02 acceptance claimed).
+
+## Owner checkpoint — EC04-R03-PILOT-02 (qualification closeout, not independent acceptance)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | P2C | R03-PILOT-02` @ `2026-12-01T08:03:24+01:00` → `2026-12-01T08:07:50+01:00` (Europe/Warsaw).
+- **R03:** P2C seven-node qualification tightened — `in_flight_count()==0` asserted immediately after HTTP response inside active `TestClient` (success: `p2c_01`/`p2c_03`/`p2c_05`; inner failure: `p2c_04`; deny/tenant mismatch: `p2c_02`/`p2c_06`). In-flight occupancy during execution preserved (`p2c_01` inner delegate). Recording `OtlpTransportPort` fixture unchanged; real admission path intact.
+- **Mandatory:** `uv run pytest tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py -q` → **7 passed**, exit **0** (~98s); `uv run ruff check` same file → exit **0**; `git diff --check` → exit **0**.
+- **Pilot authorization:** OD-DEVOS-DELIVERY-PILOT-02 published on T-IGX-099-A (EC04-R03 architect selection) before implementation.
+- **R04 / Package A / G6 / IIAC:** unchanged / open; no independent R03 acceptance claimed.
+
+## Owner checkpoint — EC04-RESUME-04 (R02 independent-receipt readiness, not independent acceptance)
+
+- **Session:** `INTEGRAX | ENTERPRISE CAMPAIGN | OTLP | EC04-RESUME-04` @ `2026-12-01T08:17:45Z` (START_UTC; publication worktree `ii-w0-c-dev-push`).
+- **Candidate under test:** `development` @ `6e66435be9d3138f4c0fd79706783faa141b144c` (baseline `b0f10c1809a3ee777b7f391100926cfd5ac007d8`; R02-PILOT-01 `50949a09198f4528f8eab28b3d01eb70c895cf76` on ancestry; no OTLP reimplementation).
+- **Checkout isolation:** workspace root `af-w3-ff-02-import-authority` retains foreign long_running dirties; R02 delivery edits only in `ii-w0-c-dev-push`.
+- **R02 mandatory pytest:** `test_otlp_transport_adapter.py` + `test_otlp_http_transport.py` → **33 passed**, exit **0** (~3.7s).
+- **Scoped gates:** ruff on write-set Python → exit **1** (`I001` on `test_otlp_http_transport.py`, pre-existing; no contract delta authorized); scoped pyright on write-set → **27** pre-existing test typing findings; `git diff --check` → exit **0**.
+- **R03:** P2C **7/7** witness reused @ `fd114a9f4` / `bc4a79afd` (P2C not re-run; no transport invalidation).
+- **R04 / Package A / G6 / IIAC:** unchanged / open; no independent R02 acceptance claimed.
+
 ## Lifecycle state
 
 validation_complete
