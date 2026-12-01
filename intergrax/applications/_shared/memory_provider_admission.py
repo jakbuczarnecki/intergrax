@@ -674,6 +674,44 @@ def _validate_document_store_shared_posture(
     )
 
 
+def _session_storage_shared_multi_host_operation_refusal_reason(
+    env: ApplicationEnvironmentProfile,
+    *,
+    session_storage: SessionStorage,
+) -> str | None:
+    """Session storage admission: backing CAS does not imply atomic session history operations."""
+    required = env.meta.required_persistence_topology
+    if required is not PersistenceTopology.SHARED_MULTI_HOST:
+        return None
+    from intergrax.runtime.execution.session_host_composition import DocumentStoreSessionStorage
+
+    if isinstance(session_storage, DocumentStoreSessionStorage):
+        return (
+            "session storage lacks operation-level session history atomicity required for shared multi-host persistence"
+        )
+    return None
+
+
+def _validate_session_storage_shared_posture(
+    env: ApplicationEnvironmentProfile,
+    *,
+    session_storage: SessionStorage,
+) -> None:
+    """Reject multi-host document-backed session storage without atomic session-operation contract."""
+    if not wiring_fails_closed(env):
+        return
+    refusal = _session_storage_shared_multi_host_operation_refusal_reason(
+        env,
+        session_storage=session_storage,
+    )
+    if refusal is None:
+        return
+    raise MemoryOrgSessionAdmissionError(
+        MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE,
+        refusal,
+    )
+
+
 def _organization_store_is_durable(
     store: OrganizationProfileStore,
     *,
@@ -753,6 +791,10 @@ def validate_organization_and_session_admission(
             env,
             document_store=backing,
             mechanism="session storage",
+        )
+        _validate_session_storage_shared_posture(
+            env,
+            session_storage=session_storage,
         )
 
 
