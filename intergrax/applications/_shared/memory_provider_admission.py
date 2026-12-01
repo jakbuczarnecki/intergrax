@@ -417,6 +417,14 @@ def _durability_evidence_identity_matches(
         return False
     if evidence.provider_id != identity.provider_id:
         return False
+    identity_version = identity.provider_version
+    evidence_version = evidence.provider_version
+    if identity_version is None and evidence_version is None:
+        pass
+    elif identity_version is None or evidence_version is None:
+        return False
+    elif identity_version != evidence_version:
+        return False
     return not memory_provider_backing_identity_mismatch(
         identity,
         backing_provider_id=evidence.backing_provider_id,

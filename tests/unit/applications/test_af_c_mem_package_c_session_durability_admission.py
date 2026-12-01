@@ -10,6 +10,7 @@ import pytest
 from intergrax.applications._shared.memory_provider_admission import (
     MemoryOrgSessionAdmissionError,
     MemoryOrgSessionAdmissionReason,
+    _durability_evidence_identity_matches,
     validate_episodic_recall_composition_admission,
     validate_organization_and_session_admission,
 )
@@ -27,8 +28,14 @@ from intergrax.integrations._shared.in_memory_document_store import InMemoryDocu
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_durability_evidence import (
     MemoryProviderDurabilityEvidence,
+    MemoryProviderDurabilityEvidenceLookup,
+    MemoryProviderDurabilityEvidenceResolveStatus,
     MemoryProviderDurabilityProofKind,
     MemoryProviderTrustedDurabilityStatus,
+)
+from intergrax.memory.contracts.provider_identity import (
+    MemoryProviderIdentity,
+    MemoryProviderIdentitySource,
 )
 from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderCapabilityKind,
@@ -68,6 +75,27 @@ def _org_only_sqlite_env(
         "sqlite": {"data_dir": str(tmp_path)},
     }
     return env
+
+
+class _FoundMismatchedVersionDurabilityRegistry:
+    """Test-only registry that returns FOUND without honoring the requested version."""
+
+    def __init__(self, evidence: MemoryProviderDurabilityEvidence) -> None:
+        self._evidence = evidence
+
+    def resolve(
+        self,
+        provider_id: str,
+        capability: MemoryProviderCapabilityKind,
+        provider_version: str | None = None,
+        backing_provider_id: str | None = None,
+        backing_provider_version: str | None = None,
+    ) -> MemoryProviderDurabilityEvidenceLookup:
+        _ = (provider_id, capability, provider_version, backing_provider_id, backing_provider_version)
+        return MemoryProviderDurabilityEvidenceLookup(
+            resolve_status=MemoryProviderDurabilityEvidenceResolveStatus.FOUND,
+            evidence=self._evidence,
+        )
 
 
 def _session_restart_registry(
@@ -387,3 +415,140 @@ def test_document_store_session_multi_host_nonshared_backing_refused() -> None:
     message = str(refusal.value).lower()
     assert "shared multi-host" in message
     assert "operation-level" not in message
+
+
+def test_sqlite_session_rejects_mismatched_returned_durability_version(tmp_path: Path) -> None:
+    from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
+
+    env = _strict_product(
+        MemoryProfile(enable_user_memory=True, enable_long_term_memory=True),
+    )
+    env.meta = env.meta.model_copy(update={"deployment_topology": DeploymentTopology.SINGLE_HOST})
+    storage = SQLiteSessionStorage(db_path=str(tmp_path / "session_version_mismatch.db"))
+    durability = _FoundMismatchedVersionDurabilityRegistry(
+        MemoryProviderDurabilityEvidence(
+            provider_id="sqlite.session_storage",
+            capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+            durability_status=MemoryProviderTrustedDurabilityStatus.DURABLE,
+            qualification_run_id="run-ii-0004-session-version",
+            reference_time_iso="2025-01-01T00:00:00+00:00",
+            evidence_source="test_loose_durability_registry",
+            proof_kind=MemoryProviderDurabilityProofKind.RESTART_REOPEN,
+            provider_version="explicit-mismatched-release",
+        ),
+    )
+    with pytest.raises(MemoryOrgSessionAdmissionError) as refusal:
+        validate_organization_and_session_admission(
+            env,
+            session_storage=storage,
+            organization_profile_store=None,
+            durability_evidence_registry=durability,
+        )
+    assert refusal.value.reason is MemoryOrgSessionAdmissionReason.SESSION_STORAGE_NOT_DURABLE
+
+
+def test_sqlite_organization_rejects_mismatched_returned_durability_version(
+    tmp_path: Path,
+) -> None:
+    from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
+        SQLiteOrganizationProfileStore,
+    )
+
+    env = _strict_product(MemoryProfile(enable_org_memory=True))
+    env.meta = env.meta.model_copy(update={"deployment_topology": DeploymentTopology.SINGLE_HOST})
+    store = SQLiteOrganizationProfileStore(db_path=str(tmp_path / "org_version_mismatch.db"))
+    durability = _FoundMismatchedVersionDurabilityRegistry(
+        MemoryProviderDurabilityEvidence(
+            provider_id="sqlite.organization_profile",
+            capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+            durability_status=MemoryProviderTrustedDurabilityStatus.DURABLE,
+            qualification_run_id="run-ii-0004-org-version",
+            reference_time_iso="2025-01-01T00:00:00+00:00",
+            evidence_source="test_loose_durability_registry",
+            proof_kind=MemoryProviderDurabilityProofKind.RESTART_REOPEN,
+            provider_version="explicit-mismatched-release",
+        ),
+    )
+    with pytest.raises(MemoryOrgSessionAdmissionError) as refusal:
+        validate_organization_and_session_admission(
+            env,
+            session_storage=InMemorySessionStorage(),
+            organization_profile_store=store,
+            durability_evidence_registry=durability,
+        )
+    assert refusal.value.reason is MemoryOrgSessionAdmissionReason.ORG_STORE_NOT_DURABLE
+    store.close()
+
+
+@pytest.mark.parametrize(
+    ("identity_version", "evidence_version", "expected_match"),
+    [
+        (None, None, True),
+        ("1", "1", True),
+        ("1", "2", False),
+        ("1", None, False),
+        (None, "1", False),
+    ],
+)
+def test_durability_evidence_identity_version_binding(
+    identity_version: str | None,
+    evidence_version: str | None,
+    expected_match: bool,
+) -> None:
+    identity = MemoryProviderIdentity(
+        provider_id="sqlite.session_storage",
+        capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+        source=MemoryProviderIdentitySource.BUILT_IN,
+        provider_version=identity_version,
+    )
+    lookup = MemoryProviderDurabilityEvidenceLookup(
+        resolve_status=MemoryProviderDurabilityEvidenceResolveStatus.FOUND,
+        evidence=MemoryProviderDurabilityEvidence(
+            provider_id="sqlite.session_storage",
+            capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+            durability_status=MemoryProviderTrustedDurabilityStatus.DURABLE,
+            qualification_run_id="run-ii-0004-version-binding",
+            reference_time_iso="2025-01-01T00:00:00+00:00",
+            evidence_source="test_version_binding",
+            proof_kind=MemoryProviderDurabilityProofKind.RESTART_REOPEN,
+            provider_version=evidence_version,
+        ),
+    )
+    assert _durability_evidence_identity_matches(identity, lookup) is expected_match
+
+
+@pytest.mark.parametrize(
+    ("backing_provider_id", "backing_provider_version"),
+    [
+        ("wrong-backing", None),
+        (None, "wrong-backing-version"),
+    ],
+)
+def test_durability_evidence_identity_backing_mismatch_still_refused(
+    backing_provider_id: str | None,
+    backing_provider_version: str | None,
+) -> None:
+    identity = MemoryProviderIdentity(
+        provider_id="sqlite.session_storage",
+        capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+        source=MemoryProviderIdentitySource.BUILT_IN,
+        provider_version="same-release",
+        backing_provider_id="expected-backing",
+        backing_provider_version="expected-backing-ver",
+    )
+    lookup = MemoryProviderDurabilityEvidenceLookup(
+        resolve_status=MemoryProviderDurabilityEvidenceResolveStatus.FOUND,
+        evidence=MemoryProviderDurabilityEvidence(
+            provider_id="sqlite.session_storage",
+            capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+            durability_status=MemoryProviderTrustedDurabilityStatus.DURABLE,
+            qualification_run_id="run-ii-0004-backing-binding",
+            reference_time_iso="2025-01-01T00:00:00+00:00",
+            evidence_source="test_backing_binding",
+            proof_kind=MemoryProviderDurabilityProofKind.RESTART_REOPEN,
+            provider_version="same-release",
+            backing_provider_id=backing_provider_id,
+            backing_provider_version=backing_provider_version,
+        ),
+    )
+    assert not _durability_evidence_identity_matches(identity, lookup)
