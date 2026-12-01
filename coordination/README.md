@@ -1,6 +1,6 @@
 # INTEGRAX SDD File Exchange
 
-Version: 1.1 — two-task pilot.
+Version: 1.2 — two-task pilot. Existing tasks retain their published protocol revision.
 
 ## Purpose and roles
 Exchange one English SPEC.md and one English REPORT.md per task on development, without copying their contents between chats. The Architect/Coordinator designs and prioritizes work, publishes specifications and reviews actual evidence. The Executor implements, tests, obtains required independent reviews and publishes its own results. The Operator authorizes material decisions and starts sessions when needed. Independent reviewer, certifier and integrator remain distinct roles where required. No role is tied to a model, provider or IDE; actual runtime permissions still apply.
@@ -26,10 +26,13 @@ All agent harnesses exclude `coordination/` from default repository search and i
 
 ## Workflow
 1. Architect reads current canonical roadmap, ticket, approved plan and actual code. Select one finishable outcome; publish one SPEC.md using the exact template headings and verify the remote commit on development.
-2. Operator starts an eligible Executor with only the task ID or exact SPEC.md path (and immutable commit if supplied). Fetch the specification from origin/development, pin its commit and read the matching protocol revision. No branch switch and no manual transfer of document contents.
-3. Executor verifies approval, baseline, workspace, scope and applicable rules; executes the complete authorized package. Fix in-scope failures and commission required independent roles. Stop repeating the same cause after two ineffective corrections.
+2. Operator starts an eligible Executor with the exact SPEC.md path (and immutable commit if supplied). Fetch the specification from origin/development, pin its commit and read the matching protocol revision. No branch switch and no manual transfer of document contents.
+3. Executor reads every listed mandatory source before edits, verifies authority, baseline and workspace, then delivers all required outcomes and checkpoints using the specified existing skills and eligible roles. Obtain the exact observable witness for each requirement, fix in-scope failures and recheck affected evidence. Commission required independent verification. Stop after two ineffective corrections to the same cause or a genuine authority, dependency or resource boundary; continue independent authorized work.
 4. Executor publishes eligible product changes through the existing authorized route, then creates the matching REPORT.md using the exact template headings. Return only task ID, status and verified report URL/commit, or precise publication failure.
 5. Architect reads the report on GitHub, checks actual diff, tests, CI and required independent receipt, reports concise functional outcome and canonical roadmap progress, and publishes the next task when requested.
+
+## Completion rule
+The Architect defines the outcome, architecture, scope, mandatory checkpoints and acceptance oracles; the Executor selects routine implementation details within those bounds. COMPLETE requires evidence for every applicable Definition of Done condition, including required independent review, gates and authorized product publication. Pending, missing, failed or skipped mandatory evidence prevents COMPLETE. Verify report publication in the terminal receipt, not by embedding a self-referential commit SHA. PARTIAL means some outcome delivered but acceptance incomplete; BLOCKED means an unmet prerequisite prevents remaining work; FAILED means required execution or verification failed. Formal roadmap certification remains separate. No subjective certainty, new validator or unlimited retry loop is required.
 
 ## Authority and publication
 This is transport for a single execution instruction, not a second plan, approval or new SDD engine. The Operator requested the file-based pilot in place of pasted instructions. Use simplified DevOS and the existing approved plan/ticket. Do not activate IGX-SDD v0.2. Read current AGENTS.md, governance/tickets/README.md, governance/agent-control-plane/role_registry.yaml, agent-env/skills/igx-devos-ticket-driven-work/SKILL.md and applicable environment rules. If a binding rule still prohibits the action, report the exact conflict; this document cannot override it.
