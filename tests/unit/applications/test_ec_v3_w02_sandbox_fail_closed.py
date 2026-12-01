@@ -231,3 +231,41 @@ def test_package_gate_qualification_does_not_reregister_existing_catalog_bundles
         release_all_package_gate_qualifications()
         clear_tool_catalog()
         reset_default_tools_bootstrap()
+
+
+def test_package_gate_register_all_catalog_registers_only_missing_bundles() -> None:
+    clear_tool_catalog()
+    reset_default_tools_bootstrap()
+    try:
+        register_default_tools(bundle_ids=["eval"])
+        eval_before = get_bundle("eval")
+        env = ApplicationEnvironmentProfile.product_defaults()
+        env = env.model_copy(
+            update={
+                "tool_profile": ToolProfile(register_all_catalog_bundles=True),
+                "sandbox": SandboxProfile(enable_exec_tool=True),
+            },
+        )
+        with package_gate_qualification(env) as run:
+            assert run.composition_env.sandbox is not None
+            eval_after = get_bundle("eval")
+            assert eval_after.tool_ids == eval_before.tool_ids
+    finally:
+        release_all_package_gate_qualifications()
+        clear_tool_catalog()
+        reset_default_tools_bootstrap()
+
+
+def test_package_gate_metadata_stable_vector_store_preserves_source_integration() -> None:
+    source = ApplicationEnvironmentProfile.product_defaults(tool_ids=_TOOLS)
+    original_vector_slug = None
+    if source.integration_profile is not None and source.integration_profile.vector_store is not None:
+        original_vector_slug = source.integration_profile.vector_store.resolved_slug()
+    metadata = package_gate_metadata_environment(source)
+    if original_vector_slug is not None:
+        assert source.integration_profile is not None
+        assert source.integration_profile.vector_store is not None
+        assert source.integration_profile.vector_store.resolved_slug() == original_vector_slug
+    assert metadata.integration_profile is not None
+    assert metadata.integration_profile.vector_store is not None
+    assert metadata.integration_profile.vector_store.resolved_slug() == QDRANT.slug

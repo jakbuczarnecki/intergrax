@@ -59,3 +59,9 @@ ecovery/ent-prd-01-recovery (after vector-store fix):
 - uv run pytest tests/unit/applications/test_ec_v3_w02_sandbox_fail_closed.py -q -> exit 0 (10 passed)
 - uv run python scripts/maintenance/check_sandbox_policy_wiring.py -> exit 0
 - uv run python scripts/gates/check_application_production_gates.py (with dev-unit-cert + qdrant-client available) -> exit 1 residual: strict memory provider qualification evidence and/or embedding env (outside T-074-A write set); BETA inmemory wire refusal cleared
+
+## Checkpoint (ENT-PRD-01-FINALIZE)
+
+Corrective: `register_all_catalog_bundles` package-gate qualification registers only missing shipped bundle IDs via `register_default_tools(bundle_ids=missing)`; partial catalog entries remain unchanged. STABLE Qdrant binding stays on package-gate metadata projection only; source lab/product integration profile unchanged.
+
+Regression: `test_package_gate_register_all_catalog_registers_only_missing_bundles`, `test_package_gate_metadata_stable_vector_store_preserves_source_integration` in sandbox fail-closed suite.

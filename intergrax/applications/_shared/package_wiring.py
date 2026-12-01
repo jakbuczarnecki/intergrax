@@ -136,7 +136,7 @@ def _ensure_package_gate_tool_catalog_for_qualification(
         bundle_ids = _shipped_bundles_referenced_by_package_gate_profile(env)
         missing = [bid for bid in bundle_ids if not is_tool_bundle_registered(bid)]
         if missing:
-            register_default_tools()
+            register_default_tools(bundle_ids=missing)
         return
 
     missing = [
