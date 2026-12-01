@@ -38,6 +38,15 @@ Materialized under OD-EC-02-03 A (no new approval):
 - Documentary commit: `1256582d61bcebc54d6dc7caeb8fbaf0d874c12a` — A2-039, A3-001, A3-015, A3-020.
 - Evidence commit: (same push batch) — tested @ `1256582d61bcebc54d6dc7caeb8fbaf0d874c12a`; A3-006 matrix path correction only.
 
+
+## Owner checkpoint (2026-12-01 — EC04-RESUME-03)
+
+- Session: INTEGRAX | ENTERPRISE CAMPAIGN | W4 | EC04-RESUME-03; start UTC 2026-12-01T07:59:00+00:00.
+- Baseline verified: `a38cb4405e575681074c59de1dcc11dbb6daa150` on isolated `development` worktree `D:/Projekty/_wt/intergrax/ii-w0-c-dev-push`.
+- Scope: A3-001 Allowed-statuses dictionary restore (RESUME-02 regression); A3-020 FRZ-GOV-08 GX2-10 catalog alignment + TRACE-X-P5-R1 attribution pointer.
+- Documentary commit: `2b627739f4fabf351a105b9b539bf17dc7ac56f9` — A3-001 PARTIAL_OWNER_PATCH (historical scoped status residual); A3-020 FRZ-GOV-08 GX2-10 catalog alignment.
+- Evidence commit: (same push batch) — tested @ `2b627739f4fabf351a105b9b539bf17dc7ac56f9`; push tip `bf92890f1df1dcb81b75ed49c9cc20a59321b994`.
+
 ## Lifecycle state
 
 in_progress
