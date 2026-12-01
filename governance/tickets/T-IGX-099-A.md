@@ -118,3 +118,19 @@ This decision extends only the controlled DevOS simplification pilot begun under
 Publication: record on trusted origin/development via existing guarded DIRECT_DEVELOPMENT push before R03 implementation begins. No new enrollment, publisher route, or gate exemption.
 
 Recording baseline: b92ab716012377e722bb721698c9f198e9493ee3. Session: `INTEGRAX | ENTERPRISE CAMPAIGN | P2C | R03-PILOT-02`.
+
+## Operator decision — OD-DEVOS-DELIVERY-RESUME-01 (2026-12-01)
+
+Operator authorization (verbatim):
+
+> Zatwierdzam OD-DEVOS-DELIVERY-RESUME-01. Autoryzuję wznowienie czterech roadmap: Arch-Freeze, Enterprise Campaign, Integrax Intelligence oraz Adaptive Harness Evolution, w uproszczonym profilu DevOS. Priorytetem jest maksymalne tempo dostarczania i zamykania rzeczywistych funkcjonalności. Zachowujemy wszystkie obowiązkowe bramy jakości, istniejące autoryzacje, enrollmenty, niezależną certyfikację oraz bezpieczeństwo publikacji. Nie autoryzuję dalszej rozbudowy SDD, aktywacji K7 ani obchodzenia kontroli. Autoryzuję czterogodzinny okres pomiarowy dla każdej roadmapy.
+
+### Effective scope and precedence
+
+Upon guarded publication on trusted origin/development, this decision supersedes only the limitation in OD-DEVOS-DELIVERY-SIMPLIFICATION-01 that restricted resumption of the four named roadmaps to the R02/R03 pilots, including prior canonical skill and DevOS documentation records that paused broader roadmap work. All other provisions of OD-DEVOS-DELIVERY-SIMPLIFICATION-01 and existing security constraints remain binding.
+
+Resumption applies solely to existing, already-authorized domain work. No new SDD enrollments, no K6 GO, no K7 activation, no write-set expansion, and no waivers of mandatory gates. Formal acceptance of R02/R03 remains open; known CI blockers remain explicit and unresolved by this record.
+
+Each of the four roadmaps starts its own four-hour measurement period only after this decision record is verified on trusted origin/development. The approved parent plan and digest, ticket lifecycle state, SDD engine, and canonical skill definitions remain unchanged except where this record explicitly supersedes the R02/R03-only resume cap above. No delegated signature, independent verdict, qualification waiver, or K7 authorization is implied.
+
+Recording baseline: fd114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a. This decision records the Operator's direct authorization. This record does not close T-IGX-099-A.
