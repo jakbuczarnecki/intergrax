@@ -20,6 +20,7 @@ temp_documents/
 .worktrees/
 # Cursor/agent worktrees must live outside the repo; ignore accidental in-repo copies.
 _agent/
+/ahe-w1-b01-p/
 # Claude Code: session worktrees (full copies of the project) and personal settings are never committed;
 # the rest of .claude/ (skills, rules, settings.json, ...) is meant to be committed.
 .claude/worktrees/
