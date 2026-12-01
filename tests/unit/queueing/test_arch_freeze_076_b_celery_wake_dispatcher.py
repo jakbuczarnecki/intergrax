@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import base64
 import inspect
 from dataclasses import replace
 from pathlib import Path
@@ -11,6 +12,10 @@ from unittest.mock import patch
 
 import pytest
 from celery import Celery
+from intergrax.distributed.contracts.rate_limiter import (
+    DistributedRateLimiter,
+    RateLimitResult,
+)
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
@@ -21,12 +26,17 @@ from intergrax.queueing.providers.document_store.document_store_task_queue impor
 from intergrax.queueing.providers.document_store.task_row_lease import read_claim_from_row
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.result_codec import (
+    decode_host_task_result_payload,
+)
+from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
 from intergrax.runtime.background_execution.identity_persistence import (
     wire_background_execution_identity_persistence,
 )
+from intergrax.runtime.task.nexus_worker_execution import NexusTaskWorkerOutput
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
@@ -43,19 +53,63 @@ class _DummyOutput(BaseModel):
     value: str = "ok"
 
 
+_CANONICAL_NESTED_PAYLOAD = {"answer": "af0005", "state": "completed"}
+
+
+class _SpyRateLimiter(DistributedRateLimiter):
+    def __init__(self) -> None:
+        self.acquire_calls = 0
+
+    def acquire(
+        self,
+        *,
+        tenant_id: str,
+        key: str,
+        capacity: int,
+        refill_rate_per_second: float,
+    ) -> RateLimitResult:
+        self.acquire_calls += 1
+        return RateLimitResult(allowed=True, remaining_tokens=10.0, retry_after_seconds=0.0)
+
+
+def _wake_retry_policy() -> RetryPolicy:
+    return RetryPolicy(
+        max_retries=3,
+        initial_backoff_seconds=1.0,
+        backoff_multiplier=2.0,
+        max_backoff_seconds=None,
+        jitter=False,
+        retry_on_lock_conflict=True,
+        retry_on_handler_exception=True,
+    )
+
+
+def _task_queue_partition(tenant_id: str) -> str:
+    return f"intergrax.task_queue.v1:{tenant_id}"
+
+
 def _register_wake_dispatcher(
     registry: TaskExecutionRegistry,
     queue: DocumentStoreTaskQueue,
+    *,
+    rate_limiter: DistributedRateLimiter | None = None,
 ) -> Celery:
     app = Celery("arch-freeze-b-wake-dispatcher")
     app.conf.task_always_eager = True
     app.conf.task_eager_propagates = True
     kv_store = DispatcherTestKVStore()
     admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
+
+    def rate_limit_config(_: str) -> tuple[int, float]:
+        return (10, 1.0)
+
     register_dispatcher_task(
         app=app,
         registry=registry,
         idempotency_store=queue._idempotency_store,
+        rate_limiter=rate_limiter,
+        retry_policy=_wake_retry_policy() if rate_limiter is not None else None,
+        rate_limit_config=rate_limit_config if rate_limiter is not None else None,
         identity_persistence=wire_background_execution_identity_persistence(
             kv_store=kv_store,
         ),
@@ -547,15 +601,26 @@ def test_claimed_durable_request_authority(tmp_path: Path) -> None:
     assert queue2.get_status(handle2) is not TaskStatus.SUCCEEDED
 
 
-def _register_legacy_dispatcher(registry: TaskExecutionRegistry) -> Celery:
+def _register_legacy_dispatcher(
+    registry: TaskExecutionRegistry,
+    *,
+    rate_limiter: DistributedRateLimiter | None = None,
+) -> Celery:
     app = Celery("arch-freeze-b-legacy-dispatcher")
     app.conf.task_always_eager = True
     app.conf.task_eager_propagates = True
     kv_store = DispatcherTestKVStore()
     admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
+
+    def rate_limit_config(_: str) -> tuple[int, float]:
+        return (10, 1.0)
+
     register_dispatcher_task(
         app=app,
         registry=registry,
+        rate_limiter=rate_limiter,
+        retry_policy=_wake_retry_policy() if rate_limiter is not None else None,
+        rate_limit_config=rate_limit_config if rate_limiter is not None else None,
         identity_persistence=wire_background_execution_identity_persistence(
             kv_store=kv_store,
         ),
@@ -577,7 +642,8 @@ def test_wake_without_durable_queue_refused_before_execution(tmp_path: Path) -> 
 
             return handler
 
-    app = _register_legacy_dispatcher(_Registry())
+    rate_limiter = _SpyRateLimiter()
+    app = _register_legacy_dispatcher(_Registry(), rate_limiter=rate_limiter)
     wake_kwargs = {
         "logical_task_name": "demo.echo",
         "tenant_id": "tenant-a",
@@ -598,6 +664,7 @@ def test_wake_without_durable_queue_refused_before_execution(tmp_path: Path) -> 
         reentry_spy.assert_not_called()
         handler_spy.assert_not_called()
     assert calls["handler"] == 0
+    assert rate_limiter.acquire_calls == 0
 
 
 @pytest.mark.parametrize(
@@ -631,7 +698,8 @@ def test_durable_dispatcher_without_row_id_refused_before_execution(
 
             return handler
 
-    app = _register_wake_dispatcher(_Registry(), queue)
+    rate_limiter = _SpyRateLimiter()
+    app = _register_wake_dispatcher(_Registry(), queue, rate_limiter=rate_limiter)
     kw: dict = {
         "logical_task_name": "demo.echo",
         "tenant_id": "tenant-a",
@@ -654,6 +722,7 @@ def test_durable_dispatcher_without_row_id_refused_before_execution(
         handler_spy.assert_not_called()
     assert calls["handler"] == 0
     assert queue.get_status(handle) is TaskStatus.PENDING
+    assert rate_limiter.acquire_calls == 0
 
 
 def test_explicit_legacy_dispatch_without_row_id_still_executes() -> None:
@@ -677,4 +746,251 @@ def test_explicit_legacy_dispatch_without_row_id_still_executes() -> None:
         }
     )
     assert result.successful()
+    assert calls["n"] == 1
+
+
+def _reopen_queue(
+    tmp_path: Path,
+    *,
+    cursor_secret: bytes,
+) -> tuple[SqliteFileDocumentStore, DocumentStoreTaskQueue]:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=cursor_secret,
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    return store, queue
+
+
+def _nexus_wake_registry(
+    *,
+    calls: dict[str, int],
+    store: SqliteFileDocumentStore,
+    handle,
+    fault: str | None = None,
+) -> TaskExecutionRegistry:
+    partition = _task_queue_partition(handle.tenant_id)
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
+                calls["n"] += 1
+                if fault == "delete_row":
+                    store.delete(partition, handle.task_id)
+                elif fault == "nonterminal_row":
+                    record = store.get(partition, handle.task_id)
+                    assert record is not None
+                    data = dict(record.data)
+                    data["status"] = TaskStatus.PENDING.value
+                    data["output_base64"] = None
+                    from intergrax.integrations.contracts.document_store import DocumentRecord
+
+                    store.put(
+                        DocumentRecord(partition_key=partition, row_key=handle.task_id, data=data),
+                    )
+                elif fault == "conflicting_succeeded":
+                    record = store.get(partition, handle.task_id)
+                    assert record is not None
+                    data = dict(record.data)
+                    data["status"] = TaskStatus.SUCCEEDED.value
+                    data["output_base64"] = base64.b64encode(b"conflicting-terminal").decode("ascii")
+                    from intergrax.integrations.contracts.document_store import DocumentRecord
+
+                    store.put(
+                        DocumentRecord(partition_key=partition, row_key=handle.task_id, data=data),
+                    )
+                elif fault == "conflicting_failed":
+                    record = store.get(partition, handle.task_id)
+                    assert record is not None
+                    data = dict(record.data)
+                    data["status"] = TaskStatus.FAILED.value
+                    data["error_message"] = "already_failed"
+                    data["output_base64"] = None
+                    from intergrax.integrations.contracts.document_store import DocumentRecord
+
+                    store.put(
+                        DocumentRecord(partition_key=partition, row_key=handle.task_id, data=data),
+                    )
+                return ToolExecutionResult.ok(
+                    NexusTaskWorkerOutput(result_payload=_CANONICAL_NESTED_PAYLOAD),
+                )
+
+            return handler
+
+    return _Registry()
+
+
+def test_durable_wake_persists_canonical_host_result(tmp_path: Path) -> None:
+    secret = b"af-0005-wake-canonical-secret-32b0"
+    store, queue = _reopen_queue(tmp_path, cursor_secret=secret)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            idempotency_key="wake-canonical-1",
+        ),
+    )
+    calls = {"n": 0}
+    app = _register_wake_dispatcher(_nexus_wake_registry(calls=calls, store=store, handle=handle), queue)
+    returned = app.tasks["intergrax.execute"].apply(
+        kwargs={
+            "logical_task_name": "demo.echo",
+            "tenant_id": "tenant-a",
+            "run_id": "run-1",
+            "payload": b"{}",
+            "idempotency_key": "wake-canonical-1",
+            "document_task_id": handle.task_id,
+        },
+    )
+    assert returned.successful()
+    assert calls["n"] == 1
+    persisted = queue.get_result(handle)
+    assert persisted is not None
+    assert persisted.status is TaskStatus.SUCCEEDED
+    returned_bytes = returned.result
+    assert isinstance(returned_bytes, bytes)
+    assert returned_bytes == persisted.output
+    assert decode_host_task_result_payload(persisted.output) == _CANONICAL_NESTED_PAYLOAD
+
+    _, queue_reopened = _reopen_queue(tmp_path, cursor_secret=secret)
+    reopened = queue_reopened.get_result(handle)
+    assert reopened is not None
+    assert reopened.output == persisted.output
+    assert decode_host_task_result_payload(reopened.output) == _CANONICAL_NESTED_PAYLOAD
+
+    calls["n"] = 0
+    app.tasks["intergrax.execute"].apply(
+        kwargs={
+            "logical_task_name": "demo.echo",
+            "tenant_id": "tenant-a",
+            "run_id": "run-1",
+            "payload": b"{}",
+            "idempotency_key": "wake-canonical-1",
+            "document_task_id": handle.task_id,
+        },
+    )
+    assert calls["n"] == 0
+    assert queue_reopened.get_result(handle).output == persisted.output
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "delete_row",
+        "nonterminal_row",
+        "conflicting_succeeded",
+        "conflicting_failed",
+    ],
+    ids=["missing", "nonterminal", "conflicting_succeeded", "conflicting_failed"],
+)
+def test_durable_wake_refuses_unconfirmed_settlement(tmp_path: Path, fault: str) -> None:
+    secret = b"af-0005-wake-settlement-secret-32b"
+    store, queue = _reopen_queue(tmp_path, cursor_secret=secret)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            idempotency_key=f"wake-settle-{fault}",
+        ),
+    )
+    calls = {"n": 0}
+    app = _register_wake_dispatcher(
+        _nexus_wake_registry(calls=calls, store=store, handle=handle, fault=fault),
+        queue,
+    )
+    with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+        app.tasks["intergrax.execute"].apply(
+            kwargs={
+                "logical_task_name": "demo.echo",
+                "tenant_id": "tenant-a",
+                "run_id": "run-1",
+                "payload": b"{}",
+                "idempotency_key": f"wake-settle-{fault}",
+                "document_task_id": handle.task_id,
+            },
+        )
+    assert calls["n"] == 1
+
+
+def test_durable_wake_failed_result_remains_failed(tmp_path: Path) -> None:
+    secret = b"af-0005-wake-failed-secret-32byte"
+    store, queue = _reopen_queue(tmp_path, cursor_secret=secret)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            idempotency_key="wake-failed-1",
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.fail("demo_fail", "logical_handler_failed")
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    returned = app.tasks["intergrax.execute"].apply(
+        kwargs={
+            "logical_task_name": "demo.echo",
+            "tenant_id": "tenant-a",
+            "run_id": "run-1",
+            "payload": b"{}",
+            "idempotency_key": "wake-failed-1",
+            "document_task_id": handle.task_id,
+        },
+    )
+    assert returned.successful()
+    durable = queue.get_result(handle)
+    assert durable is not None
+    assert durable.status is TaskStatus.FAILED
+    assert durable.error_message == "logical_handler_failed"
+    assert durable.output is None
+    assert calls["n"] == 1
+
+
+def test_durable_wake_failed_settlement_unconfirmed(tmp_path: Path) -> None:
+    secret = b"af-0005-wake-failed-settle-32b00"
+    store, queue = _reopen_queue(tmp_path, cursor_secret=secret)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            idempotency_key="wake-failed-settle",
+        ),
+    )
+    calls = {"n": 0}
+
+    class _Registry(TaskExecutionRegistry):
+        def get_handler(self, logical_task_name: str):
+            def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
+                calls["n"] += 1
+                store.delete(_task_queue_partition(handle.tenant_id), handle.task_id)
+                return ToolExecutionResult.fail("demo_fail", "logical_handler_failed")
+
+            return handler
+
+    app = _register_wake_dispatcher(_Registry(), queue)
+    with pytest.raises(DocumentStoreWakeClaimNotGrantedError):
+        app.tasks["intergrax.execute"].apply(
+            kwargs={
+                "logical_task_name": "demo.echo",
+                "tenant_id": "tenant-a",
+                "run_id": "run-1",
+                "payload": b"{}",
+                "idempotency_key": "wake-failed-settle",
+                "document_task_id": handle.task_id,
+            },
+        )
     assert calls["n"] == 1

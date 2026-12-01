@@ -24,6 +24,7 @@ from intergrax.queueing.worker.execution import (
     execute_logical_task,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.result_codec import encode_logical_task_result
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
@@ -234,9 +235,7 @@ class DocumentStoreTaskWorker:
                             ),
                         )
                         if result.success:
-                            output = None
-                            if result.output is not None:
-                                output = result.output.model_dump_json().encode("utf-8")
+                            output = encode_logical_task_result(result)
                             self._queue.mark_succeeded(
                                 handle,
                                 output=output,

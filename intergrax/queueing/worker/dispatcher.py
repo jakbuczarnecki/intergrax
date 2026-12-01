@@ -15,7 +15,7 @@ from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
 )
-from intergrax.queueing.contracts.task_queue import TaskHandle, is_terminal_task_status
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus, is_terminal_task_status
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
     DocumentStoreTaskQueue,
@@ -82,6 +82,50 @@ def _durable_wake_terminal_ack() -> bytes:
         terminal_duplicate: bool = True
 
     return encode_logical_task_result(ToolExecutionResult.ok(_TerminalAck()))
+
+
+def _verify_durable_wake_settlement(
+    *,
+    document_store_task_queue: DocumentStoreTaskQueue,
+    handle: TaskHandle,
+    result,
+    encoded_success: bytes | None,
+) -> bytes:
+    """Fail closed when durable settlement does not match the handler outcome."""
+    from intergrax.tools.execution_models import ToolExecutionResult
+
+    durable = document_store_task_queue.get_result(handle)
+    if durable is None:
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake settlement unconfirmed: no terminal task result",
+        )
+    if result.success:
+        if durable.status is not TaskStatus.SUCCEEDED:
+            raise DocumentStoreWakeClaimNotGrantedError(
+                f"durable wake settlement unconfirmed: expected SUCCEEDED got {durable.status.value}",
+            )
+        expected = encoded_success
+        if expected is None:
+            expected = encode_logical_task_result(result)
+        if durable.output != expected:
+            raise DocumentStoreWakeClaimNotGrantedError(
+                "durable wake settlement unconfirmed: persisted output does not match encoded logical task result",
+            )
+        return expected
+    expected_error = (result.error.error_message if result.error is not None else "handler_failed")[:500]
+    if durable.status is not TaskStatus.FAILED:
+        raise DocumentStoreWakeClaimNotGrantedError(
+            f"durable wake settlement unconfirmed: expected FAILED got {durable.status.value}",
+        )
+    if (durable.error_message or "") != expected_error:
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake settlement unconfirmed: persisted error does not match handler failure",
+        )
+    if not isinstance(result, ToolExecutionResult):
+        raise DocumentStoreWakeClaimNotGrantedError(
+            "durable wake settlement unconfirmed: unexpected handler result type",
+        )
+    return encode_logical_task_result(result)
 
 
 def _execute_document_store_wake(
@@ -216,14 +260,13 @@ def _execute_document_store_wake(
             raise DocumentStoreWakeClaimNotGrantedError(str(stale)) from stale
         raise
 
+    encoded_success: bytes | None = None
     try:
         if result.success:
-            output = None
-            if result.output is not None:
-                output = result.output.model_dump_json().encode("utf-8")
+            encoded_success = encode_logical_task_result(result)
             document_store_task_queue.mark_succeeded(
                 handle,
-                output=output,
+                output=encoded_success,
                 presented_claim=presented,
             )
         else:
@@ -236,7 +279,12 @@ def _execute_document_store_wake(
     except StaleClaimError as exc:
         raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
 
-    return encode_logical_task_result(result)
+    return _verify_durable_wake_settlement(
+        document_store_task_queue=document_store_task_queue,
+        handle=handle,
+        result=result,
+        encoded_success=encoded_success,
+    )
 
 
 def register_dispatcher_task(
