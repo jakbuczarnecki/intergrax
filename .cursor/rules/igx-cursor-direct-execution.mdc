@@ -18,7 +18,7 @@ alwaysApply: true
 
 - Default when the contract does not name an explicitly authorized integration route.
 - Work on branch `development` in the actual authorized checkout (usually the synchronized development tree). Implement the write set, run mandatory tests and `uv run python -m scripts.governance.igx_gov ticket`, commit with the canonical `Ref`, then run **`git push origin development`** as a **standalone** shell command after a single `git fetch origin development`.
-- When the shell working directory is not the development checkout, use `git -C <absolute-checkout> push origin development` (quote Windows paths that contain spaces). Do not chain pushes with `;`, `&&`, or other commands in the same invocation.
+- When the shell working directory is not the development checkout, use `git -C <absolute-checkout> push origin development` (quote Windows paths that contain spaces). File Exchange report-only: use `git -C <owned-report-worktree> push origin HEAD:development` for one new matching REPORT.md directly on fetched origin/development; no product/foreign changes, all gates apply. Do not chain pushes.
 - Verify the remote SHA after push. No candidate branch, draft PR, publisher preflight, integrator, or extra methodological acceptance is required unless separate governance already binds this batch to integration publication.
 
 ## AUTHORIZED_INTEGRATION

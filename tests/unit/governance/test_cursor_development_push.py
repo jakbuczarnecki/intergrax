@@ -648,3 +648,75 @@ def test_ticket_rejects_invalid_enrollment_before_any_gate(monkeypatch: pytest.M
 
     monkeypatch.setattr(ticket.subprocess, "run", unexpected_run)
     assert ticket.run_ticket(skip_smoke=True) == 14
+
+
+@pytest.fixture
+def coordination_repo(tmp_path, monkeypatch):
+    m = _load()
+    monkeypatch.delenv("IGX_HOOKS", raising=False)
+    monkeypatch.delenv("IGX_CURSOR_PUSH_PRECHECK_SKIP", raising=False)
+    monkeypatch.setattr(m, "_validate_gates", lambda *_args: None)
+    root = tmp_path / "report-repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "development", str(root)], check=True)
+    spec = "coordination/adaptive-harness-evolution/0001-budget/SPEC.md"
+    report = spec.replace("SPEC.md", "REPORT.md")
+    (root / spec).parent.mkdir(parents=True)
+    (root / spec).write_text("# Specification\n", encoding="utf-8")
+    (root / ".githooks").mkdir()
+    (root / ".githooks/pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    assert _git(root, "config", "core.hooksPath", ".githooks").returncode == 0
+    assert _git(root, "add", ".").returncode == 0
+    assert _git(root, *_GIT_IDENT, "commit", "-qm", "base").returncode == 0
+    base = _git(root, "rev-parse", "HEAD").stdout.strip()
+    assert _git(root, "update-ref", "refs/remotes/origin/development", base).returncode == 0
+    assert _git(root, "switch", "-qc", "report/ahe-0001").returncode == 0
+    return m, root, spec, report, base
+
+
+def _coordination_commit(root, path, body):
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(body, encoding="utf-8")
+    assert _git(root, "add", path).returncode == 0
+    assert _git(root, *_GIT_IDENT, "commit", "-qm", "artifact").returncode == 0
+
+
+def test_coordination_report_from_owned_branch_preserves_gates(coordination_repo, monkeypatch):
+    m, root, _, report, base = coordination_repo
+    _coordination_commit(root, report, "# PARTIAL\n")
+    seen = []
+    monkeypatch.setattr(m, "_validate_gates", lambda *args: seen.append(args) or "gate failure")
+    assert m.validate_coordination_push(root, expected_path=report, spec_commit=base) == "gate failure"
+    assert seen == [(root.resolve(), base, _git(root, "rev-parse", "HEAD").stdout.strip())]
+    monkeypatch.setattr(m, "_validate_gates", lambda *_args: None)
+    assert m.validate_coordination_push(root, expected_path=report, spec_commit=base) is None
+
+
+@pytest.mark.parametrize("kind", ["product", "extra_commit", "dirty", "missing_spec", "wrong_pin", "skip"])
+def test_coordination_report_rejects_unsafe_range(coordination_repo, monkeypatch, kind):
+    m, root, _, report, base = coordination_repo
+    if kind == "missing_spec":
+        report = "coordination/intelligence/0002-unissued/REPORT.md"
+    _coordination_commit(root, report, "# BLOCKED\n")
+    if kind == "product":
+        (root / "product.py").write_text("x = 1\n", encoding="utf-8")
+        assert _git(root, "add", "product.py").returncode == 0
+        assert _git(root, *_GIT_IDENT, "commit", "--amend", "--no-edit").returncode == 0
+    elif kind == "extra_commit":
+        _coordination_commit(root, "foreign.txt", "foreign\n")
+    elif kind == "dirty":
+        (root / "foreign.txt").write_text("foreign\n", encoding="utf-8")
+    elif kind == "skip":
+        monkeypatch.setenv("IGX_CURSOR_PUSH_PRECHECK_SKIP", "1")
+    pin = "0" * 40 if kind == "wrong_pin" else None
+    assert m.validate_coordination_push(root, spec_commit=pin) is not None
+
+
+def test_coordination_spec_only_from_assigned_roadmap(coordination_repo):
+    m, root, _, _, _ = coordination_repo
+    spec = "coordination/intelligence/0002-next/SPEC.md"
+    _coordination_commit(root, spec, "# Specification\n")
+    assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"intelligence"}) is None
+    assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"arch-freeze"}) is not None
+    assert m.validate_coordination_push(root) is not None
