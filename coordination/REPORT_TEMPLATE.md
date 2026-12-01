@@ -1,6 +1,6 @@
 # <TASK_ID> — Execution Report
 
-Template version: 1.4. Use the four headings exactly, in English. Keep the report concise, but never omit a required witness or verifier finding to fit a line limit. Do not duplicate diffs or logs.
+Template version: 1.4.1. Use the four headings exactly, in English. Keep the report concise, but never omit a required witness or verifier finding to fit a line limit. Do not duplicate diffs or logs.
 
 ## 1. Identity & Result
 - Task / required session name / actual session ID (or UNKNOWN with reason) / actual model and runtime / full specification commit:

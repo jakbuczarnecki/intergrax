@@ -1,6 +1,6 @@
 # INTEGRAX SDD File Exchange
 
-Version: 1.4 — file-exchange startup and continuity correction. Existing tasks retain their published protocol revision; the path receiver may launch those tasks without rewriting their specifications.
+Version: 1.4.1 — task-bound runtime roles and isolated artifact publication. Existing tasks retain their published protocol revision, approved scope, candidate and acceptance criteria; the current eligible runtime/transport adapter may execute and transmit their unchanged artifacts under current authority. Never silently replace a domain-specific runtime or publication restriction.
 
 ## Purpose and roles
 Exchange one English SPEC.md and one English REPORT.md per task on development, without copying their contents between chats. The Architect/Coordinator designs and prioritizes work, publishes specifications and reviews actual evidence. The Executor implements, tests, obtains required independent reviews and publishes its own results. The Operator authorizes material decisions and starts sessions when needed. Independent reviewer, certifier and integrator remain distinct roles where required. No role is tied to a model, provider or IDE; actual runtime permissions still apply.
