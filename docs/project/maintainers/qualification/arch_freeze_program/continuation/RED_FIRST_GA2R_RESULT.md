@@ -32,8 +32,8 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-SEC-06 | EVIDENCE_MISSING | - | T-IGX-051-B |
 | FRZ-TEN-02 | EVIDENCE_MISSING | - | T-IGX-078-D |
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
-| FRZ-TYP-01 | EVIDENCE_MISSING | - | T-IGX-078-C |
-| FRZ-TYP-03 | EVIDENCE_MISSING | - | T-IGX-078-C |
+| FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
+| FRZ-TYP-03 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
 | FRZ-TYP-05 | EVIDENCE_MISSING | - | T-IGX-051-G |
 | FRZ-RPL-04 | RED_FIRST_OUT (unchanged) | - | - |
 
@@ -453,11 +453,20 @@ Behavioural failure at the prefix (a client-asserted tenant was accepted); passe
 
 
 <a id="frz-typ-01"></a>
-### FRZ-TYP-01 - EVIDENCE_MISSING
+### FRZ-TYP-01 - RED_AT_PREFIX
 
-Mechanism: semantic boundaries strongly typed (NT-WF-B01..B06 are the planned negative tests).
+Mechanism: NT-WF-B01: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted, or flow-result annotation remains (NT-WF-B01..B06 planned negative tests).
 
-The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism. No node seeds Any or object on a semantic boundary.
+Mechanism-aligned prefix FAILED on six production paths with disallowed object erasure; pin PASSED at identical test_blob_sha with historical test overlay at prefix. Shared NT-WF-B01 witness also satisfies FRZ-TYP-03.
+
+- `tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains` - counted; prefix `db7821d4ac70d21178645e12de88072d78acec9a` FAILED (run exit 1), pin `2fbd21617f8271f256c0a6d1531c93a0bd747cbe` PASSED (run exit 0); test blob `aef3922f3bc277df47121b4f4a8042e174b57eab` unchanged; prefix log sha256 `6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b`; pin log sha256 `a6bf0b2c2a15df17665bec50a61caf1128d10fe82622421c468e156d5bec8370`
+
+  ```text
+  E       AssertionError: ['intergrax/runtime/decision_exposure_mapping.py', 'intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py', 'intergrax/runtime/nexus/orchestration/nexus_loop.py', 'intergrax/runtime/nexus/orchestration/task_finisher.py', 'intergrax/runtime/nexus/orchestration/graph_runner.py', 'intergrax/runtime/task/task.py']
+  E       assert hits == []
+  ```
+
+Historical non-counted ratchet probe nodes retained below.
 
 - `tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin PASSED (run exit 1); test blob `56856d8a41daa1689148aa90278ba678d4f1a9cf` from `12ca63a7e3a2`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
 
@@ -481,11 +490,20 @@ The typed-ratchet nodes fail at the prefix because the baseline file or the chec
 
 
 <a id="frz-typ-03"></a>
-### FRZ-TYP-03 - EVIDENCE_MISSING
+### FRZ-TYP-03 - RED_AT_PREFIX
 
-Mechanism: typed semantic payloads instead of object (NT-WF-B01..B06 are the planned negative tests).
+Mechanism: NT-WF-B01: typed semantic payloads on the Nexus exposure seam instead of object (same Operator condition Q-WF-04 as FRZ-TYP-01).
 
-The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism. No node seeds Any or object on a semantic boundary.
+Mechanism-aligned prefix FAILED on six production paths with disallowed object erasure; pin PASSED at identical test_blob_sha with historical test overlay at prefix. Shared NT-WF-B01 witness with FRZ-TYP-01.
+
+- `tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains` - counted (shared witness with FRZ-TYP-01); prefix `db7821d4ac70d21178645e12de88072d78acec9a` FAILED (run exit 1), pin `2fbd21617f8271f256c0a6d1531c93a0bd747cbe` PASSED (run exit 0); test blob `aef3922f3bc277df47121b4f4a8042e174b57eab` unchanged; prefix log sha256 `6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b`; pin log sha256 `a6bf0b2c2a15df17665bec50a61caf1128d10fe82622421c468e156d5bec8370`
+
+  ```text
+  E       AssertionError: ['intergrax/runtime/decision_exposure_mapping.py', 'intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py', 'intergrax/runtime/nexus/orchestration/nexus_loop.py', 'intergrax/runtime/nexus/orchestration/task_finisher.py', 'intergrax/runtime/nexus/orchestration/graph_runner.py', 'intergrax/runtime/task/task.py']
+  E       assert hits == []
+  ```
+
+Historical non-counted ratchet probe nodes retained below.
 
 - `tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin PASSED (run exit 1); test blob `56856d8a41daa1689148aa90278ba678d4f1a9cf` from `12ca63a7e3a2`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
 
@@ -506,40 +524,3 @@ The typed-ratchet nodes fail at the prefix because the baseline file or the chec
   E       assert 2 == 0
   E        +  where 2 = CompletedProcess(args=['<replay-worktree>\\.venv\\Scripts\\python.exe', '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py'], returncode=2, stdout='', stderr="<user-home>\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe: can't open file '<replay-worktree>\\\\scripts\\\\maintenance\\\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory\n").returncode
   ```
-
-
-<a id="frz-typ-05"></a>
-### FRZ-TYP-05 - EVIDENCE_MISSING
-
-Mechanism: string-dispatch substitute for typed contract = 0: ratchet on new string-keyed dispatch (NT-TYP-05-1).
-
-The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism.
-
-- `tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin PASSED (run exit 1); test blob `56856d8a41daa1689148aa90278ba678d4f1a9cf` from `12ca63a7e3a2`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
-
-  ```text
-  E       FileNotFoundError: [Errno 2] No such file or directory: '<replay-worktree>\\governance\\qualification\\typ_ratchet_baseline.v1.json'
-  ```
-
-- `tests/unit/architecture/test_rw_typ_ratchet_new_object_fails.py::test_rw_typ_ratchet_new_object_fails` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin PASSED (run exit 1); test blob `14bb2d620d6c6376d1e49140456da0fb10d940cf` from `12ca63a7e3a2`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
-
-  ```text
-  E       FileNotFoundError: [Errno 2] No such file or directory: '<replay-worktree>\\governance\\qualification\\typ_ratchet_baseline.v1.json'
-  ```
-
-- `tests/unit/architecture/test_rw_typ_ratchet_baseline_unchanged_passes.py::test_rw_typ_ratchet_baseline_unchanged_passes` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin PASSED (run exit 1); test blob `5a675e1974e0fff6e1360fece61990b29c282ada` from `4060193d4fe9`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
-
-  ```text
-  E       AssertionError: <user-home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\python.exe: can't open file '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory
-  E       assert 2 == 0
-  E        +  where 2 = CompletedProcess(args=['<replay-worktree>\\.venv\\Scripts\\python.exe', '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py'], returncode=2, stdout='', stderr="<user-home>\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe: can't open file '<replay-worktree>\\\\scripts\\\\maintenance\\\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory\n").returncode
-  ```
-
-
-## Operator dispositions (unchanged)
-
-### FRZ-RPL-04 - RED_FIRST_OUT
-
-Operator disposition unchanged (RED-CLASSES). Replayed for information only: the probe node passes at the prefix, so it gives no red.
-
-- `tests/unit/architecture/test_nt_rpl_red_first_probes.py::test_neg_p_rpl_04_queue_worker_call_sites_bind_message_consumer_contract` - not counted; prefix `754ee000675d` PASSED (run exit 1), pin PASSED (run exit 1); test blob `d3d664359e600e4dda70b1a73284428e8b57d24c` from `1bc28033cf0f`; log sha256 `0e402073e427fddaaaff7c24a9807ffb69b7edbded715e1914d708bf833c9faf`

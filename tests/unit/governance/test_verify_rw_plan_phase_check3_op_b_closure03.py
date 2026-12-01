@@ -29,6 +29,22 @@ def _live_rw_plan() -> dict:
     return json.loads(_RW_JSON.read_text(encoding="utf-8"))
 
 
+def _live_ga2r_row(frz: str) -> dict:
+    ga2r_path = _REPO / _GA2R_REF
+    rows = json.loads(ga2r_path.read_text(encoding="utf-8")).get("rows") or []
+    return next(r for r in rows if r.get("frz_id") == frz)
+
+
+def _settled_op_b_rows_from_live_ga2r() -> dict[str, dict]:
+    plan = _live_rw_plan()
+    out: dict[str, dict] = {}
+    for frz in ("FRZ-TYP-01", "FRZ-TYP-03"):
+        row = next((r for r in plan.get("code_fix_inventory") or [] if r.get("frz_id") == frz), None)
+        if row and row.get("red_first_status") == "RED_AT_PREFIX":
+            out[frz] = _live_ga2r_row(frz)
+    return out
+
+
 def _complete_node(binding: str, *, prefix_sha: str = "a" * 40, pin_sha: str = "f" * 40) -> dict:
     return {
         "node": binding,
@@ -88,7 +104,8 @@ def test_op_b_red_at_prefix_complete_record_passes():
     plan = _live_rw_plan()
     row, binding = _op_b_row(plan, frz)
     ga2r = _complete_ga2r(frz, binding)
-    with _patch_evidence_file(mod, {_GA2R_REF: {frz: ga2r}}):
+    evidence_index = {frz: ga2r, **_settled_op_b_rows_from_live_ga2r()}
+    with _patch_evidence_file(mod, {_GA2R_REF: evidence_index}):
         errors = mod.validate_red_first_evidence(plan, git_validate=False)
     assert not [e for e in errors if "OP-B RED_AT_PREFIX" in e]
 

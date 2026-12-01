@@ -231,6 +231,18 @@
           "test_blob_sha": "0a09a36eb44be475d47b3057eb7942e74a5fd38c"
         }
       }
+    },
+    {
+      "prefix_sha": "db7821d4ac70d21178645e12de88072d78acec9a",
+      "exit": 1,
+      "summary": "1 failed in 1.37s",
+      "log_sha256": "6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b",
+      "overlay": {
+        "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py": {
+          "fix_commit": "2fbd21617f8271f256c0a6d1531c93a0bd747cbe",
+          "test_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab"
+        }
+      }
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -239,8 +251,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 9,
-    "EVIDENCE_MISSING": 11
+    "RED_AT_PREFIX": 11,
+    "EVIDENCE_MISSING": 9
   },
   "rows": [
     {
@@ -884,7 +896,7 @@
           "pin_run_exit": 1,
           "assertion_lines": [
             "E       AssertionError: NT-PRD-05 missing hosting lifecycle entry: run_governed_contractor_hosted_strict_production_application",
-            "E       assert 'run_governed_contractor_hosted_strict_production_application' in '# � Artur Czarnecki. All rights reserved.\\n\\n\"\"\"Sanctioned Package B strict production serve command (profile v1 + D4 uvicorn factory).\"\"\"\\n\\nfrom __future__ import annotations\\n\\nimport os\\nimport sys\\n\\nfrom governed_contractor_application.host.settings import GovernedContractorBackendSettings\\nfrom governed_contractor_application.host.single_node_profile_v1_strict_startup import (\\n    open_gca_strict_production_serving_session_from_single_node_production_profile_v1,\\n)\\nfrom governed_contractor_application.host.strict_production_serving import (\\n    build_governed_contractor_strict_production_uvicorn_factory,\\n)\\nfrom intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (\\n    VenvBundleColocatedRuntimeDeploymentAdapter,\\n)\\nfrom intergrax.applications._shared.package_b_operator_production_governance_configuration import (\\n    PackageBOperatorProductionGovernanceConfigurationError,\\n    load_package_b_operator_production_control_plane_governance_from_env,\\n)\\nfrom intergrax.applications._shared.package_b_strict_production_serving_environment import (\\n    PackageBStrictProductionServingEnvironmentError,\\n    load_strict_production_serving_en...xc:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        _reraise_with_command_owned_close_failure(exc, close_exc)\\n    except BaseException as exc:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        wrapped = PackageBStrictProductionServingCommandError(str(exc))\\n        if close_exc is None:\\n            raise wrapped from exc\\n        raise_primary_with_cleanup_errors(\\n            wrapped,\\n            [close_exc],\\n            message=(\\n                \"package B strict production serving command failed; \"\\n                \"errors during command-owned session close\"\\n            ),\\n        )\\n    else:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        if close_exc is not None:\\n            raise PackageBStrictProductionServingCommandError(str(close_exc)) from close_exc\\n\\n\\ndef main() -> None:\\n    try:\\n        run_package_b_strict_production_serving_command()\\n    except PackageBStrictProductionServingCommandError as exc:\\n        print(str(exc), file=sys.stderr)\\n        raise SystemExit(2) from exc\\n\\n\\nif __name__ == \"__main__\":\\n    main()\\n'"
+            "E       assert 'run_governed_contractor_hosted_strict_production_application' in '# \ufffd Artur Czarnecki. All rights reserved.\\n\\n\"\"\"Sanctioned Package B strict production serve command (profile v1 + D4 uvicorn factory).\"\"\"\\n\\nfrom __future__ import annotations\\n\\nimport os\\nimport sys\\n\\nfrom governed_contractor_application.host.settings import GovernedContractorBackendSettings\\nfrom governed_contractor_application.host.single_node_profile_v1_strict_startup import (\\n    open_gca_strict_production_serving_session_from_single_node_production_profile_v1,\\n)\\nfrom governed_contractor_application.host.strict_production_serving import (\\n    build_governed_contractor_strict_production_uvicorn_factory,\\n)\\nfrom intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (\\n    VenvBundleColocatedRuntimeDeploymentAdapter,\\n)\\nfrom intergrax.applications._shared.package_b_operator_production_governance_configuration import (\\n    PackageBOperatorProductionGovernanceConfigurationError,\\n    load_package_b_operator_production_control_plane_governance_from_env,\\n)\\nfrom intergrax.applications._shared.package_b_strict_production_serving_environment import (\\n    PackageBStrictProductionServingEnvironmentError,\\n    load_strict_production_serving_en...xc:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        _reraise_with_command_owned_close_failure(exc, close_exc)\\n    except BaseException as exc:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        wrapped = PackageBStrictProductionServingCommandError(str(exc))\\n        if close_exc is None:\\n            raise wrapped from exc\\n        raise_primary_with_cleanup_errors(\\n            wrapped,\\n            [close_exc],\\n            message=(\\n                \"package B strict production serving command failed; \"\\n                \"errors during command-owned session close\"\\n            ),\\n        )\\n    else:\\n        close_exc = _close_strict_session_when_command_still_owns_shutdown(session)\\n        if close_exc is not None:\\n            raise PackageBStrictProductionServingCommandError(str(close_exc)) from close_exc\\n\\n\\ndef main() -> None:\\n    try:\\n        run_package_b_strict_production_serving_command()\\n    except PackageBStrictProductionServingCommandError as exc:\\n        print(str(exc), file=sys.stderr)\\n        raise SystemExit(2) from exc\\n\\n\\nif __name__ == \"__main__\":\\n    main()\\n'"
           ],
           "prefix_log_sha256": "0e402073e427fddaaaff7c24a9807ffb69b7edbded715e1914d708bf833c9faf"
         },
@@ -1142,11 +1154,30 @@
     },
     {
       "frz_id": "FRZ-TYP-01",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "semantic boundaries strongly typed (NT-WF-B01..B06 are the planned negative tests)",
-      "reason": "The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism. No node seeds Any or object on a semantic boundary.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "NT-WF-B01: the Nexus exposure path carries a bounded typed payload; no object-typed exposure, accepted, or flow-result annotation remains (NT-WF-B01..B06 planned negative tests).",
+      "reason": "Mechanism-aligned prefix FAILED on six production paths with disallowed object erasure; pin PASSED at identical test_blob_sha with historical test overlay at prefix. Shared NT-WF-B01 witness also satisfies FRZ-TYP-03.",
       "due_ticket": "T-IGX-078-C",
       "nodes": [
+        {
+          "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
+          "counted": true,
+          "prefix_sha": "db7821d4ac70d21178645e12de88072d78acec9a",
+          "fix_commit": "2fbd21617f8271f256c0a6d1531c93a0bd747cbe",
+          "pin_sha": "2fbd21617f8271f256c0a6d1531c93a0bd747cbe",
+          "test_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab",
+          "pin_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: ['intergrax/runtime/decision_exposure_mapping.py', 'intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py', 'intergrax/runtime/nexus/orchestration/nexus_loop.py', 'intergrax/runtime/nexus/orchestration/task_finisher.py', 'intergrax/runtime/nexus/orchestration/graph_runner.py', 'intergrax/runtime/task/task.py']",
+            "E       assert hits == []"
+          ],
+          "prefix_log_sha256": "6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b",
+          "pin_log_sha256": "a6bf0b2c2a15df17665bec50a61caf1128d10fe82622421c468e156d5bec8370"
+        },
         {
           "node": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails",
           "counted": false,
@@ -1197,15 +1228,35 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "db7821d4ac70d21178645e12de88072d78acec9a"
     },
     {
       "frz_id": "FRZ-TYP-03",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "typed semantic payloads instead of object (NT-WF-B01..B06 are the planned negative tests)",
-      "reason": "The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism. No node seeds Any or object on a semantic boundary.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "NT-WF-B01: typed semantic payloads on the Nexus exposure seam instead of object (same Operator condition Q-WF-04 as FRZ-TYP-01).",
+      "reason": "Mechanism-aligned prefix FAILED on six production paths with disallowed object erasure; pin PASSED at identical test_blob_sha with historical test overlay at prefix. Shared NT-WF-B01 witness with FRZ-TYP-01.",
       "due_ticket": "T-IGX-078-C",
       "nodes": [
+        {
+          "node": "tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains",
+          "counted": true,
+          "prefix_sha": "db7821d4ac70d21178645e12de88072d78acec9a",
+          "fix_commit": "2fbd21617f8271f256c0a6d1531c93a0bd747cbe",
+          "pin_sha": "2fbd21617f8271f256c0a6d1531c93a0bd747cbe",
+          "test_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab",
+          "pin_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: ['intergrax/runtime/decision_exposure_mapping.py', 'intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py', 'intergrax/runtime/nexus/orchestration/nexus_loop.py', 'intergrax/runtime/nexus/orchestration/task_finisher.py', 'intergrax/runtime/nexus/orchestration/graph_runner.py', 'intergrax/runtime/task/task.py']",
+            "E       assert hits == []"
+          ],
+          "prefix_log_sha256": "6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b",
+          "pin_log_sha256": "a6bf0b2c2a15df17665bec50a61caf1128d10fe82622421c468e156d5bec8370"
+        },
         {
           "node": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails",
           "counted": false,
@@ -1256,7 +1307,8 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "db7821d4ac70d21178645e12de88072d78acec9a"
     },
     {
       "frz_id": "FRZ-TYP-05",

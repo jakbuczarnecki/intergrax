@@ -100,6 +100,13 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Regression: governance 297 passed; mechanical `CODE_FIX_OWNERSHIP=39/39`; FC-1 10 passed; TENANT+SUPPLY+MCP identity 98 passed; ruff pass on write-set.
 - Evidence: `.tmp/session/af-w2w3-residual-closure-01/` (session artifacts only).
 
+## AF-W3-OP-B-TYP-SETTLEMENT-01 (2026-12-01)
+
+- Session: `INTEGRAX | ARCH-FREEZE | W3 | OP-B-TYP-SETTLEMENT-01`; `BASE_SHA` `0813df985a11eb7f199bf340b7d5ad56b161fcc8`; owner witness `T-IGX-078-C` (NT-WF-B01).
+- FRZ-TYP-01 and FRZ-TYP-03: durable GA2R `RED_AT_PREFIX` with shared witness; prefix `db7821d4ac70d21178645e12de88072d78acec9a`, pin `2fbd21617f8271f256c0a6d1531c93a0bd747cbe`, overlay test blob `aef3922f3bc277df47121b4f4a8042e174b57eab`.
+- Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-TYP-01-03_{prefix,pin}_*.log`; `OP_B_PENDING` mechanical 11→9; `PRE_G2_OP_B_SETTLEMENT` remains FAIL (nine remaining obligations).
+- Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
-in_progress — AF-W2-SCOPE-CLOSE-01 published independent RW-PLAN-AUDIT PASS and SCOPE formal closure; OP-B product evidence and G2 remain open on downstream tickets.
+in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; remaining OP-B obligations and G2 open.
