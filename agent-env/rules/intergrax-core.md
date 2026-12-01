@@ -30,7 +30,7 @@ loading: always
 ## Token use
 
 - Before an implementation step state: read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why, continue. Editing outside the edit scope is a scope change: escalate.
-- Read with `offset`/`limit` or grep first. `AGENT_INSTRUCTIONS.md`, the iteration rule, plan/arch hubs and domain guides load only when the task lists them. CI/test hotfix: `/intergrax-ci-hotfix`.
+- Read with `offset`/`limit` or grep first; no unscoped `coordination/`. `AGENT_INSTRUCTIONS.md`, iteration rule, plan/arch hubs when listed. CI hotfix: `/intergrax-ci-hotfix`.
 - Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling

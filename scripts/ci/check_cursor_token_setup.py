@@ -12,6 +12,7 @@ CURSOR_SETUP = ROOT / "docs" / "project" / "technical" / "guides" / "CURSOR_TOKE
 CURSORIGNORE = ROOT / ".cursorignore"
 CURSORINDEXINGIGNORE = ROOT / ".cursorindexingignore"
 H2_IGNORE_DIRS = (
+    "coordination/",
     "docs/project/architecture/satellites/",
     "docs/project/maintainers/plans/satellites/",
 )

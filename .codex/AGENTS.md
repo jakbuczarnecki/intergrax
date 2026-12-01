@@ -60,6 +60,12 @@ exceptions, Claude model names, or Antigravity tools in Codex.
 - Push, PR creation, merge, integration, and GitHub settings stay human under
   the shared core rules. Setup does not authorize any remote delivery action.
 
+## Coordination SDD (`coordination/`)
+
+Never include `coordination/` in unscoped repository search (`rg`, wide globs, or discovery passes).
+Read only operator-cited task `SPEC.md`, shared templates at `coordination/*.md`, or the assigned
+`REPORT.md` path. Do not open sibling task directories.
+
 ## Hooks and boundaries
 
 - Codex hooks are `.codex/hooks.json`; implementation is in `.codex/hooks/`.

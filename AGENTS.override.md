@@ -67,7 +67,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Token use
 
 - Before an implementation step state: read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why, continue. Editing outside the edit scope is a scope change: escalate.
-- Read with `offset`/`limit` or grep first. `AGENT_INSTRUCTIONS.md`, the iteration rule, plan/arch hubs and domain guides load only when the task lists them. CI/test hotfix: `/intergrax-ci-hotfix`.
+- Read with `offset`/`limit` or grep first; no unscoped `coordination/`. `AGENT_INSTRUCTIONS.md`, iteration rule, plan/arch hubs when listed. CI hotfix: `/intergrax-ci-hotfix`.
 - Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling
@@ -157,6 +157,12 @@ exceptions, Claude model names, or Antigravity tools in Codex.
   can certify its parent's work. The Cursor-only integrator is unavailable.
 - Push, PR creation, merge, integration, and GitHub settings stay human under
   the shared core rules. Setup does not authorize any remote delivery action.
+
+## Coordination SDD (`coordination/`)
+
+Never include `coordination/` in unscoped repository search (`rg`, wide globs, or discovery passes).
+Read only operator-cited task `SPEC.md`, shared templates at `coordination/*.md`, or the assigned
+`REPORT.md` path. Do not open sibling task directories.
 
 ## Hooks and boundaries
 

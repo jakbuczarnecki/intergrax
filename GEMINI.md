@@ -28,7 +28,7 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 ### Token use & read discipline
 - Before any implementation step, state: `read scope`, `edit scope`, `tests`.
 - Use `StartLine`/`EndLine` on `read_file`, or narrow search first. Reading beyond the listed scope: take the minimum needed (max 3 extra files), note why, and continue. Editing outside `edit scope` is a scope change: escalate.
-- Never recurse searches into `.claude/worktrees/`, `.tmp/`, `.venv/`, or `_wt/`.
+- Never recurse searches into `.claude/worktrees/`, `.tmp/`, `.venv/`, `_wt/`, or `coordination/` (read only operator-cited `SPEC.md` / `REPORT.md` paths there).
 - Load `docs/project/technical/guides/AGENT_INSTRUCTIONS.md`, domain hubs, and audit protocols only when the task requires them.
 - Keep replies concise (<= 12 lines by default; `terse` <= 6; full report only on request).
 - **No polling:** never run sleep loops or poll background tasks/subagents; rely on Antigravity's reactive wakeup.

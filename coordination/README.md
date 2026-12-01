@@ -19,6 +19,11 @@ coordination/
 ```
 Use prefixes AF, EC, II and AHE. Allocate the next unused sequence in the relevant directory. Create directories only for actual tasks. Preserve published specifications and reports; a changed task gets a new ID referencing its predecessor. Use English for every authored file and commit message. No secrets or personal data.
 
+
+## Agent search policy
+
+All agent harnesses exclude `coordination/` from default repository search and indexing. Agents read only paths the Operator cites (task `SPEC.md`, templates, or the assigned `REPORT.md`).
+
 ## Workflow
 1. Architect reads current canonical roadmap, ticket, approved plan and actual code. Select one finishable outcome; publish one SPEC.md using the exact template headings and verify the remote commit on development.
 2. Operator starts an eligible Executor with only the task ID or exact SPEC.md path (and immutable commit if supplied). Fetch the specification from origin/development, pin its commit and read the matching protocol revision. No branch switch and no manual transfer of document contents.
