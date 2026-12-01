@@ -39,8 +39,9 @@ def _unlisted_importable_files(root: Path, listed: frozenset[str]) -> list[str]:
     """Entries that RECORD does not list and that could run instead of the verified files.
 
     In a regular package directory of the distribution (one with a listed ``__init__``) every file and
-    every non-cache sub-directory must be listed; files written there at runtime are therefore refused
-    too. In the site root and in a shared PEP 420 namespace directory only shadowing entries count: an
+    every non-cache sub-directory must be listed; that ownership applies to all descendant directories
+    of the package even when a sub-directory has no listed ``__init__``. In the site root and in a shared
+    PEP 420 namespace directory only shadowing entries count: an
     unlisted file or directory with the name of a listed module or package (any import suffix, or a
     directory holding files), and a planted ``__init__`` in a namespace directory. Other distributions'
     entries in a shared namespace are not refused. ``__pycache__`` is excluded (see the module limit).
@@ -54,7 +55,14 @@ def _unlisted_importable_files(root: Path, listed: frozenset[str]) -> list[str]:
         parts = relative.split("/")[:-1]
         for depth in range(1, len(parts) + 1):
             levels.add("/".join(parts[:depth]))
-    regular = {level for level in levels if level and any(_join(level, f"__init__{s}") in listed for s in suffixes)}
+    regular_roots = {
+        level for level in levels if level and any(_join(level, f"__init__{s}") in listed for s in suffixes)
+    }
+    regular = {
+        level
+        for level in levels
+        if level and any(level == root or level.startswith(f"{root}/") for root in regular_roots)
+    }
 
     unlisted: list[str] = []
     for level in sorted(levels):
