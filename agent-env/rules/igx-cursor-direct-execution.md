@@ -8,7 +8,7 @@ loading: cursor-always
 <!-- igx:active:start -->
 ## Sole executor
 
-- For every authorized ChatGPT instruction in Cursor, the **top-level Composer** is the sole executor: implement, test, commit, and publish within the contract. No mandatory parent orchestrator, separate architect/tester/reviewer roles, subagents, software factory, or routine model-approval step unless the Operator explicitly requests delegation in that chat.
+- For every authorized ChatGPT instruction in Cursor, the **top-level Composer** is the sole executor: implement, test, commit, and publish within the contract. No mandatory parent, delegated product workers, factory or routine model approval. File Exchange path handoffs activate `coordination/README.md`: execute the pinned SPEC, commission its mandatory fresh read-only verifier and publish REPORT; other modes are unchanged.
 - Delegated Task workers remain optional and still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. IIAC, G6, and Operator-only acceptance stay external; the executor does not self-certify.
 
 ## Execution vs publication
@@ -35,6 +35,6 @@ loading: cursor-always
 
 - Pinned baseline: use the contract SHA when named; otherwise `development`. `merge-base --is-ancestor <SHA> HEAD` must pass before edits; record HEAD.
 - Software factory (`/igx-native-run-plan`, `igx_factory.py`) is voluntary tooling on explicit Operator request, never a prerequisite for normal ChatGPT execution.
-- When authorized work is complete: print `PLAN COMPLETE` and a compact operator report (see `igx-cursor-progress-reporting`). For `DIRECT_DEVELOPMENT`, completion requires verified remote SHA after guarded push; for `AUTHORIZED_INTEGRATION`, confirmed candidate publication. Preserve completed commits on failure; report the exact failing command, exit code, and error once.
+- When authorized work is complete: use the File Exchange REPORT receipt for an assigned SPEC; otherwise print `PLAN COMPLETE` and a compact report (see `igx-cursor-progress-reporting`). For `DIRECT_DEVELOPMENT`, completion requires verified remote SHA after guarded push; for `AUTHORIZED_INTEGRATION`, confirmed candidate publication. Preserve completed commits on failure; report the exact failing command, exit code, and error once.
 - Windows: `uv` must resolve on PATH or user `.local/bin`; governance child processes must inherit that directory on `PATH`.
 <!-- igx:active:end -->

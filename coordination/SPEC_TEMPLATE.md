@@ -1,12 +1,15 @@
 # <TASK_ID> — <Functional outcome>
 
-Template version: 1.3. Use the five headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
+Template version: 1.4. Keep the Execution Directive and five numbered headings exactly, in English. Replace placeholders; use N/A with a reason where applicable. Cite canonical requirements instead of copying plans.
+
+## Execution Directive
+This is an executable assignment under INTEGRAX SDD File Exchange, not a proposal for analysis or drafting. When the Operator supplies this SPEC.md path as the task handoff, fetch/read this exact published file from trusted origin/development, record its full commit and read the pinned protocol and mandatory sources. Verify actual role eligibility, authority, baseline, workspace, scope and publication prerequisites before edits. Rename the session if supported. Start and carry out the authorized task immediately, including required implementation, tests, a distinct fresh-session read-only verifier, any additional mandatory independent controls, guarded publication and the matching REPORT.md. Do not request routine start, continue, test, commit or publication confirmation for already-authorized work. A specification grants no new permission. Preserve evidence and stop or report partial/blocked/failed only at the protocol's genuine authority, safety, dependency or resource boundary. Return the verified report receipt or exact publication blocker; do not start an unassigned task.
 
 ## 1. Identity & References
 - Task / roadmap / session name: <values>
 - Protocol revision: <version and pinned source, or co-published commit>
 - Product baseline: <full SHA>; predecessor: <ID or N/A>
-- Ticket, approved plan digest, decisions and publication authority: <exact references>
+- Ticket, approved plan digest, decisions and publication authority: <exact references for functional scope/digest/write set, role eligibility and separately authorized publication route; explicit PUBLICATION_MODE or report-only/no-change route; applicable gates; no authority inferred from the SPEC>
 - Mandatory reading before edits: <exact repository-relative paths and immutable links/anchors to canonical roadmap, architecture, approved plan/ticket, applicable decisions, existing code and tests; state relevance of each>
 - Skills and roles: <exact existing SKILL.md paths, purpose, stage and authorized role; mandatory separate verification agent and authorized runtime dispatch; additional formal reviewer/certifier when applicable>
 - Assigned coordination paths: <exact SPEC.md, coordination/README.md, coordination/REPORT_TEMPLATE.md, matching REPORT.md; use only assigned paths, no unscoped coordination search>

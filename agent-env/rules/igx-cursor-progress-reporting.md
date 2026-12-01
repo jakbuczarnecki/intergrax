@@ -8,7 +8,7 @@ loading: cursor-always
 <!-- igx:active:start -->
 Cursor only. Applies to every authorized ChatGPT execution in Composer. It does not select publication mode or change the software factory. Claude Code is unchanged.
 
-Default operator report: **at most 12 short lines**, plain language, covering when known:
+File Exchange SPEC tasks use the matching remote REPORT.md and its verified receipt or precise publication blocker; this replaces the inline report. Otherwise, default operator report: **at most 12 short lines**, covering when known:
 
 1. **Function** — roadmap capability or requirement in scope.
 2. **Working now** — what actually runs or is true for the operator.

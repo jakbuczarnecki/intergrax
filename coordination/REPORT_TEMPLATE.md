@@ -1,6 +1,6 @@
 # <TASK_ID> — Execution Report
 
-Template version: 1.3. Use the four headings exactly, in English. Keep the report concise, but never omit a required witness or verifier finding to fit a line limit. Do not duplicate diffs or logs.
+Template version: 1.4. Use the four headings exactly, in English. Keep the report concise, but never omit a required witness or verifier finding to fit a line limit. Do not duplicate diffs or logs.
 
 ## 1. Identity & Result
 - Task / required session name / actual session ID (or UNKNOWN with reason) / actual model and runtime / full specification commit:
@@ -26,7 +26,7 @@ Template version: 1.3. Use the four headings exactly, in English. Keep the repor
 - Report target: development / <exact REPORT.md path>
 
 ## 4. Remaining Work & Metrics
-- Blocker/owner/resume condition or NONE; unresolved acceptance and formal closure status:
+- Blocker/owner/resume condition or NONE; unresolved acceptance and formal closure status; completed vs remaining authorized work; preserve unmet prerequisites without recommending an unauthorized publication route:
 - Observed elapsed time, operator interventions, tokens/cost if known (otherwise UNKNOWN):
 
-COMPLETE requires all applicable Definition of Done conditions, including a real separate verification agent's PASS and actual evidence receipt covering every mandatory R/CP on the exact final product candidate. Missing, stale, unverifiable or non-PASS verifier evidence forbids COMPLETE. PARTIAL means some outcome delivered but acceptance incomplete; BLOCKED means an unmet prerequisite prevents remaining work; FAILED means required execution/verification failed. Formal certification is separate. Never invent evidence, mark pending mandatory checks PASS or claim your own acceptance as independent. Publish using README.md, then return TASK_ID | STATUS | REPORT PUBLISHED | REPORT_COMMIT | IMMUTABLE_URL. If unavailable, return REPORT NOT PUBLISHED with the local path and exact blocker; never issue a COMPLETE receipt. Do not amend the report to include its own commit SHA.
+COMPLETE requires all applicable Definition of Done conditions, including a real separate verification agent's PASS and actual evidence receipt covering every mandatory R/CP on the exact final product candidate. Missing, stale, unverifiable or non-PASS verifier evidence forbids COMPLETE. PARTIAL means some outcome delivered but acceptance incomplete; BLOCKED means an unmet prerequisite prevents remaining work; FAILED means required execution/verification failed. Formal certification is separate. Never invent evidence, mark pending mandatory checks PASS or claim your own acceptance as independent. Publish using README.md, then return TASK_ID | STATUS | REPORT PUBLISHED | REPORT_COMMIT | IMMUTABLE_URL. If unavailable, return REPORT NOT PUBLISHED with the local path and exact blocker; never issue a COMPLETE receipt. Do not amend the report to include its own commit SHA. The receipt or bare REPORT.md path triggers the assigned coordinator to review and continue in the same turn when authorized; the Executor must not choose a new roadmap task.
