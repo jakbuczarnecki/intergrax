@@ -456,11 +456,11 @@ def _resolve_session_storage_provider_identity(
     session_storage_plugin_id: str | None,
     document_store_backing_provider_id: str | None,
 ) -> MemoryProviderIdentity | None:
-    from intergrax.runtime.execution.session_host_composition import SQLiteSessionStorage
-    from intergrax.runtime.nexus.session.document_store_session_storage import (
+    from intergrax.runtime.execution.session_host_composition import (
         DocumentStoreSessionStorage,
+        InMemorySessionStorage,
+        SQLiteSessionStorage,
     )
-    from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 
     if isinstance(storage, InMemorySessionStorage):
         return None
@@ -496,9 +496,7 @@ def _resolve_session_storage_provider_identity(
 def _session_storage_backing_document_store(
     storage: SessionStorage,
 ) -> DocumentStore | None:
-    from intergrax.runtime.nexus.session.document_store_session_storage import (
-        DocumentStoreSessionStorage,
-    )
+    from intergrax.runtime.execution.session_host_composition import DocumentStoreSessionStorage
 
     if isinstance(storage, DocumentStoreSessionStorage):
         return storage.backing_document_store
