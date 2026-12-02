@@ -55,6 +55,22 @@ T-W4-01 corrective contracts (ticket ``T-IGX-019-A``):
 * **Operator records (W4-F04).** A signature older than the certification publication and a ``Decision scope``
   containing a negation are rejected.
 
+T-W4-01 round 3 contracts (ticket ``T-IGX-019-A``, "Round 3"):
+
+* **Content, not status, binds the verdict to HEAD (W402-01).** ``git status`` is never consulted: ``skip-worktree``,
+  ``assume-unchanged`` and an fsmonitor hook can all make it report "clean" for a file whose bytes differ from ``HEAD``.
+  Instead every verified input is compared byte-wise with its ``HEAD`` blob (:func:`_worktree_matches_blob`, the
+  RA-B4-01 CRLF-tolerant contract); verified inputs are every file the preflight read, every ``REL_*`` input, every file
+  under the EVOL-X evidence root and every file under ``scripts/`` (the gate modules it imports, W402-02). Tracked paths
+  flagged by ``git ls-files -v`` (``S``/``s`` skip-worktree, lowercase assume-unchanged) are rejected as well, and
+  files on disk below the evidence root that are absent from the ``HEAD`` tree are untracked evidence. All git calls run
+  with ``core.fsmonitor=false`` and ``core.commitGraph=false``.
+* **Blocker and lifecycle text channels (W402-03).** An open blocker must keep the exact text it was published with;
+  resolved-blocker entries may carry only allow-listed keys; ``stage_closure_status`` is an enum; every file under
+  ``iiac_evidence/EVOL-X/`` (not only ``audit/`` and ``certification/``) must be covered by an evidence index.
+* **Out of scope (W402-04, residual):** objects reachable through ``.git/objects/info/alternates`` and a tampered
+  object database are not defended against; the repository itself is the trust anchor, as for every git-based gate.
+
 Verification is delegated to the canonical IIAC routines (activation gate, manifest
 validator, role-separation validator). This module adds only EVOL-X stage bindings.
 It never writes to the repository.

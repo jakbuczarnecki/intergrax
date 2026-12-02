@@ -3876,3 +3876,16 @@ def test_w402_03_prefetched_attributes_agree_with_the_per_path_answer(closed) ->
 def test_w402_04_commit_graph_and_alternates_are_documented_as_residuals() -> None:
     doc = pf.__doc__ or ""
     assert "alternates" in doc and "core.commitGraph=false" in doc
+
+
+def test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11(repo) -> None:
+    """W3.2 (T-IGX-100-A, D0-2): ACT-N11 no longer blocks on product paths; the A-11 EVOL-X scope guard stays."""
+    root, _ = repo
+    _write(root, "intergrax/w32_product_probe.py", "VALUE = 1\n")
+    _commit(root, "product change after the audit")
+    result = _eval(root)
+    assert result.mode == "IIAC", result.gate_a
+    assert "A-11" not in _codes(result.gate_a), result.gate_a
+    _write(root, "testing_support/change_safety/impact.py", "# changed after the audit\n")
+    _commit(root, "post-audit change to audited scope")
+    _assert_a_fails(root, "A-11")

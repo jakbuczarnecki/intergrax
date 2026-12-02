@@ -5,8 +5,10 @@ Fixtures are built in a temporary git repository. They are not certification evi
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -84,11 +86,16 @@ def _dump(path: Path, payload: dict) -> bytes:
     return raw
 
 
-def _build_repo(tmp: Path) -> dict[str, str]:
+def _build_repo(tmp: Path, *, with_baseline: bool = False) -> dict[str, str]:
+    """Fixture repo. ``with_baseline`` adds product/material files and ``product_qualification_sha`` (= corrective)."""
     repo = tmp / "repo"
     repo.mkdir()
     _git(repo, "init", "-b", "development")
     _write(repo / "governance.txt", b"governance-implementation\n")
+    if with_baseline:
+        _write(repo / "intergrax/x.py", b"X = 1\n")
+        _write(repo / "intergrax/z\u017c.py", b"Z = 1\n")
+        _write(repo / "scripts/governance/verify_iiac_audit_manifest.py", b"# material fixture\n")
     _dump(
         repo / "activation/IIAC_POLICY_ACTIVATION_RECORD.json",
         {"status": "NOT_IN_FORCE", "policy_version": POLICY},
@@ -181,6 +188,8 @@ def _build_repo(tmp: Path) -> dict[str, str]:
         "operator_decision_id": "FIXTURE-001",
         "operator_activation_line": signature,
     }
+    if with_baseline:
+        record["product_qualification_sha"] = corrective
     _dump(repo / "activation/IIAC_POLICY_ACTIVATION_RECORD.json", record)
     phase1 = _commit(repo, "activation phase 1")
     record["effective_from_sha"] = phase1
@@ -570,3 +579,159 @@ def test_expect_not_in_force_rejects_contradictory_pass(tmp_path: Path) -> None:
     inactive = _run(repo, "--expect-not-in-force")
     assert result.returncode != 0
     assert inactive.returncode != 0
+
+
+# --- W3.2 (T-IGX-100-A, D0-2): ACT-N11 narrowed to material governance paths + product qualification state ---
+
+
+def _run_utf8(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--repo",
+            str(repo),
+            "--activation-record",
+            str(repo / "activation/IIAC_POLICY_ACTIVATION_RECORD.json"),
+            "--evidence-root",
+            str(repo),
+            *args,
+        ],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        check=False,
+    )
+
+
+def _product_commit(repo: Path, name: str = "intergrax/new_feature.py") -> str:
+    _write(repo / name, b"VALUE = 1\n")
+    return _commit(repo, "product change after the audit")
+
+
+def test_w32_01_product_change_keeps_policy_valid_but_not_certified(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path)["repo"])
+    _product_commit(repo)
+    result = _run_utf8(repo, "--require-in-force")
+    assert result.returncode == 0, result.stderr
+    assert "IN_FORCE_PRODUCT_NOT_CERTIFIED" in result.stdout
+    assert "CERTIFIED" not in result.stdout.replace("NOT_CERTIFIED", "")
+    assert "ACT-N11" not in result.stdout + result.stderr
+
+
+def test_w32_02_product_change_fails_require_product_certified(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    _product_commit(repo)
+    result = _run_utf8(repo, "--require-product-certified")
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert "ACT-C01" in result.stderr and "intergrax/new_feature.py" in result.stderr
+
+
+def test_w32_03_missing_baseline_is_not_certified_never_a_fallback(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path)["repo"])
+    result = _run_utf8(repo, "--require-product-certified")
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert "ACT-C02" in result.stderr
+
+
+def test_w32_04_positive_control_then_product_commit(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    clean = _run_utf8(repo, "--require-product-certified")
+    assert clean.returncode == 0, clean.stderr
+    assert "IN_FORCE_PRODUCT_CERTIFIED" in clean.stdout
+    assert "IN_FORCE_PRODUCT_CERTIFIED" in _run_utf8(repo, "--require-in-force").stdout
+    _product_commit(repo)
+    dirty = _run_utf8(repo, "--require-product-certified")
+    assert dirty.returncode == 3, dirty.stdout + dirty.stderr
+
+
+@pytest.mark.parametrize("key", ["product_qualification_sha", "audit_execution_sha"])
+def test_w32_05_phase2_only_change_of_baseline_fields_fails(tmp_path: Path, key: str) -> None:
+    built = _build_repo(tmp_path, with_baseline=True)
+    repo = Path(built["repo"])
+    record = _load(repo)
+    record[key] = built["governance"]
+    _save_and_commit(repo, record, f"phase 2 tamper {key}")
+    for flag in ("--require-in-force", "--require-product-certified"):
+        result = _run_utf8(repo, flag)
+        assert result.returncode != 0
+        assert f"phase-1 blob {key} does not match" in result.stderr
+
+
+def test_w32_06_rename_out_of_product_tree_still_names_the_old_path(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    _git(repo, "mv", "intergrax/x.py", "docs_x.py")
+    _commit(repo, "move product file out of the product tree")
+    result = _run_utf8(repo, "--require-product-certified")
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert "ACT-C01" in result.stderr and "intergrax/x.py" in result.stderr
+
+
+def test_w32_07_non_ascii_product_path_is_detected(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    _write(repo / "intergrax/zż.py", b"Z = 2\n")
+    _commit(repo, "edit non-ascii product file")
+    result = _run_utf8(repo, "--require-product-certified")
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert "ACT-C01" in result.stderr and "intergrax/zż.py" in result.stderr
+
+
+def test_w32_08_rename_of_a_material_file_names_the_old_path(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    _git(repo, "mv", "scripts/governance/verify_iiac_audit_manifest.py", "elsewhere_manifest.py")
+    _commit(repo, "rename a material governance file")
+    result = _run_utf8(repo, "--require-in-force")
+    assert result.returncode != 0
+    assert (
+        "ACT-N11 stale audit after material governance change: scripts/governance/verify_iiac_audit_manifest.py"
+        in result.stderr
+    )
+
+
+def test_w32_09_candidate_not_descendant_or_garbage_is_rejected(tmp_path: Path) -> None:
+    built = _build_repo(tmp_path, with_baseline=True)
+    repo = Path(built["repo"])
+    for candidate in (built["governance"], "0" * 40, "not-a-sha"):
+        result = _run_utf8(repo, "--require-product-certified", "--candidate-sha", candidate)
+        assert result.returncode != 0, candidate
+        assert "ACT-C03" in result.stderr, candidate
+
+
+def test_w32_10_product_plus_material_change_is_policy_invalid(tmp_path: Path) -> None:
+    repo = Path(_build_repo(tmp_path, with_baseline=True)["repo"])
+    _write(repo / "intergrax/new_feature.py", b"VALUE = 1\n")
+    _write(repo / "scripts/governance/verify_iiac_policy_activation.py", b"changed-after-audit\n")
+    _commit(repo, "product and material change")
+    for flag in ("--require-in-force", "--require-product-certified"):
+        result = _run_utf8(repo, flag)
+        assert result.returncode == 1, (flag, result.stdout, result.stderr)
+        assert "ACT-N11" in result.stderr
+
+
+def test_w32_11_existing_act_n11_governance_guard_is_still_present() -> None:
+    source = Path(__file__).read_text(encoding="utf-8")
+    assert "def test_act_n11_stale_governance_change(" in source
+    assert "def test_act_n10_self_certifying_agent(" in source
+
+
+def _calls_in(tree: ast.Module, func_name: str) -> list[str]:
+    func = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == func_name)
+    names: list[str] = []
+    for node in ast.walk(func):
+        if isinstance(node, ast.Call):
+            target = node.func
+            if isinstance(target, ast.Name):
+                names.append(target.id)
+            elif isinstance(target, ast.Attribute):
+                names.append(target.attr)
+    return names
+
+
+def test_w32_12_gate_structure_policy_dominates_and_no_product_diff_in_policy() -> None:
+    tree = ast.parse((REPO / "scripts/governance/iiac_activation_gate.py").read_text(encoding="utf-8"))
+    assert _calls_in(tree, "evaluate_candidate_qualification").count("evaluate_activation") == 1
+    policy_calls = _calls_in(tree, "evaluate_activation")
+    for forbidden in ("product_paths_changed_between", "changed_paths_strict", "product_qualification_state"):
+        assert forbidden not in policy_calls
