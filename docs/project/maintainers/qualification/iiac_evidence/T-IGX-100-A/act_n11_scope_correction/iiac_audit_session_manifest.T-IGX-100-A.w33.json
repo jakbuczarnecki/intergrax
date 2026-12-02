@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "84a481e5bd995e4da8437a27c72934baa5c0866d",
   "test_execution_sha": "84a481e5bd995e4da8437a27c72934baa5c0866d",
-  "evidence_publication_sha": "0000000000000000000000000000000000000000",
+  "evidence_publication_sha": "1b8b6c6561d92b647c2a8736946568ea6e436d2b",
   "audit_execution_sha": "9c14f51c6221b902773744ab09b11f50719d97f9",
   "audit_report_digest": "d78bad41d3fac3b0580a821c45d354cbb079cf088f4f47c68a8a5333adcc7937",
   "audit_scope_manifest_digest": "5bdc1603a70e93d122a29c0c78778bbcd708be2f8916b03f11a740695901b127",
@@ -24,7 +24,7 @@
     "LIM-no-closure: does not close EVOL-X, ENT-AUDIT-X, or ARCH-FREEZE",
     "LIM-cert-pin: certification_publication_sha is set to the certifier finalization commit on development"
   ],
-  "certification_publication_sha": "0000000000000000000000000000000000000000",
+  "certification_publication_sha": "1b8b6c6561d92b647c2a8736946568ea6e436d2b",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "6d88e7e381a9254ba2290d228ff741745fff3fec",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_SESSION_HANDOFF_RECORD_W33.md",
