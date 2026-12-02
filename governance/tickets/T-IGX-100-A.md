@@ -12,9 +12,31 @@ Plan: governance/tickets/plans/PLAN_T-IGX-100-A.md
 
 ## Approved
 
-Pending: the Operator, or a signing session the Operator designates, adds the approval block here and sets the lifecycle state to `plan_approved`.
+Approved: operator-delegate @ 2026-12-02T09:34:27+01:00
+Delegation: governance/tickets/T-IGX-100-A.md@0265ccf316b079652620baaf66bd63eb6d8f09f8
+Delegate session: local_b3c60593-96a7-4dfc-9dd1-16fc826b1938
 
 Implementer session: local_1f67c841-66ea-4712-9941-e9bc961bdd5c
+
+## Operator signing delegation
+
+Commission date: 2026-12-02 (Europe/Warsaw), operator chat.
+
+> Wyznaczam nową, niezależną sesję wyłącznie do zapisania w moim imieniu już udzielonej zgody na ticket T-IGX-100-A o digescie `cb3414f22fdbf2510d30674f244d98417285284c19ea1978d497b13643387dc5`. Mandat wygasa po zapisaniu tej decyzji.
+
+English rendering: designate a new, independent signing session solely to record in the Operator's name the already granted approval of ticket T-IGX-100-A at plan digest `cb3414f22fdbf2510d30674f244d98417285284c19ea1978d497b13643387dc5`; the mandate expires once the decision is recorded.
+
+Prior operator decision (verbatim):
+
+> Zatwierdzam plan T-IGX-100-A o digescie `cb3414f22fdbf2510d30674f244d98417285284c19ea1978d497b13643387dc5`.
+
+English rendering: I approve plan T-IGX-100-A with digest `cb3414f22fdbf2510d30674f244d98417285284c19ea1978d497b13643387dc5`.
+
+Designated session: Operator signing session T-IGX-100-A (fresh independent signing session in worktree `D:/Projekty/_wt/intergrax/sdd-wave1`). Scope: record the already granted approval of the exact plan digest above. Expires: upon recording this decision. Assurance: `process_enforced`.
+
+R-2 attestation supplied by the designated session:
+
+> I am a newly started Cursor Composer session, dedicated solely to recording the Operator's previously granted approval of the T-IGX-100-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
 
 ## Test contract
 
@@ -26,7 +48,7 @@ Multi-host finalization arbiter, cryptographic verifier attestation, dispatcher 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
 
 ## Checkpoint
 
