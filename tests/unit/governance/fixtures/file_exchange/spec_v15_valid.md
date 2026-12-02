@@ -9,13 +9,14 @@ This is an executable assignment. Execute it; do not draft a proposal.
 - Product baseline: {BASELINE} / {TREE}
 - Predecessor: {BASELINE}
 - Publication mode: REPORT_ONLY
+- Acceptance record: RW_PLAN.md FRZ-01 row
 
 ## 2. Objective
 Prove the shared contract.
 
 ## 3. Implementation
-- Product write paths: product.py; new_module.py
-- New files: new_module.py
+- Product write paths: NONE
+- New files: NONE
 
 ## 4. Acceptance
 | ID | Observable behavior | Witness |
