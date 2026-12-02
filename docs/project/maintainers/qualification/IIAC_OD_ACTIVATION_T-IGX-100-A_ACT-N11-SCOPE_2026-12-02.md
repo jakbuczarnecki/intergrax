@@ -3,7 +3,7 @@
 Decision ID: IIAC-OD-T-IGX-100-A-ACT-N11-SCOPE-2026-12-02
 Policy version: IIAC-2026-11-05.1
 Decision scope: IIAC policy activation (supplemental rebind for T-IGX-100-A W3.2 ACT-N11 scope correction — narrow ACT-N11 to material governance paths, add `product_qualification_sha` pinned to `6d88e7e381a9254ba2290d228ff741745fff3fec`)
-Decision status: PREPARED
+Decision status: AUTHORIZED
 Audit report digest: d78bad41d3fac3b0580a821c45d354cbb079cf088f4f47c68a8a5333adcc7937
 
 ## Evidence (Session B, `stage_id=IIAC-GOV-1`)
@@ -13,7 +13,7 @@ Audit report digest: d78bad41d3fac3b0580a821c45d354cbb079cf088f4f47c68a8a5333adc
 - Audited commit: `84a481e5bd995e4da8437a27c72934baa5c0866d` (tree `8aa1e097b4306abfb8196e8d282e89fb7d982dc5`)
 - Session B dossier: `docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_ACT_N11_SCOPE_CORRECTION_SESSION_B_DOSSIER.md`
 - Session B manifest: `docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/iiac_audit_session_manifest.T-IGX-100-A.w33.json`
-- Findings (indings_digest 9b45f15f0958269f796658a8d2d2c6bdb166aeade2bca2c3e2ad8842d2709704 after certifier ACT-N15 correction): `docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_W3_SESSION_B_FINDINGS.json`
+- Findings (`findings_digest 9b45f15f0958269f796658a8d2d2c6bdb166aeade2bca2c3e2ad8842d2709704 after certifier ACT-N15 correction): `docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_W3_SESSION_B_FINDINGS.json`
 - Handoff record: `docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_SESSION_HANDOFF_RECORD_W33.md`
 
 ## Operator decisions bound (E-1–E-4)
@@ -25,8 +25,8 @@ Audit report digest: d78bad41d3fac3b0580a821c45d354cbb079cf088f4f47c68a8a5333adc
 
 ## Operator signature line (**EMPTY — Operator only**)
 
-Change `Decision status: PREPARED` to `Decision status: AUTHORIZED` and fill the exact timestamp below before Phase-1 activation:
+Change `Decision status: AUTHORIZED` to `Decision status: AUTHORIZED` and fill the exact timestamp below before Phase-1 activation:
 
 ```text
-Approved IIAC policy activation IIAC-2026-11-05.1: operator @ ________________
+Approved IIAC policy activation IIAC-2026-11-05.1: operator @ 2026-12-02T18:16:34+01:00
 ```
