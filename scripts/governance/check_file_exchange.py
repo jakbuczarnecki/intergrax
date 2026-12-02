@@ -11,43 +11,20 @@ import sys
 from pathlib import Path
 from typing import Any
 
-_SHA = re.compile(r"[0-9a-f]{40}")
-_REPORT = re.compile(
-    r"coordination/(arch-freeze|enterprise-campaign|intelligence|adaptive-harness-evolution)/"
-    r"[0-9]{4,}-[a-z0-9][a-z0-9-]*/REPORT\.md"
+try:
+    from scripts.governance import file_exchange_contract as fxc
+except ModuleNotFoundError:  # run as a script: scripts/governance is sys.path[0]
+    import file_exchange_contract as fxc  # type: ignore[no-redef]
+
+_REPORT = fxc.REPORT_PATH
+git, require, field, split_fields, sha, nonempty = (
+    fxc.git,
+    fxc.require,
+    fxc.field,
+    fxc.split_fields,
+    fxc.sha,
+    fxc.nonempty,
 )
-
-
-def git(repo: Path, *args: str) -> str:
-    return subprocess.check_output(
-        ["git", "-C", str(repo), *args], text=True, encoding="utf-8"
-    ).strip()
-
-
-def require(condition: bool, message: str) -> None:
-    if not condition:
-        raise ValueError(message)
-
-
-def field(text: str, name: str) -> str:
-    values = re.findall(r"^-\s+" + re.escape(name) + r":\s*([^\r\n]+)$", text, re.M)
-    require(len(values) == 1, f"Expected exactly one {name} field")
-    return values[0].strip()
-
-
-def split_fields(value: str) -> set[str]:
-    return set() if value == "NONE" else {item.strip() for item in value.split(";")}
-
-
-def sha(value: Any) -> str:
-    require(isinstance(value, str) and bool(_SHA.fullmatch(value)), "Expected a full SHA")
-    return value
-
-
-def nonempty(value: Any) -> bool:
-    return isinstance(value, str) and bool(value.strip()) and value.strip().upper() not in {
-        "UNKNOWN", "NONE", "N/A", "PASS", "NOT_RUN",
-    } and not re.fullmatch(r"<[^>]+>", value.strip())
 
 
 def ancestor(repo: Path, older: str, newer: str) -> None:
@@ -55,7 +32,8 @@ def ancestor(repo: Path, older: str, newer: str) -> None:
         subprocess.run(
             ["git", "-C", str(repo), "merge-base", "--is-ancestor", older, newer],
             check=False,
-        ).returncode == 0,
+        ).returncode
+        == 0,
         f"{older} is not an ancestor of {newer}",
     )
 
@@ -75,36 +53,11 @@ def witnesses(items: Any, required: set[str]) -> None:
             require(nonempty(item.get(name)), f"{key}: missing concrete {name}")
 
 
-def check_report(repo: Path, report_path: str, report_commit: str) -> None:
-    require(bool(_REPORT.fullmatch(report_path)), "Invalid coordination report path")
-    report_commit = sha(report_commit)
-    spec_path = report_path.removesuffix("REPORT.md") + "SPEC.md"
-    history = git(repo, "log", "--format=%H", report_commit, "--", spec_path).splitlines()
-    require(len(history) == 1, "Missing or changed immutable SPEC")
-    spec_commit = history[0]
-    spec = git(repo, "show", f"{spec_commit}:{spec_path}")
-    if not re.search(r"^Template version: 1\.4\.2\.", spec, re.M):
-        return  # Historical contracts are not rewritten.
-    report = git(repo, "show", f"{report_commit}:{report_path}")
-    require(git(repo, "log", "--format=%H", report_commit, "--", report_path).splitlines() == [report_commit],
-            "Expected the immutable report publication commit")
-    status = field(report, "Status")
-    require(status in {"COMPLETE", "PARTIAL", "BLOCKED", "FAILED"}, "Invalid report status")
-    if status != "COMPLETE":
-        return  # Truthful failure reports must remain transportable.
-    blocks = re.findall(r"<!-- FILE_EXCHANGE_RECEIPT -->\s*" + r"\x60{3}json\s*(.*?)\s*\x60{3}", report, re.S)
-    require(len(blocks) == 1, "COMPLETE requires one structured receipt")
-    data = json.loads(blocks[0])
-    require(isinstance(data, dict), "Receipt must be an object")
-    require(data.get("spec_commit") == spec_commit, "Wrong SPEC commit")
-    final = sha(data.get("candidate"))
-    tree = sha(data.get("tree"))
-    require(git(repo, "rev-parse", f"{final}^{{tree}}") == tree, "Candidate tree mismatch")
-    ancestor(repo, final, report_commit)
+def _delivery(repo: Path, spec: str, data: dict[str, Any], final: str, tree: str) -> None:
     baseline, base_tree = (sha(item.strip()) for item in field(spec, "Product baseline").split("/"))
     require(git(repo, "rev-parse", f"{baseline}^{{tree}}") == base_tree, "Baseline tree mismatch")
     mode = field(spec, "Publication mode")
-    require(mode in {"REPORT_ONLY", "DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"}, "Invalid publication mode")
+    require(mode in fxc.PUBLICATION_MODES, "Invalid publication mode")
     product_commits = data.get("product_commits")
     require(isinstance(product_commits, list), "Missing product commit list")
     if mode == "REPORT_ONLY":
@@ -123,33 +76,117 @@ def check_report(repo: Path, report_path: str, report_commit: str) -> None:
             ancestor(repo, product_commit, final)
             changed.update(git(repo, "diff", "--name-only", parents[1], product_commit).splitlines())
         require(bool(changed) and changed <= scope, "Missing or out-of-scope product delta")
-        require(bool(git(repo, "diff", "--name-only", baseline, final, "--", *sorted(changed))),
-                "No delivered product delta on final candidate")
-    required = split_fields(field(spec, "Mandatory evidence IDs"))
-    require(bool(required) and all(re.fullmatch(r"(?:R|CP)[0-9]+", item) for item in required),
-            "Invalid evidence IDs")
-    declared = set(re.findall(r"^\|\s*(R[0-9]+)\s*\|", spec, re.M))
-    require(declared <= required, "Requirement table missing from mandatory evidence IDs")
-    witnesses(data.get("witnesses"), required)
-    gates = data.get("gates")
-    require(isinstance(gates, dict) and set(gates) == split_fields(field(spec, "Mandatory gates")),
-            "Missing or unexpected mandatory gates")
-    for key, gate in gates.items():
-        require(isinstance(gate, dict) and gate.get("status") == "PASS" and nonempty(gate.get("evidence")),
-                f"{key}: mandatory gate not evidenced PASS")
+        require(
+            bool(git(repo, "diff", "--name-only", baseline, final, "--", *sorted(changed))),
+            "No delivered product delta on final candidate",
+        )
+
+
+def _verifier(data: dict[str, Any], check: Any) -> None:
     verifier = data.get("verifier")
     require(isinstance(verifier, dict), "Missing independent verifier envelope")
     executor_id = data.get("executor_session")
-    require(nonempty(executor_id) and nonempty(verifier.get("session_id"))
-            and nonempty(verifier.get("request_id")) and verifier["session_id"] != executor_id,
-            "Missing or non-distinct verifier identity")
+    require(
+        nonempty(executor_id)
+        and nonempty(verifier.get("session_id"))
+        and nonempty(verifier.get("request_id"))
+        and verifier["session_id"] != executor_id,
+        "Missing or non-distinct verifier identity",
+    )
     result = verifier.get("result")
     if isinstance(result, str):
         result = json.loads(result)
     require(isinstance(result, dict) and result.get("verdict") == "PASS", "Verifier did not return PASS")
     for key in ("spec_commit", "candidate", "tree"):
         require(result.get(key) == data[key], f"Verifier {key} mismatch")
-    witnesses(result.get("witnesses"), required)
+    check(result.get("witnesses"))
+
+
+def _check_current(repo: Path, spec: str, report: str, spec_commit: str, report_commit: str) -> None:
+    """Contract 1.5: identity is checked for every status; delivery only for COMPLETE."""
+    fxc.validate_spec(repo, spec, fxc.CURRENT_VERSION)
+    data = fxc.validate_report(spec, report, fxc.CURRENT_VERSION)
+    require(data is not None, "Missing receipt")
+    status = field(report, "Status")
+    require(data["spec_commit"] == spec_commit, "Wrong SPEC commit")
+    final, tree = sha(data["candidate"]), sha(data["tree"])
+    require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{final}^{{commit}}"), "Unknown candidate commit")
+    require(git(repo, "rev-parse", f"{final}^{{tree}}") == tree, "Candidate tree mismatch")
+    ancestor(repo, final, report_commit)
+    if status != "COMPLETE":
+        return
+    _delivery(repo, spec, data, final, tree)
+    exits = fxc.expected_exits(spec)
+    _verifier(data, lambda items: fxc.check_witnesses(items, set(exits), exits, True))
+
+
+def check_report(repo: Path, report_path: str, report_commit: str) -> None:
+    require(bool(_REPORT.fullmatch(report_path)), "Invalid coordination report path")
+    report_commit = sha(report_commit)
+    spec_path = report_path.removesuffix("REPORT.md") + "SPEC.md"
+    history = git(repo, "log", "--format=%H", report_commit, "--", spec_path).splitlines()
+    require(len(history) == 1, "Missing or changed immutable SPEC")
+    spec_commit = history[0]
+    spec = git(repo, "show", f"{spec_commit}:{spec_path}")
+    version = fxc.contract_for(repo, spec_commit)
+    header = fxc.template_version(spec)
+    if version == fxc.LEGACY_VERSION:
+        require(header != fxc.CURRENT_VERSION, "SPEC declares contract 1.5 without activation ancestry")
+        if header != fxc.LEGACY_VERSION:
+            return  # Historical contracts are not rewritten.
+    report = git(repo, "show", f"{report_commit}:{report_path}")
+    require(
+        git(repo, "log", "--format=%H", report_commit, "--", report_path).splitlines() == [report_commit],
+        "Expected the immutable report publication commit",
+    )
+    if version == fxc.CURRENT_VERSION:
+        _check_current(repo, spec, report, spec_commit, report_commit)
+        return
+    require(
+        fxc.template_version(report) != fxc.CURRENT_VERSION, "Report declares contract 1.5 without activation ancestry"
+    )
+    status = field(report, "Status")
+    require(status in {"COMPLETE", "PARTIAL", "BLOCKED", "FAILED"}, "Invalid report status")
+    if status != "COMPLETE":
+        return  # Truthful failure reports must remain transportable.
+    blocks = re.findall(r"<!-- FILE_EXCHANGE_RECEIPT -->\s*" + r"\x60{3}json\s*(.*?)\s*\x60{3}", report, re.S)
+    require(len(blocks) == 1, "COMPLETE requires one structured receipt")
+    data = json.loads(blocks[0])
+    require(isinstance(data, dict), "Receipt must be an object")
+    require(data.get("spec_commit") == spec_commit, "Wrong SPEC commit")
+    final = sha(data.get("candidate"))
+    tree = sha(data.get("tree"))
+    require(git(repo, "rev-parse", f"{final}^{{tree}}") == tree, "Candidate tree mismatch")
+    ancestor(repo, final, report_commit)
+    _delivery(repo, spec, data, final, tree)
+    required = split_fields(field(spec, "Mandatory evidence IDs"))
+    require(bool(required) and all(re.fullmatch(r"(?:R|CP)[0-9]+", item) for item in required), "Invalid evidence IDs")
+    declared = set(re.findall(r"^\|\s*(R[0-9]+)\s*\|", spec, re.M))
+    require(declared <= required, "Requirement table missing from mandatory evidence IDs")
+    witnesses(data.get("witnesses"), required)
+    gates = data.get("gates")
+    require(
+        isinstance(gates, dict) and set(gates) == split_fields(field(spec, "Mandatory gates")),
+        "Missing or unexpected mandatory gates",
+    )
+    for key, gate in gates.items():
+        require(
+            isinstance(gate, dict) and gate.get("status") == "PASS" and nonempty(gate.get("evidence")),
+            f"{key}: mandatory gate not evidenced PASS",
+        )
+    _verifier(data, lambda items: witnesses(items, required))
+
+
+def check_spec(repo: Path, spec_path: str, commit: str) -> None:
+    """Validate a published SPEC under the contract selected by the trusted activation commit."""
+    require(bool(fxc.SPEC_PATH.fullmatch(spec_path)), "Invalid coordination SPEC path")
+    commit = sha(commit)
+    introduced = fxc.introducing_commit(repo, spec_path, commit)
+    version = fxc.contract_for(repo, introduced)
+    if version == fxc.CURRENT_VERSION:  # Legacy SPECs are not retroactively held to immutability here.
+        history = git(repo, "log", "--format=%H", commit, "--", spec_path).splitlines()
+        require(history == [introduced], "SPEC changed after publication")
+    fxc.validate_spec(repo, git(repo, "show", f"{commit}:{spec_path}"), version)
 
 
 def check_range(repo: Path) -> None:
@@ -157,7 +194,9 @@ def check_range(repo: Path) -> None:
     # development range even on a report worktree without a configured upstream.
     remote = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "--verify", "origin/development"],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if remote.returncode:
         return
@@ -184,11 +223,16 @@ def main() -> int:
     rpt = sub.add_parser("report")
     rpt.add_argument("path")
     rpt.add_argument("--commit", required=True)
+    spc = sub.add_parser("spec")
+    spc.add_argument("path")
+    spc.add_argument("--commit", required=True)
     sub.add_parser("range")
     args = parser.parse_args()
     try:
         if args.action == "range":
             check_range(args.repo)
+        elif args.action == "spec":
+            check_spec(args.repo, args.path, args.commit)
         elif args.action == "report":
             check_report(args.repo, args.path, args.commit)
         else:
