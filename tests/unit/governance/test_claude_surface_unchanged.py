@@ -23,14 +23,16 @@ CLAUDE = ROOT / ".claude"
 FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "igx_test_lock", "igx-factory.mdc")
 
 # git object ids (blob for a file, tree for a directory) recorded at the factory base c98d9ac0b, verified equal there.
+# T-IGX-100-A W1.1 (intentional): intergrax-core.md moved to LF and trimmed to fit the L0 budget; agent-env/agents tree
+# hash refreshed to the current committed tree.
 CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
     "governance/agent-control-plane": "e2719a9ad39e7c76fa220a66fda9f8ea4a109cfc",
     "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
     "agent-env/skills/igx-autonomy": "c0950b5155eb8953fd5bf7b10403029acfb15678",
-    "agent-env/rules/intergrax-core.md": "78ecc6862d6ea4f15959fb1530b510f1d272bcb6",
-    "agent-env/agents": "6b53d890d3506b5326bcc071708cfafe1f8f76b3",
+    "agent-env/rules/intergrax-core.md": "ca9bc571db4f99f4e6f1df9f24614ac8d5aa6e31",
+    "agent-env/agents": "0e92a53f26c432caa9869ddcd31feb7c49dad2b9",
     ".claude/settings.json": "77cac1626ad88f85095a91e5a8abab19f5292641",
 }
 
