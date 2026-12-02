@@ -34,7 +34,7 @@ CLAUDE_SURFACE_PINS = {
     "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
     "agent-env/skills/igx-autonomy": "c0950b5155eb8953fd5bf7b10403029acfb15678",
-    "agent-env/rules/intergrax-core.md": "ca9bc571db4f99f4e6f1df9f24614ac8d5aa6e31",
+    "agent-env/rules/intergrax-core.md": "6e0a105fc8826c0b122ffe3bbf9fc94bcf14a963",
     "agent-env/agents": "0e92a53f26c432caa9869ddcd31feb7c49dad2b9",
     ".claude/settings.json": "77cac1626ad88f85095a91e5a8abab19f5292641",
 }
