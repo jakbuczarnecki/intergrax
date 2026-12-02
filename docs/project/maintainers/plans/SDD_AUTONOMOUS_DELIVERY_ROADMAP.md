@@ -92,7 +92,7 @@ Keep F1–F6 and all RCV IDs. Reuse W1/W2 work already delivered; continue W3 an
 |---|---|---|---|---|
 | RCV-00 | Baseline, ownership and implementation authority | None | F1 | DONE (T-IGX-100-A lean plan approved; W0 baseline + acceptance-record map) |
 | RCV-01 | Agent runtime and workspace recovery | 00 | F2 | IMPLEMENTED (W1: L0 budget LF count, surface pins, H2 indexing, cross-OS fixtures, uv fallback) |
-| RCV-02 | Unified executable SPEC and authority contract | 00; runtime capability inputs | F3 | IMPLEMENTED, NOT ACTIVATED (W2.1 shared contract + `spec` validator; W2.4 1.5 templates; `CONTRACT_1_5_ACTIVATION` unset until W2.6) |
+| RCV-02 | Unified executable SPEC and authority contract | 00; runtime capability inputs | F3 | ACTIVATED @ 47c50fc84aa4 (`CONTRACT_1_5_ACTIVATION` set W2.6; legacy ancestry unchanged) |
 | RCV-03 | Trusted evidence and independent verifier | 01, 02 | F3 | PARTIAL (W2.4 mandatory independent verifier receipt in 1.5 COMPLETE; E2 provenance reduced to CI + fresh-session replay per T-IGX-100-A D0-1) |
 | RCV-04 | Shared trusted publication guard, parallel workspaces | 01, 02, 03 | F3/F5 | PARTIAL (W2.2 guard parity, pre-push ref-update range, trusted base checker, single-host finalization lock; T13 deferred to W4 under D0-3; multi-host arbiter out of scope) |
 | RCV-05 | CI, report and acceptance lifecycle | 02, 03, 04 | F3 | IMPLEMENTED, CI NOT YET OBSERVED (W2.3 `File Exchange` workflow; W2.5 acceptance reconciler; T21 verified on first push) |
@@ -396,7 +396,7 @@ Use stable IDs. Each test record names exact SPEC/fixture, trusted checker versi
 | T10 | EC-0005-like PASS with pending/NOT_RUN mandatory result not accepted; legitimate pending recorded | 03/05 | NOT_RUN |
 | T11 | Unexpected exit or 125 rejected; oracle-specified genuine nonzero negative test passes | 03 | NOT_RUN |
 | T12 | Wrong SHA/tree, stale reviewer or unrelated CI result cannot prove final candidate | 03/04 | NOT_RUN |
-| T13 | Product-only push before mandatory independent PASS denied via Cursor, Codex and canonical pre-push; valid exact push admitted | 04 | NOT_RUN |
+| T13 | Product-only push before mandatory independent PASS denied via Cursor, Codex and canonical pre-push; valid exact push admitted | 04 | PARTIAL (1.5 COMPLETE requires distinct verifier PASS; guard parity T13/T18 green; push binding witness deferred to W4 per D0-3) |
 | T14 | Hidden out-of-scope commit, rename/deletion or foreign range denied even if omitted from receipt | 04 | NOT_RUN |
 | T15 | Contradictory non-COMPLETE identity rejected for acceptance; original failure data retained; valid BLOCKED report transport succeeds | 03/05 | NOT_RUN |
 | T16 | Required red post-CI prevents acceptance; authorized forward correction/recovery, critical dependent stop, no blind reset | 05 | NOT_RUN |
@@ -537,6 +537,7 @@ For each later architecture correction, update architecture revision log and roa
 | 2026-12-02 | 2.0-R1 | T-IGX-100-A lean recovery plan approved (operator-delegate signature) | governance/tickets/T-IGX-100-A.md, PLAN_T-IGX-100-A.md | RCV-00 DONE |
 | 2026-12-02 | 2.0-R1 | W1 runtime regressions fixed | sdd/sdd-wave1 | RCV-01 IMPLEMENTED |
 | 2026-12-02 | 2.0-R1 | W2 delivery core integrated after one independent review per task (W2.1-W2.5) | sdd/sdd-wave-int | RCV-02/05 IMPLEMENTED; RCV-03/04 PARTIAL; contract 1.5 not activated |
+| 2026-12-02 | 2.0-R1 | W2.6 File Exchange 1.5 activation (`CONTRACT_1_5_ACTIVATION` @ 47c50fc84aa4) | development | M2 activation; W4 EC-0006 successor SPEC next |
 | 2026-12-02 | 2.0-R1 | Work paused by Operator; W1+W2 fast-forwarded into development without a final wave test run (Operator order); W3.2 held on sdd/sdd-w3-actn11 | development (commit adding this row) | Next: W3.2 tests + review, W3.3 Session B, W2.6 activation, W4 pilot |
 
 No package is ACCEPTED: acceptance requires green CI on development and W3.3.

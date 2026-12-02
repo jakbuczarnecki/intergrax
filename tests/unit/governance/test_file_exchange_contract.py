@@ -146,8 +146,8 @@ def test_contract_module_has_no_product_tier_imports():
     assert not roots & {"intergrax", "agents", "applications"}
 
 
-def test_activation_constant_is_unset_in_production():
-    assert fxc.CONTRACT_1_5_ACTIVATION is None
+def test_activation_constant_matches_w26_baseline():
+    assert fxc.CONTRACT_1_5_ACTIVATION == "47c50fc84aa455d6dcacc9576c52e5209dc4de80"
 
 
 def test_coordination_paths_and_publication_modes():

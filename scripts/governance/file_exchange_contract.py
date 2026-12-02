@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 # Trusted activation commit (full SHA) for contract 1.5; set when 1.5 is activated.
-CONTRACT_1_5_ACTIVATION: str | None = None
+CONTRACT_1_5_ACTIVATION: str | None = "47c50fc84aa455d6dcacc9576c52e5209dc4de80"
 
 LEGACY_VERSION = "1.4.2"
 CURRENT_VERSION = "1.5"

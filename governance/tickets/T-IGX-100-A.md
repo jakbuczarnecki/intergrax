@@ -55,4 +55,5 @@ plan_approved
 W0: plan and ticket written; baseline recorded (30 failing tests, see plan section 9).
 
 - 2026-12-02 Operator scope extension (chat, English rendering: "Yes, option (a)"): W1.5 adds a classification entry to scripts/qualification/pdc_x_inventory.py (and the committed inventory output if the precedent regenerates one) for SDD_AUTONOMOUS_DELIVERY_ROADMAP.md and, if equally unmapped, SDD_AUTONOMOUS_DELIVERY_ARCHITECTURE.md; plan text and digest unchanged.
+- 2026-12-02 W2.6: `CONTRACT_1_5_ACTIVATION` = `47c50fc84aa455d6dcacc9576c52e5209dc4de80`; W2 contract/guard/accept tests green (135 guard+contract; 93 contract); IIAC `IN_FORCE` product `NOT_CERTIFIED` per E-1; EVOL-X B4 reconciliation pending batched re-run.
 - 2026-12-02 W1 complete: task branches sdd-w1-l0/xos/uv merged into sdd/sdd-wave1 (54c086b68); all 6 RC-07 tests pass; remaining failures are ACT-N11 (W3) and the PDC-X inventory gap fixed by W1.5.
