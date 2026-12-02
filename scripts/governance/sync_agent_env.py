@@ -408,7 +408,9 @@ def size_problems() -> list[str]:
     out: list[str] = []
     claude_text, agents_text = _read(_CLAUDE_MD), _read(_REPO / "AGENTS.md")
     always = [_RULES / f"{rid}.md" for rid, meta in load_rules().items() if meta["loading"] == "always"]
-    l0 = sum(len(t.encode("utf-8")) for t in (claude_text, agents_text)) + sum(p.stat().st_size for p in always)
+    l0 = sum(len(t.encode("utf-8")) for t in (claude_text, agents_text)) + sum(
+        len(_read(p).encode("utf-8")) for p in always
+    )
     if l0 > L0_MAX_BYTES:
         out.append(f"L0 (CLAUDE.md + AGENTS.md + always-on rules) is {l0} bytes, max {L0_MAX_BYTES}")
     for name, text, limit in (
