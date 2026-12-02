@@ -23,8 +23,11 @@ CLAUDE = ROOT / ".claude"
 FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "igx_test_lock", "igx-factory.mdc")
 
 # git object ids (blob for a file, tree for a directory) recorded at the factory base c98d9ac0b, verified equal there.
-# T-IGX-100-A W1.1 (intentional): intergrax-core.md moved to LF and trimmed to fit the L0 budget; agent-env/agents tree
-# hash refreshed to the current committed tree.
+# T-IGX-100-A W1.1 (intentional): intergrax-core.md moved to LF and trimmed to fit the L0 budget. Both pins were
+# already stale before W1; deliberate governance edits since the factory base c98d9ac0b, none a Cursor-factory leak:
+#  - agent-env/agents (igx-implementer.md): 72ebc39bc, canonical _wt worktree layout wording (T-IGX-058-E), intended.
+#  - intergrax-core.md: 4fee5920c (coordination/ search exclusion, EOL churn), 9004a3016 (SDD File Exchange v1.4),
+#    72ebc39bc (_wt layout), all intended governance changes.
 CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
     "governance/agent-control-plane": "e2719a9ad39e7c76fa220a66fda9f8ea4a109cfc",

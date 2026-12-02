@@ -189,6 +189,13 @@ def _load_checker():
     return module
 
 
+def test_checker_detects_coordination_ignore_variants() -> None:
+    checker = _load_checker()
+    for variant in ("coordination", "/coordination", "coordination/", "coordination/**", "  /coordination/  "):
+        assert checker._ignores_coordination("tmp/\n" + variant + "\n"), variant
+    assert not checker._ignores_coordination("# coordination/\n!coordination/\ndocs/coordination_notes/\n")
+
+
 def test_checker_fails_when_token_budget_is_always_on_again(tmp_path: Path, monkeypatch) -> None:
     checker = _load_checker()
     rules = tmp_path / "rules"

@@ -58,7 +58,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Session artifacts
 
-- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
+- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
 - Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository.
 
 ## Test budget
@@ -67,9 +67,9 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Token use
 
-- Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why. Editing outside the edit scope: escalate.
-- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/` reads. Listed guides only.
-- Replies: terse (<= 12 lines); `terse` <= 6; full report on request.
+- Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why, continue. Editing outside the edit scope: escalate.
+- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only.
+- Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling
 
