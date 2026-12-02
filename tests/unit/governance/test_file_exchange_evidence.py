@@ -78,7 +78,7 @@ def exchange(tmp_path):
 
 def check_range(repo):
     base = fx.git(repo, "rev-parse", "origin/development")
-    fx.check_range(repo, base, fx.git(repo, "rev-parse", "HEAD"))
+    fx.check_range(repo, base, fx.git(repo, "rev-parse", "HEAD"), reject_mixed=False)
 
 
 def write_report(repo, data, status="COMPLETE"):

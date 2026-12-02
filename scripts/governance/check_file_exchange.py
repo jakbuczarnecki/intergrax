@@ -204,7 +204,7 @@ def classify_range(repo: Path, base: str, tip: str) -> tuple[str, list[tuple[str
         require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{end}^{{commit}}"), f"Unknown commit {end}")
     ancestor(repo, base, tip)
     raw = git(repo, "diff", "--name-status", "--no-renames", f"{base}..{tip}")
-    entries = [(line.partition("	")[0], line.partition("	")[2]) for line in raw.splitlines() if line]
+    entries = [(line.partition("\t")[0], line.partition("\t")[2]) for line in raw.splitlines() if line]
     kinds = set()
     for _, path in entries:
         if fxc.SPEC_PATH.fullmatch(path):
@@ -218,7 +218,7 @@ def classify_range(repo: Path, base: str, tip: str) -> tuple[str, list[tuple[str
     return (kinds.pop() if len(kinds) == 1 else "MIXED"), entries
 
 
-def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reject_mixed: bool = False) -> str:
+def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reject_mixed: bool = True) -> str:
     """Validate the explicit development range ``base..tip``; return its artifact kind.
 
     No implicit upstream: the caller supplies both ends (the real ref update). Published
@@ -228,10 +228,13 @@ def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reje
     require(not (reject_mixed and kind == "MIXED"), "Range mixes File Exchange artifacts with other paths")
     if expect is not None:  # guards bind a route to one artifact type; MIXED never matches
         require(kind in {expect, "EMPTY"}, f"Range kind {kind} is not the expected {expect}")
-    tip = sha(tip)
+    base, tip = sha(base), sha(tip)
     for status, path in entries:
         if fxc.SPEC_PATH.fullmatch(path):
             require(status == "A", "Published File Exchange SPECs are immutable")
+            added = git(repo, "log", "--diff-filter=A", "--format=%H", f"{base}..{tip}", "--", path).splitlines()
+            require(bool(added), f"No introducing commit in range for {path}")
+            check_spec(repo, path, added[-1])
         elif _REPORT.fullmatch(path):
             require(status == "A", "Published File Exchange reports are immutable")
             publication = git(repo, "log", "-1", "--format=%H", tip, "--", path)

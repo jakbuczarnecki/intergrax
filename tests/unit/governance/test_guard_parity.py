@@ -2,6 +2,10 @@
 
 Covers roadmap T04, T05, T13, T14 and T18 (single host) as far as they are expressible
 in the guards' own scope, plus one parity test over the same fixture ranges.
+
+T13 is only PARTIALLY covered here (product-only versus mixed ranges are admitted or denied
+identically by all three guards). The "mandatory independent PASS before a product push" part is
+DEFERRED to W4: under D0-3 the Operator pushes product code and agent direct-push is out of scope.
 """
 
 from __future__ import annotations
@@ -9,10 +13,13 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import re
+import socket
 import subprocess
 import sys
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -22,6 +29,10 @@ ROOT = Path(__file__).resolve().parents[3]
 SPEC = "coordination/arch-freeze/0001-demo/SPEC.md"
 REPORT = "coordination/arch-freeze/0001-demo/REPORT.md"
 ZERO = "0" * 40
+VALID_SPEC = (
+    "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
+    "## 3. Implementation\nx\n## 4. Acceptance\nx\n## 5. Constraints & Delivery\nx\n"
+)
 
 
 def _load(name: str, rel: str):
@@ -80,7 +91,7 @@ def _scenarios(repo: Path):
     git(repo, "checkout", "-q", "--detach", out["product_ok"][1])
     mixed_base = out["product_ok"][1]
     commit(repo, {"product.py": "x = 3\n"})
-    out["hidden_report"] = (
+    out["spec_added_to_product_range"] = (
         mixed_base,
         commit(repo, {"coordination/arch-freeze/0002-x/SPEC.md": "s\n"}),
         "PRODUCT",
@@ -173,7 +184,7 @@ def test_duplicate_contract_logic_removed_from_guards():
 
 def test_cursor_head_refspec_classified_by_artifact_type(repo):
     base = git(repo, "rev-parse", "HEAD")
-    commit(repo, {"coordination/arch-freeze/0004-new/SPEC.md": "s\n"})
+    commit(repo, {"coordination/arch-freeze/0004-new/SPEC.md": VALID_SPEC})
     assert cursor.artifact_kind(repo) == "SPEC"
     git(repo, "update-ref", "refs/remotes/origin/development", "HEAD")
     commit(repo, {"product.py": "x = 9\n"})
@@ -218,7 +229,7 @@ def test_file_exchange_runs_before_skip_env_and_profile_off(repo, monkeypatch, c
     monkeypatch.setattr(gate, "load_push_gate_config", lambda: config)
     monkeypatch.setattr(gate, "_REPO", repo)
     monkeypatch.setattr(sys, "stdin", io.StringIO(f"refs/heads/development {tip} refs/heads/development {base}\n"))
-    assert gate.main() == 1
+    assert gate.main(["--from-hook"]) == 1
     assert "File Exchange" in capsys.readouterr().err
 
 
@@ -256,14 +267,56 @@ def test_lock_live_foreign_owner_rejected_and_stale_owner_cannot_release(tmp_pat
     assert not path.exists()
 
 
-def test_lock_dead_pid_not_replaced_before_expiry(tmp_path):
+def _dead_pid() -> int:
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+    return child.pid
+
+
+def test_lock_dead_pid_of_unknown_host_not_replaced_before_expiry(tmp_path):
     path = tmp_path / gate.LOCK_NAME
-    path.write_text(json.dumps({"owner": "ghost", "pid": 2**22 + 12345, "expires_at": 5000}), encoding="utf-8")
-    assert not gate.pid_alive(2**22 + 12345)
+    pid = _dead_pid()
+    path.write_text(
+        json.dumps({"owner": "ghost", "pid": pid, "host": "another-host", "expires_at": 5000}), encoding="utf-8"
+    )
+    assert not gate.pid_alive(pid)
     with pytest.raises(gate.GateError, match="not replaced before expiry"):
         gate.acquire_lock(path, "owner-b", now=1000)
     gate.acquire_lock(path, "owner-b", now=6000)  # expired: replaced
     assert json.loads(path.read_text(encoding="utf-8"))["owner"] == "owner-b"
+
+
+def test_lock_same_host_dead_pid_is_replaced_before_expiry(tmp_path, capsys):
+    path = tmp_path / gate.LOCK_NAME
+    pid = _dead_pid()
+    path.write_text(
+        json.dumps({"owner": "ghost", "pid": pid, "host": socket.gethostname(), "expires_at": 5000}),
+        encoding="utf-8",
+    )
+    gate.acquire_lock(path, "owner-b", now=1000)
+    assert "not alive on this host" in capsys.readouterr().err
+    assert json.loads(path.read_text(encoding="utf-8"))["owner"] == "owner-b"
+
+
+@pytest.mark.parametrize("content", ["", "not json", '{"owner": "x"}'])
+def test_lock_unreadable_replaced_only_when_older_than_60s(tmp_path, content):
+    path = tmp_path / gate.LOCK_NAME
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(gate.GateError, match="unreadable"):
+        gate.acquire_lock(path, "owner-b")
+    old = time.time() - 120
+    os.utime(path, (old, old))
+    gate.acquire_lock(path, "owner-b")
+    assert json.loads(path.read_text(encoding="utf-8"))["owner"] == "owner-b"
+
+
+def test_lock_replace_never_overwrites_a_lock_created_meanwhile(tmp_path):
+    path = tmp_path / gate.LOCK_NAME
+    path.write_text(json.dumps({"owner": "fresh", "pid": 1, "expires_at": 1}), encoding="utf-8")
+    with pytest.raises(gate.GateError, match="replaced concurrently"):
+        gate._replace_stale(path, "stale-content-we-read", "owner-b", 100, 1000, "test")
+    assert json.loads(path.read_text(encoding="utf-8"))["owner"] == "fresh"
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_lock_creation_is_atomic_under_contention(tmp_path):
@@ -290,8 +343,6 @@ def test_lock_unreadable_fails_closed_and_own_pid_alive(tmp_path):
     path.write_text("not json", encoding="utf-8")
     with pytest.raises(gate.GateError, match="unreadable"):
         gate.acquire_lock(path, "x", now=1)
-    import os
-
     assert gate.pid_alive(os.getpid())
 
 
@@ -303,3 +354,92 @@ def test_remote_advance_makes_old_base_a_foreign_range(repo):
     # remote advanced to ``theirs``; pushing ``mine`` over base ``old_base`` is not a fast-forward of it
     assert gate.file_exchange_error(repo, [(theirs, mine)])
     assert re.fullmatch(r"[0-9a-f]{40}", mine)
+
+
+# ---- review fixes: SPEC validation, stdin marker, trusted checker, field parsing -------------
+
+
+def test_invalid_spec_added_in_range_is_rejected_and_valid_one_accepted(repo):
+    base = git(repo, "rev-parse", "HEAD")
+    bad = commit(repo, {"coordination/arch-freeze/0007-new/SPEC.md": "not a spec\n"})
+    with pytest.raises(ValueError, match="Execution Directive"):
+        fx.check_range(repo, base, bad)
+    assert cursor.range_error(repo, base, bad, "SPEC")
+    git(repo, "checkout", "-q", "--detach", base)
+    good = commit(repo, {"coordination/arch-freeze/0008-new/SPEC.md": VALID_SPEC})
+    assert fx.check_range(repo, base, good) == "SPEC"
+
+
+def test_check_range_rejects_mixed_by_default(repo):
+    base = git(repo, "rev-parse", "HEAD")
+    tip = commit(repo, {"coordination/arch-freeze/0009-m/SPEC.md": VALID_SPEC, "product.py": "x = 5\n"})
+    with pytest.raises(ValueError, match="mixes"):
+        fx.check_range(repo, base, tip)
+    assert fx.check_range(repo, base, tip, reject_mixed=False) == "MIXED"
+
+
+class _BlockingStdin:
+    def isatty(self):
+        return False
+
+    def read(self):
+        raise AssertionError("manual gate run must not read stdin")
+
+
+def test_manual_gate_run_does_not_read_stdin(monkeypatch):
+    monkeypatch.setattr(sys, "stdin", _BlockingStdin())
+    assert gate._read_stdin(False) == ""
+    with pytest.raises(AssertionError):
+        gate._read_stdin(True)
+    assert "--from-hook" in (ROOT / ".githooks/pre-push").read_text(encoding="utf-8")
+
+
+def test_multi_line_stdin_mixes_development_and_other_refs(repo):
+    tip = commit(repo, {"product.py": "x = 2\n"})
+    base = git(repo, "rev-parse", "origin/development")
+    text = (
+        f"refs/heads/topic {tip} refs/heads/topic {ZERO}\n"
+        f"refs/heads/development {tip} refs/heads/development {base}\n"
+        f"refs/tags/v1 {tip} refs/tags/v1 {ZERO}\n"
+        f"(delete) {ZERO} refs/heads/old {tip}\n"
+    )
+    assert gate.development_ranges(repo, gate.parse_ref_updates(text)) == [(base, tip)]
+    deleted = text + f"(delete) {ZERO} refs/heads/development {base}\n"
+    with pytest.raises(gate.GateError):
+        gate.development_ranges(repo, gate.parse_ref_updates(deleted))
+
+
+def test_base_checker_judges_a_range_that_weakens_the_checker(tmp_path):
+    root = tmp_path / "trusted"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "development")
+    gov = "scripts/governance"
+    files = {
+        f"{gov}/{name}": (ROOT / gov / name).read_text(encoding="utf-8")
+        for name in ("check_file_exchange.py", "file_exchange_contract.py")
+    }
+    files[SPEC] = VALID_SPEC
+    base = commit(root, files, "base")
+    original = files[f"{gov}/check_file_exchange.py"]
+    weakened = original.replace(
+        "def check_range(", "def check_range(*_a, **_k):\n    return 'PRODUCT'\n\n\ndef _old_check_range(", 1
+    )
+    assert weakened != original
+    tip = commit(root, {f"{gov}/check_file_exchange.py": weakened, SPEC: "rewritten\n"}, "weaken")
+    # The weakened candidate would accept the rewrite; the base checker must still reject it.
+    assert gate.file_exchange_error(root, [(base, tip)])
+    ok = commit(root, {"product.py": "x = 1\n"}, "plain product")
+    assert gate.file_exchange_error(root, [(tip, ok)]) is None
+
+
+def test_trusted_checker_bootstrap_notice_when_base_has_no_range(repo, capsys):
+    base = git(repo, "rev-parse", "HEAD")
+    tip = commit(repo, {"product.py": "x = 6\n"})
+    assert gate.file_exchange_error(repo, [(base, tip)]) is None
+    assert "BOOTSTRAP" in capsys.readouterr().err
+
+
+def test_contract_field_does_not_cross_a_newline():
+    with pytest.raises(ValueError):
+        cursor.fxc.field("- Product write paths:\n- Other: value\n", "Product write paths")
+    assert cursor.fxc.field("- Other:  value \n", "Other") == "value"

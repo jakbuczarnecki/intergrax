@@ -20,6 +20,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -36,6 +37,7 @@ ZERO_SHA = "0" * 40
 DEVELOPMENT_REF = "refs/heads/development"
 LOCK_NAME = "igx-finalize.lock"
 LOCK_TTL_SECONDS = 3600
+UNREADABLE_STALE_SECONDS = 60
 
 
 class GateError(Exception):
@@ -78,23 +80,49 @@ def development_ranges(repo: Path, updates: list[tuple[str, str, str, str]]) -> 
     return ranges
 
 
+def _trusted_checker(repo: Path, base: str, tmp: Path) -> Path:
+    """Extract the File Exchange checker from the range base so the pushed range cannot weaken it."""
+    names = ("check_file_exchange.py", "file_exchange_contract.py")
+    texts = []
+    for name in names:
+        shown = _git(repo, "show", f"{base}:scripts/governance/{name}")
+        if shown.returncode:
+            texts = []
+            break
+        texts.append(shown.stdout)
+    if texts and '"--from"' in texts[0] and 'add_parser("range")' in texts[0]:
+        for name, text in zip(names, texts, strict=True):
+            (tmp / name).write_text(text, encoding="utf-8", newline="\n")
+        return tmp / names[0]
+    print("[WARN] BOOTSTRAP: range base has no trusted range checker; using the candidate.", file=sys.stderr)
+    return _CHECKER
+
+
 def file_exchange_error(repo: Path, ranges: list[tuple[str, str]]) -> str | None:
     for base, tip in ranges:
-        result = subprocess.run(
-            [sys.executable, "-u", str(_CHECKER), "--repo", str(repo), "range", "--from", base, "--to", tip],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        if _git(repo, "rev-parse", "--verify", "-q", f"{base}^{{commit}}").returncode:
+            return f"Unknown range base {base}: failing closed"
+        with tempfile.TemporaryDirectory(prefix="igx-fx-") as raw:
+            tmp = Path(raw)
+            checker = _trusted_checker(repo, base, tmp)
+            result = subprocess.run(
+                [sys.executable, "-E", "-s", str(checker), "--repo", str(repo), "range", "--from", base, "--to", tip],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=tmp,
+            )
         if result.returncode:
             return (result.stderr + result.stdout).strip() or "File Exchange range check failed"
     return None
 
 
-def _read_stdin() -> str:
-    return "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+def _read_stdin(from_hook: bool) -> str:
+    if not from_hook or sys.stdin is None or sys.stdin.isatty():
+        return ""
+    return sys.stdin.read()
 
 
 def pid_alive(pid: int) -> bool:
@@ -102,13 +130,21 @@ def pid_alive(pid: int) -> bool:
         return False
     if os.name == "nt":  # os.kill(pid, 0) would terminate the process on Windows
         import ctypes
+        from ctypes import wintypes
 
-        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
         if not handle:
             return False
-        code = ctypes.c_ulong()
-        ok = ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
-        ctypes.windll.kernel32.CloseHandle(handle)
+        code = wintypes.DWORD()
+        ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel32.CloseHandle(handle)
         return bool(ok) and code.value == 259  # STILL_ACTIVE
     try:
         os.kill(pid, 0)
@@ -133,41 +169,64 @@ def _create_lock(path: Path, owner: str, ttl: float, now: float) -> None:
         json.dump(payload, handle)
 
 
-def acquire_lock(path: Path, owner: str, ttl: float = LOCK_TTL_SECONDS, now: float | None = None) -> None:
-    """Atomically take the finalization lock or raise GateError (live foreign lock, unreadable lock)."""
-    now = time.time() if now is None else now
-    try:
-        _create_lock(path, owner, ttl, now)
-        return
-    except FileExistsError:
-        pass
-    try:
-        raw = path.read_text(encoding="utf-8")
-        held = json.loads(raw)
-        expires, pid, holder = float(held["expires_at"]), int(held["pid"]), str(held["owner"])
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise GateError(f"Finalization lock exists but is unreadable: {exc}") from exc
-    if holder == owner:
-        path.unlink(missing_ok=True)
-        _create_lock(path, owner, ttl, now)
-        return
-    if expires > now:
-        state = "live" if pid_alive(pid) else "owner pid not alive but lease not expired"
-        raise GateError(f"Finalization lock held by {holder} (pid {pid}, {state}); not replaced before expiry")
-    print(f"[WARN] Stale finalization lock of {holder} (pid {pid}) expired; replacing.", file=sys.stderr)
+def _replace_stale(path: Path, raw: str, owner: str, ttl: float, now: float, reason: str) -> None:
+    """Replace the stale lock whose content is ``raw``; fail closed if it changed or a lock reappears."""
+    print(f"[WARN] Stale finalization lock ({reason}); replacing.", file=sys.stderr)
     tombstone = path.with_name(f"{LOCK_NAME}.stale-{uuid.uuid4().hex}")
     try:
         os.replace(path, tombstone)
     except OSError as exc:
         raise GateError(f"Finalization lock changed while replacing: {exc}") from exc
-    if tombstone.read_text(encoding="utf-8") != raw:  # we grabbed a fresh lock, not the stale one
-        os.replace(tombstone, path)
+    if tombstone.read_text(encoding="utf-8", errors="replace") != raw:  # grabbed a fresh lock instead
+        try:
+            os.link(tombstone, path)  # never overwrite a lock another process created meanwhile
+        except OSError:
+            pass
+        tombstone.unlink(missing_ok=True)
         raise GateError("Finalization lock was replaced concurrently")
     tombstone.unlink(missing_ok=True)
     try:
         _create_lock(path, owner, ttl, now)
     except FileExistsError as exc:
         raise GateError("Finalization lock was taken concurrently") from exc
+
+
+def acquire_lock(path: Path, owner: str, ttl: float = LOCK_TTL_SECONDS, now: float | None = None) -> None:
+    """Atomically take the finalization lock or raise GateError.
+
+    Rejects a live foreign lease. Replaces an expired lease, a same-host lease whose pid is dead,
+    and an empty or unparsable lock file older than UNREADABLE_STALE_SECONDS.
+    """
+    now = time.time() if now is None else now
+    try:
+        _create_lock(path, owner, ttl, now)
+        return
+    except FileExistsError:
+        pass
+    raw = ""
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        held = json.loads(raw)
+        expires, pid, holder = float(held["expires_at"]), int(held["pid"]), str(held["owner"])
+        host = held.get("host")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        try:
+            age = time.time() - path.stat().st_mtime
+        except OSError as stat_exc:
+            raise GateError(f"Finalization lock exists but is unreadable: {stat_exc}") from exc
+        if age <= UNREADABLE_STALE_SECONDS:
+            raise GateError(f"Finalization lock exists but is unreadable: {exc}") from exc
+        _replace_stale(path, raw, owner, ttl, now, f"unreadable for {int(age)}s")
+        return
+    if holder == owner:
+        path.unlink(missing_ok=True)
+        _create_lock(path, owner, ttl, now)
+        return
+    dead_here = host == socket.gethostname() and not pid_alive(pid)
+    if expires > now and not dead_here:
+        raise GateError(f"Finalization lock held by {holder} (pid {pid}); not replaced before expiry")
+    reason = f"{holder} pid {pid} not alive on this host" if dead_here else f"{holder} pid {pid} expired"
+    _replace_stale(path, raw, owner, ttl, now, reason)
 
 
 def release_lock(path: Path, owner: str) -> None:
@@ -178,10 +237,12 @@ def release_lock(path: Path, owner: str) -> None:
         pass
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    from_hook = "--from-hook" in args
     config = load_push_gate_config()
     try:
-        ranges = development_ranges(_REPO, parse_ref_updates(_read_stdin()))
+        ranges = development_ranges(_REPO, parse_ref_updates(_read_stdin(from_hook)))
     except GateError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1

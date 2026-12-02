@@ -26,4 +26,4 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 127
 fi
 # stdin carries git's "<local_ref> <local_sha> <remote_ref> <remote_sha>" lines; exec keeps it for the gate.
-exec uv run --no-sync python -u scripts/ci/run_push_gate.py
+exec uv run --no-sync python -u scripts/ci/run_push_gate.py --from-hook
