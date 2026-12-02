@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from scripts.governance import check_file_exchange as fx
 
 SPEC = "coordination/arch-freeze/0001-proof/SPEC.md"
@@ -18,8 +17,19 @@ REPORT = SPEC.replace("SPEC.md", "REPORT.md")
 def commit(repo: Path) -> str:
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
     subprocess.run(
-        ["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-         "commit", "-qm", "test"], check=True,
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "test",
+        ],
+        check=True,
     )
     return fx.git(repo, "rev-parse", "HEAD")
 
@@ -34,28 +44,53 @@ def exchange(tmp_path):
     (tmp_path / SPEC).write_text(
         f"Template version: 1.4.2.\n- Product baseline: {baseline} / {tree}\n"
         "- Publication mode: REPORT_ONLY\n- Mandatory evidence IDs: R01; CP01\n"
-        "- Mandatory gates: ticket-governance\n| R01 | behavior | evidence |\n", encoding="utf-8",
+        "- Mandatory gates: ticket-governance\n| R01 | behavior | evidence |\n",
+        encoding="utf-8",
     )
     spec = commit(tmp_path)
     subprocess.run(
-        ["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/development", spec], check=True,
+        ["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/development", spec],
+        check=True,
     )
-    witness = {"status": "PASS", "command": "pytest -q", "exit_code": 0,
-               "observed": "one actual assertion passed", "evidence": "test.log"}
+    witness = {
+        "status": "PASS",
+        "command": "pytest -q",
+        "exit_code": 0,
+        "observed": "one actual assertion passed",
+        "evidence": "test.log",
+    }
     evidence = {key: dict(witness) for key in ("R01", "CP01")}
     identity = {"spec_commit": spec, "candidate": baseline, "tree": tree}
-    data = {**identity, "executor_session": "executor", "product_commits": [], "witnesses": evidence,
-            "gates": {"ticket-governance": {"status": "PASS", "evidence": "exit 0, gate.log"}},
-            "verifier": {"session_id": "reviewer", "request_id": "request",
-                         "result": {**identity, "verdict": "PASS",
-                                    "witnesses": {key: dict(witness) for key in evidence}}}}
+    data = {
+        **identity,
+        "executor_session": "executor",
+        "product_commits": [],
+        "witnesses": evidence,
+        "gates": {"ticket-governance": {"status": "PASS", "evidence": "exit 0, gate.log"}},
+        "verifier": {
+            "session_id": "reviewer",
+            "request_id": "request",
+            "result": {**identity, "verdict": "PASS", "witnesses": {key: dict(witness) for key in evidence}},
+        },
+    }
     return tmp_path, data
+
+
+def check_range(repo):
+    base = fx.git(repo, "rev-parse", "origin/development")
+    fx.check_range(repo, base, fx.git(repo, "rev-parse", "HEAD"))
 
 
 def write_report(repo, data, status="COMPLETE"):
     (repo / REPORT).write_text(
         f"- Status: {status}\n<!-- FILE_EXCHANGE_RECEIPT -->\n"
-        + "\x60" * 3 + "json\n" + json.dumps(data) + "\n" + "\x60" * 3 + "\n", encoding="utf-8",
+        + "\x60" * 3
+        + "json\n"
+        + json.dumps(data)
+        + "\n"
+        + "\x60" * 3
+        + "\n",
+        encoding="utf-8",
     )
     return commit(repo)
 
@@ -64,11 +99,22 @@ def test_valid_receipt_and_range(exchange):
     repo, data = exchange
     head = write_report(repo, data)
     fx.check_report(repo, REPORT, head)
-    fx.check_range(repo)
+    check_range(repo)
 
 
-@pytest.mark.parametrize("kind", ["wrong_candidate", "wrong_tree", "wrong_spec", "same_session",
-                                   "missing_witness", "gate_failed", "verifier_failed", "missing_verifier_witness"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "wrong_candidate",
+        "wrong_tree",
+        "wrong_spec",
+        "same_session",
+        "missing_witness",
+        "gate_failed",
+        "verifier_failed",
+        "missing_verifier_witness",
+    ],
+)
 def test_inconsistent_complete_rejected(exchange, kind):
     repo, data = exchange
     if kind == "wrong_candidate":
@@ -125,8 +171,8 @@ def test_range_checks_actual_report_commit_and_rejects_rewrite(exchange):
     write_report(repo, data)
     (repo / "unrelated.txt").write_text("later\n", encoding="utf-8")
     commit(repo)
-    fx.check_range(repo)
+    check_range(repo)
     (repo / REPORT).write_text("- Status: PARTIAL\n", encoding="utf-8")
     commit(repo)
     with pytest.raises(ValueError, match="immutable report publication commit"):
-        fx.check_range(repo)
+        check_range(repo)

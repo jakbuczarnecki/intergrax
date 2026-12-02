@@ -269,9 +269,18 @@ def test_push_rejects_ambiguous_context_or_unapproved_options(monkeypatch, cmd):
 
 def test_short_head_ref_is_report_only(monkeypatch, tmp_path):
     monkeypatch.setattr(guard, "validate_development_push", lambda _: pytest.fail("product preflight"))
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "REPORT")
     seen = []
-    monkeypatch.setattr(guard, "validate_coordination_push", lambda root: seen.append(root) or None)
+    monkeypatch.setattr(
+        guard, "validate_coordination_push", lambda root, artifact="REPORT": seen.append((root, artifact)) or None
+    )
     assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "allow"
-    assert seen == [tmp_path]
-    monkeypatch.setattr(guard, "validate_coordination_push", lambda _: "not a report")
+    assert seen == [(tmp_path, "REPORT")]
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "SPEC")
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "allow"
+    assert seen[-1] == (tmp_path, "SPEC")
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: None)  # product or mixed range
+    assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"
+    monkeypatch.setattr(guard, "artifact_kind", lambda _root: "REPORT")
+    monkeypatch.setattr(guard, "validate_coordination_push", lambda _root, artifact="REPORT": "not a report")
     assert guard.decide({"command": "git push origin HEAD:development", "cwd": str(tmp_path)})["permission"] == "deny"

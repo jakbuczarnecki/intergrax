@@ -24,6 +24,7 @@ _spec.loader.exec_module(_push)
 push_target_is_allowed_development = _push.push_target_is_allowed_development
 validate_development_push = _push.validate_development_push
 validate_coordination_push = _push.validate_coordination_push
+artifact_kind = _push.artifact_kind
 
 _LAYOUT = Path(__file__).resolve().parent.parent / "cursor" / "igx_worktree_layout.py"
 _layout_spec = importlib.util.spec_from_file_location("igx_worktree_layout", _LAYOUT)
@@ -142,12 +143,18 @@ def _push_denial(cmd: str, cwd: Path) -> dict[str, str] | None:
                 "permission": "deny",
                 "user_message": "Unsupported Git global options; use git -C <checkout> push origin development.",
             }
-        # The short HEAD refspec is reserved for a single new report artifact.
-        reason = (
-            validate_coordination_push(root)
-            if tail.split() == ["origin", "HEAD:development"]
-            else validate_development_push(root)
-        )
+        # The short HEAD refspec is reserved for one new SPEC or REPORT artifact; the range is
+        # classified by artifact type from the real diff, never assumed to be a REPORT.
+        if tail.split() == ["origin", "HEAD:development"]:
+            kind = artifact_kind(root)
+            if kind is None:
+                return {
+                    "permission": "deny",
+                    "user_message": "HEAD:development accepts only a single SPEC or REPORT artifact range.",
+                }
+            reason = validate_coordination_push(root, artifact=kind)
+        else:
+            reason = validate_development_push(root)
         if reason:
             return {"permission": "deny", "user_message": reason}
     return None

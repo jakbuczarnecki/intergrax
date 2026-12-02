@@ -140,6 +140,7 @@ def test_preflight_uses_actual_checkout_and_project_uv(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "_run_git", git)
     monkeypatch.setattr(m, "_uv_executable", lambda: "uv")
     monkeypatch.setattr(m, "_run_gate", run_gate)
+    monkeypatch.setattr(m, "range_error", lambda *_a, **_k: None)  # fake SHAs; range check has its own tests
     assert m.validate_development_push(subdir) is None
     assert calls[0] == (subdir, ("rev-parse", "--show-toplevel"))
     assert all(cwd == root for cwd, _ in calls[1:])
@@ -181,6 +182,7 @@ def test_gate_failure_preserves_real_diagnostics(monkeypatch, tmp_path, gate):
     monkeypatch.setattr(m, "_run_git", git)
     monkeypatch.setattr(m, "_uv_executable", lambda: "uv")
     monkeypatch.setattr(m, "_run_gate", run_gate)
+    monkeypatch.setattr(m, "range_error", lambda *_a, **_k: None)  # fake SHAs; range check has its own tests
     error = m.validate_development_push(root)
     assert error == f"{gate} failed (exit 1): specific detail"
 

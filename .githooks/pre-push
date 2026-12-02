@@ -25,4 +25,5 @@ if ! command -v uv >/dev/null 2>&1; then
   echo "pre-push: uv not found on PATH (install Astral uv or add %USERPROFILE%\\.local\\bin)" >&2
   exit 127
 fi
+# stdin carries git's "<local_ref> <local_sha> <remote_ref> <remote_sha>" lines; exec keeps it for the gate.
 exec uv run --no-sync python -u scripts/ci/run_push_gate.py

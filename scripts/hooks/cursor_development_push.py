@@ -5,18 +5,29 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
-import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 _ALLOWED_REFS = frozenset({"development", "refs/heads/development", "HEAD:refs/heads/development", "HEAD:development"})
-_COORDINATION_PATH = re.compile(
-    r"coordination/(arch-freeze|enterprise-campaign|intelligence|adaptive-harness-evolution)/"
-    r"[0-9]{4,}-[a-z0-9][a-z0-9-]*/(SPEC|REPORT)\.md"
-)
+
+
+def _load_contract():
+    path = Path(__file__).resolve().parents[1] / "governance" / "file_exchange_contract.py"
+    spec = importlib.util.spec_from_file_location("igx_file_exchange_contract", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("File Exchange contract is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+fxc = _load_contract()
+_RANGE_CHECK = Path(__file__).resolve().parents[1] / "governance" / "check_file_exchange.py"
+ZERO_SHA = "0" * 40
 
 
 def _truthy_env(name: str) -> bool:
@@ -282,7 +293,52 @@ def _validate_checkout(root: Path) -> str | None:
             "Fetch and reconcile — force push is not allowed."
         )
 
+    scope = range_error(root, origin.stdout.strip(), head.stdout.strip(), "PRODUCT")
+    if scope:
+        return scope
     return _validate_gates(root, origin.stdout.strip(), head.stdout.strip())
+
+
+def range_error(root: Path, base: str, tip: str, expect: str | None = None) -> str | None:
+    """Shared development-range verdict (same CLI the pre-push gate runs); None means accepted."""
+    command = [sys.executable, str(_RANGE_CHECK), "--repo", str(root), "range", "--from", base, "--to", tip]
+    if expect:
+        command += ["--expect", expect]
+    result = subprocess.run(command, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if result.returncode:
+        return f"File Exchange range check failed: {(result.stderr + result.stdout).strip()[-600:]}"
+    return None
+
+
+def artifact_kind(root: Path) -> str | None:
+    """Artifact type (SPEC or REPORT) of the real ``origin/development..HEAD`` range, else None."""
+    base = _run_git(root, "rev-parse", "origin/development")
+    tip = _run_git(root, "rev-parse", "HEAD")
+    if base.returncode or tip.returncode:
+        return None
+    for kind in ("REPORT", "SPEC"):
+        if range_error(root, base.stdout.strip(), tip.stdout.strip(), kind) is None and (
+            _run_git(root, "diff", "--name-only", f"{base.stdout.strip()}..{tip.stdout.strip()}").stdout.strip()
+        ):
+            return kind
+    return None
+
+
+def hooks_error(root: Path) -> str | None:
+    """Canonical pre-push hook check; accepts the main checkout's hooksPath from a linked worktree."""
+    hooks = Path(_checked_git(root, "config", "--get", "core.hooksPath"))
+    common = Path(_checked_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    effective = (root / hooks).resolve()
+    canonical = root / ".githooks"
+    if effective not in {canonical.resolve(), (common.parent / ".githooks").resolve()}:
+        return "Canonical .githooks must be installed."
+    # Linked worktrees can inherit the main checkout's absolute hooksPath.
+    # Accept it only if the actual pre-push hook is byte-identical.
+    installed = effective / "pre-push"
+    expected = canonical / "pre-push"
+    if not installed.is_file() or not expected.is_file() or installed.read_bytes() != expected.read_bytes():
+        return "Canonical Git pre-push hook is missing or differs from the checked-out hook."
+    return None
 
 
 def _validate_gates(root: Path, origin_sha: str, head_sha: str) -> str | None:
@@ -334,26 +390,15 @@ def validate_coordination_push(
     The existing ticket/policy/SDD checks and Git pre-push hook still apply.
     """
     try:
-        if _truthy_env("IGX_CURSOR_PUSH_PRECHECK_SKIP") or os.environ.get(
-            "IGX_HOOKS", ""
-        ).strip().lower() == "off":
+        if _truthy_env("IGX_CURSOR_PUSH_PRECHECK_SKIP") or os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
             return "Coordination publication cannot skip preflight."
         if any(key.startswith("INTERGRAX_SKIP_") and value for key, value in os.environ.items()):
             return "Coordination publication cannot use governance skip variables."
         root = Path(_checked_git(repo, "rev-parse", "--show-toplevel")).resolve()
         _checked_git(root, "symbolic-ref", "HEAD")
-        hooks = Path(_checked_git(root, "config", "--get", "core.hooksPath"))
-        common = Path(_checked_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-        effective = (root / hooks).resolve()
-        canonical = root / ".githooks"
-        if effective not in {canonical.resolve(), (common.parent / ".githooks").resolve()}:
-            return "Canonical .githooks must be installed."
-        # Linked worktrees can inherit the main checkout's absolute hooksPath.
-        # Accept it only if the actual pre-push hook is byte-identical.
-        installed = effective / "pre-push"
-        expected = canonical / "pre-push"
-        if not installed.is_file() or not expected.is_file() or installed.read_bytes() != expected.read_bytes():
-            return "Canonical Git pre-push hook is missing or differs from the checked-out hook."
+        hook_problem = hooks_error(root)
+        if hook_problem:
+            return hook_problem
         if _checked_git(root, "status", "--porcelain"):
             return "Coordination publication checkout is not clean."
         origin = _checked_git(root, "rev-parse", "origin/development")
@@ -365,12 +410,11 @@ def validate_coordination_push(
         if not delta.startswith("A\t") or "\n" in delta:
             return "Coordination publication must add exactly one new artifact, not modify existing files."
         path = delta[2:]
-        match = _COORDINATION_PATH.fullmatch(path)
-        if not match or match[2] != artifact:
+        if not fxc.ARTIFACT_PATH.fullmatch(path) or path.rsplit("/", 1)[1] != f"{artifact}.md":
             return f"Expected exactly one new coordination {artifact}.md."
         if expected_path is not None and path != expected_path:
             return "Coordination artifact is outside the assigned task."
-        if allowed_roadmaps is not None and match[1] not in allowed_roadmaps:
+        if allowed_roadmaps is not None and path.split("/")[1] not in allowed_roadmaps:
             return "Coordination artifact is outside the assigned roadmap."
         tree = _checked_git(root, "ls-tree", head, "--", path)
         if not tree.startswith("100644 blob "):
@@ -381,6 +425,9 @@ def validate_coordination_push(
             if len(history) != 1 or (spec_commit is not None and history[0] != spec_commit):
                 return "Matching immutable published SPEC is absent or mismatched."
             _checked_git(root, "show", f"{history[0]}:{spec}")
+        scope = range_error(root, origin, head, artifact)
+        if scope:
+            return scope
         return _validate_gates(root, origin, head)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return f"Coordination publication preflight failed: {exc}"
