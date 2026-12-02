@@ -5,15 +5,20 @@ Verdicts (exit codes): ACCEPTED 0, OPEN 2, RECOVERY 3, invalid input/contract vi
 It never exits 125 and writes nothing: the Coordinator records acceptance in the register row
 printed as ACCEPTANCE_RECORD (the SPEC `Acceptance record:` field).
 
-CI evidence rule: only runs whose headSha equals the candidate count. Per required workflow the
-latest attempt wins, i.e. the run with the highest databaseId (a rerun succeeding after a failure
-settles the workflow; a later failure overrides an earlier success).
+Published facts only: SPEC and REPORT are read with `git show <target>:<path>`, never from the working
+tree. P is the REPORT publication commit on the target; the candidate must be an ancestor of P.
+CI evidence: the evidence set E is the candidate plus every commit on candidate..P that differs from the
+candidate only under `coordination/` (same product tree). "File Exchange" runs count on P only; every other
+required workflow (Regression gate) counts on E. Only `push` runs count (`workflow_dispatch` with
+--allow-dispatch; `pull_request` never). Per workflow the latest run is the maximum of
+(updatedAt, databaseId); a newer failed run than the latest success contradicts the REPORT (RECOVERY).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,9 +31,11 @@ except ModuleNotFoundError:  # run as a script: scripts/governance is sys.path[0
 
 # Exact `name:` values: unit-tests.yml is "Regression gate"; "File Exchange" is the File Exchange workflow.
 REQUIRED_WORKFLOWS = ("Regression gate", "File Exchange")
+PUBLICATION_WORKFLOW = "File Exchange"
 DEFAULT_TARGET = "origin/development"
-RUN_FIELDS = "databaseId,headSha,status,conclusion,workflowName,event,url"
-FAILED_CONCLUSIONS = frozenset({"failure", "cancelled", "timed_out", "startup_failure"})
+RUN_FIELDS = "databaseId,headSha,status,conclusion,workflowName,event,attempt,updatedAt,url"
+FAILED_CONCLUSIONS = frozenset({"failure", "timed_out"})
+RERUN_CONCLUSIONS = frozenset({"cancelled", "startup_failure", "skipped", "neutral", "stale"})
 EXIT_CODES = {"ACCEPTED": 0, "OPEN": 2, "RECOVERY": 3}
 
 
@@ -37,40 +44,89 @@ class _Parser(argparse.ArgumentParser):
         raise ValueError(message)
 
 
-def load_runs(candidate: str, runs_json: Path | None, repo: Path) -> list[dict[str, Any]]:
+def load_runs(shas: list[str], runs_json: Path | None, repo: Path) -> list[dict[str, Any]]:
     if runs_json is not None:
         data = json.loads(runs_json.read_text(encoding="utf-8"))
     else:
-        cmd = ["gh", "run", "list", "--commit", candidate, "--json", RUN_FIELDS, "--limit", "50"]
-        out = subprocess.run(cmd, cwd=repo, check=True, capture_output=True, text=True, encoding="utf-8").stdout
-        data = json.loads(out)
+        data = []
+        for commit in shas:
+            cmd = ["gh", "run", "list", "--commit", commit, "--json", RUN_FIELDS, "--limit", "50"]
+            out = subprocess.run(cmd, cwd=repo, check=True, capture_output=True, text=True, encoding="utf-8").stdout
+            part = json.loads(out)
+            fxc.require(isinstance(part, list), "Runs JSON must be a list of objects")
+            data.extend(part)
     ok = isinstance(data, list) and all(isinstance(r, dict) for r in data)
     fxc.require(ok, "Runs JSON must be a list of objects")
     return data
 
 
-def workflow_state(runs: list[dict[str, Any]], candidate: str, workflow: str) -> dict[str, Any]:
-    mine = [r for r in runs if r.get("headSha") == candidate and r.get("workflowName") == workflow]
+def _key(run: dict[str, Any]) -> tuple[str, int]:
+    stamp = run.get("updatedAt")
+    ident = run.get("databaseId")
+    return (stamp if isinstance(stamp, str) else "", ident if type(ident) is int else -1)
+
+
+def _classify(run: dict[str, Any]) -> str:
+    conclusion = run.get("conclusion") or ""
+    if run.get("status") != "completed":
+        return "PENDING"
+    if conclusion == "success":
+        return "SUCCESS"
+    if conclusion in FAILED_CONCLUSIONS:
+        return "FAILED"
+    if conclusion in RERUN_CONCLUSIONS:
+        return "RERUN_REQUIRED"
+    return "NOT_SUCCESS"
+
+
+def workflow_state(
+    runs: list[dict[str, Any]], shas: set[str], workflow: str, allow_dispatch: bool = False
+) -> dict[str, Any]:
+    events = {"push", "workflow_dispatch"} if allow_dispatch else {"push"}
+    mine = [
+        r for r in runs if r.get("headSha") in shas and r.get("workflowName") == workflow and r.get("event") in events
+    ]
     if not mine:
         return {"workflow": workflow, "state": "MISSING"}
-    latest = max(mine, key=lambda r: r.get("databaseId") if type(r.get("databaseId")) is int else -1)
-    status, conclusion = latest.get("status"), latest.get("conclusion") or ""
-    if status != "completed":
-        state = "PENDING"
-    elif conclusion == "success":
-        state = "SUCCESS"
-    elif conclusion in FAILED_CONCLUSIONS:
+    latest = max(mine, key=_key)
+    state = _classify(latest)
+    successes = [_key(r) for r in mine if _classify(r) == "SUCCESS"]
+    best_success = max(successes) if successes else None
+    by_sha: dict[str, dict[str, Any]] = {}
+    for run in mine:
+        sha = run["headSha"]
+        if sha not in by_sha or _key(run) > _key(by_sha[sha]):
+            by_sha[sha] = run
+    failed = [
+        r for r in by_sha.values() if _classify(r) == "FAILED" and (best_success is None or _key(r) > best_success)
+    ]
+    if failed:
+        latest = max(failed, key=_key)
         state = "FAILED"
-    else:
-        state = "NOT_SUCCESS"
     return {
         "workflow": workflow,
         "state": state,
         "run": latest.get("databaseId"),
-        "status": status,
-        "conclusion": conclusion,
+        "sha": latest.get("headSha"),
+        "attempt": latest.get("attempt"),
+        "status": latest.get("status"),
+        "conclusion": latest.get("conclusion") or "",
         "url": latest.get("url"),
     }
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+
+
+def ci_settled_by(gate: str, workflows: tuple[str, ...]) -> list[str]:
+    """Required workflows named by the gate id (the only CI mapping the contract supports)."""
+    return [w for w in workflows if _slug(w) in _slug(gate)]
+
+
+def _early(base: dict[str, Any], recovery: set[str], open_: set[str]) -> dict[str, Any]:
+    verdict, reasons = ("RECOVERY", recovery) if recovery else ("OPEN", open_)
+    return {**base, "verdict": verdict, "reasons": sorted(reasons)}
 
 
 def reconcile(
@@ -80,21 +136,51 @@ def reconcile(
     target: str,
     workflows: tuple[str, ...],
     runs_loader: Any = None,
+    allow_dispatch: bool = False,
 ) -> dict[str, Any]:
-    """Pure read of repo + REPORT/SPEC; returns the verdict detail. Raises ValueError on invalid input."""
+    """Pure read of published repo facts; returns the verdict detail. Raises ValueError on invalid input."""
     rel = Path(report_path)
     rel = rel.resolve().relative_to(repo.resolve()) if rel.is_absolute() else rel
     rel_posix = rel.as_posix()
     fxc.require(bool(fxc.REPORT_PATH.fullmatch(rel_posix)), "Invalid coordination report path")
-    report = (repo / rel_posix).read_text(encoding="utf-8")
-    spec = (repo / rel_posix.removesuffix("REPORT.md") / "SPEC.md").read_text(encoding="utf-8")
-    fxc.validate_spec(repo, spec, fxc.CURRENT_VERSION)
-    data = fxc.validate_report(spec, report, fxc.CURRENT_VERSION)
+    spec_path = rel_posix.removesuffix("REPORT.md") + "SPEC.md"
+    fxc.require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{target}^{{commit}}"), f"Unknown target ref {target}")
+    base: dict[str, Any] = {
+        "candidate": None,
+        "report_status": None,
+        "target": target,
+        "on_target": False,
+        "ci": [],
+        "evidence_commits": [],
+        "report_commit": None,
+        "post_gates_settled": [],
+        "acceptance_record": None,
+        "report": rel_posix,
+    }
+    publication = fxc.git(repo, "log", "-1", "--format=%H", target, "--", rel_posix)
+    if not publication:
+        return _early(base, set(), {"REPORT_NOT_PUBLISHED"})
+    base["report_commit"] = publication
+    base["on_target"] = True
+
+    spec_history = fxc.git(repo, "log", "--format=%H", target, "--", spec_path).splitlines()
+    fxc.require(len(spec_history) == 1, "Missing or changed immutable SPEC")
+    spec_commit = spec_history[0]
+    spec = fxc.git(repo, "show", f"{target}:{spec_path}")
+    report = fxc.git(repo, "show", f"{target}:{rel_posix}")
+    introduced = fxc.introducing_commit(repo, spec_path, target)
+    version = fxc.contract_for(repo, introduced)
+    if version == fxc.LEGACY_VERSION:
+        fxc.require(
+            fxc.template_version(spec) != fxc.CURRENT_VERSION, "SPEC declares contract 1.5 without activation ancestry"
+        )
+        fxc.require(False, "legacy artifact: acceptance reconcile requires File Exchange 1.5")
+    fxc.validate_spec(repo, spec, version)
+    data = fxc.validate_report(spec, report, version)
     fxc.require(data is not None, "Missing receipt")
     status = fxc.report_status(report)
     candidate = fxc.sha(data["candidate"])
-    fxc.require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{target}^{{commit}}"), f"Unknown target ref {target}")
-    register = fxc.field(spec, "Acceptance record")
+    base.update(candidate=candidate, report_status=status, acceptance_record=fxc.field(spec, "Acceptance record"))
     spec_gates = fxc.parse_gates(fxc.field(spec, "Mandatory gates"))
 
     recovery: set[str] = set()
@@ -104,17 +190,34 @@ def reconcile(
     elif status != "COMPLETE":
         open_.add("REPORT_NOT_COMPLETE")
 
-    on_target = False
     if not fxc.git_ok(repo, "cat-file", "-e", f"{candidate}^{{commit}}"):
-        recovery.add("CANDIDATE_UNREACHABLE")
-    elif fxc.git_ok(repo, "merge-base", "--is-ancestor", candidate, target):
-        on_target = True
-    else:
+        open_.add("CANDIDATE_NOT_FETCHED")
+        return _early(base, recovery, open_)
+    if not fxc.git_ok(repo, "merge-base", "--is-ancestor", candidate, publication):
+        base["on_target"] = False
         open_.add("CANDIDATE_NOT_ON_TARGET")
+        return _early(base, recovery, open_)
+    if data["tree"] != fxc.git(repo, "rev-parse", f"{candidate}^{{tree}}"):
+        recovery.add("RECEIPT_TREE_MISMATCH")
+    if data["spec_commit"] != spec_commit:
+        recovery.add("RECEIPT_SPEC_COMMIT_MISMATCH")
+
+    evidence = [candidate]
+    between = fxc.git(repo, "rev-list", "--ancestry-path", f"{candidate}..{publication}").splitlines()
+    for commit in sorted(between):
+        changed = fxc.git(repo, "diff", "--name-only", candidate, commit).splitlines()
+        if all(name.startswith("coordination/") for name in changed):
+            evidence.append(commit)
+    base["evidence_commits"] = evidence
+    if publication not in evidence:
+        open_.add("PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT")
 
     if runs is None:
-        runs = runs_loader(candidate)
-    states = [workflow_state(runs, candidate, w) for w in workflows]
+        runs = runs_loader(sorted({*evidence, publication}))
+    states = []
+    for w in workflows:
+        shas = {publication} if w == PUBLICATION_WORKFLOW else set(evidence)
+        states.append(workflow_state(runs, shas, w, allow_dispatch))
     for st in states:
         name = st["workflow"]
         if st["state"] == "MISSING":
@@ -123,17 +226,30 @@ def reconcile(
             open_.add(f"CI_PENDING:{name}")
         elif st["state"] == "NOT_SUCCESS":
             open_.add(f"CI_NOT_SUCCESS:{name}")
+        elif st["state"] == "RERUN_REQUIRED":
+            open_.add(f"CI_RERUN_REQUIRED:{name}")
         elif st["state"] == "FAILED":
             recovery.add(f"CI_{st['conclusion'].upper()}:{name}")
             if status == "COMPLETE":
                 recovery.add("REPORT_COMPLETE_CONTRADICTED_BY_CI")
 
+    success = {st["workflow"] for st in states if st["state"] == "SUCCESS"}
     pending_post = sorted(
         k for k, g in (data.get("gates") or {}).items() if spec_gates.get(k) == "post" and g.get("status") == "PENDING"
     )
-    ci_done = all(st["state"] == "SUCCESS" for st in states)
-    if pending_post and not ci_done:
-        open_.add("POST_GATE_PENDING:" + ",".join(pending_post))
+    settled, unsettled, ci_waiting = [], [], []
+    for gate in pending_post:
+        named = ci_settled_by(gate, workflows)
+        if not named:
+            unsettled.append(gate)
+        elif all(w in success for w in named):
+            settled.append(gate)
+        else:
+            ci_waiting.append(gate)
+    if unsettled:
+        open_.add("POST_GATE_UNSETTLED:" + ",".join(unsettled))
+    if ci_waiting:
+        open_.add("POST_GATE_PENDING:" + ",".join(ci_waiting))
 
     if recovery:
         verdict, reasons = "RECOVERY", recovery
@@ -142,16 +258,11 @@ def reconcile(
     else:
         verdict, reasons = "ACCEPTED", {"REPORT_COMPLETE", "PRE_GATES_PASS", "CI_SUCCESS", "ON_TARGET"}
     return {
+        **base,
         "verdict": verdict,
         "reasons": sorted(reasons),
-        "candidate": candidate,
-        "report_status": status,
-        "target": target,
-        "on_target": on_target,
         "ci": states,
-        "post_gates_settled": pending_post if verdict == "ACCEPTED" else [],
-        "acceptance_record": register,
-        "report": rel_posix,
+        "post_gates_settled": settled if verdict == "ACCEPTED" else [],
     }
 
 
@@ -162,18 +273,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs-json", type=Path)
     parser.add_argument("--target", default=DEFAULT_TARGET)
     parser.add_argument("--require-workflow", action="append", dest="workflows")
+    parser.add_argument("--allow-dispatch", action="store_true")
     parser.add_argument("--json", action="store_true", dest="as_json")
     try:
         args = parser.parse_args(argv)
         repo = args.repo
-        runs = load_runs_for(args) if args.runs_json else None
+        runs = load_runs([], args.runs_json, repo) if args.runs_json else None
         result = reconcile(
             repo,
             args.report,
             runs,
             args.target,
             tuple(args.workflows or REQUIRED_WORKFLOWS),
-            runs_loader=lambda cand: load_runs(cand, None, repo),
+            runs_loader=lambda shas: load_runs(shas, None, repo),
+            allow_dispatch=args.allow_dispatch,
         )
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
         print(f"[ERROR] File Exchange accept: {exc}", file=sys.stderr)
@@ -183,10 +296,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.as_json:
         print(json.dumps(result, indent=2, sort_keys=True))
     return EXIT_CODES[result["verdict"]]
-
-
-def load_runs_for(args: argparse.Namespace) -> list[dict[str, Any]]:
-    return load_runs("", args.runs_json, args.repo)
 
 
 if __name__ == "__main__":

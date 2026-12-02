@@ -18,7 +18,7 @@ Template version: 1.5.
   },
   "gates": {
     "ticket-governance": {"status": "PASS", "evidence": "igx_gov ticket exit 0"},
-    "report-publication-governance": {"status": "PENDING"}
+    "file-exchange-ci": {"status": "PENDING"}
   }
 }
 ```

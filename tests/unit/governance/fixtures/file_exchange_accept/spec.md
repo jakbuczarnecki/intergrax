@@ -24,7 +24,7 @@ Prove the acceptance reconciler.
 | R01 | Positive behavior holds. | Source: AF-1.01; pytest -q; Expected exit: 0 |
 
 - Mandatory evidence IDs: R01
-- Mandatory gates: ticket-governance:pre; report-publication-governance:post
+- Mandatory gates: ticket-governance:pre; file-exchange-ci:post
 
 ## 5. Constraints & Delivery
 None.
