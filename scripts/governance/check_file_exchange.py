@@ -189,25 +189,57 @@ def check_spec(repo: Path, spec_path: str, commit: str) -> None:
     fxc.validate_spec(repo, git(repo, "show", f"{commit}:{spec_path}"), version)
 
 
-def check_range(repo: Path) -> None:
-    # Existing gates own missing remote/branch authorization. Check the actual
-    # development range even on a report worktree without a configured upstream.
-    remote = subprocess.run(
-        ["git", "-C", str(repo), "rev-parse", "--verify", "origin/development"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if remote.returncode:
-        return
-    head = git(repo, "rev-parse", "HEAD")
-    paths = git(repo, "diff", "--name-status", "--no-renames", f"{remote.stdout.strip()}..{head}")
-    for line in paths.splitlines():
-        status, _, path = line.partition("\t")
-        if _REPORT.fullmatch(path):
+ZERO_SHA = "0" * 40
+
+
+def classify_range(repo: Path, base: str, tip: str) -> tuple[str, list[tuple[str, str]]]:
+    """Classify ``base..tip`` by artifact type: EMPTY, SPEC, REPORT, PRODUCT or MIXED.
+
+    Fails closed (ValueError) when either end is not a known commit or ``base`` is not an
+    ancestor of ``tip`` (non fast-forward). Paths come from the real range diff.
+    """
+    base, tip = sha(base), sha(tip)
+    require(base != ZERO_SHA and tip != ZERO_SHA, "Range ends must be real commits")
+    for end in (base, tip):
+        require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{end}^{{commit}}"), f"Unknown commit {end}")
+    ancestor(repo, base, tip)
+    raw = git(repo, "diff", "--name-status", "--no-renames", f"{base}..{tip}")
+    entries = [(line.partition("\t")[0], line.partition("\t")[2]) for line in raw.splitlines() if line]
+    kinds = set()
+    for _, path in entries:
+        if fxc.SPEC_PATH.fullmatch(path):
+            kinds.add("SPEC")
+        elif _REPORT.fullmatch(path):
+            kinds.add("REPORT")
+        else:
+            kinds.add("PRODUCT")
+    if not kinds:
+        return "EMPTY", entries
+    return (kinds.pop() if len(kinds) == 1 else "MIXED"), entries
+
+
+def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reject_mixed: bool = True) -> str:
+    """Validate the explicit development range ``base..tip``; return its artifact kind.
+
+    No implicit upstream: the caller supplies both ends (the real ref update). Published
+    SPEC/REPORT artifacts are immutable. With ``expect`` the range must be exactly that artifact type (no mixing).
+    """
+    kind, entries = classify_range(repo, base, tip)
+    require(not (reject_mixed and kind == "MIXED"), "Range mixes File Exchange artifacts with other paths")
+    if expect is not None:  # guards bind a route to one artifact type; MIXED never matches
+        require(kind in {expect, "EMPTY"}, f"Range kind {kind} is not the expected {expect}")
+    base, tip = sha(base), sha(tip)
+    for status, path in entries:
+        if fxc.SPEC_PATH.fullmatch(path):
+            require(status == "A", "Published File Exchange SPECs are immutable")
+            added = git(repo, "log", "--diff-filter=A", "--format=%H", f"{base}..{tip}", "--", path).splitlines()
+            require(bool(added), f"No introducing commit in range for {path}")
+            check_spec(repo, path, added[-1])
+        elif _REPORT.fullmatch(path):
             require(status == "A", "Published File Exchange reports are immutable")
-            publication = git(repo, "log", "-1", "--format=%H", head, "--", path)
+            publication = git(repo, "log", "-1", "--format=%H", tip, "--", path)
             check_report(repo, path, publication)
+    return kind
 
 
 def main() -> int:
@@ -226,11 +258,14 @@ def main() -> int:
     spc = sub.add_parser("spec")
     spc.add_argument("path")
     spc.add_argument("--commit", required=True)
-    sub.add_parser("range")
+    rng = sub.add_parser("range")
+    rng.add_argument("--from", dest="base", required=True)
+    rng.add_argument("--to", dest="tip", required=True)
+    rng.add_argument("--expect", choices=("SPEC", "REPORT", "PRODUCT"))
     args = parser.parse_args()
     try:
         if args.action == "range":
-            check_range(args.repo)
+            check_range(args.repo, args.base, args.tip, args.expect, reject_mixed=True)
         elif args.action == "spec":
             check_spec(args.repo, args.path, args.commit)
         elif args.action == "report":

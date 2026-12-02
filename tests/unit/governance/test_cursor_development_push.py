@@ -140,7 +140,10 @@ def test_preflight_uses_actual_checkout_and_project_uv(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "_run_git", git)
     monkeypatch.setattr(m, "_uv_executable", lambda: "uv")
     monkeypatch.setattr(m, "_run_gate", run_gate)
+    range_calls = []
+    monkeypatch.setattr(m, "range_error", lambda *a, **_k: range_calls.append(a))  # fake SHAs
     assert m.validate_development_push(subdir) is None
+    assert range_calls == [(root.resolve(), base, head, "PRODUCT")]
     assert calls[0] == (subdir, ("rev-parse", "--show-toplevel"))
     assert all(cwd == root for cwd, _ in calls[1:])
     assert ("status", "--porcelain") not in {a for _, a in calls}
@@ -181,8 +184,11 @@ def test_gate_failure_preserves_real_diagnostics(monkeypatch, tmp_path, gate):
     monkeypatch.setattr(m, "_run_git", git)
     monkeypatch.setattr(m, "_uv_executable", lambda: "uv")
     monkeypatch.setattr(m, "_run_gate", run_gate)
+    range_calls = []
+    monkeypatch.setattr(m, "range_error", lambda *a, **_k: range_calls.append(a))  # fake SHAs
     error = m.validate_development_push(root)
     assert error == f"{gate} failed (exit 1): specific detail"
+    assert range_calls == [(root.resolve(), base, head, "PRODUCT")]
 
 
 def test_run_gate_uses_uv_without_sync(monkeypatch, tmp_path):
@@ -716,7 +722,12 @@ def test_coordination_report_rejects_unsafe_range(coordination_repo, monkeypatch
 def test_coordination_spec_only_from_assigned_roadmap(coordination_repo):
     m, root, _, _, _ = coordination_repo
     spec = "coordination/intelligence/0002-next/SPEC.md"
-    _coordination_commit(root, spec, "# Specification\n")
+    _coordination_commit(
+        root,
+        spec,
+        "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
+        "## 3. Implementation\nx\n## 4. Acceptance\nx\n## 5. Constraints & Delivery\nx\n",
+    )
     assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"intelligence"}) is None
     assert m.validate_coordination_push(root, artifact="SPEC", allowed_roadmaps={"arch-freeze"}) is not None
     assert m.validate_coordination_push(root) is not None

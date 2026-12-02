@@ -17,6 +17,18 @@ import sys
 from pathlib import Path
 from typing import Any
 
+
+def _load_contract():
+    path = Path(__file__).resolve().parents[2] / "scripts" / "governance" / "file_exchange_contract.py"
+    spec = importlib.util.spec_from_file_location("igx_file_exchange_contract", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("File Exchange contract is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+fxc = _load_contract()
 SECRET_NAMES = {".env", ".env.local", ".env.production"}
 AGENTS = {"igx-researcher", "igx-architect", "igx-implementer", "igx-reviewer", "ci-investigator"}
 PLAN_COMMAND = re.compile(
@@ -32,13 +44,8 @@ ROADMAPS = {
     "adaptive harness": "adaptive-harness-evolution",
     "harness adaptive": "adaptive-harness-evolution",
 }
-SPEC_PATH = (
-    r"coordination/(?:arch-freeze|enterprise-campaign|intelligence|adaptive-harness-evolution)/"
-    r"[0-9]{4,}-[a-z0-9][a-z0-9-]*/SPEC\.md"
-)
-SPEC_ASSIGNMENT = re.compile(
-    r"@?(" + SPEC_PATH + r")(?:[ \t]*\r?\n[ \t]*SPEC_COMMIT:[ \t]*([a-f0-9]{40}))?"
-)
+SPEC_PATH = fxc.SPEC_PATH_PATTERN
+SPEC_ASSIGNMENT = re.compile(r"@?(" + SPEC_PATH + r")(?:[ \t]*\r?\n[ \t]*SPEC_COMMIT:[ \t]*([a-f0-9]{40}))?")
 PUSH = re.compile(r"\bgit(?:\.exe|\.cmd)?\b[^\n;&|]*\bpush\b", re.IGNORECASE)
 SHELL_DENY = (
     (r"\bgit(?:\.exe|\.cmd)?\b[^\n;&|]*\b(?:send-pack|http-push)\b", "Direct Git transport is forbidden."),
@@ -105,8 +112,14 @@ def secret_path(raw: str) -> bool:
 
 def _git(root: Path, *args: str) -> str:
     result = subprocess.run(
-        ["git", *args], cwd=root, capture_output=True, text=True, check=False,
-        encoding="utf-8", errors="strict", timeout=10,
+        ["git", *args],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+        encoding="utf-8",
+        errors="strict",
+        timeout=10,
     )
     if result.returncode:
         raise ValueError(f"Git preflight failed: {' '.join(args[:2])}")
@@ -171,13 +184,17 @@ def assignment_prompt(data: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _field(spec: str, prefix: str) -> str:
-    return next((line[len(prefix):].strip() for line in spec.splitlines() if line.startswith(prefix)), "")
+    """Optional shared-contract field: absent gives empty, duplicated fails closed."""
+    name = prefix.removeprefix("- ").removesuffix(":")
+    if not re.search(r"^-\s+" + re.escape(name) + ":", spec, re.M):
+        return ""
+    return fxc.field(spec, name)
 
 
 def _product_scope(spec: str) -> tuple[set[str], str]:
     authority = _field(spec, "- Ticket, approved plan digest, decisions and publication authority:")
     mode = _field(spec, "- Publication mode:")
-    if mode and mode not in {"DIRECT_DEVELOPMENT", "REPORT_ONLY"}:
+    if mode and (mode not in fxc.PUBLICATION_MODES or mode in fxc.PRODUCT_WRITING_MODES - {"DIRECT_DEVELOPMENT"}):
         raise ValueError("No authorized Codex direct-development product route")
     if mode == "REPORT_ONLY" or re.search(r"\breport[-_ ]only\b|\bno[-_ ]product[-_ ]change\b", authority, re.I):
         return set(), ""
@@ -243,16 +260,15 @@ def _publication_error(data: dict[str, Any], root: Path, args: dict[str, Any], c
             return "Invalid assigned SPEC path."
         if command == "git push origin HEAD:development":
             return helper.validate_coordination_push(
-                checkout, expected_path=path.removesuffix("SPEC.md") + "REPORT.md",
+                checkout,
+                expected_path=path.removesuffix("SPEC.md") + "REPORT.md",
                 spec_commit=assignment.get("commit"),
             )
         if _git(checkout, "symbolic-ref", "HEAD") != "refs/heads/development":
             return "Product publication requires the authorized development checkout."
-        hooks = Path(_git(checkout, "config", "--get", "core.hooksPath"))
-        if (checkout / hooks).resolve() != (checkout / ".githooks").resolve() or not (
-            checkout / ".githooks/pre-push"
-        ).is_file():
-            return "Canonical Git pre-push hook is not installed."
+        hook_problem = helper.hooks_error(checkout)
+        if hook_problem:
+            return hook_problem
         if _git(checkout, "status", "--porcelain"):
             return "Publication checkout must be clean; do not stash or alter another writer's changes."
         _git(checkout, "merge-base", "--is-ancestor", "origin/development", "HEAD")
@@ -261,6 +277,10 @@ def _publication_error(data: dict[str, Any], root: Path, args: dict[str, Any], c
             return "SPEC publication identity is missing, changed or mismatched."
         spec = _git(checkout, "show", f"{history[0]}:{path}")
         allowed, ticket = _product_scope(spec)
+        base = _git(checkout, "rev-parse", "origin/development")
+        scope = helper.range_error(checkout, base, _git(checkout, "rev-parse", "HEAD"), "PRODUCT")
+        if scope:
+            return scope
         outgoing = "origin/development..HEAD"
         commits = _git(checkout, "rev-list", outgoing).splitlines()
         if not allowed or not commits or _git(checkout, "rev-list", "--merges", outgoing):
@@ -268,9 +288,11 @@ def _publication_error(data: dict[str, Any], root: Path, args: dict[str, Any], c
         if not re.search(r"^Approved:", _git(checkout, "show", f"origin/development:{ticket}"), re.M):
             return "Assigned product ticket lacks a recorded approval."
         for sha in commits:
-            files = set(_git(
-                checkout, "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", sha
-            ).rstrip("\0").split("\0"))
+            files = set(
+                _git(checkout, "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", sha)
+                .rstrip("\0")
+                .split("\0")
+            )
             if not files or not files <= allowed:
                 return "Outgoing commits exceed the assigned product scope or mix product and report."
             refs = re.findall(r"^Ref: (.+)$", _git(checkout, "show", "-s", "--format=%B", sha), re.M)

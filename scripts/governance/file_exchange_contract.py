@@ -76,7 +76,7 @@ def git_ok(repo: Path, *args: str) -> bool:
 
 def field(text: str, name: str) -> str:
     """Strict field parser: a required field must appear exactly once."""
-    values = re.findall(r"^-\s+" + re.escape(name) + r":\s*([^\r\n]+)\r?$", text, re.M)
+    values = re.findall(r"^-\s+" + re.escape(name) + r":[ \t]*([^\r\n]+)\r?$", text, re.M)
     require(len(values) == 1, f"Expected exactly one {name} field")
     return values[0].strip()
 

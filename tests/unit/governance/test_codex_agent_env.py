@@ -313,10 +313,16 @@ def _assign(module, root, prompt, session="owner"):
 
 
 def _push(module, root, command, session="owner", workdir=None, **extra):
-    return module.handle(event(
-        root, "PreToolUse", session, tool_name="exec_command",
-        tool_input={"cmd": command, "workdir": str(workdir or root)}, **extra,
-    ))
+    return module.handle(
+        event(
+            root,
+            "PreToolUse",
+            session,
+            tool_name="exec_command",
+            tool_input={"cmd": command, "workdir": str(workdir or root)},
+            **extra,
+        )
+    )
 
 
 def _commit_file(root, path, body, message="artifact"):
@@ -362,7 +368,12 @@ def test_codex_coordinator_can_publish_only_new_assigned_spec(exchange_repo):
         "Przypisane roadmapy: ENTERPRISE CAMPAIGN"
     )
     assert "Coordinator" in _assign(module, root, prompt)["hookSpecificOutput"]["additionalContext"]
-    _commit_file(root, "coordination/enterprise-campaign/0003-next/SPEC.md", "# SPEC\n")
+    _commit_file(
+        root,
+        "coordination/enterprise-campaign/0003-next/SPEC.md",
+        "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
+        "## 3. Implementation\nx\n## 4. Acceptance\nx\n## 5. Constraints & Delivery\nx\n",
+    )
     assert _push(module, root, "git push origin HEAD:development") == {}
     assert _push(module, root, "git push origin development")
     _assign(module, root, "coordination/enterprise-campaign/0002-old/REPORT.md")
