@@ -223,12 +223,12 @@ def test_T01_valid_complete_spec_is_admitted(world):
         ("missing_new_files_field", lambda t: t.replace("- New files: NONE\n", ""), "exactly one"),
         (
             "missing_acceptance_record",
-            lambda t: t.replace("- Acceptance record: RW_PLAN.md FRZ-01 row\n", ""),
+            lambda t: t.replace("- Acceptance record: RW_PLAN.md FRZ-FRZ-01 row\n", ""),
             "exactly one",
         ),
         (
             "placeholder_acceptance_record",
-            lambda t: t.replace("RW_PLAN.md FRZ-01 row", "<register row>"),
+            lambda t: t.replace("RW_PLAN.md FRZ-FRZ-01 row", "<register row>"),
             "Acceptance record",
         ),
         (

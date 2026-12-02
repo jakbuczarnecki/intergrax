@@ -9,7 +9,7 @@ This is an executable assignment. Execute it; do not draft a proposal.
 - Product baseline: {BASELINE} / {TREE}
 - Predecessor: {BASELINE}
 - Publication mode: REPORT_ONLY
-- Acceptance record: RW_PLAN.md FRZ-01 row
+- Acceptance record: RW_PLAN.md FRZ-FRZ-01 row
 
 ## 2. Objective
 Prove the shared contract.

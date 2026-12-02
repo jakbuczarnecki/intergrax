@@ -149,7 +149,7 @@ def test_accepted_two_commit_flow(tmp_path, capsys, monkeypatch):
     d = detail(out)
     assert d["post_gates_settled"] == ["file-exchange-ci"]
     assert d["report_commit"] == env.publication
-    assert "ACCEPTANCE_RECORD: RW_PLAN.md FRZ-0.1 row" in out
+    assert "ACCEPTANCE_RECORD: RW_PLAN.md FRZ-FRZ-01 row" in out
 
 
 def test_accepted_combined_push_regression_ran_on_report_commit(tmp_path, capsys, monkeypatch):
