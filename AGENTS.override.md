@@ -47,7 +47,7 @@ applications/ MAY import from agents/ and intergrax/
 
 - Default branch `development`; stay on the operator-named branch.
 - Without operator approval: no `git checkout <sha>`, `git switch --detach`, `git checkout -b`, `git switch -c` on the main checkout; never end that checkout detached.
-- Approved plan: `git worktree add` (`-b` or `--detach`) per `/igx-worktree` only. Do not alter another worktree or the main checkout.
+- Approved plan: `git worktree add` (`-b` or `--detach`) per `/igx-worktree` only. Never alter another worktree or the main checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.
 
@@ -58,26 +58,26 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Session artifacts
 
-- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
-- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository (`.tmp/`, `_agent/`, etc.).
+- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
+- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository.
 
 ## Test budget
 
-- One `uv run pytest` or `uv run ruff` per verification step; pass several paths to one command. No parallel `uv`/`python`/pytest workers or many shells running `uv` (Windows memory exhaustion).
+- One `uv run pytest` or `uv run ruff` per verification step; pass several paths to one command. No parallel `uv`/`python`/pytest workers or shells (Windows memory).
 
 ## Token use
 
-- Before an implementation step state: read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why, continue. Editing outside the edit scope is a scope change: escalate.
-- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only; CI hotfix: `/intergrax-ci-hotfix`.
-- Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
+- Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why. Editing outside the edit scope: escalate.
+- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/` reads. Listed guides only.
+- Replies: terse (<= 12 lines); `terse` <= 6; full report on request.
 
 ## No polling
 
-- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Status lives in the plan checklist and git, not in repeated checks. SendMessage only for `DONE:` or an escalation. Background work: `hc run --bg --no-notify`.
+- No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Status lives in the plan checklist and git. SendMessage only for `DONE:` or an escalation. Background work: `hc run --bg --no-notify`.
 
 ## Environment (C10/C15)
 
-- Operator freeze: original Windows environment; no Docker migration, no new vendor integrations, no production configuration; no secrets in source, argv or logs. Details: `/intergrax-env-vendor-qualification`.
+- Operator freeze: original Windows environment; no Docker migration, new vendor integrations or production configuration; no secrets in source, argv or logs. Details: `/intergrax-env-vendor-qualification`.
 
 <!-- igx:authority begin -->
 ## Autonomy

@@ -12,11 +12,11 @@ CURSOR_SETUP = ROOT / "docs" / "project" / "technical" / "guides" / "CURSOR_TOKE
 CURSORIGNORE = ROOT / ".cursorignore"
 CURSORINDEXINGIGNORE = ROOT / ".cursorindexingignore"
 H2_IGNORE_DIRS = (
-    "coordination/",
     "docs/project/architecture/satellites/",
     "docs/project/maintainers/plans/satellites/",
 )
 H2_INDEXING_IGNORE_DIRS = (
+    "coordination/",
     "docs/audit_results/legacy/",
     "docs/audit_results/20??-??-??/",
     "docs/audit_results/20??-??-??_run-*/",
@@ -188,6 +188,8 @@ def main() -> int:
         for path in H2_IGNORE_PATHS:
             if path not in ignore:
                 errors.append(f".cursorignore must exclude bulky guide {path} (H2)")
+        if any(line.strip() in ("coordination/", "/coordination/") for line in ignore.splitlines()):
+            errors.append(".cursorignore must not exclude coordination/ (agents read SPEC/REPORT files)")
         if "docs/audit_results/" in ignore:
             errors.append(
                 ".cursorignore must not broadly exclude docs/audit_results/ "
