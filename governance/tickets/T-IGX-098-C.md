@@ -20,6 +20,7 @@ tests/unit/runtime/observability/exporters/test_otlp_transport_adapter.py
 tests/unit/runtime/observability/test_otlp_http_transport.py
 tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py
 tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py
+applications/governed_contractor_application/host/strict_production_serving.py
 governance/tickets/T-IGX-098-C.md
 ```
 
@@ -89,3 +90,33 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 ## Lifecycle state
 
 validation_complete
+
+## Operator decision — OD-EC-R04-LIFECYCLE-REPAIR-01 (2026-12-02)
+
+Operator authorization (verbatim; recorded from the current Operator message):
+
+> Zatwierdzam OD-EC-R04-LIFECYCLE-REPAIR-01 dokładnie w przedstawionym zakresie.
+>
+> Autoryzuję rozszerzenie zakresu T-IGX-098-C o plik:
+>
+> applications/governed_contractor_application/host/strict_production_serving.py
+>
+> Celem jest dostarczenie rzeczywistej funkcjonalności automatycznego zwalniania zasobów po błędzie inicjalizacji GCA STRICT, z zachowaniem pierwotnego wyjątku, istniejących zasad własności zasobów oraz poprawnego zachowania podczas normalnego uruchamiania i zamykania aplikacji.
+>
+> Samodzielnie zarejestruj decyzję zgodnie z obowiązującymi zasadami i opublikuj kolejną specyfikację wykonawczą na development.
+>
+> Zadanie musi obejmować pełny cykl RED/GREEN, implementację, testy regresyjne, niezależną weryfikację, poprawienie wykrytych błędów oraz autoryzowaną publikację.
+>
+> Nie zlecaj kolejnych audytów EC-0005. Zachowaj jego ograniczenia formalne i skoncentruj się na dostarczeniu funkcjonalności R04.
+>
+> Zachowaj wszystkie obowiązkowe bramy jakości i zasady bezpieczeństwa. Po każdej iteracji przedstaw ROADMAP PROGRESS, pokazując rzeczywisty przyrost postępu.
+
+### Effective scope and precedence
+
+The Operator explicitly approves exactly one additional production path in T-IGX-098-C: `applications/governed_contractor_application/host/strict_production_serving.py`. The existing R6 test and ticket paths remain authorized. This prospective extension supersedes only the previously recorded lack of authority to fix R04 automatic startup-failure cleanup in that file. Historical residuals and evidence remain immutable. No extension to shared lifecycle, admission, governance, GCA runtime authority, OTLP, CI, hooks, dependency declarations or other product paths is authorized. The existing operator-batch digest remains N/A; no new plan approval or delegated signature is inferred.
+
+The assigned implementation must prove RED before the production change and GREEN afterward: a ready strict serving session releases its owned durable continuation writer lease on application-initialization failure, without caller-side manual close before the assertion, preserving the original exception and existing lifecycle ownership. Preserve successful startup/shutdown, fail-closed readiness/admission, and externally owned composition resources. Use the existing lifecycle owner and failure-preservation conventions, not a bypass, replacement store, permissive policy or new lifecycle subsystem. Test regressions, correct in-scope review findings and obtain an actual distinct-session candidate-bound verifier PASS before eligible product publication. All binding quality, independent review, security and publication gates remain unchanged.
+
+Publication: existing guarded DIRECT_DEVELOPMENT route under the effective OD-DEVOS-DELIVERY-RESUME-01 and OD-DEVOS-AUTONOMY-01 scope, subject to all applicable gates and current runtime eligibility. The Coordinator records the Operator's actual decision and issues a new File Exchange specification; the Executor implements, verifies, obtains independent evidence and publishes eligible changes. No alternate publisher, no retrospective authorization and no formal EQO/IIAC/G6/Package A closure are granted.
+
+Recording baseline: `6838182811cf40fe891136b8192057c3cfb1a32b` (remote development at decision reconciliation). This is transcription of the direct Operator authorization, not a new approval by the Coordinator or a certification. Existing lifecycle text and previous checkpoints are retained; R04 implementation and acceptance remain open.
