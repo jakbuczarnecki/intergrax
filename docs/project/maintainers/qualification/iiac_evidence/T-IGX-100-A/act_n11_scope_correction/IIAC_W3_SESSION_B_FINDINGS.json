@@ -95,6 +95,64 @@
       "deselected": 488
     }
   ],
+  "findings": [
+    {
+      "id": "P1",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "Product changes do not invalidate properly activated governance policy",
+      "evidence": "evaluate_activation calls _material_changes only; test_w32_01 and test_w32_12 PASS; zero product-path ACT-N11 on HEAD"
+    },
+    {
+      "id": "P2",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "Changed product does not inherit unauthorized certification",
+      "evidence": "evaluate_candidate_qualification + ACT-C01..C04 + --require-product-certified exit 3; test_w32_02..04, 06, 07, 09, 10 PASS"
+    },
+    {
+      "id": "P3",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "Material governance changes still invalidate prior qualification",
+      "evidence": "_material_changes via changed_paths_strict against 10-path MATERIAL_GOVERNANCE_PATHS; HEAD fails ACT-N11 on 3 W3.2 material files; test_w32_08, 10, 11 PASS"
+    },
+    {
+      "id": "P4",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "Role separation and tamper protections remain effective",
+      "evidence": "verify_iiac_role_separation.py unchanged; product_qualification_sha in BINDING_KEYS; test_w32_05..08 PASS; IIAC_POLICY_ACTIVATION_RECORD.json untouched"
+    },
+    {
+      "id": "P5",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "product_qualification_sha bound to authorized historical SHA 6d88e7e381a9254ba2290d228ff741745fff3fec (E-1)",
+      "evidence": "6d88e7e381a9254ba2290d228ff741745fff3fec is ancestor of 84a481e5b; pinned as product_qualification_sha"
+    },
+    {
+      "id": "P6",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "W3.2 integration order deviation vs E-2 explicitly accounted for",
+      "evidence": "W3.2 merged to development at 84a481e5b before W3.3; temporary POLICY_INVALID on development limited to 3 W3.2 material files; resolved by W3.3 two-phase activation on development"
+    },
+    {
+      "id": "P7",
+      "original_severity": "INFO",
+      "reaudit_disposition": "ACCEPTED",
+      "title": "Remaining EVOL-X failures classified by actual causes",
+      "evidence": "evol_x_closure_publication_preflight.py reports mode=INVALID with 3x A-01 (ACT-N11 on 3 W3.2 material files) only; test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11 PASS; post-activation residuals are A-18/A-19 (out of scope)"
+    },
+    {
+      "id": "CERT-OP-01",
+      "original_severity": "INFO",
+      "reaudit_disposition": "OPERATOR_ACTIVATION_PENDING",
+      "title": "IIAC policy activation awaits Operator authorization",
+      "evidence": "IIAC_OD_ACTIVATION_T-IGX-100-A_ACT-N11-SCOPE_2026-12-02.md remains Decision status: PREPARED until Operator signs the activation line"
+    }
+  ],
   "blockers": [],
   "auditor_stop_confirmed": {
     "edited_audited_implementation": false,

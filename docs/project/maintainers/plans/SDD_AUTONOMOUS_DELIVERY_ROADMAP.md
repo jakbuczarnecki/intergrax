@@ -96,7 +96,7 @@ Keep F1–F6 and all RCV IDs. Reuse W1/W2 work already delivered; continue W3 an
 | RCV-03 | Trusted evidence and independent verifier | 01, 02 | F3 | PARTIAL (W2.4 mandatory independent verifier receipt in 1.5 COMPLETE; E2 provenance reduced to CI + fresh-session replay per T-IGX-100-A D0-1) |
 | RCV-04 | Shared trusted publication guard, parallel workspaces | 01, 02, 03 | F3/F5 | PARTIAL (W2.2 guard parity, pre-push ref-update range, trusted base checker, single-host finalization lock; T13 deferred to W4 under D0-3; multi-host arbiter out of scope) |
 | RCV-05 | CI, report and acceptance lifecycle | 02, 03, 04 | F3 | IMPLEMENTED, CI NOT YET OBSERVED (W2.3 `File Exchange` workflow; W2.5 acceptance reconciler; T21 verified on first push) |
-| RCV-06 | IIAC/EVOL-X continuous qualification recovery | 00; final activation after material changes | F2/F4/F5 | IN PROGRESS (W3.1 memo + Operator decisions E-1..E-4; W3.2 ACT-N11 narrowing on branch, not integrated; W3.3 Session B re-audit pending) |
+| RCV-06 | IIAC/EVOL-X continuous qualification recovery | 00; final activation after material changes | F2/F4/F5 | IN PROGRESS (W3.2 merged at 84a481e5b; W3.3 Session B PASS published 9c14f51c; certifier finalizing manifest ACT-N15 + Operator IIAC activation pending) |
 | RCV-07 | Autonomous executor correction loop | usable core; all required acceptance gates for closure | F3/F4 | OPEN (W4 pilot EC-0006) |
 | RCV-08 | Autonomous Coordinator and roadmap progress | 02–07 | F4 | OPEN (W4) |
 | RCV-09 | Existing delivery debt settlement | 03–08 | F5 | OPEN (W5) |
