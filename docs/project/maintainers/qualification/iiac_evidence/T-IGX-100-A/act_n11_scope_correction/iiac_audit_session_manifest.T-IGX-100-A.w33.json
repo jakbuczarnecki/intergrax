@@ -24,7 +24,7 @@
     "LIM-no-closure: does not close EVOL-X, ENT-AUDIT-X, or ARCH-FREEZE",
     "LIM-cert-pin: certification_publication_sha is set to the certifier finalization commit on development"
   ],
-  "certification_publication_sha": "1b8b6c6561d92b647c2a8736946568ea6e436d2b",
+  "certification_publication_sha": "0dbc7f23cbb43f61142028477717107bcd88e439",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "6d88e7e381a9254ba2290d228ff741745fff3fec",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/T-IGX-100-A/act_n11_scope_correction/IIAC_SESSION_HANDOFF_RECORD_W33.md",
