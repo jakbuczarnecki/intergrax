@@ -110,6 +110,7 @@ def _check_current(repo: Path, spec: str, report: str, spec_commit: str, report_
     status = field(report, "Status")
     require(data["spec_commit"] == spec_commit, "Wrong SPEC commit")
     final, tree = sha(data["candidate"]), sha(data["tree"])
+    require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{final}^{{commit}}"), "Unknown candidate commit")
     require(git(repo, "rev-parse", f"{final}^{{tree}}") == tree, "Candidate tree mismatch")
     ancestor(repo, final, report_commit)
     if status != "COMPLETE":
@@ -181,7 +182,11 @@ def check_spec(repo: Path, spec_path: str, commit: str) -> None:
     require(bool(fxc.SPEC_PATH.fullmatch(spec_path)), "Invalid coordination SPEC path")
     commit = sha(commit)
     introduced = fxc.introducing_commit(repo, spec_path, commit)
-    fxc.validate_spec(repo, git(repo, "show", f"{commit}:{spec_path}"), fxc.contract_for(repo, introduced))
+    version = fxc.contract_for(repo, introduced)
+    if version == fxc.CURRENT_VERSION:  # Legacy SPECs are not retroactively held to immutability here.
+        history = git(repo, "log", "--format=%H", commit, "--", spec_path).splitlines()
+        require(history == [introduced], "SPEC changed after publication")
+    fxc.validate_spec(repo, git(repo, "show", f"{commit}:{spec_path}"), version)
 
 
 def check_range(repo: Path) -> None:

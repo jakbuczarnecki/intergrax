@@ -54,6 +54,7 @@ _ID = re.compile(r"(?:R|CP)[0-9]+")
 _ROW = re.compile(r"^\|\s*((?:R|CP)[0-9]+)\s*\|(.*)\|\s*$", re.M)
 _EXPECT_EXIT = re.compile(r"Expected exit:\s*([0-9]+)")
 _ORACLE = re.compile(r"Oracle:\s*\S")
+_SOURCE = re.compile(r"Source:\s*\S")
 _GATE = re.compile(r"([a-z0-9][a-z0-9-]*):(pre|post)")
 _SHORT_SHA = re.compile(r"(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,39}(?![0-9A-Za-z])")
 _FULL_SHA_TOKEN = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
@@ -106,8 +107,14 @@ def nonempty(value: Any) -> bool:
 
 
 def template_version(text: str) -> str | None:
-    values = re.findall(r"^Template version:\s*([0-9][0-9.]*?)\.?\s*$", text, re.M)
-    return values[0] if len(values) == 1 else None
+    """Declared version, None when no header line; malformed or repeated headers are errors."""
+    lines = re.findall(r"^Template version:.*$", text, re.M)
+    require(len(lines) <= 1, "Expected at most one Template version header")
+    if not lines:
+        return None
+    match = re.match(r"Template version:\s*([0-9]+(?:\.[0-9]+)*)\.?(?=\s|$)", lines[0])
+    require(match is not None, "Malformed Template version header")
+    return match.group(1)
 
 
 def object_type(repo: Path, value: str) -> str | None:
@@ -190,6 +197,7 @@ def expected_exits(text: str) -> dict[str, int | None]:
     require(set(rows) == set(ids), "Requirement/checkpoint rows must match mandatory evidence IDs")
     result: dict[str, int | None] = {}
     for item in ids:
+        require(len(_SOURCE.findall(rows[item])) == 1, f"{item}: needs one 'Source:' reference")
         exits, oracle = _EXPECT_EXIT.findall(rows[item]), bool(_ORACLE.search(rows[item]))
         require(
             len(exits) <= 1 and (len(exits) == 1 or oracle), f"{item}: needs one 'Expected exit: N' or an 'Oracle:'"
@@ -215,7 +223,7 @@ def _check_identity_shas(repo: Path | None, text: str) -> None:
 
 
 def _check_baseline(repo: Path | None, text: str, strict: bool) -> None:
-    values = re.findall(r"^-\s+Product baseline:\s*([^\r\n]+)$", text, re.M)
+    values = re.findall(r"^-\s+Product baseline:\s*([^\r\n]+)\r?$", text, re.M)
     if not values and not strict:
         return
     require(len(values) == 1, "Expected exactly one Product baseline field")
@@ -281,7 +289,8 @@ def check_witnesses(items: Any, required: set[str], exits: dict[str, int | None]
         require(status in ITEM_STATUSES, f"{key}: invalid witness status")
         require(not complete or status == "PASS", f"{key}: COMPLETE requires PASS witness")
         code = item.get("exit_code")
-        require(type(code) is int, f"{key}: missing exit code")
+        if status in {"PASS", "FAIL"} or code is not None:
+            require(type(code) is int, f"{key}: missing exit code")
         if status != "PASS":
             continue  # Truthful non-PASS data is preserved as recorded.
         require(code != HARNESS_REJECT_EXIT, f"{key}: exit 125 is a rejected checkout, not a witness")

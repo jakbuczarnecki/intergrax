@@ -209,6 +209,7 @@ def test_T01_valid_complete_spec_is_admitted(world):
         ("duplicated_r_id", lambda t: t.replace("| R02 |", "| R01 |"), "Duplicate requirement"),
         ("duplicated_evidence_id", lambda t: t.replace("R01; R02; CP01", "R01; R01; CP01"), "Duplicate evidence IDs"),
         ("row_missing_for_id", lambda t: t.replace("R01; R02; CP01", "R01; R02; R03; CP01"), "rows must match"),
+        ("missing_source", lambda t: t.replace("Source: AF-1.01; ", ""), "needs one 'Source:'"),
         ("no_exit_or_oracle", lambda t: t.replace("Expected exit: 0", "passes"), "Expected exit"),
         ("exit_125_expected", lambda t: t.replace("Expected exit: 1", "Expected exit: 125"), "125"),
         ("gate_without_phase", lambda t: t.replace("ticket-governance:pre", "ticket-governance"), "needs a phase"),
@@ -470,23 +471,27 @@ def test_T15_valid_non_complete_report_transports_and_keeps_failure_data(world, 
     [
         ("spec_commit", "1" * 40, "Wrong SPEC commit"),
         ("tree", "2" * 40, "Candidate tree mismatch"),
-        ("candidate", "3" * 40, "Command"),
-        ("candidate", "short", "full SHA"),
+        ("candidate", "3" * 40, "Unknown candidate commit"),
+        ("candidate", "short", "Expected a full SHA"),
     ],
 )
 def test_T15_contradictory_identity_rejected_for_non_complete(world, status, key, value, message):
     spec_commit = world.publish_spec(world.spec_text())
     head = world.publish_report({**failed_data(world, spec_commit), key: value}, status=status)
-    with pytest.raises((ValueError, subprocess.CalledProcessError), match=message):
-        fx.check_report(world.repo, REPORT, head)
+    reject(fx.check_report, world.repo, REPORT, head, match=message)
 
 
 @pytest.mark.parametrize("key, value", [("spec_commit", "1" * 40), ("tree", "2" * 40)])
 def test_T15_contradictory_identity_rejected_for_complete(world, key, value):
     spec_commit = world.publish_spec(world.spec_text())
     head = world.publish_report({**world.receipt(spec_commit), key: value})
-    with pytest.raises(ValueError):
-        fx.check_report(world.repo, REPORT, head)
+    reject(
+        fx.check_report,
+        world.repo,
+        REPORT,
+        head,
+        match="Wrong SPEC commit" if key == "spec_commit" else "Candidate tree mismatch",
+    )
 
 
 def test_T15_non_complete_report_without_receipt_rejected(world):
@@ -503,3 +508,61 @@ def test_T15_pass_witness_in_blocked_report_still_exit_checked(world):
     data["witnesses"]["R01"] = {**data["witnesses"]["R01"], "exit_code": 125}
     head = world.publish_report(data, status="BLOCKED")
     reject(fx.check_report, world.repo, REPORT, head, match="exit 125")
+
+
+# ----------------------------------------------------------------- review fixes (N1-N4)
+
+
+def test_T15_not_run_witness_without_exit_code_in_blocked_report(world):
+    spec_commit = world.publish_spec(world.spec_text())
+    data = failed_data(world, spec_commit)
+    data["witnesses"]["R02"] = {"status": "NOT_RUN", "command": "pytest -q negative"}
+    data["witnesses"]["CP01"] = {"status": "PENDING", "exit_code": None}
+    head = world.publish_report(data, status="BLOCKED")
+    fx.check_report(world.repo, REPORT, head)
+
+
+def test_T15_fail_witness_still_needs_exit_code(world):
+    spec_commit = world.publish_spec(world.spec_text())
+    data = failed_data(world, spec_commit)
+    data["witnesses"]["R01"].pop("exit_code")
+    head = world.publish_report(data, status="BLOCKED")
+    reject(fx.check_report, world.repo, REPORT, head, match="missing exit code")
+
+
+def test_template_version_trailing_text_and_repeats():
+    assert fxc.template_version("Template version: 1.4.2.\n") == "1.4.2"
+    assert fxc.template_version("Template version: 1.5. (draft)\n") == "1.5"
+    assert fxc.template_version("no header\n") is None
+    reject(fxc.template_version, "Template version: 1.5.\nTemplate version: 1.4.2.\n", match="at most one")
+    reject(fxc.template_version, "Template version: next\n", match="Malformed")
+
+
+def test_header_with_trailing_text_is_still_a_15_claim_without_activation(world, monkeypatch):
+    monkeypatch.setattr(fxc, "CONTRACT_1_5_ACTIVATION", None)
+    text = world.spec_text().replace("Template version: 1.5.", "Template version: 1.5. extra text")
+    spec_commit = world.publish_spec(text)
+    reject(fx.check_spec, world.repo, SPEC, spec_commit, match="not admitted under")
+    head = world.publish_report(world.receipt(spec_commit))
+    reject(fx.check_report, world.repo, REPORT, head, match="1.5 without activation")
+
+
+def test_N3_spec_edited_after_publication_rejected_for_15(world):
+    world.publish_spec(world.spec_text())
+    edited = world.publish_spec(world.spec_text() + "\nExtra note.\n")
+    reject(fx.check_spec, world.repo, SPEC, edited, match="changed after publication")
+
+
+def test_N3_legacy_spec_edit_is_not_retroactively_rejected(world):
+    run_git(world.repo, "checkout", "-q", "old")
+    world.publish_spec(fixture("AHE-0003_SPEC.md"), LEGACY_SPEC)
+    edited = world.publish_spec(fixture("AHE-0003_SPEC.md") + "\nNote.\n", LEGACY_SPEC)
+    fx.check_spec(world.repo, LEGACY_SPEC, edited)
+    run_git(world.repo, "checkout", "-q", world.main)
+
+
+def test_N4_crlf_spec_is_validated_like_lf(world):
+    crlf = world.spec_text().replace("\n", "\r\n")
+    fxc.validate_spec(world.repo, crlf, fxc.CURRENT_VERSION)
+    wrong = crlf.replace(f"{world.baseline} / {world.tree}", f"{world.baseline} / {world.root}")
+    reject(fxc.validate_spec, world.repo, wrong, fxc.CURRENT_VERSION, match="Baseline tree mismatch")
