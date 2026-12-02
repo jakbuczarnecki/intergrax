@@ -59,7 +59,7 @@
     },
     "PLATFORM-FOUNDATION": {
       "INSPECTED": 2,
-      "INDEX_ONLY": 200,
+      "INDEX_ONLY": 201,
       "UNINSPECTED": 0
     }
   },
@@ -1510,6 +1510,12 @@
     {
       "kind": "document",
       "path": "docs/project/maintainers/plans/SCENARIO_RUNTIME_BASELINE.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/maintainers/plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
     },

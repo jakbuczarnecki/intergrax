@@ -215,8 +215,11 @@ DOC_DOMAIN_RULES: Final[tuple[tuple[str, str], ...]] = (
     ("ARTIFACT_LIFECYCLE", "PDC-D8"),
 )
 # Exact-stem foundation docs (no broad prefix). INTELLIGENCE-X is PROPOSED (not ratified, not
-# certified); its classification here is index-only.
-DOC_FOUNDATION_EXACT_STEMS: Final[frozenset[str]] = frozenset({"INTEGRAX_INTELLIGENCE"})
+# certified); its classification here is index-only. SDD autonomous-delivery docs are
+# governance/process docs (no PDC semantic scope), also index-only.
+DOC_FOUNDATION_EXACT_STEMS: Final[frozenset[str]] = frozenset(
+    {"INTEGRAX_INTELLIGENCE", "SDD_AUTONOMOUS_DELIVERY_ROADMAP"}
+)
 DOC_FOUNDATION_PREFIXES: Final[tuple[str, ...]] = (
     "ADAPTIVE_HARNESS",
     "ARCHITECTURE_OVERVIEW",
