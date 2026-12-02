@@ -32,31 +32,37 @@ layout = _load_layout()
 guard = _load_guard()
 
 
-def test_validate_denies_inside_repo() -> None:
-    main = Path("D:/Projekty/intergrax")
+MAIN = layout.git_toplevel(ROOT) or ROOT
+MAIN_POSIX = MAIN.as_posix()
+WT_POSIX = layout.worktree_destination(MAIN, "af-0003-qual").as_posix()
+
+
+def test_validate_denies_inside_repo(tmp_path: Path) -> None:
+    main = tmp_path / "Projekty" / "intergrax"
     bad = main / ".tmp/session/foo/wt"
     reason = layout.validate_worktree_destination(bad, main)
     assert reason is not None
     assert "_wt" in reason
 
 
-def test_validate_accepts_canonical_path() -> None:
-    main = Path("D:/Projekty/intergrax")
-    ok = Path("D:/Projekty/_wt/intergrax/af-0003-qual")
+def test_validate_accepts_canonical_path(tmp_path: Path) -> None:
+    main = tmp_path / "Projekty" / "intergrax"
+    ok = tmp_path / "Projekty" / "_wt" / "intergrax" / "af-0003-qual"
     assert layout.validate_worktree_destination(ok, main) is None
 
 
 @pytest.mark.parametrize(
-    "cmd",
+    "template",
     [
-        "git worktree add --detach D:/Projekty/intergrax/.tmp/session/x/wt 44c118f",
-        'git -C "D:/Projekty/intergrax" worktree add D:/Projekty/intergrax/_agent/foo development',
+        "git worktree add --detach {main}/.tmp/session/x/wt 44c118f",
+        'git -C "{main}" worktree add {main}/_agent/foo development',
     ],
 )
-def test_guard_denies_bad_worktree_destinations(cmd: str) -> None:
-    assert guard.decide({"command": cmd, "cwd": "D:/Projekty/intergrax"})["permission"] == "deny"
+def test_guard_denies_bad_worktree_destinations(template: str) -> None:
+    cmd = template.format(main=MAIN_POSIX)
+    assert guard.decide({"command": cmd, "cwd": str(MAIN)})["permission"] == "deny"
 
 
 def test_guard_allows_canonical_worktree_add() -> None:
-    cmd = "git worktree add --detach D:/Projekty/_wt/intergrax/af-0003-qual 44c118f"
-    assert guard.decide({"command": cmd, "cwd": "D:/Projekty/intergrax"})["permission"] == "allow"
+    cmd = f"git worktree add --detach {WT_POSIX} 44c118f"
+    assert guard.decide({"command": cmd, "cwd": str(MAIN)})["permission"] == "allow"
