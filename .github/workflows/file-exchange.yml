@@ -48,6 +48,7 @@ jobs:
         with:
           # base..head range and SPEC/REPORT immutability history need full ancestry
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -55,8 +56,8 @@ jobs:
           enable-cache: true
           python-version: "3.12"
 
-      - name: Install dependencies (CI minimal)
-        run: uv sync --extra dev-ci --frozen
+      # No project install here: an editable install of the head project would put the head repository root
+      # on sys.path and shadow the trusted base checker modules. The checker is stdlib-only.
 
       - name: Resolve range (fail closed)
         id: range
@@ -86,9 +87,14 @@ jobs:
             fi
             git cat-file -e "${value}^{commit}" || { echo "::error::Commit ${value} is not available in the checkout"; exit 1; }
           done
+          diff_base="${base}"
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            diff_base="$(git merge-base "${base}" "${head}")" || { echo "::error::No merge base for ${base} and ${head}"; exit 1; }
+          fi
           echo "base=${base}" >> "${GITHUB_OUTPUT}"
           echo "head=${head}" >> "${GITHUB_OUTPUT}"
-          echo "File Exchange range: ${base}..${head}"
+          echo "diff_base=${diff_base}" >> "${GITHUB_OUTPUT}"
+          echo "File Exchange range: ${diff_base}..${head} (trusted checker from ${base})"
 
       - name: Extract trusted checker from base commit
         id: trusted
@@ -102,60 +108,115 @@ jobs:
           git show "${BASE_SHA}:scripts/governance/check_file_exchange.py" > "${trusted}/check_file_exchange.py" \
             || { echo "::error::Base commit has no scripts/governance/check_file_exchange.py"; exit 1; }
           # The contract module only exists on bases that already carry contract 1.5 support.
+          has_contract=false
           if git cat-file -e "${BASE_SHA}:scripts/governance/file_exchange_contract.py" 2>/dev/null; then
             git show "${BASE_SHA}:scripts/governance/file_exchange_contract.py" > "${trusted}/file_exchange_contract.py"
+            has_contract=true
           fi
+          # Import guard, written by this workflow (not taken from the head): run with the checker's interpreter flags.
+          cat > "${trusted}/import_guard.py" <<'PYEOF'
+          import os
+          import sys
+          from pathlib import Path
+
+          trusted = Path(os.environ["TRUSTED_DIR"]).resolve()
+          try:
+              import scripts  # noqa: F401
+          except ModuleNotFoundError:
+              pass
+          else:
+              sys.exit("FAIL: 'scripts' is importable; head repository would shadow the trusted checker")
+          if os.environ["HAS_CONTRACT"] == "true":
+              import file_exchange_contract
+
+              origin = Path(file_exchange_contract.__file__).resolve()
+              if origin.parent != trusted:
+                  sys.exit(f"FAIL: contract module resolved outside the trusted dir: {origin}")
+          print("import guard OK")
+          PYEOF
           has_spec=false
           has_report=false
           if grep -Eq 'add_parser\("spec"' "${trusted}/check_file_exchange.py"; then has_spec=true; fi
           if grep -Eq 'add_parser\("report"' "${trusted}/check_file_exchange.py"; then has_report=true; fi
           echo "dir=${trusted}" >> "${GITHUB_OUTPUT}"
+          echo "has_contract=${has_contract}" >> "${GITHUB_OUTPUT}"
           echo "has_spec=${has_spec}" >> "${GITHUB_OUTPUT}"
           echo "has_report=${has_report}" >> "${GITHUB_OUTPUT}"
+
+
+      - name: Verify trusted import resolution (no head shadowing)
+        shell: bash
+        env:
+          TRUSTED_DIR: ${{ steps.trusted.outputs.dir }}
+          HAS_CONTRACT: ${{ steps.trusted.outputs.has_contract }}
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}"
+          uv run --no-project --python 3.12 python -E -s "${TRUSTED_DIR}/import_guard.py"
 
       - name: Validate SPEC and REPORT artifacts with the base checker
         shell: bash
         env:
-          BASE_SHA: ${{ steps.range.outputs.base }}
+          DIFF_BASE: ${{ steps.range.outputs.diff_base }}
           HEAD_SHA: ${{ steps.range.outputs.head }}
           TRUSTED_DIR: ${{ steps.trusted.outputs.dir }}
           HAS_SPEC: ${{ steps.trusted.outputs.has_spec }}
           HAS_REPORT: ${{ steps.trusted.outputs.has_report }}
         run: |
           set -euo pipefail
-          changed="$(git diff --name-only --no-renames --diff-filter=AM "${BASE_SHA}" "${HEAD_SHA}" -- coordination)"
-          specs="$(printf '%s\n' "${changed}" | grep -E '^coordination/.+/SPEC\.md$' || true)"
-          reports="$(printf '%s\n' "${changed}" | grep -E '^coordination/.+/REPORT\.md$' || true)"
           checker="${TRUSTED_DIR}/check_file_exchange.py"
           failures=0
+          specs=()
+          reports=()
+          changed_file="${RUNNER_TEMP}/file-exchange-changed.z"
+          # Written to a file (not process substitution) so a git failure fails the step.
+          git -c core.quotePath=false diff -z --name-only --no-renames --diff-filter=AMT "${DIFF_BASE}" "${HEAD_SHA}" -- coordination > "${changed_file}"
+          while IFS= read -r -d '' path; do
+            lower="${path##*/}"
+            lower="${lower,,}"
+            if [[ "${path}" =~ ^coordination/.+/SPEC\.md$ ]]; then
+              specs+=("${path}")
+            elif [[ "${path}" =~ ^coordination/.+/REPORT\.md$ ]]; then
+              reports+=("${path}")
+            elif [ "${lower}" = "spec.md" ] || [ "${lower}" = "report.md" ]; then
+              echo "::error::Unexpected File Exchange artifact path: ${path}"
+              failures=$((failures + 1))
+            fi
+          done < "${changed_file}"
 
-          if [ -n "${specs}" ]; then
+          # The checker runs outside the workspace with the isolated interpreter flags verified above.
+          cd "${RUNNER_TEMP}"
+          run_checker() {
+            uv run --no-project --python 3.12 python -E -s "${checker}" --repo "${GITHUB_WORKSPACE}" "$@"
+          }
+
+          if [ "${#specs[@]}" -ne 0 ]; then
             if [ "${HAS_SPEC}" = "true" ]; then
-              while IFS= read -r path; do
+              for path in "${specs[@]}"; do
                 echo "::group::spec ${path}"
-                uv run --frozen python "${checker}" --repo "${PWD}" spec "${path}" --commit "${HEAD_SHA}" || failures=$((failures + 1))
+                run_checker spec "${path}" --commit "${HEAD_SHA}" || failures=$((failures + 1))
                 echo "::endgroup::"
-              done <<< "${specs}"
+              done
             else
-              echo "::notice::File Exchange spec validation is bootstrapping: the base checker has no spec subcommand; SPEC files not validated: $(printf '%s' "${specs}" | tr '\n' ' ')"
+              echo "::notice::File Exchange spec validation is bootstrapping: the base checker has no spec subcommand; SPEC files not validated: ${specs[*]}"
             fi
           fi
 
-          if [ -n "${reports}" ]; then
+          if [ "${#reports[@]}" -ne 0 ]; then
             if [ "${HAS_REPORT}" = "true" ]; then
-              while IFS= read -r path; do
-                publication="$(git log -1 --format=%H "${HEAD_SHA}" -- "${path}")"
+              for path in "${reports[@]}"; do
+                publication="$(git -C "${GITHUB_WORKSPACE}" log -1 --format=%H "${HEAD_SHA}" -- "${path}")"
                 if [ -z "${publication}" ]; then
                   echo "::error::No publication commit for ${path} in ${HEAD_SHA}"
                   failures=$((failures + 1))
                   continue
                 fi
                 echo "::group::report ${path}"
-                uv run --frozen python "${checker}" --repo "${PWD}" report "${path}" --commit "${publication}" || failures=$((failures + 1))
+                run_checker report "${path}" --commit "${publication}" || failures=$((failures + 1))
                 echo "::endgroup::"
-              done <<< "${reports}"
+              done
             else
-              echo "::error::The base checker has no report subcommand; REPORT files cannot be validated: $(printf '%s' "${reports}" | tr '\n' ' ')"
+              echo "::error::The base checker has no report subcommand; REPORT files cannot be validated: ${reports[*]}"
               failures=$((failures + 1))
             fi
           fi
