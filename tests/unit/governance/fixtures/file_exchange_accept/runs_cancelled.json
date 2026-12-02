@@ -1,0 +1,4 @@
+[
+  {"databaseId": 12, "headSha": "{CAND}", "status": "completed", "conclusion": "success", "workflowName": "File Exchange", "event": "push", "url": "https://example.invalid/runs/12"},
+  {"databaseId": 11, "headSha": "{CAND}", "status": "completed", "conclusion": "cancelled", "workflowName": "Regression gate", "event": "push", "url": "https://example.invalid/runs/11"}
+]
