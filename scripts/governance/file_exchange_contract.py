@@ -259,6 +259,8 @@ def validate_spec(repo: Path | None, text: str, version: str) -> None:
     new_files = split_fields(field(text, "New files"))
     scope = split_fields(field(text, "Product write paths"))
     require(new_files <= scope, "New files must be listed in Product write paths")
+    if field(text, "Publication mode") == "REPORT_ONLY":
+        require(not scope, "REPORT_ONLY requires Product write paths NONE")
 
 
 # ---------------------------------------------------------------- REPORT
@@ -301,6 +303,27 @@ def check_witnesses(items: Any, required: set[str], exits: dict[str, int | None]
             require(nonempty(item.get(name)), f"{key}: missing concrete {name}")
 
 
+def check_verifier(data: dict[str, Any], exits: dict[str, int | None]) -> None:
+    """1.5 COMPLETE: a fresh verifier session replayed every R/CP on the same candidate and tree."""
+    verifier = data.get("verifier")
+    require(isinstance(verifier, dict), "Missing independent verifier envelope")
+    executor_id = data.get("executor_session")
+    require(
+        nonempty(executor_id)
+        and nonempty(verifier.get("session_id"))
+        and nonempty(verifier.get("request_id"))
+        and verifier["session_id"] != executor_id,
+        "Missing or non-distinct verifier identity",
+    )
+    result = verifier.get("result")
+    if isinstance(result, str):
+        result = json.loads(result)
+    require(isinstance(result, dict) and result.get("verdict") == "PASS", "Verifier did not return PASS")
+    for key in ("spec_commit", "candidate", "tree"):
+        require(result.get(key) == data[key], f"Verifier {key} mismatch")
+    check_witnesses(result.get("witnesses"), set(exits), exits, True)
+
+
 def check_gates(items: Any, spec_gates: dict[str, str], status: str) -> None:
     require(isinstance(items, dict), "Gates must be an object")
     complete = status == "COMPLETE"
@@ -335,4 +358,6 @@ def validate_report(spec_text: str, report_text: str, version: str) -> dict[str,
     exits = expected_exits(spec_text)
     check_witnesses(data.get("witnesses", {}), set(exits), exits, complete)
     check_gates(data.get("gates", {}), parse_gates(field(spec_text, "Mandatory gates")), status)
+    if complete:
+        check_verifier(data, exits)
     return data

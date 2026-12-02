@@ -16,9 +16,11 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 - Acceptance record: <register file and row; the Coordinator updates it after acceptance>
 - Authority: <ticket, approved plan digest and decisions; role and publication route; no authority is inferred from this SPEC>
 - Mandatory reading: <repository-relative paths or anchors, each with its relevance>
+- Skills and roles: <existing SKILL.md paths and the authorized role for each stage>
+- Authorized executor role: <eligible top-level role under current runtime policy; never a fixed model or vendor>
 - Readiness: <owned workspace, environment profile, publication prerequisite>
 
-Acceptance record by domain: AF -> `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md` FRZ row; EC -> `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` or `EQO_MASTER_CLOSURE_MATRIX.md` row; II -> `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` II-W* row; AHE -> `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` row. Name an existing row; never invent an ID.
+Acceptance record by domain: AF -> `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md` FRZ row; EC -> `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` or `EQO_MASTER_CLOSURE_MATRIX.md` row; II -> `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` II-W* row; AHE -> `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` row. Name an existing row; never invent an ID. `Skills and roles` and `Authorized executor role` are optional fields (the validator does not require them); keep them when the task needs specific skills or a restricted runtime.
 
 ## 2. Objective
 <Final behavior, actual gap, benefit and roadmap requirement. Say whether this is new delivery or verification of existing behavior.>
@@ -29,7 +31,7 @@ Acceptance record by domain: AF -> `docs/project/maintainers/qualification/arch_
 - New files: <new-path>
 - Checkpoints: <CP01 with required outcome and condition for proceeding; steps only where order or safety requires>
 
-Paths are semicolon-separated repository-relative paths: write paths are NONE for report-only, never the matching REPORT.md; `New files` is a subset of the write paths, NONE if empty.
+Paths are semicolon-separated repository-relative paths: REPORT_ONLY requires write paths NONE, never the matching REPORT.md; `New files` is a subset of the write paths, NONE if empty.
 
 ## 4. Acceptance
 | ID | Observable behavior | Witness |
@@ -43,7 +45,12 @@ Paths are semicolon-separated repository-relative paths: write paths are NONE fo
 
 Every row needs one `Source:` and either one `Expected exit: N` (N is not 125) or an `Oracle:`. Row IDs must equal the mandatory IDs. Gates are `name:pre` (must PASS before COMPLETE) or `name:post` (PASS or PENDING in a COMPLETE report, settled at acceptance).
 
-Definition of Done: every R/CP has a PASS witness on the exact candidate; every `pre` gate PASS; candidate and report published and verified through the authorized route; CI on the exact candidate SHA is recorded at acceptance. <Add task-specific conditions and any required independent review.>
+Definition of Done:
+- Every R/CP has a PASS witness on the exact candidate; an existing test or a self-reported claim is not a witness.
+- A fresh-session verifier, distinct from the Executor, replayed every R/CP on the same candidate SHA and tree with PASS; its receipt is in REPORT.md.
+- Every `pre` gate is PASS; there are no out-of-scope changes or unresolved blocking defects.
+- Candidate and report are published and verified through the authorized route; CI on the exact candidate SHA is recorded at acceptance.
+- Formal G6/IIAC/FRZ review or closure in scope: <REQUIRED or NOT_APPLICABLE with basis>. <Add task-specific conditions.>
 
 ## 5. Constraints & Delivery
 <Exclusions, security invariants, resource bound and stop conditions. After two ineffective attempts at one cause, name the owner and resume condition.>

@@ -1,6 +1,6 @@
 # INTEGRAX SDD File Exchange
 
-Version: 1.5. One English SPEC.md and one English REPORT.md per task are exchanged on development, never pasted between chats. The machine-checked rules live in `scripts/governance/file_exchange_contract.py`; where this text and the validator differ, the validator wins.
+Version: 1.5. One English SPEC.md and one English REPORT.md per task are exchanged on development, never pasted between chats. The machine-checked rules live in `scripts/governance/file_exchange_contract.py`. The validator is authoritative for the checks it implements; prose rules remain binding.
 
 ## Roles
 - Coordinator (Architect): designs and prioritizes tasks, publishes SPECs, reviews reports, records acceptance. See `ARCHITECT_COORDINATOR_INSTRUCTIONS.md`.
@@ -13,7 +13,7 @@ Version: 1.5. One English SPEC.md and one English REPORT.md per task are exchang
 coordination/{README,SPEC_TEMPLATE,REPORT_TEMPLATE,ARCHITECT_COORDINATOR_INSTRUCTIONS}.md
 coordination/<domain>/<0001-slug>/SPEC.md, REPORT.md
 ```
-Domains and ID prefixes: `arch-freeze` AF, `enterprise-campaign` EC, `intelligence` II, `adaptive-harness-evolution` AHE. Allocate the next unused sequence; create directories only for real tasks. Published SPECs and reports are immutable: a changed task gets a new ID naming its predecessor. English only; no secrets or personal data.
+Domains and ID prefixes: `arch-freeze` AF, `enterprise-campaign` EC, `intelligence` II, `adaptive-harness-evolution` AHE. Allocate the next unused sequence; create directories only for real tasks. Published SPECs and reports are immutable: a changed task gets a new ID naming its predecessor; other tasks' commits do not invalidate an unchanged SPEC. At most one active implementation SPEC per roadmap. English only; no secrets or personal data.
 
 Exclude `coordination/` from default indexing and unscoped search. An Executor reads only its assigned task paths and the sources they cite; a Coordinator may read its own roadmap directories.
 
@@ -22,9 +22,9 @@ The contract applying to an artifact is chosen by the trusted activation commit 
 
 ## The 1.5 flow
 1. SPEC: the Coordinator publishes one SPEC from `SPEC_TEMPLATE.md` and verifies the remote file and commit.
-2. Executor: the Operator hands over the bare SPEC.md path. The Executor reads it at its publication commit on origin/development (`git log -1 --format=%H origin/development -- <path>`, then `git show <SPEC_COMMIT>:<path>`), verifies ancestry and that the file is unchanged, then works in an owned workspace. If the path is unreadable or was altered, report the exact blocker. Begin immediately; no routine confirmation questions.
+2. Executor: the Operator hands over the bare SPEC.md path. The Executor reads it at its publication commit on origin/development (`git log -1 --format=%H origin/development -- <path>`, then `git show <SPEC_COMMIT>:<path>`), verifies ancestry and that the file is unchanged, then works in an owned workspace. No branch switch, reset or auto-merge. If the path is unreadable or was altered, report the exact blocker. Begin immediately; no routine confirmation questions.
 3. Candidate: the Executor freezes a product candidate (full SHA and tree), runs each mandatory witness on it and fixes in-scope failures. After two ineffective corrections of one cause, record owner and resume condition.
-4. REPORT: the Executor publishes REPORT.md from `REPORT_TEMPLATE.md` with the structured receipt. Executor COMPLETE is not task ACCEPTED.
+4. REPORT: a fresh-session verifier, distinct from the Executor, replays every R/CP on the same candidate; the Executor publishes REPORT.md from `REPORT_TEMPLATE.md` with the structured receipt including the verifier receipt. Executor COMPLETE is not task ACCEPTED.
 5. CI: CI runs on the exact candidate SHA.
 6. Acceptance: the Coordinator checks the report against the SPEC and CI, then records acceptance with `scripts/governance/file_exchange_accept.py` and in the SPEC's `Acceptance record` register row. Only then is the task ACCEPTED; `post` gates left PENDING are settled at this step.
 
@@ -32,10 +32,11 @@ A path-only message (optionally prefixed with `@` and an immutable SPEC_COMMIT) 
 
 ## SPEC and REPORT rules (validator-enforced)
 - SPEC: the Execution Directive then headings `## 1. Identity & References`, `## 2. Objective`, `## 3. Implementation`, `## 4. Acceptance`, `## 5. Constraints & Delivery`, each exactly once, in order; header `Template version: 1.5.`
-- Single-valued fields (`- Name: value`, exactly once): `Product baseline: <full SHA> / <full tree>`, `Publication mode`, `Acceptance record`, `Product write paths`, `New files` (subset of write paths; NONE allowed), `Mandatory evidence IDs`, `Mandatory gates`. Short SHAs are rejected in the identity section.
+- Single-valued fields (`- Name: value`, exactly once): `Product baseline: <full SHA> / <full tree>`, `Publication mode`, `Acceptance record`, `Product write paths`, `New files` (subset of write paths; NONE allowed), `Mandatory evidence IDs`, `Mandatory gates`. A `REPORT_ONLY` SPEC requires `Product write paths` NONE. Short SHAs are rejected in the identity section. `Skills and roles` and `Authorized executor role` are optional fields; select the executor from current runtime role policy and keep real domain restrictions.
 - Each R/CP row has one `Source:` and one `Expected exit: N` (not 125) or an `Oracle:`. Gates are written `name:pre|post`.
-- REPORT: header `Template version: 1.5.`, one `- Status:` of COMPLETE, PARTIAL, BLOCKED or FAILED, and one JSON receipt after `<!-- FILE_EXCHANGE_RECEIPT -->` with full `spec_commit`, `candidate`, `tree`, `witnesses` and `gates`.
-- Witnesses: PASS and FAIL carry an integer exit code; PASS needs concrete command, observed result and evidence, and its exit equals the declared `Expected exit`. Exit 125 is a rejected checkout and invalid as a PASS witness. NOT_RUN, PENDING and BLOCKED carry no exit code. COMPLETE needs every witness PASS and every `pre` gate PASS; `post` gates may be PASS or PENDING.
+- REPORT: header `Template version: 1.5.`, headings `## 1. Identity & Result`, `## 2. Verification`, `## 3. Publication`, `## 4. ROADMAP PROGRESS & Remaining Work`; one `- Status:` of COMPLETE, PARTIAL (some outcome delivered, acceptance incomplete), BLOCKED (unmet prerequisite) or FAILED (required execution or verification failed); one JSON receipt after `<!-- FILE_EXCHANGE_RECEIPT -->` with full `spec_commit`, `candidate`, `tree`, `executor_session`, `witnesses` and `gates`.
+- Witnesses: PASS and FAIL carry an integer exit code; PASS needs concrete command, observed result and evidence, and its exit equals the declared `Expected exit`. Exit 125 is a rejected checkout and invalid as a PASS witness. NOT_RUN, PENDING and BLOCKED may omit the exit code. COMPLETE needs every witness PASS and every `pre` gate PASS; `post` gates may be PASS or PENDING; a gate PASS needs evidence.
+- Verifier (mandatory for COMPLETE): the receipt carries a `verifier` object with a `session_id` distinct from `executor_session`, a `request_id`, the same `spec_commit`, `candidate` and `tree`, verdict PASS and PASS replay witnesses for every R/CP under the same exit rules. Record superseded verdicts without erasing failures. Formal G6/IIAC/FRZ review is separate and only required when the SPEC says so.
 - A passing validator is consistency evidence only. It does not prove a command ran or replace review.
 
 ## Publication modes
@@ -48,14 +49,15 @@ The mode is a declaration, not authority: the ticket, approved plan and role reg
 
 ## Evidence and environment
 - Check the exact authorized checkout, a usable task-local environment and a publication route before editing or expensive tests. One task, one writer; never use another writer's checkout.
-- Use the locked environment. If absent in an owned worktree, provision once with `uv sync --frozen --offline --extra dev-ci`; no global install, shared-venv mutation, lock edit or network resolution. Record a real dependency blocker.
-- Bind each R/CP result to the tested full SHA and tree, real command, actual output and exit code. A newer tip or different tree is not the candidate. Reproduce a defect before fixing it where applicable.
+- Use the locked environment. If absent in an owned worktree, provision once with `uv sync --frozen --offline --extra dev-ci`; keep `UV_PROJECT_ENVIRONMENT` unset or the worktree's own `.venv` and `PYTHONPATH` unset, and run the environment-conformance check. No global install, shared-venv mutation, lock edit or network resolution. Record a real dependency blocker.
+- Bind each R/CP result to the tested full SHA and tree, real command, actual output and exit code. An existing test or a self-reported claim is not a witness. A newer tip or different tree is not the candidate. Reproduce a defect before fixing it where applicable.
+- Candidate lineage: for implementation the candidate descends from the baseline and contains the task's non-empty product commits, changing only `Product write paths`; keep those commits separate from concurrent development work. A changed candidate invalidates earlier witnesses and verifier receipt.
 - Candidate identity helper: `scripts/governance/check_file_exchange.py` (`candidate` and `run` commands check SHA, tree and tracked cleanliness before and after; exit 125 is an identity or launch failure).
 
 ## Authority and publication
 The protocol governs transport, not product authorization. Functional scope and digest, role, publication route and gates are separate checks. Apply the standing autonomy decisions in `governance/tickets/T-IGX-099-A.md` within their scope. A closed PR does not authorize a replacement PR or direct push.
 
-Keep product commits and reports separate. Report-only transport uses an owned clean worktree based on freshly fetched origin/development and commits exactly one new matching REPORT.md; if it is behind, copy that file into a new worktree rather than rebasing or stashing foreign work. Use the guarded publication route with canonical hooks and fast-forward only; verify the remote afterwards. Never reset, force push, bypass hooks or alter trust. If no eligible route exists, keep the local report and return `REPORT NOT PUBLISHED` with the blocker. Do not publish failed or unapproved product commits with a report. The report's own SHA is verified after publication, not embedded.
+The Architect publishes only its assigned coordination documents; the Executor publishes only its own REPORT.md plus separately authorized product work; an assigned Coordinator may push exactly one new SPEC in its roadmap. Keep product commits and reports separate. Report-only transport uses an owned clean worktree based on freshly fetched origin/development and commits exactly one new matching REPORT.md; if it is behind, copy that file into a new worktree rather than rebasing or stashing foreign work. Use the guarded publication route with canonical hooks and fast-forward only; verify the remote afterwards. Never reset, force push, bypass hooks or alter trust. If no eligible route exists, keep the local report and return `REPORT NOT PUBLISHED` with the blocker. Do not publish failed or unapproved product commits with a report. The report's own SHA is verified after publication, not embedded.
 
 ## Legacy 1.4.2 artifacts
-Artifacts introduced before the activation commit keep their published protocol and are validated as legacy. Their rules remain as originally published: Template version 1.4.2 in the legacy templates; a mandatory separate read-only verifier in a fresh session (v1.3 and later) whose original receipt is embedded in REPORT.md; a COMPLETE receipt checked by `scripts/governance/check_file_exchange.py`; gates written without a phase. Never silently convert a legacy artifact to 1.5; a changed task gets a new ID.
+Artifacts introduced before the activation commit keep their published protocol and are validated as legacy. The full 1.4.2 documents are at commit 7e422dd3974b7879dced381a7f72f488d40a2bf1 (`git show 7e422dd39:coordination/README.md`). Their rules remain as originally published: Template version 1.4.2 in the legacy templates; a mandatory separate read-only verifier in a fresh session (v1.3 and later) whose original receipt is embedded in REPORT.md; a COMPLETE receipt checked by `scripts/governance/check_file_exchange.py`; gates written without a phase. Never silently convert a legacy artifact to 1.5; a changed task gets a new ID.

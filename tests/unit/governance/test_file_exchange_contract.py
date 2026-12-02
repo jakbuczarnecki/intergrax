@@ -103,18 +103,20 @@ class World:
         data.update(override)
         return data
 
-    def publish_report(self, data: dict, status: str = "COMPLETE", header: str = "1.5", path: str = REPORT) -> str:
-        write(
-            self.repo,
-            path,
+    @staticmethod
+    def report_body(data: dict, status: str = "COMPLETE", header: str = "1.5") -> str:
+        return (
             f"# Report\n\nTemplate version: {header}.\n\n- Status: {status}\n<!-- FILE_EXCHANGE_RECEIPT -->\n"
             + "\x60" * 3
             + "json\n"
             + json.dumps(data)
             + "\n"
             + "\x60" * 3
-            + "\n",
+            + "\n"
         )
+
+    def publish_report(self, data: dict, status: str = "COMPLETE", header: str = "1.5", path: str = REPORT) -> str:
+        write(self.repo, path, self.report_body(data, status, header))
         return commit(self.repo, "report")
 
 
@@ -215,18 +217,18 @@ def test_T01_valid_complete_spec_is_admitted(world):
         ("gate_without_phase", lambda t: t.replace("ticket-governance:pre", "ticket-governance"), "needs a phase"),
         (
             "new_file_not_in_scope",
-            lambda t: t.replace("- New files: new_module.py", "- New files: other.py"),
+            lambda t: t.replace("- New files: NONE", "- New files: other.py"),
             "New files",
         ),
-        ("missing_new_files_field", lambda t: t.replace("- New files: new_module.py\n", ""), "exactly one"),
+        ("missing_new_files_field", lambda t: t.replace("- New files: NONE\n", ""), "exactly one"),
         (
             "missing_acceptance_record",
-            lambda t: t.replace("- Acceptance record: RW_PLAN.md FRZ-0.1 row\n", ""),
+            lambda t: t.replace("- Acceptance record: RW_PLAN.md FRZ-01 row\n", ""),
             "exactly one",
         ),
         (
             "placeholder_acceptance_record",
-            lambda t: t.replace("RW_PLAN.md FRZ-0.1 row", "<register row>"),
+            lambda t: t.replace("RW_PLAN.md FRZ-01 row", "<register row>"),
             "Acceptance record",
         ),
         (
@@ -240,9 +242,19 @@ def test_T01_incomplete_spec_rejected(world, case, mutate, message):
     reject(fxc.validate_spec, world.repo, mutate(world.spec_text()), fxc.CURRENT_VERSION, match=message)
 
 
-def test_T01_no_new_files_none_is_valid(world):
-    text = world.spec_text().replace("- New files: new_module.py", "- New files: NONE")
+def test_T01_direct_development_with_write_paths_and_new_files_is_valid(world):
+    text = (
+        world.spec_text()
+        .replace("Publication mode: REPORT_ONLY", "Publication mode: DIRECT_DEVELOPMENT")
+        .replace("- Product write paths: NONE", "- Product write paths: product.py; new_module.py")
+        .replace("- New files: NONE", "- New files: new_module.py")
+    )
     fxc.validate_spec(world.repo, text, fxc.CURRENT_VERSION)
+
+
+def test_T01_report_only_with_write_paths_rejected(world):
+    text = world.spec_text().replace("- Product write paths: NONE", "- Product write paths: product.py")
+    reject(fxc.validate_spec, world.repo, text, fxc.CURRENT_VERSION, match="REPORT_ONLY requires")
 
 
 # T02 ------------------------------------------------------------------------------------------
@@ -500,7 +512,7 @@ def test_T15_contradictory_identity_rejected_for_complete(world, key, value):
         world.repo,
         REPORT,
         head,
-        match="Wrong SPEC commit" if key == "spec_commit" else "Candidate tree mismatch",
+        match=f"Verifier {key} mismatch",
     )
 
 
@@ -576,3 +588,26 @@ def test_N4_crlf_spec_is_validated_like_lf(world):
     fxc.validate_spec(world.repo, crlf, fxc.CURRENT_VERSION)
     wrong = crlf.replace(f"{world.baseline} / {world.tree}", f"{world.baseline} / {world.root}")
     reject(fxc.validate_spec, world.repo, wrong, fxc.CURRENT_VERSION, match="Baseline tree mismatch")
+
+
+@pytest.mark.parametrize(
+    "mutate, message",
+    [
+        (lambda d: d.pop("verifier"), "Missing independent verifier"),
+        (lambda d: d["verifier"].update(session_id="executor"), "non-distinct"),
+        (lambda d: d["verifier"]["result"].update(candidate="4" * 40), "candidate mismatch"),
+        (lambda d: d["verifier"]["result"].update(verdict="FAIL"), "did not return PASS"),
+    ],
+    ids=["missing_verifier", "same_session", "other_candidate", "not_pass"],
+)
+def test_1_5_complete_requires_distinct_candidate_bound_verifier(world, mutate, message):
+    data = world.receipt("0" * 40)
+    mutate(data)
+    reject(fxc.validate_report, world.spec_text(), world.report_body(data), fxc.CURRENT_VERSION, match=message)
+
+
+def test_1_5_non_complete_report_needs_no_verifier(world):
+    data = world.receipt("0" * 40)
+    data.pop("verifier")
+    body = world.report_body(data, "PARTIAL")
+    assert fxc.validate_report(world.spec_text(), body, fxc.CURRENT_VERSION)
