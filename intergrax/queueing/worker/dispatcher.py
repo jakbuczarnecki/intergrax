@@ -149,28 +149,6 @@ def _carried_bootstrap_quadruple_matches(
     )
 
 
-def _require_claimed_identity_matches_row_authority(
-    *,
-    document_store_task_queue: DocumentStoreTaskQueue,
-    handle: TaskHandle,
-    request,
-) -> None:
-    row = document_store_task_queue._load(handle)
-    row_canonical = document_store_task_queue._canonical_identity_from_row(row) if row is not None else None
-    if row_canonical is None:
-        return
-    claimed = request.identity
-    if claimed is None or not claimed.has_canonical_execution_ids():
-        raise DocumentStoreWakeClaimNotGrantedError(
-            "durable wake refused: claimed request missing full identity required by durable row",
-        )
-    document_store_task_queue.assert_delivery_matches(
-        handle,
-        tenant_id=request.tenant_id,
-        identity=claimed,
-    )
-
-
 def _bind_carried_bootstrap_identity(
     *,
     identity_persistence: BackgroundExecutionIdentityPersistence,
@@ -289,10 +267,10 @@ def _execute_document_store_wake(
         raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
 
     try:
-        _require_claimed_identity_matches_row_authority(
-            document_store_task_queue=document_store_task_queue,
-            handle=handle,
-            request=wake_request,
+        document_store_task_queue.assert_authoritative_claimed_request(
+            handle,
+            wake_request,
+            presented_claim=presented,
         )
     except TaskDeliveryMismatchError as exc:
         raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
@@ -316,17 +294,6 @@ def _execute_document_store_wake(
         attempt_lifecycle=attempt_lifecycle,
         execution_terminal=execution_terminal,
     )
-    if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
-        try:
-            document_store_task_queue.mark_succeeded(
-                handle,
-                output=None,
-                presented_claim=presented,
-            )
-        except StaleClaimError as exc:
-            raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
-        return _durable_wake_terminal_ack()
-
     execution_identity = reentry.identity
     if carried is not None and carried.has_canonical_execution_ids():
         _assert_reentry_matches_carried_row(
@@ -334,6 +301,19 @@ def _execute_document_store_wake(
             tenant_id=wake_request.tenant_id,
             execution_identity=execution_identity,
         )
+    if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
+        try:
+            document_store_task_queue.settle_running_row_for_recorded_terminal(
+                handle,
+                execution_terminal=execution_terminal,
+                tenant_id=tenant_id,
+                task_id=str(execution_identity.task_id),
+                run_id=str(execution_identity.run_id),
+                presented_claim=presented,
+            )
+        except (TaskDeliveryMismatchError, StaleClaimError) as exc:
+            raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
+        return _durable_wake_terminal_ack()
     row = document_store_task_queue._load(handle)
     row_claim = invocation_claim_from_row(row, tenant_id=tenant_id) if row is not None else None
 

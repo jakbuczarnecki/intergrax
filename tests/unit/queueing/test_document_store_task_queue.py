@@ -16,6 +16,7 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
+from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
@@ -516,3 +517,273 @@ def test_document_worker_uses_active_attempt_for_carried_identity(tmp_path: Path
     loaded = admission.identity_persistence.load(transport_ref)
     assert loaded is not None
     assert str(loaded.attempt_id) == carried.attempt_id
+
+
+def _af0007_doc_commit_terminal(
+    admission,
+    carried: TaskExecutionIdentity,
+    outcome: ExecutionTerminalOutcome,
+    tenant_id: str = "t1",
+) -> None:
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id=tenant_id,
+        provider="document_store",
+        transport_task_id="doc-af0007-transport",
+    )
+    admission.identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    admission.execution_terminal.commit_terminal_outcome(
+        tenant_id=tenant_id,
+        task_id=carried.task_id,
+        run_id=carried.run_id,
+        outcome=outcome,
+        reason="af0007",
+    )
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [
+        "foreign_tenant",
+        "missing_identity",
+        "task_id",
+        "principal_id",
+        "trace_id",
+        "task_name",
+        "payload",
+        "run_id",
+        "idempotency_key",
+    ],
+)
+def test_document_worker_refuses_non_authoritative_claim(tmp_path: Path, tamper: str) -> None:
+    secret = f"af0007-doc-claim-{tamper}-32bytes".encode()[:32].ljust(32, b"0")
+    store, queue, _admission, worker = _af0006_doc_worker(tmp_path, secret)
+    carried = _af0006_doc_carried_identity()
+    calls = {"n": 0}
+
+    def handler(**_kwargs):
+        calls["n"] += 1
+        return ToolExecutionResult.ok(_Out())
+
+    worker._registry.register("demo.task", handler)
+    idem = "idem" if tamper == "idempotency_key" else None
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="t1",
+            run_id="transport-r1",
+            task_name="demo.task",
+            payload=b"{}",
+            identity=carried,
+            idempotency_key=idem,
+        ),
+    )
+    real_claim = queue.claim_pending
+
+    def _tampered_claim(*args, **kwargs):
+        claimed = real_claim(*args, **kwargs)
+        if not claimed:
+            return claimed
+        out = []
+        for h, request in claimed:
+            if tamper == "foreign_tenant":
+                request = replace(request, tenant_id="tenant-foreign")
+            elif tamper == "missing_identity":
+                request = replace(request, identity=None)
+            elif tamper == "task_name":
+                request = replace(request, task_name="other.task")
+            elif tamper == "payload":
+                request = replace(request, payload=b"X")
+            elif tamper == "run_id":
+                request = replace(request, run_id="other-run")
+            elif tamper == "idempotency_key":
+                request = replace(request, idempotency_key="other")
+            else:
+                alt = _af0006_doc_alternate_identity()
+                if tamper in ("principal_id", "trace_id"):
+                    request = replace(request, identity=replace(carried, **{tamper: f"tamper-{tamper}"}))
+                else:
+                    request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+            out.append((h, request))
+        return out
+
+    with patch.object(queue, "claim_pending", side_effect=_tampered_claim):
+        assert worker.drain_once() == 1
+    assert calls["n"] == 0
+    row = store.get("intergrax.task_queue.v1:t1", handle.task_id)
+    assert row is not None
+
+
+@pytest.mark.parametrize("outcome", [ExecutionTerminalOutcome.FAILED, ExecutionTerminalOutcome.CANCELLED])
+def test_document_worker_reconciles_unsuccessful_terminal(tmp_path: Path, outcome: ExecutionTerminalOutcome) -> None:
+    secret = f"af0007-doc-terminal-{outcome.value}-32b".encode()[:32].ljust(32, b"0")
+    store, queue, admission, worker = _af0006_doc_worker(tmp_path, secret)
+    carried = _af0006_doc_carried_identity()
+    calls = {"n": 0}
+
+    def handler(**_kwargs):
+        calls["n"] += 1
+        return ToolExecutionResult.ok(_Out())
+
+    worker._registry.register("demo.task", handler)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="t1",
+            run_id="transport-r1",
+            task_name="demo.task",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    _af0007_doc_commit_terminal(admission, carried, outcome)
+    row = store.get("intergrax.task_queue.v1:t1", handle.task_id)
+    assert row is not None
+    # provider on document worker is handle.provider; reentry uses transport_ref tied to document task id
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="t1",
+        provider=handle.provider,
+        transport_task_id=handle.task_id,
+    )
+    admission.identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    admission.execution_terminal.commit_terminal_outcome(
+        tenant_id="t1",
+        task_id=carried.task_id,
+        run_id=carried.run_id,
+        outcome=outcome,
+        reason="af0007-doc",
+    )
+    assert worker.drain_once() == 1
+    assert calls["n"] == 0
+    result = queue.get_result(handle)
+    assert result is not None and result.status is TaskStatus.FAILED
+
+
+def test_document_worker_terminal_reentry_identity_mismatch(tmp_path: Path) -> None:
+    from intergrax.runtime.background_execution.reentry_admission import (
+        BackgroundExecutionReentry,
+        BackgroundExecutionReentryDisposition,
+        admit_background_execution_reentry,
+    )
+
+    secret = b"af0007-doc-terminal-id-mismatch-32b0"
+    store, queue, admission, worker = _af0006_doc_worker(tmp_path, secret)
+    carried = _af0006_doc_carried_identity()
+    calls = {"n": 0}
+
+    def handler(**_kwargs):
+        calls["n"] += 1
+        return ToolExecutionResult.ok(_Out())
+
+    worker._registry.register("demo.task", handler)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="t1",
+            run_id="transport-r1",
+            task_name="demo.task",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="t1",
+        provider=handle.provider,
+        transport_task_id=handle.task_id,
+    )
+    admission.identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    admission.execution_terminal.commit_terminal_outcome(
+        tenant_id="t1",
+        task_id=carried.task_id,
+        run_id=carried.run_id,
+        outcome=ExecutionTerminalOutcome.FAILED,
+        reason="af0007-doc",
+    )
+    real = admit_background_execution_reentry
+
+    def _mismatch_reentry(**kwargs):
+        reentry = real(**kwargs)
+        if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
+            bad = BackgroundExecutionIdentity(
+                tenant_id=reentry.identity.tenant_id,
+                task_id=reentry.identity.task_id,
+                run_id=reentry.identity.run_id,
+                attempt_id=reentry.identity.attempt_id,
+                execution_id=mint_execution_id(),
+            )
+            return BackgroundExecutionReentry(identity=bad, disposition=reentry.disposition)
+        return reentry
+
+    with patch(
+        "intergrax.queueing.providers.document_store.colocated_worker.admit_background_execution_reentry",
+        side_effect=_mismatch_reentry,
+    ):
+        assert worker.drain_once() == 1
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+
+
+def test_document_worker_refuses_unresolved_terminal(tmp_path: Path) -> None:
+    secret = b"af0007-doc-unresolved-terminal-32b0"
+    store, queue, admission, worker = _af0006_doc_worker(tmp_path, secret)
+    carried = _af0006_doc_carried_identity()
+    calls = {"n": 0}
+
+    def handler(**_kwargs):
+        calls["n"] += 1
+        return ToolExecutionResult.ok(_Out())
+
+    worker._registry.register("demo.task", handler)
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="t1",
+            run_id="transport-r1",
+            task_name="demo.task",
+            payload=b"{}",
+            identity=carried,
+        ),
+    )
+    transport_ref = BackgroundTransportExecutionRef(
+        tenant_id="t1",
+        provider=handle.provider,
+        transport_task_id=handle.task_id,
+    )
+    admission.identity_persistence.store_if_absent(
+        transport_ref,
+        BackgroundTransportIdentity(
+            task_id=carried.task_id,
+            run_id=carried.run_id,
+            attempt_id=carried.attempt_id,
+            execution_id=carried.execution_id,
+        ),
+    )
+    admission.execution_terminal.commit_terminal_outcome(
+        tenant_id="t1",
+        task_id=carried.task_id,
+        run_id=carried.run_id,
+        outcome=ExecutionTerminalOutcome.COMPLETED,
+        reason="af0007-doc",
+    )
+    assert worker.drain_once() == 1
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.RUNNING

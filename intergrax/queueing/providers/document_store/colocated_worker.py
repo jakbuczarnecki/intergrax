@@ -198,7 +198,11 @@ class DocumentStoreTaskWorker:
                                 fence=row_claim.fence,
                             )
                         try:
-                            self._require_claimed_identity_matches_row_authority(handle, request)
+                            self._queue.assert_authoritative_claimed_request(
+                                handle,
+                                request,
+                                presented_claim=presented,
+                            )
                         except TaskDeliveryMismatchError:
                             continue
                         carried = request.identity
@@ -213,13 +217,6 @@ class DocumentStoreTaskWorker:
                             attempt_lifecycle=self._attempt_lifecycle,
                             execution_terminal=self._execution_terminal,
                         )
-                        if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
-                            self._queue.mark_succeeded(
-                                handle,
-                                output=None,
-                                presented_claim=presented,
-                            )
-                            continue
                         execution_identity = reentry.identity
                         if carried is not None and carried.has_canonical_execution_ids():
                             if not self._reentry_matches_carried_row(
@@ -228,6 +225,19 @@ class DocumentStoreTaskWorker:
                                 execution_identity=execution_identity,
                             ):
                                 continue
+                        if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
+                            try:
+                                self._queue.settle_running_row_for_recorded_terminal(
+                                    handle,
+                                    execution_terminal=self._execution_terminal,
+                                    tenant_id=request.tenant_id,
+                                    task_id=str(execution_identity.task_id),
+                                    run_id=str(execution_identity.run_id),
+                                    presented_claim=presented,
+                                )
+                            except TaskDeliveryMismatchError:
+                                continue
+                            continue
                         idem_store = self._idempotency_store or self._queue._idempotency_store
                         result = admit_background_execution_handler(
                             transport_ref=transport_ref,
@@ -304,26 +314,6 @@ class DocumentStoreTaskWorker:
             and str(persisted.run_id) == carried.run_id
             and str(persisted.attempt_id) == carried.attempt_id
             and str(persisted.execution_id) == carried.execution_id
-        )
-
-    def _require_claimed_identity_matches_row_authority(
-        self,
-        handle: TaskHandle,
-        request: TaskRequest,
-    ) -> None:
-        row = self._queue._load(handle)
-        row_canonical = self._queue._canonical_identity_from_row(row) if row is not None else None
-        if row_canonical is None:
-            return
-        claimed = request.identity
-        if claimed is None or not claimed.has_canonical_execution_ids():
-            raise TaskDeliveryMismatchError(
-                "document worker refused: claimed request missing full identity required by durable row",
-            )
-        self._queue.assert_delivery_matches(
-            handle,
-            tenant_id=request.tenant_id,
-            identity=claimed,
         )
 
     def _bind_carried_bootstrap_identity(

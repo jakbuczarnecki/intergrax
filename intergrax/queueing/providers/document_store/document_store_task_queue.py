@@ -26,7 +26,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId, TaskId
+from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId, TaskId, validate_run_id
+from intergrax.contracts.execution_terminal import (
+    ExecutionTerminalConflictError,
+    ExecutionTerminalError,
+    ExecutionTerminalOutcome,
+)
 from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     IdempotencyStore,
@@ -66,6 +71,8 @@ from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.payloads.canonical import TaskLifecyclePayloadV1
 from intergrax.runtime.events.payloads.spine_families import TaskProgressPayloadV1
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.execution.execution_terminal.persistence import validate_terminal_run_id_consistency
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 
 DOCUMENT_STORE_TASK_QUEUE_PROVIDER = "document_store"
 _PARTITION_PREFIX = "intergrax.task_queue.v1"
@@ -132,6 +139,62 @@ class DocumentStoreWakeClaimNotGrantedError(RuntimeError):
 
 class TaskDeliveryMismatchError(ValueError):
     """Delivery tenant or identity does not match the durable task row."""
+
+
+def _identity_has_present_fields(identity: TaskExecutionIdentity) -> bool:
+    return any(
+        (
+            identity.task_id,
+            identity.run_id,
+            identity.attempt_id,
+            identity.execution_id,
+            identity.principal_id,
+            identity.trace_id,
+        )
+    )
+
+
+def _assert_identity_authority_between(
+    *,
+    row: dict[str, object],
+    claimed_identity: TaskExecutionIdentity | None,
+) -> None:
+    raw = row.get("identity")
+    if raw is not None and not isinstance(raw, dict):
+        raise TaskDeliveryMismatchError("stored task identity is malformed")
+    if raw is None:
+        if claimed_identity is not None and _identity_has_present_fields(claimed_identity):
+            raise TaskDeliveryMismatchError("injected identity on identity-absent row")
+        return
+    try:
+        stored = TaskExecutionIdentity.from_dict(raw)
+    except ValueError as exc:
+        raise TaskDeliveryMismatchError("stored task identity is malformed") from exc
+    if not _identity_has_present_fields(stored):
+        if claimed_identity is not None and _identity_has_present_fields(claimed_identity):
+            raise TaskDeliveryMismatchError("injected identity on identity-absent row")
+        return
+    if claimed_identity is None:
+        raise TaskDeliveryMismatchError("claimed request missing identity required by durable row")
+    if stored.has_canonical_execution_ids():
+        if not claimed_identity.has_canonical_execution_ids():
+            raise TaskDeliveryMismatchError("claimed request missing full identity required by durable row")
+        if stored != claimed_identity:
+            raise TaskDeliveryMismatchError("claimed identity does not match authoritative row identity")
+        return
+    for field in ("task_id", "run_id", "attempt_id", "execution_id"):
+        stored_value = getattr(stored, field)
+        if stored_value is None:
+            continue
+        if getattr(claimed_identity, field) != stored_value:
+            raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
+    for field in ("principal_id", "trace_id"):
+        stored_value = getattr(stored, field)
+        claimed_value = getattr(claimed_identity, field)
+        if stored_value is None and claimed_value is not None:
+            raise TaskDeliveryMismatchError("claimed identity injects optional field absent on row")
+        if stored_value is not None and claimed_value != stored_value:
+            raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
 
 
 def _assert_delivery_matches_row(
@@ -344,6 +407,98 @@ class DocumentStoreTaskQueue(TaskQueue):
             payload=payload,
             idempotency_key=idempotency_key,
         )
+
+    def assert_authoritative_claimed_request(
+        self,
+        handle: TaskHandle,
+        request: TaskRequest,
+        *,
+        presented_claim: LeaseOwnership | None = None,
+    ) -> None:
+        """Fail closed when a claimed worker request does not match the durable row authority."""
+        row = self._load(handle)
+        if row is None:
+            raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
+        row_tenant = str(row.get("tenant_id") or "").strip()
+        if row_tenant != request.tenant_id:
+            raise TaskDeliveryMismatchError(
+                f"claimed tenant {request.tenant_id!r} does not match row tenant {row_tenant!r}",
+            )
+        row_task_id = str(row.get("task_id") or "").strip()
+        if row_task_id != handle.task_id:
+            raise TaskDeliveryMismatchError("claimed task id does not match durable row task id")
+        if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+            raise TaskDeliveryMismatchError("authoritative claim validation requires a RUNNING row")
+        if read_claim_from_row(row) is not None:
+            _require_live_row_claim(row, presented=presented_claim)
+        authoritative = self._request_from_row(request.tenant_id, row)
+        if (
+            authoritative.task_name != request.task_name
+            or authoritative.run_id != request.run_id
+            or authoritative.payload != request.payload
+            or _delivery_idempotency_key(authoritative.idempotency_key)
+            != _delivery_idempotency_key(request.idempotency_key)
+        ):
+            raise TaskDeliveryMismatchError("claimed durable request does not match authoritative row fields")
+        _assert_identity_authority_between(row=row, claimed_identity=request.identity)
+
+    def settle_running_row_for_recorded_terminal(
+        self,
+        handle: TaskHandle,
+        *,
+        execution_terminal: ExecutionTerminalService,
+        tenant_id: str,
+        task_id: str,
+        run_id: str | None,
+        presented_claim: LeaseOwnership | None,
+    ) -> None:
+        """Reconcile a claimed RUNNING row with durable terminal authority without fabricating success."""
+        try:
+            record = execution_terminal.get_terminal_record(tenant_id=tenant_id, task_id=task_id)
+        except ExecutionTerminalError as exc:
+            raise TaskDeliveryMismatchError(str(exc)) from exc
+        if record is None:
+            raise TaskDeliveryMismatchError("missing execution terminal record for recorded terminal reentry")
+        incoming = validate_run_id(run_id) if run_id is not None else None
+        try:
+            validate_terminal_run_id_consistency(record, incoming)
+        except ExecutionTerminalConflictError as exc:
+            raise TaskDeliveryMismatchError(str(exc)) from exc
+
+        if record.outcome in (
+            ExecutionTerminalOutcome.FAILED,
+            ExecutionTerminalOutcome.CANCELLED,
+        ):
+            reason = f"terminal_outcome:{record.outcome.value}"
+            if record.reason:
+                reason = f"{reason}:{record.reason[:400]}"
+            self.mark_failed(
+                handle,
+                error_message=reason[:500],
+                presented_claim=presented_claim,
+            )
+            settled = self.get_result(handle)
+            if settled is None or settled.status is not TaskStatus.FAILED:
+                raise TaskDeliveryMismatchError("terminal failure settlement unconfirmed")
+            return
+
+        if record.outcome is ExecutionTerminalOutcome.COMPLETED:
+            row = self._load(handle)
+            if row is None:
+                raise TaskDeliveryMismatchError("missing row for completed terminal reconciliation")
+            encoded = row.get("output_base64")
+            if not isinstance(encoded, str) or not encoded:
+                raise TaskDeliveryMismatchError(
+                    "completed terminal without authoritative queue result",
+                )
+            output = base64.b64decode(encoded.encode("ascii"))
+            self.mark_succeeded(handle, output=output, presented_claim=presented_claim)
+            settled = self.get_result(handle)
+            if settled is None or settled.status is not TaskStatus.SUCCEEDED:
+                raise TaskDeliveryMismatchError("terminal duplicate settlement unconfirmed")
+            return
+
+        raise TaskDeliveryMismatchError(f"unsupported terminal outcome {record.outcome!r}")
 
     @property
     def document_store(self) -> DocumentStore:
