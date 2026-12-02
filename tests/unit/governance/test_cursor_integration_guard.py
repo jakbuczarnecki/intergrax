@@ -130,8 +130,6 @@ def test_guard_denies_variants(cmd: str) -> None:
         "git -C x commit -m wip",
         "git merge --no-ff feat/x",
         'git -C D:/_wt/int merge --no-ff -m "merge S1" igx/s1',
-        "git worktree add -b feat/x D:/Projekty/_wt/intergrax/feat-x HEAD",
-        "git -C D:/Projekty/intergrax worktree add --detach D:/Projekty/_wt/intergrax/feat-y",
         "git worktree list",
         "git worktree remove D:/_wt/x",
         "git branch feat/x",
@@ -157,6 +155,27 @@ def test_guard_denies_variants(cmd: str) -> None:
 )
 def test_guard_allows_local_and_read_commands(cmd: str) -> None:
     assert _permission(cmd) == "allow", cmd
+
+
+def _canonical_wt(slug: str) -> str:
+    """Canonical worktree destination for this checkout, built from the real repo root (OS-independent)."""
+    layout = guard._layout
+    root = layout.git_toplevel(ROOT) or ROOT
+    return layout.worktree_destination(root, slug).as_posix()
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "git worktree add -b feat/x {dest} HEAD",
+        "git -C {root} worktree add --detach {dest}",
+    ],
+)
+def test_guard_allows_canonical_worktree_add(template: str) -> None:
+    layout = guard._layout
+    root = (layout.git_toplevel(ROOT) or ROOT).as_posix()
+    cmd = template.format(root=root, dest=_canonical_wt("feat-x"))
+    assert guard.decide({"command": cmd, "cwd": str(ROOT)})["permission"] == "allow", cmd
 
 
 @pytest.mark.parametrize("value", [None, [], {}, {"command": 7}])
