@@ -255,6 +255,7 @@ def validate_spec(repo: Path | None, text: str, version: str) -> None:
     _check_baseline(repo, text, strict=True)
     expected_exits(text)
     require(bool(parse_gates(field(text, "Mandatory gates"))), "No mandatory gates")
+    require(nonempty(field(text, "Acceptance record")), "Acceptance record must name a domain register row")
     new_files = split_fields(field(text, "New files"))
     scope = split_fields(field(text, "Product write paths"))
     require(new_files <= scope, "New files must be listed in Product write paths")

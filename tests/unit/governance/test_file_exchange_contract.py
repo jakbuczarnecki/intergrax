@@ -220,6 +220,16 @@ def test_T01_valid_complete_spec_is_admitted(world):
         ),
         ("missing_new_files_field", lambda t: t.replace("- New files: new_module.py\n", ""), "exactly one"),
         (
+            "missing_acceptance_record",
+            lambda t: t.replace("- Acceptance record: RW_PLAN.md FRZ-0.1 row\n", ""),
+            "exactly one",
+        ),
+        (
+            "placeholder_acceptance_record",
+            lambda t: t.replace("RW_PLAN.md FRZ-0.1 row", "<register row>"),
+            "Acceptance record",
+        ),
+        (
             "invalid_mode",
             lambda t: t.replace("Publication mode: REPORT_ONLY", "Publication mode: SOMETIMES"),
             "publication mode",
