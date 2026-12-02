@@ -1,7 +1,7 @@
 # INTEGRAX SDD — Autonomous Delivery Architecture
 
 **Document ID:** SDD-ARCH-001  
-**Revision:** 2.0-R1  
+**Revision:** 2.0-R2  
 **Status:** CANONICAL TARGET ARCHITECTURE — OPERATOR-ACCEPTED DESIGN; IMPLEMENTATION AND QUALIFICATION OPEN  
 **Established:** 2026-12-02  
 **Scope:** Repository-level software delivery, DevOS integration and model-independent agent orchestration  
@@ -35,6 +35,14 @@ This target is not permission to disregard a currently effective rule. Resolve c
 The system MUST deliver observable, coherent, business-relevant capabilities; issue executable specifications; preserve bounded executor autonomy; obtain independent candidate-bound evidence; integrate authorized changes safely; settle acceptance and update roadmap progress; recover after failures and restarts; support qualified providers without forcing a single model; and make cost and throughput observable.
 
 It MUST NOT introduce a duplicate ticket system, a second permanent governance engine, a new product runtime dependency, mandatory vendor choice, a per-task remote branch/PR policy, automatic authorization expansion, self-certification, hidden background execution, or bureaucracy that grows without demonstrated value. It is not a security guarantee against arbitrary administrators or unrestricted credentials. It does not replace the INTEGRAX product's runtime orchestration architecture.
+
+### 1.2.1 Product delivery first and minimal agent cognitive overhead (C01–C02)
+
+The primary success criterion is accepted business functionality, not procedural activity. The Architect MUST concentrate on business outcomes, architectural decisions, coherent task scope and behavioral acceptance oracles. The Executor MUST concentrate on implementing, testing and correcting the specified capability. The independent verifier concentrates on actual behavioral evidence. Routine deterministic operations (SPEC validation, authority and identity checks, workspace/environment preparation, evidence capture, applicable gate execution, publication checks, CI reconciliation and progress calculation) SHOULD be performed by the existing delivery infrastructure wherever technically feasible and authorized. The model receives a compact result and an actionable next step; detailed diagnostics remain available on demand. Do not hide a genuine failure, uncertainty or authority boundary.
+
+Provide one task-local context containing the business objective, relevant code/contract references, implementation steps, success conditions, approved scope and necessary constraints; avoid duplicating global governance text and rediscovering already validated facts. An infrastructure failure result should identify the failed check, actual cause/evidence, safe next action, responsible owner and whether a material Operator decision is necessary. A successful result should be concise and link to durable proof. This is a requirement on interfaces of existing components, not a mandate for another wrapper, DSL, agent or service.
+
+No new mandatory component, ceremony, repeated qualification or abstraction may be introduced without a demonstrated defect or binding obligation and a proportionate safety, reliability or delivery-efficiency justification. Optimize the smallest existing component. Never trade away an applicable safety gate, independent evidence or authority to achieve a performance target.
 
 ### 1.3 Reusable project setup and commercial boundary
 
@@ -505,6 +513,12 @@ Illustrative numbers (not live progress): active implementation 12/20 → 14/20 
 
 Track actual cycle time, accepted requirements per hour for comparable work, token/cost per accepted requirement when measured, test repeats, verifier invocations, governance time, queue wait and CI wait, routine mid-task steering, manual handoffs and material decisions separately. No ratio with zero accepted requirements. Use measured timestamps or label estimates/UNKNOWN; no fabricated savings. Target zero routine interventions and after A5 zero manual path handoffs. 80% implementation-oriented share observational goal, not gate. Mandatory quality/security remain; use empirical data to reduce repetition.
 
+### 13.1 Operational efficiency qualification (C03)
+
+Use ordinary product delivery as the qualification workload. Record the first real pilot and the next 20 consecutive product assignments in a declared normal-delivery observation window; include failed, blocked, cancelled and still-open assignments, all retries and supporting infrastructure/qualification work. Declare the cohort and comparison method before observing results, preserve all outcomes, and report unfinished lead times as censored/open rather than discarding them. Count distinct accepted canonical requirements once. Separate end-to-end wall-clock lead time (including CI/queue waits) from active model effort, routine procedural effort and required product testing/independent verification. Track routine steering separately from genuine material decisions and explicitly authorized transitional handoffs. Use existing session/CI/Git/acceptance data; unavailable telemetry is UNKNOWN, not zero. No new telemetry platform is required.
+
+The companion roadmap defines proposed quantitative optimization targets and the evidence required to assess them. Do not claim a speedup or cost reduction without comparable work, consistent measurement boundaries and a positive accepted-output baseline. A zero-output historical baseline cannot yield a percentage productivity improvement. Technical and reliability invariants are mandatory; numeric efficiency targets are provisional until calibrated against measured representative delivery and approved as applicable acceptance thresholds. Unknown or missed targets must be reported honestly, with a specific evidence-based improvement or limitation; they cannot establish demonstrated operational efficiency. Do not postpone lawful product delivery solely to complete this observation window.
+
 ## 14. Controlled migration and historical evolution
 
 Control plane must not certify its own change. Keep existing trusted guard in force while developing candidate successor in isolated workspace. Obtain exact approved change scope and authority; test positive and negative paths in disposable controlled repos and real qualified runtimes; obtain independent verdict; publish/activate through previously authorized trusted route. If existing controls block legitimate migration, resolve actual policy decision through owner; never disable guard or bypass. RCV-02–RCV-05 are one integrated compatibility unit; independently testable commits preferred over a single huge commit. Activate coherent contract, adapters and guard together.
@@ -547,10 +561,21 @@ When debugging a future failure, reproduce from exact observed commit and runtim
 | INV-16 | Explicit blockers, bounded retries, no destructive recovery or fabricated success | RCV-07, RCV-09 |
 | INV-17 | Progress separates implementation, technical acceptance and canonical closure | RCV-08 |
 | INV-18 | Accepted value, not procedural volume, drives delivery economics | RCV-08, RCV-11 |
+| INV-19 | Business-relevant accepted product behavior is the primary delivery outcome; process expansion requires demonstrated need | RCV-07, RCV-08, RCV-11 |
+| INV-20 | Routine deterministic operations are handled by existing infrastructure wherever feasible and authorized; models retain semantic decisions | RCV-01, RCV-02, RCV-03, RCV-04, RCV-05 |
+| INV-21 | Task context and routine results are concise, sufficient and actionable; full evidence and true blockers remain accessible | RCV-02, RCV-03, RCV-05, RCV-07, RCV-08 |
+| INV-22 | Operational reliability, throughput, lead time and cost are empirically assessed on representative consecutive real work, without selective reporting | RCV-08, RCV-11 |
+| INV-23 | Lean-first is a transitional delivery profile, not full target qualification; deferred A5 and four-domain acceptance remain target obligations | RCV-10, RCV-11 |
 
 ## 16. Required qualification and operational acceptance
 
 Companion roadmap is authoritative work and test register. Before system ready, demonstrate managed publication guard can deny invalid and admit valid work, actual independent witnesses, safe concurrent isolated tasks, correct post-CI recovery, restart/idempotence, real FAIL-to-correction-to-PASS loop, actual autonomous two-task handoff. Deliver and accept real product capability in each of four roadmaps, with formal closure only when in scope and all authority satisfied. Prove final operating version, including material changes made after pilot. Carry forward only still-valid pilot evidence. Required CI passes; no weakened gate, fake COMPLETE, premature managed publication or routine intervention. Measure overhead empirically. No global protection/runtime support claim beyond qualified profiles.
+
+### 16.1 Separate technical, product and operational qualification (C03–C04)
+
+SDD-Q1 (technical qualification) demonstrates the mandatory contract, evidence, authority, publication and recovery controls, including applicable negative cases. SDD-Q2 (product delivery qualification) demonstrates four accepted real capabilities, one per roadmap, and actual qualified autonomous operation including the A5 obligations of section 3.1. The first accepted capability is an earlier milestone, not proof of Q2. SDD-Q3 (operational efficiency qualification) evaluates the consecutive-task observation described in section 13.1, with the reliability invariants retained and the measured economic outcomes disclosed. These labels are local SDD assessment levels, not replacements for any INTEGRAX G2/G6, IIAC, FRZ or other certification gate. Evidence may be accumulated during normal delivery; do not repeat already valid qualification work merely to satisfy the labels.
+
+The approved [T-IGX-100-A lean-first plan](../../../../governance/tickets/plans/PLAN_T-IGX-100-A.md), D0-1 and D0-3, remains the binding execution authority for that scope and retains its exact approved digest. Its optional W6, manual Operator publication and substituted RCV-11 qualification are transitional limitations, not evidence that the full canonical target is satisfied. Continue the existing authorized implementation and first pilot without restarting or expanding its write set. Retain the current approved publisher and independent review requirements. Completing that plan may establish a useful bounded delivery profile; it cannot establish full A5 or final canonical qualification without the missing evidence. Any additional implementation or change to approved scope, publication rights or acceptance authority requires the appropriate separately approved continuation or addendum. This revision is a target-design clarification; it does not itself grant authority, modify the approved plan, activate a contract or supersede an existing Operator decision.
 
 ## 17. Source and decision index
 
@@ -576,5 +601,6 @@ The 2026-12-02 recovery design consolidates earlier repository audit, two suppli
 | Recovery v1.0 | DR-00–DR-08 proposal | Superseded as implementation plan; history retained |
 | Recovery v2.0 | RCV-00–RCV-11, shared contract and guard, actual handoff | Target reviewed |
 | **2.0-R1 / 2026-12-02** | Accept K01-K07: earlier pilot and A5 feasibility, IIAC/AF dependencies, trusted bootstrap, finalization lease, post-CI recovery, empirical economics | Canonical target accepted by Operator; implementation not qualified |
+| **2.0-R2 / 2026-12-02** | C01–C04: product-first interfaces, minimal cognitive overhead, operational efficiency assessment, explicit lean-first transition; INV-19–23 | Target clarification; existing approved execution scope and historical evidence unchanged; new qualification not yet demonstrated |
 
 Future revision entries identify actual authority, source and verification commits. Architecture and roadmap are published together; Git history supplies exact publication identity. No self-referential commit placeholder required.

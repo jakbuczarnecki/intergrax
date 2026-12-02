@@ -1,7 +1,7 @@
 # INTEGRAX SDD — Autonomous Delivery Implementation Roadmap
 
 **Document ID:** SDD-ROADMAP-001  
-**Revision:** 2.0-R1  
+**Revision:** 2.0-R2  
 **Status:** CANONICAL IMPLEMENTATION ROADMAP — DESIGN ACCEPTED; EXECUTION SUBJECT TO APPLICABLE AUTHORITY  
 **Established:** 2026-12-02  
 **Architecture:** [SDD Autonomous Delivery Architecture](../architecture/SDD_AUTONOMOUS_DELIVERY_ARCHITECTURE.md)  
@@ -15,7 +15,7 @@
 
 Restore the ability to autonomously deliver, prove, publish and accept real software capabilities across INTEGRAX's four roadmaps, while reducing the operator's routine work and preventing another cycle of developing SDD instead of delivering INTEGRAX.
 
-This is the canonical implementation work breakdown for accepted recovery design v2.0-R1. It supersedes the proposed DR-00–DR-08 sequence and incorporates twelve RCV packages plus the seven targeted corrections. It is not an approved implementation ticket or authorization to change policy, hooks, CI, branch protection, credentials or domain write sets. Existing binding authority, role separation, independent qualification and frozen-path rules apply. Prepare one precise prospective recovery mandate for necessary authorized scopes; resolve material decisions through proper owner. Do not ask for routine consent already provided.
+This is the canonical implementation work breakdown for the recovery design v2.0-R1, with the targeted v2.0-R2 outcome and efficiency clarifications. It supersedes the proposed DR-00–DR-08 sequence and incorporates twelve RCV packages plus the seven targeted corrections. It is not an approved implementation ticket or authorization to change policy, hooks, CI, branch protection, credentials or domain write sets. Existing binding authority, role separation, independent qualification and frozen-path rules apply. Prepare one precise prospective recovery mandate for necessary authorized scopes; resolve material decisions through proper owner. Do not ask for routine consent already provided.
 
 Use this roadmap as canonical source of recovery outcomes, dependency order, tests, current status and historical evolution. Each assignment must cite applicable RCV and F identifiers, architecture invariants, authorized write set, concrete commands/oracles, evidence and acceptance authority. Use existing SPEC/REPORT transport and DevOS process. Do not turn each row into a separate session or document when coherent grouping is more efficient. Do not reopen full architectural review unless a demonstrated defect requires material decision.
 
@@ -75,6 +75,17 @@ flowchart TB
 | F5 | RCV-09/10 + RCV-06C if required | M4 debt settled, consecutive automated deliveries and valid final policy | OPEN |
 | F6 | RCV-11 | M5 four accepted capabilities and end-to-end negative tests | OPEN |
 
+### 2.1 R2 targeted corrections — delivery focus, not a new implementation wave
+
+| Correction | Existing package binding | Required observable outcome |
+|---|---|---|
+| C01 Product Delivery First | RCV-07, RCV-08, RCV-11 / INV-19 | SPEC and review centered on a coherent business capability; actual accepted behavior drives progress; no process-only work unless justified by a named delivery, security or reliability need |
+| C02 Minimal Agent Cognitive Overhead | RCV-01–05, RCV-07–08 / INV-20–21 | Reuse existing deterministic checks and runtime helpers; compact task context and actionable result/error with owner and next step; no repeated model reconstruction of routine procedures; full evidence retained |
+| C03 Operational Efficiency Qualification | RCV-08, RCV-11 / INV-22 | Assess real consecutive delivery using section 13.1; measure throughput, cost and procedural overhead without inventing results |
+| C04 Lean-first Is Transitional | RCV-10, RCV-11 / INV-23 | Retain full A5 and four-roadmap qualification as canonical target; bounded lean delivery is a valid intermediate milestone, not final target completion |
+
+Keep F1–F6 and all RCV IDs. Reuse W1/W2 work already delivered; continue W3 and existing authorized tasks. Apply the interface clarifications when completing the relevant already-authorized components; defer additional scope to a properly approved continuation. The approved [T-IGX-100-A plan](../../../../governance/tickets/plans/PLAN_T-IGX-100-A.md), including D0-1, D0-3 and its digest, is not amended by this document. Its lean scope can be accepted independently while target gaps remain open. No new implementation mandate, mandatory workflow engine, telemetry system or extra audit session is created here.
+
 ## 3. Canonical package register
 
 | Package | Purpose | Depends on | Wave | Status |
@@ -89,8 +100,8 @@ flowchart TB
 | RCV-07 | Autonomous executor correction loop | usable core; all required acceptance gates for closure | F3/F4 | OPEN (W4 pilot EC-0006) |
 | RCV-08 | Autonomous Coordinator and roadmap progress | 02–07 | F4 | OPEN (W4) |
 | RCV-09 | Existing delivery debt settlement | 03–08 | F5 | OPEN (W5) |
-| RCV-10 | Actual automated handoff and recovery | feasibility at F1; completion after 07/08 | F1/F5 | DEFERRED, optional time-boxed (W6) |
-| RCV-11 | End-to-end product qualification | 00–10; early pilot feeds final evidence | F3/F6 | REPLACED by measured roadmap delivery after first accepted capability (D0-1) |
+| RCV-10 | Actual automated handoff and recovery | feasibility at F1; completion after 07/08 | F1/F5 | DEFERRED under approved lean plan (optional W6); full A5 target OPEN, continuation authority required |
+| RCV-11 | End-to-end product qualification | 00–10; early pilot feeds final evidence | F3/F6 | REPLACED within lean plan by measured delivery (D0-1); canonical four-roadmap and operational qualification OPEN |
 
 Dependencies describe acceptance, not prohibition on parallel read-only design or isolated preparations. For each package required test/evidence is exit condition; its ID traceable to acceptance matrix in section 10.
 
@@ -347,7 +358,7 @@ Review all changes since RCV-06B, including dispatcher, adapters, hooks and CI, 
 | F6.03 | INTERGRAX INTELLIGENCE: one coherent remaining authorized product requirement accepted |
 | F6.04 | ADAPTIVE HARNESS: one coherent remaining authorized product requirement accepted |
 | F6.05 | All applicable negative/positive tests in section 10 executed on qualified profiles, including real contention, restart, evidence and guard behavior |
-| F6.06 | Empirical throughput, cost and intervention measurements; assess unnecessary reruns, queue wait and governance overhead |
+| F6.06 | Operational efficiency assessment during 20 consecutive real product assignments (section 13.1); assess throughput, cost, lead time, unnecessary reruns, queue wait and procedural effort |
 | F6.07 | Independent final acceptance of recovery program with explicit supported profile list, unresolved limitations and canonical evidence |
 
 Tasks must deliver real value, not duplicate accepted work or be selected only for ease. Prefer unresolved durable execution/terminal safety, GCA lifecycle, memory admission/durability and adaptive accounting if these remain open and authorized. Refresh requirements at execution. Genuine accepted early pilot may count once if evidence remains applicable to final target and all required controls still demonstrated. Do not repeat valid work simply to obtain new metrics. Qualify concurrency using overlapping actual tasks in distinct worktrees, serialized finalization; supplement with controlled four-roadmap contention and adversarial fixtures. Formal closure and technical task acceptance separately counted.
@@ -362,7 +373,7 @@ Tasks must deliver real value, not duplicate accepted work or be selected only f
 - Actual A5 consecutive handoff demonstrated, duplicate/restart recovery and real parallel workspace behavior qualified.
 - Progress reported each iteration; measurable accepted requirement increments in all four roadmaps; formal closures only where authorized.
 - Final runtime/host support declared only for actually tested profiles. Historical limitations and real blockers disclosed.
-- Comparable performance/cost measured or explicitly UNKNOWN; no invented savings.
+- SDD-Q3 operational assessment completed on the declared consecutive-task cohort; report actual reliability and measured economics, missing data and unmet provisional targets. Do not claim demonstrated efficiency or savings without supporting evidence; apply any binding quantitative thresholds only after their calibration and proper approval.
 - Independent final program verdict and source/activation commits recorded. No program PASS solely from completed documents or helper tests.
 
 ---
@@ -468,6 +479,32 @@ When accepted count zero, unit-cost and improvement ratios undefined; report act
 | 1 | Example-01 | 12/20 → 14/20 (+2) | 8/20 → 8/20 (0) | 2/9 → 2/9 (0) | Independent finding; correct same scope |
 | 2 | Example-01 | 14/20 → 14/20 (0) | 8/20 → 10/20 (+2) | 2/9 → 2/9 (0) | Valid technical acceptance; formal bundle incomplete |
 
+### 13.1 Operational efficiency qualification (R2 / C03)
+
+Use the first real pilot for immediate feedback and predeclare the next consecutive 20 product assignments during ordinary roadmap delivery, not a separate synthetic audit campaign. Count failed/blocked/cancelled/open tasks and all attempts; declare observation end and report unresolved lead times as open/censored. Include associated infrastructure and review cost, and count separately all new assignments (including report-only and infrastructure) in the normal delivery window for the implementation share. Freeze the requirement IDs and comparable complexity/risk groups before evaluating results. Report accepted/assigned outcomes, blocker classes and lead-time distribution, not just averages of successful cases. Use existing durable records and actual available session metrics.
+
+| Metric | Measurement | Proposed target |
+|---|---|---|
+| False COMPLETE / premature managed publication | All observed assignments and negative tests | 0 (mandatory reliability) |
+| Routine mid-task Operator interventions | Count unneeded steering; track material decisions and authorized transitional handoffs separately | 0 (mandatory reliability in qualified profile) |
+| Unnecessary repeated qualification | Reruns on unchanged identity with still-valid evidence and no binding reason | 0 |
+| Implementation-oriented task share | Product implementation/repair assignments / all issued assignments in the declared normal-delivery window | ≥80% |
+| Routine procedural overhead | Active agent time on repetitive setup, governance and transport / total measured active agent time; separately show CI/queue wait and required product tests/review | ≤10% for predeclared typical comparable tasks |
+| Defective SPEC correction rate | Assignments requiring substantive SPEC correction due to an avoidable original defect / all issued product assignments; ordinary code correction not counted | ≤10% |
+| Tokens per accepted requirement | Total measured tokens across roles and attempts / distinct accepted requirements | ≥30% reduction vs comparable positive baseline |
+| End-to-end delivery lead time | Dispatch-to-acceptance elapsed time, including CI/queue and retries; compare like-for-like cohort medians and show unresolved cases | ≥30% reduction vs comparable baseline |
+| Accepted requirements per hour | Distinct accepted requirements / elapsed observation hours; disclose concurrency and compare equivalent profiles | ≥50% increase vs comparable positive baseline |
+
+All numeric efficiency thresholds are proposed optimization targets until empirically calibrated and properly approved; they are not new per-task blocking gates. Mandatory safety, scope and evidence controls remain unchanged. If old accepted-output baseline is zero or comparable time/token data are missing, report absolute measured values, UNKNOWN relative improvement and the reason. Do not fabricate savings or assert operational efficiency from missing data. Record specific bottlenecks and the smallest useful corrective action; do not introduce new infrastructure without demonstrated need.
+
+| Assessment | Evidence |
+|---|---|
+| SDD-Q1 — Technical | Existing mandatory RCV and test matrix controls qualified, including INV-19–21 interface behavior where applicable |
+| SDD-Q2 — Product | Four real accepted capabilities, one per roadmap; required independent proof, CI and A5 demonstration |
+| SDD-Q3 — Operational | Declared consecutive 20-task observation reconciled, reliability checked, measured efficiency assessed and remaining limitations explicit |
+
+These are local SDD qualification levels, not INTEGRAX certification gate identifiers. Normal authorized product delivery may resume as soon as its actual prerequisites are satisfied; do not wait for Q2 or Q3 simply to start the next lawful task. An interim lean-first success is not a full target verdict. No final operational-efficiency claim without sufficient measured evidence. Any later binding target or additional implementation scope follows the existing approval process.
+
 ### Milestone progression (initial target, not completed data)
 
 ```mermaid
@@ -511,6 +548,7 @@ No package is ACCEPTED: acceptance requires green CI on development and W3.3.
 | v1.0 (proposal) | DR-00–DR-08 recovery program | Superseded by v2.0 after independent A01–A12 and AUD-01–AUD-12 corrections |
 | v2.0 | Twelve RCV packages, shared parser/evidence/guard, isolated direct integration and actual A5 | Approved with targeted corrections |
 | **v2.0-R1** | Keep RCV IDs; F1–F6 with early A5 probe, early product pilot, IIAC/AF path, safe bootstrap, finalization queue, CI recovery and measured economics | Canonical accepted target; implementation OPEN |
+| **v2.0-R2** | C01–C04, INV-19–23, minimal cognitive overhead and consecutive-task operational assessment; distinguish lean scope from full target | No new wave, no change to approved digest or execution authority; existing progress retained; qualification OPEN |
 
 Historical audit links and design provenance are in [architecture source index](../architecture/SDD_AUTONOMOUS_DELIVERY_ARCHITECTURE.md#17-source-and-decision-index). This publication does not certify future changes or activate new agent privileges.
 
