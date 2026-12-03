@@ -25,6 +25,19 @@ P2 constant, `EVOL_X_AUDITED_SCOPE`, FRZ dispositions, GitHub settings.
 
 ## Approved
 
+## Operator signing delegation
+
+Commission date: 2026-12-03 (Europe/Warsaw), operator chat.
+
+Prior operator decision (verbatim, answer to "Do you approve plan T-IGX-101-A with digest
+f9f80ac64721c8387b6305c7bfa87981b6126f28ba1b00eddde772e30cd1f06e?"):
+
+> Approve, delegate signing
+
+Designated session: a fresh, independent signing session started by the orchestrator. Scope: record the already granted
+approval of the exact plan digest above in the `Approved` section. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
 ## Lifecycle state
 
 plan_pending
