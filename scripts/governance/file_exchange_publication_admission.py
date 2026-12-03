@@ -17,11 +17,24 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-try:
-    from scripts.governance import file_exchange_contract as fxc
-except ModuleNotFoundError:
-    import file_exchange_contract as fxc  # type: ignore[no-redef]
 
+def _load_file_exchange_contract():
+    try:
+        from scripts.governance import file_exchange_contract as mod
+
+        return mod
+    except ModuleNotFoundError:
+        here = Path(__file__).resolve().parent
+        path = here / "file_exchange_contract.py"
+        spec = importlib.util.spec_from_file_location("file_exchange_contract", path)
+        if spec is None or spec.loader is None:
+            raise ImportError("file_exchange_contract unavailable")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+
+fxc = _load_file_exchange_contract()
 _GIT = fxc.git
 
 LACKS_ENFORCEMENT = "Range base lacks File Exchange prepublication enforcement"
