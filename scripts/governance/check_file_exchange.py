@@ -306,44 +306,14 @@ def check_product_prepublication_independent_pass(
     fxc.check_verifier(raw, fxc.expected_exits(spec_text))
 
 
-def load_trusted_checker_module(repo: Path, base: str, tmp: Path):
-    """Load ``check_file_exchange`` as it existed at ``base`` (trusted range-base model)."""
-    import importlib.util
-
-    names = ("check_file_exchange.py", "file_exchange_contract.py")
-    texts: list[str] = []
-    for name in names:
-        try:
-            texts.append(git(repo, "show", f"{base}:scripts/governance/{name}"))
-        except subprocess.CalledProcessError:
-            raise ValueError("Range base has no trusted File Exchange checker")
-    if '"--from"' not in texts[0] or 'add_parser("range")' not in texts[0]:
-        raise ValueError("Range base has no trusted File Exchange checker")
-    for name, body in zip(names, texts, strict=True):
-        (tmp / name).write_text(body, encoding="utf-8", newline="\n")
-    checker = tmp / names[0]
-    spec = importlib.util.spec_from_file_location("igx_check_fx_trusted", checker)
-    if spec is None or spec.loader is None:
-        raise ValueError("Trusted File Exchange checker is unavailable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def product_prepublication_error_trusted(repo: Path, base: str, tip: str) -> str | None:
-    """Trusted-base T13 enforcement; fail closed when base lacks the hook."""
-    import tempfile
-
-    base, tip = sha(base), sha(tip)
-    with tempfile.TemporaryDirectory(prefix="igx-fx-trusted-") as raw:
-        tmp = Path(raw)
-        try:
-            module = load_trusted_checker_module(repo, base, tmp)
-        except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            return str(exc)
-        if not hasattr(module, "product_prepublication_error"):
-            return "Range base lacks File Exchange prepublication enforcement"
-        return module.product_prepublication_error(repo, base, tip)
+    """Delegate to runtime-neutral publication admission (trusted range base)."""
+    try:
+        from scripts.governance import file_exchange_publication_admission as fpa
+    except ModuleNotFoundError:
+        import file_exchange_publication_admission as fpa  # type: ignore[no-redef]
+    host = Path(__file__).resolve().parents[2]
+    return fpa.trusted_product_publication_admission_error(repo, base, tip, host_root=host)
 
 
 def product_prepublication_error(repo: Path, base: str, tip: str) -> str | None:

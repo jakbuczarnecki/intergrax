@@ -314,14 +314,12 @@ def range_error(root: Path, base: str, tip: str, expect: str | None = None) -> s
 
 
 def _product_prepublication_error(root: Path, base: str, tip: str) -> str | None:
-    import importlib.util
+    from scripts.governance.file_exchange_publication_admission import (
+        trusted_product_publication_admission_error,
+    )
 
-    spec = importlib.util.spec_from_file_location("igx_check_fx_prepublish", _RANGE_CHECK)
-    if spec is None or spec.loader is None:
-        return "File Exchange prepublication checker is unavailable"
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.product_prepublication_error(root, base, tip)
+    host = _RANGE_CHECK.parents[2]
+    return trusted_product_publication_admission_error(root, base, tip, host_root=host)
 
 
 def artifact_kind(root: Path) -> str | None:

@@ -114,23 +114,27 @@ def file_exchange_error(repo: Path, ranges: list[tuple[str, str]]) -> str | None
                 errors="replace",
                 cwd=tmp,
             )
-        if result.returncode:
-            return (result.stderr + result.stdout).strip() or "File Exchange range check failed"
-        prepublication = _product_prepublication_error(repo, base, tip)
-        if prepublication:
-            return f"File Exchange prepublication check failed: {prepublication}"
+            if result.returncode:
+                return (result.stderr + result.stdout).strip() or "File Exchange range check failed"
+            admission = _publication_admission_module()
+            if admission is None:
+                return "File Exchange publication admission module is unavailable"
+            prepublication = admission.trusted_product_publication_admission_error(repo, base, tip, host_root=_REPO)
+            if prepublication:
+                return f"File Exchange prepublication check failed: {prepublication}"
     return None
 
 
-def _product_prepublication_error(repo: Path, base: str, tip: str) -> str | None:
+def _publication_admission_module():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("igx_check_fx_prepublish", _CHECKER)
+    path = _REPO / "scripts" / "governance" / "file_exchange_publication_admission.py"
+    spec = importlib.util.spec_from_file_location("igx_fx_publication_admission", path)
     if spec is None or spec.loader is None:
-        return "File Exchange prepublication checker is unavailable"
+        return None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.product_prepublication_error(repo, base, tip)
+    return module
 
 
 def _read_stdin(from_hook: bool) -> str:
