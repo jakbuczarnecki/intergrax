@@ -139,10 +139,10 @@ _CORE_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook)."
 )
 _CURSOR_PLAN_DONE = (
-    "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor "
-    "direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); for `AUTHORIZED_INTEGRATION`, "
-    "completion includes confirmed candidate publication; for `DIRECT_DEVELOPMENT`, verified remote SHA after "
-    "guarded push."
+    "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "
+    "(Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify "
+    "publication by the authorized publisher. Where the Operator owns publication, hand off the "
+    "verified candidate and report awaiting publication, not completion."
 )
 _CORE_MAY_COMMIT = (
     "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right. "
@@ -151,25 +151,24 @@ _CORE_MAY_COMMIT = (
     "(forbidden action: escalate, do not try)."
 )
 _CURSOR_MAY_COMMIT = (
-    "In Cursor, the top-level Composer is the sole executor for authorized ChatGPT instructions and may "
-    "commit on the current checkout within approved ticket scope with the `Ref:` trailer (see "
-    "`.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow "
-    "`may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory quality gates, "
-    "publish through the contract's `PUBLICATION_MODE`: `DIRECT_DEVELOPMENT` uses guarded "
-    "`git push origin development` (or `git -C <absolute-checkout> push origin development` when the shell "
-    "cwd is uncertain); `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher only. Never "
-    "delegate publication to the Operator. Fast-forward only; no force push. External acceptance, merge, "
-    "branch integration and GitHub settings stay human."
+    "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "
+    "may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer "
+    "(see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
+    "follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory "
+    "gates use the authorized publisher: guarded `git push origin development` only when "
+    "authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding "
+    "Operator-only publication and isolated worktree requirements take precedence. Fast-forward "
+    "only; no force push. External acceptance, merge, branch integration and GitHub settings "
+    "stay human."
 )
-_CORE_CURSOR_ORCHESTRATION = (
-    "Cursor parent may be Grok. Workers: Task `model` `composer-2.5` or `composer-2.5-fast` (do not omit "
-    "`model`). Any other worker model needs an Operator override in that chat. IIAC and G6 are unchanged."
+_CORE_MODEL_SELECTION = (
+    "Roles are model-neutral; use the Operator-selected model or authorized runtime "
+    "configuration. No model identity grants authority. IIAC and G6 are unchanged."
 )
-_CURSOR_DIRECT_ORCHESTRATION = (
-    "For authorized ChatGPT instructions in Cursor, the top-level Composer is the sole executor: no "
-    "mandatory parent orchestrator, subagents, separate architect/tester roles or model approval. "
-    "Delegated workers are optional only on Operator request; Task `model` must be `composer-2.5` or "
-    "`composer-2.5-fast` unless explicitly overridden. IIAC and G6 are unchanged."
+_CURSOR_MODEL_SELECTION = (
+    "For authorized assignments in Cursor, the eligible top-level agent is the sole executor, "
+    "using the Operator-selected model. Delegated workers are optional only on Operator request. "
+    "No fixed model or vendor is required. IIAC and G6 are unchanged."
 )
 _CORE_PINNED_SHA = (
     "Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD."
@@ -184,7 +183,7 @@ _CURSOR_PINNED_SHA = (
 _CURSOR_CORE_SUBSTITUTIONS = (
     (_CORE_PLAN_DONE, _CURSOR_PLAN_DONE, "PLAN COMPLETE / Stop hook"),
     (_CORE_MAY_COMMIT, _CURSOR_MAY_COMMIT, "may_commit commit rights"),
-    (_CORE_CURSOR_ORCHESTRATION, _CURSOR_DIRECT_ORCHESTRATION, "Cursor orchestration"),
+    (_CORE_MODEL_SELECTION, _CURSOR_MODEL_SELECTION, "model selection"),
     (_CORE_PINNED_SHA, _CURSOR_PINNED_SHA, "pinned SHA"),
 )
 
@@ -202,42 +201,53 @@ def _cursor_core_text(rule_id: str, text: str) -> str:
 
 _CURSOR_DIRECT_RULE_NOTES = {
     "igx-enterprise-delivery": (
-        "Cursor Composer publishes per `PUBLICATION_MODE`: `DIRECT_DEVELOPMENT` uses guarded development push; "
-        "`AUTHORIZED_INTEGRATION` uses the authorized worktree and candidate publisher, not direct gh commands."
+        "The eligible Cursor executor publishes per actual authority: `DIRECT_DEVELOPMENT` uses "
+        "guarded push only if authorized; `AUTHORIZED_INTEGRATION` uses the authorized worktree and "
+        "candidate publisher. Binding Operator-only publication takes precedence."
     ),
     "intergrax-agent-roles": (
-        "In Cursor, the top-level Composer is the sole implementer for authorized ChatGPT instructions. No "
-        "orchestrator, separate tester, reviewer or delivery-closure role is required unless the Operator "
-        "explicitly delegates."
+        "In Cursor, the eligible top-level agent implements authorized assignments. No mandatory "
+        "parent or delegated product worker. Mandatory independent review and external acceptance "
+        "remain required."
     ),
     "intergrax-independent-audit": (
-        "For `AUTHORIZED_INTEGRATION`, complete candidate publication before ending the turn. For "
-        "`DIRECT_DEVELOPMENT`, complete guarded push and verify remote SHA. External authority owns lifecycle "
+        "Obtain required independent prepublication evidence before either publication mode. Only "
+        "the authorized publisher may push; verify remote SHA. External authority owns lifecycle "
         "transitions and independent G6/IIAC; publication is not certification."
     ),
     "intergrax-iteration": (
-        "For `AUTHORIZED_INTEGRATION`, execute only the assigned wave and publish via the candidate publisher. "
-        "For `DIRECT_DEVELOPMENT`, stay on the authorized development checkout. External acceptance and ticket "
-        "transitions remain outside the executor."
+        "For `AUTHORIZED_INTEGRATION`, execute only the assigned wave and publish via the candidate "
+        "publisher. For `DIRECT_DEVELOPMENT`, use the authorized checkout, including any binding "
+        "isolated worktree. External acceptance and ticket transitions remain outside the executor."
     ),
 }
 
 
 _CURSOR_DIRECT_SKILL_NOTES = {
     "igx-devos-github-pr-workflow": (
-        "For `AUTHORIZED_INTEGRATION`, use the authorized candidate publisher, not direct gh commands. For "
-        "`DIRECT_DEVELOPMENT`, use guarded `git push origin development` after gates."
+        "For `AUTHORIZED_INTEGRATION`, use the authorized candidate publisher, not direct gh "
+        "commands. For `DIRECT_DEVELOPMENT`, use guarded `git push origin development` only when "
+        "executor publication is authorized. A binding Operator-only publication requirement takes "
+        "precedence."
     ),
     "igx-devos-ticket-driven-work": (
-        "Run assigned tests and mandatory gates, commit with the canonical Ref trailer, then publish per "
-        "`PUBLICATION_MODE`. External authority owns ticket updates outside the write set."
+        "Run assigned tests and gates, commit with the canonical Ref, and use the authorized "
+        "publisher; Operator-only publication takes precedence. For independent fresh-session "
+        "replay, use an eligible runtime. Cursor CLI is optional: discover cursor-agent on PATH or "
+        "the existing local installation; launch a new process with -p, --workspace set to the owned "
+        "verification checkout, --output-format json and the scoped handoff. Do not pass a model "
+        "override unless explicitly selected in the authorized runtime configuration. Preserve "
+        "existing workspace trust and permissions. Capture original result JSON and actual "
+        "session/request IDs; use one bounded invocation, no duplicates or unbounded waits. Missing "
+        "capability is a blocker, not PASS."
     ),
     "igx-devos-role-tester": (
-        "Composer executes assigned tests in the same turn unless the Operator delegated a separate tester."
+        "The eligible executor runs assigned tests in the same turn unless an authorized tester is "
+        "assigned."
     ),
     "igx-devos-role-implementer": (
-        "The top-level Composer is the implementer for authorized ChatGPT instructions, not a mandatory "
-        "delegated worker. Complete authorized publication in the same turn."
+        "The eligible top-level agent implements the assignment, not a mandatory delegated worker. "
+        "Complete authorized publication or hand off the binding Operator-only publication step."
     ),
     "igx-devos-enterprise-quality-gate": (
         "Mandatory local gates remain in force; never set skip variables or bypass controls. Publish only "
@@ -261,11 +271,13 @@ _CURSOR_DIRECT_SKILL_NOTES = {
         "Architecture and scope decisions are external unless the Operator commissioned planning in this chat."
     ),
     "igx-devos-role-reviewer": (
-        "Independent review and acceptance follow publication outside the executor; the implementer does not PASS."
+        "Required independent prepublication replay precedes publication; final acceptance follows "
+        "CI outside the executor. The implementer does not certify."
     ),
     "igx-worktree": (
-        "For `AUTHORIZED_INTEGRATION`, use the authorized named worktree; keep the trusted development checkout "
-        "read-only as publisher host. For `DIRECT_DEVELOPMENT`, use the authorized development checkout."
+        "For `AUTHORIZED_INTEGRATION`, use the authorized named worktree; keep the trusted "
+        "development checkout read-only as publisher host. For `DIRECT_DEVELOPMENT`, use the "
+        "authorized checkout; honor any binding isolated worktree requirement."
     ),
 }
 
@@ -360,24 +372,12 @@ def _cursor_agent(path: Path) -> str:
     tools = {part.strip() for part in str(meta.get("tools", "")).split(",") if part.strip()}
     text = _read(path)
     body = text[_FRONTMATTER.match(text).end() :]  # type: ignore[union-attr]
-    # Cursor uses Composer reviewers; the canonical Claude-only model routing must
-    # not leak into the Cursor adapter. Keep the Claude source unmodified.
-    if path.stem == "igx-reviewer":
-        claude_instruction = (
-            "- The orchestrator runs this agent on `opus` for classes M2S, M3 and EC, and on `sonnet` otherwise."
-        )
-        if body.count(claude_instruction) != 1:
-            raise ValueError("igx-reviewer Claude routing instruction changed: update Cursor adapter")
-        body = body.replace(
-            claude_instruction,
-            "- In Cursor this reviewer uses `composer-2.5` for every review class; "
-            "formal independent IIAC certification remains a separate session.",
-        )
+    # Native agents inherit the selected runtime model; role restrictions are independent.
     return (
         "---\n"
         f"name: {path.stem}\n"
         f"description: {_yaml_scalar(str(meta.get('description', '')))}\n"
-        "model: composer-2.5\n"
+        "model: inherit\n"
         f"readonly: {'false' if tools & _WRITE_TOOLS else 'true'}\n"
         "---\n"
         f"<!-- {GENERATED} from agent-env/agents/{path.name} - do not edit. -->\n" + body
@@ -526,15 +526,6 @@ def _codex_files(rules: dict[str, dict[str, str]], skills: dict[str, dict[str, o
         meta = _frontmatter(path)
         role = registry["subagent_role_map"][aid]
         body = _FRONTMATTER.sub("", _read(path), count=1).strip()
-        if aid == "igx-reviewer":
-            claude = (
-                "- The orchestrator runs this agent on `opus` for classes M2S, M3 and EC, and on `sonnet` otherwise."
-            )
-            if body.count(claude) != 1:
-                raise ValueError("igx-reviewer Claude routing changed: update the Codex adapter")
-            body = body.replace(
-                claude, "- Inherit the parent Codex model; independent IIAC remains a separate session."
-            )
         instructions = (
             "Follow AGENTS.override.md and .codex/AGENTS.md from this Git worktree. "
             f"Role: {role['maps_to']}; max_parallel: {role['max_parallel']}. "

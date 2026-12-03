@@ -42,11 +42,9 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 - Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
 - One `uv run pytest` at a time; the parent verifies a sub-agent's `DONE` against git before ticking the step.
 
-## Cursor — parent and workers
+## Model selection
 
-- The parent orchestrator in Cursor may be Grok.
-- The default worker is Composer 2.5. Pass Task `model` `composer-2.5` or `composer-2.5-fast` on every worker. Do not omit `model` (that inherits the parent).
-- Claude, GPT, Gemini, DeepSeek, or a Grok worker needs an Operator override in that chat. IIAC and G6 independence are unchanged: a reviewer still does not declare G6 PASS.
+Roles are independent of model identity. Use the model selected by the Operator or the authorized runtime configuration. Delegated workers are optional and must satisfy the assigned role's capabilities and permissions; do not hardcode a model, silently switch providers, or infer independence from a different model. IIAC and G6 independence remain unchanged.
 
 ## Cursor — background task lifecycle
 

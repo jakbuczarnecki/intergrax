@@ -34,8 +34,9 @@ CLAUDE_SURFACE_PINS = {
     "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
     "agent-env/skills/igx-autonomy": "c0950b5155eb8953fd5bf7b10403029acfb15678",
-    "agent-env/rules/intergrax-core.md": "6e0a105fc8826c0b122ffe3bbf9fc94bcf14a963",
-    "agent-env/agents": "0e92a53f26c432caa9869ddcd31feb7c49dad2b9",
+    # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
+    "agent-env/rules/intergrax-core.md": "2c8d6830bed57e76b3a7441fe9921a4124075e9c",
+    "agent-env/agents": "6784786d8fc5704b3d495485af34ff781ab65ec8",
     ".claude/settings.json": "77cac1626ad88f85095a91e5a8abab19f5292641",
 }
 

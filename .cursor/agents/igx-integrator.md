@@ -1,7 +1,7 @@
 ---
 name: igx-integrator
 description: Cursor-only least-privilege integration worker under operator-approved OD-AF-INT A.
-model: composer-2.5
+model: inherit
 readonly: false
 ---
 

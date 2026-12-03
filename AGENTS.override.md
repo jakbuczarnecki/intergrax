@@ -89,9 +89,9 @@ applications/ MAY import from agents/ and intergrax/
 - Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook).
 <!-- igx:authority end -->
 
-## Cursor orchestration
+## Model selection
 
-- Cursor parent may be Grok. Workers: Task `model` `composer-2.5` or `composer-2.5-fast` (do not omit `model`). Any other worker model needs an Operator override in that chat. IIAC and G6 are unchanged.
+- Roles are model-neutral; use the Operator-selected model or authorized runtime configuration. No model identity grants authority. IIAC and G6 are unchanged.
 
 # English-only VCS and GitHub
 

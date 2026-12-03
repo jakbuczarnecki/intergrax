@@ -6,7 +6,7 @@ loading: cursor-always
 # Cursor progress reporting
 
 <!-- igx:active:start -->
-Cursor only. Applies to every authorized ChatGPT execution in Composer. It does not select publication mode or change the software factory. Claude Code is unchanged.
+Cursor only. Applies to every authorized execution in Cursor, independently of the selected model. It does not select publication mode or change the software factory. Claude Code is unchanged.
 
 File Exchange SPEC tasks use the matching remote REPORT.md and its verified receipt or precise publication blocker; this replaces the inline report. Otherwise, default operator report: **at most 12 short lines**, covering when known:
 

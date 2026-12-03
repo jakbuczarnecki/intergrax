@@ -225,3 +225,29 @@ def test_checker_fails_when_core_mdc_is_a_pointer(tmp_path: Path, monkeypatch) -
     checker._check_always_on_rules(errors)
     assert any("@agent-env" in e for e in errors)
     assert any("lost required text" in e for e in errors)
+
+
+def test_shared_delivery_instructions_do_not_pin_model_or_native_cli() -> None:
+    for name in (
+        "agent-env/rules/intergrax-core.md",
+        "agent-env/skills/igx-autonomy/SKILL.md",
+        "agent-env/skills/igx-devos-ticket-driven-work/SKILL.md",
+    ):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert not re.search(r"composer-2\.5|\b(?:Grok|sonnet|opus|haiku)\b|cursor-agent", text, re.I), name
+    for name in ("agent-env/agents", ".claude/agents", ".cursor/agents"):
+        for path in (ROOT / name).glob("igx-*.md"):
+            head = path.read_text(encoding="utf-8").split("---", 2)[1]
+            assert re.search(r"^model:\s*inherit\s*$", head, re.MULTILINE), path
+
+
+def test_cursor_dispatch_is_optional_and_respects_bound_publication() -> None:
+    skill = (ROOT / ".cursor/skills/igx-devos-ticket-driven-work/SKILL.md").read_text(encoding="utf-8")
+    assert "Cursor CLI is optional" in skill
+    assert "Operator-only publication takes precedence" in skill
+    assert "Do not pass a model override unless explicitly" in skill
+    assert "one bounded invocation" in skill
+    rule = _mdc_body("igx-cursor-direct-execution")
+    assert "D0-3 for W4" in rule
+    assert "only when executor publication is authorized" in rule
+    assert "top-level Composer" not in rule

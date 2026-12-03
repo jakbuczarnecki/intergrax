@@ -1,7 +1,7 @@
 ---
 name: igx-implementer
 description: Implements one scoped change in its own git worktree, runs the listed tests and commits with the required trailers.
-model: sonnet
+model: inherit
 effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
 maxTurns: 60
