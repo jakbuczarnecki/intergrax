@@ -11,6 +11,7 @@ an artifact is judged under 1.5 iff its introducing commit descends from
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -180,7 +181,8 @@ def introducing_commit(repo: Path, path: str, tip: str) -> str:
 
 def contract_for(repo: Path, introduced_by: str) -> str:
     """Return CURRENT_VERSION iff introduced_by descends from the trusted activation commit."""
-    activation = CONTRACT_1_5_ACTIVATION
+    override = os.environ.get("IGX_FILE_EXCHANGE_CONTRACT_1_5_ACTIVATION", "").strip()
+    activation = override or CONTRACT_1_5_ACTIVATION
     if activation is None:
         return LEGACY_VERSION
     sha(activation)

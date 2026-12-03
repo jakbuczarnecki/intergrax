@@ -265,6 +265,80 @@ def test_large_dump_guard_allows_a_bounded_powershell_read():
     )
 
 
+def _codex_v15_spec(baseline: str, tree: str, product: str, ticket: str) -> str:
+    fixture = ROOT / "tests/unit/governance/fixtures/file_exchange/spec_v15_valid.md"
+    text = fixture.read_text(encoding="utf-8")
+    text = text.replace("{BASELINE}", baseline).replace("{TREE}", tree)
+    text = text.replace("Publication mode: REPORT_ONLY", "Publication mode: DIRECT_DEVELOPMENT")
+    text = text.replace("Product write paths: NONE", f"Product write paths: {product}")
+    if "## 1. Identity & References" in text and ticket not in text:
+        text = text.replace(
+            "## 1. Identity & References",
+            "## 1. Identity & References\n"
+            f"- Ticket, approved plan digest, decisions and publication authority: {ticket}",
+            1,
+        )
+    text = text.replace(
+        "Mandatory gates: ticket-governance:pre; report-publication-governance:post",
+        "Mandatory gates: independent-pass:pre; ticket-governance:pre; report-publication-governance:post",
+    )
+    return text
+
+
+def _minimal_v15_partial_report(spec_commit: str, candidate: str, tree: str) -> str:
+    raw = (ROOT / "tests/unit/governance/fixtures/file_exchange_accept/exec_REPORT.md").read_text(encoding="utf-8")
+    gates = (
+        '  "gates": {\n'
+        '    "independent-pass": {"status": "PENDING"},\n'
+        '    "ticket-governance": {"status": "PASS", "evidence": "igx_gov ticket exit 0"},\n'
+        '    "report-publication-governance": {"status": "PENDING"}\n'
+        "  }"
+    )
+    raw = raw.replace(
+        '  "gates": {\n    "ticket-governance": {"status": "PASS", "evidence": "igx_gov ticket exit 0"},\n'
+        '    "file-exchange-ci": {"status": "PENDING"}\n  }',
+        gates,
+    )
+    return (
+        raw.replace("{STATUS}", "PARTIAL")
+        .replace("{SPEC_COMMIT}", spec_commit)
+        .replace("{CAND}", candidate)
+        .replace("{TREE}", tree)
+    )
+
+
+def _write_prepub_receipt(root: Path, spec_path: str, spec_commit: str, tip: str) -> None:
+    tree = subprocess.check_output(
+        ["git", "rev-parse", f"{tip}^{{tree}}"], cwd=root, text=True, encoding="utf-8"
+    ).strip()
+    witnesses = {
+        "R01": {"status": "PASS", "command": "pytest -q", "exit_code": 0, "observed": "passed", "evidence": "log"},
+        "R02": {"status": "PASS", "command": "pytest -q", "exit_code": 1, "observed": "passed", "evidence": "log"},
+        "CP01": {"status": "PASS", "command": "pytest -q", "exit_code": 0, "observed": "passed", "evidence": "log"},
+    }
+    payload = {
+        "spec_commit": spec_commit,
+        "spec_path": spec_path,
+        "candidate": tip,
+        "tree": tree,
+        "executor_session": "codex-executor",
+        "verifier": {
+            "session_id": "codex-verifier",
+            "request_id": "req-1",
+            "result": {
+                "verdict": "PASS",
+                "spec_commit": spec_commit,
+                "candidate": tip,
+                "tree": tree,
+                "witnesses": witnesses,
+            },
+        },
+    }
+    dest = root / ".tmp" / "file_exchange" / "prepublication" / f"{spec_commit}.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload), encoding="utf-8")
+
+
 def _run_git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
@@ -283,29 +357,37 @@ def exchange_repo(tmp_path, monkeypatch):
     spec = "coordination/intelligence/0002-example/SPEC.md"
     ticket = "governance/tickets/T-IGX-076-A.md"
     product = "intergrax/example.py"
-    files = {
-        spec: (
-            f"- Ticket, approved plan digest, decisions and publication authority: {ticket}\n"
-            "- Publication mode: DIRECT_DEVELOPMENT\n"
-            f"- Product write paths: {product}\n"
-        ),
-        ticket: "Approved: operator\n",
-        product: "x = 0\n",
-        ".gitignore": ".tmp/\n",
-        ".githooks/pre-push": "#!/bin/sh\nexit 0\n",
-    }
-    for path, body in files.items():
-        target = root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(body, encoding="utf-8")
+    ticket_path = root / ticket
+    ticket_path.parent.mkdir(parents=True, exist_ok=True)
+    ticket_path.write_text("Approved: operator\n", encoding="utf-8")
+    product_path = root / product
+    product_path.parent.mkdir(parents=True, exist_ok=True)
+    product_path.write_text("x = 0\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".tmp/\n", encoding="utf-8")
+    (root / ".githooks").mkdir(parents=True, exist_ok=True)
+    (root / ".githooks/pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     _run_git(root, "add", ".")
-    _run_git(root, "commit", "-qm", "base")
-    base = _run_git(root, "rev-parse", "HEAD")
-    _run_git(root, "update-ref", "refs/remotes/origin/development", base)
+    _run_git(root, "commit", "-qm", "bootstrap")
+    baseline = _run_git(root, "rev-parse", "HEAD")
+    tree = subprocess.check_output(
+        ["git", "rev-parse", f"{baseline}^{{tree}}"], cwd=root, text=True, encoding="utf-8"
+    ).strip()
+    spec_text = _codex_v15_spec(baseline, tree, product, ticket)
+    spec_target = root / spec
+    spec_target.parent.mkdir(parents=True, exist_ok=True)
+    spec_target.write_text(spec_text, encoding="utf-8")
+    _run_git(root, "add", spec)
+    _run_git(root, "commit", "-qm", "spec")
+    spec_commit = _run_git(root, "rev-parse", "HEAD")
+    _run_git(root, "update-ref", "refs/remotes/origin/development", spec_commit)
+    from scripts.governance import file_exchange_contract as fxc  # noqa: WPS433
+
+    monkeypatch.setenv("IGX_FILE_EXCHANGE_CONTRACT_1_5_ACTIVATION", baseline)
+    monkeypatch.setattr(fxc, "CONTRACT_1_5_ACTIVATION", baseline)
     helper = module._publication_helper()
     monkeypatch.setattr(helper, "_validate_gates", lambda *_args: None)
     monkeypatch.setattr(module, "_publication_helper", lambda: helper)
-    return module, root, spec, ticket, product, base
+    return module, root, spec, ticket, product, spec_commit
 
 
 def _assign(module, root, prompt, session="owner"):
@@ -334,14 +416,18 @@ def _commit_file(root, path, body, message="artifact"):
 
 
 def test_codex_executor_role_is_scoped_and_session_owned(exchange_repo):
-    module, root, spec, _, _, base = exchange_repo
+    module, root, spec, _, _, spec_commit = exchange_repo
     assert "Executor" in _assign(module, root, spec)["hookSpecificOutput"]["additionalContext"]
     assert module.assigned_role(event(root, "PreToolUse"), root)["spec"] == spec
     assert module.assigned_role(event(root, "PreToolUse", "other"), root) == {}
-    _run_git(root, "worktree", "add", "-qb", "report/ii-0002", str(root.parent / "report"), base)
+    _run_git(root, "worktree", "add", "-qb", "report/ii-0002", str(root.parent / "report"), spec_commit)
     report_wt = root.parent / "report"
     report = spec.replace("SPEC.md", "REPORT.md")
-    _commit_file(report_wt, report, "# PARTIAL\n")
+    cand = _run_git(report_wt, "rev-parse", "HEAD")
+    tree = subprocess.check_output(
+        ["git", "rev-parse", f"{cand}^{{tree}}"], cwd=report_wt, text=True, encoding="utf-8"
+    ).strip()
+    _commit_file(report_wt, report, _minimal_v15_partial_report(spec_commit, cand, tree))
     assert _push(module, root, "git push origin HEAD:development", workdir=report_wt) == {}
     assert _push(module, root, "git push origin HEAD:development", "other", report_wt)
     assert _push(module, root, "git push origin HEAD:development", workdir=report_wt, subagent_id="child")
@@ -351,9 +437,11 @@ def test_codex_executor_role_is_scoped_and_session_owned(exchange_repo):
 
 
 def test_codex_product_push_requires_exact_approved_range(exchange_repo):
-    module, root, spec, ticket, product, _ = exchange_repo
+    module, root, spec, ticket, product, spec_commit = exchange_repo
     _assign(module, root, spec)
     _commit_file(root, product, "x = 1\n", f"product\n\nRef: {ticket}")
+    tip = _run_git(root, "rev-parse", "HEAD")
+    _write_prepub_receipt(root, spec, spec_commit, tip)
     assert _push(module, root, "git push origin development") == {}
     assert _push(module, root, "git push origin HEAD:development")
     _commit_file(root, "foreign.txt", "foreign\n", f"foreign\n\nRef: {ticket}")
@@ -368,11 +456,15 @@ def test_codex_coordinator_can_publish_only_new_assigned_spec(exchange_repo):
         "Przypisane roadmapy: ENTERPRISE CAMPAIGN"
     )
     assert "Coordinator" in _assign(module, root, prompt)["hookSpecificOutput"]["additionalContext"]
+    head = _run_git(root, "rev-parse", "HEAD")
+    tree = subprocess.check_output(
+        ["git", "rev-parse", f"{head}^{{tree}}"], cwd=root, text=True, encoding="utf-8"
+    ).strip()
+    next_spec = _codex_v15_spec(head, tree, "NONE", "governance/tickets/T-IGX-076-A.md")
     _commit_file(
         root,
         "coordination/enterprise-campaign/0003-next/SPEC.md",
-        "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
-        "## 3. Implementation\nx\n## 4. Acceptance\nx\n## 5. Constraints & Delivery\nx\n",
+        next_spec,
     )
     assert _push(module, root, "git push origin HEAD:development") == {}
     assert _push(module, root, "git push origin development")

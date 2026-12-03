@@ -41,8 +41,9 @@ def _bootstrap_ff_development(tmp_path: Path) -> tuple[Path, str, str]:
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     subprocess.run(["git", "checkout", "-q", "-b", "development"], cwd=repo, check=True)
-    (repo / "tracked.txt").write_text("base\n", encoding="utf-8")
-    subprocess.run(["git", *_GIT_IDENT, "add", "tracked.txt"], cwd=repo, check=True)
+    (repo / "scripts/governance/push_fixture_tracked.txt").parent.mkdir(parents=True, exist_ok=True)
+    (repo / "scripts/governance/push_fixture_tracked.txt").write_text("base\n", encoding="utf-8")
+    subprocess.run(["git", *_GIT_IDENT, "add", "scripts/governance/push_fixture_tracked.txt"], cwd=repo, check=True)
     subprocess.run(
         [
             "git",
@@ -59,8 +60,8 @@ def _bootstrap_ff_development(tmp_path: Path) -> tuple[Path, str, str]:
     subprocess.run(["git", "remote", "add", "origin", str(bare)], cwd=repo, check=True)
     subprocess.run(["git", "push", "-q", "origin", "development"], cwd=repo, check=True)
     subprocess.run(["git", "fetch", "origin", "development"], cwd=repo, check=True)
-    (repo / "tracked.txt").write_text("ahead\n", encoding="utf-8")
-    subprocess.run(["git", *_GIT_IDENT, "add", "tracked.txt"], cwd=repo, check=True)
+    (repo / "scripts/governance/push_fixture_tracked.txt").write_text("ahead\n", encoding="utf-8")
+    subprocess.run(["git", *_GIT_IDENT, "add", "scripts/governance/push_fixture_tracked.txt"], cwd=repo, check=True)
     subprocess.run(
         [
             "git",
@@ -79,8 +80,16 @@ def _bootstrap_ff_development(tmp_path: Path) -> tuple[Path, str, str]:
 
 def _snapshot_tree(repo: Path) -> dict[str, str | bytes]:
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    tracked = (repo / "tracked.txt").read_bytes() if (repo / "tracked.txt").is_file() else b""
-    untracked = (repo / "untracked.txt").read_bytes() if (repo / "untracked.txt").is_file() else b""
+    tracked = (
+        (repo / "scripts/governance/push_fixture_tracked.txt").read_bytes()
+        if (repo / "scripts/governance/push_fixture_tracked.txt").is_file()
+        else b""
+    )
+    untracked = (
+        (repo / "scripts/governance/push_fixture_untracked.txt").read_bytes()
+        if (repo / "scripts/governance/push_fixture_untracked.txt").is_file()
+        else b""
+    )
     index = _git(repo, "write-tree").stdout.strip()
     return {"head": head, "tracked": tracked, "untracked": untracked, "index_tree": index}
 
@@ -240,17 +249,29 @@ def _assert_unchanged(repo: Path, before: dict[str, str | bytes]) -> None:
 def test_dirty_working_tree_positive_cases(ff_repo, mutate: str) -> None:
     m, repo, _base, _head = ff_repo
     if mutate == "untracked":
-        (repo / "untracked.txt").write_text("noise\n", encoding="utf-8")
+        (repo / "scripts/governance/push_fixture_untracked.txt").parent.mkdir(parents=True, exist_ok=True)
+        (repo / "scripts/governance/push_fixture_untracked.txt").write_text("noise\n", encoding="utf-8")
     elif mutate == "modified_tracked":
-        (repo / "tracked.txt").write_text("dirty working tree\n", encoding="utf-8")
+        (repo / "scripts/governance/push_fixture_tracked.txt").write_text("dirty working tree\n", encoding="utf-8")
     elif mutate == "staged_only":
-        (repo / "staged.txt").write_text("staged\n", encoding="utf-8")
-        subprocess.run(["git", *_GIT_IDENT, "add", "staged.txt"], cwd=repo, check=True)
+        (repo / "scripts/governance/push_fixture_stage.txt").parent.mkdir(parents=True, exist_ok=True)
+        (repo / "scripts/governance/push_fixture_stage.txt").write_text("staged\n", encoding="utf-8")
+        subprocess.run(
+            ["git", *_GIT_IDENT, "add", "scripts/governance/push_fixture_stage.txt"],
+            cwd=repo,
+            check=True,
+        )
     elif mutate == "mixed":
-        (repo / "untracked.txt").write_text("u\n", encoding="utf-8")
-        (repo / "tracked.txt").write_text("mix\n", encoding="utf-8")
-        (repo / "stage-me.txt").write_text("s\n", encoding="utf-8")
-        subprocess.run(["git", *_GIT_IDENT, "add", "stage-me.txt"], cwd=repo, check=True)
+        (repo / "scripts/governance/push_fixture_untracked.txt").parent.mkdir(parents=True, exist_ok=True)
+        (repo / "scripts/governance/push_fixture_untracked.txt").write_text("u\n", encoding="utf-8")
+        (repo / "scripts/governance/push_fixture_tracked.txt").write_text("mix\n", encoding="utf-8")
+        (repo / "scripts/governance/push_fixture_stage.txt").parent.mkdir(parents=True, exist_ok=True)
+        (repo / "scripts/governance/push_fixture_stage.txt").write_text("s\n", encoding="utf-8")
+        subprocess.run(
+            ["git", *_GIT_IDENT, "add", "scripts/governance/push_fixture_stage.txt"],
+            cwd=repo,
+            check=True,
+        )
     before = _snapshot_tree(repo)
     assert m.validate_development_push(repo) is None
     _assert_unchanged(repo, before)
@@ -275,7 +296,7 @@ def test_dirty_tree_ticket_ref_gate_still_denies(ff_repo, monkeypatch) -> None:
 
 def test_dirty_tree_policy_registry_gate_still_denies(ff_repo, monkeypatch) -> None:
     m, repo, _base, _head = ff_repo
-    (repo / "tracked.txt").write_text("y\n", encoding="utf-8")
+    (repo / "scripts/governance/push_fixture_tracked.txt").write_text("y\n", encoding="utf-8")
     before = _snapshot_tree(repo)
 
     def run_gate(_cwd, _uv, script, *args):
