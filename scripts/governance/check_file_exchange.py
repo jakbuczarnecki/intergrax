@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import re
 import subprocess
 import sys
@@ -15,19 +14,28 @@ from typing import Any
 
 
 def _load_file_exchange_contract():
-    try:
-        from scripts.governance import file_exchange_contract as mod
+    """Load the contract that sits next to this file.
 
-        return mod
-    except ModuleNotFoundError:
-        here = Path(__file__).resolve().parent
-        path = here / "file_exchange_contract.py"
-        spec = importlib.util.spec_from_file_location("file_exchange_contract", path)
-        if spec is None or spec.loader is None:
-            raise ImportError("file_exchange_contract unavailable")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
+    A trusted copy extracted from a range base must judge with the contract of that same base,
+    never with whatever ``scripts.governance`` package the host (often the candidate) provides.
+    The package import is used only when this file is that package's own checker.
+    """
+    here = Path(__file__).resolve().parent
+    path = here / "file_exchange_contract.py"
+    if here.name == "governance" and here.parent.name == "scripts":
+        try:
+            from scripts.governance import file_exchange_contract as mod
+
+            if Path(mod.__file__).resolve() == path:
+                return mod
+        except ModuleNotFoundError:
+            pass
+    spec = importlib.util.spec_from_file_location("igx_fx_trusted_contract", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("file_exchange_contract unavailable")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 fxc = _load_file_exchange_contract()
@@ -46,7 +54,7 @@ git, require, field, split_fields, sha, nonempty = (
 def ancestor(repo: Path, older: str, newer: str) -> None:
     require(
         subprocess.run(
-            ["git", "-C", str(repo), "merge-base", "--is-ancestor", older, newer],
+            [*fxc._GIT, str(repo), "merge-base", "--is-ancestor", older, newer],
             check=False,
         ).returncode
         == 0,
@@ -249,48 +257,189 @@ def _immutable_spec_commit(repo: Path, spec_path: str, tip: str) -> str:
     return sha(history[0])
 
 
+_DOMAIN_PREFIX = {
+    "arch-freeze": "AF",
+    "enterprise-campaign": "EC",
+    "intelligence": "II",
+    "adaptive-harness-evolution": "AHE",
+}
+_TASK_ID = re.compile(r"\b(AF|EC|II|AHE)-([0-9]{4})\b")
+_LEADING_TASK_ID = re.compile(r"(AF|EC|II|AHE)-([0-9]{4})(?![0-9A-Za-z_-])")
+
+
+def spec_task_id(spec_path: str) -> str:
+    _, domain, directory, _ = spec_path.split("/")
+    return f"{_DOMAIN_PREFIX[domain]}-{directory.split('-', 1)[0]}"
+
+
+def _declared_predecessor(spec_text: str) -> str | None:
+    """Task ID that leads the single Predecessor field (the task it supersedes), else None.
+
+    Published SPECs follow the ID with prose (``EC-0006, coordination/... @ <sha>``); only a
+    leading, delimited task ID counts.
+    """
+    values = re.findall(r"^-\s+Predecessor:[ \t]*([^\r\n]+?)[ \t]*\r?$", spec_text, re.M)
+    if len(values) != 1:
+        return None
+    found = _LEADING_TASK_ID.match(values[0])
+    return f"{found.group(1)}-{found.group(2)}" if found else None
+
+
+def _published_in(repo: Path, path: str, base: str) -> str | None:
+    """Introducing commit of an immutable artifact published in ``base`` history, else None."""
+    history = git(repo, "log", "--format=%H", base, "--", path).splitlines()
+    return sha(history[0]) if len(history) == 1 else None
+
+
+def _admission_contract(repo: Path, path: str, introduced: str) -> str:
+    """Contract of a published SPEC for T13 admission; a legacy SPEC must predate activation.
+
+    Ancestry alone is pusher-controlled: a merge can introduce a SPEC through a side parent cut
+    before activation. A SPEC judged 1.4.2 therefore must already exist in the activation tree.
+    """
+    version = fxc.contract_for(repo, introduced)
+    activation = fxc.CONTRACT_1_5_ACTIVATION
+    if version == fxc.LEGACY_VERSION and activation and fxc.object_type(repo, activation) == "commit":
+        require(
+            fxc.git_ok(repo, "cat-file", "-e", f"{fxc.sha(activation)}:{path}"),
+            f"Legacy File Exchange SPEC {path} was not published before contract 1.5 activation",
+        )
+    return version
+
+
+def _valid_successor(repo: Path, path: str, introduced: str) -> str | None:
+    """Task ID superseded by a valid product-writing SPEC, else None."""
+    text = git(repo, "show", f"{introduced}:{path}")
+    try:
+        fxc.validate_spec(repo, text, _admission_contract(repo, path, introduced))
+        mode = fxc.field(text, "Publication mode")
+    except ValueError:
+        return None
+    if mode not in fxc.PRODUCT_WRITING_MODES:
+        return None
+    return _declared_predecessor(text)
+
+
+def closed_spec_paths(repo: Path, base: str, spec_paths: list[str]) -> set[str]:
+    """SPECs that can no longer admit product, judged only from artifacts already published in ``base``.
+
+    Completed: its REPORT is immutable in ``base`` history, passes ``check_report`` and is
+    COMPLETE (PARTIAL/BLOCKED/FAILED reports are truthful but leave the task binding).
+    Superseded: a valid product-writing SPEC published in ``base`` after it names exactly its task ID
+    as Predecessor. A task ID shared by several SPEC directories is never closed by supersession.
+    Anything unproven keeps the SPEC binding, which fails closed (ambiguity or missing evidence).
+    """
+    base = sha(base)
+    closed: set[str] = set()
+    introduced: dict[str, str] = {}
+    for path in spec_paths:
+        commit = _published_in(repo, path, base)
+        if commit:
+            introduced[path] = commit
+        report_path = path[: -len("SPEC.md")] + "REPORT.md"
+        report_commit = _published_in(repo, report_path, base)
+        if not report_commit:
+            continue
+        try:
+            check_report(repo, report_path, report_commit)
+            status = fxc.field(git(repo, "show", f"{report_commit}:{report_path}"), "Status")
+        except (ValueError, subprocess.CalledProcessError, json.JSONDecodeError):
+            continue
+        if status == "COMPLETE":
+            closed.add(path)
+    by_id: dict[str, list[str]] = {}
+    for path in spec_paths:
+        by_id.setdefault(spec_task_id(path), []).append(path)
+    for path, commit in introduced.items():
+        predecessor = _valid_successor(repo, path, commit)
+        targets = by_id.get(predecessor or "", [])
+        if predecessor == spec_task_id(path) or len(targets) != 1 or targets[0] not in introduced:
+            continue
+        older = introduced[targets[0]]
+        if older != commit and fxc.git_ok(repo, "merge-base", "--is-ancestor", older, commit):
+            closed.add(targets[0])
+    return closed
+
+
+def _base_spec_scope(spec_text: str) -> set[str] | None:
+    """Declared product write scope of a SPEC text, or None when the field is unreadable."""
+    try:
+        return fxc.split_fields(fxc.field(spec_text, "Product write paths"))
+    except ValueError:
+        return None
+
+
 def bound_file_exchange_product_tasks(
     repo: Path, base: str, tip: str, product_paths: set[str]
-) -> list[tuple[str, str, str]]:
+) -> list[tuple[str, str, str, str]]:
+    """Active SPECs published in ``base`` whose write scope intersects ``product_paths``.
+
+    Returns ``(spec_path, spec_commit, spec_text, contract_version)``. Everything is judged from
+    ``base`` history, so candidate commits (edits, reverts, new artifacts) cannot alter which
+    task binds. Completed and superseded SPECs never bind; a SPEC is judged under the contract
+    its introducing commit selects. A SPEC that may touch the change but cannot be proven
+    immutable and valid fails closed instead of silently dropping out.
+    """
     if not product_paths:
         return []
-    matches: list[tuple[str, str, str]] = []
+    matches: list[tuple[str, str, str, str]] = []
     base, tip = sha(base), sha(tip)
-    names = git(repo, "ls-tree", "-r", "--name-only", tip, "coordination").splitlines()
-    for spec_path in names:
-        if not fxc.SPEC_PATH.fullmatch(spec_path):
+    names = git(repo, "ls-tree", "-r", "--name-only", base, "coordination").splitlines()
+    specs = [path for path in names if fxc.SPEC_PATH.fullmatch(path)]
+    closed = closed_spec_paths(repo, base, specs)
+    for spec_path in specs:
+        if spec_path in closed:
             continue
-        try:
-            introduced = _immutable_spec_commit(repo, spec_path, tip)
-        except ValueError:
+        current = git(repo, "show", f"{base}:{spec_path}")
+        declared = _base_spec_scope(current)
+        if fxc.template_version(current) not in {fxc.LEGACY_VERSION, fxc.CURRENT_VERSION}:
+            # Historical contracts (published before 1.5 activation, without a 1.4.2 header) never bind,
+            # as check_report already treats them. After activation such a SPEC is invalid: fail closed
+            # whenever it could touch this publication.
+            if declared is not None and not declared & product_paths:
+                continue
+            first = _published_in(repo, spec_path, base)
+            try:
+                historical = first is not None and _admission_contract(repo, spec_path, first) == fxc.LEGACY_VERSION
+            except ValueError:
+                historical = False
+            require(historical, f"Unverifiable File Exchange SPEC {spec_path} may bind this publication")
             continue
-        if not fxc.git_ok(repo, "merge-base", "--is-ancestor", introduced, tip):
+        require(declared is not None, f"Unreadable write scope in File Exchange SPEC {spec_path}")
+        if not declared & product_paths:
             continue
-        if not fxc.git_ok(repo, "merge-base", "--is-ancestor", introduced, base):
-            continue
-        if fxc.contract_for(repo, introduced) != fxc.CURRENT_VERSION:
-            continue
+        introduced = _published_in(repo, spec_path, base)
+        require(introduced is not None, f"Ambiguous or changed SPEC history for {spec_path}")
+        version = _admission_contract(repo, spec_path, introduced)  # fails closed on unprovable activation
         spec_text = git(repo, "show", f"{introduced}:{spec_path}")
         try:
-            fxc.validate_spec(repo, spec_text, fxc.CURRENT_VERSION)
-        except ValueError:
+            fxc.validate_spec(repo, spec_text, version)
+            mode = fxc.field(spec_text, "Publication mode")
+            scope = fxc.split_fields(fxc.field(spec_text, "Product write paths"))
+        except ValueError as exc:
+            require(False, f"Unverifiable File Exchange SPEC {spec_path} may bind this publication: {exc}")
+            raise
+        if mode not in fxc.PRODUCT_WRITING_MODES or not scope & product_paths:
             continue
-        mode = fxc.field(spec_text, "Publication mode")
-        if mode not in fxc.PRODUCT_WRITING_MODES:
-            continue
-        if not _spec_requires_independent_prepass(spec_text):
-            continue
-        scope = fxc.split_fields(fxc.field(spec_text, "Product write paths"))
-        if not product_paths <= scope:
-            continue
-        matches.append((spec_path, introduced, spec_text))
+        matches.append((spec_path, introduced, spec_text, version))
     return matches
 
 
+def _current_tasks_touching(repo: Path, base: str, product_paths: set[str]) -> list[str]:
+    """Contract-1.5 SPECs in ``base`` (open or closed) whose write scope intersects ``product_paths``."""
+    names = git(repo, "ls-tree", "-r", "--name-only", base, "coordination").splitlines()
+    touching = []
+    for spec_path in (path for path in names if fxc.SPEC_PATH.fullmatch(path)):
+        text = git(repo, "show", f"{base}:{spec_path}")
+        if fxc.template_version(text) != fxc.CURRENT_VERSION:
+            continue
+        scope = _base_spec_scope(text)
+        if scope is None or scope & product_paths:
+            touching.append(spec_path)
+    return touching
+
+
 def prepublication_receipt_path(repo: Path, spec_commit: str) -> Path:
-    override = os.environ.get("IGX_FILE_EXCHANGE_PREPUBLICATION_RECEIPT", "").strip()
-    if override:
-        return Path(override)
     return repo / ".tmp" / "file_exchange" / "prepublication" / f"{sha(spec_commit)}.json"
 
 
@@ -299,9 +448,13 @@ def check_product_prepublication_independent_pass(
 ) -> None:
     """T13 (local routes): require verifier evidence before a bound File Exchange product push.
 
-    Does not apply when the range is not PRODUCT, when no 1.5 SPEC binds the delta, or when
-    the task does not declare ``independent-pass:pre``. Operator server-side pushes may bypass
-    local hooks; this check is not remote GitHub enforcement.
+    Exactly one active SPEC may intersect the product paths, and it must cover all of them. A
+    bound legacy (1.4.2) task keeps its legacy route (that contract had no prepublication
+    receipt) only while no 1.5 task scope overlaps it; a bound 1.5 task must declare
+    ``independent-pass:pre`` and present exact verifier evidence. Paths outside any
+    binding are admitted only when all are explicit SDD infrastructure, which classifies the
+    range and does not authorize it: the downstream ticket gates still decide that.
+    Operator server-side pushes may bypass local hooks; this is not remote GitHub enforcement.
     """
     if kind != "PRODUCT":
         return
@@ -315,7 +468,19 @@ def check_product_prepublication_independent_pass(
         require(False, "Unbound File Exchange product publication")
         return
     require(len(bindings) == 1, "Ambiguous File Exchange product task binding")
-    spec_path, spec_commit, spec_text = bindings[0]
+    spec_path, spec_commit, spec_text, version = bindings[0]
+    scope = fxc.split_fields(fxc.field(spec_text, "Product write paths"))
+    require(product_paths <= scope, f"Product publication exceeds the write scope of {spec_path}")
+    if version == fxc.LEGACY_VERSION:
+        require(
+            not _current_tasks_touching(repo, base, product_paths),
+            f"Legacy route of {spec_path} overlaps a File Exchange 1.5 task scope",
+        )
+        return
+    require(
+        _spec_requires_independent_prepass(spec_text),
+        "Bound File Exchange 1.5 product task does not declare independent-pass:pre",
+    )
     tip_tree = sha(git(repo, "rev-parse", f"{tip}^{{tree}}"))
     path = prepublication_receipt_path(repo, spec_commit)
     require(path.is_file(), "Missing prepublication independent-pass evidence")

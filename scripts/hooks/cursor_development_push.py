@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 _ALLOWED_REFS = frozenset({"development", "refs/heads/development", "HEAD:refs/heads/development", "HEAD:development"})
@@ -298,17 +299,66 @@ def _validate_checkout(root: Path) -> str | None:
 
 
 def range_error(root: Path, base: str, tip: str, expect: str | None = None) -> str | None:
-    """Shared development-range verdict (same CLI the pre-push gate runs); None means accepted."""
-    command = [sys.executable, str(_RANGE_CHECK), "--repo", str(root), "range", "--from", base, "--to", tip]
-    if expect:
-        command += ["--expect", expect]
-    result = subprocess.run(command, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """Shared development-range verdict (same CLI the pre-push gate runs); None means accepted.
+
+    The checker is frozen at the range base, as in the pre-push gate, so the candidate being
+    published cannot weaken its own range check; only a base that predates it bootstraps.
+    """
+    if _run_git(root, "rev-parse", "--verify", "-q", f"{base}^{{commit}}").returncode:
+        return f"Unknown range base {base}: failing closed"
+    with tempfile.TemporaryDirectory(prefix="igx-fx-range-") as raw:
+        tmp = Path(raw)
+        checker = _trusted_range_checker(root, base, tmp)
+        if checker is None:
+            if _base_requires_trusted_checker(root, base):
+                return f"Range base {base} lacks the trusted range checker: failing closed"
+            checker = _RANGE_CHECK
+        command = [sys.executable, "-E", "-s", str(checker), "--repo", str(root), "range", "--from", base, "--to", tip]
+        if expect:
+            command += ["--expect", expect]
+        result = subprocess.run(
+            command, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=tmp
+        )
     if result.returncode:
         return f"File Exchange range check failed: {(result.stderr + result.stdout).strip()[-600:]}"
     prepublication = _product_prepublication_error(root, base, tip)
     if prepublication:
         return f"File Exchange prepublication check failed: {prepublication}"
     return None
+
+
+def _base_requires_trusted_checker(root: Path, base: str) -> bool:
+    """A base at or after the 1.5 activation (which ships the range checker) never bootstraps."""
+    shown = _run_git(root, "show", f"{base}:scripts/governance/file_exchange_contract.py")
+    activations = {
+        line.split('"')[1]
+        for line in shown.stdout.splitlines()
+        if not shown.returncode and line.startswith("CONTRACT_1_5_ACTIVATION") and line.count('"') >= 2
+    }
+    host = _RANGE_CHECK.with_name("file_exchange_contract.py")
+    host_lines = host.read_text(encoding="utf-8").splitlines() if host.is_file() else []
+    activations |= {
+        line.split('"')[1] for line in host_lines if line.startswith("CONTRACT_1_5_ACTIVATION") and line.count('"') >= 2
+    }
+    return any(
+        _run_git(root, "merge-base", "--is-ancestor", activation, base).returncode == 0 for activation in activations
+    )
+
+
+def _trusted_range_checker(root: Path, base: str, tmp: Path) -> Path | None:
+    """Materialize the range-capable checker + contract frozen at ``base`` (None if base predates it)."""
+    names = ("check_file_exchange.py", "file_exchange_contract.py")
+    texts: list[str] = []
+    for name in names:
+        shown = _run_git(root, "show", f"{base}:scripts/governance/{name}")
+        if shown.returncode:
+            return None
+        texts.append(shown.stdout)
+    if '"--from"' not in texts[0] or 'add_parser("range")' not in texts[0]:
+        return None
+    for name, body in zip(names, texts, strict=True):
+        (tmp / name).write_text(body, encoding="utf-8", newline="\n")
+    return tmp / names[0]
 
 
 def _load_publication_admission():
