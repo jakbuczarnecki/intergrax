@@ -242,8 +242,7 @@ _CURSOR_DIRECT_SKILL_NOTES = {
         "capability is a blocker, not PASS."
     ),
     "igx-devos-role-tester": (
-        "The eligible executor runs assigned tests in the same turn unless an authorized tester is "
-        "assigned."
+        "The eligible executor runs assigned tests in the same turn unless an authorized tester is assigned."
     ),
     "igx-devos-role-implementer": (
         "The eligible top-level agent implements the assignment, not a mandatory delegated worker. "
