@@ -429,7 +429,10 @@ def test_base_checker_judges_a_range_that_weakens_the_checker(tmp_path):
     # The weakened candidate would accept the rewrite; the base checker must still reject it.
     assert gate.file_exchange_error(root, [(base, tip)])
     ok = commit(root, {"scripts/governance/parity_product.py": "x = 1\n"}, "plain product")
-    assert gate.file_exchange_error(root, [(tip, ok)]) is None
+    # The rewritten SPEC no longer declares a readable write scope, so T13 cannot rule out that it
+    # binds the next publication: admission fails closed until the SPEC is repaired.
+    error = gate.file_exchange_error(root, [(tip, ok)])
+    assert error and f"Unverifiable File Exchange SPEC {SPEC} may bind this publication" in error
 
 
 def test_trusted_checker_bootstrap_notice_when_base_has_no_range(repo, capsys):

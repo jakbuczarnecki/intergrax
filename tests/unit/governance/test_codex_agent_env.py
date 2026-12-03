@@ -339,6 +339,15 @@ def _write_prepub_receipt(root: Path, spec_path: str, spec_commit: str, tip: str
     dest.write_text(json.dumps(payload), encoding="utf-8")
 
 
+def _trusted_fixture():
+    spec = importlib.util.spec_from_file_location(
+        "fx_trusted_fixture", Path(__file__).with_name("fx_trusted_fixture.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _run_git(root, *args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
@@ -368,7 +377,9 @@ def exchange_repo(tmp_path, monkeypatch):
     (root / ".githooks/pre-push").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     _run_git(root, "add", ".")
     _run_git(root, "commit", "-qm", "bootstrap")
-    baseline = _run_git(root, "rev-parse", "HEAD")
+    activation = _run_git(root, "rev-parse", "HEAD")
+    # Fixture-bound trusted checker frozen in history; no environment override selects the contract.
+    baseline = _trusted_fixture().install_trusted_checker(root, activation)
     tree = subprocess.check_output(
         ["git", "rev-parse", f"{baseline}^{{tree}}"], cwd=root, text=True, encoding="utf-8"
     ).strip()
@@ -382,8 +393,7 @@ def exchange_repo(tmp_path, monkeypatch):
     _run_git(root, "update-ref", "refs/remotes/origin/development", spec_commit)
     from scripts.governance import file_exchange_contract as fxc  # noqa: WPS433
 
-    monkeypatch.setenv("IGX_FILE_EXCHANGE_CONTRACT_1_5_ACTIVATION", baseline)
-    monkeypatch.setattr(fxc, "CONTRACT_1_5_ACTIVATION", baseline)
+    monkeypatch.setattr(fxc, "CONTRACT_1_5_ACTIVATION", activation)
     helper = module._publication_helper()
     monkeypatch.setattr(helper, "_validate_gates", lambda *_args: None)
     monkeypatch.setattr(module, "_publication_helper", lambda: helper)
