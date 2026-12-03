@@ -191,6 +191,14 @@ def test_valid_receipt_allows_product_range(bound_world):
     assert fx.check_range(bound_world["repo"], base, tip, "PRODUCT") == "PRODUCT"
 
 
+def test_tier_product_without_spec_binding_denied(bound_world):
+    repo = bound_world["repo"]
+    base = bound_world["spec_parent"]
+    tip = commit(repo, {"intergrax/_pkg.py": "pass\n"}, "tier-product")
+    with pytest.raises(ValueError, match="Unbound File Exchange product publication"):
+        fx.check_range(repo, base, tip, "PRODUCT")
+
+
 def test_infrastructure_product_push_without_spec_binding_allowed(tmp_path, monkeypatch):
     root = tmp_path / "infra"
     root.mkdir()
@@ -241,3 +249,13 @@ def test_ambiguous_dual_spec_binding_fails_closed(bound_world):
     tip = commit(repo, {"product.py": "x = 9\n"}, "product")
     with pytest.raises(ValueError, match="Ambiguous File Exchange product task binding"):
         fx.check_range(repo, base, tip, "PRODUCT")
+
+
+def test_unknown_product_path_without_spec_binding_denied(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "development")
+    base = commit(root, {"readme.txt": "a\n"}, "base")
+    tip = commit(root, {"readme.txt": "b\n"}, "product")
+    with pytest.raises(ValueError, match="Unbound File Exchange product publication"):
+        fx.check_range(root, base, tip, "PRODUCT")

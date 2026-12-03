@@ -249,11 +249,13 @@ def _immutable_spec_commit(repo: Path, spec_path: str, tip: str) -> str:
     return sha(history[0])
 
 
-def bound_file_exchange_product_tasks(repo: Path, tip: str, product_paths: set[str]) -> list[tuple[str, str, str]]:
+def bound_file_exchange_product_tasks(
+    repo: Path, base: str, tip: str, product_paths: set[str]
+) -> list[tuple[str, str, str]]:
     if not product_paths:
         return []
     matches: list[tuple[str, str, str]] = []
-    tip = sha(tip)
+    base, tip = sha(base), sha(tip)
     names = git(repo, "ls-tree", "-r", "--name-only", tip, "coordination").splitlines()
     for spec_path in names:
         if not fxc.SPEC_PATH.fullmatch(spec_path):
@@ -263,6 +265,8 @@ def bound_file_exchange_product_tasks(repo: Path, tip: str, product_paths: set[s
         except ValueError:
             continue
         if not fxc.git_ok(repo, "merge-base", "--is-ancestor", introduced, tip):
+            continue
+        if not fxc.git_ok(repo, "merge-base", "--is-ancestor", introduced, base):
             continue
         if fxc.contract_for(repo, introduced) != fxc.CURRENT_VERSION:
             continue
@@ -291,7 +295,7 @@ def prepublication_receipt_path(repo: Path, spec_commit: str) -> Path:
 
 
 def check_product_prepublication_independent_pass(
-    repo: Path, tip: str, entries: list[tuple[str, str]], kind: str
+    repo: Path, base: str, tip: str, entries: list[tuple[str, str]], kind: str
 ) -> None:
     """T13 (local routes): require verifier evidence before a bound File Exchange product push.
 
@@ -302,12 +306,16 @@ def check_product_prepublication_independent_pass(
     if kind != "PRODUCT":
         return
     product_paths = _product_paths(entries)
-    bindings = bound_file_exchange_product_tasks(repo, tip, product_paths)
+    base = sha(base)
+    tip = sha(tip)
+    bindings = bound_file_exchange_product_tasks(repo, base, tip, product_paths)
     if not bindings:
+        if fxc.paths_explicit_sdd_infrastructure(product_paths):
+            return
+        require(False, "Unbound File Exchange product publication")
         return
     require(len(bindings) == 1, "Ambiguous File Exchange product task binding")
     spec_path, spec_commit, spec_text = bindings[0]
-    tip = sha(tip)
     tip_tree = sha(git(repo, "rev-parse", f"{tip}^{{tree}}"))
     path = prepublication_receipt_path(repo, spec_commit)
     require(path.is_file(), "Missing prepublication independent-pass evidence")
@@ -334,7 +342,7 @@ def product_prepublication_error_trusted(repo: Path, base: str, tip: str) -> str
 def product_prepublication_error(repo: Path, base: str, tip: str) -> str | None:
     try:
         kind, entries = classify_range(repo, base, tip)
-        check_product_prepublication_independent_pass(repo, tip, entries, kind)
+        check_product_prepublication_independent_pass(repo, base, tip, entries, kind)
         return None
     except ValueError as exc:
         return str(exc)
@@ -361,7 +369,7 @@ def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reje
             require(status == "A", "Published File Exchange reports are immutable")
             publication = git(repo, "log", "-1", "--format=%H", tip, "--", path)
             check_report(repo, path, publication)
-    check_product_prepublication_independent_pass(repo, tip, entries, kind)
+    check_product_prepublication_independent_pass(repo, base, tip, entries, kind)
     return kind
 
 

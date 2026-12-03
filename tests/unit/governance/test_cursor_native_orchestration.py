@@ -73,8 +73,9 @@ def test_integration_role_is_still_cursor_only() -> None:
 
 def test_cursor_core_allows_direct_commits_on_checkout() -> None:
     core = (CURSOR / "rules/intergrax-core.mdc").read_text(encoding="utf-8")
+    direct = (CURSOR / "rules/igx-cursor-direct-execution.mdc").read_text(encoding="utf-8")
     assert "igx-cursor-direct-execution.mdc" in core
-    assert "current checkout" in core
+    assert "actual authorized checkout" in direct
     assert "push origin development" in core
     assert "factory/<plan-id>/int" not in core
     assert "igx_factory.py park" not in core

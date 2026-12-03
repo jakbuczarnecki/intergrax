@@ -27,6 +27,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = "coordination/arch-freeze/0001-demo/SPEC.md"
 REPORT = "coordination/arch-freeze/0001-demo/REPORT.md"
+PARITY_PRODUCT = "scripts/governance/parity_product.py"
 ZERO = "0" * 40
 VALID_SPEC = (
     "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
@@ -77,7 +78,7 @@ def repo(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
     git(root, "init", "-q", "-b", "development")
-    commit(root, {"product.py": "x = 1\n", SPEC: "spec\n"}, "base")
+    commit(root, {"scripts/governance/parity_product.py": "x = 1\n", SPEC: "spec\n"}, "base")
     git(root, "update-ref", "refs/remotes/origin/development", "HEAD")
     return root
 
@@ -85,11 +86,11 @@ def repo(tmp_path):
 def _scenarios(repo: Path):
     base = git(repo, "rev-parse", "HEAD")
     out = {}
-    out["product_ok"] = (base, commit(repo, {"product.py": "x = 2\n"}), "PRODUCT", True)
+    out["product_ok"] = (base, commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"}), "PRODUCT", True)
     out["spec_modified"] = (base, commit(repo, {SPEC: "changed\n"}), "PRODUCT", False)
     git(repo, "checkout", "-q", "--detach", out["product_ok"][1])
     mixed_base = out["product_ok"][1]
-    commit(repo, {"product.py": "x = 3\n"})
+    commit(repo, {"scripts/governance/parity_product.py": "x = 3\n"})
     out["spec_added_to_product_range"] = (
         mixed_base,
         commit(repo, {"coordination/arch-freeze/0002-x/SPEC.md": "s\n"}),
@@ -118,17 +119,17 @@ def test_parity_same_fixture_ranges_give_identical_verdicts(repo):
 
 def test_t13_product_only_and_exact_push(repo):
     base = git(repo, "rev-parse", "HEAD")
-    tip = commit(repo, {"product.py": "x = 2\n"})
+    tip = commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"})
     assert _verdicts(repo, base, tip, "PRODUCT") == (True, True, True)
-    mixed = commit(repo, {REPORT.replace("0001-demo", "0003-z"): "r\n", "product.py": "x = 4\n"})
+    mixed = commit(repo, {REPORT.replace("0001-demo", "0003-z"): "r\n", "PARITY_PRODUCT": "x = 4\n"})
     assert _verdicts(repo, tip, mixed, "PRODUCT") == (False, False, False)
 
 
 def test_t14_hidden_commit_rename_delete_and_foreign_range_denied(repo):
     base = git(repo, "rev-parse", "HEAD")
-    commit(repo, {"product.py": "x = 2\n"}, "visible")
+    commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"}, "visible")
     commit(repo, {SPEC: "rewritten\n"}, "hidden spec rewrite")
-    tip = commit(repo, {"product.py": "x = 3\n"}, "tail")
+    tip = commit(repo, {"scripts/governance/parity_product.py": "x = 3\n"}, "tail")
     assert _verdicts(repo, base, tip, "PRODUCT") == (False, False, False)
     git(repo, "mv", SPEC, "coordination/arch-freeze/0001-demo/OTHER.md")
     git(repo, "commit", "-q", "-m", "rename")
@@ -186,7 +187,7 @@ def test_cursor_head_refspec_classified_by_artifact_type(repo):
     commit(repo, {"coordination/arch-freeze/0004-new/SPEC.md": VALID_SPEC})
     assert cursor.artifact_kind(repo) == "SPEC"
     git(repo, "update-ref", "refs/remotes/origin/development", "HEAD")
-    commit(repo, {"product.py": "x = 9\n"})
+    commit(repo, {"scripts/governance/parity_product.py": "x = 9\n"})
     assert cursor.artifact_kind(repo) is None
     assert base != git(repo, "rev-parse", "HEAD")
 
@@ -202,7 +203,7 @@ def test_prepush_lines_parse_and_reject_malformed():
 
 
 def test_prepush_range_rules(repo):
-    tip = commit(repo, {"product.py": "x = 2\n"})
+    tip = commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"})
     base = git(repo, "rev-parse", "origin/development")
     ref = "refs/heads/development"
     assert gate.development_ranges(repo, [("l", tip, ref, base)]) == [(base, tip)]
@@ -347,7 +348,7 @@ def test_lock_unreadable_fails_closed_and_own_pid_alive(tmp_path):
 
 def test_remote_advance_makes_old_base_a_foreign_range(repo):
     old_base = git(repo, "rev-parse", "HEAD")
-    mine = commit(repo, {"product.py": "x = 2\n"})
+    mine = commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"})
     git(repo, "checkout", "-q", "--detach", old_base)
     theirs = commit(repo, {"other.py": "y = 1\n"})
     # remote advanced to ``theirs``; pushing ``mine`` over base ``old_base`` is not a fast-forward of it
@@ -371,7 +372,7 @@ def test_invalid_spec_added_in_range_is_rejected_and_valid_one_accepted(repo):
 
 def test_check_range_rejects_mixed_by_default(repo):
     base = git(repo, "rev-parse", "HEAD")
-    tip = commit(repo, {"coordination/arch-freeze/0009-m/SPEC.md": VALID_SPEC, "product.py": "x = 5\n"})
+    tip = commit(repo, {"coordination/arch-freeze/0009-m/SPEC.md": VALID_SPEC, "PARITY_PRODUCT": "x = 5\n"})
     with pytest.raises(ValueError, match="mixes"):
         fx.check_range(repo, base, tip)
     assert fx.check_range(repo, base, tip, reject_mixed=False) == "MIXED"
@@ -394,7 +395,7 @@ def test_manual_gate_run_does_not_read_stdin(monkeypatch):
 
 
 def test_multi_line_stdin_mixes_development_and_other_refs(repo):
-    tip = commit(repo, {"product.py": "x = 2\n"})
+    tip = commit(repo, {"scripts/governance/parity_product.py": "x = 2\n"})
     base = git(repo, "rev-parse", "origin/development")
     text = (
         f"refs/heads/topic {tip} refs/heads/topic {ZERO}\n"
@@ -427,13 +428,13 @@ def test_base_checker_judges_a_range_that_weakens_the_checker(tmp_path):
     tip = commit(root, {f"{gov}/check_file_exchange.py": weakened, SPEC: "rewritten\n"}, "weaken")
     # The weakened candidate would accept the rewrite; the base checker must still reject it.
     assert gate.file_exchange_error(root, [(base, tip)])
-    ok = commit(root, {"product.py": "x = 1\n"}, "plain product")
+    ok = commit(root, {"scripts/governance/parity_product.py": "x = 1\n"}, "plain product")
     assert gate.file_exchange_error(root, [(tip, ok)]) is None
 
 
 def test_trusted_checker_bootstrap_notice_when_base_has_no_range(repo, capsys):
     base = git(repo, "rev-parse", "HEAD")
-    tip = commit(repo, {"product.py": "x = 6\n"})
+    tip = commit(repo, {"scripts/governance/parity_product.py": "x = 6\n"})
     assert gate.file_exchange_error(repo, [(base, tip)]) is None
     assert "BOOTSTRAP" in capsys.readouterr().err
 

@@ -36,6 +36,31 @@ ARTIFACT_PATH = re.compile(ARTIFACT_PATH_PATTERN)
 PUBLICATION_MODES = frozenset({"REPORT_ONLY", "DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"})
 PRODUCT_WRITING_MODES = PUBLICATION_MODES - {"REPORT_ONLY"}
 
+# Explicit SDD / File Exchange delivery infrastructure (T13). Paths here may publish without a bound
+# product SPEC. Tier product trees always require binding + independent-pass evidence.
+SDD_INFRASTRUCTURE_PATH_PREFIXES = (
+    "scripts/governance/",
+    "scripts/hooks/",
+    "scripts/ci/",
+    "scripts/maintenance/",
+    "tests/unit/governance/",
+    "tests/unit/cursor/",
+    "tests/unit/qualification/",
+    "agent-env/",
+    ".cursor/",
+    ".claude/",
+    ".codex/",
+    ".githooks/",
+    ".github/",
+    "governance/tickets/",
+    "coordination/README.md",
+    "coordination/SPEC_TEMPLATE.md",
+    "coordination/REPORT_TEMPLATE.md",
+    "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md",
+    "docs/project/maintainers/",
+)
+TIER_PRODUCT_PATH_PREFIXES = ("intergrax/", "agents/", "applications/")
+
 REPORT_STATUSES = frozenset({"COMPLETE", "PARTIAL", "BLOCKED", "FAILED"})
 ITEM_STATUSES = frozenset({"PASS", "FAIL", "PENDING", "NOT_RUN", "BLOCKED"})
 HARNESS_REJECT_EXIT = 125
@@ -59,6 +84,22 @@ _GATE = re.compile(r"([a-z0-9][a-z0-9-]*):(pre|post)")
 _SHORT_SHA = re.compile(r"(?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,39}(?![0-9A-Za-z])")
 _FULL_SHA_TOKEN = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
 _RECEIPT = re.compile(r"<!-- FILE_EXCHANGE_RECEIPT -->\s*" + r"\x60{3}json\s*(.*?)\s*\x60{3}", re.S)
+
+
+def path_has_prefix(rel: str, prefixes: tuple[str, ...]) -> bool:
+    return any(rel == p or rel.startswith(p) for p in prefixes)
+
+
+def paths_explicit_sdd_infrastructure(paths: set[str]) -> bool:
+    """True only when every changed path is on the explicit infrastructure allowlist."""
+    if not paths:
+        return True
+    for rel in paths:
+        if path_has_prefix(rel, TIER_PRODUCT_PATH_PREFIXES):
+            return False
+        if not path_has_prefix(rel, SDD_INFRASTRUCTURE_PATH_PREFIXES):
+            return False
+    return True
 
 
 def require(condition: bool, message: str) -> None:
