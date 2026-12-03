@@ -25,6 +25,10 @@ P2 constant, `EVOL_X_AUDITED_SCOPE`, FRZ dispositions, GitHub settings.
 
 ## Approved
 
+Approved: operator-delegate @ 2026-12-03T14:27:41+01:00
+Delegation: governance/tickets/T-IGX-101-A.md@437ee7e3384f5e6faccd0e5395ae0ec3bd9ef4a1
+Delegate session: subagent igx-architect (fresh signing session, T-IGX-101-A)
+
 ## Operator signing delegation
 
 Commission date: 2026-12-03 (Europe/Warsaw), operator chat.
@@ -38,6 +42,10 @@ Designated session: a fresh, independent signing session started by the orchestr
 approval of the exact plan digest above in the `Approved` section. Expires upon recording this decision. Assurance:
 `process_enforced`.
 
+R-2 attestation supplied by the designated session:
+
+> I am a newly started agent session, dedicated solely to recording the Operator's previously granted approval of the T-IGX-101-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved
