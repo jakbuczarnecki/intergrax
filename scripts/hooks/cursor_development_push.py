@@ -148,20 +148,18 @@ def _run_sdd_publication_gate(execution: Path, uv: str) -> subprocess.CompletedP
     """Run SDD publication-check with host module origin when enrollment binds a nested repo."""
     execution = execution.resolve()
     host = _hook_repository_root().resolve()
+    sdd = None
     try:
         host_str = str(host)
         if host_str not in sys.path:
             sys.path.insert(0, host_str)
-        from scripts.governance.igx_gov import sdd
-    except (ImportError, OSError, ValueError) as exc:
-        return subprocess.CompletedProcess(
-            [],
-            1,
-            "",
-            f"SDD publication preflight: cannot load trusted host controls ({exc})",
-        )
+        from scripts.governance.igx_gov import sdd as sdd_mod
 
-    if not sdd.is_sdd_enrolled(execution):
+        sdd = sdd_mod
+    except (ImportError, OSError, ValueError):
+        sdd = None
+
+    if sdd is None or not sdd.is_sdd_enrolled(execution):
         return _run_gate(execution, uv, "scripts/governance/igx_gov/sdd.py", "publication-check")
 
     handoff = sdd.enrolled_handoff(execution)
