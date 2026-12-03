@@ -374,6 +374,12 @@ def _handoff() -> str:
 def _build_base(repo: Path, *, resolve: bool = True) -> dict[str, str]:
     repo.mkdir(parents=True)
     _git(repo, "init", "-b", "development")
+    # The gate reads pinned blobs with ``git show <sha>:<path>``; git stats that argument relative to the worktree.
+    # Under the invocation-scoped basetemp (build/pytest/<id>/<test>/repo) inside a worktree checkout that exceeds the
+    # Windows MAX_PATH, so git fails with "Filename too long" and the gate reports the P2 baseline as absent (A-19/A-18)
+    # before reaching the check a test names. Long-path support keeps the fixture independent of its location; the
+    # gate's own git options (_GIT_BASE) do not touch core.longpaths, so gate behaviour is unchanged.
+    _git(repo, "config", "core.longpaths", "true")
     _build_activation(repo)
 
     for rel in (
@@ -1867,10 +1873,9 @@ def test_ra_b4_03_invalid_or_future_decision_date_is_rejected(date_text: str) ->
 
 def test_ra_b4_03_real_register_rows_still_classify_correctly() -> None:
     rows = pf.parse_register((REPO / pf.REL_REGISTER).read_text(encoding="utf-8"))
-    for od_id in ("OD-EVOL-05b", "OD-EVOL-10", "OD-EVOL-13"):
+    # OD-EVOL-12 / OD-EVOLX-08 were signed to resolve certifier blocker B-5 (50ddc04fb): recorded now.
+    for od_id in ("OD-EVOL-05b", "OD-EVOL-10", "OD-EVOL-13", "OD-EVOL-12", "OD-EVOLX-08"):
         assert pf.decision_recorded(*rows[od_id]), od_id
-    for od_id in ("OD-EVOL-12", "OD-EVOLX-08"):
-        assert not pf.decision_recorded(*rows[od_id]), od_id
     # scope-limited approvals are never closing decisions
     for od_id in ("OD-EVOL-14", "OD-EVOL-15", "OD-EVOL-17"):
         assert not pf.decision_recorded(*rows[od_id]), od_id
@@ -3775,7 +3780,13 @@ def test_w402_02_untracked_unrelated_files_outside_evidence_and_modules_stay_cle
     _seed_scripts(root)
     _write(root, "scripts/qualification/scratch_untracked.py", "print('scratch')\n")
     _write(root, f"{pf.QUAL}/UNRELATED_SCRATCH.txt", "not an input\n")
-    assert _eval(root).gate_b_pass
+    result = _eval(root)
+    # The verifier-code tree is bound whole (A-21/B-12): an untracked file below scripts/ fails closed.
+    # Tracks _dirty_input_errors: ``dirty.extend(f"{rel} [untracked]" ...)`` over the bound tree (gate line ~747).
+    assert not result.gate_b_pass
+    scratch = "scripts/qualification/scratch_untracked.py [untracked]"
+    assert any(scratch in e for e in _b(result.gate_b, "B-12")), result.gate_b
+    assert not any("UNRELATED_SCRATCH.txt" in e for e in result.gate_a + result.gate_b)
 
 
 def test_w402_03_open_blocker_text_must_equal_the_published_text(repo) -> None:
@@ -3794,7 +3805,9 @@ def test_w402_03_open_blocker_text_must_equal_the_published_text(repo) -> None:
     )
     result = _eval(root)
     assert not result.gate_a_pass and not result.gate_b_pass
-    assert any("differs from the published text" in e for e in _b(result.gate_a, "A-18")), result.gate_a
+    # Tracks blocker_ledger: "open blocker {key} no longer carries the text it was published with" (gate line ~1948).
+    published = "B-5 no longer carries the text it was published with"
+    assert any(published in e for e in _b(result.gate_a, "A-18")), result.gate_a
 
 
 @pytest.mark.parametrize("blocker_id", ["B-4", "B6-P3"])
@@ -3804,17 +3817,20 @@ def test_w402_03_a_resolved_blocker_entry_may_carry_only_allow_listed_keys(repo,
     _edit_resolution(root, blocker_id, lambda e: e.update(scope_note="LIM-01..05 are withdrawn"))
     result = _eval(root)
     assert not result.gate_a_pass and not result.gate_b_pass
-    assert any("unexpected key(s) ['scope_note']" in e for e in _b(result.gate_a, "A-18")), result.gate_a
+    # Tracks resolution_errors: f"unexpected key {extra!r} (resolution entries carry only ...)" (gate line ~2218).
+    assert any("unexpected key 'scope_note'" in e for e in _b(result.gate_a, "A-18")), result.gate_a
 
 
 def test_w402_03_nested_resolution_objects_are_allow_listed_too(repo) -> None:
     root, _ = repo
     _edit_resolution(root, "B-4", lambda e: e["certifier_disposition"].update(remark="scope widened"))
-    assert any("certifier_disposition has unexpected key" in e for e in _b(_eval(root).gate_a, "A-18"))
+    # Tracks resolution_errors: f"unexpected certifier_disposition key {extra!r}" (gate line ~2222) and
+    # _operator_resolution_errors: f"closure_evidence item carries unexpected key {extra!r}" (gate line ~2131).
+    assert any("unexpected certifier_disposition key 'remark'" in e for e in _b(_eval(root).gate_a, "A-18"))
     _edit_resolution(root, "B-4", lambda e: e["certifier_disposition"].pop("remark"))
     assert _eval(root).gate_a == []
     _edit_resolution(root, "B6-P3", lambda e: e["closure_evidence"][0].update(remark="scope widened"))
-    assert any("closure_evidence entry has unexpected key" in e for e in _b(_eval(root).gate_a, "A-18"))
+    assert any("closure_evidence item carries unexpected key 'remark'" in e for e in _b(_eval(root).gate_a, "A-18"))
 
 
 @pytest.mark.parametrize(
@@ -3845,7 +3861,10 @@ def test_w402_03_a_committed_addendum_at_the_evidence_root_is_rejected(repo) -> 
     _commit(root, "addendum at the evidence root")
     result = _eval(root)
     assert not result.gate_a_pass and not result.gate_b_pass
-    assert any("SCOPE_ADDENDUM.md" in e for e in _b(result.gate_a, "A-23")), result.gate_a
+    # A-23 was folded into A-19. Tracks _evidence_layout_errors: "A-19 {rel} is outside the known EVOL-X evidence
+    # directories" (gate line ~1461).
+    outside = "SCOPE_ADDENDUM.md is outside the known EVOL-X evidence directories"
+    assert any(outside in e for e in _b(result.gate_a, "A-19")), result.gate_a
 
 
 def test_w402_03_a_committed_file_in_an_unindexed_directory_is_rejected(repo) -> None:
@@ -3853,12 +3872,17 @@ def test_w402_03_a_committed_file_in_an_unindexed_directory_is_rejected(repo) ->
     _write(root, f"{pf.EVIDENCE_ROOT_REL}/side_channel/NOTE.md", "an evidence directory nobody indexes\n")
     _commit(root, "unindexed evidence directory")
     result = _eval(root)
-    assert any("side_channel/NOTE.md" in e for e in _b(result.gate_a, "A-23")), result.gate_a
+    assert not result.gate_a_pass and not result.gate_b_pass
+    # A-23 was folded into A-19. Tracks _evidence_layout_errors: "A-19 {dir_rel}/ is neither a known EVOL-X evidence
+    # directory nor an indexed directory" (gate line ~1469).
+    unindexed = "side_channel/ is neither a known EVOL-X evidence directory"
+    assert any(unindexed in e for e in _b(result.gate_a, "A-19")), result.gate_a
 
 
 def test_w402_03_operator_decision_records_do_not_need_an_index(closed) -> None:
     root, _ = closed
-    assert not _b(_eval(root).gate_a, "A-23")
+    # A-23 was folded into A-19 (_evidence_layout_errors, gate lines ~1461/1469): no layout error names the records.
+    assert not [e for e in _b(_eval(root).gate_a, "A-19") if pf.OPERATOR_DIR in e]
     assert (root / pf.OPERATOR_DIR).is_dir(), "fixture must carry operator decision records (non-vacuous control)"
 
 
