@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -218,6 +219,142 @@ def classify_range(repo: Path, base: str, tip: str) -> tuple[str, list[tuple[str
     return (kinds.pop() if len(kinds) == 1 else "MIXED"), entries
 
 
+def _product_paths(entries: list[tuple[str, str]]) -> set[str]:
+    return {path for _, path in entries if not fxc.SPEC_PATH.fullmatch(path) and not _REPORT.fullmatch(path)}
+
+
+def _spec_requires_independent_prepass(spec_text: str) -> bool:
+    gates = fxc.parse_gates(fxc.field(spec_text, "Mandatory gates"))
+    return gates.get("independent-pass") == "pre"
+
+
+def _immutable_spec_commit(repo: Path, spec_path: str, tip: str) -> str:
+    history = git(repo, "log", "--format=%H", tip, "--", spec_path).splitlines()
+    require(len(history) == 1, f"Ambiguous or changed SPEC history for {spec_path}")
+    return sha(history[0])
+
+
+def bound_file_exchange_product_tasks(repo: Path, tip: str, product_paths: set[str]) -> list[tuple[str, str, str]]:
+    if not product_paths:
+        return []
+    matches: list[tuple[str, str, str]] = []
+    tip = sha(tip)
+    names = git(repo, "ls-tree", "-r", "--name-only", tip, "coordination").splitlines()
+    for spec_path in names:
+        if not fxc.SPEC_PATH.fullmatch(spec_path):
+            continue
+        try:
+            introduced = _immutable_spec_commit(repo, spec_path, tip)
+        except ValueError:
+            continue
+        if not fxc.git_ok(repo, "merge-base", "--is-ancestor", introduced, tip):
+            continue
+        if fxc.contract_for(repo, introduced) != fxc.CURRENT_VERSION:
+            continue
+        spec_text = git(repo, "show", f"{introduced}:{spec_path}")
+        try:
+            fxc.validate_spec(repo, spec_text, fxc.CURRENT_VERSION)
+        except ValueError:
+            continue
+        mode = fxc.field(spec_text, "Publication mode")
+        if mode not in fxc.PRODUCT_WRITING_MODES:
+            continue
+        if not _spec_requires_independent_prepass(spec_text):
+            continue
+        scope = fxc.split_fields(fxc.field(spec_text, "Product write paths"))
+        if not product_paths <= scope:
+            continue
+        matches.append((spec_path, introduced, spec_text))
+    return matches
+
+
+def prepublication_receipt_path(repo: Path, spec_commit: str) -> Path:
+    override = os.environ.get("IGX_FILE_EXCHANGE_PREPUBLICATION_RECEIPT", "").strip()
+    if override:
+        return Path(override)
+    return repo / ".tmp" / "file_exchange" / "prepublication" / f"{sha(spec_commit)}.json"
+
+
+def check_product_prepublication_independent_pass(
+    repo: Path, tip: str, entries: list[tuple[str, str]], kind: str
+) -> None:
+    """T13 (local routes): require verifier evidence before a bound File Exchange product push.
+
+    Does not apply when the range is not PRODUCT, when no 1.5 SPEC binds the delta, or when
+    the task does not declare ``independent-pass:pre``. Operator server-side pushes may bypass
+    local hooks; this check is not remote GitHub enforcement.
+    """
+    if kind != "PRODUCT":
+        return
+    product_paths = _product_paths(entries)
+    bindings = bound_file_exchange_product_tasks(repo, tip, product_paths)
+    if not bindings:
+        return
+    require(len(bindings) == 1, "Ambiguous File Exchange product task binding")
+    spec_path, spec_commit, spec_text = bindings[0]
+    tip = sha(tip)
+    tip_tree = sha(git(repo, "rev-parse", f"{tip}^{{tree}}"))
+    path = prepublication_receipt_path(repo, spec_commit)
+    require(path.is_file(), "Missing prepublication independent-pass evidence")
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(raw, dict), "Prepublication receipt must be an object")
+    require(raw.get("spec_commit") == spec_commit, "Prepublication receipt SPEC commit mismatch")
+    require(raw.get("spec_path") == spec_path, "Prepublication receipt SPEC path mismatch")
+    require(raw.get("candidate") == tip, "Prepublication receipt candidate mismatch")
+    require(raw.get("tree") == tip_tree, "Prepublication receipt tree mismatch")
+    require(git(repo, "show", f"{spec_commit}:{spec_path}") == spec_text, "Published SPEC identity mismatch")
+    fxc.check_verifier(raw, fxc.expected_exits(spec_text))
+
+
+def load_trusted_checker_module(repo: Path, base: str, tmp: Path):
+    """Load ``check_file_exchange`` as it existed at ``base`` (trusted range-base model)."""
+    import importlib.util
+
+    names = ("check_file_exchange.py", "file_exchange_contract.py")
+    texts: list[str] = []
+    for name in names:
+        try:
+            texts.append(git(repo, "show", f"{base}:scripts/governance/{name}"))
+        except subprocess.CalledProcessError:
+            raise ValueError("Range base has no trusted File Exchange checker")
+    if '"--from"' not in texts[0] or 'add_parser("range")' not in texts[0]:
+        raise ValueError("Range base has no trusted File Exchange checker")
+    for name, body in zip(names, texts, strict=True):
+        (tmp / name).write_text(body, encoding="utf-8", newline="\n")
+    checker = tmp / names[0]
+    spec = importlib.util.spec_from_file_location("igx_check_fx_trusted", checker)
+    if spec is None or spec.loader is None:
+        raise ValueError("Trusted File Exchange checker is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def product_prepublication_error_trusted(repo: Path, base: str, tip: str) -> str | None:
+    """Trusted-base T13 enforcement; fail closed when base lacks the hook."""
+    import tempfile
+
+    base, tip = sha(base), sha(tip)
+    with tempfile.TemporaryDirectory(prefix="igx-fx-trusted-") as raw:
+        tmp = Path(raw)
+        try:
+            module = load_trusted_checker_module(repo, base, tmp)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            return str(exc)
+        if not hasattr(module, "product_prepublication_error"):
+            return "Range base lacks File Exchange prepublication enforcement"
+        return module.product_prepublication_error(repo, base, tip)
+
+
+def product_prepublication_error(repo: Path, base: str, tip: str) -> str | None:
+    try:
+        kind, entries = classify_range(repo, base, tip)
+        check_product_prepublication_independent_pass(repo, tip, entries, kind)
+        return None
+    except ValueError as exc:
+        return str(exc)
+
+
 def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reject_mixed: bool = True) -> str:
     """Validate the explicit development range ``base..tip``; return its artifact kind.
 
@@ -239,6 +376,7 @@ def check_range(repo: Path, base: str, tip: str, expect: str | None = None, reje
             require(status == "A", "Published File Exchange reports are immutable")
             publication = git(repo, "log", "-1", "--format=%H", tip, "--", path)
             check_report(repo, path, publication)
+    check_product_prepublication_independent_pass(repo, tip, entries, kind)
     return kind
 
 

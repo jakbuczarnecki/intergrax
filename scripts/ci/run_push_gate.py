@@ -116,7 +116,21 @@ def file_exchange_error(repo: Path, ranges: list[tuple[str, str]]) -> str | None
             )
         if result.returncode:
             return (result.stderr + result.stdout).strip() or "File Exchange range check failed"
+        prepublication = _product_prepublication_error(repo, base, tip)
+        if prepublication:
+            return f"File Exchange prepublication check failed: {prepublication}"
     return None
+
+
+def _product_prepublication_error(repo: Path, base: str, tip: str) -> str | None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("igx_check_fx_prepublish", _CHECKER)
+    if spec is None or spec.loader is None:
+        return "File Exchange prepublication checker is unavailable"
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.product_prepublication_error(repo, base, tip)
 
 
 def _read_stdin(from_hook: bool) -> str:

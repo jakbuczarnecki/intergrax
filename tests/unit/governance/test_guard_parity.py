@@ -3,9 +3,8 @@
 Covers roadmap T04, T05, T13, T14 and T18 (single host) as far as they are expressible
 in the guards' own scope, plus one parity test over the same fixture ranges.
 
-T13 is only PARTIALLY covered here (product-only versus mixed ranges are admitted or denied
-identically by all three guards). The "mandatory independent PASS before a product push" part is
-DEFERRED to W4: under D0-3 the Operator pushes product code and agent direct-push is out of scope.
+T13 covers product-only versus mixed ranges and bound File Exchange product pushes that require
+``independent-pass:pre`` (local guard routes only). Operator server-side git push is not enforced by these hooks.
 """
 
 from __future__ import annotations

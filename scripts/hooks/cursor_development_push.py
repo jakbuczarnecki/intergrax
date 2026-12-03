@@ -307,7 +307,21 @@ def range_error(root: Path, base: str, tip: str, expect: str | None = None) -> s
     result = subprocess.run(command, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode:
         return f"File Exchange range check failed: {(result.stderr + result.stdout).strip()[-600:]}"
+    prepublication = _product_prepublication_error(root, base, tip)
+    if prepublication:
+        return f"File Exchange prepublication check failed: {prepublication}"
     return None
+
+
+def _product_prepublication_error(root: Path, base: str, tip: str) -> str | None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("igx_check_fx_prepublish", _RANGE_CHECK)
+    if spec is None or spec.loader is None:
+        return "File Exchange prepublication checker is unavailable"
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.product_prepublication_error(root, base, tip)
 
 
 def artifact_kind(root: Path) -> str | None:
