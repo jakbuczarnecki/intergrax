@@ -3913,3 +3913,231 @@ def test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_st
     _write(root, "testing_support/change_safety/impact.py", "# changed after the audit\n")
     _commit(root, "post-audit change to audited scope")
     _assert_a_fails(root, "A-11")
+
+
+# ------------------------------------------------------------------- post-closure scope delta (A-11, T-IGX-101-A)
+
+PCD_DIR = f"{pf.PCD_ROOT_REL}/PCD-01"
+PCD_INDEX = f"{PCD_DIR}/EVIDENCE_INDEX.json"
+PCD_MANIFEST = f"{PCD_DIR}/iiac_audit_session_manifest.EVOL-X.pcd_01.json"
+PCD_HANDOFF = f"{PCD_DIR}/IIAC_SESSION_HANDOFF_RECORD_EVOL_X_PCD_01.md"
+PCD_IMPL_SESSION = "FIXTURE-PCD-IMPL-SESSION"
+PCD_AUDITOR_SESSION = "FIXTURE-PCD-AUDIT-SESSION__claude-code-eeee"
+PCD_CERT_SESSION = "FIXTURE-PCD-CERT-SESSION__claude-code-ffff"
+PCD_PATH = "testing_support/change_safety/impact.py"
+PCD_OTHER_PATH = "tests/qualification/evol_x/test_fixture_scope.py"
+
+
+def _stale(path: str) -> str:
+    return f"A-11 stale audit: audited scope changed after audited_implementation_sha: {path}"
+
+
+def _pcd_handoff(impl: str) -> str:
+    return (
+        "# IIAC session handoff record - EVOL-X post-closure delta PCD-01 (fixture)\n\n"
+        f"**Policy:** `{POLICY}`\n\n## Operator attestation\n\n"
+        f"- [x] `implementation_session_id`: `{impl}`\n"
+        f"- [x] `auditor_session_id`: `{PCD_AUDITOR_SESSION}`\n"
+        f"- [x] `certifier_session_id`: `{PCD_CERT_SESSION}`\n\n"
+        "## Operator signature line\n\n`Approved handoff: operator @ 2026-12-03T09:00:00+01:00`\n"
+    )
+
+
+def _publish_pcd(
+    root: Path,
+    *,
+    covered: tuple[str, ...] = (PCD_PATH,),
+    manifest: Callable[[dict[str, Any]], None] | None = None,
+    entry: Callable[[dict[str, Any]], None] | None = None,
+    findings_items: list[dict[str, Any]] | None = None,
+    after_publication: Callable[[Path], None] | None = None,
+    commit_register: bool = True,
+) -> dict[str, str]:
+    """Change PCD_PATH (D), publish the auditor bytes (audit_publication_sha), then the certifier index + register."""
+    _write(root, PCD_PATH, "# changed after closure, audited by PCD-01\n")
+    delta = _commit(root, "post-closure change to the audited scope (fixture)")
+    report = _write(root, f"{PCD_DIR}/PCD_01_AUDIT_DOSSIER.md", "# Post-closure delta re-audit dossier (fixture)\n")
+    scope = _write(root, f"{PCD_DIR}/audit_scope.json", json.dumps({"stage_id": "EVOL-X", "in_scope": list(covered)}))
+    matrix = _write(root, f"{PCD_DIR}/test_matrix.txt", "fixture PCD-01 matrix\n")
+    findings = _dump(
+        root,
+        f"{PCD_DIR}/findings.json",
+        {
+            "stage_id": "EVOL-X",
+            "audited_implementation_sha": delta,
+            "summary": {"PROVEN_ARCHITECTURAL_DEFECT": 0, "IN_SCOPE_BLOCKER": 0, "blocking_for_scoped_pass": 0},
+            "findings": findings_items or [{"id": "PCD-F01", "severity": "LOW"}],
+        },
+    )
+    data = {
+        **_reaudit_manifest(delta, report, scope, matrix, findings),
+        "implementation_session_id": PCD_IMPL_SESSION,
+        "auditor_session_id": PCD_AUDITOR_SESSION,
+        "certifier_session_id": PCD_CERT_SESSION,
+        "limitations": ["Post-closure delta re-audit of the covered paths only"],
+        "audit_report_path": f"{PCD_DIR}/PCD_01_AUDIT_DOSSIER.md",
+        "findings_path": f"{PCD_DIR}/findings.json",
+        "handoff_record_path": PCD_HANDOFF,
+    }
+    if manifest:
+        manifest(data)
+    _dump(root, PCD_MANIFEST, data)
+    _write(root, PCD_HANDOFF, _pcd_handoff(data["implementation_session_id"]))
+    publication = _commit(root, "publish the PCD-01 auditor bytes unchanged (fixture)")
+    if after_publication:
+        after_publication(root)
+    index_raw = _index(root, PCD_DIR, PCD_INDEX)
+    manifest_raw = (root / PCD_MANIFEST).read_bytes()
+    record = {
+        "delta_id": "PCD-01",
+        "covered_paths": list(covered),
+        "base_key": "audited_implementation_sha",
+        "delta_audited_sha": data["audited_implementation_sha"],
+        "audit_publication_sha": publication,
+        "evidence_index_path": PCD_INDEX,
+        "evidence_index_digest": _sha256(index_raw),
+        "manifest_path": PCD_MANIFEST,
+        "manifest_digest": _sha256(manifest_raw),
+        "certifier_disposition": {
+            "disposition": "ACCEPTED",
+            "certifier_agent_id": "certification-governance-agent",
+            "certifier_session_id": PCD_CERT_SESSION,
+            "policy_version": POLICY,
+            "audit_report_digest": data["audit_report_digest"],
+            "findings_digest": data["findings_digest"],
+        },
+    }
+    if entry:
+        entry(record)
+    register = {"schema_version": pf._PCD_REGISTER_SCHEMA, "stage_id": "EVOL-X", "entries": [record]}
+    _dump(root, pf.REL_PCD_REGISTER, register)
+    if commit_register:
+        _commit(root, "certifier records the PCD-01 disposition, index and register entry (fixture)")
+    return {"delta": delta, "publication": publication}
+
+
+def _assert_lane_rejects(root: Path, needle: str) -> pf.PreflightResult:
+    """The changed path keeps its A-11 and the lane names why the entry was not accepted."""
+    result = _assert_a_fails(root, "A-11")
+    a11 = _b(result.gate_a, "A-11")
+    assert _stale(PCD_PATH) in a11, a11
+    assert any(needle in e for e in a11), a11
+    return result
+
+
+def test_pcd_valid_entry_clears_exactly_its_path_and_another_change_still_yields_a11(repo) -> None:
+    root, _ = repo
+    _write(root, PCD_PATH, "# changed after the audit\n")
+    _commit(root, "control: the uncovered change")
+    assert _stale(PCD_PATH) in _b(_eval(root).gate_a, "A-11"), "control: the change is stale without the lane"
+    _publish_pcd(root)
+    assert _eval(root).gate_a == []
+    _write(root, PCD_OTHER_PATH, "# a second change after the audit\n")
+    _commit(root, "a second post-closure change, not covered")
+    result = _assert_a_fails(root, "A-11")
+    a11 = _b(result.gate_a, "A-11")
+    assert a11 == [_stale(PCD_OTHER_PATH)], a11
+
+
+def test_pcd_n01_no_register_keeps_a11(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root)
+    _git(root, "rm", "-q", pf.REL_PCD_REGISTER)
+    _commit(root, "drop the register; the evidence alone must not clear anything")
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a
+
+
+def test_pcd_n02_an_entry_for_a_different_path_does_not_clear_the_changed_path(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, covered=("tests/fixtures/evol_x/s1.json",))
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a  # a valid entry, just not for this path
+
+
+@pytest.mark.parametrize("covered", ["testing_support/change_safety/", "testing_support/change_safety", "testing_*"])
+def test_pcd_n03_a_directory_prefix_or_glob_is_not_an_exact_path(repo, covered: str) -> None:
+    root, _ = repo
+    _publish_pcd(root, covered=(covered,))
+    _assert_lane_rejects(root, f"covered path {covered!r}")
+
+
+def test_pcd_n04_a_path_changed_again_after_the_delta_audit_is_stale(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root)
+    assert _eval(root).gate_a == [], "control: the covered change is cleared"
+    _write(root, PCD_PATH, "# changed again after the delta audit\n")
+    _commit(root, "change the covered path after delta_audited_sha")
+    result = _assert_a_fails(root, "A-11")
+    assert _b(result.gate_a, "A-11") == [_stale(PCD_PATH)], result.gate_a
+
+
+def test_pcd_n05_manifest_digest_mismatch(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, entry=lambda e: e.update(manifest_digest="0" * 64))
+    _assert_lane_rejects(root, "manifest_digest does not match the delta re-audit manifest")
+
+
+def test_pcd_n06_manifest_bytes_edited_after_the_audit_publication(repo) -> None:
+    root, _ = repo
+
+    def edit(r: Path) -> None:
+        data = _load(r, PCD_MANIFEST)
+        data["limitations"] = ["Post-closure delta re-audit of the covered paths only (widened later)"]
+        _dump(r, PCD_MANIFEST, data)
+
+    _publish_pcd(root, after_publication=edit)  # index and manifest_digest are recomputed: only the APS binding fails
+    _assert_lane_rejects(root, f"{PCD_MANIFEST} differs from the bytes published at audit_publication_sha")
+
+
+def test_pcd_n07_auditor_session_equal_to_the_implementer_session(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, manifest=lambda m: m.update(implementation_session_id=PCD_AUDITOR_SESSION))
+    _assert_lane_rejects(root, "implementer, auditor and certifier sessions must be three distinct sessions")
+
+
+@pytest.mark.parametrize("verdict", ["FAIL", "CONDITIONAL"])
+def test_pcd_n08_a_non_accepting_verdict(repo, verdict: str) -> None:
+    root, _ = repo
+    _publish_pcd(root, manifest=lambda m: m.update(verdict=verdict))
+    _assert_lane_rejects(root, "is not an independent acceptance")
+
+
+def test_pcd_n09_an_open_blocking_finding(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, findings_items=[{"id": "PCD-F01", "severity": "HIGH"}])
+    _assert_lane_rejects(root, "unresolved blocking finding PCD-F01")
+
+
+def test_pcd_n10_delta_audited_sha_does_not_descend_from_the_base(repo) -> None:
+    root, built = repo
+
+    def at_base(m: dict[str, Any]) -> None:
+        m["audited_implementation_sha"] = m["test_execution_sha"] = built["tes"]
+
+    _publish_pcd(root, manifest=at_base)  # D = the base itself: not a strict descendant
+    _assert_lane_rejects(root, "must be a strict ancestor of delta_audited_sha")
+
+
+def test_pcd_n11_audit_publication_sha_equal_to_head(repo) -> None:
+    root, _ = repo
+    published = _publish_pcd(root, commit_register=False)
+    assert _git(root, "rev-parse", "HEAD") == published["publication"], "precondition: HEAD is the audit publication"
+    _assert_lane_rejects(root, "audit_publication_sha must be a strict ancestor of HEAD")
+
+
+@pytest.mark.parametrize("change", ["missing", "digest"])
+def test_pcd_n12_certifier_disposition_missing_or_digest_mismatch(repo, change: str) -> None:
+    root, _ = repo
+    if change == "missing":
+        _publish_pcd(root, entry=lambda e: e.pop("certifier_disposition"))
+        _assert_lane_rejects(root, "certifier_disposition is missing")
+    else:
+        _publish_pcd(root, entry=lambda e: e["certifier_disposition"].update(findings_digest="0" * 64))
+        _assert_lane_rejects(root, "certifier_disposition findings_digest differs from the delta re-audit manifest")
+
+
+def test_pcd_n13_an_unknown_entry_key(repo) -> None:
+    root, _ = repo
+    _publish_pcd(root, entry=lambda e: e.update(scope_note="also covers the rest of change_safety"))
+    _assert_lane_rejects(root, "unexpected key 'scope_note'")
