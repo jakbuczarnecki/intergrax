@@ -120,3 +120,12 @@ The assigned implementation must prove RED before the production change and GREE
 Publication: existing guarded DIRECT_DEVELOPMENT route under the effective OD-DEVOS-DELIVERY-RESUME-01 and OD-DEVOS-AUTONOMY-01 scope, subject to all applicable gates and current runtime eligibility. The Coordinator records the Operator's actual decision and issues a new File Exchange specification; the Executor implements, verifies, obtains independent evidence and publishes eligible changes. No alternate publisher, no retrospective authorization and no formal EQO/IIAC/G6/Package A closure are granted.
 
 Recording baseline: `6838182811cf40fe891136b8192057c3cfb1a32b` (remote development at decision reconciliation). This is transcription of the direct Operator authorization, not a new approval by the Coordinator or a certification. Existing lifecycle text and previous checkpoints are retained; R04 implementation and acceptance remain open.
+## Owner checkpoint — EC-0007 (R04 strict GCA startup lifecycle repair, CP02 GREEN)
+
+- **R04:** strict_production_serving.py — bounded failure cleanup via canonical StrictProductionServingSession.close() on host construction and lifespan-attachment failure; 
+aise_primary_with_cleanup_errors preserves startup sentinel when secondary cleanup fails.
+- **R6 witnesses:** strengthened 	est_launcher_owned_startup_failure_releases_writer_lease; added 	est_launcher_owned_lifespan_attachment_failure_releases_writer_lease and 	est_launcher_owned_startup_failure_cleanup_failure_preserves_both_errors — pre-finally durable store reopen and competing-writer oracle.
+- **Mandatory pytest (executor):** R6 + D4 + P2C → **39 passed**, exit **0** (~24s).
+- **Scoped static:** 
+uff check (fixed import order) + pyright on production path → **0 errors** on strict_production_serving.py.
+- **Open:** CP01 RED commit artifact, fresh-session W4.3 verifier PASS, T13/prepublication gates, Operator D0-3 product publish, immutable REPORT.md — acceptance remains open.

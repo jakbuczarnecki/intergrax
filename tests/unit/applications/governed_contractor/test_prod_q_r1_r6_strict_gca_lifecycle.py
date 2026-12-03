@@ -12,6 +12,9 @@ import pytest
 from intergrax.applications._shared.production_execution_continuation_store import (
     open_production_execution_continuation_state_store,
 )
+from intergrax.applications._shared.production_process_lifecycle import (
+    ProductionProcessLifecycle,
+)
 from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
     resolve_dependency_concurrency_admission_configuration,
 )
@@ -260,22 +263,116 @@ def test_launcher_owned_startup_failure_releases_writer_lease(
     state_file = storage.continuation_state_file
     settings = _qualification_governed_contractor_settings(tmp_path)
     session = _open_with_activation(tmp_path, environment=_gca_environment())
+    sentinel = RuntimeError("injected startup failure")
     try:
-        with pytest.raises(RuntimeError, match="injected startup failure"):
+        with pytest.raises(RuntimeError) as exc_info:
             with patch(
                 "governed_contractor_application.host.factory.build_harness_host_runtime",
-                side_effect=RuntimeError("injected startup failure"),
+                side_effect=sentinel,
             ):
+                with pytest.raises(ExecutionContinuationError) as writer_exc:
+                    open_production_execution_continuation_state_store(
+                        state_file,
+                        missing_file_policy="empty",
+                    )
+                assert writer_exc.value.code is ExecutionContinuationErrorCode.STORE_QUERY_FAILED
                 _strict_serving_app(session, settings=settings)
+        assert exc_info.value is sentinel
+        assert session.is_closed is True
+        reopened = open_production_execution_continuation_state_store(
+            state_file,
+            missing_file_policy="empty",
+        )
+        reopened.close()
     finally:
-        if not session.lifecycle._process_closed:
+        if not session._closed and not session.lifecycle._process_closed:
             session.close()
 
-    reopened = open_production_execution_continuation_state_store(
-        state_file,
-        missing_file_policy="empty",
-    )
-    reopened.close()
+
+def test_launcher_owned_lifespan_attachment_failure_releases_writer_lease(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    install_diagnostic_cursor_secret(monkeypatch)
+    install_host_llm_stub(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_RELATIONAL_DB", str(tmp_path / "relational.db"))
+    sandbox_root = tmp_path / "r6-sandbox"
+    sandbox_root.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+
+    storage, _ = _storage_and_adapter(tmp_path)
+    state_file = storage.continuation_state_file
+    settings = _qualification_governed_contractor_settings(tmp_path)
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+    sentinel = RuntimeError("injected lifespan attachment failure")
+    try:
+        with pytest.raises(RuntimeError) as exc_info:
+            with patch(
+                ("intergrax.applications._shared.strict_production_asgi_lifespan.apply_lifespans"),
+                side_effect=sentinel,
+            ):
+                with pytest.raises(ExecutionContinuationError) as writer_exc:
+                    open_production_execution_continuation_state_store(
+                        state_file,
+                        missing_file_policy="empty",
+                    )
+                assert writer_exc.value.code is ExecutionContinuationErrorCode.STORE_QUERY_FAILED
+                _strict_serving_app(session, settings=settings)
+        assert exc_info.value is sentinel
+        assert session.is_closed is True
+        reopened = open_production_execution_continuation_state_store(
+            state_file,
+            missing_file_policy="empty",
+        )
+        reopened.close()
+    finally:
+        if not session._closed and not session.lifecycle._process_closed:
+            session.close()
+
+
+def test_launcher_owned_startup_failure_cleanup_failure_preserves_both_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    install_diagnostic_cursor_secret(monkeypatch)
+    sandbox_root = tmp_path / "r6-sandbox"
+    sandbox_root.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+
+    storage, _ = _storage_and_adapter(tmp_path)
+    state_file = storage.continuation_state_file
+    settings = _qualification_governed_contractor_settings(tmp_path)
+    session = _open_with_activation(tmp_path, environment=_gca_environment())
+    startup_fail = RuntimeError("injected startup failure")
+    cleanup_fail = RuntimeError("r6_startup_cleanup_fail")
+    try:
+        with (
+            patch(
+                "governed_contractor_application.host.factory.build_harness_host_runtime",
+                side_effect=startup_fail,
+            ),
+            patch.object(
+                ProductionProcessLifecycle,
+                "close_process_resources",
+                side_effect=cleanup_fail,
+            ) as close_mock,
+        ):
+            with pytest.raises(ExceptionGroup) as exc_info:
+                _strict_serving_app(session, settings=settings)
+        close_mock.assert_called_once()
+        errors = exc_info.value.exceptions
+        assert len(errors) == 2
+        assert errors[0] is startup_fail
+        assert errors[1] is cleanup_fail
+        assert session.is_closed is False
+    finally:
+        if not session._closed and not session.lifecycle._process_closed:
+            session.close()
+        reopened = open_production_execution_continuation_state_store(
+            state_file,
+            missing_file_policy="empty",
+        )
+        reopened.close()
 
 
 def test_factory_shutdown_does_not_close_composition_owned_store(
