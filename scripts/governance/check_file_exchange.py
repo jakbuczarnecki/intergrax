@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -12,10 +13,24 @@ import sys
 from pathlib import Path
 from typing import Any
 
-try:
-    from scripts.governance import file_exchange_contract as fxc
-except ModuleNotFoundError:  # run as a script: scripts/governance is sys.path[0]
-    import file_exchange_contract as fxc  # type: ignore[no-redef]
+
+def _load_file_exchange_contract():
+    try:
+        from scripts.governance import file_exchange_contract as mod
+
+        return mod
+    except ModuleNotFoundError:
+        here = Path(__file__).resolve().parent
+        path = here / "file_exchange_contract.py"
+        spec = importlib.util.spec_from_file_location("file_exchange_contract", path)
+        if spec is None or spec.loader is None:
+            raise ImportError("file_exchange_contract unavailable")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+
+fxc = _load_file_exchange_contract()
 
 _REPORT = fxc.REPORT_PATH
 git, require, field, split_fields, sha, nonempty = (
