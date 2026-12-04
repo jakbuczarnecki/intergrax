@@ -117,6 +117,13 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - `OP_B_PENDING` mechanical 9→8; `PRE_G2_OP_B_SETTLEMENT` remains FAIL.
 - Not formal FRZ/G2/IIAC/G6 closure.
 
+## AF-A3 OP-B FRZ-SEC-06 publication (2026-12-04)
+
+- Session: AF-A3, candidate branch `af-a3-051b`; owner witness `T-IGX-051-B` (Amendment A1, plan section 18, NT-SEC-06-1b).
+- FRZ-SEC-06: durable GA2R `RED_AT_PREFIX`; prefix `14fdf861f02296ee1dac19832a1603c5291561dc`, fix and pin `51e31f5877c50d02626a2f0bbd8b557d890ea05c`, test blob `147f6428ba9dec9992a13490b72a916f32c4f169`.
+- Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_{prefix,pin}_*.log`; one serialization edge T-IGX-051-B before T-IGX-043-C.
+- Not pushed; integration is human and must keep these commits (no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
-in_progress — AF-W3-OP-B-DEBT-SETTLEMENT-01 recorded the FRZ-DEBT-02 OP-B row; FRZ-DEBT-03, the remaining OP-B obligations and G2 open.
+in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

@@ -12,6 +12,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Totals: 21 rows measured; 8 RED_AT_PREFIX, 12 EVIDENCE_MISSING, 1 operator disposition unchanged.
 - Update 2026-12-04 (AF-A2, evidence ticket T-IGX-073-E): FRZ-DEBT-02 recorded as seeded red-first with tracked logs; recorded rows now 12 RED_AT_PREFIX, 8 EVIDENCE_MISSING.
 - Update 2026-12-04 (AF-A1, ticket T-IGX-043-A; integrated in AF batch 1): FRZ-EXE-02 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 13 RED_AT_PREFIX, 7 EVIDENCE_MISSING.
+- Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -31,7 +32,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-PLG-05 | EVIDENCE_MISSING | - | T-IGX-043-A |
 | FRZ-PRD-05 | RED_AT_PREFIX | 754ee000675d | - |
 | FRZ-SEC-04 | RED_AT_PREFIX | ccc7287c4067 | - |
-| FRZ-SEC-06 | EVIDENCE_MISSING | - | T-IGX-051-B |
+| FRZ-SEC-06 | RED_AT_PREFIX | 14fdf861f022 | T-IGX-051-B |
 | FRZ-TEN-02 | EVIDENCE_MISSING | - | T-IGX-078-D |
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
@@ -420,11 +421,20 @@ The counted nodes fail with DID NOT RAISE SecurityConfigurationError at the pref
 
 
 <a id="frz-sec-06"></a>
-### FRZ-SEC-06 - EVIDENCE_MISSING
+### FRZ-SEC-06 - RED_AT_PREFIX
 
-Mechanism: provider/plugin trust qualified: a strict root refuses unattested defence plugins (NT-SEC-06-1).
+Mechanism: provider/plugin trust qualified: a strict root refuses unattested defence plugins (NT-SEC-06-1, NT-SEC-06-1b).
 
-The node fails at the prefix because the require_provenance setting did not exist, not because an unattested defence plugin was admitted.
+Mechanism-aligned prefix FAILED: the STRICT host wiring loaded an unattested security-defense entry point; pin PASSED at identical `test_blob_sha`. Scope is the STRICT profile through `wire_application_environment`; the PRODUCT profile and a product-composed provenance admission remain open.
+
+- `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance` - counted; prefix `14fdf861f02296ee1dac19832a1603c5291561dc` FAILED (run exit 1), pin `51e31f5877c50d02626a2f0bbd8b557d890ea05c` PASSED (run exit 0); test blob `147f6428ba9dec9992a13490b72a916f32c4f169` unchanged; prefix log sha256 `67327ba32de540b1f4763e0ddb4e8644e29088812722c0f5559532c4747c2ed2`; pin log sha256 `44c340c84ce653568c824157e209f46e22f97a60053b577f8c563100967546b8`. Tracked logs: `RED_FIRST_EXECUTION_FRZ-SEC-06_prefix_14fdf861.log`, `RED_FIRST_EXECUTION_FRZ-SEC-06_pin_51e31f58.log`.
+
+  ```text
+  E   AssertionError: strict root loaded an unattested security-defense entry point (FRZ-SEC-06)
+  E   assert ['intergrax.s...ity_defenses'] == []
+  ```
+
+Superseded record (EVIDENCE_MISSING): The node fails at the prefix because the require_provenance setting did not exist, not because an unattested defence plugin was admitted.
 
 - `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins` - not counted; prefix `459dfebc712f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `811a35adf21b928ac7bfe69d89e523593a915c00` from `2cd836a0c4a7`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
 

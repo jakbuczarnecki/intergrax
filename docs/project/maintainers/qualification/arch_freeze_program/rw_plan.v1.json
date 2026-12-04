@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-04T07:32:47.537135+00:00",
-  "execution_sha": "67a3677f6686c0817c5982b5735fc98bd062b843",
+  "generated_at": "2026-12-04T07:34:52.171315+00:00",
+  "execution_sha": "46627ae870951ee237b50da3097b46c2448a973c",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "0d820b23062d7d8fada8bb29e51e4ba7e01302efd2b34c850e6525dad007aa0b",
+  "bindings_sha256": "621e4f3a23a5c4b4c520b238d4001ab3176fbc02c977b36907c07c5f625bec51",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -1757,13 +1757,21 @@
           "owner_ticket": "T-IGX-051-B",
           "file_state_at_pin": "exists",
           "function_state_at_pin": "exists"
+        },
+        {
+          "nt_id": "NT-SEC-06-1b",
+          "node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
+          "mechanism": "A STRICT application root built through environment_wiring.py requires security-defense plugin provenance.",
+          "owner_ticket": "T-IGX-051-B",
+          "file_state_at_pin": "exists",
+          "function_state_at_pin": "absent"
         }
       ],
       "matrix_negative_test_marker": "NEG-0",
-      "red_first_prefix_sha": null,
-      "red_first_status": "EVIDENCE_MISSING",
+      "red_first_prefix_sha": "14fdf861f02296ee1dac19832a1603c5291561dc",
+      "red_first_status": "RED_AT_PREFIX",
       "red_first_evidence_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-SEC-06",
-      "red_first_reason": "The node fails at the prefix because the require_provenance setting did not exist, not because an unattested defence plugin was admitted.",
+      "red_first_reason": "Mechanism-aligned prefix FAILED: the STRICT host wiring loaded an unattested security-defense entry point; pin PASSED at identical test_blob_sha. Scope is the STRICT profile through wire_application_environment; the PRODUCT profile and a product-composed provenance admission remain open.",
       "red_first_superseded_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_REST_RESULT.json#FRZ-SEC-06",
       "red_first_due_ticket": "T-IGX-051-B",
       "regression_scope": "ENT-A / stage pytest",
@@ -1784,10 +1792,10 @@
         "plan_file": "governance/tickets/plans/PLAN_T-IGX-051-B.md",
         "plan_names_row": true
       },
-      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy.",
+      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy. Addressed for the STRICT profile through wire_application_environment by T-IGX-051-B Amendment A1 (G-05); the PRODUCT profile is not covered.",
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
-      "evidence_negative_test": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins",
+      "evidence_negative_test": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
       "evidence_mechanism": "A strict composition root refuses defense plugins without provenance attestation.",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification."
     },
@@ -6125,6 +6133,632 @@
       "hard_predecessors": []
     },
     {
+      "ticket": "T-IGX-043-D",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-043-D.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "intergrax/distributed/contracts/kv_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/distributed/providers/redis_kv_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/distributed/providers/sqlite_kv_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/integrations/providers/key_value_cache/redis/bundle.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/skills/execution_pinning_durability.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/skills/execution_pinning_persistence.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/distributed/contracts/test_kv_durability_attestation.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/distributed/test_redis_kv_store_durability.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/distributed/test_sqlite_kv_store_durability.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/skills/test_skill_execution_pinning_durability_guard.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [
+        "docs/project/architecture/SKILLS.md",
+        "docs/project/maintainers/plans/SKILLS.md",
+        "governance/tickets/T-IGX-043-D.md",
+        "governance/tickets/plans/PLAN_T-IGX-043-D.md",
+        "scripts/docs/check_docs_domain_pairs.py"
+      ],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 11 (touching code, tests, CI or project files: 5). Completion is not claimed.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/unit/distributed/contracts/test_kv_durability_attestation.py",
+        "tests/unit/distributed/test_redis_kv_store_durability.py",
+        "tests/unit/distributed/test_sqlite_kv_store_durability.py",
+        "tests/unit/skills/test_skill_execution_pinning_durability_guard.py",
+        "tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py",
+        "tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/distributed/contracts/test_kv_durability_attestation.py tests/unit/distributed/test_redis_kv_store_durability.py tests/unit/distributed/test_sqlite_kv_store_durability.py tests/unit/skills/test_skill_execution_pinning_durability_guard.py tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": "lane_4",
+      "merge_position": 7,
+      "hard_predecessors": [
+        "T-IGX-043-H"
+      ]
+    },
+    {
+      "ticket": "T-IGX-043-E",
+      "lifecycle": "quality_gate",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-043-E.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "governance/tickets/T-IGX-043-E.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/plans/PLAN_T-IGX-043-E.md",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/maintenance/check_production_capacity_adapters.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [
+        "scripts/gates/check_audit_ideal_gates.py"
+      ],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 1). Completion is not claimed.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_30_4_production_capacity"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_30_4_production_capacity -q",
+        "uv run python scripts/maintenance/check_production_capacity_adapters.py"
+      ],
+      "regression_source": "PLAN_T-IGX-043-E section 6, commands 1 and 2.",
+      "regression_absent_reason": null,
+      "lane": "lane_6",
+      "merge_position": 8,
+      "hard_predecessors": [
+        "T-IGX-043-B",
+        "T-IGX-043-H"
+      ]
+    },
+    {
+      "ticket": "T-IGX-043-I",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-043-I.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "governance/tickets/T-IGX-043-I.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/plans/PLAN_T-IGX-043-I.md",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/changed_since.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/digests.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/impact_map.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/platform/enterprise_audit/runner.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/enterprise_audit/build_impact_map.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/enterprise_audit/run_enterprise_audit.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 11 (touching code, tests, CI or project files: 9). Completion is not claimed.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py",
+        "tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py",
+        "tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py",
+        "tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": "lane_4",
+      "merge_position": 9,
+      "hard_predecessors": [
+        "T-IGX-043-H"
+      ]
+    },
+    {
+      "ticket": "T-IGX-044-F",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-044-F.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/T-IGX-044-F.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/plans/PLAN_T-IGX-044-F.md",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/governance/iiac_activation_gate.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/governance/iiac_common.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/governance/iiac_verifier_common.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/governance/verify_iiac_audit_manifest.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/governance/verify_iiac_role_separation.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/governance/test_e05_role_separation_identity.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/governance/test_iiac_new_verifiers.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 12). Completion is not claimed.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/unit/governance/test_e05_role_separation_identity.py",
+        "tests/unit/governance/test_iiac_new_verifiers.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_new_verifiers.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": "lane_4",
+      "merge_position": 10,
+      "hard_predecessors": [
+        "T-IGX-043-H"
+      ]
+    },
+    {
+      "ticket": "T-IGX-046-D",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-046-D.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "agents/README.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/T-IGX-046-D.md",
+          "state": "exists"
+        },
+        {
+          "path": "governance/tickets/plans/PLAN_T-IGX-046-D.md",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 5 (touching code, tests, CI or project files: 3). Completion is not claimed.",
+      "code_fix_rows": [],
+      "regression_tests": [],
+      "regression_commands": [
+        "uv run python scripts/docs/check_docs_domain_pairs.py"
+      ],
+      "regression_source": "PLAN_T-IGX-046-D section 7.",
+      "regression_absent_reason": null,
+      "lane": "lane_4",
+      "merge_position": 11,
+      "hard_predecessors": [
+        "T-IGX-043-H"
+      ]
+    },
+    {
+      "ticket": "T-IGX-046-G",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W2",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-046-G.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "tests/qualification/state_x/test_g02_citation_targets_exist.py",
+          "state": "new"
+        },
+        {
+          "path": "tests/qualification/test_g02_frz_row_evidence_inventory.py",
+          "state": "new"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G: negative tests authored by the owner ticket"
+      ],
+      "note": "Plan approved under OD-AF-W3-FINAL-01; PT-G02 inventory and STATE-X citation controls.",
+      "code_fix_rows": [],
+      "regression_tests": [],
+      "regression_commands": [
+        "uv run pytest tests/qualification/test_g02_frz_row_evidence_inventory.py tests/qualification/state_x/test_g02_citation_targets_exist.py tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": "lane_3",
+      "merge_position": 12,
+      "hard_predecessors": []
+    },
+    {
+      "ticket": "T-IGX-051-B",
+      "lifecycle": "plan_approved",
+      "landed": false,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-051-B.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "applications/governed_contractor_application/host/package_b_strict_production_serving_command.py",
+          "state": "exists"
+        },
+        {
+          "path": "applications/governed_contractor_application/host/single_node_profile_v1_strict_startup.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/agent_distribution/admin_service.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/agent_distribution/trust.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/application_security_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/deploy_activate_pipeline.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/environment_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/production_agent_capability_runtime.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/security_assembly_resolver.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/security_runtime_bridge.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/contracts/agent_run.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/core/plugins/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/core/security/secret_safety.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/core/security_bootstrap.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/governance/quota.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/architecture/online_evaluation_registry.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/nexus/artifacts/in_memory_artifact_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/nexus/artifacts/retention.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/nexus/artifacts/store_base.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/plan_context_invocation.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/security/defense_plugin_loader.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/security/security_audit_trail.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/security/tenant_scope.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/tools/providers/rag/service.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/maintenance/check_sandbox_isolation_strength.py",
+          "state": "exists"
+        },
+        {
+          "path": "scripts/maintenance/check_static_secret_literals.py",
+          "state": "exists"
+        },
+        {
+          "path": "testing_support/canonical_agent_lifecycle_composition.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/ebh_5/_sqlite_touchpoint_registry.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_plugin_qualification_authority_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_rw_supply_trust_hook_before_persist.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_security_plugin_adoption_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_tool_skill_bootstrap_evidence.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/security/test_rw_supply_fail_open_set.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/security/test_tenant_scope.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/scripts/test_rw_supply_static_secret_gate.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [
+        "intergrax/contracts/execution_evidence/persistence_port.py"
+      ],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G SUPPLY: unsigned or tampered artefact is refused",
+        "MEP G SUPPLY: malformed quota is denied",
+        "MEP G SUPPLY: weak strict setting is refused"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed.",
+      "code_fix_rows": [
+        "FRZ-SEC-06"
+      ],
+      "regression_tests": [
+        "tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py",
+        "tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py",
+        "tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py",
+        "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py",
+        "tests/unit/applications/test_plugin_qualification_authority_wiring.py",
+        "tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py",
+        "tests/unit/applications/test_rw_supply_trust_hook_before_persist.py",
+        "tests/unit/applications/test_security_plugin_adoption_wiring.py",
+        "tests/unit/applications/test_tool_skill_bootstrap_evidence.py",
+        "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py",
+        "tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py",
+        "tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py",
+        "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
+        "tests/unit/runtime/security/test_rw_supply_fail_open_set.py",
+        "tests/unit/runtime/security/test_tenant_scope.py",
+        "tests/unit/scripts/test_rw_supply_static_secret_gate.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py tests/unit/applications/test_ac4_phase9_production_composition_e2e.py tests/unit/applications/test_plugin_qualification_authority_wiring.py tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py tests/unit/applications/test_rw_supply_trust_hook_before_persist.py tests/unit/applications/test_security_plugin_adoption_wiring.py tests/unit/applications/test_tool_skill_bootstrap_evidence.py tests/unit/core/plugins/test_rw_supply_installed_file_digest.py tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py tests/unit/runtime/security/test_rw_supply_fail_open_set.py tests/unit/runtime/security/test_tenant_scope.py tests/unit/scripts/test_rw_supply_static_secret_gate.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": "lane_5",
+      "merge_position": 13,
+      "hard_predecessors": [
+        "T-IGX-043-H"
+      ]
+    },
+    {
       "ticket": "T-IGX-043-C",
       "lifecycle": "plan_approved",
       "landed": false,
@@ -6545,150 +7179,12 @@
       "regression_source": null,
       "regression_absent_reason": null,
       "lane": "lane_7",
-      "merge_position": 7,
+      "merge_position": 14,
       "hard_predecessors": [
         "T-IGX-043-A",
         "T-IGX-043-B",
-        "T-IGX-043-H"
-      ]
-    },
-    {
-      "ticket": "T-IGX-043-D",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-043-D.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "intergrax/distributed/contracts/kv_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/distributed/providers/redis_kv_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/distributed/providers/sqlite_kv_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/integrations/providers/key_value_cache/redis/bundle.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/skills/execution_pinning_durability.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/skills/execution_pinning_persistence.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/distributed/contracts/test_kv_durability_attestation.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/distributed/test_redis_kv_store_durability.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/distributed/test_sqlite_kv_store_durability.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/skills/test_skill_execution_pinning_durability_guard.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [
-        "docs/project/architecture/SKILLS.md",
-        "docs/project/maintainers/plans/SKILLS.md",
-        "governance/tickets/T-IGX-043-D.md",
-        "governance/tickets/plans/PLAN_T-IGX-043-D.md",
-        "scripts/docs/check_docs_domain_pairs.py"
-      ],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 11 (touching code, tests, CI or project files: 5). Completion is not claimed.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/unit/distributed/contracts/test_kv_durability_attestation.py",
-        "tests/unit/distributed/test_redis_kv_store_durability.py",
-        "tests/unit/distributed/test_sqlite_kv_store_durability.py",
-        "tests/unit/skills/test_skill_execution_pinning_durability_guard.py",
-        "tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py",
-        "tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/distributed/contracts/test_kv_durability_attestation.py tests/unit/distributed/test_redis_kv_store_durability.py tests/unit/distributed/test_sqlite_kv_store_durability.py tests/unit/skills/test_skill_execution_pinning_durability_guard.py tests/unit/skills/test_skill_execution_pinning_wiring_store_precedence.py tests/unit/skills/test_skill_x_batch_c_versioning_provenance_recovery.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": "lane_4",
-      "merge_position": 8,
-      "hard_predecessors": [
-        "T-IGX-043-H"
-      ]
-    },
-    {
-      "ticket": "T-IGX-043-E",
-      "lifecycle": "quality_gate",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-043-E.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "governance/tickets/T-IGX-043-E.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/plans/PLAN_T-IGX-043-E.md",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/maintenance/check_production_capacity_adapters.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [
-        "scripts/gates/check_audit_ideal_gates.py"
-      ],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 1). Completion is not claimed.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_30_4_production_capacity"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py::test_audit_ideal_30_4_production_capacity -q",
-        "uv run python scripts/maintenance/check_production_capacity_adapters.py"
-      ],
-      "regression_source": "PLAN_T-IGX-043-E section 6, commands 1 and 2.",
-      "regression_absent_reason": null,
-      "lane": "lane_6",
-      "merge_position": 9,
-      "hard_predecessors": [
-        "T-IGX-043-B",
-        "T-IGX-043-H"
+        "T-IGX-043-H",
+        "T-IGX-051-B"
       ]
     },
     {
@@ -6728,100 +7224,9 @@
       "regression_source": null,
       "regression_absent_reason": null,
       "lane": "lane_8",
-      "merge_position": 10,
+      "merge_position": 15,
       "hard_predecessors": [
         "T-IGX-043-C",
-        "T-IGX-043-H"
-      ]
-    },
-    {
-      "ticket": "T-IGX-043-I",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-043-I.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "governance/tickets/T-IGX-043-I.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/plans/PLAN_T-IGX-043-I.md",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/changed_since.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/data/changed_since_impact_map.v1.json",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/digests.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/impact_map.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/platform/enterprise_audit/runner.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/enterprise_audit/build_impact_map.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/enterprise_audit/run_enterprise_audit.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 11 (touching code, tests, CI or project files: 9). Completion is not claimed.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py",
-        "tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py",
-        "tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py",
-        "tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": "lane_4",
-      "merge_position": 11,
-      "hard_predecessors": [
         "T-IGX-043-H"
       ]
     },
@@ -6927,7 +7332,7 @@
       "regression_source": null,
       "regression_absent_reason": null,
       "lane": "lane_8",
-      "merge_position": 12,
+      "merge_position": 16,
       "hard_predecessors": [
         "T-IGX-043-C",
         "T-IGX-043-H",
@@ -6979,7 +7384,7 @@
       "regression_source": "PLAN_T-IGX-043-N section 4: the FC-1 slice R3 of PLAN_T-IGX-043-A (whole files) and the harness persistence file.",
       "regression_absent_reason": null,
       "lane": "lane_8",
-      "merge_position": 13,
+      "merge_position": 17,
       "hard_predecessors": [
         "T-IGX-043-A",
         "T-IGX-043-C",
@@ -7203,388 +7608,11 @@
       "regression_source": null,
       "regression_absent_reason": null,
       "lane": "lane_10",
-      "merge_position": 14,
+      "merge_position": 18,
       "hard_predecessors": [
         "T-IGX-043-A",
         "T-IGX-043-H",
         "T-IGX-043-N"
-      ]
-    },
-    {
-      "ticket": "T-IGX-044-F",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-044-F.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/T-IGX-044-F.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/plans/PLAN_T-IGX-044-F.md",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/governance/iiac_activation_gate.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/governance/iiac_common.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/governance/iiac_verifier_common.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/governance/verify_iiac_audit_manifest.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/governance/verify_iiac_role_separation.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/governance/test_e05_role_separation_identity.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/governance/test_iiac_new_verifiers.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 12). Completion is not claimed.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/unit/governance/test_e05_role_separation_identity.py",
-        "tests/unit/governance/test_iiac_new_verifiers.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_new_verifiers.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": "lane_4",
-      "merge_position": 15,
-      "hard_predecessors": [
-        "T-IGX-043-H"
-      ]
-    },
-    {
-      "ticket": "T-IGX-046-D",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-046-D.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "agents/README.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/T-IGX-046-D.md",
-          "state": "exists"
-        },
-        {
-          "path": "governance/tickets/plans/PLAN_T-IGX-046-D.md",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/integrations/providers/graph_store/neo4j/USAGE.md",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 5 (touching code, tests, CI or project files: 3). Completion is not claimed.",
-      "code_fix_rows": [],
-      "regression_tests": [],
-      "regression_commands": [
-        "uv run python scripts/docs/check_docs_domain_pairs.py"
-      ],
-      "regression_source": "PLAN_T-IGX-046-D section 7.",
-      "regression_absent_reason": null,
-      "lane": "lane_4",
-      "merge_position": 16,
-      "hard_predecessors": [
-        "T-IGX-043-H"
-      ]
-    },
-    {
-      "ticket": "T-IGX-046-G",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W2",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-046-G.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "tests/qualification/state_x/test_g02_citation_targets_exist.py",
-          "state": "new"
-        },
-        {
-          "path": "tests/qualification/test_g02_frz_row_evidence_inventory.py",
-          "state": "new"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G: negative tests authored by the owner ticket"
-      ],
-      "note": "Plan approved under OD-AF-W3-FINAL-01; PT-G02 inventory and STATE-X citation controls.",
-      "code_fix_rows": [],
-      "regression_tests": [],
-      "regression_commands": [
-        "uv run pytest tests/qualification/test_g02_frz_row_evidence_inventory.py tests/qualification/state_x/test_g02_citation_targets_exist.py tests/unit/architecture/test_pt_g02_frz_evidence_surface_inventory.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": "lane_3",
-      "merge_position": 17,
-      "hard_predecessors": []
-    },
-    {
-      "ticket": "T-IGX-051-B",
-      "lifecycle": "plan_approved",
-      "landed": false,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-051-B.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "applications/governed_contractor_application/host/package_b_strict_production_serving_command.py",
-          "state": "exists"
-        },
-        {
-          "path": "applications/governed_contractor_application/host/single_node_profile_v1_strict_startup.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/agent_distribution/admin_service.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/agent_distribution/trust.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/application_security_wiring.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/deploy_activate_pipeline.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/production_agent_capability_runtime.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/security_assembly_resolver.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/security_runtime_bridge.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/contracts/agent_run.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/core/plugins/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/core/security/secret_safety.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/core/security_bootstrap.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/governance/quota.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/architecture/online_evaluation_registry.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/nexus/artifacts/in_memory_artifact_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/nexus/artifacts/retention.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/nexus/artifacts/store_base.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/nexus/tools/plan_context_invocation.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/security/defense_plugin_loader.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/security/security_audit_trail.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/security/tenant_scope.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/tools/providers/rag/service.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/maintenance/check_sandbox_isolation_strength.py",
-          "state": "exists"
-        },
-        {
-          "path": "scripts/maintenance/check_static_secret_literals.py",
-          "state": "exists"
-        },
-        {
-          "path": "testing_support/canonical_agent_lifecycle_composition.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/fixtures/compat_x/repin_pdc_x_p7_delta.json",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/ebh_5/_sqlite_touchpoint_registry.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/applications/test_rw_supply_trust_hook_before_persist.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/security/test_rw_supply_fail_open_set.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/security/test_tenant_scope.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/scripts/test_rw_supply_static_secret_gate.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [
-        "intergrax/contracts/execution_evidence/persistence_port.py"
-      ],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G SUPPLY: unsigned or tampered artefact is refused",
-        "MEP G SUPPLY: malformed quota is denied",
-        "MEP G SUPPLY: weak strict setting is refused"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed.",
-      "code_fix_rows": [
-        "FRZ-SEC-06"
-      ],
-      "regression_tests": [
-        "tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py",
-        "tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py",
-        "tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py",
-        "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py",
-        "tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py",
-        "tests/unit/applications/test_rw_supply_trust_hook_before_persist.py",
-        "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py",
-        "tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py",
-        "tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py",
-        "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
-        "tests/unit/runtime/security/test_rw_supply_fail_open_set.py",
-        "tests/unit/runtime/security/test_tenant_scope.py",
-        "tests/unit/scripts/test_rw_supply_static_secret_gate.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py tests/unit/agent_distribution/test_rw_supply_attestation_and_revocation.py tests/unit/applications/test_ac4_phase9_production_composition_e2e.py tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py tests/unit/applications/test_rw_supply_trust_hook_before_persist.py tests/unit/core/plugins/test_rw_supply_installed_file_digest.py tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py tests/unit/runtime/security/test_rw_supply_fail_open_set.py tests/unit/runtime/security/test_tenant_scope.py tests/unit/scripts/test_rw_supply_static_secret_gate.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": "lane_5",
-      "merge_position": 18,
-      "hard_predecessors": [
-        "T-IGX-043-H"
       ]
     },
     {
@@ -8906,6 +8934,15 @@
     },
     {
       "a": "T-IGX-043-B",
+      "b": "T-IGX-051-B",
+      "paths": [
+        "tests/unit/applications/test_plugin_qualification_authority_wiring.py",
+        "tests/unit/applications/test_security_plugin_adoption_wiring.py",
+        "tests/unit/applications/test_tool_skill_bootstrap_evidence.py"
+      ]
+    },
+    {
+      "a": "T-IGX-043-B",
       "b": "T-IGX-051-E",
       "paths": [
         "intergrax/applications/_shared/queue_worker_wiring.py"
@@ -8936,6 +8973,13 @@
     {
       "a": "T-IGX-043-C",
       "b": "T-IGX-051-A",
+      "paths": [
+        "intergrax/applications/_shared/environment_wiring.py"
+      ]
+    },
+    {
+      "a": "T-IGX-043-C",
+      "b": "T-IGX-051-B",
       "paths": [
         "intergrax/applications/_shared/environment_wiring.py"
       ]
@@ -9121,10 +9165,18 @@
       ]
     },
     {
+      "a": "T-IGX-043-N",
+      "b": "T-IGX-051-B",
+      "paths": [
+        "intergrax/applications/_shared/environment_wiring.py"
+      ]
+    },
+    {
       "a": "T-IGX-051-A",
       "b": "T-IGX-051-B",
       "paths": [
         "intergrax/agent_distribution/admin_service.py",
+        "intergrax/applications/_shared/environment_wiring.py",
         "intergrax/runtime/architecture/online_evaluation_registry.py",
         "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py"
       ]
@@ -9413,6 +9465,11 @@
     },
     {
       "first": "T-IGX-051-B",
+      "second": "T-IGX-043-C",
+      "reason": "AF-A3 Amendment A1: both write environment_wiring.py; T-IGX-051-B first, T-IGX-043-N follows through T-IGX-043-C"
+    },
+    {
+      "first": "T-IGX-051-B",
       "second": "T-IGX-051-A",
       "reason": "PLAN_T-IGX-051-A line 14: TENANT starts after this ticket merges"
     },
@@ -9570,18 +9627,18 @@
     "T-IGX-043-A",
     "T-IGX-051-D",
     "T-IGX-051-E",
-    "T-IGX-043-C",
     "T-IGX-043-D",
     "T-IGX-043-E",
-    "T-IGX-043-F",
     "T-IGX-043-I",
-    "T-IGX-043-M",
-    "T-IGX-043-N",
-    "T-IGX-043-J",
     "T-IGX-044-F",
     "T-IGX-046-D",
     "T-IGX-046-G",
     "T-IGX-051-B",
+    "T-IGX-043-C",
+    "T-IGX-043-F",
+    "T-IGX-043-M",
+    "T-IGX-043-N",
+    "T-IGX-043-J",
     "T-IGX-051-C",
     "T-IGX-051-G",
     "T-IGX-051-H",

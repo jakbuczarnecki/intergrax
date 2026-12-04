@@ -743,13 +743,19 @@
           "node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins",
           "mechanism": "A strict composition root refuses defense plugins without provenance attestation.",
           "owner_ticket": "T-IGX-051-B"
+        },
+        {
+          "nt_id": "NT-SEC-06-1b",
+          "node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
+          "mechanism": "A STRICT application root built through environment_wiring.py requires security-defense plugin provenance.",
+          "owner_ticket": "T-IGX-051-B"
         }
       ],
       "regression_tests": [
         "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
         "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py"
       ],
-      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy."
+      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy. Addressed for the STRICT profile through wire_application_environment by T-IGX-051-B Amendment A1 (G-05); the PRODUCT profile is not covered."
     },
     "FRZ-TEN-01": {
       "negative_tests": [
@@ -2287,6 +2293,11 @@
       "T-IGX-078-C",
       "T-IGX-051-A",
       "shared nexus_loop.py; WORKLIST section 5: TENANT (051-A) merges last"
+    ],
+    [
+      "T-IGX-051-B",
+      "T-IGX-043-C",
+      "AF-A3 Amendment A1: both write environment_wiring.py; T-IGX-051-B first, T-IGX-043-N follows through T-IGX-043-C"
     ]
   ],
   "lanes": [
@@ -2484,7 +2495,7 @@
       },
       "FRZ-SEC-06": {
         "owner_ticket": "T-IGX-051-B",
-        "negative_test_node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins",
+        "negative_test_node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
         "mechanism": "A strict composition root refuses defense plugins without provenance attestation."
       },
       "FRZ-TEN-02": {
