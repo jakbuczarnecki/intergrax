@@ -454,7 +454,7 @@ async def _finish_terminal_task(
         attempt_id=attempt_id,
         execution_id=mint_execution_id(),
     )
-    metric_scope = loop._event_bus.open_runtime_event_metric_scope(  # noqa: SLF001
+    metric_scope = loop.event_bus.open_runtime_event_metric_scope(
         task.task_id,
         run_id,
     )
