@@ -202,3 +202,16 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 **Regression slices @ HEAD `b6ed56d138a85a6472e07127da35fcebfe3dbe28`:** hosting **404 passed, 3 skipped** (exit 0); queue **75 passed, 14 failed** (exit 1; dispatcher rate-limit/retry nodes); app/other batch **NOT_EXECUTED** (pytest lock contention — long-running slice). Ancestry: `2c6d7af1a` ancestor=0; `c945260f`/`df2b99c6` **not** ancestors (semantic parity only, not fabricated).
 
 **Governance @ batch close:** phase_check3 **0**; pre-g2 **1** (11 OP-B); traceability **0**; igx_gov ticket — **FAIL** locally when `uv` absent from subprocess PATH (same class as ENT `test_run_qual_wave`).
+
+## Verification record (2026-12-04, signed digest a090ddd2, pin c00f1b4cad2d2634dd64719170f2d990dbc42047)
+
+No product edit: every node of plan sections 7.1, 7.3 and 7.5 is green at the pin.
+
+Red-first (plan section 7.5, assertion failures at the prefix, green with the same node ids at the pin):
+
+- NT-WF-TA-01..05 at `6e4017c86c8b1ca3ade3853793dbb48a9eabecb2`: 5 failed (`200 == 403`, `404 == 403`, `ValueError` not raised).
+- NT-WF-G09-01 at `3497faa58d21095e1ac6dbec1dad0edfbd571c60`: failed. NT-WF-G09-03 passes at that prefix, so it carries no red-first claim.
+
+FC-3 bundle (plan section 7.2) with extras `dev-ci`, `dev-ci-rag`, `llm-ollama`: 372 passed, 3 skipped.
+
+Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No FRZ, G2 or G6 claim.
