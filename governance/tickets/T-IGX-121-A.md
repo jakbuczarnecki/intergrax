@@ -34,6 +34,10 @@ uv run pytest tests/qualification/roadmap_replay_x/test_ec_replay_prod_delta_dis
 
 Production code changes; DUP-X re-pin; prefix or wildcard scoping; classifier changes.
 
+## Approved
+
+Not recorded. Awaiting signature of the plan digest above.
+
 ## Lifecycle state
 
 draft
