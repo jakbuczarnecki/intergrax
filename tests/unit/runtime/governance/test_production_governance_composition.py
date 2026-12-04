@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-102-A: fail-closed Tier-1 production GovernanceService composition."""
+"""T-IGX-119-A: fail-closed Tier-1 production GovernanceService composition."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-102-A: governance_service pass-through on the shared runtime-context bridge."""
+"""T-IGX-119-A: governance_service pass-through on the shared runtime-context bridge."""
 
 from __future__ import annotations
 
