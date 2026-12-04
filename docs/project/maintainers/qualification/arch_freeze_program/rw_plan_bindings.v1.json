@@ -1218,6 +1218,28 @@
       "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-A.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "intergrax/applications/_shared/environment_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "intergrax/core/plugins/admission.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_policy_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/integration/platform_plugins/test_plugin_engine_cross_flow.py",
+            "reason": "Amendment A4 section 22.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 4. Exact write set"
@@ -1228,7 +1250,7 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Formal FC1 implementation landing recorded on development (AF-W3-FUNCTIONAL-DELIVERY-07); PT-Q02 audit pending. FRZ-PLG-05 product admission is not delivered (EVIDENCE_MISSING). Completion is not claimed.",
+      "note": "Formal FC1 implementation landing recorded on development (AF-W3-FUNCTIONAL-DELIVERY-07); PT-Q02 audit pending. FRZ-PLG-05 product admission is not delivered (EVIDENCE_MISSING). Completion is not claimed. PR #827 (merge 10db2bee6) landed the FRZ-EXE-02 OP-B red-first evidence on development.",
       "landed": true
     },
     "T-IGX-043-B": {
@@ -1762,6 +1784,28 @@
       "lifecycle": "plan_approved",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-A.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), section A"
+          },
+          {
+            "path": "tests/unit/applications/test_fc2_memory_org_session_admission.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; PT-FC2 lands first"
+          },
+          {
+            "path": "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; T-AF2-RW-PLAN conditional edit lands first if triggered"
+          },
+          {
+            "path": "tests/unit/applications/test_reference_hosts_memory_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          },
+          {
+            "path": "intergrax/applications/_shared/runtime_config_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          }
+        ],
         "sections": [
           {
             "heading": "## 5. Write set"
@@ -1776,7 +1820,7 @@
       "note": "Commits with this Ref on development 32005c212: 48 (touching code, tests, CI or project files: 34). Completion is not claimed."
     },
     "T-IGX-051-B": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "in_progress",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-B.md",
       "write_set": {
         "sections": [
@@ -1791,7 +1835,7 @@
         "MEP G SUPPLY: malformed quota is denied",
         "MEP G SUPPLY: weak strict setting is refused"
       ],
-      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed."
+      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed. PR #827 (merge 10db2bee6) landed the FRZ-SEC-06 OP-B red-first evidence and the G-05 host change on development; ticket residuals stay open."
     },
     "T-IGX-051-C": {
       "lifecycle": "in_progress",
@@ -1883,9 +1927,19 @@
       "note": "Commits with this Ref on development 32005c212: 15 (touching code, tests, CI or project files: 7). Completion is not claimed."
     },
     "T-IGX-051-H": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "in_progress",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-H.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "scripts/maintenance/check_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          },
+          {
+            "path": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 5. Write set"
@@ -1896,7 +1950,7 @@
       "mandatory_tests": [
         "MEP G DEPS: uv sync --frozen succeeds in CI"
       ],
-      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 2). Completion is not claimed."
+      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 2). Completion is not claimed. PR #827 (merge 10db2bee6) landed Part OP-B (FRZ-DEBT-02) on development; FRZ-DEBT-03 stays open."
     },
     "T-IGX-051-I": {
       "lifecycle": "plan_approved",
@@ -1939,7 +1993,7 @@
     },
     "T-IGX-052-I": {
       "lifecycle": "plan_pending",
-      "plan": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-052-I.md",
       "write_set": {
         "extra_paths": [
           {
@@ -1949,7 +2003,7 @@
         ]
       },
       "quality": "CANDIDATE",
-      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). No approved plan.",
+      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). No approved plan (the plan digest is unsigned); the candidate write set is not extended by this binding.",
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],

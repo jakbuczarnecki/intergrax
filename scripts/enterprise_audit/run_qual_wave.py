@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # © Artur Czarnecki. All rights reserved.
 
-"""L1 → L2 → semantic 85 → L3 certifying orchestrator (ENT-AUDIT-X C051)."""
+"""L1 → L2 → semantic 91 → L3 certifying orchestrator (ENT-AUDIT-X C051)."""
 
 from __future__ import annotations
 

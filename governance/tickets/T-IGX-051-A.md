@@ -108,6 +108,16 @@ plan_approved — P-R0-6: approved; product wave **not closed** (see `CHECKPOINT
 
 Implementer session: local_79a111e9-0bfd-458e-9e73-2ce206bf114c
 
+## Operator decisions (2026-12-04T10:34:31+01:00, Decision 2)
+
+Operator words (verbatim): "Tak, wg rekomendacji". Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2; shown packet `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md`. Recorded by relay by ARCH-FREEZE task L-03. This section records decisions only: it is not an approval and changes neither the plan, the plan digest nor the approval above. The re-pin amendment does not exist yet; its digest returns to the Operator.
+
+| Item | Decision |
+|---|---|
+| E1 (Q-TEN-13) | A re-pin amendment that adds the TENANT-X pin file to the write set is allowed, with the 10 extra carriers listed and justified. The amendment digest is a new digest and returns to the Operator. |
+| E2 (Q-TEN-10) | Part H is not accepted as narrower; the three-flag rule is completed within the write set. |
+| E3 | `test_wf_serving_tenant_fail_closed.py` goes to the PT-WF owner ticket; it does not block this ticket. |
+
 ## RW traceability (GA.2R)
 
 Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section grants no write authority and changes no scope, plan, plan digest, approval or lifecycle state.

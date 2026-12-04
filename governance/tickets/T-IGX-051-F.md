@@ -16,6 +16,30 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-F.md`.
 
 Plan digest: 8c9936aaecb16009aed52a3e743393dd293755d897c9cd169baace54ace5b91b
 
+## Operator signing delegation (batch of 2026-12-04)
+
+Commission date: 2026-12-04 (Europe/Warsaw), Operator chat with the ARCH-FREEZE orchestrator.
+
+Authority: the Operator decision in the orchestrator session `0d598241-50e8-40bb-9989-9ab0901e09ba`, 2026-12-04.
+
+Question put to the Operator (verbatim, Polish):
+
+> "Czy udzielasz jednej delegacji na podpisanie wszystkich tych planów według rekomendacji, razem z domyślnymi odpowiedziami B1–B14?"
+
+Operator answer (verbatim, Polish):
+
+> "Tak, deleguję"
+
+English rendering: "Do you grant one delegation to sign all of these plans as recommended, together with the default answers B1-B14?" - "Yes, I delegate."
+
+The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (amendment A1), 053-H, 053-I, 052-B, 115-A to 115-G, 115-M, 043-A, 043-J, 051-F, 051-G, 051-H, 052-E and 065-A. The B1-B14 defaults are recorded in `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 3.
+
+Plan digest covered: 75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de
+
+Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-051-F, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
+
 ## Approved
 
 Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
@@ -41,6 +65,12 @@ Exact pytest paths and gate script invocations are defined only in the approved 
 - Supply-chain, tenant, trust, recovery, and OBS train nodes outside the MEP T-AF2-RW-GATES write set.
 - FRZ stage promotion, G6 PASS, merge to `development`, or IIAC re-pin.
 - Copying an external roadmap or prior signed draft from outside this repository into tracked trees.
+
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-F. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
 ## Lifecycle state
 

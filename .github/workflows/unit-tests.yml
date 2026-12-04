@@ -26,6 +26,8 @@ on:
       # Preserve ordinary docs-only exclusions; qualify SDD authority changes.
       - 'governance/tickets/T-IGX-099-A.md'
       - 'governance/tickets/plans/PLAN_T-IGX-099-A.md'
+      # T-IGX-117-A: ticket and plan files are authority changes; they must get a push run too.
+      - 'governance/tickets/**'
   pull_request:
   workflow_dispatch:
     inputs:
