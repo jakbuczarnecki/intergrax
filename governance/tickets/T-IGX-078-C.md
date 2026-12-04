@@ -66,19 +66,11 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Earlier approval (history only): operator @ 2026-11-29
+Approved: operator @ 2026-11-29
 
 Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
 
 Decision basis: plan digest `e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36` verified against canonical plan file.
-
-Approved: operator-delegate @ 2026-12-04T14:03:54+01:00
-Delegation: governance/tickets/T-IGX-078-C.md@4ccb6eff9bd7c80a79d679b0daa6eca5589ea6af
-Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
-
-R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Lifecycle state
 

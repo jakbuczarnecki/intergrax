@@ -30,15 +30,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Earlier approval (history only): operator @ 2026-11-23T13:30:00+01:00
-
-Approved: operator-delegate @ 2026-12-04T14:03:53+01:00
-Delegation: governance/tickets/T-IGX-065-A.md@9c6cb6e3ab2f9efc72d2f834ecd88c71c73c4e99
-Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
-
-R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+Approved: operator @ 2026-11-23T13:30:00+01:00
 
 ## Scope
 

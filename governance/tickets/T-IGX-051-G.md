@@ -46,17 +46,9 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Earlier approval (history only): operator-delegate @ 2026-11-24T18:15:00+01:00
+Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
 Delegate session: package-c-publication
-
-Approved: operator-delegate @ 2026-12-04T14:03:49+01:00
-Delegation: governance/tickets/T-IGX-051-G.md@59d51eb1ea2c075ea9e981584d93caed632aa6d3
-Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
-
-R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Test contract
 
