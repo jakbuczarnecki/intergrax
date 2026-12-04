@@ -1,4 +1,4 @@
-# T-IGX-120-C | II-W1-03 runtime connectivity audit
+# T-IGX-140-C | II-W1-03 runtime connectivity audit
 
 ## Scope
 
@@ -8,13 +8,13 @@ Write set:
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-03_CONNECTIVITY_MAP.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-03_PROBE_INDEX.csv`
-- `governance/tickets/T-IGX-120-C.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-C.md`
+- `governance/tickets/T-IGX-140-C.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-C.md`
 
 ## Plan digest
 
-Plan digest: 34d394b52b96ed2fcc9a7d035da0f0bc8ae71f1f6003af284b9a75c8f8c61531
-Plan: governance/tickets/plans/PLAN_T-IGX-120-C.md
+Plan digest: e3761b8644d07515000c67d17c2fe9bde237a046ef7e8d8a05d883991c00e9d6
+Plan: governance/tickets/plans/PLAN_T-IGX-140-C.md
 
 ## Status
 
@@ -23,7 +23,7 @@ approval is recorded. Dependencies: II-W1-01 accepted (MP:570). Authorized viabl
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". The pytest command above, one process. The npsc5e module starts a nested `uv run pytest`; run it only if the nested process is admitted by the ticket environment, and remove any `.venv` it creates in the worktree. Goal-trace probes are existing admitted tests or entrypoints; exact node ids and raw output go to `.tmp/proof/T-IGX-120-C/<run>/` with digests in the index. A probe that needs new code is not written.
+See the plan sections "Reproduction commands" and "Test contract". The pytest command above, one process. The npsc5e module starts a nested `uv run pytest`; run it only if the nested process is admitted by the ticket environment, and remove any `.venv` it creates in the worktree. Goal-trace probes are existing admitted tests or entrypoints; exact node ids and raw output go to `.tmp/proof/T-IGX-140-C/<run>/` with digests in the index. A probe that needs new code is not written.
 
 ## Out of scope
 

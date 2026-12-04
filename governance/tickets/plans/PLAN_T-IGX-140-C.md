@@ -1,7 +1,9 @@
-# PLAN T-IGX-120-C - II-W1-03 runtime connectivity audit
+# PLAN T-IGX-140-C - II-W1-03 runtime connectivity audit
 
 Prepared at `development` @ 2f37d6b7293986a95f915918da8b133c6c2fea92. Execution branch and worktree: `ii-w1-03` (`_wt/intergrax/ii-w1-03`).
 MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` (package block at MP:558). MP wins on conflict.
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 Status: plan only. Execution waits for GATE-II-ENTRY (ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY). This plan opens no gate.
 
@@ -19,10 +21,10 @@ Trace a representative accepted goal through host composition, Execution, Nexus/
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-03_CONNECTIVITY_MAP.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-03_PROBE_INDEX.csv`
-- `governance/tickets/T-IGX-120-C.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-C.md`
+- `governance/tickets/T-IGX-140-C.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-C.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-120-C/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-140-C/<run>/`.
 Out of scope: product code, tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check
@@ -48,7 +50,7 @@ uv run pytest applications/legal_application/tests/host/test_legal_queue_worker_
 
 ## Test contract
 
-The pytest command above, one process. The npsc5e module starts a nested `uv run pytest`; run it only if the nested process is admitted by the ticket environment, and remove any `.venv` it creates in the worktree. Goal-trace probes are existing admitted tests or entrypoints; exact node ids and raw output go to `.tmp/proof/T-IGX-120-C/<run>/` with digests in the index. A probe that needs new code is not written.
+The pytest command above, one process. The npsc5e module starts a nested `uv run pytest`; run it only if the nested process is admitted by the ticket environment, and remove any `.venv` it creates in the worktree. Goal-trace probes are existing admitted tests or entrypoints; exact node ids and raw output go to `.tmp/proof/T-IGX-140-C/<run>/` with digests in the index. A probe that needs new code is not written.
 Ticket validators: `plan_digest.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py --plan`,
 `check_docs_domain_pairs.py`, `uv run python -m scripts.governance.igx_gov ticket`.
 
