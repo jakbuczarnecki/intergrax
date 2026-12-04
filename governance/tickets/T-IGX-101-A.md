@@ -25,9 +25,11 @@ P2 constant, `EVOL_X_AUDITED_SCOPE`, FRZ dispositions, GitHub settings.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-12-03T14:27:41+01:00
+Approved: operator-delegate @ 2026-12-04T06:35:54+01:00
 Delegation: governance/tickets/T-IGX-101-A.md@437ee7e3384f5e6faccd0e5395ae0ec3bd9ef4a1
-Delegate session: subagent igx-architect (fresh signing session, T-IGX-101-A)
+Delegate session: local_304dfbec-c017-437c-8b03-3b12e7a20272
+
+Implementer session: local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7
 
 ## Operator signing delegation
 
@@ -42,9 +44,11 @@ Designated session: a fresh, independent signing session started by the orchestr
 approval of the exact plan digest above in the `Approved` section. Expires upon recording this decision. Assurance:
 `process_enforced`.
 
-R-2 attestation supplied by the designated session:
+R-2 attestation supplied by the designated session (`local_304dfbec-c017-437c-8b03-3b12e7a20272`):
 
-> I am a newly started agent session, dedicated solely to recording the Operator's previously granted approval of the T-IGX-101-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+> I am a newly started agent session, `local_304dfbec-c017-437c-8b03-3b12e7a20272`, dedicated solely to recording the Operator's previously granted approval of the T-IGX-101-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+
+The first recording, made by a subagent without a host session id, was superseded because the strict approval grammar needs a host session id.
 
 ## Lifecycle state
 
