@@ -130,7 +130,7 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
 )
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
 )
@@ -149,6 +149,7 @@ from intergrax.rag.embedding.registry.provider_authority import lab_embedding_pr
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
+from intergrax.runtime.security.defense_plugin_loader import SecurityDefenseAdmissionPolicy
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.skills.execution_binding import InMemorySkillExecutionPinningStore
 from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
@@ -198,8 +199,17 @@ def _security_plugin_bootstrap_errors(
     return tuple(errors)
 
 
-def _bootstrap_application_security_providers() -> SecurityBootstrapResult:
-    return bootstrap_security_providers(discover_entry_points=discover_plugins_enabled())
+def _bootstrap_application_security_providers(
+    env: ApplicationEnvironmentProfile,
+    plugin_provenance: PluginProvenanceAdmission | None,
+) -> SecurityBootstrapResult:
+    return bootstrap_security_providers(
+        discover_entry_points=discover_plugins_enabled(),
+        admission=SecurityDefenseAdmissionPolicy(
+            provenance=plugin_provenance,
+            require_provenance=env.execution_mode is ExecutionMode.STRICT,
+        ),
+    )
 
 
 def _assert_strict_security_bootstrap_acceptable(
@@ -275,6 +285,7 @@ def wire_application_environment(
     llm_adapter: LLMAdapter | None = None,
     agent_contract_authority: ContractAuthority | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -283,7 +294,7 @@ def wire_application_environment(
     """
     normalized_tenant_id = _normalize_host_tenant_id(tenant_id)
     bootstrap_application_integration_catalog()
-    security_bootstrap = _bootstrap_application_security_providers()
+    security_bootstrap = _bootstrap_application_security_providers(env, plugin_provenance)
     _assert_strict_security_bootstrap_acceptable(env, security_bootstrap)
     context_bootstrap = bootstrap_application_context_catalog()
     assert_strict_context_bootstrap_acceptable(env, context_bootstrap)

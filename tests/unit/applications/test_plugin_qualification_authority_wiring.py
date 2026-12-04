@@ -8,7 +8,9 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
@@ -17,7 +19,7 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.distribution import DistributionPackageIdentity, PlatformCompatibility, check_platform_compatibility
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import EP_POLICY_RULES, reset_entry_point_spec_cache_for_tests
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
@@ -30,6 +32,7 @@ from intergrax.core.plugins.platform_qualification import (
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
 
@@ -113,6 +116,16 @@ def _inline_profile() -> PolicyRulesProfile:
                 "action": "deny",
             }
         ],
+    )
+
+
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
     )
 
 
@@ -212,9 +225,7 @@ def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
-    assert runtime.load_report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED
-    )
+    assert runtime.load_report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
 
 
 def test_strict_canonical_wiring_unknown_package_not_registered(
@@ -360,6 +371,7 @@ def test_environment_wiring_threads_qualification_bundle_to_policy_runtime(
         env,
         conformance_check=False,
         platform_plugin_package_qualifications=qualifications,
+        plugin_provenance=_lab_provenance(),
     )
     runtime = wiring.policy_bundle.declarative_policy_runtime
     assert runtime is not None

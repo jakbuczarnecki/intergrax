@@ -20,6 +20,8 @@ Related items named in the RW-PLAN row but owned elsewhere, not edited here: FRZ
 
 Write set (exact lists in the plan, section 5; equal to Appendix A1 and to `rw_plan.v1.json`, checked path by path): **20 firm product paths** (19 files and the glob `intergrax/core/plugins/*`, 9 tracked files at the head), **2 conditional product paths** (`intergrax/core/security_bootstrap.py`, `intergrax/applications/_shared/security_runtime_bridge.py`, conditions in the plan), **11 firm test and script paths** (9 new test files, 2 new scripts), firm total 31, conditional total 2; 19 negative-test ids written in 50 test nodes; **the merge set is 18 ids in 48 nodes: NT-RW-SUP-11 and 12a are held out of the merge set** (kept in the worktree or the draft folder) until Q-SUP-11 or the split ticket gives them a fixer, and **no expected-red test merges inside this ticket**. No docs, no edited existing tests in the base write set. The design keeps direct constructions of the admin service, the pipeline context and `PluginProvenanceAdmission` unchanged ('not composed' states) and enforces only through the production composition, so the existing callers (about 26 and 23 files in the dry run) need no edit. **Proposed additions to A1 (plan section 5b; not in scope until RW-PLAN is amended and the digest is recomputed): 3 firm** (P1-P3: the three constructors of `ProductionAgentPlatformAdminConfig`, `testing_support/canonical_agent_lifecycle_composition.py`, `platform_proofs/.../production_validation.py`, `tests/unit/applications/test_ac4_phase9_production_composition_e2e.py`) **and 8 conditional** (C1-C3b: the poisoning-default and tenant-scope paths; C4-C7: pins of the trail append site and the SQLite schema constant). **Proposed split: T-IGX-051-I** (F-D6-09 and the semantic half of F-D6-11, an Operator decision, paths in plan section 5b). `package_b_strict_production_serving_command.py` is firm in A1 and is not edited by this plan. Open items with owner: NT-RW-SUP-11 and 12a held out (Operator for Q-SUP-05, orchestrator for Q-SUP-11; F-D6-09 and the semantic half of F-D6-11 stay open), EX-D1-02 for the GCA strict path if it composes no admin service (orchestrator), EX-D6-03 composition (orchestrator), secret-gate true positives (Operator); registered classes KR-08 and KR-09 (plan section 7); planned expected-red of existing `tests/qualification/tenant_x` pin nodes if this ticket adds tenant carriers (owner RW-TENANT, registered by the orchestrator). The shared strict serving command is serialized after PT-WB (Part G of PT-WB is conditional and out of scope here). ACT-N11: every product path above breaks the IIAC activation until the single RB-2 re-pin; this ticket does not perform it and must not merge outside the wave.
 
+**Amendment A1 (2026-12-04, session AF-A3; plan section 18).** Takes gap G-05 into the write set so that a STRICT application root requires security-defense provenance (FRZ-SEC-06). The write-set paragraph above describes revision 2; with the amendment: **21 firm product paths** (added `intergrax/applications/_shared/environment_wiring.py`), **14 firm test and script paths** (added, as edited tests, `tests/unit/applications/test_security_plugin_adoption_wiring.py`, `tests/unit/applications/test_tool_skill_bootstrap_evidence.py`, `tests/unit/applications/test_plugin_qualification_authority_wiring.py`), firm total 35, conditional total 2; 20 negative-test ids written in 51 test nodes, merge set 19 ids in 49 nodes (added id NT-SEC-06-1b: its host node is no longer held out, plus one new non-STRICT control node). `rw_plan.v1.json` and Appendix A1 are regenerated in the Amendment A1 publication commit (`Ref: governance/tickets/T-IGX-073-E.md`). The amendment commits are made on candidate branch `af-a3-051b`; push, merge and integration are human.
+
 Contract surfaces: the ticket edits `intergrax/contracts/agent_run.py`; the wave-packet contract check (`.tmp/session/arch-freeze/closed-world/typ_measure.py` and `.tmp/session/arch-freeze/rw-plan/work/typ05/measure_typ05.py`) must report no new `Any`, `object` or reflection metric and no new string-keyed lookup table (OD-AF-11).
 
 Scope hold: no edit of `intergrax/`, `agents/` or `applications/` before the wave of this ticket and the delegate approval below. Commits carry the trailer `Ref: governance/tickets/T-IGX-051-B.md`.
@@ -28,21 +30,24 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: 969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562
+Plan digest: 7c031fca1b3d3127ad493d1f5bfb93cb01d344b13dbaab231972c2ade1a56e02
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-B.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/rw-supply/PLAN_T-IGX-051-B.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with a copy of `scripts/governance/plan_digest.py` from `origin/development` on the draft; it must be recomputed after any edit of the plan.
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-B.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/rw-supply/PLAN_T-IGX-051-B.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with a copy of `scripts/governance/plan_digest.py` from `origin/development` on the draft; it must be recomputed after any edit of the plan. The digest above was recomputed with `scripts/governance/plan_digest.py` on the plan with Amendment A1; the revision 2 digest was `969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562`.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-18T08:24:46+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Approved: operator @ 2026-12-04T07:47:40+01:00
+Approved digest: 7c031fca1b3d3127ad493d1f5bfb93cb01d344b13dbaab231972c2ade1a56e02
+Relayed by: orchestrator session local_0d598241 (ARCH-FREEZE native orchestration)
+
+Superseded approval (revision 2, digest 969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562; history, not a current approval): operator-delegate @ 2026-11-18T08:24:46+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83 | Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 
 Nothing was run when this ticket was drafted. One process at a time, one `uv run pytest` per verification step with several paths, under the lock `D:/Projekty/_wt/_locks/pytest.lock` (`mkdir` must succeed, `rmdir` right after, also on failure; only the creator removes it); exact files in plan sections 6 and 7:
 
 - Red-first (S0): the nine new test files (NT-RW-SUP-11 and 12a are written but held out of the merge set until their paths are added or the split is made) and the two new scripts' tests on a detached worktree at the pre-change commit; every R, S and G test fails for a behavioural reason (not an import error alone); the control tests (C) and the three conditional rows (NT-RW-SUP-08, NT-RW-SUP-13, NT-SEC-06-1) are recorded and, if green at the base, re-dispositioned by the RW-PLAN rule; the log is kept for the auditor.
+- Amendment A1 (plan section 18.5): NT-SEC-06-1b is run at the test-only commit, where it must fail on its mechanism assertion (any other failure stops the work), and again after the host edit, where it passes; the regression run, `ruff`, the RW-plan build and verifier runs and the ticket gate are listed there.
 - After each part: the new test file of the part plus its regression directories; at the end the RW-PLAN regression row (`tests/unit/agent_distribution`, `tests/unit/core/plugins`, `tests/unit/runtime/security`, `tests/qualification/pdc_x/xd`, `scripts/maintenance/check_immutable_security_audit_trail.py`, `scripts/maintenance/check_sandbox_policy_wiring.py`) and the additional files named in plan section 7.
 - Gates: the two new scripts and the two existing audit-trail and sandbox-wiring scripts; the contract check above; `uv run ruff check`, `uv run ruff format --check` and `uv run pyright` on the changed Python files; a mechanical lint-and-format commit per touched file before its first behavioural hunk (the dry run found findings in six touched files).
 - No broad or diagnostic suite, no Docker, no vendor integration, no real keys, revocation feeds or live backends (C10/C15 freeze); in-process fixtures are labelled as stubs in the PR body. Secrets and key material in tests are generated at run time; nothing echoes a candidate secret.
@@ -50,13 +55,22 @@ Nothing was run when this ticket was drafted. One process at a time, one `uv run
 
 ## Out of scope
 
-- A4-040 and everything in PT-WB Part G (bind-host default, `uvicorn.run` block, compose file, RUNBOOK, env example); `intergrax/applications/_shared/production_lifecycle.py` (PT-WF); the paths and tests listed in plan sections 4 and 5b until an amendment adds them (among them the two lifecycle launcher files, the serving command, `package_trust.py`, `environment_wiring.py`, `plan_context_invocation.py`, `application_security_wiring.py`, `raw_secret_gate.py`, `multi_region_audit_trail.py`, `worker_bootstrap.py`, `agent_runtime_context.py`, the governed artifact callers, and the existing tests whose pins the change inverts).
+- A4-040 and everything in PT-WB Part G (bind-host default, `uvicorn.run` block, compose file, RUNBOOK, env example); `intergrax/applications/_shared/production_lifecycle.py` (PT-WF); the paths and tests listed in plan sections 4 and 5b until an amendment adds them (among them the two lifecycle launcher files, the serving command, `package_trust.py`, `plan_context_invocation.py`, `application_security_wiring.py`, `raw_secret_gate.py`, `multi_region_audit_trail.py`, `worker_bootstrap.py`, `agent_runtime_context.py`, the governed artifact callers, and the existing tests whose pins the change inverts). `environment_wiring.py` was on this list until Amendment A1, which takes in only the G-05 change of plan section 18.3; any other change of that file stays out of scope.
 - Real publisher keys, a real revocation feed, a live evidence backend or a real sandbox provider (PROD-Q); the EX-D8-01 responsibility-statement alternative (a documentation artefact); holder-scoped release of legal holds; the revocation-feed subscriber of EX-D1-03.
 - The IIAC re-pin (RB-2), the EBH-7 pin, FRZ status promotion, stage closure, GitHub settings and rulesets, validator code, `.github/`, `pyproject.toml`, `uv.lock`, the roadmap, the FRZ checklist, PDC-X and IIAC record directories, Docker or vendor work.
 
 ## Lifecycle state
 
 in_progress
+
+## AF-V2 review residual (2026-12-04, MINOR-1 and MINOR-2)
+
+STRICT-with-discovery consumers outside the write set pass no `plugin_provenance` and now stop at `PLUGIN_TRUST_POLICY_MISSING`:
+
+- `tests/unit/applications/test_policy_wiring.py`: the four tests at `:858`, `:895`, `:920` and `:977`; red at base for `EmbeddingProviderConfigurationError`.
+- `tests/integration/platform_plugins/test_plugin_engine_cross_flow.py` `:362` and `:426`: error in fixture setup at head, from a fixture and host file state that predate this ticket (base not executed by the review); once the fixture is repaired, the happy path is expected to stop at the same code (static reading).
+
+Owner: the follow-up T-IGX-043-A amendment that composes `plugin_provenance` in the host for FRZ-PLG-05 (orchestrator-tracked). These files are not edited under this ticket.
 
 ## Implementer session
 
@@ -68,7 +82,7 @@ Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section g
 
 | FRZ row of the RW CODE_FIX inventory | Negative test ids in the RW plan |
 |---|---|
-| FRZ-SEC-06 | NT-SEC-06-1 |
+| FRZ-SEC-06 | NT-SEC-06-1, NT-SEC-06-1b |
 
 FIND-AF2 mapping that names this ticket: FIND-AF2-10.
 

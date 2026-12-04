@@ -107,6 +107,23 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-TYP-01-03_{prefix,pin}_*.log`; `OP_B_PENDING` mechanical 11→9; `PRE_G2_OP_B_SETTLEMENT` remains FAIL (nine remaining obligations).
 - Not formal FRZ/G2/IIAC/G6 closure.
 
+## AF-W3-OP-B-DEBT-SETTLEMENT-01 (2026-12-04)
+
+- Session: ARCH-FREEZE orchestration task AF-A2 (implementer for `T-IGX-051-H`); `BASE_SHA` `0f842fab6941456dfa009c05116a8a9fc5d5fb5f`. This section is the evidence-publication checkpoint for `T-IGX-051-H`, whose write set excludes docs.
+- `T-IGX-051-H` Part B: only the conditional carry of dependency-bot PRs open at the train cut. Part A merged by PR 662 (`bda5aceb5`), whose step 0 recorded no open dependency-bot PR and no `pyproject.toml`/`uv.lock` change; #631, #637, #638 and #639 were closed unmerged by the owner; Q-DEP-01 default is none. Nothing to carry.
+- FRZ-DEBT-02: GA2R `RED_AT_PREFIX`, seeded red-first (manufactured on purpose, not a historical product defect). Seed `f45b6464ced54d12492a83807a48f1bdc8e4d748`, revert and pin `7c53ce65a27f2a4d5d3571451bc2f5d46269256f`, node NT-RW-DEP-01c with unchanged test blob; tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-DEBT-02_{prefix,pin}_*.log`. Both seed commits must reach `development` without squash or rebase.
+- FRZ-DEBT-03: stays `EVIDENCE_MISSING`. The dependency-ownership gate cannot detect a compatibility seam and the row has no seeded node of its own. `ESCALATION: architecture`, options: (1, recommended) a new ticket or a `T-IGX-051-H` amendment defining a compatibility-seam inventory gate node and rebinding the row; (2) Operator reassigns the seam part to the `PT-D02` / `PT-R` owners; (3) Operator explicitly accepts the dependency-shim framing.
+- Publication test updates: `test_build_rw_plan.py` `EVIDENCE_MISSING` count 9→8; `test_verify_rw_plan_phase_check3_op_b_closure03.py` live settled-row helper now includes FRZ-DEBT-02.
+- `OP_B_PENDING` mechanical 9→8; `PRE_G2_OP_B_SETTLEMENT` remains FAIL.
+- Not formal FRZ/G2/IIAC/G6 closure.
+
+## AF-A3 OP-B FRZ-SEC-06 publication (2026-12-04)
+
+- Session: AF-A3, candidate branch `af-a3-051b`; owner witness `T-IGX-051-B` (Amendment A1, plan section 18, NT-SEC-06-1b).
+- FRZ-SEC-06: durable GA2R `RED_AT_PREFIX`; prefix `14fdf861f02296ee1dac19832a1603c5291561dc`, fix and pin `51e31f5877c50d02626a2f0bbd8b557d890ea05c`, test blob `147f6428ba9dec9992a13490b72a916f32c4f169`.
+- Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_{prefix,pin}_*.log`; one serialization edge T-IGX-051-B before T-IGX-043-C.
+- Not pushed; integration is human and must keep these commits (no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
-in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; remaining OP-B obligations and G2 open.
+in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

@@ -10,6 +10,9 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Pin failures: `tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_nt_bnd_05_2_provider_imports_stay_on_the_closed_list`
 - Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.
 - Totals: 21 rows measured; 8 RED_AT_PREFIX, 12 EVIDENCE_MISSING, 1 operator disposition unchanged.
+- Update 2026-12-04 (AF-A2, evidence ticket T-IGX-073-E): FRZ-DEBT-02 recorded as seeded red-first with tracked logs; recorded rows now 12 RED_AT_PREFIX, 8 EVIDENCE_MISSING.
+- Update 2026-12-04 (AF-A1, ticket T-IGX-043-A; integrated in AF batch 1): FRZ-EXE-02 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 13 RED_AT_PREFIX, 7 EVIDENCE_MISSING.
+- Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -21,15 +24,15 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-CFG-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
-| FRZ-DEBT-02 | EVIDENCE_MISSING | - | T-IGX-051-H |
+| FRZ-DEBT-02 | RED_AT_PREFIX | f45b6464ced5 | T-IGX-051-H |
 | FRZ-DEBT-03 | EVIDENCE_MISSING | - | T-IGX-051-H |
 | FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
-| FRZ-EXE-02 | EVIDENCE_MISSING | - | T-IGX-043-A |
+| FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-PLG-05 | EVIDENCE_MISSING | - | T-IGX-043-A |
 | FRZ-PRD-05 | RED_AT_PREFIX | 754ee000675d | - |
 | FRZ-SEC-04 | RED_AT_PREFIX | ccc7287c4067 | - |
-| FRZ-SEC-06 | EVIDENCE_MISSING | - | T-IGX-051-B |
+| FRZ-SEC-06 | RED_AT_PREFIX | 14fdf861f022 | T-IGX-051-B |
 | FRZ-TEN-02 | EVIDENCE_MISSING | - | T-IGX-078-D |
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
@@ -176,11 +179,11 @@ Same node as FRZ-CTR-02 (the matrix defines NT-CTR-06-1 as that gate). Coverage 
 
 
 <a id="frz-debt-02"></a>
-### FRZ-DEBT-02 - EVIDENCE_MISSING
+### FRZ-DEBT-02 - RED_AT_PREFIX
 
 Mechanism: unresolved transitional authority = 0: dependency-ownership gate (NT-DEBT-02-1).
 
-01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: "a gate already red" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists.
+Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and not a historical product defect: commit f45b6464 adds one unauthorized CORE_ALLOWLIST ownership entry for rw-dep-seed-undeclared (data line only), which blinds the dependency-ownership gate for that name; NT-RW-DEP-01c FAILS there on a behavioural AssertionError and PASSES at the revert commit 7c53ce65 with the identical test blob; the gate script blob at 7c53ce65 equals the one at base 0f842fab. Isolated single-node runs, no overlay, CPython 3.12.11, uv sync --frozen --offline (default groups); logs are tracked as continuation/RED_FIRST_EXECUTION_FRZ-DEBT-02_*.log (UTF-8, LF). This shows that the negative control bites; it shows no pre-existing defect. Earlier measurement kept as non-counted nodes: at 6c9c8155 01a[jsonschema], 01a[tzdata] and 01b failed because the gate was already red (EQOA-A4-005), which does not count under the MEP red-first rule, and 01c passed; the jsonschema/tzdata fix is d7f35e9b5, while those retained nodes name the test-only commit 6c9c8155 as fix_commit. Commits f45b6464 and 7c53ce65 must reach development without squash or rebase.
 
 - `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[jsonschema]` - not counted; prefix `6c9c8155da62` FAILED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
 
@@ -203,7 +206,14 @@ Mechanism: unresolved transitional authority = 0: dependency-ownership gate (NT-
   E         - []
   ```
 
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement` - not counted; prefix `6c9c8155da62` PASSED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
+- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement` - counted (seeded red); prefix `f45b6464ced54d12492a83807a48f1bdc8e4d748` FAILED (run exit 1), pin `7c53ce65a27f2a4d5d3571451bc2f5d46269256f` PASSED (run exit 0); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` unchanged; prefix log sha256 `efcfa24578967b401764835edd36c5a51749594a5303eda1bb6c99af1d61e7a9`; pin log sha256 `e331a9072c9894b1d908faf4611146489c21d9d9faa6f292a7bed955b030c130`
+
+  Seeded violation: unauthorized core dependency ownership grant (CORE_ALLOWLIST entry for rw-dep-seed-undeclared) seeded in commit f45b6464; the gate stops reporting the undeclared core dependency.
+
+  ```text
+  E       AssertionError: assert 'CORE_OWNERSHIP_VIOLATION: rw-dep-seed-undeclared' in []
+  tests\unit\architecture\test_rw_deps_core_ownership_declared.py:56: AssertionError
+  ```
 
 <a id="frz-debt-03"></a>
 ### FRZ-DEBT-03 - EVIDENCE_MISSING
@@ -250,11 +260,22 @@ The cited node does not collect at the prefix (ImportError) and it tests the eva
 
 
 <a id="frz-exe-02"></a>
-### FRZ-EXE-02 - EVIDENCE_MISSING
+### FRZ-EXE-02 - RED_AT_PREFIX
 
 Mechanism: all meaningful executable work enters the canonical boundary: construction outside the registry fails (NT-EXE-02-1).
 
-No node fails because an agent is constructed outside the registry. The agent import-rule nodes test an import boundary; the routing-posture nodes fail on a missing keyword or attribute; the construction gate fails on missing production_mode posture at router and loop sites.
+Prefix FAILED on three unauthorized RuntimeContext.build sites under `agents/` at the parent of the remediation commit 9d0e7c72; pin PASSED at identical test_blob_sha. The witness test was authored after the fix (commit 82068cf4) and overlaid alone on the defective prefix; it uses the RW-BND-05 detector already present there, unchanged. Scope: direct RuntimeContext construction under `agents/` only; it does not prove that every executable path enters the canonical boundary. NT-EXE-02-2 is not part of this measurement and the DP-14 import assertions stay in WA-13.
+
+- `tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context` - counted; prefix `77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86` FAILED (run exit 1), pin `82068cf42a0cdd9697c9220f551f62d82f8ebd04` PASSED (run exit 0); test blob `960ee0e2e420f60923b791c0ce332d5afc9efc03`, absent at the prefix and overlaid from `82068cf42a0c`; product fix `9d0e7c7283f6`; prefix log sha256 `32d5cb4fecf7cbda59f041b550de923eeda86e3057456dd96ad9d98b5c46a85e`; pin log sha256 `173a14f26eb43935fdb9f83767cbb88240bd023518cf328ebe223ed80186747c`. Logs: `RED_FIRST_EXECUTION_FRZ-EXE-02_prefix_77774cbd.log`, `RED_FIRST_EXECUTION_FRZ-EXE-02_pin_82068cf4.log` (LF, replay worktree path shown as `<replay-worktree>`). Replay environment: Windows 11, CPython 3.12.11, pytest 8.4.2, default `uv run` environment of each worktree.
+
+  ```text
+  E       AssertionError: agents/boundary_demo/boundary_demo_agent.py:96: unauthorized RuntimeContext.build call
+  E         agents/external_contractor_adapter/external_contractor_adapter_agent.py:112: unauthorized RuntimeContext.build call
+  E         agents/organization_worker/organization_worker_agent.py:118: unauthorized RuntimeContext.build call
+  E       assert ['agents/boun...t.build call'] == []
+  ```
+
+Historical non-counted nodes retained below.
 
 - `tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves` - not counted; prefix `b7855b83e98e` FAILED (run exit 1), pin PASSED (run exit 1); test blob `6bb73f92cb6a59e84d11c0dbbc2ee67e7f871212` from `fab086f37f36`; log sha256 `624c04a6ec2a80037556eff46635307fe38edc89ac5ce894f7a3320852e263ea`
 
@@ -400,11 +421,20 @@ The counted nodes fail with DID NOT RAISE SecurityConfigurationError at the pref
 
 
 <a id="frz-sec-06"></a>
-### FRZ-SEC-06 - EVIDENCE_MISSING
+### FRZ-SEC-06 - RED_AT_PREFIX
 
-Mechanism: provider/plugin trust qualified: a strict root refuses unattested defence plugins (NT-SEC-06-1).
+Mechanism: provider/plugin trust qualified: a strict root refuses unattested defence plugins (NT-SEC-06-1, NT-SEC-06-1b).
 
-The node fails at the prefix because the require_provenance setting did not exist, not because an unattested defence plugin was admitted.
+Mechanism-aligned prefix FAILED: the STRICT host wiring loaded an unattested security-defense entry point; pin PASSED at identical `test_blob_sha`. Scope is the STRICT profile through `wire_application_environment`; the PRODUCT profile and a product-composed provenance admission remain open.
+
+- `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance` - counted; prefix `14fdf861f02296ee1dac19832a1603c5291561dc` FAILED (run exit 1), pin `51e31f5877c50d02626a2f0bbd8b557d890ea05c` PASSED (run exit 0); test blob `147f6428ba9dec9992a13490b72a916f32c4f169` unchanged; prefix log sha256 `67327ba32de540b1f4763e0ddb4e8644e29088812722c0f5559532c4747c2ed2`; pin log sha256 `44c340c84ce653568c824157e209f46e22f97a60053b577f8c563100967546b8`. Tracked logs: `RED_FIRST_EXECUTION_FRZ-SEC-06_prefix_14fdf861.log`, `RED_FIRST_EXECUTION_FRZ-SEC-06_pin_51e31f58.log`.
+
+  ```text
+  E   AssertionError: strict root loaded an unattested security-defense entry point (FRZ-SEC-06)
+  E   assert ['intergrax.s...ity_defenses'] == []
+  ```
+
+Superseded record (EVIDENCE_MISSING): The node fails at the prefix because the require_provenance setting did not exist, not because an unattested defence plugin was admitted.
 
 - `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins` - not counted; prefix `459dfebc712f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `811a35adf21b928ac7bfe69d89e523593a915c00` from `2cd836a0c4a7`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
 

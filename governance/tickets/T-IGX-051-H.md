@@ -47,11 +47,22 @@ Nothing was run as a test when this ticket was drafted (only throwaway runs of t
 
 ## Lifecycle state
 
-plan_approved
+in_progress
 
 ## Implementer session
 
 Implementer session: local_734e59f8-2a58-4487-aae2-b39c0fc8bfd1
+
+## Evidence record — AF-W3-OP-B-DEBT-SETTLEMENT-01 (2026-12-04)
+
+Owner-ticket record of the OP-B settlement (decision OD-AF-CLOSE-B2). It changes no scope text, plan, plan digest or approval above. Implementer: ARCH-FREEZE orchestration task AF-A2; base `0f842fab6941456dfa009c05116a8a9fc5d5fb5f`.
+
+- Part A: merged earlier by PR 662 (`bda5aceb5`). Part B: nothing to carry; step 0 of that PR recorded no open dependency-bot PR, and #631, #637, #638 and #639 were closed unmerged.
+- FRZ-DEBT-02: recorded `RED_AT_PREFIX` through a seeded red, manufactured on purpose and not a historical product defect. Seed `f45b6464ced54d12492a83807a48f1bdc8e4d748` (one unauthorized `CORE_ALLOWLIST` data line), revert and pin `7c53ce65a27f2a4d5d3571451bc2f5d46269256f`, node NT-RW-DEP-01c with an unchanged test blob. Publication `87f4578acf879a388246997dc84ec209100ff64c` under `T-IGX-073-E`, which holds the logs and the GA2R record.
+- Deviation on record: the seed and revert commits are not a step of the approved plan. They were made under decision D1 (seeded red) relayed by the ARCH-FREEZE orchestrator, on the candidate branch `af2/051h-op-b-debt`, not on `arch-freeze/rw-train`. The net change of the gate script against the base is zero. Both commits must reach `development` without squash or rebase.
+- Operator acceptance of the seeded-red form (AF-V1 finding A2-1): the seed `f45b6464` (reverted by `7c53ce65`) allowlists exactly `rw-dep-seed-undeclared`, the synthetic name of control NT-RW-DEP-01c. The Operator accepted this as a disclosed, by-construction seeded red; a stronger seed (an undeclared core requirement in `pyproject.toml`) was not required. Provenance: given in the ARCH-FREEZE orchestrator chat on 2026-12-04 at 07:47 +01:00 (answer to the acceptance question, translated from Polish: "Yes, both") and relayed to this implementer by the orchestrator session. The seed and the evidence are unchanged.
+- FRZ-DEBT-03: stays `EVIDENCE_MISSING` (`ESCALATION: architecture`; options in `T-IGX-073-E`, recommended: a compatibility-seam inventory gate node through a new ticket or an amendment of this one).
+- No closure of A4-005, FRZ-DEBT-02 or FRZ-DEBT-03 and no FRZ, G2 or G6 PASS is claimed; the independent audit `PT-Q02` is still required.
 
 ## RW traceability (GA.2R)
 
