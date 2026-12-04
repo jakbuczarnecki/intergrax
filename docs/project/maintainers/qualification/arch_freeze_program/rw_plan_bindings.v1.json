@@ -338,7 +338,7 @@
         {
           "nt_id": "NT-DEBT-02-1",
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
+          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
           "owner_ticket": "T-IGX-051-H"
         }
       ],
@@ -2457,7 +2457,7 @@
         "owner_ticket": "T-IGX-051-H",
         "seeded_red_required": true,
         "negative_test_node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-        "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner."
+        "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner."
       },
       "FRZ-DEBT-03": {
         "owner_ticket": "T-IGX-051-H",

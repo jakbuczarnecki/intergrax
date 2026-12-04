@@ -251,8 +251,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 11,
-    "EVIDENCE_MISSING": 9
+    "RED_AT_PREFIX": 12,
+    "EVIDENCE_MISSING": 8
   },
   "rows": [
     {
@@ -544,9 +544,9 @@
     },
     {
       "frz_id": "FRZ-DEBT-02",
-      "status": "EVIDENCE_MISSING",
+      "status": "RED_AT_PREFIX",
       "mechanism": "unresolved transitional authority = 0: dependency-ownership gate (NT-DEBT-02-1)",
-      "reason": "01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: \"a gate already red\" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists.",
+      "reason": "Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and not a historical product defect: commit f45b6464 adds one unauthorized CORE_ALLOWLIST ownership entry for rw-dep-seed-undeclared (data line only), which blinds the dependency-ownership gate for that name; NT-RW-DEP-01c FAILS there on a behavioural AssertionError and PASSES at the revert commit 7c53ce65 with the identical test blob; the gate script blob at 7c53ce65 equals the one at base 0f842fab. Isolated single-node runs, no overlay, CPython 3.12.11, uv sync --frozen --offline (default groups); logs are tracked as continuation/RED_FIRST_EXECUTION_FRZ-DEBT-02_*.log (UTF-8, LF). This shows that the negative control bites; it shows no pre-existing defect. Earlier measurement kept as non-counted nodes: at 6c9c8155 01a[jsonschema], 01a[tzdata] and 01b failed because the gate was already red (EQOA-A4-005), which does not count under the MEP red-first rule, and 01c passed; the jsonschema/tzdata fix is d7f35e9b5, while those retained nodes name the test-only commit 6c9c8155 as fix_commit. Commits f45b6464 and 7c53ce65 must reach development without squash or rebase.",
       "due_ticket": "T-IGX-051-H",
       "nodes": [
         {
@@ -602,19 +602,28 @@
         },
         {
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-          "counted": false,
-          "prefix_sha": "6c9c8155da6227337e17c9f1f230cf78d7949f4b",
-          "fix_commit": "6c9c8155da6227337e17c9f1f230cf78d7949f4b",
+          "counted": true,
+          "prefix_sha": "f45b6464ced54d12492a83807a48f1bdc8e4d748",
+          "fix_commit": "7c53ce65a27f2a4d5d3571451bc2f5d46269256f",
+          "pin_sha": "7c53ce65a27f2a4d5d3571451bc2f5d46269256f",
           "test_blob_sha": "79d975b93716f4ba3f669cb6be16ed9963923290",
           "pin_blob_sha": "79d975b93716f4ba3f669cb6be16ed9963923290",
-          "prefix_result": "PASSED",
+          "prefix_result": "FAILED",
           "prefix_run_exit": 1,
           "pin_result": "PASSED",
-          "pin_run_exit": 1,
-          "assertion_lines": [],
-          "prefix_log_sha256": "ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b"
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert 'CORE_OWNERSHIP_VIOLATION: rw-dep-seed-undeclared' in []",
+            "tests\\unit\\architecture\\test_rw_deps_core_ownership_declared.py:56: AssertionError"
+          ],
+          "prefix_log_sha256": "efcfa24578967b401764835edd36c5a51749594a5303eda1bb6c99af1d61e7a9",
+          "pin_log_sha256": "e331a9072c9894b1d908faf4611146489c21d9d9faa6f292a7bed955b030c130",
+          "seeded_red": true,
+          "seeded_negative_node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
+          "seeded_violation_description": "unauthorized core dependency ownership grant (CORE_ALLOWLIST entry for rw-dep-seed-undeclared) seeded in commit f45b6464; the gate stops reporting the undeclared core dependency"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "f45b6464ced54d12492a83807a48f1bdc8e4d748"
     },
     {
       "frz_id": "FRZ-DEBT-03",

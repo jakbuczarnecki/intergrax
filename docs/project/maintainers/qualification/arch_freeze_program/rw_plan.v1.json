@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-01T09:45:30.166973+00:00",
-  "execution_sha": "e31baba48da4961b4b3f82ffd9946c704dd940b5",
+  "generated_at": "2026-12-04T07:29:02.160171+00:00",
+  "execution_sha": "92587988194a31736c0f9615136e390b26fd9205",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "1bdafc46a5a2d09b8b42cf5ad42229f6711ebb385021bacdc384a39c2450e972",
+  "bindings_sha256": "2f87583acd21d2d834e780ea4603f7e62c611529cac6b61d798a8135260dacf7",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -620,16 +620,16 @@
         {
           "nt_id": "NT-DEBT-02-1",
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
+          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
           "owner_ticket": "T-IGX-051-H",
           "file_state_at_pin": "exists",
           "function_state_at_pin": "exists"
         }
       ],
-      "red_first_prefix_sha": null,
-      "red_first_status": "EVIDENCE_MISSING",
+      "red_first_prefix_sha": "f45b6464ced54d12492a83807a48f1bdc8e4d748",
+      "red_first_status": "RED_AT_PREFIX",
       "red_first_evidence_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-DEBT-02",
-      "red_first_reason": "01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: \"a gate already red\" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists.",
+      "red_first_reason": "Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and not a historical product defect: commit f45b6464 adds one unauthorized CORE_ALLOWLIST ownership entry for rw-dep-seed-undeclared (data line only), which blinds the dependency-ownership gate for that name; NT-RW-DEP-01c FAILS there on a behavioural AssertionError and PASSES at the revert commit 7c53ce65 with the identical test blob; the gate script blob at 7c53ce65 equals the one at base 0f842fab. Isolated single-node runs, no overlay, CPython 3.12.11, uv sync --frozen --offline (default groups); logs are tracked as continuation/RED_FIRST_EXECUTION_FRZ-DEBT-02_*.log (UTF-8, LF). This shows that the negative control bites; it shows no pre-existing defect. Earlier measurement kept as non-counted nodes: at 6c9c8155 01a[jsonschema], 01a[tzdata] and 01b failed because the gate was already red (EQOA-A4-005), which does not count under the MEP red-first rule, and 01c passed; the jsonschema/tzdata fix is d7f35e9b5, while those retained nodes name the test-only commit 6c9c8155 as fix_commit. Commits f45b6464 and 7c53ce65 must reach development without squash or rebase.",
       "red_first_superseded_ref": ".tmp/session/arch-freeze/red-first/FRZ-DEBT-02.log",
       "red_first_due_ticket": "T-IGX-051-H",
       "regression_scope": "ENT-A / stage pytest",
@@ -656,7 +656,7 @@
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
       "evidence_negative_test": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-      "evidence_mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
+      "evidence_mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification.",
       "evidence_seeded_red_required": true
     },

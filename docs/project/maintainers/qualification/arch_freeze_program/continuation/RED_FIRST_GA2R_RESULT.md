@@ -10,6 +10,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Pin failures: `tests/unit/architecture/test_rw_bnd05_provider_switch_gate.py::test_nt_bnd_05_2_provider_imports_stay_on_the_closed_list`
 - Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.
 - Totals: 21 rows measured; 8 RED_AT_PREFIX, 12 EVIDENCE_MISSING, 1 operator disposition unchanged.
+- Update 2026-12-04 (AF-A2, evidence ticket T-IGX-073-E): FRZ-DEBT-02 recorded as seeded red-first with tracked logs; recorded rows now 12 RED_AT_PREFIX, 8 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -21,7 +22,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-CFG-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
-| FRZ-DEBT-02 | EVIDENCE_MISSING | - | T-IGX-051-H |
+| FRZ-DEBT-02 | RED_AT_PREFIX | f45b6464ced5 | T-IGX-051-H |
 | FRZ-DEBT-03 | EVIDENCE_MISSING | - | T-IGX-051-H |
 | FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
 | FRZ-EXE-02 | EVIDENCE_MISSING | - | T-IGX-043-A |
@@ -176,11 +177,11 @@ Same node as FRZ-CTR-02 (the matrix defines NT-CTR-06-1 as that gate). Coverage 
 
 
 <a id="frz-debt-02"></a>
-### FRZ-DEBT-02 - EVIDENCE_MISSING
+### FRZ-DEBT-02 - RED_AT_PREFIX
 
 Mechanism: unresolved transitional authority = 0: dependency-ownership gate (NT-DEBT-02-1).
 
-01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: "a gate already red" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists.
+Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and not a historical product defect: commit f45b6464 adds one unauthorized CORE_ALLOWLIST ownership entry for rw-dep-seed-undeclared (data line only), which blinds the dependency-ownership gate for that name; NT-RW-DEP-01c FAILS there on a behavioural AssertionError and PASSES at the revert commit 7c53ce65 with the identical test blob; the gate script blob at 7c53ce65 equals the one at base 0f842fab. Isolated single-node runs, no overlay, CPython 3.12.11, uv sync --frozen --offline (default groups); logs are tracked as continuation/RED_FIRST_EXECUTION_FRZ-DEBT-02_*.log (UTF-8, LF). This shows that the negative control bites; it shows no pre-existing defect. Earlier measurement kept as non-counted nodes: at 6c9c8155 01a[jsonschema], 01a[tzdata] and 01b failed because the gate was already red (EQOA-A4-005), which does not count under the MEP red-first rule, and 01c passed; the jsonschema/tzdata fix is d7f35e9b5, while those retained nodes name the test-only commit 6c9c8155 as fix_commit. Commits f45b6464 and 7c53ce65 must reach development without squash or rebase.
 
 - `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[jsonschema]` - not counted; prefix `6c9c8155da62` FAILED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
 
@@ -203,7 +204,14 @@ Mechanism: unresolved transitional authority = 0: dependency-ownership gate (NT-
   E         - []
   ```
 
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement` - not counted; prefix `6c9c8155da62` PASSED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
+- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement` - counted (seeded red); prefix `f45b6464ced54d12492a83807a48f1bdc8e4d748` FAILED (run exit 1), pin `7c53ce65a27f2a4d5d3571451bc2f5d46269256f` PASSED (run exit 0); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` unchanged; prefix log sha256 `efcfa24578967b401764835edd36c5a51749594a5303eda1bb6c99af1d61e7a9`; pin log sha256 `e331a9072c9894b1d908faf4611146489c21d9d9faa6f292a7bed955b030c130`
+
+  Seeded violation: unauthorized core dependency ownership grant (CORE_ALLOWLIST entry for rw-dep-seed-undeclared) seeded in commit f45b6464; the gate stops reporting the undeclared core dependency.
+
+  ```text
+  E       AssertionError: assert 'CORE_OWNERSHIP_VIOLATION: rw-dep-seed-undeclared' in []
+  tests\unit\architecture\test_rw_deps_core_ownership_declared.py:56: AssertionError
+  ```
 
 <a id="frz-debt-03"></a>
 ### FRZ-DEBT-03 - EVIDENCE_MISSING
