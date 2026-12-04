@@ -33,8 +33,8 @@ configuration, SDD Recovery work, stopping sessions, GitHub settings, push, PR, 
 
 ## Approved
 
-Approved: operator-delegate ＠ 2026-12-04T12:16:00+01:00
-Delegation: governance/tickets/T-IGX-103-B.md＠39925691e9ea89a0042e270d30b138230647e525
+Approved: operator-delegate @ 2026-12-04T12:16:00+01:00
+Delegation: governance/tickets/T-IGX-103-B.md@39925691e9ea89a0042e270d30b138230647e525
 Delegate session: local_11b2ab63-9324-4f92-99b6-50b137fabbc0
 Decisions: OD-1 yes; OD-2 BASH_MAX_OUTPUT_LENGTH=5000; OD-3 agent-env slimming in a follow-up ticket.
 
