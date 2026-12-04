@@ -12,10 +12,11 @@ from tests.qualification.tenant_x._inventory import raw_discovery_candidates
 
 TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned once by T-IGX-041-I (PDC-X P7): 800 + 19 (REPLAY_DELTA_CLASS_FIELD_SURFACE_IDS)
-# + 23 (REPLAY_P7_ADDED_CLASSIFICATION) - 3 (REPLAY_P7_REMOVED_SURFACE_IDS). Was 819.
+# + 33 (REPLAY_P7_ADDED_CLASSIFICATION) - 3 (REPLAY_P7_REMOVED_SURFACE_IDS). Was 819.
 # Re-pinned T-IGX-051-A Part I @ W3 (PT-WF E4): +2 experiment registry carriers -> 839.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 839
-# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+20).
+# Re-pinned T-IGX-051-A amendment E1 (RWD19-01 (a)): +10 ADAS carriers of T-IGX-093-A/D -> 849.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 849
+# Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+30).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
 # Surfaces introduced after TENANT-X-FINAL evidence @ 5ccb72f… (prod-effective tenant_id carriers).
@@ -155,6 +156,54 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant on experiment registration; foreign metadata tenant must match harness binding (PT-WF E4).",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasOperationalEnvelope" + _SUFFIX: (
+        _S,
+        "Required, validated tenant of the operational envelope; objective, search run and candidate record "
+        "reject an envelope of another tenant, and archive reads check it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentDesignObjective" + _SUFFIX: (
+        _S,
+        "Owning tenant of a design objective; must equal the envelope tenant.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentDesignSearchRun" + _SUFFIX: (
+        _S,
+        "Owning tenant of a search run; envelope tenant and workspace must match.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateDraft" + _SUFFIX: (
+        _S,
+        "Required owning tenant of a candidate before it is archived.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateRecord" + _SUFFIX: (
+        _S,
+        "Owning tenant of an archived candidate; archive read scope, parent lineage and stop evidence are "
+        "checked against it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AgentCandidateEvidenceBundle" + _SUFFIX: (
+        _S,
+        "Owning tenant of an evidence bundle; records and the archive scope must match it.",
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1LabStopEvidence" + _SUFFIX: (
+        _S,
+        'Tenant of terminal stop evidence; a mismatch with the candidate record raises "stop evidence scope mismatch".',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1SelectionAccountingEvidence" + _SUFFIX: (
+        _S,
+        'Tenant of the frozen selection accounting; checked against the candidate record ("accounting '
+        'evidence scope mismatch").',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/contracts.py::AdasW1BaselineRetentionProvenance" + _SUFFIX: (
+        _S,
+        'Tenant of baseline evaluation provenance; checked against the record ("baseline provenance scope mismatch").',
+    ),
+    "intergrax/runtime/adaptive/agent_design_search/experiment_bridge.py::AdasRootExecutionRequest" + _SUFFIX: (
+        _S,
+        "Required tenant of the governed root execution request issued by the search controller. This "
+        "dataclass has no validator of its own. The search controller fills it from objective.tenant_id "
+        "(search_controller.py:71, :112-113, :212-213) and passes that value as authoritative_tenant_id to "
+        "the static gate (:77, :167), which rejects a foreign baseline record or draft (static_gate.py:73, "
+        ":130); the controller stops on a failed baseline check (:81) and handles a failed draft gate at "
+        ":169. The controller has no tenant comparison of its own.",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -167,9 +216,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 839 class-field surface ids at the T-IGX-051-A Part I re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 849 class-field surface ids at the T-IGX-051-A amendment E1 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ddc15b9bb263c72a07e9e898bd14be03037532834fffaa5ce9d2959027c89e3e"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ef6cfa9844c5c03d37e8c963a0d5311ce26e43008f3cb49f3a262323e9db51af"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
