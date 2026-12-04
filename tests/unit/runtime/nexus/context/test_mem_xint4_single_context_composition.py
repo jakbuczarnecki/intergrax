@@ -312,7 +312,10 @@ async def test_custom_recording_context_engine_used_by_ce_tool_loop() -> None:
             step_id="s1",
         )
     )
-    messages = [ChatMessage(role="user", content="go")]
+    messages = [
+        ChatMessage(role="user", content="go"),
+        ChatMessage(role="assistant", content="", tool_calls=[{"id": "tc-1", "type": "function"}]),
+    ]
     from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
         assemble_iterative_tool_planner_messages,
     )

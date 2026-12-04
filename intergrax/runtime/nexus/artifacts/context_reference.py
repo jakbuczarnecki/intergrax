@@ -103,15 +103,16 @@ def reference_fragment(
     token: ArtifactReferenceToken,
     *,
     fragment_id: str,
-    tool_call_id: str | None = None,
+    tool_call_id: str,
     tool_name: str = REFERENCE_TOOL_NAME,
 ) -> ContextFragment:
     """A mandatory context fragment that carries the reference (never compacted away).
 
-    The fragment is a tool observation, so it names the originating call (``tool_call_id`` and
-    ``tool_name`` metadata): provider canonicalization rejects an unlinked tool output. Without an
-    explicit call id the link is the stable per-artifact id ``artifact-ref:<artifact_id>``.
+    The fragment is a tool observation, so the caller names the originating call (``tool_call_id``,
+    which an assistant message must announce, and ``tool_name`` metadata).
     """
+    if not tool_call_id.strip():
+        raise ValueError("tool_call_id must name the originating tool call")
     content = f"{REFERENCE_FRAGMENT_PREFIX}{token.to_marker()}"
     return ContextFragment(
         fragment_id=fragment_id,
@@ -125,7 +126,7 @@ def reference_fragment(
         mandatory=True,
         metadata={
             "artifact_ref": token.model_dump(mode="json"),
-            "tool_call_id": tool_call_id or f"artifact-ref:{token.artifact_id}",
+            "tool_call_id": tool_call_id,
             "tool_name": tool_name,
         },
         authority_class=ContextAuthorityClass.TOOL_OBSERVATION,

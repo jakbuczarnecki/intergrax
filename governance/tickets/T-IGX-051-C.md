@@ -105,7 +105,9 @@ TENANT **051-A**, GATES **051-F**, SUPPLY **051-B/N**, merge to `rw-train`, FRZ 
 
 ## Lifecycle state
 
-in_progress — P-R0-6: trust slice green; **not closed**
+in_progress
+
+P-R0-6: trust slice green; **not closed**
 
 §7 fala 5A slice 3+: `NT-TRUST-06` **1 passed**, tenant-scope **11 passed**, §7.2 **64 passed** @ `dc083f6ea`; all `NT-TRUST-01`..`06` green; fala 5 close @ `e61e5136a`: trust+RAG **80 passed**, FC-3 bundle **260 passed**, 3 skipped — plan §7.2
 
@@ -202,3 +204,43 @@ The pre-commit gate lints and format-checks whole staged files, and the touched 
 |---|---|---|
 | Command 1 (`green3.log`) | 16 passed | `728564fee2c15d4cd3ebbe5aa2d6d8809b31d80c518dbfb6365f73425f1d87f9` |
 | Command 2 (`after3.log`) | 29 failed, 3086 passed, 4 skipped; failure lines identical to `after2.log` | `1f684c902f9ef03111d03b3d9394ffdb8cdc5570b07bb8a7c7e6318410efdb3a` |
+
+## Amendment A2 — implementation record (2026-12-04)
+
+Branch `af-w1-051c-a2`; pre-change commit `ff4eed16d` (product unchanged). Executes amendment A2 of the plan (digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6`). No closure, PASS, G2 or FRZ claim; lifecycle stays `in_progress`.
+
+### Bindings as built
+
+- **A2-1:** with `include_session_history=False`, `ContextCompiler.compile` keeps system messages, the last user message, messages whose provider identity source is not `SESSION_HISTORY`, and for every kept tool message the announcing assistant message with all of its tool answers; the result passes `validate_tool_call_correlation`. Selection uses typed identity and call ids only.
+- **A2-2:** `reference_fragment` requires the keyword `tool_call_id`; a blank value raises `ValueError` naming `tool_call_id`. The synthetic `artifact-ref:<artifact_id>` link is gone.
+- **A2-3:** fixtures follow the product loop shape (assistant tool call before the tool answer).
+
+### Test adaptations
+
+- `test_mem_xint4_single_context_composition.py`: the assistant message announcing `tc-1` is added; assertions unchanged.
+- `test_xd_09_artifacts_context.py` and `test_xd09_spill_and_context_reference.py`: callers name a `tool_call_id` and the matching answered call ids; assertions unchanged.
+- `test_p6r_d8_composition.py`: line 60 adds `tool_call_id="call-1"`. Old lines 77-80, `test_the_default_call_link_is_stable_per_artifact` (`assert first.metadata["tool_call_id"] == second.metadata["tool_call_id"]`), are replaced by lines 77-79, `test_a_reference_without_a_call_id_is_refused` (`pytest.raises(TypeError, match="tool_call_id")`), because the pinned default no longer exists.
+- Lifecycle state line split so that strict `verify_ticket_approvals --ticket` reads it (1 checked, 0 failed).
+- Commit `c038a09de` is a mechanical ruff import sort in the mem_xint4 test.
+
+### Verification results
+
+Local, untracked proof logs under `.tmp/proof/051c-a2/` in the implementation worktree.
+
+| Run | Result | SHA256 |
+|---|---|---|
+| New nodes at `ff4eed16d` (`nodes.red.log`) | 5 failed (assertions), 3 passed (controls) | `3d1b63f209de4f5b7fe4669bea43e4b856035882804b7e10bb3802f0194ed947` |
+| New and adapted nodes after change (`nodes.log`) | 24 passed | `2ae1def676a568d2101541aea383d098f83595cd47be4e155bcc6bc7093edae6` |
+| Regression at `ff4eed16d` (`regression.baseline.log`) | 305 failed, 5933 passed, 10 skipped, 1 xfailed, 21 errors | `c2c9a10870eacf41c1013c98d8f684e7a6da475c73980cdae620d3488b4c7aaa` |
+| After change, context/llm subset (`reg-ctx.log`) | 3 failed, 2184 passed | `3aaf03e96689b91f3887df3ab90795ed039c5b2c29f8d2ef3c39dc1b1309eccb` |
+| After change, qualification/integration subset (`reg-qual.log`) | 25 failed, 926 passed, 4 skipped | `3889099e46dd2e0d30d69b327cf05488064d11eeef6211310b86c0f4d90cff3f` |
+| After change, applications subset (`reg-apps.log`) | 273 failed, 2835 passed, 6 skipped, 1 xfailed, 21 errors | `7848df303cd6f35cd7b152c0206389557e38bb7b15261d3a6ab111d22571be3f` |
+
+Comparison by node id and the first 170 characters of the summary line: 322 reds after against 326 at the pre-change commit; none is new and none changed its message. The four now green are `test_custom_recording_context_engine_used_by_ce_tool_loop` and three `test_xd_09_artifacts_context.py` nodes. The remaining reds are pre-existing and outside this write set.
+
+### Deviations and limits
+
+- `--continue-on-collection-errors` was added to the regression command: 21 files under `tests/unit/applications` fail to collect with `ModuleNotFoundError: fastmcp`, before and after.
+- The post-change regression ran as three subsets under separate pytest slots and cache directories; the baseline ran as one process.
+- The baseline pytest process did not exit after printing its summary and was stopped by hand; the summary in the log is complete.
+- Evidence was taken on the branch base (`92370b20c` merge-base), not on current `development`.

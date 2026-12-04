@@ -148,7 +148,7 @@ def test_context_reference_resolves_after_real_fragment_compaction(tmp_path: Pat
     store = sqlite_store(tmp_path)
     token = _spill(_spiller(store, MutableClock())).reference
     assert token is not None
-    ref_fragment = reference_fragment(token, fragment_id="frag-ref")
+    ref_fragment = reference_fragment(token, fragment_id="frag-ref", tool_call_id="call-ref")
     assert ref_fragment.mandatory
     noisy = [
         ContextFragment(
@@ -186,7 +186,7 @@ def test_compaction_never_removes_the_referenced_artifact(tmp_path: Path) -> Non
     token = _spill(_spiller(store, MutableClock())).reference
     assert token is not None
     apply_fragment_compaction(
-        [reference_fragment(token, fragment_id="r")],
+        [reference_fragment(token, fragment_id="r", tool_call_id="call-ref")],
         strategy=DeterministicTailCompactionStrategy(),
         count_text=lambda text: len(text),
         fragment_budget_tokens=1,
