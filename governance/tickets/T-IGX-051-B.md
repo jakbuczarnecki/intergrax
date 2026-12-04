@@ -36,9 +36,11 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-B.md` (drafted at `.tmp
 
 ## Approved
 
-Previous approval (SUPERSEDED, it covers only the old plan digest 969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562; history, not a current approval): operator-delegate @ 2026-11-18T08:24:46+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83 | Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Approved: operator @ 2026-12-04T07:47:40+01:00
+Approved digest: 7c031fca1b3d3127ad493d1f5bfb93cb01d344b13dbaab231972c2ade1a56e02
+Relayed by: orchestrator session local_0d598241 (ARCH-FREEZE native orchestration)
 
-(pending - the amended plan (new digest above, Amendment A1) needs a new approval from the Operator; no approval line is composed by the planner or the implementer, and one is recorded only as supplied after the Operator's decision on this digest. No product edit under Amendment A1 before it.)
+Superseded approval (revision 2, digest 969407ba56159dc4be23820146609c3d284a49ff6ca1332c8c2229677e2cc562; history, not a current approval): operator-delegate @ 2026-11-18T08:24:46+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83 | Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 
@@ -59,7 +61,7 @@ Nothing was run when this ticket was drafted. One process at a time, one `uv run
 
 ## Lifecycle state
 
-plan_pending
+in_progress
 
 ## Implementer session
 
