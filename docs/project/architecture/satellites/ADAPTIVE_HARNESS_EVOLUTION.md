@@ -9,7 +9,9 @@ Adaptive Harness Evolution (AHE) is a **governed implementation program** within
 
 ## Architecture acceptance register
 
-Acceptance metadata update only. Normative architecture sections §5.1–§5.31 are unchanged.
+Acceptance metadata update only. Normative architecture sections §5.1–§5.31 are unchanged by that acceptance update.
+
+Status-only revision note (2026-12-04, W1-B05, revision not bumped): implementation-status wording in §5.11 and §5.20 was updated; no normative requirement changed.
 
 | Item | Record |
 |---|---|
@@ -304,7 +306,7 @@ Reference existing mechanisms rather than creating replacements. Preserve the di
 | Procedural memory service | `intergrax/memory/procedural_memory_service.py` |
 | Self-healing knowledge evolution | `intergrax/runtime/self_healing/knowledge_evolution/` |
 
-**ADAS** remains a planned capability where executable implementation has not been demonstrated. Do not assert new certification claims.
+**ADAS** remains a planned capability where executable implementation has not been demonstrated. A LAB configuration-only subset exists; its behavioural evidence is REPORTED, not independently verified. Do not assert new certification claims.
 
 ---
 
@@ -531,7 +533,7 @@ Prescribed W1 package structure:
 - `experiment_bridge.py`
 - `search_controller.py`
 
-These are planned files, not implemented files.
+This is the prescribed layout. Implementation status is recorded in the roadmap and the ADAS plan, not here.
 
 AHE shall not create a competing top-level runtime package.
 
