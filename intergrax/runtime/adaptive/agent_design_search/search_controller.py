@@ -134,12 +134,15 @@ class AgentDesignSearchController:
             execution_id=baseline_exec.execution_id,
         )
         if not self._policy.accounting_reconciled:
-            return self._cancelled_run(
+            return self._accounting_failed_run(
                 objective,
-                search_run,
+                search_run_id,
                 started,
-                "baseline execution accounting incomplete",
                 accounting,
+                baseline_exec.execution_id,
+                None,
+                generated=(),
+                detail="baseline execution accounting incomplete",
             )
 
         draft = self._strategy.propose(
@@ -234,16 +237,15 @@ class AgentDesignSearchController:
             execution_id=candidate_exec.execution_id,
         )
         if not self._policy.accounting_reconciled:
-            return self._completed_run(
+            return self._accounting_failed_run(
                 objective,
                 search_run_id,
                 started,
-                SearchSelectionOutcome.ABSTAIN,
                 accounting,
                 baseline_exec.execution_id,
                 candidate_exec.execution_id,
                 generated=(draft.candidate_id,),
-                stop_reason="candidate execution accounting incomplete",
+                detail="candidate execution accounting incomplete",
             )
 
         baseline_eval = self._evaluator.build_eval_result(
@@ -416,6 +418,40 @@ class AgentDesignSearchController:
             candidate_execution_ref=candidate_ref,
             structured_stop_reason=StructuredSearchStopReason(reason_code="completed", detail=stop_reason),
             stop_reason=stop_reason,
+        )
+
+    def _accounting_failed_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        started: datetime,
+        accounting: ResourceAccountingEvidence,
+        baseline_ref: str,
+        candidate_ref: str | None,
+        *,
+        generated: tuple[str, ...],
+        detail: str,
+    ) -> AgentDesignSearchRun:
+        completed = datetime.now(UTC)
+        return AgentDesignSearchRun(
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            task_class=objective.task_class,
+            envelope=objective.envelope,
+            strategy_name="rule_based_w1_merge",
+            status="failed",
+            baseline=objective.baseline,
+            resource_accounting=accounting,
+            selection_outcome=SearchSelectionOutcome.ABSTAIN,
+            started_at=started,
+            completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
+            structured_stop_reason=StructuredSearchStopReason(reason_code="accounting_incomplete", detail=detail),
+            stop_reason=detail,
         )
 
     def _failed_run(

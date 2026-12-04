@@ -41,6 +41,11 @@ class AgentDesignSearchPolicy:
     _accounting_complete: bool = True
     _reconciliation_pending: bool = False
     _last_admitted_run_budget: RunBudget | None = None
+    _dispatched: int = 0
+    _observed_tokens: float | None = None
+    _observed_monetary: float | None = None
+    _tokens_unknown: bool = False
+    _monetary_unknown: bool = False
 
     def request_cancel(self) -> None:
         self.cancelled = True
@@ -154,6 +159,7 @@ class AgentDesignSearchPolicy:
         return SearchAdmissionOutcome.ADMITTED, None
 
     def mark_dispatched(self) -> None:
+        self._dispatched += 1
         self._reconciliation_pending = True
         self._last_admitted_run_budget = None
 
@@ -164,33 +170,14 @@ class AgentDesignSearchPolicy:
         monetary: float | None,
         execution_id: str,
     ) -> ResourceAccountingEvidence:
-        if tokens is None and monetary is None:
-            self._accounting_complete = False
-            self._reconciliation_pending = True
-            return ResourceAccountingEvidence(
-                tokens_consumed=None,
-                monetary_consumed=None,
-                root_executions_consumed=self._root_executions,
-            )
+        self._observe(tokens=tokens, monetary=monetary)
         if tokens is None or monetary is None:
-            self._accounting_complete = False
-            self._reconciliation_pending = True
-            return ResourceAccountingEvidence(
-                tokens_consumed=tokens,
-                monetary_consumed=monetary,
-                root_executions_consumed=self._root_executions,
-            )
+            return self._unreconciled_evidence()
         amounts = BudgetUsageTotals(total_tokens=int(tokens))
         try:
             self.ledger.consume_budget(execution_id, amounts)  # type: ignore[arg-type]
         except Exception:
-            self._accounting_complete = False
-            self._reconciliation_pending = True
-            return ResourceAccountingEvidence(
-                tokens_consumed=tokens,
-                monetary_consumed=monetary,
-                root_executions_consumed=self._root_executions,
-            )
+            return self._unreconciled_evidence()
         self._tokens = (self._tokens or 0.0) + tokens
         self._monetary = (self._monetary or 0.0) + monetary
         self._root_executions += 1
@@ -200,6 +187,27 @@ class AgentDesignSearchPolicy:
             tokens_consumed=self._tokens,
             monetary_consumed=self._monetary,
             root_executions_consumed=self._root_executions,
+        )
+
+    def _observe(self, *, tokens: float | None, monetary: float | None) -> None:
+        """Track search-wide observations; a metric unknown on any arm stays unknown."""
+        if tokens is None:
+            self._tokens_unknown = True
+        else:
+            self._observed_tokens = (self._observed_tokens or 0.0) + tokens
+        if monetary is None:
+            self._monetary_unknown = True
+        else:
+            self._observed_monetary = (self._observed_monetary or 0.0) + monetary
+
+    def _unreconciled_evidence(self) -> ResourceAccountingEvidence:
+        """Block further admission and report observations over every dispatched root."""
+        self._accounting_complete = False
+        self._reconciliation_pending = True
+        return ResourceAccountingEvidence(
+            tokens_consumed=None if self._tokens_unknown else self._observed_tokens,
+            monetary_consumed=None if self._monetary_unknown else self._observed_monetary,
+            root_executions_consumed=self._dispatched,
         )
 
 
