@@ -58,6 +58,17 @@ Implementer session: local_bcdb9770-f1ae-4829-bcc8-e8e242c63963
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.
+State note: implemented on branch `af-impl-k3` (commits `5586bb801` red, `a2a36cb02` green); `igx_gov ticket` exit 0. The independent pre-PR review of `a2a36cb02` returned PASS_WITH_FINDINGS; it is not G6 and claims no PASS for FRZ or G2. Push, PR and merge are open.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/115-A/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/115-A/red.txt` | `uv run pytest tests/unit/governance/test_held_paths.py` (stub, content of `5586bb801`) | exit 1: 20 failed on assertions, 9 passed | `0dacd6bea912a5e2dd283f5a6595ae01930f04a99271da38ee06254dd2f60cb7` |
+| `.tmp/proof/115-A/green.txt` | same command (content of `a2a36cb02`) | exit 0: 29 passed | `fe5ffdf8328c3184ada03dc0d901e8da014294576fd196979d88f3f101b7bfe6` |
+| `.tmp/proof/115-A/ruff.txt` | `uv run ruff check scripts/governance/held_paths.py tests/unit/governance/test_held_paths.py` | exit 0 | `82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18` |
+| `.tmp/proof/115-A/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `a2a36cb02`) | exit 0 | `840a3b8eeee3e594b29717c31ca73c8ed833dcbf4d75cfc1a4391018b1d74707` |
