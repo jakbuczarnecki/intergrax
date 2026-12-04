@@ -43,7 +43,14 @@ Recorded by session: local_59b97559-3862-4910-bb54-f0d39e888f7a (not the designa
 
 ## Approved
 
-_(awaiting operator)_
+Approved: operator-delegate @ 2026-12-04T13:12:02+01:00
+Delegation: governance/tickets/T-IGX-046-H.md@5eaaeb28df84f5fa610e870818311c75b5fe6962
+Delegate session: local_f38a67d8-8d6e-4211-b254-09fa525cb2bb
+Basis: Operator approval in chat on 2026-12-04 (English rendering "Yes, only 046-H", "Yes, revert and sign", "Yes, a separate delegation"), as recorded in the delegation section above; the orchestrator session reports an independent review 4 PASS bound to this digest (no review record seen by the signing session); work targets `development`; the earlier commits `f364202f0` and `d80ed0875` are not approved by this line.
+
+R-2 attestation supplied by the designated session (local_f38a67d8-8d6e-4211-b254-09fa525cb2bb):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Test contract
 
