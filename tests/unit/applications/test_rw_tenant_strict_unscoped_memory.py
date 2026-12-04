@@ -15,6 +15,13 @@ from intergrax.applications.contracts.environment_profile import (
 from intergrax.applications.contracts.environment_profile.presets import harness_memory_profile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.contracts.provider_durability_evidence import (
+    MemoryProviderDurabilityEvidence,
+    MemoryProviderDurabilityProofKind,
+    MemoryProviderTrustedDurabilityStatus,
+)
+from intergrax.memory.contracts.provider_qualification import MemoryProviderCapabilityKind
+from intergrax.memory.provider_qualification import InMemoryMemoryProviderDurabilityEvidenceRegistry
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_runtime_persistence
 
 pytestmark = pytest.mark.unit
@@ -36,12 +43,38 @@ def test_ten_08a_strict_unscoped_memory_refused() -> None:
         resolve_memory_platform_wiring(env)
 
 
+def _sqlite_restart_evidence() -> InMemoryMemoryProviderDurabilityEvidenceRegistry:
+    """Test-supplied PT-FC2 restart-reopen evidence for the built-in SQLite stores."""
+    registry = InMemoryMemoryProviderDurabilityEvidenceRegistry()
+    for provider_id in ("sqlite.organization_profile", "sqlite.session_storage"):
+        registry.register(
+            MemoryProviderDurabilityEvidence(
+                provider_id=provider_id,
+                capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+                durability_status=MemoryProviderTrustedDurabilityStatus.DURABLE,
+                qualification_run_id="run-rw-ten-08b",
+                reference_time_iso="2025-01-01T00:00:00+00:00",
+                evidence_source="test_durability_registry",
+                proof_kind=MemoryProviderDurabilityProofKind.RESTART_REOPEN,
+            ),
+        )
+    return registry
+
+
 def test_ten_08b_strict_with_tenant_composes(tmp_path: Path) -> None:
     create_sqlite_runtime_persistence(data_dir=tmp_path)
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="rw.ten.08")
+    env.integration_profile.options = {
+        **(env.integration_profile.options or {}),
+        "sqlite": {"data_dir": str(tmp_path)},
+    }
     env.execution_mode = ExecutionMode.STRICT
     env.memory_profile = harness_memory_profile()
-    wiring = resolve_memory_platform_wiring(env, tenant_id=_TENANT)
+    wiring = resolve_memory_platform_wiring(
+        env,
+        tenant_id=_TENANT,
+        durability_evidence_registry=_sqlite_restart_evidence(),
+    )
     assert wiring.session_storage is not None
 
 
