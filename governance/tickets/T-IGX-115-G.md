@@ -58,6 +58,14 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+State note: diagnosis on branch `af-impl-kr`: record `continuation/kr/KR-24_SCAFFOLD_AUTHORITY.md`; any fix needs a plan amendment. Run at 52ef6c2d0. Independent review pending.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-G/runxfail.txt` | `uv run pytest "tests/unit/applications/test_mcp_surface_opt_in.py::test_scaffold_defaults_mcp_to_opt_in[product]" --runxfail -q` | expected red: 1 failed, StrictAgentContractAuthorityError | `2d34d38a4df9d4f68d72faa581bf9ff817fa85ad5f9e90f849d2b074cdefeb7d` |
