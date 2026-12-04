@@ -1,0 +1,36 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+#
+# enterprise-debt-register (PT-R02, ticket T-IGX-115-K): integrity check of the enterprise debt register.
+# Not a required check. No `paths:` filter and no job-level `if:`, so it can become required later.
+
+name: enterprise-debt-register
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+jobs:
+  enterprise-debt-register:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal)
+        run: uv sync --extra dev-ci --frozen
+
+      - name: Enterprise debt register check
+        run: uv run --frozen python scripts/governance/check_enterprise_debt_register.py

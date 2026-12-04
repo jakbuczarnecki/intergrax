@@ -30,6 +30,17 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
 
-State note: batch B3: plan digest approved by delegate signature; no work under this digest has started.
+State note: implemented; workflow added, not a required check; merge order with other .github writers (Q5) is the orchestrator's.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-K/red.txt` | `pytest of the two new test files at the red-first stub` | 14 failed, 3 passed | `af087cb9a9846f893be08a5e8b3d13b5d069f45660566e9064bfff277ccee192` |
+| `.tmp/proof/115-K/green.txt` | `step 1 pytest` | 17 passed | `a100b2332575bdb382ef3911df0f5519e9853238c832f81975d0ca42936fa592` |
+| `.tmp/proof/115-K/script.txt` | `uv run python scripts/governance/check_enterprise_debt_register.py` | exit 0, OK on tracked data | `6c309fb41d6e193e6710b523110f2f329a4365ffb14a193b644315e484ef066a` |
+| `.tmp/proof/115-K/ruff.txt` | `step 3 ruff check` | All checks passed | `82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18` |
