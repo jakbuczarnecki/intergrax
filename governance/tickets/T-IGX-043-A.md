@@ -19,9 +19,9 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: eb675d3c1737037b2e56d23239df4ba35d2f9f46d5aadf78c795c69bd9a34f03
+Plan digest: 25085318a51d0c2be81c685c2334e0599a42ee7cc17bfb9aa8f1b516bd87ed44
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the `Approved:` line below predates the amendment and delegate re-approval is owed.
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the `Approved:` line below predates the amendment and re-approval is owed (Operator re-approval batch).
 
 ## Approved
 
@@ -141,5 +141,6 @@ Task AF-A1 of the ARCH-FREEZE orchestration. Authorization: **OD-AF-W3-FC1-03** 
 | FRZ-PLG-05 | **`EVIDENCE_MISSING`**. The only red available is the absence of the new function; no product composition passes an installed-digest resolver to plugin provenance admission. Delivery is a separate product change under an amended or new ticket. |
 | Landing record | Lifecycle header, `rw_plan_bindings.v1.json` and `RW_PLAN.md` now agree with the 2026-11-29 landing record: landed, `implemented_pending_pt_q02`. PT-Q02 audit is pending; completion is not claimed. |
 | Pre-G2 gate | `PRE_G2_OP_B_SETTLEMENT` stays FAIL: other rows are open. No PASS is claimed for G2, FRZ or G6. |
+| Blocker amendment, round 1 | `test_verify_rw_plan_phase_check3_op_b_closure03.py` added to the write set on the ARCH-FREEZE orchestrator's authorization: the helper for other settled rows now reads the live plan; no assertion changes (plan section 21). |
 | Observed, not changed | `tests/unit/agents/test_wa_agent_import_rule.py` (`test_wa_13`) formats `violation.reason`, but the detector record has `kind`; a real construction violation would raise `AttributeError` instead of the assertion. |
-| Plan approval | The `Approved:` line above was written for plan digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408`. The amended plan (section 21) has digest `eb675d3c1737037b2e56d23239df4ba35d2f9f46d5aadf78c795c69bd9a34f03` and **awaits delegate re-approval**. |
+| Plan approval | The `Approved:` line above was written for plan digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408`. The amended plan (section 21) has digest `25085318a51d0c2be81c685c2334e0599a42ee7cc17bfb9aa8f1b516bd87ed44` and **awaits Operator re-approval** (per the ARCH-FREEZE orchestrator, no OD-AF-23 delegation record is published for `development`). |

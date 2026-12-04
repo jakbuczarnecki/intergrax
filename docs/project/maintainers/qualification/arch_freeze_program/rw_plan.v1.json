@@ -1,7 +1,7 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-04T06:02:26.898403+00:00",
-  "execution_sha": "82068cf42a0cdd9697c9220f551f62d82f8ebd04",
+  "generated_at": "2026-12-04T06:12:39.245355+00:00",
+  "execution_sha": "678de7f749710cf43ce1507c4cc463998340c494",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
   "bindings_sha256": "9c4ee07907f3ba32b0c1f4b3c8d8aed21f3055f5ffcaad9182a3083d0333c36a",
   "node": "T-AF2-RW-PLAN",
@@ -5565,6 +5565,10 @@
         {
           "path": "tests/unit/governance/test_build_rw_plan.py",
           "state": "exists"
+        },
+        {
+          "path": "tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py",
+          "state": "new"
         },
         {
           "path": "tests/unit/runtime/architecture/test_agent_routing_policy.py",
