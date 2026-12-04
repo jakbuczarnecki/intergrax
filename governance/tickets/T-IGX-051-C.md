@@ -20,6 +20,30 @@ Plan digest: 0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-C.md`](plans/PLAN_T-IGX-051-C.md).
 
+## Operator signing delegation
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
+local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
+by that session.
+
+Operator decision (verbatim Polish "delegacja dla 051-C A1 wg rekomendacji"; English rendering "delegation for 051-C A1
+as recommended"). The orchestrator session reports that the recommendation was a per-ticket signing delegation for the
+digest below, modelled on T-IGX-046-H (`5eaaeb28d`).
+
+Plan digest covered: 0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e
+
+Review: DELTA_OK for this digest (independent reviewer subagent of the orchestrator session, not an author). The digest
+covers the whole plan file: the base text (digest `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`
+before the fold-in) and amendment A1.
+
+Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
+the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
+branch `af-w1-051c`, for work that targets `development`. The earlier approval in the `Approved` section
+(2026-11-21, OD-AF-AUTO-03) does not cover this digest. It rests on this section, not on record 2. Expires upon recording
+this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
+
 ## Approved
 
 Approved: operator @ 2026-11-21T12:00:00+01:00
