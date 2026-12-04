@@ -27,7 +27,9 @@ tests/unit/governance/test_claude_local_profile.py -q`; `uv run ruff check` on t
 
 ## Approved
 
-Pending Operator approval of the plan digest above.
+Approved: operator-delegate @ 2026-12-04T07:59:30+01:00
+Delegation: governance/tickets/T-IGX-103-A.md@91419fa20af5a6d8089d57a65f4d5ce7ce70534c
+Delegate session: local_25ae361b-1ff1-4d46-9eb1-5ad10dc909e4
 
 Implementer session: local_218974ce-0394-4230-94e8-6be960cb9611
 
@@ -45,6 +47,10 @@ Designated session: a fresh, independent signing session started by the implemen
 already granted approval of the exact plan digest above in the `Approved` section and move the lifecycle state to
 `plan_approved`. Expires upon recording this decision. Assurance: `process_enforced`.
 
+R-2 attestation supplied by the designated session (local_25ae361b-1ff1-4d46-9eb1-5ad10dc909e4):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved
