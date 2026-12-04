@@ -26,6 +26,18 @@ uv run python scripts/docs/check_docs_domain_pairs.py
 
 W1 closure or acceptance, history rewrite, LG-07/LG-08 disposition, any product or test change.
 
+## Plan digest
+
+Plan digest: 5200c517f3728a19bebe2ae923bcae29a37908c1e01a38b7186df5b4d6a33cde
+
+Plan: governance/tickets/plans/PLAN_T-IGX-131-A.md (verbatim copy of the scope, test contract and out-of-scope sections)
+
+## Approved
+
+Approved: operator @ 2026-12-04T18:23:42+01:00
+
+Recorded by the implementer session on the Operator's chat approval of this ticket as written; the approval was given after PR #867 was opened.
+
 ## Lifecycle state
 
 in_progress
