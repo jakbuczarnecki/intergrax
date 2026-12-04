@@ -7,11 +7,15 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search import contracts as adas_contracts
 from intergrax.runtime.adaptive.agent_design_search import static_gate as adas_static_gate
 from intergrax.runtime.adaptive.agent_design_search import strategies as adas_strategies
-from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.archive import (
+    AgentDesignArchiveError,
+    InMemoryAgentDesignArchive,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentCandidateDraft,
@@ -545,3 +549,86 @@ def test_w2_max_parallel_nodes_bool_or_unset_replacement_rejected() -> None:
         decision = _gate_w2(store, objective, _parallel_draft(objective, value, prior=2))
         assert not decision.passed
         assert decision.rule_ids == ("invalid_configuration",)
+
+
+def test_w2_archive_rejects_bool_int_replacement_alias(tmp_path: Path) -> None:
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    draft = _parallel_draft(objective, 1)
+    swapped = _parallel_draft(objective, True)
+    scope = {"tenant_id": "tenant-a", "workspace_id": "ws-a"}
+    base = {
+        "candidate_id": draft.candidate_id,
+        "objective_id": draft.objective_id,
+        "search_run_id": draft.search_run_id,
+        "lineage_id": draft.lineage_id,
+        "envelope": objective.envelope,
+        "baseline": draft.baseline,
+        "candidate_configuration_digest": draft.candidate_configuration_digest,
+        "created_by": objective.created_by,
+        "created_at": draft.created_at,
+        **scope,
+    }
+    for archive in (InMemoryAgentDesignArchive(), SQLiteAgentDesignArchive(tmp_path / "alias.db")):
+        archive.append_candidate_snapshot(
+            AgentCandidateRecord(
+                snapshot_id="snap-0",
+                sequence=0,
+                status=AgentCandidateStatus.DRAFT,
+                configuration_delta=draft.configuration_delta,
+                **base,
+            ),
+            **scope,
+        )
+        with pytest.raises(AgentDesignArchiveError, match="immutable configuration lineage"):
+            archive.append_candidate_snapshot(
+                AgentCandidateRecord(
+                    snapshot_id="snap-1",
+                    sequence=1,
+                    status=AgentCandidateStatus.STATIC_GATE_PASSED,
+                    static_gate_result=_gate_w2(store, objective, draft).as_record_payload(),
+                    configuration_delta=swapped.configuration_delta,
+                    **base,
+                ),
+                **scope,
+            )
+
+
+def test_w2_foreign_scope_and_binding_negatives() -> None:
+    store = InMemoryProfileVersionStore()
+    objective = w2_objective(store)
+    gate = AgentStaticGate(store)
+    draft = _merge_draft(objective)
+    for update, rule in (
+        ({"tenant_id": "tenant-b"}, "foreign_tenant"),
+        ({"workspace_id": "ws-b"}, "foreign_workspace"),
+    ):
+        assert _gate_w2(store, objective, draft.model_copy(update=update)).rule_ids == (rule,)
+    unbound = draft.configuration_delta.model_copy(update={"domain_binding": None})
+    decision = _gate_w2(store, objective, draft.model_copy(update={"configuration_delta": unbound}))
+    assert decision.rule_ids == ("domain_binding_missing",)
+    bound = _w2_draft(
+        objective, admitted_field="max_parallel_nodes", prior=None, replacement=2, scope="invariant", binding=_binding()
+    )
+    assert _gate_w2(store, objective, bound).rule_ids == ("invariant_domain_binding",)
+    scope = {"authoritative_tenant_id": "tenant-a", "authoritative_workspace_id": "ws-a"}
+    assert gate.validate_w2_baseline_binding(objective.baseline, objective=objective, **scope).passed
+    stale = objective.baseline.model_copy(update={"baseline_configuration_digest": "c" * 64})
+    decision = gate.validate_w2_baseline_binding(stale, objective=objective, **scope)
+    assert decision.rule_ids == ("baseline_digest_mismatch",)
+    foreign_store = InMemoryProfileVersionStore()
+    foreign_store.create_from_draft(
+        ProfileVersionDraft(
+            version_id="baseline-w2",
+            artifact_type=ProfileArtifactType.ORCHESTRATION,
+            artifact_payload={"merge_strategy": "last_wins"},
+            status=ProfileVersionStatus.ACTIVE,
+            created_by="operator",
+        ),
+        tenant_id="tenant-b",
+        task_class="merge-lab",
+    )
+    decision = AgentStaticGate(foreign_store).validate_w2_baseline_binding(
+        objective.baseline, objective=objective, **scope
+    )
+    assert decision.rule_ids == ("foreign_tenant",)
