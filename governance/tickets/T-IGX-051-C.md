@@ -74,17 +74,22 @@ Implementer session: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
 
 ## Approved
 
-Approved: operator @ 2026-11-21T12:00:00+01:00
+Approved: operator-delegate @ 2026-12-04T15:26:50+01:00
+Delegation: governance/tickets/T-IGX-051-C.md@b12f67cd2c67183400b79a0718947effa5e65889
+Delegate session: local_ab8c245d-7387-4103-88c0-669202a2601a
 
-Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
-
-Approved: operator-delegate @ 2026-12-04T13:44:30+01:00
-Delegation: governance/tickets/T-IGX-051-C.md@5c83e8b9de1782b96fd5ee2beae790497df2a32f
-Delegate session: local_4addce18-e6d1-42d5-974d-95eac8ff9afc
-
-R-2 attestation supplied by the designated session (local_4addce18-e6d1-42d5-974d-95eac8ff9afc):
+R-2 attestation supplied by the designated session (local_ab8c245d-7387-4103-88c0-669202a2601a):
 
 > I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
+This approval covers plan digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e08043a9150dd6e45cf6`.
+
+### Approval history (superseded; neither entry covers the current digest)
+
+- Operator approval recorded at 2026-11-21T12:00:00+01:00. Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
+- Operator-delegate approval (amendment A1) recorded at 2026-12-04T13:44:30+01:00. Delegation record: `governance/tickets/T-IGX-051-C.md@5c83e8b9de1782b96fd5ee2beae790497df2a32f`. Delegate session of that approval: `local_4addce18-e6d1-42d5-974d-95eac8ff9afc`. R-2 attestation supplied by the designated session (local_4addce18-e6d1-42d5-974d-95eac8ff9afc):
+
+  > I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 
 
