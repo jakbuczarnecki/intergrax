@@ -21,7 +21,7 @@ In the `concurrency.group` expression, the final `format(...)` gets a fourth ele
 or replaced); `pull_request`, `workflow_dispatch` groups and the `cancel-in-progress` expression are unchanged.
 Cost: concurrent runs on rapid merges (more runner use). `coordination/README.md` gets a short section describing the
 rules of T-IGX-140-A (first-parent P, protected-path evidence set, the optional `Verified product paths` SPEC field,
-fail-closed fallback, the always-protected CI-defining paths, and the failure-precedence rule for the equivalence set).
+fail-closed fallback, the always-protected CI-defining paths including the gate script trees, and the failure-precedence rule for the equivalence set (failed, pending or cancelled)).
 
 ## Write set
 
