@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -194,5 +195,22 @@ def test_ten_01i_injected_session_of_other_tenant_refused(
             integration_profile=IntegrationProfile(),
             tenant_id="tenant-b",
             sandbox_session=injected,
+            conformance_check=False,
+        )
+
+
+@pytest.mark.parametrize("session_tenant", [None])
+def test_ten_01j_injected_session_without_string_tenant_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, session_tenant: object
+) -> None:
+    _no_llm_adapter(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
+    with pytest.raises(ValueError, match="injected_sandbox_tenant_mismatch"):
+        wire_application_environment(
+            build_lab_manifest(LabApplicationSettings.from_env()),
+            _bare_env("tenant.01j.balanced", ExecutionMode.BALANCED),
+            integration_profile=IntegrationProfile(),
+            tenant_id="tenant-b",
+            sandbox_session=SimpleNamespace(tenant_id=session_tenant),
             conformance_check=False,
         )

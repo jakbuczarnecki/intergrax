@@ -172,10 +172,10 @@ Fix commit `25215e5f7`; merge of `origin/development` `6105b23cc` is `9d8c4b801`
 
 | Check | Result | Log SHA-256 |
 |---|---|---|
-| 01h, 01i[balanced], 01i[strict] against the pre-fix wiring | 3 failed (02i also failed there, on an unwrapped test storage) | `med1_red.log` `` |
-| Same two files with the fix | sandbox nodes pass; 02i failed on the unwrapped test storage | `med1_green.log` `` |
-| Storage tenant file after wrapping the test storage | 20 passed | `med2.log` `` |
-| Section 7 four files, `test_rw_tenant_*`, `tests/qualification/tenant_x`; first run | collection error: `fastmcp` not installed | `gates_collect_fastmcp.log` `` |
-| Same set with `--offline --extra mcp`, without `-p no:cacheprovider` | 297 passed, 5 failed: the expected sqlite wiring red (D4) and 4 TENANT-X nodes | `gates.log` `` |
-| The 4 TENANT-X nodes, branch files against `origin/development` files | 4 failed on both, identical assertion lines | `tx4_head.log` ``, `tx4_base.log` `` |
-| `igx_gov ticket` | OK | `igx_gov.log` `` |
+| 01h, 01i[balanced], 01i[strict] against the pre-fix wiring | 3 failed (02i also failed there, on an unwrapped test storage) | `med1_red.log` `a55c67bab6c2e21fffbb776736ea39253c71ea2b4a7784797940cdef7f36f346` |
+| Same two files with the fix | sandbox nodes pass; 02i failed on the unwrapped test storage | `med1_green.log` `bca79b1d0bb03ea1c76730235389010e8cd3128639ece4396a0bb99218130c29` |
+| Storage tenant file after wrapping the test storage | 20 passed | `med2.log` `8cfcca0771d042713ccf6c1d5ff37b7b9614934521526cb5bf85c25e166d4fd9` |
+| Section 7 four files, `test_rw_tenant_*`, `tests/qualification/tenant_x`; first run | collection error: `fastmcp` not installed | `gates_collect_fastmcp.log` `1ceb1df9b4e3e2dc84afddaa3376015052d0a13d9ebc7c13ae3b6c4ceb81e296` |
+| Same set with `--offline --extra mcp`, without `-p no:cacheprovider` | 297 passed, 5 failed: the expected sqlite wiring red (D4) and 4 TENANT-X nodes | `gates.log` `1a29c837b78c5e22400187074f0b7a6daeefc6f1fea59580852c6a2f583c9710` |
+| The 4 TENANT-X nodes, branch files against `origin/development` files | 4 failed on both, identical assertion lines | `tx4_head.log` `2654b5b56b0b4410cc8aa5d13d2b06e6818bfa0f5b5a0fa898346700fe260ea9`, `tx4_base.log` `2d0e2b1509b17afd38ea6dc6f33dc93473c55e8a1f86c8a9eb4c8fc3a51bd82b` |
+| `igx_gov ticket` | OK | `igx_gov.log` `aa840d16efb791eb71b413ca5c029fc57fe4650e3292f3569f70e2cf1973897f` |

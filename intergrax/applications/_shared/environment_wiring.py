@@ -252,7 +252,8 @@ def _require_injected_sandbox_tenant(
         if fail_closed:
             raise HostedSandboxTenantRequiredError("injected sandbox session requires a host tenant")
         return
-    if not isinstance(session, _TenantBoundSandboxSession) or session.tenant_id.strip() != host_tenant_id:
+    bound = session.tenant_id if isinstance(session, _TenantBoundSandboxSession) else None
+    if not isinstance(bound, str) or bound.strip() != host_tenant_id:
         raise InjectedSandboxTenantMismatchError(
             "injected_sandbox_tenant_mismatch: injected sandbox session must be bound to the host tenant"
         )
