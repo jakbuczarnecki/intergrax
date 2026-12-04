@@ -1,7 +1,9 @@
-# PLAN T-IGX-120-G - II-W1-07 classify gaps and execution packages
+# PLAN T-IGX-140-G - II-W1-07 classify gaps and execution packages
 
 Prepared at `development` @ 2f37d6b7293986a95f915918da8b133c6c2fea92. Execution branch and worktree: `ii-w1-07` (`_wt/intergrax/ii-w1-07`).
 MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` (package block at MP:726). MP wins on conflict.
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 Status: plan only. Execution waits for GATE-II-ENTRY (ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY). This plan opens no gate.
 
@@ -24,10 +26,10 @@ Dispose all 69 master plan packages using source evidence (MP:730); bind executi
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_GAP_RESOLUTION_PLAN.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_CONSUMER_CONTRACT.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_WORKLOAD_ENVELOPE.md`
-- `governance/tickets/T-IGX-120-G.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-G.md`
+- `governance/tickets/T-IGX-140-G.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-G.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-120-G/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-140-G/<run>/`.
 Out of scope: product code, tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check
@@ -55,7 +57,7 @@ uv run python scripts/docs/check_docs_domain_pairs.py
 
 ## Test contract
 
-The first command must print `69 69`. A graph check (all references resolve, no cycle) is a stdlib script kept under `.tmp/proof/T-IGX-120-G/<run>/` that reads the dependency graph and disposition CSV; its digest and output are recorded and the disposition CSV must hold exactly the 69 ids. No pytest.
+The first command must print `69 69`. A graph check (all references resolve, no cycle) is a stdlib script kept under `.tmp/proof/T-IGX-140-G/<run>/` that reads the dependency graph and disposition CSV; its digest and output are recorded and the disposition CSV must hold exactly the 69 ids. No pytest.
 Ticket validators: `plan_digest.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py --plan`,
 `check_docs_domain_pairs.py`, `uv run python -m scripts.governance.igx_gov ticket`.
 

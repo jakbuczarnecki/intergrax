@@ -1,4 +1,4 @@
-# T-IGX-120-G | II-W1-07 classify gaps and execution packages
+# T-IGX-140-G | II-W1-07 classify gaps and execution packages
 
 ## Scope
 
@@ -13,13 +13,13 @@ Write set:
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_GAP_RESOLUTION_PLAN.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_CONSUMER_CONTRACT.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_WORKLOAD_ENVELOPE.md`
-- `governance/tickets/T-IGX-120-G.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-G.md`
+- `governance/tickets/T-IGX-140-G.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-G.md`
 
 ## Plan digest
 
-Plan digest: 25cd424983ed0be89a3d4c56b04460fba4c1833c09e2841026fbbed48bfda4ae
-Plan: governance/tickets/plans/PLAN_T-IGX-120-G.md
+Plan digest: 34e22c9372713c0ed96f787d3da08db9a2588d8c05621d72ba6eab0488fc9da3
+Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
 ## Status
 
@@ -28,7 +28,7 @@ approval is recorded. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 ac
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". The first command must print `69 69`. A graph check (all references resolve, no cycle) is a stdlib script kept under `.tmp/proof/T-IGX-120-G/<run>/` that reads the dependency graph and disposition CSV; its digest and output are recorded and the disposition CSV must hold exactly the 69 ids. No pytest.
+See the plan sections "Reproduction commands" and "Test contract". The first command must print `69 69`. A graph check (all references resolve, no cycle) is a stdlib script kept under `.tmp/proof/T-IGX-140-G/<run>/` that reads the dependency graph and disposition CSV; its digest and output are recorded and the disposition CSV must hold exactly the 69 ids. No pytest.
 
 ## Out of scope
 
