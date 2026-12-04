@@ -26,7 +26,7 @@ Approved digest: 2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66de
 
 Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00).
 
-Approval source: `.tmp/session/arch-freeze-orch/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J (untracked session artefact): the Operator's reply to `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md` revision 4, whose recommended option for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
+Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J (tracked verbatim copy of the session record; only its relative link is adjusted): the Operator's reply to `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md` revision 4, whose recommended option for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
 
 Superseded approval (digest 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d): operator @ 2026-11-21T12:00:00+01:00; approval source OD-AF-AUTO-03 (autonomy session 2026-11-21).
 

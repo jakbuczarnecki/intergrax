@@ -1939,7 +1939,7 @@
     },
     "T-IGX-052-I": {
       "lifecycle": "plan_approved",
-      "plan": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-052-I.md",
       "write_set": {
         "extra_paths": [
           {
@@ -1949,7 +1949,7 @@
         ]
       },
       "quality": "CANDIDATE",
-      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). Plan approved 2026-12-04 (T-IGX-052-I); this binding record names no plan file yet.",
+      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). Plan approved 2026-12-04 (T-IGX-052-I); the candidate write set is not extended by this binding.",
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],

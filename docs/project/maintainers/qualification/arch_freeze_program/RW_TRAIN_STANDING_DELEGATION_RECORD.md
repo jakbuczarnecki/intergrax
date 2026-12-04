@@ -10,7 +10,7 @@
 
 This record names the ticket series of the RW product work: `T-IGX-043-*`, `T-IGX-044-*`, `T-IGX-046-*` and `T-IGX-051-*`. The wildcards exist so that the strict approval grammar accepts the record for any ticket of these series. They do **not** authorize signing by themselves.
 
-This record applies to approval commits on `development`, and on work branches that are integrated into `development`, made before the final freeze candidate step (FCS). It authorizes nothing new after FCS.
+This record applies to approval commits on `development` made before the final freeze candidate step (FCS). It authorizes nothing new after FCS.
 
 ## S1. When the delegate may sign
 
