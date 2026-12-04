@@ -18,6 +18,29 @@ Plan digest: eddd4a78e73a1062d3b6e0aaae19c12e89066ff44c35fceda61815a7f7e15587
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
+## Operator signing delegation
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat.
+
+Operator decision (English rendering of the Polish answer "Tak, osobna delegacja" to "Will you issue a separate signing
+delegation for T-IGX-046-H with digest eddd4a78?", asked after the Operator was told that
+`RW_TRAIN_STANDING_DELEGATION_RECORD_2.md` covers only approval commits on `arch-freeze/rw-train` made before FCS):
+
+> Yes, a separate delegation
+
+Plan digest covered: eddd4a78e73a1062d3b6e0aaae19c12e89066ff44c35fceda61815a7f7e15587
+
+Earlier Operator answers in the orchestrator chat on the same day (English renderings): "Yes, only 046-H" and
+"Yes, revert and sign". The orchestrator session reports an independent review 4 PASS bound to this digest.
+
+Designated session: a fresh, independent signing session started after the commit that adds this section. Scope:
+record the Operator's approval of the exact plan digest above for T-IGX-046-H only, in the `Approved` section of this
+ticket, on branch `af-w4-scaffold`, for work that targets `development`. It does not approve the earlier commits
+`f364202f0` and `d80ed0875` (plan note on their disposition). It rests on this section, not on record 2. Expires upon
+recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_59b97559-3862-4910-bb54-f0d39e888f7a (not the designated signing session).
+
 ## Approved
 
 _(awaiting operator)_
