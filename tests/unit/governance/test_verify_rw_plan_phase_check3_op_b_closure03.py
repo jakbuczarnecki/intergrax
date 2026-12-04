@@ -38,7 +38,7 @@ def _live_ga2r_row(frz: str) -> dict:
 def _settled_op_b_rows_from_live_ga2r() -> dict[str, dict]:
     plan = _live_rw_plan()
     out: dict[str, dict] = {}
-    for frz in ("FRZ-TYP-01", "FRZ-TYP-03"):
+    for frz in ("FRZ-DEBT-02", "FRZ-TYP-01", "FRZ-TYP-03"):
         row = next((r for r in plan.get("code_fix_inventory") or [] if r.get("frz_id") == frz), None)
         if row and row.get("red_first_status") == "RED_AT_PREFIX":
             out[frz] = _live_ga2r_row(frz)
