@@ -285,7 +285,7 @@ def test_strict_materialization_rejects_contradictory_build_context_admission() 
 
     host_env = MagicMock()
     host_env.reliability_profile.dependency_concurrency_admission = tool_dependency_concurrency_admission_configuration(
-        "probe.tool", max_concurrent_calls=2
+        "probe.tool", max_concurrent_calls=4
     )
     with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="contradicts host authority"):
         mod._build_strict_host_runtime_materialization(
