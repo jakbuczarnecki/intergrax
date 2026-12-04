@@ -21,13 +21,15 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 Plan digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the `Approved:` line below predates the amendment; the amended digest awaits Operator approval (Operator re-approval batch).
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the Operator approved the amended digest on 2026-12-04 (see Approved).
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-17T15:17:24+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Approved: operator @ 2026-12-04T08:00:02+01:00
+Approved digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
+Relayed by: orchestrator session local_677dfc06 (ARCH-FREEZE native orchestration); confirmed by the Operator in the implementer session
+
+Superseded approval (digest d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408): operator-delegate @ 2026-11-17T15:17:24+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
 ## Test contract
 
@@ -143,4 +145,4 @@ Task AF-A1 of the ARCH-FREEZE orchestration. Authorization: **OD-AF-W3-FC1-03** 
 | Pre-G2 gate | `PRE_G2_OP_B_SETTLEMENT` stays FAIL: other rows are open. No PASS is claimed for G2, FRZ or G6. |
 | Blocker amendment, round 1 | `test_verify_rw_plan_phase_check3_op_b_closure03.py` added to the write set on the ARCH-FREEZE orchestrator's authorization: the helper for other settled rows now reads the live plan, limited to the OP-B obligation set (`:38-46` of that test, commit `f77909e8c`); no assertion changes (plan section 21). |
 | Observed, not changed | `tests/unit/agents/test_wa_agent_import_rule.py` (`test_wa_13`) formats `violation.reason`, but the detector record has `kind`; a real construction violation would raise `AttributeError` instead of the assertion. |
-| Plan approval | The `Approved:` line above was written for plan digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408`. The amended plan (section 21) has digest `64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13` and **awaits Operator approval**. No delegation record, including the standing delegation record and OD-AF-W3-FC1-03, is claimed to cover it (per the ARCH-FREEZE orchestrator, no OD-AF-23 delegation record is published for `development`). |
+| Plan approval | The Operator approved the amended plan (section 21), digest `64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13`, on 2026-12-04 (see Approved). The earlier delegate approval covered digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408` and is superseded. The plan text was not edited after this digest, so its wording that approval is awaited describes the state before it. |
