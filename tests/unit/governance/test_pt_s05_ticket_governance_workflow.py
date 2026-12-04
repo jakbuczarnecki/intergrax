@@ -19,12 +19,14 @@ _HEADER_LINE = (
     "# Required status of this check is a repository ruleset setting recorded outside this file (node PT-S05)."
 )
 _OLD_TEXT = "NOT a required check"
-_GATE_COMMANDS = (
-    "verify_ticket_approvals.py --since",
-    "verify_commit_ticket_refs.py --ci --mode range",
-)
 _APPROVALS_SCRIPT = "uv run --frozen python scripts/governance/verify_ticket_approvals.py"
+_REFS_SCRIPT = "uv run --frozen python scripts/governance/verify_commit_ticket_refs.py"
 _APPROVALS_RUN = f'run: {_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"'
+_GATE_COMMANDS = (
+    f'{_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"',
+    f'{_REFS_SCRIPT} --ci --mode range --rev-range "origin/${{BASE_REF}}..HEAD"',
+)
+_GATE_ENV = {"BASE_REF": "${{ github.base_ref }}"}
 
 
 def _text() -> str:
@@ -46,10 +48,14 @@ def _assert_contract(text: str) -> None:
     assert not {"paths", "paths-ignore", "branches"} & set(filters), "pull_request trigger must be unfiltered"
     assert data["permissions"] == {"contents": "read"}
     job = data["jobs"][_NAME]
-    assert "if" not in job, "a required job must not be conditional"
-    commands = [" ".join(str(step.get("run", "")).split()) for step in job["steps"]]
+    assert not {"if", "env", "continue-on-error"} & set(job), "a required job must not skip or hide a failure"
+    assert "env" not in data
     for gate in _GATE_COMMANDS:
-        assert any(gate in command for command in commands), f"missing gate step: {gate}"
+        steps = [step for step in job["steps"] if " ".join(str(step.get("run", "")).split()) == gate]
+        assert len(steps) == 1, f"missing or altered gate step: {gate}"
+        assert not {"if", "continue-on-error"} & set(steps[0]), f"gate step may skip or hide a failure: {gate}"
+        assert steps[0].get("env") == _GATE_ENV, f"gate step environment changed: {gate}"
+    assert not any("|| true" in str(step.get("run", "")) for step in job["steps"])
 
 
 def _with_header_line(text: str) -> str:
