@@ -1,6 +1,6 @@
 # InterGRAX agent role registry (Delivery DevOS control plane)
 # Commit SSOT: may_commit on the role. implementer=true (own worktree branch, Ref: trailer only).
-# orchestrator=false: no commit, no branch integration, no push, no pull request, no merge.
+# orchestrator=false: no commit, no branch integration, no merge; may push a sub-agent branch and open its PR.
 # A subagent may commit only when maps_to has may_commit true. Existing roles retain their rules.
 # OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
