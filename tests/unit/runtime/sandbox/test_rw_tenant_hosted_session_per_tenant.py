@@ -156,23 +156,43 @@ def test_ten_01g_host_tenant_normalized_once(monkeypatch: pytest.MonkeyPatch, ra
     assert wiring.tool_wiring.wiring_context.tenant_id == expected
 
 
-def test_ten_01h_strict_host_without_tenant_uses_injected_session(
+def test_ten_01h_strict_host_without_tenant_refuses_injected_session(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Pins Part A only: it guards the opening of a hosted session, and an injected session opens none.
+    # An injected session is bound to a tenant; a fail-closed host without a tenant cannot verify that binding.
     _no_llm_adapter(monkeypatch)
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
     fake = _FakeSandboxHost()
     injected = HostedSandboxSession.open(
         create_e2b_sandbox_host(client=_FakeSandboxHost()), tenant_id="tenant-a", task_id="injected"
     )
-    wiring = wire_application_environment(
-        build_lab_manifest(LabApplicationSettings.from_env()),
-        _bare_env("tenant.01h.strict", ExecutionMode.STRICT),
-        integration_profile=IntegrationProfile(sandbox_host=create_e2b_sandbox_host(client=fake)),
-        tenant_id=None,
-        sandbox_session=injected,
-        conformance_check=False,
-    )
-    assert wiring.tool_wiring.wiring_context.sandbox_session is injected
+    with pytest.raises(HostedSandboxTenantRequiredError, match="injected sandbox session requires a host tenant"):
+        wire_application_environment(
+            build_lab_manifest(LabApplicationSettings.from_env()),
+            _bare_env("tenant.01h.strict", ExecutionMode.STRICT),
+            integration_profile=IntegrationProfile(sandbox_host=create_e2b_sandbox_host(client=fake)),
+            tenant_id=None,
+            sandbox_session=injected,
+            conformance_check=False,
+        )
     assert fake.sessions == []
+
+
+@pytest.mark.parametrize("mode", [ExecutionMode.BALANCED, ExecutionMode.STRICT])
+def test_ten_01i_injected_session_of_other_tenant_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: ExecutionMode
+) -> None:
+    _no_llm_adapter(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
+    injected = HostedSandboxSession.open(
+        create_e2b_sandbox_host(client=_FakeSandboxHost()), tenant_id="tenant-a", task_id="injected"
+    )
+    with pytest.raises(ValueError, match="injected_sandbox_tenant_mismatch"):
+        wire_application_environment(
+            build_lab_manifest(LabApplicationSettings.from_env()),
+            _bare_env(f"tenant.01i.{mode.value}", mode),
+            integration_profile=IntegrationProfile(),
+            tenant_id="tenant-b",
+            sandbox_session=injected,
+            conformance_check=False,
+        )

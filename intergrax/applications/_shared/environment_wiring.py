@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
@@ -228,6 +228,34 @@ def _normalize_host_tenant_id(tenant_id: str | None) -> str | None:
         return None
     stripped = tenant_id.strip()
     return stripped or None
+
+
+class InjectedSandboxTenantMismatchError(ValueError):
+    """An injected sandbox session is not bound to the host tenant."""
+
+
+@runtime_checkable
+class _TenantBoundSandboxSession(Protocol):
+    @property
+    def tenant_id(self) -> str: ...
+
+
+def _require_injected_sandbox_tenant(
+    session: object,
+    *,
+    host_tenant_id: str | None,
+    fail_closed: bool,
+) -> None:
+    from intergrax.runtime.sandbox.hosted_session import HostedSandboxTenantRequiredError
+
+    if host_tenant_id is None:
+        if fail_closed:
+            raise HostedSandboxTenantRequiredError("injected sandbox session requires a host tenant")
+        return
+    if not isinstance(session, _TenantBoundSandboxSession) or session.tenant_id.strip() != host_tenant_id:
+        raise InjectedSandboxTenantMismatchError(
+            "injected_sandbox_tenant_mismatch: injected sandbox session must be bound to the host tenant"
+        )
 
 
 def _integration_sandbox_host_configured(integration_profile: Any) -> bool:
@@ -469,6 +497,14 @@ def wire_application_environment(
     wiring_context = wire_session_storage_tool_binding(wiring_context, memory_wiring.session_storage)
     wiring_context = wire_scheduled_notification_tool_binding(wiring_context)
     wiring_context = _merge_integration_read_allowlist_roots(wiring_context, resolved_integration)
+
+    for injected_session in (wiring_context.sandbox_session, sandbox_session):
+        if injected_session is not None:
+            _require_injected_sandbox_tenant(
+                injected_session,
+                host_tenant_id=normalized_tenant_id,
+                fail_closed=wiring_fails_closed(env),
+            )
 
     hosted_session = None
     if sandbox_session is None and wiring_context.sandbox_session is None and resolved_integration is not None:

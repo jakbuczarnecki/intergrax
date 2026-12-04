@@ -11,7 +11,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.applications._shared import environment_wiring
+from intergrax.applications._shared.environment_wiring import wire_application_environment
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.environment_profile.sub_profiles import MemoryProfile
 from intergrax.integrations.contracts.object_storage import StoredObject
+from intergrax.integrations.providers.object_storage.filesystem.bundle import (
+    create_filesystem_object_storage_integration,
+)
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspace
 from intergrax.tools.providers.storage import service as storage_service
 from intergrax.tools.providers.storage.contracts import (
@@ -49,6 +57,9 @@ from intergrax.tools.registry.wiring import (
     StorageAccessOutcome,
     ToolWiringContext,
 )
+
+from lab_application.host.settings import LabApplicationSettings
+from lab_application.manifest import build_lab_manifest
 
 pytestmark = pytest.mark.unit
 
@@ -301,3 +312,59 @@ def test_ten_02g_export_of_missing_artifact_is_audited(tmp_path: Path) -> None:
     assert event.reason_code == "artifact_not_found"
     assert event.key_digest == hashlib.sha256(b"blob.bin").hexdigest()
     assert not storage._objects
+
+
+def _composed_host_context(storage: SharedMemoryStorage, tenant: str) -> ToolWiringContext:
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id=f"tenant.02i.{tenant}")
+    env = env.model_copy(
+        update={
+            "context_profile": env.context_profile.model_copy(
+                update={"enable_rag": False, "enable_websearch": False},
+            ),
+            "memory_profile": MemoryProfile(
+                enable_user_memory=False,
+                enable_org_memory=False,
+                enable_long_term_memory=False,
+                enable_task_memory=False,
+            ),
+        },
+    )
+    wiring = wire_application_environment(
+        build_lab_manifest(LabApplicationSettings.from_env()),
+        env,
+        integration_profile=IntegrationProfile(
+            object_storage=create_filesystem_object_storage_integration(client=storage, enabled=True),
+        ),
+        tenant_id=tenant,
+        conformance_check=False,
+    )
+    return wiring.tool_wiring.wiring_context
+
+
+def test_ten_02i_composed_hosts_isolate_tenants_and_audit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env: None)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
+    storage = SharedMemoryStorage()
+    ctx_a = _composed_host_context(storage, "tenant-a")
+    ctx_b = _composed_host_context(storage, "tenant-b")
+    sink_a = ctx_a.storage_audit_sink
+    sink_b = ctx_b.storage_audit_sink
+    assert isinstance(sink_a, ListStorageAccessAuditSink)
+    assert isinstance(sink_b, ListStorageAccessAuditSink)
+    assert sink_a is not sink_b
+
+    storage_put(
+        ctx_a,
+        StoragePutInput(key="docs/obj.bin", body_base64=base64.b64encode(b"secret").decode("ascii")),
+    )
+    assert storage_get(ctx_b, StorageGetInput(key="docs/obj.bin")).found is False
+    assert storage_get(ctx_a, StorageGetInput(key="docs/obj.bin")).found is True
+
+    digest = hashlib.sha256(b"docs/obj.bin").hexdigest()
+    assert [(e.tenant_id, e.tool_id, e.outcome, e.key_digest) for e in sink_b.events] == [
+        ("tenant-b", "storage.get", StorageAccessOutcome.ALLOWED, digest)
+    ]
+    assert [(e.tenant_id, e.tool_id, e.outcome) for e in sink_a.events] == [
+        ("tenant-a", "storage.put", StorageAccessOutcome.ALLOWED),
+        ("tenant-a", "storage.get", StorageAccessOutcome.ALLOWED),
+    ]
