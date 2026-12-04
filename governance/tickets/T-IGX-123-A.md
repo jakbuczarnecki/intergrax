@@ -16,6 +16,7 @@ Write set:
 - `.agents/hooks/igx_agy_pre_tool_guard.py`
 - `GEMINI.md`
 - `governance/agent-control-plane/role_registry.yaml` (header comment only)
+- `governance/TRUSTED_POLICY_PIN.yaml` (role_registry.yaml hash only)
 - Generated adapters: `.claude/agents/igx-implementer.md`, `.cursor/agents/igx-implementer.md`, `.codex/agents/igx-implementer.toml`, `AGENTS.override.md`
 - `tests/unit/governance/test_claude_surface_unchanged.py` (Claude surface pin update for this intentional change)
 - `governance/tickets/T-IGX-123-A.md`
@@ -23,7 +24,7 @@ Write set:
 
 ## Plan digest
 
-Plan digest: 4f25815dc607669d800b9dd96184f458994fed7b6785f3a35976886b73c61a27
+Plan digest: aa77378a08992a8eafb525b718f611a7010b28c89108c4412e7092cfa6e12424
 
 Plan: governance/tickets/plans/PLAN_T-IGX-123-A.md
 

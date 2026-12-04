@@ -20,6 +20,7 @@
 - `agent-env/agents/igx-implementer.md`, `.agents/agents/igx-implementer.md`
 - `agent-env/skills/igx-autonomy/SKILL.md`, `.agents/skills/igx-autonomy/SKILL.md`
 - `governance/agent-control-plane/role_registry.yaml` (header comment only)
+- `governance/TRUSTED_POLICY_PIN.yaml` (role_registry.yaml hash, via `verify_trusted_policy_pin.py --write-pin`)
 - `.agents/hooks/igx_agy_pre_tool_guard.py`
 - `GEMINI.md` (Antigravity commit-ownership line)
 - Generated adapters: `.claude/agents/igx-implementer.md`, `.cursor/agents/igx-implementer.md`, `.codex/agents/igx-implementer.toml`, `AGENTS.override.md`
