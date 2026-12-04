@@ -29,6 +29,24 @@ governance/tickets/T-IGX-098-E.md
 docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/**
 ```
 
+## Operator signing delegation (write-set expansion, R01)
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat with the ARCH-FREEZE orchestrator, 2026-12-04T17:32+01:00.
+
+Prior operator decision on T-IGX-098-A (question and answer verbatim, Polish):
+
+> Zatwierdzasz rozszerzenie zakresu T-IGX-098-A o `memory_provider_admission.py`?
+
+> Tak, zatwierdzam
+
+English rendering: "Do you approve extending the scope of T-IGX-098-A with `memory_provider_admission.py`?" - "Yes, I approve".
+
+Designated session: a fresh, independent signing session (local_53a6111a-3335-4833-b9c5-ee6082e87e39) started by the
+ARCH-FREEZE orchestrator. Scope: record the already granted approval of adding
+`intergrax/applications/_shared/memory_provider_admission.py` to the write set, so that R01 can remove the production
+nexus import reported in the EC04-RESUME-06 checkpoint. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
 ## Test contract
 
 Adjacent tier-boundary regressions on restored GCA paths; `uv run ruff check` on write set; `git diff --check`; `uv run python -m scripts.governance.igx_gov ticket`.
