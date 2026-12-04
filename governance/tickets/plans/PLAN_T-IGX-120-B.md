@@ -21,8 +21,9 @@ The strict GCA host smoke run test fails because the strict runtime context requ
   `PolicyRegistry.get_policy` (`intergrax/runtime/replay/policy_registry.py`).
 - `history_window`: 20, the default of `ExecutionGuard.__init__`
   (`intergrax/runtime/governance/execution_guard.py`).
-- `actions`: OPEN. No canonical production default exists. Recommended, pending decision:
-  `LoggingPolicyAction`, `AlertingPolicyAction`, `BlockingPolicyAction`, in that order.
+- `actions`: `LoggingPolicyAction`, `AlertingPolicyAction`, `BlockingPolicyAction`, in that
+  order (`intergrax/runtime/governance/policy_actions.py`). No canonical production default
+  existed; the EC orchestrator accepted this recommendation. Operator signature is pending.
 - Pass the composed service through `StrictExternalWorkHostAgentInjection.governance_service`.
 
 ## 4. Tests (RED to GREEN)

@@ -6,7 +6,7 @@ See [`plans/PLAN_T-IGX-120-B.md`](plans/PLAN_T-IGX-120-B.md).
 
 ## Plan digest
 
-Plan digest: 1c2fa241e1fbe670e03277d2fe8712840b42fad6c9425198fd3298a357e63ffe
+Plan digest: 10eb739f5e2fd373e8f4896f88e15c80fc76a70a8f7534a1c66b6ef8e169ed3c
 
 Plan: governance/tickets/plans/PLAN_T-IGX-120-B.md
 
