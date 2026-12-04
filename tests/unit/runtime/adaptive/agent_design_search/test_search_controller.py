@@ -19,9 +19,12 @@ from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgent
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
+    AgentCandidateEvidenceBundle,
+    AgentCandidateRecord,
     AgentDesignObjective,
     AggregateResourceLimits,
     BaselineConfigurationRef,
+    ResourceAccountingEvidence,
     SearchSelectionOutcome,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
@@ -275,34 +278,42 @@ async def test_controller_positive_w1_loop() -> None:
     assert result.resource_accounting.root_executions_consumed == 2
 
 
-@pytest.mark.parametrize(
-    ("port", "ledger"),
-    [
-        pytest.param(
-            PartialTelemetryLabRootPort(baseline_tokens=None, baseline_monetary=0.0),
-            AdasLabBudgetLedger(),
-            id="partial-tokens",
-        ),
-        pytest.param(
-            PartialTelemetryLabRootPort(baseline_tokens=1.0, baseline_monetary=None),
-            AdasLabBudgetLedger(),
-            id="partial-monetary",
-        ),
-        pytest.param(
-            FinalResponseLabRootPort(),
-            FailingConsumeLedger(),
-            id="ledger-failure",
-        ),
-    ],
-)
-@pytest.mark.asyncio
-async def test_incomplete_baseline_accounting_blocks_candidate(port, ledger) -> None:
-    store = InMemoryProfileVersionStore()
-    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
-    objective = sample_w1_objective(baseline=baseline)
-    archive = InMemoryAgentDesignArchive()
-    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
-    controller = AgentDesignSearchController(
+class AppendRecordingArchive(InMemoryAgentDesignArchive):
+    """Record archive appends without changing archive behaviour."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.snapshot_appends: list[AgentCandidateRecord] = []
+        self.sealed_appends: list[AgentCandidateEvidenceBundle] = []
+
+    def append_candidate_snapshot(
+        self,
+        record: AgentCandidateRecord,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> AgentCandidateRecord:
+        self.snapshot_appends.append(record)
+        return super().append_candidate_snapshot(record, tenant_id=tenant_id, workspace_id=workspace_id)
+
+    def append_sealed_evidence_bundle(
+        self,
+        bundle: AgentCandidateEvidenceBundle,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> AgentCandidateEvidenceBundle:
+        self.sealed_appends.append(bundle)
+        return super().append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+
+
+def _search_controller(
+    store: InMemoryProfileVersionStore,
+    port: FinalResponseLabRootPort,
+    policy: AgentDesignSearchPolicy,
+    archive: InMemoryAgentDesignArchive,
+) -> AgentDesignSearchController:
+    return AgentDesignSearchController(
         archive=archive,
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
@@ -312,7 +323,73 @@ async def test_incomplete_baseline_accounting_blocks_candidate(port, ledger) -> 
         task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
     )
-    result = await controller.run(objective)
+
+
+@pytest.mark.parametrize(
+    ("port", "ledger", "expected_tokens", "expected_monetary"),
+    [
+        pytest.param(
+            PartialTelemetryLabRootPort(baseline_tokens=None, baseline_monetary=0.0),
+            AdasLabBudgetLedger(),
+            None,
+            0.0,
+            id="partial-tokens",
+        ),
+        pytest.param(
+            PartialTelemetryLabRootPort(baseline_tokens=1.0, baseline_monetary=None),
+            AdasLabBudgetLedger(),
+            1.0,
+            None,
+            id="partial-monetary",
+        ),
+        pytest.param(
+            FinalResponseLabRootPort(),
+            FailingConsumeLedger(),
+            10.0,
+            0.01,
+            id="ledger-failure",
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_incomplete_baseline_accounting_blocks_candidate(
+    port,
+    ledger,
+    expected_tokens,
+    expected_monetary,
+) -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+
+    cancelled_port = FinalResponseLabRootPort()
+    cancelled_policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    cancelled_policy.request_cancel()
+    cancelled_controller = _search_controller(store, cancelled_port, cancelled_policy, InMemoryAgentDesignArchive())
+    cancelled = await cancelled_controller.run(objective)
+    assert cancelled.status == "cancelled"
+    assert cancelled.structured_stop_reason is not None
+    assert cancelled.structured_stop_reason.reason_code == "cancelled"
+    assert cancelled_port.execution_ids == []
+    assert cancelled_policy.root_executions_consumed == 0
+
+    archive = AppendRecordingArchive()
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
+    result = await _search_controller(store, port, policy, archive).run(objective)
     assert len(port.execution_ids) == 1
+    assert result.status == "failed"
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
-    assert result.status in {"cancelled", "completed"}
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "accounting_incomplete"
+    assert "baseline" in result.structured_stop_reason.detail
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref is None
+    assert result.generated_candidate_ids == ()
+    assert result.resource_accounting == ResourceAccountingEvidence(
+        tokens_consumed=expected_tokens,
+        monetary_consumed=expected_monetary,
+        root_executions_consumed=1,
+    )
+    assert policy.accounting_reconciled is False
+    assert archive.snapshot_appends == []
+    assert archive.sealed_appends == []
