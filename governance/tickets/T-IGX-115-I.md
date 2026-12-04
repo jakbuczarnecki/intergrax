@@ -6,7 +6,7 @@ PT-G01 gates beyond `T-IGX-046-H`, narrowed to a read-only diagnosis that writes
 
 ## Plan digest
 
-Plan digest: a4afdd1e71d516abf9707dc20ce1845d097b7ce3d39723d37886f29a904af60e
+Plan digest: b652e153bac8776a3a318a0636107f2803e43565ccfb3620c9e61892888cf7aa
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-I.md`](plans/PLAN_T-IGX-115-I.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 

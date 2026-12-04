@@ -41,10 +41,10 @@ Run outputs and helper scripts stay under `.tmp/session/T-IGX-115-H/` and are no
 
 ## 5. Test contract
 
-One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. No command was run while planning.
+One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. The steps run sequentially; the lock is held only for step 2. Step 2 is literal (Git Bash): the lock is removed also on failure; acquire exit `2` means nothing ran and is not a test result. No command was run while planning.
 
 1. `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/session/T-IGX-115-H/b1` (exit `0` or `1` with a written summary is a result; no summary means `BLOCKED`)
-2. `uv run pytest tests/qualification/evol_x/gates/test_evol_x_closed_world_gates.py tests/unit/governance/test_arch_freeze_b1_closed_world_inventory.py` (red results are recorded, not fixed)
+2. `python D:/Projekty/_wt/_locks/_acquire.py && (trap 'rm -f D:/Projekty/_wt/_locks/pytest.lock' EXIT; uv run pytest tests/qualification/evol_x/gates/test_evol_x_closed_world_gates.py tests/unit/governance/test_arch_freeze_b1_closed_world_inventory.py)` (red results are recorded, not fixed)
 3. `uv run python -m scripts.governance.igx_gov ticket`
 
 Red-first does not apply: no code or test is written.

@@ -6,7 +6,7 @@ W2 node T-AF2-CLOSED-WORLD, narrowed to a diagnosis run: strict re-run of the B1
 
 ## Plan digest
 
-Plan digest: e1d270e55e34af1c4233a056cc47e0c43c5ba61ab353a611c81e370670112ea5
+Plan digest: 3c1460da9786e0fd4278deb5ab60948858d6ac9304b2377fb52aa06923aff54c
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-H.md`](plans/PLAN_T-IGX-115-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
