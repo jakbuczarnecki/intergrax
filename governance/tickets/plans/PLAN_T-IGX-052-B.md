@@ -62,7 +62,7 @@ Plus, in both parts, `governance/tickets/T-IGX-052-B.md`. Drafts stay unchanged.
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py -p no:cacheprovider` on `tmp_path` git fixtures: every row of the table, determinism, seeded drift (added forbidden import edge) must fail.
+1. Red-first and verification: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py` on `tmp_path` git fixtures: every row of the table, determinism, seeded drift (added forbidden import edge) must fail.
 2. `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` (Part A: `INACTIVE`; Part B: exit 0 with finals)
 3. `uv run python -m scripts.governance.igx_gov ticket`
 

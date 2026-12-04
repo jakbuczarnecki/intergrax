@@ -6,7 +6,7 @@ CI wiring of the App V6.3 held-path set on top of the single guard owned by `T-I
 
 ## Plan digest
 
-Plan digest: 1e0cbbb8e302fd97d55910d16a5b1d86db074cdee5d6ed024c6afa34e9b90727
+Plan digest: 89b590c79e55de88e26ffae67ed63dfac7dc760381f8afefc321873da1e31a7f
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-A.md`](plans/PLAN_T-IGX-115-A.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
@@ -16,7 +16,7 @@ _(awaiting operator)_
 
 ## Test contract
 
-Plan section 5: `uv run pytest tests/unit/governance/test_k3_held_path_set.py -p no:cacheprovider` behind the pytest lock; `uv run python -m scripts.governance.igx_gov ticket`.
+Plan section 5: `uv run pytest tests/unit/governance/test_k3_held_path_set.py` behind the pytest lock; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 

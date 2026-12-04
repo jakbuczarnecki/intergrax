@@ -6,7 +6,7 @@ FRZ-FRZ-05..08 (successor of **T-IGX-050-G** drafts). Part A (before G2): genera
 
 ## Plan digest
 
-Plan digest: 5a2d6c799a47ea20c0fff1642af2c303c80fd1ab04d4ebeafa29d956b0ecf87c
+Plan digest: 4df7afe8c15cca66c76018b0b7786dc1d874d5f5b0302d9ef6c67a022bead4ce
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-B.md`](plans/PLAN_T-IGX-052-B.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
@@ -16,7 +16,7 @@ _(awaiting operator)_
 
 ## Test contract
 
-Plan section 5: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py -p no:cacheprovider` behind the pytest lock; drift script `check`; `uv run python -m scripts.governance.igx_gov ticket`.
+Plan section 5: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py` behind the pytest lock; drift script `check`; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 

@@ -50,7 +50,7 @@ Part B (human only; no settings change by an agent):
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py -p no:cacheprovider`
+1. `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py`
 2. `uv run python -m scripts.governance.igx_gov ticket`
 
 Part A pins behaviour that already exists, so no natural red at the base is claimed; the seeded mutations are the negative evidence. Part B evidence is the trial PR and the ruleset export.

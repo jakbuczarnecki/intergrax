@@ -6,7 +6,7 @@ WP-12 **PT-S05** (AR-49): `ticket-governance` as a required stage. Part A (befor
 
 ## Plan digest
 
-Plan digest: dc67f012721dd225b21a0b28c83b073b02917c53381a21d6b22aa537bd362da3
+Plan digest: 0c6d706403465f37007c746c20f57c581fb1513756b771e03ff0ff90098d23e8
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-053-H.md`](plans/PLAN_T-IGX-053-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
@@ -16,7 +16,7 @@ _(awaiting operator)_
 
 ## Test contract
 
-Plan section 5: `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py -p no:cacheprovider` behind the pytest lock; `uv run python -m scripts.governance.igx_gov ticket`.
+Plan section 5: `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py` behind the pytest lock; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 

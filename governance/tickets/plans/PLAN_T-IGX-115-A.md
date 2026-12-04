@@ -31,7 +31,7 @@ Plus `governance/tickets/T-IGX-115-A.md`. No edit of the 052-I guard, schema or 
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification: `uv run pytest tests/unit/governance/test_k3_held_path_set.py -p no:cacheprovider` (fails at the base: set and workflow are absent). Cases: set equals V6.3 (counts 5 and 6, every listed file tracked); workflow pins; on a temporary git fixture with a set G2 and activation, a changed, added and deleted held path is denied by the guard, a docs-only change is allowed; with G2 NOT SET the guard is inert.
+1. Red-first and verification: `uv run pytest tests/unit/governance/test_k3_held_path_set.py` (fails at the base: set and workflow are absent). Cases: set equals V6.3 (counts 5 and 6, every listed file tracked); workflow pins; on a temporary git fixture with a set G2 and activation, a changed, added and deleted held path is denied by the guard, a docs-only change is allowed; with G2 NOT SET the guard is inert.
 2. `uv run python -m scripts.governance.igx_gov ticket`
 
 ## 6. Review and out of scope

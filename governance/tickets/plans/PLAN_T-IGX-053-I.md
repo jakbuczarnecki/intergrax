@@ -61,7 +61,7 @@ Edge to ENT: `T-IGX-052-A` (ENT baseline prefreeze, node ENT-BASELINE-PREFREEZE)
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification: `uv run pytest tests/unit/governance/test_pt_s06_boundary_gates_workflow.py -p no:cacheprovider` (fails at the base because the workflow does not exist).
+1. Red-first and verification: `uv run pytest tests/unit/governance/test_pt_s06_boundary_gates_workflow.py` (fails at the base because the workflow does not exist).
 2. The four scripts of section 2, run one after another, each exit `0`.
 3. `uv run python -m scripts.governance.igx_gov ticket`
 

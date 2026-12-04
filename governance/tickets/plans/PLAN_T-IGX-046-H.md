@@ -93,7 +93,7 @@ Six historical `intergrax.integrations.contracts.*` imports under `agents/` are 
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification (one command): `uv run pytest tests/unit/maintenance/test_check_agent_registry_bypass_ast.py tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves tests/unit/agents/test_wa_agent_import_rule.py::test_wa_17_old_gate_pattern_matches_only_contract_leaf_files -p no:cacheprovider`
+1. Red-first and verification (one command): `uv run pytest tests/unit/maintenance/test_check_agent_registry_bypass_ast.py tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves tests/unit/agents/test_wa_agent_import_rule.py::test_wa_17_old_gate_pattern_matches_only_contract_leaf_files`
 2. `uv run python scripts/maintenance/check_agent_registry_bypass.py` (exit `0`)
 3. `uv run python scripts/maintenance/check_intergrax_no_applications_imports.py` (exit `0`)
 4. `uv run python -m scripts.governance.igx_gov ticket`
