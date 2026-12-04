@@ -36,8 +36,8 @@ def _missing_banned_sdks(banned: AbstractSet[str]) -> list[str]:
 
 
 def test_nt_reg_09_1_removing_a_banned_entry_fails_completeness() -> None:
+    assert _REQUIRED_BANNED_SDKS - _enforced_banned_sdks() == frozenset()
     reduced = _enforced_banned_sdks() - {"ollama"}
-    assert reduced == frozenset()
     assert _missing_banned_sdks(reduced) == ["ollama"]
 
 
