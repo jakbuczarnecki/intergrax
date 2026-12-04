@@ -70,6 +70,11 @@ The Architect publishes only its assigned coordination documents; the Executor p
   is added. If the protected set is empty, only `coordination/`-only commits qualify (no widening). Renames are
   compared with `--no-renames`. A foreign change to a protected path keeps
   `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`; a malformed field is invalid input (exit 1).
+- The CI-defining paths `tests/`, `.github/`, `pyproject.toml`, `uv.lock` and any `conftest.py` are always protected
+  (when the protected set is non-empty). Entries containing `./` or `//` are rejected. A missing `Product baseline`
+  commit is invalid input.
+- A failed Regression gate run on the candidate or on a coordination-only commit since it (same product tree) is never
+  hidden by a newer green run on a foreign evidence commit; it yields RECOVERY.
 - Unchanged: the candidate must be an ancestor of P; only `push` runs count unless `--allow-dispatch`; the
   "File Exchange" push run must exist on P; Regression gate runs count on E.
 - Regression gate push runs use one concurrency group per commit, so a newer push to `development` no longer cancels

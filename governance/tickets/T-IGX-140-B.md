@@ -7,7 +7,7 @@ cancels an older pending one. `coordination/README.md`: document the new P and E
 
 ## Plan digest
 
-Plan digest: a2b6abc073a7eeecfbeaa7fe5d673ce0a1c44a2151c19ef429738947b3b7f44f
+Plan digest: c36edcdec50d55d9cc379f75a8f61026b561aa78106364e4d11914a18cbce233
 
 Plan: governance/tickets/plans/PLAN_T-IGX-140-B.md
 
