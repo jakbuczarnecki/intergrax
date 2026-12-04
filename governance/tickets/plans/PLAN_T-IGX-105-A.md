@@ -28,17 +28,27 @@
 
 > OP-4 (B2, 2026-12-04): Operator chose OD-AHE-W2 option A (staged) and accepted D-1..D-4 as recommended in agent-env/plans/AHE_W2_CONTRACT_PROPOSAL.md s.8: now W2 plan + ticket preparation only; B01 execution after AHE-0004 accepted; B02/B03 additionally after W1 formal acceptance. D-1 one governed prompt/instruction reference field (existence + owner to be verified by architect before B01 SPEC); D-2 scaffold materialization DEFERRED_WITH_REASON; D-3 deterministic rule-based proposals only; D-4 LAB caps <=3 candidates (2 single + 1 composite), <=4 root executions incl. baseline, 1 iteration, parallel width 2, finite token/cost/deadline. No production, promotion, W3+, F-AHE-08, 96079e545 or G6/IIAC authority implied.
 
-### 1.3 Staging conditions
+### 1.3 D-1 re-decision (supersedes the D-1 row in 1.1 and the D-1 wording of OP-4)
+
+D-1 is re-decided from "governed prompt/instruction reference field" to the existing orchestration-version key `max_parallel_nodes` with a finite ADAS allow-list, because the described field does not exist (section 2). The coordinating session adopted option 1 of section 2 under the Operator standing instruction OP-5. Records from the orchestration decision log (verbatim):
+
+> OP-5 (2026-12-04): Operator standing instruction: autonomously complete a launch-ready plan of the full AHE roadmap, split into subsections; adopt recommended options for open questions; do NOT start implementation; report when ready.
+
+> D-1' (adopted under OP-5): option 1 = existing orchestration-version key applied by the resolver, `max_parallel_nodes`, with a finite ADAS allow-list (exact values set in W2 plan). B01 no longer blocked on D-1.
+
+### 1.4 Staging conditions
 
 | Batch | Execution condition |
 |-------|---------------------|
-| W2-B01 | AHE-0004 accepted, **and** D-1 re-decided (section 2). Currently **BLOCKED** |
+| W2-B01 | AHE-0004 accepted (no longer blocked on D-1) |
 | W2-B02 | B01 accepted, **and** W1 formal acceptance |
 | W2-B03 | B02 accepted, **and** W1 formal acceptance |
 
-## 2. D-1 verification: field not found — B01 BLOCKED (architecture)
+Full entry and exit conditions: section 8.
 
-The field D-1 describes does not exist. Nothing is invented by this plan.
+## 2. D-1 verification and re-decision
+
+The prompt/instruction reference field that D-1 first described does not exist. Nothing is invented by this plan.
 
 Evidence:
 
@@ -48,13 +58,22 @@ Evidence:
 - `apply_orchestration_profile_version` (`intergrax/runtime/adaptive/profile_orchestration_resolver.py:19-36`) applies only `max_parallel_nodes`, `retry_policy_name` and `long_running_enabled`. It does not apply `merge_strategy`, which within ADAS is read by `static_gate.py:94`.
 - Prompt identifiers exist on `ReasoningProfile` (`intergrax/contracts/reasoning_profile.py:19-24`): free strings on a host environment slice, not a profile version artifact, no allow-list.
 
-Re-decision options (Operator decision; **none is chosen here**):
+Options considered:
 
-| Option | Content | Consequence | Cost |
-|--------|---------|-------------|------|
-| 1 | Re-decide D-1 to an orchestration-version key that the resolver really applies, with a finite domain: `long_running_enabled` (bool) or `max_parallel_nodes` (int, contract bound 1..256, needs an ADAS allow-list) | AHE-W2-02 and AHE-W2-04 satisfiable without a new owner contract; weaker "design" value | One Operator decision |
-| 2 | Add a governed prompt reference with an allow-list to the orchestration profile (owners: contracts and adaptive profile owner), under its own ticket before B01 | Keeps the intent of D-1 | Extra owner batch before B01 |
-| 3 | Use `ReasoningProfile.planner_prompt_id` as a second artifact | Breaks "same profile version"; new artifact surface | New artifact identity, lineage and digest handling |
+| Option | Content | Consequence | Cost | Outcome |
+|--------|---------|-------------|------|---------|
+| 1 | An orchestration-version key that the resolver really applies, with a finite domain (`long_running_enabled` or `max_parallel_nodes`) | AHE-W2-02 and AHE-W2-04 satisfiable without a new owner contract; weaker "design" value | One decision | **Adopted** with `max_parallel_nodes` (1.3) |
+| 2 | A governed prompt reference with an allow-list on the orchestration profile (owners: contracts and adaptive profile owner), own ticket before B01 | Keeps the first intent of D-1 | Extra owner batch before B01 | Not adopted |
+| 3 | `ReasoningProfile.planner_prompt_id` as a second artifact | Breaks "same profile version"; new artifact surface | New artifact identity, lineage and digest handling | Not adopted |
+
+### 2.1 Admitted second surface: `max_parallel_nodes`
+
+- ADAS allow-list for the replacement value: **{1, 2, 4}** (serial, minimal fan-out, doubled fan-out), inside the contract bound 1..256 (`intergrax/contracts/host_profile_slices.py:213`).
+- The prior value is the baseline's actual value, which may be unset (`None`, the contract default) or any contract-valid integer. The replacement is never unset and must differ from the prior value, so at least two distinct alternatives exist for any baseline.
+- The replacement must be a strict integer: a boolean is rejected. The resolver accepts any `int >= 1` (so also `True`) and applies it with `model_copy`, which does not revalidate the 256 bound; the ADAS allow-list, enforced by `static_gate.py` with a structured rule ID, is the control. The resolver and the contracts are not changed.
+- W2 delta models are separate from the W1 `ConfigurationDelta` (section 7).
+- The profile field `max_parallel_nodes` is unrelated to the D-4 search parallel width of 2 (concurrent trial arms).
+- Composition pairs a `merge_strategy` delta with a `max_parallel_nodes` delta (different fields). The resolver applies `max_parallel_nodes` but not `merge_strategy`; a B02 entry condition requires a witness for how each delta reaches the trial configuration.
 
 ## 3. Findings that shape the contract
 
@@ -102,13 +121,15 @@ Test node names are proposals until a batch SPEC pins them. RED = the node fails
 
 - Acceptance: distinct validated configuration alternatives.
 - Obligations: AHI-ADAS-40.3 (candidate and iteration caps), 40.7, 40.8; 20.5, 20.11 applied per candidate. 40.9 stays an unimplemented, tracked obligation under D-3.
-- Write set: `P/contracts.py` (finite W2 caps, second admitted surface per the D-1 re-decision), `P/strategies.py`, `P/static_gate.py`, `P/__init__.py`; `U/test_strategies.py`, `U/test_contracts.py`, `U/test_static_gate.py`.
+- Write set: `P/contracts.py` (finite W2 caps, second admitted surface `max_parallel_nodes` with allow-list {1, 2, 4}, section 2.1), `P/strategies.py`, `P/static_gate.py`, `P/__init__.py`; `U/test_strategies.py`, `U/test_contracts.py`, `U/test_static_gate.py`.
 - RED/GREEN:
   - `U/test_strategies.py::test_w2_proposes_distinct_candidates_up_to_cap`
   - `U/test_strategies.py::test_w2_duplicate_configuration_digest_not_proposed`
   - `U/test_strategies.py::test_w2_baseline_equivalent_candidate_not_proposed`
   - `U/test_contracts.py::test_w2_unbounded_or_over_cap_limits_rejected`
   - `U/test_static_gate.py::test_w2_each_candidate_gated_and_rejection_archived`
+  - `U/test_static_gate.py::test_w2_max_parallel_nodes_outside_allow_list_rejected_with_rule_id`
+  - `U/test_static_gate.py::test_w2_max_parallel_nodes_bool_or_unset_replacement_rejected`
 - KEEP: `U/test_strategies.py::test_no_proposal_when_max_candidates_not_one` (W1 profile)
 
 ### AHE-W2-03 Sequential and parallel search
@@ -174,21 +195,56 @@ AHI-ADAS-20.1-20.4, 20.6, 20.8 (generated-file part), 20.10 and the scaffold hal
 - SQLite (`P/sqlite_archive.py:32-57`, `CREATE TABLE IF NOT EXISTS`, single `parent_candidate_id`): an additive side table holds ordered composite parents; no `ALTER`; W1 databases stay readable unchanged.
 - Rejected alternative: schema version 2.0 with a migration (touches W1 rows).
 
-## 8. Batching and write sets
+## 8. Batches
 
-| Batch | Packages | Product paths | Depends |
-|-------|----------|---------------|---------|
-| W2-B01 | 01, 02 | `contracts.py`, `static_gate.py`, `strategies.py`, `__init__.py` + 3 unit modules | AHE-0004 accepted; D-1 re-decision (**BLOCKED**) |
-| W2-B02 | 03 | `search_policy.py`, `search_controller.py`, `experiment_bridge.py`, `contracts.py`, `__init__.py` + 3 unit modules, new integration module | B01 accepted; W1 formal acceptance |
-| W2-B03 | 04, 05 | new `composition.py`, `contracts.py`, `archive.py`, `sqlite_archive.py`, `static_gate.py`, `search_controller.py`, `candidate_evaluator.py`, `__init__.py` + unit modules, integration module | B02 accepted; W1 formal acceptance |
+`P/`, `U/` and `I/` expand as in section 4; the listed paths are the exact write set of the batch. A needed path outside it (for example a ledger port under `intergrax/contracts/` or the resolver) is an escalation to that owner, not an in-batch edit. Each batch SPEC restates its paths and nodes. `I/test_minimum_adaptive_loop.py` is never edited. Roadmap and ADAS register updates are a separate documentation publication.
 
-Each SPEC states its exact paths. A needed path outside them (for example a ledger port under `intergrax/contracts/` or a profile artifact owner for D-1) is an escalation to that owner, not an in-batch edit. `I/test_minimum_adaptive_loop.py` runs unchanged as the W1 preservation witness. Roadmap and ADAS register updates are a separate documentation publication.
+### 8.1 W2-B01 — scopes and bounded candidates (AHE-W2-01, AHE-W2-02)
+
+- Write set (7): `P/contracts.py`, `P/static_gate.py`, `P/strategies.py`, `P/__init__.py`, `U/test_contracts.py`, `U/test_static_gate.py`, `U/test_strategies.py`.
+- RED/GREEN: all RED/GREEN nodes listed under AHE-W2-01 and AHE-W2-02 in section 5.
+- KEEP: `U/test_strategies.py::test_no_proposal_when_max_candidates_not_one` (existing); every existing node of the ADAS unit modules and of `I/test_minimum_adaptive_loop.py`; `U/test_contracts.py::test_w1_profile_records_validate_unchanged` (new preservation node: green on unchanged source and on the candidate).
+- Gates: section 9.
+- Entry: AHE-0004 accepted and its candidate contained in the base; Operator approval of this plan digest recorded in the ticket; ADAS batch-versus-one-phase-per-PR reconciliation (F-AHE-05); W1 R-10/R-11 judgements recorded; section 9 baseline gates green on the base; File Exchange SPEC published as the only active implementation SPEC.
+- Exit: RED evidence on unchanged product source; all GREEN and KEEP nodes pass on one frozen SHA and tree; section 9 pre gates PASS with independent-pass; product publication, REPORT, post gates and Coordinator acceptance.
+
+### 8.2 W2-B02 — sequential and parallel search (AHE-W2-03)
+
+- Write set (9): `P/search_policy.py`, `P/search_controller.py`, `P/experiment_bridge.py`, `P/contracts.py`, `P/__init__.py`, `U/test_search_policy.py`, `U/test_search_controller.py`, `U/test_experiment_bridge.py`, new `I/test_propose_probe_compose.py`.
+- RED/GREEN: all RED/GREEN nodes listed under AHE-W2-03 in section 5.
+- KEEP: all AHE-0004 R01-R04 nodes; every ADAS unit and integration node green at B01 acceptance.
+- Gates: section 9.
+- Entry: B01 accepted; W1 formal acceptance; CI state allows post gates (R-07, R-08); the cancel-after-baseline residual (section 10) fixed under a W1 ticket or included in the SPEC; the SPEC states, with a witness node, how each admitted delta reaches the trial configuration (if one cannot within the write set: owner escalation); reservation model per section 6.
+- Exit: as B01, plus equivalent evidence for sequential and parallel runs within the D-4 caps.
+
+### 8.3 W2-B03 — composition and composite verification (AHE-W2-04, AHE-W2-05)
+
+- Write set (15): new `P/composition.py`, `P/contracts.py`, `P/archive.py`, `P/sqlite_archive.py`, `P/static_gate.py`, `P/search_controller.py`, `P/candidate_evaluator.py`, `P/__init__.py`, new `U/test_composition.py`, `U/test_archive.py`, `U/test_sqlite_archive.py`, `U/test_static_gate.py`, `U/test_search_controller.py`, `U/test_candidate_evaluator.py`, `I/test_propose_probe_compose.py`.
+- RED/GREEN: all RED/GREEN nodes listed under AHE-W2-04 and AHE-W2-05 in section 5, plus `U/test_static_gate.py::test_w2_composite_gated_like_single_candidate`.
+- KEEP: existing single-parent lineage nodes; reading of a W1-written database; every ADAS unit and integration node green at B02 acceptance.
+- Gates: section 9, plus tenant isolation verdict on multi-parent lineage.
+- Entry: B02 accepted; W1 formal acceptance.
+- Exit: as B01, plus the positive witness (propose, probe, compose, select, restart) and independent certification of the W2 exit.
 
 ## 9. Gates (per batch)
 
-- Pre: `focused-adas` (ADAS unit modules and both integration modules); `adjacent-adaptive` (`tests/unit/runtime/adaptive/` ignoring ADAS, count reported separately); `experiment-pdc`; the consolidated execution-budget inventory (the 61-module set registered under `OD-AHE-08` in [`T-IGX-093-D.md`](../T-IGX-093-D.md), or its successor restated by the batch SPEC, with no narrowing); `ruff`; `pyright` on `P/`; `compileall`; `plan-digest`; `ticket-governance`; `independent-pass` (fresh-session verifier, same SHA and tree).
-- Post: `regression-ci`; `enterprise-audit`; `independent-certification` (distinct auditor and certifier roles).
-- Additional: tenant isolation verdict; changed-file inventory; a CI run that actually collects ADAS nodes on the candidate, or recorded acceptance of replay evidence (W1 dossier R-08). One test process at a time.
+One test process at a time, run serially.
+
+| Gate | Command or evidence |
+|------|---------------------|
+| `focused-adas` | `uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/ tests/integration/runtime/adaptive/agent_design_search/` |
+| `adjacent-adaptive` | `uv run --no-sync pytest -q tests/unit/runtime/adaptive/ --ignore=tests/unit/runtime/adaptive/agent_design_search/` (count reported separately) |
+| `experiment-pdc` | the experiment and evaluation regression commands in the test contract of [`T-IGX-093-D.md`](../T-IGX-093-D.md) |
+| `execution-budget` | the 61-module set registered under `OD-AHE-08` in the same ticket, or its successor restated by the batch SPEC, with no narrowing; one consolidated invocation |
+| `ruff` | `uv run --no-sync ruff check` and `ruff format --check` on the batch write set |
+| `pyright` | `uv run --no-sync pyright intergrax/runtime/adaptive/agent_design_search` |
+| `compileall` | `uv run --no-sync python -m compileall -q intergrax/runtime/adaptive/agent_design_search` |
+| `plan-digest` | `uv run --no-sync python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-105-A.md` |
+| `ticket-governance` | `uv run python -m scripts.governance.igx_gov ticket` |
+| `independent-pass` | fresh-session verifier on the same SHA and tree |
+| Post | `regression-ci`; `enterprise-audit`; `independent-certification` (distinct auditor and certifier roles) |
+
+- Additional: tenant isolation verdict; changed-file inventory; a CI run that actually collects ADAS nodes on the candidate, or recorded acceptance of replay evidence (W1 dossier R-08).
 - Program gate: **AHE-G3** (PPC and selection qualification) also covers W3, so the W2 exit does not by itself pass AHE-G3.
 
 ## 10. Open W1 dependencies (state as of 2026-12-04)
@@ -214,6 +270,6 @@ Each SPEC states its exact paths. A needed path outside them (for example a ledg
 
 ## 12. Open before any SPEC
 
-- D-1 re-decision (section 2).
+- Operator approval of this plan digest (the ticket line is pending).
 - W1 R-10 and R-11 judgements.
 - Any concurrent use of the durable ledger (section 6) goes to its owner.

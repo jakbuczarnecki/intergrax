@@ -6,11 +6,13 @@ Preparation only, under **OD-AHE-W2 option A (staged)** with D-1..D-4 as accepte
 
 Canonical plan: [`plans/PLAN_T-IGX-105-A.md`](plans/PLAN_T-IGX-105-A.md).
 
-W2 status is **PLANNED**; execution is **NOT started**. Staging: W2-B01 execution only after AHE-0004 is accepted; W2-B02 and W2-B03 additionally after W1 formal acceptance. W2-B01 is also **BLOCKED** until the Operator re-decides D-1: the described governed prompt/instruction reference field was not found (plan, section 2).
+W2 status is **PLANNED**; execution is **NOT started**. Staging: W2-B01 execution only after AHE-0004 is accepted; W2-B02 and W2-B03 additionally after W1 formal acceptance. Entry and exit conditions: plan, section 8.
+
+D-1 re-decision: from "governed prompt/instruction reference field" to the existing orchestration-version key `max_parallel_nodes` with ADAS allow-list {1, 2, 4}, adopted under Operator standing instruction OP-5. Reason: the prompt reference field was not found (`OrchestrationProfile`, `intergrax/contracts/host_profile_slices.py:203-221`, has none; the resolver `intergrax/runtime/adaptive/profile_orchestration_resolver.py:19-36` applies only `max_parallel_nodes`, `retry_policy_name`, `long_running_enabled`). W2-B01 is no longer blocked on D-1 (plan, sections 1.3 and 2).
 
 ## Plan digest
 
-Plan digest: 34ca6faf71e0c23ed89bebc76e86da3557a2e1f7c79c45b196855bc462dfd3e1
+Plan digest: a8c8de6cf9470a2534cfcb8065f27d513335f07e67900de53e9641412fac3b30
 
 Plan: governance/tickets/plans/PLAN_T-IGX-105-A.md
 
