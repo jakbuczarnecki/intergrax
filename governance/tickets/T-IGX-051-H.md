@@ -53,6 +53,14 @@ Approved: operator-delegate @ 2026-11-17T13:28:10+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_3.md@62dcc99faf7dc2ab95b83e8e5dae2ce845366ec2
 Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
+Approved: operator-delegate @ 2026-12-04T14:03:49+01:00
+Delegation: governance/tickets/T-IGX-051-H.md@59d51eb1ea2c075ea9e981584d93caed632aa6d3
+Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
+
+R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
 ## Test contract
 
 Nothing was run as a test when this ticket was drafted (only throwaway runs of the gate script and of `uv lock` on copies in a scratch directory, recorded in plan section 12). One process at a time, one `uv run --frozen pytest` per verification step with multiple paths, under the lock `D:/Projekty/_wt/_locks/pytest.lock`; exact commands in plan section 7:
