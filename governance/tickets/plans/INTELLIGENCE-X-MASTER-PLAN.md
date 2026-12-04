@@ -12,7 +12,7 @@ Use, modification, or distribution without written permission is prohibited.
 |---|---|
 | Document | Canonical work breakdown for Integrax Intelligence |
 | Revision | 1.0 |
-| Corrective candidate | Master Roadmap v1.0 R3 ratified by OD-INTELLIGENCE-01 (T-IGX-079-C; formal G6 II-W0-R31-FORMAL-G6-01); ratification status per T-IGX-079-G |
+| Corrective candidate | Master Roadmap v1.0 R3 ratified by OD-INTELLIGENCE-01 (T-IGX-079-C; formal G6 II-W0-R31-FORMAL-G6-01) |
 | Status | **RATIFIED — Master Roadmap v1.0 R3 (OD-INTELLIGENCE-01)** |
 | Architecture | [Revision 1.1](../../../docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md) |
 | Program | `INTELLIGENCE-X` |
@@ -3257,7 +3257,7 @@ Architecture requirement to semantic owner, work package, required evidence, and
 | II-AUD-06 | Historical: Self-Healing and Decision Verification are reuse candidates, not engines to duplicate. | W1 reconciliation | II-W1-02 | Re-pinned source evidence. Historical until replayed. | Input to II-W1-02, not a current PASS |
 | II-AUD-07 | Historical: SFX and SEF dependency changes require ratification and must not be silent. | W1 reconciliation | II-W1-02 | Re-pinned source evidence. Historical until replayed. | Input to II-W1-02, not a current PASS |
 
-*Note (T-IGX-079-G, non-structural):* The "Owner" column of the gate rows names the gate evidence owner; the Operator opens every GATE-II-* gate (§5.2). II-W1-01 contributes to GATE-II-ENTRY only its read-only / proposal-only baseline candidate permitted before ENTRY (the compatible baseline of §4.1); executable W1-01 starts after GATE-II-ENTRY. No table row is split or rewritten, no graph edge changes, and the §12 integrity rule is unaffected.
+*Note (T-IGX-079-G, non-structural):* The "Owner" column of the GATE-II-* gate rows names the gate evidence owner; the Operator opens every GATE-II-* gate (§5.2). II-W1-01 contributes to GATE-II-ENTRY only its read-only / proposal-only baseline candidate permitted before ENTRY (the "compatible baseline" of GATE-II-ENTRY, §5; §4.1); executable W1-01 starts after GATE-II-ENTRY. No table row is split or rewritten, no graph edge changes, and the §12 integrity rule is unaffected.
 
 ### 8.1 Atomic operational qualification obligations
 
