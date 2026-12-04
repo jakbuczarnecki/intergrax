@@ -16,7 +16,7 @@ Scaffold only — no PASS, FRZ promotion, or independent-verification claim.
 
 ## Plan digest
 
-Plan digest: d372ef70e739d0dca69859dbf49435d6446f0695f0ebe52017a3f7dd7422ddb6
+Plan digest: 3b6deaed2ee9c34588c8500f54a88ad849c6a194d4423fe8e4ddcc1e38d3f4ef
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-M.md`](plans/PLAN_T-IGX-043-M.md).
 

@@ -14,7 +14,7 @@ PT-T01 on development: registry SSOT tests/unit/campaign_b/_pt_t01_matrix.py. He
 
 ## Plan digest
 
-Plan digest: 2d916c97680a7d1c86ba836fbdcea3cfe42bde11c4df838108fb2d5f39023279
+Plan digest: 3fd70874f7390d173c09cf74a5f82c8020ea71cd9ff3991eb31f7f461f65b0c3
 
 ## Operator decision note (not an approval)
 

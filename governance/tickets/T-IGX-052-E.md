@@ -6,7 +6,7 @@ Governance scaffold for **EDER-N-0004** / MEP node **T-AF2-ECAP-EXEC**: define d
 
 ## Plan digest
 
-Plan digest: pending
+Plan digest: 1123bb71677bb0f4145d156557a0c1076e45447027311614f4b15364bfc14586
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-E.md`](plans/PLAN_T-IGX-052-E.md).
 

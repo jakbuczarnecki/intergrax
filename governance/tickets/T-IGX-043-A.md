@@ -19,7 +19,7 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
+Plan digest: 6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the Operator approved the amended digest on 2026-12-04 (see Approved).
 

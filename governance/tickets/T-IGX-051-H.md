@@ -17,7 +17,7 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: 62053d90e6201d1fcf383e995e773bdd13b08ee1a471c6d3bc8c7b04261e4b7d
+Plan digest: 6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-H.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/deps-batch/PLAN_T-IGX-051-H.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` extracted from `origin/development`; it must be recomputed after any edit of the plan.
 

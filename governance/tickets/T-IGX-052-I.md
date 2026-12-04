@@ -17,7 +17,7 @@ The candidate write set is listed under this ticket in `docs/project/maintainers
 
 ## Plan digest
 
-Plan digest: fe1dc170121da0fab02f851a9a02578501848446d5752d6a01048ff64d1cc922
+Plan digest: 706a350eb87ea87ef4f3aace27e0b549c53d5ec63c0b302b4231c7d29671ee5e
 
 Canonical plan: [governance/tickets/plans/PLAN_T-IGX-052-I.md](plans/PLAN_T-IGX-052-I.md) (DRAFT — no Approved: line).
 

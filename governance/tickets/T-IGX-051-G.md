@@ -16,7 +16,7 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-G.md`.
 
 ## Plan digest
 
-Plan digest: d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d
+Plan digest: 4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa
 
 ## Approved
 
