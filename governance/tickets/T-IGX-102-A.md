@@ -25,9 +25,9 @@ register, GitHub settings.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-12-04T07:10:00+01:00
+Approved: operator-delegate @ 2026-12-04T07:25:00+01:00
 Delegation: governance/tickets/T-IGX-102-A.md@8416827eba4f0181f24a35a3f6aedd8b6adcff48
-Delegate session: local_7f9788b1-1502-4b82-bd8f-f9fc53d468cd
+Delegate session: local_21a3d17c-1417-4534-b2eb-1e1a2c605b80
 
 Implementer session: local_c28a9d69-d350-41d8-b3f5-d767329eb9de
 
@@ -46,7 +46,7 @@ approval of the exact plan digest above in the `Approved` section. Expires upon 
 `process_enforced`.
 
 Operator decision (labelled English rendering of the Operator's Polish chat words, 2026-12-04, given in the signing
-session `local_7f9788b1-1502-4b82-bd8f-f9fc53d468cd` after it reported the missing digest-specific approval):
+session `local_21a3d17c-1417-4534-b2eb-1e1a2c605b80` after it reported the missing digest-specific approval):
 
 > I approve plan T-IGX-102-A with digest 1f9a82cc440659632d514911dc8d62348ce0b1a81e55e6174a8325fc10cafbd1, I delegate signing.
 
@@ -54,9 +54,11 @@ Earlier context: the Operator told the orchestrator session `local_23f3eef8-e67b
 the steps, tests only minimal. Use for this a sub-session attached to this orchestrating session with the Sonnet
 model." in response to a step list that included delegated signing in a separate session.
 
-R-2 attestation supplied by the designated session (`local_7f9788b1-1502-4b82-bd8f-f9fc53d468cd`):
+R-2 attestation supplied by the designated session (`local_21a3d17c-1417-4534-b2eb-1e1a2c605b80`):
 
-> I am a newly started agent session, `local_7f9788b1-1502-4b82-bd8f-f9fc53d468cd`, dedicated solely to recording the Operator's granted approval of the T-IGX-102-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+> I am a newly started agent session, `local_21a3d17c-1417-4534-b2eb-1e1a2c605b80`, dedicated solely to recording the Operator's granted approval of the T-IGX-102-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+
+Correction: the first recording (commit 55c366c3c) named the CLI process id `local_7f9788b1-1502-4b82-bd8f-f9fc53d468cd` taken from the shell environment; the orchestrator showed that the host session address of this signing session is `local_21a3d17c-1417-4534-b2eb-1e1a2c605b80`. The line and attestation above were corrected to the host id, and the approval time re-recorded. No other content changed.
 
 ## Lifecycle state
 
