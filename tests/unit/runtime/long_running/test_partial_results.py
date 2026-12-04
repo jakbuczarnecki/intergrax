@@ -1,13 +1,13 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent  # noqa: F401 — stabilize import order
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
+    mint_task_id,
     reset_active_execution_identity,
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
@@ -59,14 +59,15 @@ def test_partial_result_from_checkpoint_extracts_runtime_fields(tmp_path) -> Non
 
 
 def test_build_task_progress_view_aggregates_checkpoints() -> None:
+    task_id = mint_task_id()
     checkpoint = TaskCheckpoint(
-        task_id="task_j5",
+        task_id=task_id,
         tenant_id="t1",
         resume_token="rt_j5",
         task_state=TaskState.WAITING_FOR_HUMAN,
         progress_message="awaiting human input",
         task_snapshot={
-            "task_id": "task_j5",
+            "task_id": task_id,
             "tenant_id": "t1",
             "user_id": "u1",
             "message": "hello",
@@ -89,7 +90,7 @@ def test_build_task_progress_view_aggregates_checkpoints() -> None:
         },
     )
     view = build_task_progress_view(
-        task_id="task_j5",
+        task_id=task_id,
         tenant_id="t1",
         checkpoints=[checkpoint],
     )
