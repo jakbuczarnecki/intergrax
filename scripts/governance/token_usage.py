@@ -36,10 +36,11 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import os
 import statistics
 import sys
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -125,6 +126,7 @@ class Session:
     planning_processed: int | None = None
     tools: dict[str, int] = field(default_factory=dict)
     dispatches: dict[str, int] = field(default_factory=dict)
+    root: str = ""
 
     @property
     def is_subagent(self) -> bool:
@@ -310,6 +312,49 @@ def subagent_meta(path: Path) -> tuple[str, str]:
     return str(data.get("agentType") or ""), str(data.get("model") or "")
 
 
+def default_roots() -> list[tuple[str, Path]]:
+    """Labelled default transcript roots (T-IGX-103-B).
+
+    ``default`` = ``~/.claude/projects``; ``config-dir`` = ``$CLAUDE_CONFIG_DIR/projects`` when set;
+    ``desktop:<profile>`` = every existing ``%LOCALAPPDATA%/ClaudeDesktopProfiles/*/code/projects``.
+    Paths are de-duplicated by resolved location; labels never contain a full path.
+    """
+    candidates: list[tuple[str, Path]] = [("default", Path.home() / ".claude" / "projects")]
+    config = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    if config:
+        candidates.append(("config-dir", Path(config) / "projects"))
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    if local:
+        profiles = Path(local) / "ClaudeDesktopProfiles"
+        try:
+            found = sorted(p for p in profiles.glob("*/code/projects") if p.is_dir())
+        except OSError:
+            found = []
+        candidates.extend((f"desktop:{p.parent.parent.name}", p) for p in found)
+    return _dedupe_roots(candidates)
+
+
+def _dedupe_roots(candidates: Iterable[tuple[str, Path]]) -> list[tuple[str, Path]]:
+    seen: set[str] = set()
+    roots: list[tuple[str, Path]] = []
+    for label, path in candidates:
+        try:
+            key = os.path.normcase(str(path.resolve()))
+        except OSError:
+            key = os.path.normcase(str(path))
+        if key not in seen:
+            seen.add(key)
+            roots.append((label, path))
+    return roots
+
+
+def resolve_roots(projects_dirs: Sequence[Path] | None) -> list[tuple[str, Path]]:
+    """Explicit ``--projects-dir`` values replace the defaults; they are labelled ``dir1``, ``dir2``..."""
+    if projects_dirs:
+        return _dedupe_roots((f"dir{i}", Path(p)) for i, p in enumerate(projects_dirs, 1))
+    return default_roots()
+
+
 def iter_transcripts(
     projects_dir: Path, *, include: str = "", exclude: str = ""
 ) -> Iterator[tuple[Path, str, str | None]]:
@@ -326,6 +371,15 @@ def iter_transcripts(
             yield path, name, parent
 
 
+def collect_roots(roots: Iterable[tuple[str, Path]], **kwargs: Any) -> list[Session]:
+    """``collect`` over several labelled roots; each session records its root label."""
+    sessions: list[Session] = []
+    for label, path in roots:
+        if path.is_dir():
+            sessions.extend(collect(path, root_label=label, **kwargs))
+    return sessions
+
+
 def collect(
     projects_dir: Path,
     *,
@@ -333,6 +387,7 @@ def collect(
     exclude: str = "",
     since: str = "",
     until: str = "",
+    root_label: str = "",
 ) -> list[Session]:
     start, end = _time_bound(since), _time_bound(until, end=True)
     if start is not None and end is not None and start >= end:
@@ -341,6 +396,7 @@ def collect(
     parent_branches: dict[tuple[str, str], str] = {}
     for path, project, parent in iter_transcripts(projects_dir, include=include, exclude=exclude):
         session = parse_transcript(path, project=project, parent_id=parent, start=start, end=end)
+        session.root = root_label
         if session.is_subagent:
             session.agent_type, session.requested_model = subagent_meta(path)
         else:
@@ -502,6 +558,7 @@ def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRES
     return {
         "schema": "token_usage_v1",
         "sessions": {"main": len(mains), "subagent": len(subs)},
+        "sessions_by_root": _by_root(sessions),
         "period": {
             "first": min((s.first_ts for s in sessions), default=""),
             "last": max((s.last_ts for s in sessions), default=""),
@@ -547,6 +604,15 @@ def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRES
         "by_agent_type": _by_agent_type(subs),
         "top_sessions": top_sessions(sessions),
     }
+
+
+def _by_root(sessions: list[Session]) -> dict[str, dict[str, int]]:
+    """Session counts per root label (label only, never a path)."""
+    out: dict[str, dict[str, int]] = {}
+    for s in sessions:
+        row = out.setdefault(s.root or "default", {"main": 0, "subagent": 0})
+        row["subagent" if s.is_subagent else "main"] += 1
+    return dict(sorted(out.items()))
 
 
 def _by_agent_type(subs: list[Session]) -> dict[str, dict[str, Any]]:
@@ -616,6 +682,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"Sessions: {report['sessions']['main']} main, {report['sessions']['subagent']} subagent. "
         f"Period: {report['period']['first'][:10]} - {report['period']['last'][:10]}.",
+        "Roots: " + ", ".join(f"{k} {v['main']}+{v['subagent']}" for k, v in report["sessions_by_root"].items()) + ".",
         "",
         f"Processed {t['processed']} Mtok: uncached {t['uncached_input']}, cache write "
         f"{t['cache_write']}, cache read {t['cache_read']}, output {t['output']} "
@@ -656,7 +723,13 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Aggregate Claude Code token usage (read-only).")
-    parser.add_argument("--projects-dir", type=Path, default=Path.home() / ".claude" / "projects")
+    parser.add_argument(
+        "--projects-dir",
+        type=Path,
+        action="append",
+        default=None,
+        help="transcripts root; repeatable; replaces the defaults (~/.claude, CLAUDE_CONFIG_DIR, Desktop profiles)",
+    )
     parser.add_argument("--include", default="intergrax", help="substring a project dir must contain")
     parser.add_argument("--exclude", default="", help="substring that excludes a dir")
     parser.add_argument("--since", default="", help="UTC date (inclusive) or ISO timestamp with offset (inclusive)")
@@ -667,11 +740,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     with contextlib.suppress(AttributeError, ValueError):  # non-ASCII text on Windows consoles
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
-    if not args.projects_dir.is_dir():
-        print(f"no transcripts directory: {args.projects_dir.name}", file=sys.stderr)
+    roots = resolve_roots(args.projects_dir)
+    if not any(path.is_dir() for _, path in roots):
+        print("no transcripts directory: " + ", ".join(label for label, _ in roots), file=sys.stderr)
         return 2
-    sessions = collect(
-        args.projects_dir,
+    sessions = collect_roots(
+        roots,
         include=args.include,
         exclude=args.exclude,
         since=args.since,

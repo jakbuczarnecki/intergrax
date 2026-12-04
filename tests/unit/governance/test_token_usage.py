@@ -297,3 +297,68 @@ def test_tools_dispatches_planning_and_subagent_models(tmp_path: Path) -> None:
     row = report["by_agent_type"]["igx-researcher"]
     assert row["models"] == {"opus": 1} and row["requested"] == {"unset": 1}
     assert "SECRET PROMPT TEXT" not in json.dumps(report)
+
+
+def _isolate_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    home = tmp_path / "home"
+    home.mkdir()
+    for key in ("USERPROFILE", "HOME"):
+        monkeypatch.setenv(key, str(home))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    return home
+
+
+def test_default_roots_cover_home_config_dir_and_desktop_profiles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = _isolate_env(monkeypatch, tmp_path)
+    (home / ".claude" / "projects").mkdir(parents=True)
+    desktop = tmp_path / "local" / "ClaudeDesktopProfiles" / "prof1" / "code" / "projects"
+    desktop.mkdir(parents=True)
+    (tmp_path / "local" / "ClaudeDesktopProfiles" / "noproj" / "code").mkdir(parents=True)
+    config = tmp_path / "cfg"
+    (config / "projects").mkdir(parents=True)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+    labels = [label for label, _ in tu.default_roots()]
+    assert labels == ["default", "config-dir", "desktop:prof1"]
+
+
+def test_default_roots_dedupe_resolved_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = _isolate_env(monkeypatch, tmp_path)
+    (home / ".claude" / "projects").mkdir(parents=True)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / ".claude"))
+    assert [label for label, _ in tu.default_roots()] == ["default"]
+
+
+def test_explicit_projects_dirs_replace_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _isolate_env(monkeypatch, tmp_path)
+    a, b = tmp_path / "a", tmp_path / "b"
+    assert tu.resolve_roots([a, b, a]) == [("dir1", a), ("dir2", b)]
+
+
+def test_cli_merges_repeated_projects_dir_and_reports_root_counts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write(a / "intergrax-p" / "s1.jsonl", [_assistant("m1", cr=1000, out=5)])
+    _write(b / "intergrax-p" / "s2.jsonl", [_assistant("m2", cr=1000, out=5)])
+    assert tu.main(["--projects-dir", str(a), "--projects-dir", str(b), "--json"]) == 0
+    out = capsys.readouterr().out
+    report = json.loads(out)
+    assert report["sessions"]["main"] == 2
+    assert report["sessions_by_root"] == {"dir1": {"main": 1, "subagent": 0}, "dir2": {"main": 1, "subagent": 0}}
+    assert str(tmp_path) not in out
+    assert tu.main(["--projects-dir", str(tmp_path / "x"), "--projects-dir", str(b)]) == 0
+
+
+def test_cli_uses_desktop_profile_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _isolate_env(monkeypatch, tmp_path)
+    desktop = tmp_path / "local" / "ClaudeDesktopProfiles" / "p" / "code" / "projects"
+    _write(desktop / "intergrax-p" / "s.jsonl", [_assistant("m", cr=1000, out=5)])
+    assert tu.main(["--json"]) == 0
+    assert "desktop:p" in json.loads(capsys.readouterr().out)["sessions_by_root"]
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "none"))
+    assert tu.main([]) == 2  # no root exists

@@ -1,9 +1,12 @@
 # DevOS token economy (Claude Code adapter)
 
-Ticket: [`T-IGX-103-A`](../../../../governance/tickets/T-IGX-103-A.md). Adapted from the Motiva OS DEVOS-TOKEN-X pilot.
+Tickets: [`T-IGX-103-A`](../../../../governance/tickets/T-IGX-103-A.md) (local tooling),
+[`T-IGX-103-B`](../../../../governance/tickets/T-IGX-103-B.md) (team rollout, read hook, multi-root measurement).
+Context inventory: [`TOKEN_ECONOMY_CONTEXT_INVENTORY.md`](TOKEN_ECONOMY_CONTEXT_INVENTORY.md).
+Adapted from the Motiva OS DEVOS-TOKEN-X pilot.
 
 This page is **runtime-specific** (Claude Code). DevOS and SDD stay model-, vendor- and runtime-neutral: nothing
-here changes `agent-env/`, the generated `.claude/agents/*`, the team `.claude/settings.json`, security hooks,
+here changes `agent-env/`, the generated `.claude/agents/*`, security hooks,
 authorization, publication, IIAC, EVOL-X or quality gates. Model routing lives only in the local launcher profile
 and in the orchestrator's explicit dispatch arguments.
 
@@ -15,12 +18,45 @@ and in the orchestrator's explicit dispatch arguments.
 | `scripts/governance/token_budget.py` | Advisory rolling monitor, 15 and 60 minutes, `NORMAL`/`WARNING`/`EXCEEDED`/`UNKNOWN`. `--watch SECONDS` for a terminal. Never stops a process. |
 | `scripts/hooks/igx_context_budget.py` | PostToolUse, advisory: one reminder at 70% and one at 90% of the context window per session; re-armed after compaction. |
 | `scripts/hooks/igx_compact_pointer.py` | SessionStart (`compact`/`resume`): one line naming `.tmp/checkpoints/<session_id>.md` (or the branch file). Pointer only. |
+| `scripts/hooks/igx_read_budget.py` | PreToolUse on `Read`, advisory (T-IGX-103-B): when a file has more than `IGX_READ_MAX_LINES` (default 400) lines and the call sets neither `offset` nor `limit`, adds one line preferring Grep or ranged Read. Never blocks; complements `igx_read_guard.py`, which denies only much larger reads. |
 | `scripts/claude/igx-claude.ps1` | CLI launcher with profiles `orchestration`, `implementation`, `research`, `review`. |
-| `scripts/claude/profiles/` | `token-economy.settings.json` (env + the two hooks), `mcp-empty.json`, `routing.md`. |
+| `scripts/claude/profiles/` | `token-economy.settings.json` (env + the three hooks), `mcp-empty.json`, `routing.md`. |
 | `scripts/claude/apply_local_profile.py` | Additive merge of the profile into a gitignored `.claude/settings.local.json` for Desktop sessions; backup, `--check`, `--rollback`. |
 
-Kill switch for both hooks: `IGX_TOKEN_HOOKS=0`. Context window: `IGX_CONTEXT_WINDOW_TOKENS`, else
+Kill switch for the three advisory hooks: `IGX_TOKEN_HOOKS=0`. Context window: `IGX_CONTEXT_WINDOW_TOKENS`, else
 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, else 200000.
+
+## Team rollout (T-IGX-103-B)
+
+The team `.claude/settings.json` now carries, additively, the env `BASH_MAX_OUTPUT_LENGTH=5000`,
+`MAX_MCP_OUTPUT_TOKENS=10000`, `ENABLE_TOOL_SEARCH=true` and the three advisory hooks (PostToolUse context
+budget, SessionStart `compact|resume` pointer, PreToolUse `Read` budget). Every session in this repository,
+including worktrees, gets them without a local file. Existing keys (permissions, guards, `skillOverrides`,
+`bashOutputMaxChars`) are unchanged. The Bash limit is 5000 characters (the local profile used 10000 before).
+
+`scripts/claude/apply_local_profile.py` is now optional. With both active the hooks run twice:
+
+- context budget: both runs share the per-session state file under `.tmp/token-economy/hook-state/`, so the 70%
+  and 90% reminders are not duplicated (verified in `igx_context_budget.py`);
+- read budget and compact pointer: stateless, so their one-line hint may appear twice.
+
+To avoid the doubling, roll the local profile back:
+`python scripts/claude/apply_local_profile.py .claude/settings.local.json --rollback`.
+
+Session rules (not enforced by code):
+
+- One orchestrator per work package. Do not paste one package into several orchestrator sessions; four parallel
+  orchestrators on one package consumed 40% of a day.
+- The Operator disables unused connectors (MCP servers) in the app for Intergrax sessions; their tool schemas are
+  part of every request's cached context.
+
+## Measurement roots (T-IGX-103-B)
+
+`token_usage` and `token_budget` scan by default `~/.claude/projects` (label `default`),
+`$CLAUDE_CONFIG_DIR/projects` when set (`config-dir`) and every existing
+`%LOCALAPPDATA%/ClaudeDesktopProfiles/*/code/projects` (`desktop:<profile>`), de-duplicated by resolved path.
+`--projects-dir` is repeatable and replaces the defaults (labels `dir1`, `dir2`, ...). Reports show session
+counts per root label (`sessions_by_root`, `matched_by_root`), never full paths.
 
 ## Baseline (local transcripts, 2026-12-03 to 2026-12-04, aggregates only)
 
@@ -109,5 +145,6 @@ dispatches with `unset` model. A reduction is claimed only from such measured pa
 
 ## Rollback
 
-Delete or stop using the launcher; `apply_local_profile.py --rollback`; `IGX_TOKEN_HOOKS=0` disables both hooks.
-No canonical file changes need reverting.
+Delete or stop using the launcher; `apply_local_profile.py --rollback`; `IGX_TOKEN_HOOKS=0` disables the advisory hooks.
+Team rollout: revert the T-IGX-103-B commit (the `env` and `hooks` additions in `.claude/settings.json`).
+No canonical `agent-env/` file needs reverting.

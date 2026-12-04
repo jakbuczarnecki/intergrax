@@ -62,3 +62,32 @@ def test_missing_transcripts_are_not_claimed_as_normal(tmp_path: Path) -> None:
     assert tb.snapshot(tmp_path)["level"] == "UNKNOWN"
     with pytest.raises(ValueError):
         tb.snapshot(tmp_path, burst_limit=0)
+
+
+def test_snapshot_merges_roots_and_counts_per_root(tmp_path: Path) -> None:
+    now = datetime.now(UTC)
+    a, b = tmp_path / "a", tmp_path / "b"
+    _write(a / "intergrax-x" / "m.jsonl", _record("a1", now - timedelta(minutes=2), 10))
+    _write(b / "intergrax-x" / "m.jsonl", _record("b1", now - timedelta(minutes=3), 20))
+    result = tb.snapshot([a, b, tmp_path / "missing"], now=now)
+    assert result["last_60m"]["processed_tokens"] == 30
+    assert result["matched_by_root"] == {"dir1": 1, "dir2": 1}
+    assert str(tmp_path) not in json.dumps(result)
+
+
+def test_cli_repeatable_projects_dir_and_default_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    now = datetime.now(UTC)
+    desktop = tmp_path / "local" / "ClaudeDesktopProfiles" / "p" / "code" / "projects"
+    _write(desktop / "intergrax-x" / "m.jsonl", _record("d1", now - timedelta(minutes=1), 5))
+    home = tmp_path / "home"
+    home.mkdir()
+    for key in ("USERPROFILE", "HOME"):
+        monkeypatch.setenv(key, str(home))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    assert tb.main([]) == 0
+    assert json.loads(capsys.readouterr().out)["matched_by_root"] == {"desktop:p": 1}
+    assert tb.main(["--projects-dir", str(desktop), "--projects-dir", str(tmp_path / "none")]) == 0
+    assert json.loads(capsys.readouterr().out)["matched_by_root"] == {"dir1": 1}
