@@ -6,7 +6,7 @@ PT-E03 (findings EQOA-A6-001, A6-006): an ENT-AUDIT-X acceptance hook that turns
 
 ## Plan digest
 
-Plan digest: 05c16362868cc9f715d9ab700a475366747f11fc2364177ddb0e3a9f144d92af
+Plan digest: f323f3a14652612b04d10735ad5c40e29ea790b9deb4fcfc3bd23cf01cd13ef8
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-J.md`](plans/PLAN_T-IGX-115-J.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
@@ -16,7 +16,7 @@ _(awaiting operator)_
 
 ## Test contract
 
-Plan section 5: two separate pytest steps behind the pytest lock; the debt gate script; ruff; `uv run python -m scripts.governance.igx_gov ticket`.
+Plan section 5: one pytest command over the two new and the two consumer tests behind the pytest lock; the debt gate script; ruff; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 

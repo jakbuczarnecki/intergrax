@@ -6,7 +6,7 @@ PT-R02 (EDER batch C): a read-only check of the enterprise debt register, its un
 
 ## Plan digest
 
-Plan digest: 95b78da03db66fc694026275490d52d2a6fd0886fd44e050e7b85071e6037aa1
+Plan digest: bab7e33d0905daf40d77c175a31bf338da1c9a42e3d799b5ba7fef4c764b3f28
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-K.md`](plans/PLAN_T-IGX-115-K.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
