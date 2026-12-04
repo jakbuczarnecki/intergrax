@@ -143,3 +143,83 @@ def test_strict_build_context_uses_host_materializer() -> None:
     agent.inject_strict_external_work_host_runtime_materialization(materialization)
     agent.build_context(build_runtime_request_for_tests())
     assert call_log == ["host_materialize"]
+
+
+def _strict_injection(boundary: object | None) -> object:
+    from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
+        StrictExternalWorkHostAgentInjection,
+    )
+
+    return StrictExternalWorkHostAgentInjection(
+        external_work=MagicMock(spec=ExternalWorkIntegration),
+        authorization_boundary=boundary,
+        sanctioned_operation_port=MagicMock(),
+        immutable_policy_bundle=_policy_bundle(),
+    )
+
+
+def _strict_build_context() -> MagicMock:
+    env = MagicMock()
+    env.reliability_profile.dependency_concurrency_admission = tool_dependency_concurrency_admission_configuration(
+        "probe.tool"
+    )
+    ctx = MagicMock()
+    ctx.environment = env
+    ctx.settings = None
+    return ctx
+
+
+def test_strict_materialization_fails_closed_without_authorization_boundary() -> None:
+    from governed_contractor_application.host import (
+        strict_external_work_authoritative_factory_injection as mod,
+    )
+
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="authorization boundary"):
+        mod._build_strict_host_runtime_materialization(
+            _strict_build_context(),
+            injection=_strict_injection(None),
+            composition=None,
+        )
+
+
+def test_strict_materializer_attaches_host_authorization_boundary_instance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from governed_contractor_application.host import (
+        strict_external_work_authoritative_factory_injection as mod,
+    )
+
+    boundary = MagicMock()
+    config = SimpleNamespace(
+        meaningful_side_effect_authorization=None,
+        integration_profile=None,
+        tenant_id="t1",
+        llm_adapter=None,
+        tool_wiring_context=None,
+    )
+    built: dict[str, object] = {}
+
+    class _RuntimeContextStub:
+        @staticmethod
+        def build(*, config: object, session_manager: object, prompt_registry: object) -> object:
+            built["config"] = config
+            return MagicMock()
+
+    monkeypatch.setattr(mod, "materialize_runtime_config", lambda *a, **k: config)
+    monkeypatch.setattr(mod, "resolve_memory_platform_wiring", lambda *a, **k: MagicMock())
+    monkeypatch.setattr(mod, "resolve_rag_stack_for_memory_wiring", lambda *a, **k: MagicMock())
+    monkeypatch.setattr(mod, "assert_memory_vector_backend_available", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "build_session_manager_from_environment", lambda *a, **k: MagicMock())
+    monkeypatch.setattr(mod, "resolve_prompt_registry", lambda *a, **k: MagicMock())
+    monkeypatch.setattr(mod, "RuntimeContext", _RuntimeContextStub)
+
+    materialization = mod._build_strict_host_runtime_materialization(
+        _strict_build_context(),
+        injection=_strict_injection(boundary),
+        composition=None,
+    )
+    materialization.materialize_runtime_context(build_runtime_request_for_tests(), None)
+    assert built["config"] is config
+    assert config.meaningful_side_effect_authorization is boundary
