@@ -36,6 +36,39 @@ Plan digest: 571da3eea736a3359bddbb19c28b3207325c452d78ec85301675d4cac85beb3d
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-A.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/rw-tenant/PLAN_T-IGX-051-A.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with a copy of `scripts/governance/plan_digest.py` from `origin/development` on the draft; it must be recomputed after any edit of the plan.
 
+## Operator signing delegation
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat.
+
+Operator decision (English rendering of the Polish answer "Tak, potwierdzam zakres PR, delegacja dla 051-A D1 wg
+rekomendacji" to "Will you issue a delegation to sign 051-A D1 (digest 571da3ee…) with D2-D4 as recommended?"):
+
+> Yes, I confirm the PR scope, delegation for 051-A D1 as recommended
+
+Plan digest covered: 571da3eea736a3359bddbb19c28b3207325c452d78ec85301675d4cac85beb3d
+
+Packet answers per recommendation:
+
+- D2 RATIFY: the earlier pin edits `17ee001ee` and `da5ca5b53` are approved as they stand.
+- D3 WAIT: implementation of the amendment waits for the L-03 settlement rows.
+- D4 ACCEPT: the expected-red node
+  `tests/unit/applications/test_reference_hosts_memory_bridge.py::test_reference_hosts_sqlite_memory_wiring`.
+
+Reviews: review 7 PASS_WITH_FINDINGS on digest `8a5c246a38b2ffc825498435ad7c9d0cb2793cd70275880c619972c94dfe2274`, then
+DELTA_FINDINGS (1 LOW, non-blocking) on `571da3eea736a3359bddbb19c28b3207325c452d78ec85301675d4cac85beb3d`. The LOW is
+the node 08i S0 run at `1e1033573` against the one-worktree rule; the implementer recreates the single worktree at that
+commit.
+
+Designated session: a fresh, independent signing session started after the commit that adds this section. Scope:
+record the Operator's approval of the exact plan digest above for T-IGX-051-A only, in the `Approved` section of this
+ticket, on branch `af-w1-051a`, for work that targets `development`. It does not approve the pre-approval commits
+`508f88011..e899d8eeb`, which need an independent review against the approved plan. The earlier approval in the
+`Approved` section covers only digest `295addbec8e2055707aba46eab83e385375b3091c6a235ec583a082d5f55940e` and does not
+cover `571da3eea736a3359bddbb19c28b3207325c452d78ec85301675d4cac85beb3d`. It rests on this section, not on record 2.
+Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
+
 ## Approved
 
 Approved: operator-delegate @ 2026-11-22T11:06:58+01:00
