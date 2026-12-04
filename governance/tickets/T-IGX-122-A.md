@@ -10,6 +10,18 @@ Plan digest: 767c43f7ebb6970896e6c06b8a03cc50623571fc90f2fbfb6ea0af08f27c9a4d
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-122-A.md`](plans/PLAN_T-IGX-122-A.md). Approval line not yet recorded: it must come from the Operator or a separately commissioned session, not from the implementer.
 
+## Operator signing delegation
+
+Transcription (IIAC Amendment 01, section 1.2) by the S7 session that drafted this ticket, not by a signer.
+Date: 2026-12-04 (Europe/Warsaw), operator chat in the S7 session.
+
+Question shown to the Operator: "Should a separate signing session approve the two S7 ticket digests?" Offered answers: "Yes, arrange signing", "Keep local".
+
+Operator answer, verbatim: "Yes, arrange signing"
+
+Scope: record approval of plan digest `767c43f7ebb6970896e6c06b8a03cc50623571fc90f2fbfb6ea0af08f27c9a4d` of T-IGX-122-A (drafted at `4e2dcef8c81a92b182478276afb9e8167cd9e0c3`) in an `Approved` section and move the lifecycle state to `plan_approved`. Nothing else: no push, no audit or certification verdict.
+Designated session: one new signing session started by the S7 session for T-IGX-122-A and T-IGX-122-B only. Expires: none stated; the mandate ends on recording. Assurance: `process_enforced`.
+
 ## Test contract
 
 - `uv run python -m scripts.governance.igx_gov ticket` (not yet run)
