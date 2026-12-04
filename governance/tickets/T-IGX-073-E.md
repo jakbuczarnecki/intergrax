@@ -124,6 +124,16 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_{prefix,pin}_*.log`; one serialization edge T-IGX-051-B before T-IGX-043-C.
 - Not pushed; integration is human and must keep these commits (no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
+## AF-L03 landing record: Decision 2 (2026-12-04)
+
+- Session: ARCH-FREEZE task L-03, branch `af-l03-ledger`; the Decision 2 approvals and decisions are commit `8ce8ef28f`.
+- Not bound now: the red-first log paths of the amendments of `T-IGX-043-A`, `T-IGX-051-H` and `T-IGX-051-G` are absent from `write_set.extra_paths` in `rw_plan_bindings.v1.json`. They are bound by the settlement note before the prefix runs:
+  - 043-A: `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-PLG-05_prefix_<sha8>.log`
+  - 051-H: `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_<sha8>.log`
+  - 051-G: `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_<sha8>.log`
+- This record claims no PASS, closure or verification.
+
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

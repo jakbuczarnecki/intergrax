@@ -19,7 +19,7 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 Plan digest: 6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-H.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/deps-batch/PLAN_T-IGX-051-H.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` extracted from `origin/development`; it must be recomputed after any edit of the plan.
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-H.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/deps-batch/PLAN_T-IGX-051-H.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` extracted from `origin/development`; it must be recomputed after any edit of the plan. Amendment A1 (section 17) changed the digest; the Operator approved it on 2026-12-04.
 
 ## Approved
 
@@ -31,7 +31,7 @@ Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00).
 
 Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C2 T-IGX-051-H (tracked copy of the session record): the Operator's reply to `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md` and to the question "Czy przyjmujesz pakiet P-1c i eskalacje wg rekomendacji?", whose recommendation for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
 
-Scope of this approval: plan amendment A1 (section 17, FRZ-DEBT-03) with the recommended answers to Q-SEAM-01 to Q-SEAM-05. Per Q-SEAM-05 the target `development` is effective only after the OD-AF-23 record pull request (P-2) is merged.
+Scope of this approval: plan amendment A1 (section 17, FRZ-DEBT-03) with the recommended answers to Q-SEAM-01 to Q-SEAM-05. Per Q-SEAM-05 the target `development` is effective only after the OD-AF-23 record pull request (P-2) is merged. Q-SEAM-03 reading accepted by the Operator (decision record, Decision 2): "= 0" means no seam outside the inventory; inventoried seams are owned debt. That is, no compatibility seam may exist outside the inventory, and every inventoried seam is owned debt with a named owner. FRZ-DEBT-03 closure is judged on that reading. No PASS is recorded here.
 
 Superseded approval (digest 62053d90e6201d1fcf383e995e773bdd13b08ee1a471c6d3bc8c7b04261e4b7d): operator-delegate @ 2026-11-17T13:28:10+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_3.md@62dcc99faf7dc2ab95b83e8e5dae2ce845366ec2`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
