@@ -44,9 +44,7 @@ class WorkspaceContextProvider:
         files = ctx.handles.get("workspace_files")
         if not isinstance(files, dict) or not files:
             return []
-        index: WorkspaceIndexResult = build_workspace_index(
-            {str(k): str(v) for k, v in files.items()}
-        )
+        index: WorkspaceIndexResult = build_workspace_index({str(k): str(v) for k, v in files.items()})
         max_chunks = int(ctx.handles.get("workspace_max_chunks") or 32)
         fragments: list[ContextFragment] = []
         for chunk in index.chunks[:max_chunks]:

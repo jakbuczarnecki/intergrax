@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,

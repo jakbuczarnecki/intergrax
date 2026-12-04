@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from intergrax.context.contracts import (
+    BUILTIN_PROVIDER_VERSION,
     ContextAssemblyRequest,
     ContextFragment,
     ContextFragmentSource,
@@ -12,7 +13,6 @@ from intergrax.context.contracts import (
     ContextProviderDescriptor,
     content_hash_for_text,
 )
-from intergrax.context.contracts import BUILTIN_PROVIDER_VERSION
 from intergrax.context.provider_descriptor import build_provider_descriptor
 
 

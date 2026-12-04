@@ -23,7 +23,6 @@ Handle key contract (``ContextProviderContext.handles``):
 """
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 from typing import Any
 
@@ -39,6 +38,7 @@ from intergrax.context.session_history import (
     require_session_history_messages,
 )
 from intergrax.llm.messages import ChatMessage
+from intergrax.utils import attribute_access
 
 PRIOR_OUTPUT_RECORDS_HANDLE = "prior_output_records"
 SESSION_HISTORY_MESSAGES_HANDLE = "session_history_messages"
@@ -316,11 +316,7 @@ def fragments_from_ltm_entries(
         entry_id = _block_source_id(entry, fallback=f"ltm-{index}")
         meta: dict[str, Any] = {}
         if isinstance(entry, dict):
-            meta = {
-                key: entry[key]
-                for key in ("kind", "title", "session_id", "importance")
-                if key in entry
-            }
+            meta = {key: entry[key] for key in ("kind", "title", "session_id", "importance") if key in entry}
         else:
             for key in ("kind", "title", "session_id", "importance"):
                 if hasattr(entry, key):
@@ -353,11 +349,7 @@ def fragments_from_websearch_blocks(
         source_id = _block_source_id(block, fallback=f"web-{index}")
         meta: dict[str, Any] = {}
         if isinstance(block, dict):
-            meta = {
-                key: block[key]
-                for key in ("url", "title", "snippet")
-                if key in block
-            }
+            meta = {key: block[key] for key in ("url", "title", "snippet") if key in block}
         fragments.append(
             _fragment(
                 fragment_id=f"websearch-{source_id}",

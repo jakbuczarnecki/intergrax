@@ -8,8 +8,8 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
-from enum import Enum
 from dataclasses import dataclass
+from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
@@ -27,13 +27,9 @@ SESSION_HISTORY_SNAPSHOT_HANDLE = "session_history_snapshot"
 SESSION_HISTORY_CONTEXT_SCOPE_HANDLE = "session_history_context_scope_id"
 SESSION_HISTORY_REVISION_HANDLE = "session_history_revision_id"
 
-SESSION_HISTORY_SNAPSHOT_REQUIRED_REASON = (
-    "session_history_snapshot_required_for_ucl"
-)
+SESSION_HISTORY_SNAPSHOT_REQUIRED_REASON = "session_history_snapshot_required_for_ucl"
 
-SESSION_HISTORY_SNAPSHOT_BINDING_REASON = (
-    "session_history_snapshot_binding_mismatch"
-)
+SESSION_HISTORY_SNAPSHOT_BINDING_REASON = "session_history_snapshot_binding_mismatch"
 
 
 class SessionHistorySnapshotRequiredError(RuntimeError):

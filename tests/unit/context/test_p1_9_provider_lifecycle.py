@@ -5,13 +5,13 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
 import pytest
-
 from intergrax.applications._shared.runtime_inspection.service import RuntimeInspectionService
 from intergrax.context.contracts import (
+    BUILTIN_PROVIDER_VERSION,
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
     ContextDecisionSnapshot,
@@ -21,22 +21,15 @@ from intergrax.context.contracts import (
     ContextProviderProvenance,
 )
 from intergrax.context.errors import (
-    ContextProviderContractViolationError,
-    ContextProviderRegistrationError,
     RequiredContextSourceUnavailableError,
 )
-from intergrax.context.contracts import BUILTIN_PROVIDER_VERSION
 from intergrax.context.provider_descriptor import build_provider_descriptor, compute_provider_set_fingerprint
 from intergrax.context.provider_lifecycle import (
     CONTEXT_PROVIDER_PINNING_STORE_HANDLE,
-    BoundContextProvider,
-    BoundContextProviderSet,
     InMemoryContextProviderExecutionPinningStore,
     bind_context_provider_set_from_registry,
     is_provider_eligible,
     pin_context_provider_set_for_execution,
-    resolve_bound_context_provider_set,
-    snapshot_context_provider_set,
 )
 from intergrax.context.providers.session_semantic_recall import SessionSemanticRecallProvider
 from intergrax.context.providers.workspace import WorkspaceContextProvider
@@ -47,17 +40,14 @@ from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
-    mint_task_id,
     reset_active_execution_identity,
 )
 from intergrax.llm.messages import ChatMessage
-from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from testing_support.context_assembly_test_runtime import provider_context_for_engine_assembly
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -161,20 +151,32 @@ class _RecordingProvider:
 
 
 def test_provider_set_fingerprint_order_independent() -> None:
-    a = build_provider_descriptor("a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE}))
-    b = build_provider_descriptor("b.provider", provider_version="2.0.0", supported_sources=frozenset({ContextFragmentSource.RAG}))
+    a = build_provider_descriptor(
+        "a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE})
+    )
+    b = build_provider_descriptor(
+        "b.provider", provider_version="2.0.0", supported_sources=frozenset({ContextFragmentSource.RAG})
+    )
     assert compute_provider_set_fingerprint((a, b)) == compute_provider_set_fingerprint((b, a))
 
 
 def test_provider_version_change_changes_fingerprint() -> None:
-    v1 = build_provider_descriptor("a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE}))
-    v2 = build_provider_descriptor("a.provider", provider_version="2.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE}))
+    v1 = build_provider_descriptor(
+        "a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE})
+    )
+    v2 = build_provider_descriptor(
+        "a.provider", provider_version="2.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE})
+    )
     assert compute_provider_set_fingerprint((v1,)) != compute_provider_set_fingerprint((v2,))
 
 
 def test_supported_sources_change_changes_fingerprint() -> None:
-    ws = build_provider_descriptor("a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE}))
-    rag = build_provider_descriptor("a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.RAG}))
+    ws = build_provider_descriptor(
+        "a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.WORKSPACE})
+    )
+    rag = build_provider_descriptor(
+        "a.provider", provider_version="1.0.0", supported_sources=frozenset({ContextFragmentSource.RAG})
+    )
     assert compute_provider_set_fingerprint((ws,)) != compute_provider_set_fingerprint((rag,))
 
 

@@ -9,29 +9,18 @@ import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.context.budget import (
     CharEstimateContextTokenCounter,
     ContextBudgetResolveInput,
-    ContextCompactionInput,
     ContextBudgetUnsatisfiableError,
+    ContextCompactionInput,
     DefaultContextModelBudgetPolicy,
     DeterministicTailCompactionStrategy,
     ModelContextCapabilitySnapshot,
     ResolvedModelContextBudget,
-    global_allocatable_tokens,
     resolve_authoritative_model_budget,
 )
-from intergrax.context.provider_descriptor import build_provider_descriptor
-from intergrax.context.contracts import ContextProviderContext
-from intergrax.runtime.nexus.context.assembly_runtime_deps import (
-    build_context_assembly_runtime_dependencies,
-)
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.context.budget.degradation import DefaultContextDegradationPolicy
-from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextAuthorityClass,
@@ -39,10 +28,19 @@ from intergrax.context.contracts import (
     ContextDecisionSnapshot,
     ContextFragment,
     ContextFragmentSource,
+    ContextProviderContext,
 )
+from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.registry import ContextPluginRegistry
+from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.llm.messages import ChatMessage, compute_model_facing_messages_hash
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.context.assembly_runtime_deps import (
+    build_context_assembly_runtime_dependencies,
+)
 from intergrax.runtime.nexus.context.context_budget import resolve_input_budget_tokens
 from intergrax.runtime.nexus.context.context_compiler import ContextCompiler
 from intergrax.runtime.nexus.context.context_compiler_models import DegradationStepKind
@@ -51,6 +49,7 @@ from intergrax.runtime.nexus.context.context_engine import (
     _compile_preserved_planned_context,
 )
 from intergrax.runtime.nexus.context.model_capability import snapshot_model_capability
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -259,7 +258,9 @@ def test_ce2_q2_typed_resolved_budget_contract() -> None:
         platform_margin_tokens=256,
     )
     resolved = DefaultContextModelBudgetPolicy().resolve_budget(
-        ContextBudgetResolveInput(capability=capability, request_budget=ContextBudgetSnapshot(max_tokens_estimate=3000)),
+        ContextBudgetResolveInput(
+            capability=capability, request_budget=ContextBudgetSnapshot(max_tokens_estimate=3000)
+        ),
     )
     assert isinstance(resolved, ResolvedModelContextBudget)
     assert resolved.available_input_tokens <= capability.available_input_tokens
@@ -485,8 +486,8 @@ async def test_ce2_q9_unsatisfiable_mandatory_budget() -> None:
 
 
 def test_ce2_q10_compaction_preserves_governance_fields() -> None:
-    from intergrax.contracts.data_classification import DataClassification
     from intergrax.context.contracts import ContextFragmentScopeRef
+    from intergrax.contracts.data_classification import DataClassification
 
     scope = ContextFragmentScopeRef(tenant_id="tenant-a", execution_scope_key="task-1")
     fragment = ContextFragment(
@@ -582,7 +583,7 @@ async def test_ce2_q14_deterministic_budget_replay() -> None:
     assert tuple(fragment.fragment_id for fragment in first.fragments_included) == tuple(
         fragment.fragment_id for fragment in second.fragments_included
     )
-    excluded_key = lambda assembled: tuple(
+    excluded_key = lambda assembled: tuple(  # noqa: E731
         (fragment.fragment_id, reason) for fragment, reason in assembled.fragments_excluded
     )
     assert excluded_key(first) == excluded_key(second)
@@ -590,9 +591,7 @@ async def test_ce2_q14_deterministic_budget_replay() -> None:
     assert first.degradation_steps == second.degradation_steps
     assert first.budget_tokens == second.budget_tokens
     assert first.total_tokens == second.total_tokens
-    assert compute_model_facing_messages_hash(first.messages) == compute_model_facing_messages_hash(
-        second.messages
-    )
+    assert compute_model_facing_messages_hash(first.messages) == compute_model_facing_messages_hash(second.messages)
 
 
 def test_ce2_q15_hidden_truncation_gate() -> None:

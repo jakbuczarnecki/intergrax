@@ -7,28 +7,22 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
-from intergrax.context.providers.builtin import _collect_session_history
-from intergrax.context.providers.legacy_bridge import SESSION_HISTORY_MESSAGES_HANDLE
-from intergrax.context.session_history import (
-    SESSION_HISTORY_CONTEXT_SCOPE_HANDLE,
-    SESSION_HISTORY_REVISION_HANDLE,
-    SESSION_HISTORY_SNAPSHOT_BINDING_REASON,
-    SESSION_HISTORY_SNAPSHOT_HANDLE,
-    SESSION_HISTORY_SNAPSHOT_REQUIRED_REASON,
-    HandleSessionHistoryProvider,
-    SessionHistorySnapshotBindingError,
-    SessionHistorySnapshotRequiredError,
-    build_session_history_snapshot,
-    fragments_from_session_history_snapshot,
-    require_session_history_messages,
-    session_history_chat_message_from_fragment,
-)
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
     ContextDecisionSnapshot,
     ContextProviderContext,
+)
+from intergrax.context.providers.builtin import _collect_session_history
+from intergrax.context.providers.legacy_bridge import SESSION_HISTORY_MESSAGES_HANDLE
+from intergrax.context.session_history import (
+    SESSION_HISTORY_SNAPSHOT_BINDING_REASON,
+    HandleSessionHistoryProvider,
+    SessionHistorySnapshotBindingError,
+    build_session_history_snapshot,
+    fragments_from_session_history_snapshot,
+    require_session_history_messages,
+    session_history_chat_message_from_fragment,
 )
 from intergrax.context.source_inputs import ContextProviderSourceInputs, ContextSessionSourceInput
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
@@ -70,10 +64,7 @@ def _bound_context(
 
 @pytest.mark.asyncio
 async def test_canonical_provider_returns_full_snapshot_fragments() -> None:
-    messages = [
-        ChatMessage(role="user", content=f"turn-{index}", entry_id=f"m{index}")
-        for index in range(12)
-    ]
+    messages = [ChatMessage(role="user", content=f"turn-{index}", entry_id=f"m{index}") for index in range(12)]
     snapshot = build_session_history_snapshot(
         tenant_id="tenant",
         context_scope_id="scope",
@@ -350,13 +341,17 @@ def test_session_history_chat_message_round_trip_preserves_model_fields() -> Non
     assert restored.entry_id == original.entry_id
     assert restored.name == original.name
     assert restored.tool_calls == original.tool_calls
-    assert compute_model_facing_messages_hash([original]) == compute_model_facing_messages_hash(
-        [restored]
-    )
+    assert compute_model_facing_messages_hash([original]) == compute_model_facing_messages_hash([restored])
 
 
 def test_formatter_rejects_malformed_session_history_fragment() -> None:
-    from intergrax.context.contracts import ContextAssemblyRequest, ContextBudgetSnapshot, ContextDecisionSnapshot, ContextFragment, ContextFragmentSource
+    from intergrax.context.contracts import (
+        ContextAssemblyRequest,
+        ContextBudgetSnapshot,
+        ContextDecisionSnapshot,
+        ContextFragment,
+        ContextFragmentSource,
+    )
     from intergrax.context.formatter import DefaultContextFormatter
     from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 
@@ -395,7 +390,13 @@ def test_formatter_rejects_malformed_session_history_fragment() -> None:
 
 
 def test_formatter_non_history_fragment_still_emits_system_block() -> None:
-    from intergrax.context.contracts import ContextAssemblyRequest, ContextBudgetSnapshot, ContextDecisionSnapshot, ContextFragment, ContextFragmentSource
+    from intergrax.context.contracts import (
+        ContextAssemblyRequest,
+        ContextBudgetSnapshot,
+        ContextDecisionSnapshot,
+        ContextFragment,
+        ContextFragmentSource,
+    )
     from intergrax.context.formatter import DefaultContextFormatter
     from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 

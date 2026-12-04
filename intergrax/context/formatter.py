@@ -110,8 +110,4 @@ def merge_fragment_messages(
     if not base_messages:
         return list(fragment_messages)
     insert_at = _last_user_index(base_messages)
-    return (
-        list(base_messages[:insert_at])
-        + list(fragment_messages)
-        + list(base_messages[insert_at:])
-    )
+    return list(base_messages[:insert_at]) + list(fragment_messages) + list(base_messages[insert_at:])

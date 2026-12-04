@@ -8,8 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
+from intergrax.context.bootstrap import materialize_context_plugin_registry
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -18,7 +17,6 @@ from intergrax.context.contracts import (
     ContextFragmentSource,
     IterativeToolOutputBlock,
 )
-from intergrax.context.bootstrap import materialize_context_plugin_registry
 from intergrax.context.providers.legacy_bridge import fragments_from_tool_output_blocks
 from intergrax.context.ranker import DefaultContextRanker
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
@@ -30,17 +28,15 @@ from intergrax.contracts.execution_identity import (
     peek_active_execution_id,
     reset_active_execution_identity,
 )
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     reset_active_execution_budget,
 )
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
-from intergrax.llm.messages import ChatMessage
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
-from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
-from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
     assemble_iterative_tool_planner_messages,
@@ -59,8 +55,9 @@ from intergrax.runtime.nexus.tools.tool_loop import (
 from intergrax.runtime.nexus.tracing.trace_models import ToolCallTrace
 from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
-from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult, ToolModelObservation
+from intergrax.tools.execution_models import ToolExecutionRequest, ToolModelObservation
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import build_runtime_state_for_tests, tools_agent_make_contract
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -466,16 +463,12 @@ async def test_execution_id_stable_across_ce_tool_loop() -> None:
 
 
 def test_certified_ce_path_does_not_call_append_native_tool_messages() -> None:
-    source = Path("intergrax/runtime/nexus/context/iterative_tool_context_assembly.py").read_text(
-        encoding="utf-8"
-    )
+    source = Path("intergrax/runtime/nexus/context/iterative_tool_context_assembly.py").read_text(encoding="utf-8")
     assert "append_native_tool_messages" not in source
 
 
 def test_certified_ce_path_has_no_forbidden_dynamic_tokens() -> None:
-    source = Path("intergrax/runtime/nexus/context/iterative_tool_context_assembly.py").read_text(
-        encoding="utf-8"
-    )
+    source = Path("intergrax/runtime/nexus/context/iterative_tool_context_assembly.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
     assert not _FORBIDDEN_DYNAMIC_TOKENS.intersection(names)
@@ -490,9 +483,7 @@ def test_append_native_tool_messages_remains_legacy_helper() -> None:
     append_native_tool_messages(
         messages,
         assistant_content="call",
-        tool_calls=[
-            LLMToolCall.from_native_parts(call_id="tc-legacy", name="probe.read", arguments={})
-        ],
+        tool_calls=[LLMToolCall.from_native_parts(call_id="tc-legacy", name="probe.read", arguments={})],
         outcomes=[outcome],
     )
     assert messages[-1].role == "tool"

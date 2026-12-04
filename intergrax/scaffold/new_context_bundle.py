@@ -122,7 +122,7 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
     )
     (provider_dir / "bundle.py").write_text(
         textwrap.dedent(
-            f'''\
+            f"""\
             # © Artur Czarnecki. All rights reserved.
 
             from intergrax.context.plugin import register_context_plugin
@@ -131,7 +131,7 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
 
             def {helper_name}(*, override: bool = False) -> None:
                 register_context_plugin({plugin_class}, override=override)
-            '''
+            """
         ),
         encoding="utf-8",
     )
