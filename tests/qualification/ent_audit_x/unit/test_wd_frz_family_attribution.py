@@ -113,13 +113,9 @@ def test_wd_c04_artifact_declares_only_what_the_new_checks_do_not_exercise() -> 
         family = entry["family"]
         assert entry["owner_stage"] and entry["basis"]
         declared = set(entry["criteria_not_exercised"])
-        mapped = entry.get("mapped_check_id")
-        if mapped is None:
-            assert declared, family
         assert declared == set(criteria[family]) - {"FRZ-AUD-03"} - set(EXERCISED_EVIDENCE), family
         assert "FRZ-AUD-03" not in declared
-        if mapped is not None:
-            assert mapped == f"ENT-A-{family}-01", family
+        assert entry["mapped_check_id"] == f"ENT-A-{family}-01", family
     assert block == [
         {
             "family": e.family,
