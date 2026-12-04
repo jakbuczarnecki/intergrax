@@ -51,7 +51,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-12-04T08:00:02+01:00
+Earlier approval (history only): operator @ 2026-12-04T08:00:02+01:00
 Approved digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
 Relayed by: orchestrator session local_677dfc06 (ARCH-FREEZE native orchestration); confirmed by the Operator in the implementer session
 

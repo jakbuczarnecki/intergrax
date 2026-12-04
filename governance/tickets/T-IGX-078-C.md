@@ -66,7 +66,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-29
+Earlier approval (history only): operator @ 2026-11-29
 
 Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
 

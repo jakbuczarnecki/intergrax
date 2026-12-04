@@ -54,4 +54,6 @@ Anything outside the plan write set; register and ledger files; skip, xfail, all
 
 ## Lifecycle state
 
-plan_pending — batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.

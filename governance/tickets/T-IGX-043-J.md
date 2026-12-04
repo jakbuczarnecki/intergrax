@@ -44,7 +44,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-21T12:00:00+01:00
+Earlier approval (history only): operator @ 2026-11-21T12:00:00+01:00
 
 Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 

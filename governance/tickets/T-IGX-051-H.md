@@ -49,7 +49,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-17T13:28:10+01:00
+Earlier approval (history only): operator-delegate @ 2026-11-17T13:28:10+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_3.md@62dcc99faf7dc2ab95b83e8e5dae2ce845366ec2
 Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 

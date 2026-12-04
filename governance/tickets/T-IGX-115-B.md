@@ -54,4 +54,6 @@ Guard, schema and record (`T-IGX-052-I`), held-path set (`T-IGX-115-A`), ruleset
 
 ## Lifecycle state
 
-plan_pending — batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+State note: batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.

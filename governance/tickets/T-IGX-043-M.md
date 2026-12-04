@@ -48,7 +48,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-23T07:30:00+01:00
+Earlier approval (history only): operator @ 2026-11-23T07:30:00+01:00
 
 Approved: operator-delegate @ 2026-12-04T14:03:47+01:00
 Delegation: governance/tickets/T-IGX-043-M.md@71f4c93c504a83f27337a918a840e51d440cd7f0
@@ -92,7 +92,9 @@ Part E manifest / consumer write set: **UNBLOCKED** (operator D3); implementatio
 
 ## Lifecycle state
 
-quality_gate — Part E E0–E3 qualified on `development` @ AF-W3-BATCH-12-14 (stale manifest guards corrected; no independent PASS).
+quality_gate
+
+State note: Part E E0–E3 qualified on `development` @ AF-W3-BATCH-12-14 (stale manifest guards corrected; no independent PASS).
 
 Part E E0–E3 authorized OD-W06-AUTH-01 @ 2026-11-23
 

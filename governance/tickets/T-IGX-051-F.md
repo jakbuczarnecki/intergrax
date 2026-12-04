@@ -42,7 +42,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
+Earlier approval (history only): operator-delegate @ 2026-11-24T18:15:00+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
 Delegate session: package-c-publication
 

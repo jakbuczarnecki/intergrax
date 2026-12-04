@@ -30,7 +30,7 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-23T13:30:00+01:00
+Earlier approval (history only): operator @ 2026-11-23T13:30:00+01:00
 
 Approved: operator-delegate @ 2026-12-04T14:03:53+01:00
 Delegation: governance/tickets/T-IGX-065-A.md@9c6cb6e3ab2f9efc72d2f834ecd88c71c73c4e99
