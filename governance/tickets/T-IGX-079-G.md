@@ -6,7 +6,7 @@ Record the Operator decisions of 2026-12-04 on DEC-01, DEC-02, DEC-03, DEC-07, D
 
 Plan: [PLAN_T-IGX-079-G.md](plans/PLAN_T-IGX-079-G.md).
 
-**Status:** Plan digest approved by the Operator on 2026-12-04 (see `Approved:` below). MP edits are permitted only within the write-set.
+**Status:** Closed on 2026-12-04 (see checkpoint II-W0-G-CLOSURE-01). Plan digest was approved by the Operator on 2026-12-04 (see `Approved:` below). MP edits were permitted only within the write-set.
 
 ## Plan digest
 
@@ -59,7 +59,7 @@ plan_pending -> (Operator `Approved:` bound to digest) plan_approved -> in_progr
 
 ## Lifecycle state
 
-in_progress
+closed
 
 ## Checkpoints
 
@@ -75,3 +75,7 @@ These recorded decisions are NOT a plan approval. The `Approved:` line stays abs
 **II-W0-G-MP-AMENDMENT-EXECUTED-01 (2026-12-04):** The three approved MP edits were executed in the commit that carries this checkpoint (base: approval commit `defa6c70680035fffb6dca7c4feed98ba7f6ea51`; this commit's own SHA is its git identity): (a) DEC-02 header rows (MP:15, 16, 20); (b) two sentences in §5.2 near MP:156 (DEC-01, DEC-12); (c) one pointer note after the §8 traceability table, before `### 8.1` (DEC-21, DEC-01). No package, ID, graph, table row or line-initial `Approved:` changed in the MP. Validators at execution: `plan_digest` = `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6` (unchanged); `verify_plan_approval` exit 0; `verify_ticket_lifecycle --plan` exit 0; `git diff --check` exit 0. Lifecycle stays `in_progress`: independent review is pending before `quality_gate`. The ticket is not closed.
 
 Review fixes applied (3 LOW wording fixes); independent review PASS_WITH_FIXES.
+
+**II-W0-G-QUALITY-GATE-01 (2026-12-04):** Base `1da6d05da26dc6b2c5a1ef63e6913f36d1b534fb` (`origin/development`, contains merge of PR #824). `uv run python -m scripts.governance.igx_gov ticket` exit 0 (`PASS push-fast`, `[INFO] igx_gov ticket: OK`). Lifecycle `in_progress` -> `quality_gate` -> `ready_for_audit`. Documentation-only ticket; no product path touched.
+
+**II-W0-G-CLOSURE-01 (2026-12-04):** Operator explicitly requested closure (chat 2026-12-04, verbatim: „Tak, domknij”). Work merged to `development` via PR #824, merge commit `1da6d05da26dc6b2c5a1ef63e6913f36d1b534fb`. Independent reviews: ticket and plan PASS_WITH_FIXES; executed MP amendment PASS_WITH_FIXES; all fixes applied in commits `a1430c7b4` and `703086431`. Plan digest unchanged: `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6`. Lifecycle `ready_for_audit` -> `closed`. This closure opens no gate and does not authorize W1. The register refresh (REG:37 blob, REG:52) stays out of scope and is deferred to the next II acceptance-record update.
