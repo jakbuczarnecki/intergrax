@@ -1,7 +1,9 @@
-# PLAN T-IGX-120-E - II-W1-05 reference workload suite
+# PLAN T-IGX-140-E - II-W1-05 reference workload suite
 
 Prepared at `development` @ 2f37d6b7293986a95f915918da8b133c6c2fea92. Execution branch and worktree: `ii-w1-05` (`_wt/intergrax/ii-w1-05`).
 MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` (package block at MP:642). MP wins on conflict.
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 Status: plan only. Execution waits for GATE-II-ENTRY (ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY). This plan opens no gate.
 
@@ -21,10 +23,10 @@ Design and seal families REF-II-01..06 (MP:3375, MP:3226-3231) with independent 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_FIXTURE_MANIFEST.json`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_CUSTODY_PROTOCOL.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_fixtures/` (development and tuning fixtures only)
-- `governance/tickets/T-IGX-120-E.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-E.md`
+- `governance/tickets/T-IGX-140-E.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-E.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-120-E/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-140-E/<run>/`.
 Out of scope: product code, tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check
@@ -51,7 +53,7 @@ uv run python -c "import hashlib,pathlib,sys; [print(hashlib.sha256(p.read_bytes
 
 ## Test contract
 
-Digest reproduction (last command) must match the manifest for every allowed fixture. Overlap and material-equivalence check between populations and one injected contamination case must be shown to be detected, using a script kept under `.tmp/proof/T-IGX-120-E/<run>/` with its digest recorded. No pytest.
+Digest reproduction (last command) must match the manifest for every allowed fixture. Overlap and material-equivalence check between populations and one injected contamination case must be shown to be detected, using a script kept under `.tmp/proof/T-IGX-140-E/<run>/` with its digest recorded. No pytest.
 Ticket validators: `plan_digest.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py --plan`,
 `check_docs_domain_pairs.py`, `uv run python -m scripts.governance.igx_gov ticket`.
 

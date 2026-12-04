@@ -1,4 +1,4 @@
-# T-IGX-120-E | II-W1-05 reference workload suite
+# T-IGX-140-E | II-W1-05 reference workload suite
 
 ## Scope
 
@@ -10,13 +10,13 @@ Write set:
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_FIXTURE_MANIFEST.json`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_CUSTODY_PROTOCOL.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_fixtures/` (development and tuning fixtures only)
-- `governance/tickets/T-IGX-120-E.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-E.md`
+- `governance/tickets/T-IGX-140-E.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-E.md`
 
 ## Plan digest
 
-Plan digest: 5598a1169fb94dd0ba412e5faaa58b713c28faf1005af769536a17c4b9244075
-Plan: governance/tickets/plans/PLAN_T-IGX-120-E.md
+Plan digest: ca8df293a8c6d3dc1c8c5080671ecc71ca4aac5d6363e292415e75e42316e7d0
+Plan: governance/tickets/plans/PLAN_T-IGX-140-E.md
 
 ## Status
 
@@ -25,7 +25,7 @@ approval is recorded. Dependencies: II-W1-01 accepted (MP:654). Named human cust
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". Digest reproduction (last command) must match the manifest for every allowed fixture. Overlap and material-equivalence check between populations and one injected contamination case must be shown to be detected, using a script kept under `.tmp/proof/T-IGX-120-E/<run>/` with its digest recorded. No pytest.
+See the plan sections "Reproduction commands" and "Test contract". Digest reproduction (last command) must match the manifest for every allowed fixture. Overlap and material-equivalence check between populations and one injected contamination case must be shown to be detected, using a script kept under `.tmp/proof/T-IGX-140-E/<run>/` with its digest recorded. No pytest.
 
 ## Out of scope
 
