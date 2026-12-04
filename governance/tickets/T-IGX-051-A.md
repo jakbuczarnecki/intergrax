@@ -38,9 +38,9 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-A.md` (drafted at `.tmp
 
 ## Approved
 
-Approved: operator @ 2026-12-04T12:44:04+01:00 — Decision 4, packet item A1 (D1 re-pin amendment, digest `8a5c246a…`), Operator words "Tak, wg rekomendacji"; with Decision 2 items E1-E4.
-
-Previous approval (digest `295addbe…`, superseded by the line above): operator-delegate, 2026-11-22T11:06:58+01:00.
+Approved: operator-delegate @ 2026-11-22T11:06:58+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
+Delegate session: local_219530f7-bbc9-4105-a52c-fadcbe8fea39
 
 ## Test contract
 
