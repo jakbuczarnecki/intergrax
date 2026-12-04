@@ -34,6 +34,8 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import A
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentCandidateDraft,
+    AgentCandidateEvidenceBundle,
+    AgentCandidateStatus,
     AgentDesignObjective,
     AgentDesignSearchRun,
     AggregateResourceLimits,
@@ -816,11 +818,16 @@ class PartialCandidateTelemetryPort(FinalResponseLabRootPort):
         super().__init__()
         self._candidate_tokens = candidate_tokens
         self._candidate_monetary = candidate_monetary
+        self.outcomes: list[AdasRootExecutionOutcome] = []
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         outcome = await super().execute_root(request)
-        if request.label != "candidate" or not outcome.succeeded:
-            return outcome
+        if request.label == "candidate" and outcome.succeeded:
+            outcome = self._override_candidate_telemetry(outcome)
+        self.outcomes.append(outcome)
+        return outcome
+
+    def _override_candidate_telemetry(self, outcome: AdasRootExecutionOutcome) -> AdasRootExecutionOutcome:
         tokens = outcome.tokens_consumed if self._candidate_tokens is ... else self._candidate_tokens
         monetary = outcome.monetary_consumed if self._candidate_monetary is ... else self._candidate_monetary
         return AdasRootExecutionOutcome(
@@ -831,6 +838,30 @@ class PartialCandidateTelemetryPort(FinalResponseLabRootPort):
             monetary_consumed=monetary,  # type: ignore[arg-type]
             succeeded=True,
         )
+
+
+class SealedAppendRecordingArchive(InMemoryAgentDesignArchive):
+    """Record sealed evidence appends without changing archive behaviour."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sealed_appends: list[AgentCandidateEvidenceBundle] = []
+
+    def append_sealed_evidence_bundle(
+        self,
+        bundle: AgentCandidateEvidenceBundle,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> AgentCandidateEvidenceBundle:
+        self.sealed_appends.append(bundle)
+        return super().append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+
+
+def _observed_total(values: list[float | None]) -> float | None:
+    """A search-wide total exists only when every executed arm measured the metric."""
+    measured = [value for value in values if value is not None]
+    return sum(measured) if len(measured) == len(values) else None
 
 
 class FailOnNthConsumeLedger:
@@ -895,7 +926,7 @@ class FailOnNthConsumeLedger:
             id="candidate-partial-monetary",
         ),
         pytest.param(
-            lambda: FinalResponseLabRootPort(),
+            lambda: PartialCandidateTelemetryPort(),
             lambda objective: FailOnNthConsumeLedger(
                 AdasAggregateCanonicalLedger.for_objective(
                     objective,
@@ -912,7 +943,7 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     port_factory,
     ledger_factory,
 ) -> None:
-    archive = InMemoryAgentDesignArchive()
+    archive = SealedAppendRecordingArchive()
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline)
@@ -926,6 +957,31 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     )
     result = await controller.run(objective)
     assert len(port.execution_ids) == 2
+    assert port.execution_ids[0] != port.execution_ids[1]
+    assert result.status == "failed"
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
-    assert result.status == "completed"
-    assert result.candidate_execution_ref is not None
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "accounting_incomplete"
+    assert "candidate" in result.structured_stop_reason.detail
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref == port.execution_ids[1]
+    assert len(result.generated_candidate_ids) == 1
+    assert result.resource_accounting == ResourceAccountingEvidence(
+        tokens_consumed=_observed_total([item.tokens_consumed for item in port.outcomes]),
+        monetary_consumed=_observed_total([item.monetary_consumed for item in port.outcomes]),
+        root_executions_consumed=2,
+    )
+
+    candidate_id = result.generated_candidate_ids[0]
+    scope = {"tenant_id": objective.tenant_id, "workspace_id": objective.workspace_id}
+    history = archive.get_candidate_history(candidate_id, **scope)
+    assert [record.status for record in history] == [
+        AgentCandidateStatus.DRAFT,
+        AgentCandidateStatus.STATIC_GATE_PASSED,
+    ]
+    latest = archive.get_latest_candidate_snapshot(candidate_id, **scope)
+    assert latest is not None
+    assert latest.status is AgentCandidateStatus.STATIC_GATE_PASSED
+    # The public archive contract lists no bundles, so every recorded append is looked up by id.
+    sealed = [archive.get_sealed_evidence_bundle(item.bundle_id, **scope) for item in archive.sealed_appends]
+    assert sealed == []
