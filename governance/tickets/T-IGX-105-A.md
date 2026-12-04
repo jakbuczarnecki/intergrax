@@ -2,9 +2,11 @@
 
 ## Scope
 
-Preparation only, under **OD-AHE-W2 option A (staged)** with D-1..D-4 as accepted by the Operator: register the AHE W2 plan and this ticket. Write set: `governance/tickets/T-IGX-105-A.md` and `governance/tickets/plans/PLAN_T-IGX-105-A.md`.
+Preparation only, under **OD-AHE-W2 option A (staged)** with D-1..D-4 as accepted by the Operator: register the AHE W2 plan, this ticket and the AHE roadmap execution plan. Write set (3 paths): `governance/tickets/T-IGX-105-A.md`, `governance/tickets/plans/PLAN_T-IGX-105-A.md` and `governance/tickets/plans/AHE_ROADMAP_EXECUTION_PLAN.md`.
 
 Canonical plan: [`plans/PLAN_T-IGX-105-A.md`](plans/PLAN_T-IGX-105-A.md).
+
+Companion document, non-normative: [`plans/AHE_ROADMAP_EXECUTION_PLAN.md`](plans/AHE_ROADMAP_EXECUTION_PLAN.md). It grants no authority; every launch gate LG-01..LG-16 still needs its own decision.
 
 W2 status is **PLANNED**; execution is **NOT started**. Staging: W2-B01 execution only after AHE-0004 is accepted; W2-B02 and W2-B03 additionally after W1 formal acceptance. Entry and exit conditions: plan, section 8.
 
