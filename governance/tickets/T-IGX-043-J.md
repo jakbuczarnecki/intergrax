@@ -16,6 +16,8 @@ This scaffold records scope only. No PASS, FRZ promotion, or independent-verific
 
 Plan digest: 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d
 
+Pending plan digest (unsigned, plan amended after the 2026-12-04 review): a090ddd27cdb89434f49bb9f1b8bde8220a2ea14cfb45bc10dc8256ceaab4254
+
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-J.md`](plans/PLAN_T-IGX-043-J.md).
 
 ## Operator signing delegation (batch of 2026-12-04)
