@@ -1,11 +1,12 @@
-# FRZ-PLG-05 / T-IGX-043-A A4 - prefix run at 7729009d (parent of the fix) with only the new test file overlaid
+# FRZ-PLG-05 / T-IGX-043-A A4 - prefix run with only the new test file overlaid on the parent of the fix
+# HEAD: 157e1dc975ca488c643b1e3f0e27aa0c570ec414
 # Command: uv run --frozen pytest tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py
 # Step 0 (fix candidate): NT-PLG-05-2 = SecurityAssemblyError / plugin_provenance_invalid; NT-PLG-05-5 = ToolCatalogBootstrapError / plugin_provenance_invalid; 5 passed (matches plan 22.3)
 # Expected here: NT-PLG-05-2, -5, -6 fail (-6 structural TypeError, not counted); -3, -4 pass
 
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
-cachedir: build\pytest\6204-6b578f3e\pytest-cache
+cachedir: build\pytest\44600-d5929f84\pytest-cache
 rootdir: D:\Projekty\_wt\intergrax\af-b1-043a-pre
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
@@ -18,8 +19,8 @@ tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py F [
 ================================== FAILURES ===================================
 ___ test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file ____
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000210241C2810>
-tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/6204-6b578f3e/test_rw_plg05_strict_host_wiri0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001EA6F2228A0>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/44600-d5929f84/test_rw_plg05_strict_host_wiri0')
 
     @pytest.mark.usefixtures("isolated_host_bootstrap")
     def test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file(
@@ -54,8 +55,8 @@ tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:162
 Wrote build\agent_fleet_inventory.json (21 agents)
 _____ test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin ______
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000021024185880>
-tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/6204-6b578f3e/test_rw_plg05_strict_catalog_b0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001EA6F222660>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/44600-d5929f84/test_rw_plg05_strict_catalog_b0')
 
     @pytest.mark.usefixtures("isolated_host_bootstrap")
     def test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin(
@@ -101,8 +102,8 @@ E       tests.unit.applications.test_rw_plg05_strict_composition_installed_diges
 tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:204: _StopWiring
 ______________ test_rw_plg05_harness_forwards_plugin_provenance _______________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000021026AA47A0>
-tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/6204-6b578f3e/test_rw_plg05_harness_forwards0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001EA71474740>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/44600-d5929f84/test_rw_plg05_harness_forwards0')
 
     def test_rw_plg05_harness_forwards_plugin_provenance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         admission = _installed_plugin_admission(monkeypatch, tmp_path, altered=False)
@@ -127,4 +128,4 @@ tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:228
 FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file
 FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin
 FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_harness_forwards_plugin_provenance
-========================= 3 failed, 2 passed in 3.59s =========================
+======================== 3 failed, 2 passed in 27.47s =========================
