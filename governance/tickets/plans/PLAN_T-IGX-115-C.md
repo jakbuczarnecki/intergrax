@@ -21,7 +21,7 @@ Plus the ticket file. Pass an explicit test `tenant_id` to the loader calls; ali
 
 One pytest or ruff command per verification step; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first at base and verification after the change (same command): `uv run pytest tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py -q`; record the three failing ids and messages. A missing optional dependency or environment error is reported, not skipped.
+1. Red-first at base and verification after the change (same command): `uv run pytest tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py -q`; record the three failing ids and messages. Expected failure type per node (read from source, not run): the two `test_fixture_dataset_ingestion.py` nodes (`test_docx_ingestion`, `test_txt_ingestion`) fail with `TypeError` (missing `tenant_id`); `test_html_ingestion` and `test_xlsx_ingestion` make the same call and fail the same way only when their optional extras are installed, else skip; `test_image_handler_builds_parser` fails with `RuntimeError`, not `TypeError` (`ImageSmartDocumentHandler.build_parsers` is unsupported), so its parser identity assertion moves to `ImageSmartParser.parser_id()`. Any other failure type stops the ticket. A missing optional dependency or environment error is reported, not skipped.
 2. `uv run python -m scripts.governance.igx_gov ticket`
 
 No product path changes.

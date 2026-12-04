@@ -14,7 +14,7 @@ This plan authorizes **diagnosis only**. Frozen write set:
 docs/project/maintainers/qualification/arch_freeze_program/continuation/kr/KR-24_SCAFFOLD_AUTHORITY.md
 ```
 
-Plus the ticket file. The `xfail` marker, the scaffold and the authority stay unchanged. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
+The record file is **new**. Plus the ticket file. The `xfail` marker, the scaffold and the authority stay unchanged. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
 
 The record holds base SHA, the failure under `--runxfail`, the failing authority rule, the owning module and the proposed fix with its files. Weakening the STRICT authority is not a proposal option.
 

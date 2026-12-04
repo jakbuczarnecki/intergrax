@@ -6,7 +6,7 @@ Known red KR-15 (disposition FIX). State and exact write set: plan sections 1 an
 
 ## Plan digest
 
-Plan digest: b2673f99d23da5e8b4c58ae57df9744decdc18ca19d2772b5f417cade1658827
+Plan digest: 2dea887482b35fdc65c204fc389f922b60eeb40047c8f146e69572962f68b5d1
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-M.md`](plans/PLAN_T-IGX-115-M.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 

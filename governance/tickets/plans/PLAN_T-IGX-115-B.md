@@ -36,10 +36,10 @@ One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (
 
 ## 6. Operator questions
 
-Q2 separate K3 tickets: recommended default yes. Q3 move the CI wiring from 052-I to this ticket: recommended default yes.
+Q1 guard active at G2 with record phase `FREEZE_HOLD` (shared with `T-IGX-052-I` Q1): recommended default yes. Q2 separate K3 tickets: recommended default yes. Q3 move the CI wiring from 052-I to this ticket: recommended default yes.
 
 ## 7. Review and out of scope
 
-Independent V reviewer. Out of scope: guard, schema, record, held-path set, ruleset settings, FRZ promotion, product paths.
+Independent V reviewer. Out of scope: guard, schema and record (`T-IGX-052-I`), held-path set (`T-IGX-115-A`), ruleset settings, FRZ promotion, product paths.
 
 Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, G2 or M3. An implementer never approves or independently reviews their own work. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-115-B.md` and no AI-tool attribution.

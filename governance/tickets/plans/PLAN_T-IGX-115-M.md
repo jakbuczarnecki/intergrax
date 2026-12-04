@@ -14,7 +14,7 @@ This plan authorizes **diagnosis only**. Frozen write set:
 docs/project/maintainers/qualification/arch_freeze_program/continuation/kr/KR-15_POLLUTER.md
 ```
 
-Plus the ticket file. No file under `tests/`, `intergrax/` or elsewhere changes. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
+The record file is **new**. Plus the ticket file. No file under `tests/`, `intergrax/` or elsewhere changes. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
 
 Bounded hunt: reproduce the red set at a recorded base SHA, then bisect the preceding test files by halves; at most 12 pytest runs. The record holds base SHA, commands, the 14 node ids, the polluting node and mutated registry, the proposed fix with its files, or `NOT FOUND` with the remaining candidate set.
 
@@ -23,8 +23,9 @@ Bounded hunt: reproduce the red set at a recorded base SHA, then bisect the prec
 One pytest or ruff command per verification step; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
 1. `uv run pytest tests/unit/applications/test_harness_evaluation_wiring.py -q` (isolation baseline)
-2. Bisect runs, one command each, listed verbatim in the record.
-3. `uv run python -m scripts.governance.igx_gov ticket`
+2. Combined-run reproduce (candidate, not run for this plan; counts against the 12 runs): `uv run pytest tests/contract tests/qualification/compat_x tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py tests/unit/applications/test_harness_evaluation_wiring.py -q`. If it does not reproduce the red set, record that.
+3. Bisect runs, one command each, listed verbatim in the record.
+4. `uv run python -m scripts.governance.igx_gov ticket`
 
 Run serially with `T-IGX-115-F` (both order-dependent).
 

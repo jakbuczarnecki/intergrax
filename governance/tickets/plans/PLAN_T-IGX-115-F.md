@@ -14,7 +14,7 @@ This plan authorizes **diagnosis only**. Frozen write set:
 docs/project/maintainers/qualification/arch_freeze_program/continuation/kr/KR-19_IMPORT_CYCLE.md
 ```
 
-Plus the ticket file. No file under `tests/` or `intergrax/` changes. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
+The record file is **new**. Plus the ticket file. No file under `tests/` or `intergrax/` changes. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
 
 The record holds base SHA, isolation and combined-run results, the history of the two xfail cases (commits that added or removed them), the cycle path if reproduced, and a proposed fix or `CLOSURE CANDIDATE`. At most 8 pytest runs.
 
@@ -24,7 +24,7 @@ One pytest or ruff command per verification step; pytest only behind `D:\Projekt
 
 1. `uv run pytest tests/unit/test_dep1_dependency_foundation.py -q`
 2. `uv run pytest tests/qualification/pdc_x/p6_repair/test_p6r_observability_import.py -q`
-3. Combined-order runs, listed verbatim in the record.
+3. Combined-order run (candidate, not run for this plan): `uv run pytest tests/qualification/pdc_x/p6_repair tests/unit/test_dep1_dependency_foundation.py -q`. Any further order is listed verbatim in the record.
 4. `uv run python -m scripts.governance.igx_gov ticket`
 
 Run serially with `T-IGX-115-M`.
