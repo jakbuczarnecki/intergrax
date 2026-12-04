@@ -22,6 +22,12 @@ _(awaiting operator DP-54 implementation mandate)_
 
 `scripts/` product implementation without new approval; FRZ promotion; claiming ECAP-EXEC exists.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-4 T-IGX-052-E. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `1123bb71677bb0f4145d156557a0c1076e45447027311614f4b15364bfc14586`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
 draft

@@ -42,6 +42,12 @@ Exact pytest paths and gate script invocations are defined only in the approved 
 - FRZ stage promotion, G6 PASS, merge to `development`, or IIAC re-pin.
 - Copying an external roadmap or prior signed draft from outside this repository into tracked trees.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-F. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
 in_progress

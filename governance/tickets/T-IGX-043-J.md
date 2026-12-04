@@ -51,9 +51,17 @@ Defined in the plan (red-first negative tests, regression node list, `uv run pyt
 
 TENANT **T-IGX-051-A**, FC-1/FC-3 file overlap without declared merge order, `scripts/` and `.github/` unless a later plan amendment names them, FRZ promotion, FCS, merge to `arch-freeze/rw-train`, `ARCH_FREEZE_CLOSED`.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
-in_progress — part 1 (F01–F04) published @ `2c6d7af1a`; part 2 (E2 + owner batch) open; no ticket closure
+in_progress
+
+part 1 (F01–F04) published @ `2c6d7af1a`; part 2 (E2 + owner batch) open; no ticket closure
 
 ## RW traceability (GA.2R)
 

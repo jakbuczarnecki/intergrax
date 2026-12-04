@@ -36,9 +36,17 @@ Defined in the plan (injection fixtures, STRICT negative tests, regression nodes
 
 TENANT **051-A**, GATES **051-F**, SUPPLY **051-B/N**, merge to `rw-train`, FRZ promotion, FCS.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-C. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
-in_progress — P-R0-6: trust slice green; **not closed**
+in_progress
+
+P-R0-6: trust slice green; **not closed**
 
 §7 fala 5A slice 3+: `NT-TRUST-06` **1 passed**, tenant-scope **11 passed**, §7.2 **64 passed** @ `dc083f6ea`; all `NT-TRUST-01`..`06` green; fala 5 close @ `e61e5136a`: trust+RAG **80 passed**, FC-3 bundle **260 passed**, 3 skipped — plan §7.2
 

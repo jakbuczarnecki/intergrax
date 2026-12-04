@@ -215,3 +215,14 @@ Session: `AF-W3-FUNCTIONAL-DELIVERY-07`. Plan digest `969407ba56159dc4be23820146
 **Firm-scope landing:** SATISFIED within approved A1 write-set. G-05 / G-09 / G-11 held out; FRZ-SEC-06 host chain not settled on helper-only evidence.
 
 **Qualification:** representative SUPPLY firm batch 29/29 PASS @ head.
+
+## Landing record: PR #827 (2026-12-04)
+
+Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw-train` is read as `development` (decision D-01 of `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`). It changes no scope, plan, plan digest or approval.
+
+| Item | Result |
+|---|---|
+| Integration | PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`, 2026-12-04T08:45:41+01:00) into `development`; branch merge `2bdda0194` (`af-a3-051b`). |
+| Landed | FRZ-SEC-06 OP-B red-first evidence (`RED_AT_PREFIX`) with the host change for gap G-05 (amendment A1, `51e31f587`). |
+| Still open | The ticket residuals, including the AF-V2 review residual (MINOR-1, MINOR-2) and the open items of the SUPPLY closure; the independent audit `PT-Q02` is pending. |
+| Lifecycle | `in_progress`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |

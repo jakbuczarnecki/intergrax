@@ -25,6 +25,12 @@ Canonical plan: [governance/tickets/plans/PLAN_T-IGX-052-I.md](plans/PLAN_T-IGX-
 
 Every product, script or test edit until a plan is approved. No FRZ status is changed by this ticket file.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-4 T-IGX-052-I. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `fe1dc170121da0fab02f851a9a02578501848446d5752d6a01048ff64d1cc922`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
 plan_pending

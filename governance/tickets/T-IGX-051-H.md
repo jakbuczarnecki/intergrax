@@ -45,6 +45,12 @@ Nothing was run as a test when this ticket was drafted (only throwaway runs of t
 - Moving `jsonschema` and `tzdata` out of core (an install-contract change; question Q-DEP-04), a version upgrade of any locked package (question Q-DEP-02), the wiring of the ownership script into CI, the correction of the known-red register entry (questions Q-DEP-05, Q-DEP-06), the EDER part of FRZ-DEBT-02 and FRZ-DEBT-03 (`PT-R01..R03`).
 - Any merge, comment, close, reopen or rebase of a dependency-bot PR; the IIAC re-pin, the EBH-7 pin, FRZ status promotion, stage closure, GitHub settings and rulesets, the roadmap, the FRZ checklist, PDC-X and IIAC record directories, Docker or vendor work.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C2. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A1 (section 17, FRZ-DEBT-03); the approval block above does not cover it. Q-SEAM-03 reading in the decision record: "= 0" means no seam outside the inventory; inventoried seams are owned debt with a named owner. Per Q-SEAM-05 the target development is effective only after the OD-AF-23 record pull request is merged. No PASS is recorded here.
+
 ## Lifecycle state
 
 in_progress
@@ -78,3 +84,14 @@ Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section g
 | NT-ROW-003 | A4-005 | NT-RW-DEP-01 |
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## Landing record: PR #827 (2026-12-04)
+
+Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw-train` is read as `development` (decision D-01 of `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`). It changes no scope, plan, plan digest or approval.
+
+| Item | Result |
+|---|---|
+| Integration | PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`, 2026-12-04T08:45:41+01:00) into `development`; branch merge `67a3677f6` (`af2/051h-op-b-debt`). |
+| Landed | Part OP-B only: FRZ-DEBT-02 seeded red-first evidence (`RED_AT_PREFIX`); seed `f45b6464` and revert `7c53ce65` are on `development`. |
+| Still open | FRZ-DEBT-03 stays `EVIDENCE_MISSING` (amendment under D-03); the independent audit `PT-Q02` is pending. |
+| Lifecycle | `in_progress`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |

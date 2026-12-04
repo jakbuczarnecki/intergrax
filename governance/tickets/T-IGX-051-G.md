@@ -44,6 +44,12 @@ Commands and paths are only in the promoted plan §7; this ticket does not run p
 - Dependency upgrades or `uv.lock` changes (`T-IGX-051-H` disposition: no upgrade this wave).
 - FRZ promotion, G6 PASS, merge authority.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C3. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A1 (section 7, FRZ-TYP-05 OP-B red-first); the approval block above does not cover it. The counts measured at the implementation pin come back to the Operator (row P-1b, Q-TYP05-02).
+
 ## Lifecycle state
 
 in_progress
