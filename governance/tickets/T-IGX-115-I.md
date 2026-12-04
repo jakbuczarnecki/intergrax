@@ -12,7 +12,9 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-I.md`](plans/PLAN_T-IG
 
 ## Approved
 
-_(awaiting operator)_
+Approved: operator-delegate @ 2026-12-04T18:28:23+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_5d0f37b6-f199-4f67-872e-a70889cd8d91
 
 ## Test contract
 
@@ -22,6 +24,12 @@ Plan section 5: one pytest command over the five existing architecture gate test
 
 Gate implementation, `scripts/`, `tests/`, `governance/architecture/`, `.github/`, product paths, the DP-14 slice (`T-IGX-046-H`), PT-G02, the ENT manifest, FRZ promotion.
 
+## Implementer session
+
+Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
+
 ## Lifecycle state
 
-plan_pending — batch B3: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_approved
+
+State note: batch B3: plan digest approved by delegate signature; no work under this digest has started.
