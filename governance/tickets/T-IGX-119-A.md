@@ -1,0 +1,111 @@
+# T-IGX-119-A — Tier-1 production GovernanceService composition (bundle-attested post-run governance)
+
+## Scope
+
+Operator decision 2026-12-04 (E9), carried into the Enterprise Campaign as NEW-P3: a ticket for a production `GovernanceService` composition in Tier-1 instead of expanding T-IGX-097-B's write set.
+
+Problem (verified): a `production_mode=True` runtime context cannot be built without a `GovernanceService` (`intergrax/runtime/execution/agent_runtime_context.py:425-426`). The only non-test providers are the LAB stub `LabAllowGovernanceService` (`intergrax/runtime/wiring/harness_governance.py:12-27`, returns `None`) and test doubles; no production composition exists (`GovernanceService(` appears only in tests). The shared bridge `build_runtime_context_from_environment` calls `RuntimeContext.build(...)` with no `governance_service` parameter (`intergrax/applications/_shared/runtime_config_bridge.py:313-317`). Post-run decisions are projected with no bundle provenance (`intergrax/runtime/governance/governance_policy_decision_evidence_recording.py:88-92`), which the reconstruction projection rejects as `policy decision provenance missing required field: policy_bundle_id` (`intergrax/runtime/observability/reconstruction/policy_provenance_projection.py:75,102-106`).
+
+Deliver, in Tier-1 only:
+
+1. A fail-closed composition that builds a real `GovernanceService` from explicit, host-admitted inputs (an `ImmutableRuntimePolicyBundle` plus the replay/metrics components `ExecutionGuard` requires, `execution_guard.py:40-49`), with no defaults and no LAB fallback.
+2. Bundle attestation of the post-run decision: the composed service returns an evaluation that carries the admitted bundle id/version/canonical digest, and the post-run decision projection stamps exactly those values (never fabricated; absent when the evaluation is not bundle-attested).
+3. A pass-through `governance_service` parameter on `build_runtime_context_from_environment` so a host can supply the composed service; omission stays fail-closed in `production_mode`.
+
+Linked domain docs: `docs/project/architecture/GOVERNED_EXECUTION.md` (POST_RUN row, :694) paired with `docs/project/maintainers/plans/GOVERNED_EXECUTION.md`; tier rules in `docs/project/architecture/PLATFORM_FOUNDATION.md`. Plan: `governance/tickets/plans/PLAN_T-IGX-119-A.md`.
+
+Consumer wiring (GCA host) is NOT part of this ticket; see plan section "Consumer follow-up" and T-IGX-097-B.
+
+## Provenance (re-ticket of verified work)
+
+This ticket re-tickets work already implemented under an earlier unpublished local ticket id on branch `ec-orch/t7-102a-impl`
+(base `8f2d0e819`). Source commits: RED tests `49afab136`, implementation `cdbf4833b`. Earlier approvals do not carry over.
+Method: `git cherry-pick --no-commit` of each source commit on current `origin/development`; the only manual change is the
+ticket id in three module docstrings. Identity check: `git patch-id --stable` of the source diff and of the replayed
+product/test diff after id substitution; any other difference is listed. RED-0 witness of the earlier run: driving
+`PolicyEngine().evaluate_pre_llm(...)` through the governance evidence recorder persists a `POLICY_DECISION` fact without
+bundle provenance (`runtime_policy_engine.py:633`); that producer is T-IGX-119-B, not this ticket.
+Earlier independent verifier result: PASS-SCOPED, 57 passed / 4 failed, the same 4 failing on the baseline:
+`test_runtime_context_governance.py::test_runtime_context_requires_governance_in_production_mode`,
+`test_reference_harness_strict.py::test_strict_harness_builds_production_context_with_governance`,
+`test_reference_harness_strict.py::test_strict_harness_without_trace_db_raises_on_context_build`,
+`test_gov_x2_r3_post_run_tenant_contract.py::test_gov_x2_r3_03_uaep_propagates_request_tenant`.
+The new acceptance evidence is a fresh independent verifier run on the exact new SHA.
+
+## Plan digest
+
+Plan digest: 2f93dc85d29bc3bb416151bcdef99de6d2bb69317b2cf781cf4e508d3e085f84
+
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-A.md`](plans/PLAN_T-IGX-119-A.md).
+
+## Approved
+
+## Write set
+
+```text
+intergrax/runtime/governance/production_governance_composition.py
+intergrax/runtime/governance/governance_policy_decision_evidence_recording.py
+intergrax/applications/_shared/runtime_config_bridge.py
+tests/unit/runtime/governance/test_production_governance_composition.py
+tests/unit/applications/test_runtime_config_bridge_governance_service.py
+governance/tickets/T-IGX-119-A.md
+governance/tickets/plans/PLAN_T-IGX-119-A.md
+```
+
+The first file is new. No file under `agents/` or `applications/` is edited. `intergrax/runtime/governance/service.py`, `execution_guard.py`, `agent_runtime_context.py`, `harness_governance.py` and every LAB path stay unchanged.
+
+## Test contract
+
+Executed in TDD order (RED before GREEN); one `uv run pytest` per verification step with several paths.
+
+New tests (must fail before the change, pass after):
+
+```text
+tests/unit/runtime/governance/test_production_governance_composition.py
+tests/unit/applications/test_runtime_config_bridge_governance_service.py
+```
+
+Required cases in the new tests:
+
+- positive: composition returns a `GovernanceService` instance bound to the admitted bundle; `evaluate(...)` returns an evaluation carrying the bundle id, version and canonical digest unchanged.
+- positive: `invoke_post_run_governance` with a recorder persists a fact whose `policy_bundle_id`, `policy_bundle_version`, `policy_bundle_digest` equal the admitted bundle, and the reconstruction projection accepts it.
+- negative controls: missing bundle; bundle with empty id or version; bundle whose `canonical_digest` does not match the recomputed digest; missing or non-`ExecutionGuard`-compatible components; each raises a typed composition error before any `GovernanceService` exists.
+- negative control (no fabrication): a plain (non-attested) `GovernanceEvaluation` still yields a decision with empty bundle provenance.
+- negative control: `RuntimeContext.build(production_mode=True)` without `governance_service` still raises `ValueError`, and `build_runtime_context_from_environment` without the new parameter still raises it; the new parameter reaches `RuntimeContext.build` unchanged (same instance).
+- boundary: the new module imports nothing from `agents/`, `applications/` or `intergrax.runtime.wiring.harness_governance`.
+
+Regression (must stay green):
+
+```text
+tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py
+tests/unit/runtime/governance/test_runtime_context_governance.py
+tests/unit/runtime/governance/test_runtime_context_agent_runtime_governance.py
+tests/unit/agents/test_reference_harness_strict.py
+tests/unit/applications/test_prompt_wiring.py
+```
+
+Batch commands:
+
+```text
+uv run pytest tests/unit/runtime/governance/test_production_governance_composition.py tests/unit/applications/test_runtime_config_bridge_governance_service.py tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py tests/unit/runtime/governance/test_runtime_context_governance.py tests/unit/runtime/governance/test_runtime_context_agent_runtime_governance.py tests/unit/agents/test_reference_harness_strict.py tests/unit/applications/test_prompt_wiring.py
+uv run ruff check intergrax/runtime/governance/production_governance_composition.py intergrax/runtime/governance/governance_policy_decision_evidence_recording.py intergrax/applications/_shared/runtime_config_bridge.py tests/unit/runtime/governance/test_production_governance_composition.py tests/unit/applications/test_runtime_config_bridge_governance_service.py
+git diff --check
+uv run python -m scripts.governance.igx_gov ticket
+```
+
+Architecture/import-boundary gates that cover `intergrax/` (tier rule: `intergrax/` must not import `agents/` or `applications/`) run inside `igx_gov ticket`; if a named architecture test is found to cover `runtime/governance/` it is added to the first pytest command without widening the write set.
+
+## Out of scope
+
+- Any edit under `agents/` or `applications/` (GCA host wiring is T-IGX-097-B or a later Operator scope decision).
+- Stamping bundle identity on any other `POLICY_DECISION` producer. Reserved for **T-IGX-119-B**, scoped only after the RED-0 witness. Orchestrator evidence (2026-12-04), from the GCA smoke traceback in `.tmp/session/EC-T6/verifier3/W4.txt`:
+  - The run fails at `uaep_executor.py:325`, inside `build_context`. That is before `_emit_governance` (`:692`), and `HarnessKernel` is not on this path, so neither emitter ran.
+  - The likely producer is the strict orchestration governance evidence recorder. It is wired at `intergrax/applications/_shared/harness_host_runtime.py:548-561,614,728-732` and persists facts whose bundle fields come from `PolicyDecision.policy_bundle_id or ""` (`intergrax/contracts/governed_execution_governance_evidence.py:281-283`).
+  - Consequence: 119-A alone is not expected to clear the `policy_bundle_id` reconstruction diagnostic.
+- LAB fallback, permissive or fabricated defaults, resolver relaxation, SDD changes, changes to `GovernanceService`/`ExecutionGuard` semantics, changes to `LabAllowGovernanceService`.
+- New vendors, Docker, production configuration, secrets, dependency declarations, CI/hooks.
+- OTLP, MSE/tool-invoker composition and the other 097-B residuals; acceptance claims (G6, IIAC, EQO, smoke 3/3).
+
+## Lifecycle state
+
+plan_pending
