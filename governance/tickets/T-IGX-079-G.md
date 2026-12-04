@@ -6,11 +6,13 @@ Record the Operator decisions of 2026-12-04 on DEC-01, DEC-02, DEC-03, DEC-07, D
 
 Plan: [PLAN_T-IGX-079-G.md](plans/PLAN_T-IGX-079-G.md).
 
-**Draft status:** NOT EXECUTABLE. Lifecycle is `plan_pending`. No MP edit is permitted until the Operator adds an `Approved:` line bound to the plan digest below.
+**Status:** Plan digest approved by the Operator on 2026-12-04 (see `Approved:` below). MP edits are permitted only within the write-set.
 
 ## Plan digest
 
 Plan digest: 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6
+
+Approved: operator @ 2026-12-04 (digest 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6; chat answer "Tak, zatwierdzam")
 
 ## Authority and scope
 
@@ -57,7 +59,7 @@ plan_pending -> (Operator `Approved:` bound to digest) plan_approved -> in_progr
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
 
 ## Checkpoints
 
@@ -67,3 +69,5 @@ plan_pending
 2. **Question:** "Przyjmujesz cały pakiet rekomendacji, a poprawkę osobnym ticketem W0?" **Answer:** „Tak, osobny ticket”
 
 These recorded decisions are NOT a plan approval. The `Approved:` line stays absent until the Operator adds it. No gate is opened and no MP edit is authorized by this checkpoint.
+
+**II-W0-G-OPERATOR-PLAN-APPROVAL-01 (2026-12-04):** The Operator approved plan digest `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6`. **Question:** "Zatwierdzasz digest `7e82b700…236f6` linią `Approved:` w `T-IGX-079-G.md`?" **Answer:** „Tak, zatwierdzam”. Lifecycle moves `plan_pending` -> `plan_approved`. The plan file is unchanged. No gate is opened by this approval.
