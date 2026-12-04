@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-04T09:46:17.127410+00:00",
-  "execution_sha": "8ce8ef28f903923d605f0b94c5075c7e8cdb2733",
+  "generated_at": "2026-12-04T12:33:52.919511+00:00",
+  "execution_sha": "91893d8dd882172aa32a9a3f04eca3afa750dc90",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "80c09ed4f9bf563057e9d6416bb97712ad60a4f01e0e3d5cd279e04185e009a4",
+  "bindings_sha256": "b5ed4d67cf925a38a850b2af59245c63f1417db064ef3dd92e8817088259c269",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -8463,6 +8463,10 @@
           "state": "exists"
         },
         {
+          "path": "intergrax/applications/_shared/runtime_config_bridge.py",
+          "state": "exists"
+        },
+        {
           "path": "intergrax/integrations/contracts/sandbox_host.py",
           "state": "exists"
         },
@@ -8579,6 +8583,10 @@
           "state": "exists"
         },
         {
+          "path": "tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py",
+          "state": "exists"
+        },
+        {
           "path": "tests/unit/agent_distribution/test_agent_contract_authority.py",
           "state": "exists"
         },
@@ -8643,6 +8651,10 @@
           "state": "exists"
         },
         {
+          "path": "tests/unit/applications/test_fc2_memory_org_session_admission.py",
+          "state": "exists"
+        },
+        {
           "path": "tests/unit/applications/test_historical_projection_isolation_phase4e.py",
           "state": "exists"
         },
@@ -8651,7 +8663,15 @@
           "state": "exists"
         },
         {
+          "path": "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
+          "state": "exists"
+        },
+        {
           "path": "tests/unit/applications/test_memory_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_reference_hosts_memory_bridge.py",
           "state": "exists"
         },
         {
@@ -8706,7 +8726,30 @@
       "prose_mentions_not_in_write_set": [
         "tests/unit/rag/*"
       ],
-      "write_set_adjustments": {},
+      "write_set_adjustments": {
+        "extra_paths": [
+          {
+            "path": "tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), section A"
+          },
+          {
+            "path": "tests/unit/applications/test_fc2_memory_org_session_admission.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; PT-FC2 lands first"
+          },
+          {
+            "path": "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; T-AF2-RW-PLAN conditional edit lands first if triggered"
+          },
+          {
+            "path": "tests/unit/applications/test_reference_hosts_memory_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          },
+          {
+            "path": "intergrax/applications/_shared/runtime_config_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          }
+        ]
+      },
       "mandatory_tests": [
         "MEP G TENANT: cross-tenant read, write and install are rejected",
         "MEP G TENANT: a client-asserted tenant is refused"
@@ -8745,10 +8788,13 @@
         "tests/unit/agent_distribution/test_task_scoped_agents.py",
         "tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py",
         "tests/unit/applications/test_ac4_phase9_production_composition_e2e.py",
+        "tests/unit/applications/test_fc2_memory_org_session_admission.py",
         "tests/unit/applications/test_historical_projection_isolation_phase4e.py",
         "tests/unit/applications/test_mem_audit5a_production_provider_admission.py",
+        "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
         "tests/unit/applications/test_memory_wiring.py",
         "tests/unit/applications/test_nt_ten_red_first_probes.py",
+        "tests/unit/applications/test_reference_hosts_memory_bridge.py",
         "tests/unit/applications/test_rw_tenant_mcp_client_asserted_tenant.py",
         "tests/unit/applications/test_rw_tenant_online_evaluation_observation.py",
         "tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py",
@@ -8763,7 +8809,7 @@
         "tests/unit/tools/providers/test_t10_catalog_tools.py"
       ],
       "regression_commands": [
-        "uv run pytest tests/integration/agent_distribution/test_ac6_trust_lifecycle_e2e.py tests/integration/agent_distribution/test_canonical_agent_lifecycle_e2e.py tests/integration/agent_distribution/test_enterprise_projection_rehydration_e2e.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_evaluation_plane.py tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py tests/qualification/pdc_x/d1/test_d1_upgrade_retire.py tests/qualification/pdc_x/d1_repair/test_d1_repair_scope_and_evidence.py tests/qualification/pdc_x/d2/test_d2_rag_freshness.py tests/qualification/pdc_x/d2/test_d2_rag_freshness_wiring.py tests/qualification/pdc_x/d2_repair/test_d2r_freshness_hook_isolation.py tests/qualification/pdc_x/d8_repair/test_d8r_storage_tools_gate.py tests/qualification/pdc_x/p8_repair/test_r3_governed_keys.py tests/qualification/pdc_x/xd/test_xd_11_observability.py tests/unit/agent_distribution/test_agent_contract_authority.py tests/unit/agent_distribution/test_agent_distribution_build_remediation.py tests/unit/agent_distribution/test_agent_distribution_control_plane_governance.py tests/unit/agent_distribution/test_agent_distribution_desired_state_idempotent_scope.py tests/unit/agent_distribution/test_agent_distribution_desired_state_remediation.py tests/unit/agent_distribution/test_agent_distribution_drain_recovery_remediation.py tests/unit/agent_distribution/test_agent_distribution_tenant_denial_remediation.py tests/unit/agent_distribution/test_agent_manager.py tests/unit/agent_distribution/test_agent_platform_admin_service.py tests/unit/agent_distribution/test_agent_platform_composite_scope_coexistence.py tests/unit/agent_distribution/test_agent_platform_cross_layer_acceptance.py tests/unit/agent_distribution/test_delegated_subtasks.py tests/unit/agent_distribution/test_rw_tenant_install_cas.py tests/unit/agent_distribution/test_task_scoped_agents.py tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py tests/unit/applications/test_ac4_phase9_production_composition_e2e.py tests/unit/applications/test_historical_projection_isolation_phase4e.py tests/unit/applications/test_mem_audit5a_production_provider_admission.py tests/unit/applications/test_memory_wiring.py tests/unit/applications/test_nt_ten_red_first_probes.py tests/unit/applications/test_rw_tenant_mcp_client_asserted_tenant.py tests/unit/applications/test_rw_tenant_online_evaluation_observation.py tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py tests/unit/architecture/test_ebh_2e_ar1_a_r1_r1_install_authority_closure.py tests/unit/rag/governance/test_embedding_version_policy.py tests/unit/rag/governance/test_rw_tenant_reindex_hook_scope.py tests/unit/rag/ingest/test_ingest_embedding_version_policy.py tests/unit/runtime/nexus/test_rw_tenant_artifact_read_binding.py tests/unit/runtime/sandbox/test_rw_tenant_hosted_session_per_tenant.py tests/unit/tools/providers/storage/test_storage_tools.py tests/unit/tools/providers/test_rw_tenant_storage_workspace_keys.py tests/unit/tools/providers/test_t10_catalog_tools.py -q"
+        "uv run pytest tests/integration/agent_distribution/test_ac6_trust_lifecycle_e2e.py tests/integration/agent_distribution/test_canonical_agent_lifecycle_e2e.py tests/integration/agent_distribution/test_enterprise_projection_rehydration_e2e.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_evaluation_plane.py tests/qualification/pdc_x/d1/test_d1_adversarial_lifecycle.py tests/qualification/pdc_x/d1/test_d1_upgrade_retire.py tests/qualification/pdc_x/d1_repair/test_d1_repair_scope_and_evidence.py tests/qualification/pdc_x/d2/test_d2_rag_freshness.py tests/qualification/pdc_x/d2/test_d2_rag_freshness_wiring.py tests/qualification/pdc_x/d2_repair/test_d2r_freshness_hook_isolation.py tests/qualification/pdc_x/d8_repair/test_d8r_storage_tools_gate.py tests/qualification/pdc_x/p8_repair/test_r3_governed_keys.py tests/qualification/pdc_x/xd/test_xd_11_observability.py tests/unit/agent_distribution/test_agent_contract_authority.py tests/unit/agent_distribution/test_agent_distribution_build_remediation.py tests/unit/agent_distribution/test_agent_distribution_control_plane_governance.py tests/unit/agent_distribution/test_agent_distribution_desired_state_idempotent_scope.py tests/unit/agent_distribution/test_agent_distribution_desired_state_remediation.py tests/unit/agent_distribution/test_agent_distribution_drain_recovery_remediation.py tests/unit/agent_distribution/test_agent_distribution_tenant_denial_remediation.py tests/unit/agent_distribution/test_agent_manager.py tests/unit/agent_distribution/test_agent_platform_admin_service.py tests/unit/agent_distribution/test_agent_platform_composite_scope_coexistence.py tests/unit/agent_distribution/test_agent_platform_cross_layer_acceptance.py tests/unit/agent_distribution/test_delegated_subtasks.py tests/unit/agent_distribution/test_rw_tenant_install_cas.py tests/unit/agent_distribution/test_task_scoped_agents.py tests/unit/applications/test_ac3_phase5_production_lifecycle_e2e.py tests/unit/applications/test_ac4_phase9_production_composition_e2e.py tests/unit/applications/test_fc2_memory_org_session_admission.py tests/unit/applications/test_historical_projection_isolation_phase4e.py tests/unit/applications/test_mem_audit5a_production_provider_admission.py tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py tests/unit/applications/test_memory_wiring.py tests/unit/applications/test_nt_ten_red_first_probes.py tests/unit/applications/test_reference_hosts_memory_bridge.py tests/unit/applications/test_rw_tenant_mcp_client_asserted_tenant.py tests/unit/applications/test_rw_tenant_online_evaluation_observation.py tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py tests/unit/architecture/test_ebh_2e_ar1_a_r1_r1_install_authority_closure.py tests/unit/rag/governance/test_embedding_version_policy.py tests/unit/rag/governance/test_rw_tenant_reindex_hook_scope.py tests/unit/rag/ingest/test_ingest_embedding_version_policy.py tests/unit/runtime/nexus/test_rw_tenant_artifact_read_binding.py tests/unit/runtime/sandbox/test_rw_tenant_hosted_session_per_tenant.py tests/unit/tools/providers/storage/test_storage_tools.py tests/unit/tools/providers/test_rw_tenant_storage_workspace_keys.py tests/unit/tools/providers/test_t10_catalog_tools.py -q"
       ],
       "regression_source": null,
       "regression_absent_reason": null,
@@ -9008,7 +9054,9 @@
       "paths": [
         "intergrax/applications/_shared/memory_provider_admission.py",
         "intergrax/applications/_shared/memory_wiring.py",
+        "tests/unit/applications/test_fc2_memory_org_session_admission.py",
         "tests/unit/applications/test_mem_audit5a_production_provider_admission.py",
+        "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
         "tests/unit/applications/test_memory_wiring.py"
       ]
     },
