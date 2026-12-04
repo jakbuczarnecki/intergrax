@@ -89,3 +89,15 @@ def test_findings_are_sorted(tmp_path: Path) -> None:
     findings = check_imports_in_tree(tmp_path)
     assert findings == sorted(findings)
     assert [f.split(":")[0] for f in findings] == ["agents/ace.py", "agents/zed.py"]
+
+
+def test_non_utf8_file_is_a_finding_and_scan_continues(tmp_path: Path) -> None:
+    _agents_tree(tmp_path, "agents/zed.py", "import intergrax.tools\n")
+    (tmp_path / "agents" / "ace.py").write_bytes(b"# \xff\xfe not utf-8\n")
+    try:
+        findings = check_imports_in_tree(tmp_path)
+    except UnicodeDecodeError as exc:
+        pytest.fail(f"UnicodeDecodeError escaped the gate: {exc}")
+    assert len(findings) == 2
+    assert findings[0].startswith("agents/ace.py:0: read error: ")
+    assert findings[1].startswith("agents/zed.py:1: ")
