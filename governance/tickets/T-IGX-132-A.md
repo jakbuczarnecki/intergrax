@@ -26,8 +26,10 @@ W2-B02, W2-B03, resolver, contracts owners, applications, CI, registers, product
 
 ## Approved
 
-Pending - reserved for the Operator.
+Approved: operator @ 2026-12-04T19:22:38+01:00
+
+Transcribed by the W2-B01 implementer session from the Operator reply in that session's own chat (the time above is the transcription time). Question asked there (verbatim): "Czy zatwierdzasz T-IGX-132-A i PLAN_T-IGX-105-A (LG-09) tutaj, z aktualnymi digestami?" Operator reply (verbatim): "Tak, zatwierdzam". Binds plan digest 7d62ab73907da612d9f7648dfa6014088993abd9cad27073e578d955b0c4e44a only; a changed digest is not covered. The reply was given after the local W2-B01 implementation commits and before any push.
 
 ## Lifecycle state
 
-plan_pending
+in_progress
