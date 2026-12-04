@@ -94,5 +94,11 @@
 | VBN-OBS-OPS-COUPLING | PG-h01 | `tests/qualification/harness_01/ (allowlisted — TO_ENUMERATE)` | PARTIAL | uv dev-ci | RO | PARTIAL | ENT-T-0607 | ENT-T-1195 | `tests/qualification/ent_audit_x/acceptance/test_vbn_obs_ops_coupling.py` (TO_IMPLEMENT) |
 | VBN-REPLACEABILITY-MATRIX | PG-017 | `tests/qualification/ebh_5/test_ebh_5_dual_slug_rpl_e_operational_gates.py` | VERIFIED | uv dev-ci | RO | SCOPED-HISTORICAL | ENT-T-0608 | ENT-T-1196 | `tests/qualification/ent_audit_x/acceptance/test_vbn_replaceability_matrix.py` (TO_IMPLEMENT) |
 | VBN-REACHABILITY | PG-018 | `tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py` | VERIFIED | uv dev-ci | RO | SCOPED-HISTORICAL | ENT-T-0609 | ENT-T-1197 | `tests/qualification/ent_audit_x/acceptance/test_vbn_reachability.py` (TO_IMPLEMENT) |
+| ENT-A-AUD-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-AUD-01-AUD]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_aud_01.py` |
+| ENT-A-CTL-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-CTL-01-CTL]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctl_01.py` |
+| ENT-A-DEBT-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-DEBT-01-DEBT]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_debt_01.py` |
+| ENT-A-FRZ-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-FRZ-01-FRZ]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_frz_01.py` |
+| ENT-A-HRN-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-HRN-01-HRN]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_hrn_01.py` |
+| ENT-A-TRC-01 | PG-001 | `tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py::test_wd_mapped_stage_gate_check_attribution[ENT-A-TRC-01-TRC]` | VERIFIED | uv dev-ci | RO | PARTIAL | — | — | `tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_trc_01.py` |
 
-**Rows:** 85.
+**Rows:** 91.
