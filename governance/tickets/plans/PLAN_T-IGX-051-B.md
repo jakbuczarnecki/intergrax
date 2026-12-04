@@ -533,7 +533,7 @@ Tests, one `uv run pytest` per step: NT-SEC-06-1b at C1 (expected to fail) and a
 
 ### 18.6 Publication files (T-IGX-073-E; not part of this ticket's write set)
 
-Under `docs/project/maintainers/qualification/arch_freeze_program/`: two new tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_prefix_<C1>.log` and `..._pin_<C2>.log`; `continuation/RED_FIRST_GA2R_RESULT.json` and `.md`; `rw_plan_bindings.v1.json` (add NT-SEC-06-1b, move the row's negative-test node to it, update the static-reading note, add the two serialization edges); the regenerated `rw_plan.v1.json`, `RW_PLAN.md` and `SOURCES.sha256`. Elsewhere: `governance/tickets/T-IGX-073-E.md` and the pending-row count in `tests/unit/governance/test_build_rw_plan.py`.
+Under `docs/project/maintainers/qualification/arch_freeze_program/`: two new tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_prefix_<C1>.log` and `..._pin_<C2>.log`; `continuation/RED_FIRST_GA2R_RESULT.json` and `.md`; `rw_plan_bindings.v1.json` (add NT-SEC-06-1b, move the row's negative-test node to it, update the static-reading note, add the one serialization edge of section 18.4); the regenerated `rw_plan.v1.json`, `RW_PLAN.md` and `SOURCES.sha256`. Elsewhere: `governance/tickets/T-IGX-073-E.md` and the pending-row count in `tests/unit/governance/test_build_rw_plan.py`.
 
 ### 18.7 Residuals and non-claims
 
