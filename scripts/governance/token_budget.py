@@ -9,11 +9,12 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from scripts.governance.token_usage import Request, iter_transcripts, parse_transcript
+from scripts.governance.token_usage import Request, iter_transcripts, parse_transcript, resolve_roots
 
 DEFAULT_BURST = 40_000_000  # Intergrax 7-day sample: 15-min p50 9.6M, p90 110.7M
 DEFAULT_HOUR = 120_000_000  # Intergrax 7-day sample: 60-min p50 25.4M, p90 285.1M
@@ -31,7 +32,7 @@ def _window(requests: list[Request]) -> dict[str, int | float]:
 
 
 def snapshot(
-    projects: Path,
+    projects: Path | Sequence[Path] | None,
     *,
     include: str = "intergrax",
     exclude: str = "",
@@ -48,10 +49,16 @@ def snapshot(
     main_sessions: set[tuple[str, str]] = set()
     sub_sessions: set[tuple[str, str]] = set()
     matched, failures = 0, 0
-    if projects.is_dir():
+    by_root: dict[str, int] = {}
+    paths = [projects] if isinstance(projects, Path) else projects
+    for root_label, root_path in resolve_roots(paths):
+        if not root_path.is_dir():
+            continue
+        by_root.setdefault(root_label, 0)
         try:
-            for path, project, parent in iter_transcripts(projects, include=include, exclude=exclude):
+            for path, project, parent in iter_transcripts(root_path, include=include, exclude=exclude):
                 matched += 1
+                by_root[root_label] += 1
                 try:
                     # Only for a live monitor: old, unchanged files cannot have live usage.
                     if path.stat().st_mtime < (start - timedelta(minutes=5)).timestamp():
@@ -90,6 +97,7 @@ def snapshot(
         "status": status,
         "level": level,
         "matched_transcripts": matched,
+        "matched_by_root": dict(sorted(by_root.items())),
         "read_errors": failures,
         "recent_main_sessions": len(main_sessions),
         "recent_subagent_sessions": len(sub_sessions),
@@ -104,7 +112,13 @@ def snapshot(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Local Intergrax token monitor; no model calls.")
-    parser.add_argument("--projects-dir", type=Path, default=Path.home() / ".claude" / "projects")
+    parser.add_argument(
+        "--projects-dir",
+        type=Path,
+        action="append",
+        default=None,
+        help="transcripts root; repeatable; replaces the defaults (~/.claude, CLAUDE_CONFIG_DIR, Desktop profiles)",
+    )
     parser.add_argument("--include", default="intergrax")
     parser.add_argument("--exclude", default="")
     parser.add_argument("--burst", type=int, default=DEFAULT_BURST)
