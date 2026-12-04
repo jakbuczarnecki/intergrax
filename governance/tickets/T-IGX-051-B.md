@@ -63,6 +63,15 @@ Nothing was run when this ticket was drafted. One process at a time, one `uv run
 
 in_progress
 
+## AF-V2 review residual (2026-12-04, MINOR-1 and MINOR-2)
+
+STRICT-with-discovery consumers outside the write set pass no `plugin_provenance` and now stop at `PLUGIN_TRUST_POLICY_MISSING`:
+
+- `tests/unit/applications/test_policy_wiring.py`: the four tests at `:858`, `:895`, `:920` and `:977`; red at base for `EmbeddingProviderConfigurationError`.
+- `tests/integration/platform_plugins/test_plugin_engine_cross_flow.py` `:362` and `:426`: error in fixture setup at head, from a fixture and host file state that predate this ticket (base not executed by the review); once the fixture is repaired, the happy path is expected to stop at the same code (static reading).
+
+Owner: the follow-up T-IGX-043-A amendment that composes `plugin_provenance` in the host for FRZ-PLG-05 (orchestrator-tracked). These files are not edited under this ticket.
+
 ## Implementer session
 
 Implementer session: local_eaf9ef72-d1c1-44d0-acbc-fac05f02edf7
