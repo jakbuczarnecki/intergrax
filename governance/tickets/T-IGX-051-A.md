@@ -121,3 +121,32 @@ Planned test files that the write set extracted from this ticket's plan does not
 FIND-AF2 mapping that names this ticket: FIND-AF2-09.
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## Verification evidence: D1 amendment at `f10015e64`
+
+Run on 2026-12-04, branch `af-w1-051a`, one pytest process per step under `D:/Projekty/_wt/_locks/pytest.lock`.
+Logs: `.tmp/proof/T-IGX-051-A/verify-f10015e64/` (untracked). This section records measurements only; it changes no
+scope, plan, plan digest, approval or lifecycle state.
+
+| Step | Result | Log, SHA-256 |
+|---|---|---|
+| S1-H addendum, literal command (with `-p no:cacheprovider`) | exit 4, no test ran: `Unknown config option: cache_dir` (`--strict-config` in `pyproject.toml`) | `s1h_literal_exit4.log` `25b6d26740d48b6374ad205a1675d92d5103b3251bc9c762bffb2f36d682062b` |
+| S1-H addendum, same four files without that flag | 28 passed, 1 failed: `test_reference_hosts_sqlite_memory_wiring` with `ORG_STORE_NOT_DURABLE`. Matches the expected result | `s1h.log` `74585df8810208c23074c49bb1dcc42d13734bbf3215c3da117bf413e7af0cb9` |
+| Section D, `tests/qualification/tenant_x`, without that flag | 209 passed, 4 failed (213). No carrier total or digest node failed at the 849 pin. The plan expects all nodes to pass: **not met** | `tenant_x.log` `0fc4a43cfea502cc01ff01801cf89af7c7687719bf4fd7d8c81d0eb900f90b7a` |
+| The 4 failing nodes on `development` `15aef537e` (main checkout, no tracked change) | 4 failed, same `6 == 12` and R1 mechanism tuple differences. Red without this branch | `tenant_x_base4.log` `cbff7bd3116dda3228a69fd53b5f3fbf6dae78524be4806550896fba1e17c59b` |
+| `uv run python -m scripts.governance.igx_gov ticket`, once | exit 0, `push-fast` PASS (Ruff changed-paths step: no Python files in scope) | `igx_gov_ticket.log` `1854745d05542b3f103143a714bb2d10af8375d3c316e60c8760edac98a481db` |
+
+Failing nodes of section D:
+
+- `test_tenant_x_final_current_head.py::test_tx_final_head_q01_final_ready_for_audit`
+- `test_tenant_x_final_fast.py::test_tx_final_q06_report_ready_for_audit`
+- `test_tenant_x_final_r1_integrity.py::test_tx_final_r1_q21_post_acceptance_head_drift_does_not_block_current_head_readiness`
+- `test_tenant_x_r1_current_head.py::test_tx_r1_head_q01_inventory_reconciles_twenty_two_mechanisms`
+
+Stop condition for `test_mem_final_audit_5b_sqlite_production_restart_e2e.py` (conditional edit): **not triggered**. The
+file is one of the conditional census files of `PLAN_T-IGX-043-B.md` section 5 (PT-FC2). `T-IGX-043-B` is recorded
+landed in `rw_plan.v1.json` on `development` `24451876d`, its ticket states that no census file needed an edit, and no
+commit with its `Ref:` touches the file. `governance/tickets/` has no `T-AF2-RW-PLAN` ticket file; the canonical
+`RW_PLAN.md` lists the path under the `T-IGX-043-B` adjustments. The file's change `252142c78` (`T-IGX-076-A`) is already in
+`15aef537e`, and `15aef537e..24451876d` does not change the file. Deviation: the plan asks for this record before the
+TENANT edit; it is recorded here after that edit (`9a398ad2a`).
