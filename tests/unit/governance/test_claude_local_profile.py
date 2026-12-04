@@ -53,3 +53,11 @@ def test_apply_backs_up_and_rollback_restores(tmp_path: Path) -> None:
     assert len(alp.backups(target)) == 1
     assert alp.main([str(target), "--rollback"]) == 0
     assert json.loads(target.read_text(encoding="utf-8")) == original
+
+
+def test_rollback_removes_a_file_that_did_not_exist(tmp_path: Path) -> None:
+    target = tmp_path / ".claude" / "settings.local.json"
+    assert alp.main([str(target)]) == 0
+    assert target.is_file() and len(alp.backups(target)) == 1
+    assert alp.main([str(target), "--rollback"]) == 0
+    assert not target.exists() and alp.backups(target) == []

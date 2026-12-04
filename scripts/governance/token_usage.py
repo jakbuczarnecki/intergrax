@@ -217,7 +217,7 @@ def parse_transcript(
                 and _inside_window(str(ts or ""), start, end)
             ):
                 compactions += 1
-            if record.get("type") == "user":
+            if record.get("type") == "user" and _inside_window(str(ts or ""), start, end):
                 _count_refusals(record, tools)
             if record.get("type") != "assistant":
                 continue
@@ -238,7 +238,8 @@ def parse_transcript(
                         kind = str(data.get("subagent_type") or "default")
                         dispatches[f"{kind}:{data.get('model') or 'unset'}"] += 1
                     if planning_mark is None and name in EDIT_OR_DISPATCH:
-                        planning_mark = len(order) + 1
+                        current = str(message.get("id") or record.get("uuid") or "")
+                        planning_mark = len(order) + (0 if current in last_by_id else 1)
             model = message.get("model")
             usage = message.get("usage")
             if not usage or not model or model == "<synthetic>":

@@ -4,7 +4,8 @@
 Advisory only. It never blocks a tool, never rewrites tool output and always exits 0. It reads the
 tail of the session transcript, takes the context size of the latest assistant message
 (``input + cache_creation + cache_read`` tokens) and, when it passes 70% or 90% of the window, adds
-ONE reminder per threshold per session. Adapted from the Motiva OS context-budget hook.
+ONE reminder per threshold per session,
+re-armed when the context falls below 70% again (after compaction). Adapted from the Motiva OS context-budget hook.
 
 Enforcement class:
 
@@ -129,12 +130,14 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
         return None
     window = window_tokens()
     threshold = crossed_threshold(context, window)
-    if threshold is None:
-        return None
     root = find_repo_root(Path(str(cwd)))
     if root is None:
         return None
     state = _state_path(root, session_id)
+    if threshold is None:
+        if state is not None and state.is_file():
+            state.unlink(missing_ok=True)  # re-arm after compaction
+        return None
     if state is None or _already_warned(state) >= threshold:
         return None
     try:

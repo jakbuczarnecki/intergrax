@@ -13,7 +13,7 @@ and in the orchestrator's explicit dispatch arguments.
 |------|------|
 | `scripts/governance/token_usage.py` | Offline analyser of local transcripts: dedup per message id, cost estimate, compactions, planning cost before the first edit/dispatch, tool counts, dispatch `type:model` pairs, actual model per subagent type. Aggregates only. |
 | `scripts/governance/token_budget.py` | Advisory rolling monitor, 15 and 60 minutes, `NORMAL`/`WARNING`/`EXCEEDED`/`UNKNOWN`. `--watch SECONDS` for a terminal. Never stops a process. |
-| `scripts/hooks/igx_context_budget.py` | PostToolUse, advisory: one reminder at 70% and one at 90% of the context window per session. |
+| `scripts/hooks/igx_context_budget.py` | PostToolUse, advisory: one reminder at 70% and one at 90% of the context window per session; re-armed after compaction. |
 | `scripts/hooks/igx_compact_pointer.py` | SessionStart (`compact`/`resume`): one line naming `.tmp/checkpoints/<session_id>.md` (or the branch file). Pointer only. |
 | `scripts/claude/igx-claude.ps1` | CLI launcher with profiles `orchestration`, `implementation`, `research`, `review`. |
 | `scripts/claude/profiles/` | `token-economy.settings.json` (env + the two hooks), `mcp-empty.json`, `routing.md`. |

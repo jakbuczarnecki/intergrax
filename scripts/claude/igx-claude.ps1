@@ -32,6 +32,7 @@ if ($Risk -eq "high" -and $Profile -in @("orchestration", "review")) { $model = 
 
 $mcp = if ($McpConfig) { $McpConfig } else { Join-Path $profiles "mcp-empty.json" }
 if (-not (Test-Path $mcp)) { throw "MCP configuration missing: $mcp" }
+$mcp = (Resolve-Path $mcp).Path
 
 $argv = @("--model", $model, "--effort", $effort, "--strict-mcp-config", "--mcp-config", $mcp)
 if (-not $NoTokenHooks) { $argv += @("--settings", (Join-Path $profiles "token-economy.settings.json")) }

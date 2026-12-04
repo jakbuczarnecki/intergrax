@@ -22,6 +22,7 @@ from typing import Any
 
 PROFILE = Path(__file__).resolve().parent / "profiles" / "token-economy.settings.json"
 BACKUP_SUFFIX = ".token-economy-backup-"
+ABSENT_MARKER = "-absent"  # backup name when no file existed; rollback then removes the file
 
 
 def merge(local: dict[str, Any], profile: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -64,8 +65,14 @@ def main(argv: list[str] | None = None) -> int:
         if not found:
             print("no backup found", file=sys.stderr)
             return 1
-        shutil.copy2(found[-1], target)
-        print(f"restored {found[-1].name}")
+        newest = found[-1]
+        if newest.name.endswith(ABSENT_MARKER):
+            target.unlink(missing_ok=True)
+            newest.unlink()
+            print("removed (no file before the first apply)")
+            return 0
+        shutil.copy2(newest, target)
+        print(f"restored {newest.name}")
         return 0
     local = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
     profile = json.loads(PROFILE.read_text(encoding="utf-8"))
@@ -73,10 +80,13 @@ def main(argv: list[str] | None = None) -> int:
     print("additions: " + (", ".join(added) if added else "none"))
     if args.check or not added:
         return 0
-    if target.is_file():
-        stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        shutil.copy2(target, target.with_name(target.name + BACKUP_SUFFIX + stamp))
+    stamp = datetime.now().strftime("%Y%m%d%H%M%S")
     target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_file():
+        shutil.copy2(target, target.with_name(target.name + BACKUP_SUFFIX + stamp))
+    else:
+        marker = target.with_name(target.name + BACKUP_SUFFIX + stamp + ABSENT_MARKER)
+        marker.write_text("{}\n", encoding="utf-8")
     target.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
     return 0
 

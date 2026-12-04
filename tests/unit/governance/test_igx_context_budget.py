@@ -65,6 +65,12 @@ def test_warns_at_seventy_then_at_ninety_and_never_repeats(tmp_path: Path) -> No
     assert hook.handle(higher) is None
 
 
+def test_reminders_re_arm_after_compaction(tmp_path: Path) -> None:
+    assert hook.handle(_payload(tmp_path, _transcript(tmp_path, _usage_line(230_000)))) is not None  # 92%
+    assert hook.handle(_payload(tmp_path, _transcript(tmp_path, _usage_line(60_000)))) is None  # compacted
+    assert hook.handle(_payload(tmp_path, _transcript(tmp_path, _usage_line(180_000)))) is not None  # 72% again
+
+
 def test_another_session_gets_its_own_warning(tmp_path: Path) -> None:
     transcript = _transcript(tmp_path, _usage_line(180_000))
     assert hook.handle(_payload(tmp_path, transcript, "a")) is not None
