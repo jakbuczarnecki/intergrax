@@ -50,6 +50,14 @@ Approved: operator @ 2026-11-21T12:00:00+01:00
 
 Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 
+Approved: operator-delegate @ 2026-12-04T13:44:30+01:00
+Delegation: governance/tickets/T-IGX-051-C.md@5c83e8b9de1782b96fd5ee2beae790497df2a32f
+Delegate session: local_4addce18-e6d1-42d5-974d-95eac8ff9afc
+
+R-2 attestation supplied by the designated session (local_4addce18-e6d1-42d5-974d-95eac8ff9afc):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
 
 
 ## Test contract
