@@ -90,6 +90,21 @@ Part E manifest / consumer write set: **UNBLOCKED** (operator D3); implementatio
 | E2 impact map | slice 4 + SSOT regen; NT-043M-S1..S4 |
 | E3 consumers / R4 | `test_r4` manifest count 91; annex C alignment green |
 
+## Implementation record (amendment A1)
+
+Branch `af-impl-043m-052e`, base `a2ab8e0b9`, session `local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796`. No PASS, FRZ promotion or certification claim; EQOA-A6-004 stays open.
+
+| Step (plan A1.3 / A1.4) | Evidence |
+|------|----------|
+| Red, A1.3 pytest command, test commit `9266e2d68` | **6 failed, 28 passed**, exit **1** (assertion-level) |
+| Wrapper generation, A1.3 command | wrote 91 wrappers; the 85 existing ones differed by one blank line (removed by repo ruff I001) and were reverted, not committed (escalated); `acceptance/__init__.py` unchanged; the six new files received `ruff check --fix` after generation |
+| Impact map | regenerated with `build_impact_map.py --emit-ssot` |
+| Green at `e0cb419a9`, A1.3 files plus the six new wrappers (`ENT_AUDIT_X_SEMANTIC=1`), L3 and semantic-matrix files | **44 passed, 95 skipped**, exit **0** |
+| Green after review 13 fixes, exact A1.3 pytest command | **34 passed**, exit **0** |
+| Independent review 13 at `e0cb419a9` | PASS_WITH_FINDINGS; findings 2 to 4 addressed in the follow-up commit |
+| Escalation: Annex G2 builder | dry run into `.tmp/`: 65 of 91 rows differ from the shipped manifest in a field or mode order (pre-existing); the six new rows differ in mode order only; manifest not regenerated |
+| Not verified | env-gated L3 certifying runs; 91-check semantic gate matrix |
+
 ## Implementer session
 
 Implementer session: local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796
