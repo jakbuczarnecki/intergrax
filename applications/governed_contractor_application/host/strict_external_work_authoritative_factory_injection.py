@@ -40,6 +40,7 @@ from intergrax.integrations.contracts.external_work import ExternalWorkIntegrati
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
@@ -66,6 +67,7 @@ class StrictExternalWorkHostAgentInjection:
     require_sanctioned_external_work_mutations: bool = True
     environment: ApplicationEnvironmentProfile | None = None
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None
+    governance_service: GovernanceService | None = None
 
 
 def strict_external_work_host_agent_injection_from_runtime(
@@ -145,6 +147,7 @@ def _build_strict_runtime_materializer(
     environment: ApplicationEnvironmentProfile,
     composition: ApplicationCompositionContext | None,
     authorization_boundary: MeaningfulSideEffectAuthorizationBoundary,
+    governance_service: GovernanceService | None,
 ) -> Callable[[RuntimeRequest, LLMAdapter | None], RuntimeContext]:
     def _materialize(
         request: RuntimeRequest,
@@ -198,6 +201,7 @@ def _build_strict_runtime_materializer(
             config=config,
             session_manager=session_manager,
             prompt_registry=prompt_registry,
+            governance_service=governance_service,
         )
 
     return _materialize
@@ -235,6 +239,7 @@ def _build_strict_host_runtime_materialization(
         environment=host_env,
         composition=composition,
         authorization_boundary=injection.authorization_boundary,
+        governance_service=injection.governance_service,
     )
     return StrictExternalWorkHostRuntimeMaterialization(
         authority=authority,
