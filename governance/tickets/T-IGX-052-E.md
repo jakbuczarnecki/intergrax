@@ -58,6 +58,10 @@ Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przy
 
 This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
+## Implementer session
+
+Implementer session: local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796
+
 ## Lifecycle state
 
 draft

@@ -52,6 +52,10 @@ Plan section 3.
 
 Anything outside the plan write set; register and ledger files; skip, xfail, allowlist or waiver changes; FRZ promotion.
 
+## Implementer session
+
+Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
+
 ## Lifecycle state
 
 plan_pending
