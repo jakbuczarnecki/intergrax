@@ -207,11 +207,39 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 
 No product edit: every node of plan sections 7.1, 7.3 and 7.5 is green at the pin.
 
-Red-first (plan section 7.5, assertion failures at the prefix, green with the same node ids at the pin):
+Results at the pin:
 
-- NT-WF-TA-01..05 at `6e4017c86c8b1ca3ade3853793dbb48a9eabecb2`: 5 failed (`200 == 403`, `404 == 403`, `ValueError` not raised).
-- NT-WF-G09-01 at `3497faa58d21095e1ac6dbec1dad0edfbd571c60`: failed. NT-WF-G09-03 passes at that prefix, so it carries no red-first claim.
+| Run | Result |
+|-----|--------|
+| Plan verification run (`final.log`) | 159 passed |
+| FC-3 bundle, plan section 7.2, extras `dev-ci`, `dev-ci-rag`, `llm-ollama` (`fc3.log`) | 372 passed, 3 skipped |
+| Campaign B tracked negatives, T-IGX-065-A plan section 6 command 2 | 45 passed, 2 failed |
 
-FC-3 bundle (plan section 7.2) with extras `dev-ci`, `dev-ci-rag`, `llm-ollama`: 372 passed, 3 skipped.
+The two tracked-negative failures are pre-existing and sit in the T-IGX-043-A file `tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py`, which this branch does not change:
+
+- `test_tier2_build_context_takes_posture_from_the_host` fails: the strict external contractor agent raises without a materialization binding.
+- `test_injected_human_decision_store_reaches_tool_wiring_context` times out after 300 s as a tracked target: the Python process hangs on exit. The cause of the hang is not diagnosed.
+- Run alone, the whole file gives 8 passed, 2 failed (the first node above and `test_strict_tier2_context_without_host_admission_configuration_fails_closed`), then the process hangs on exit.
+
+Owner, reported as T-IGX-065-A plan section 6 requires: T-IGX-043-A, PT-Q02 remediation. Nothing was repaired, skipped or removed from the matrix here.
+
+Red-first (plan section 7.5, assertion failures at the prefix, green with the same node ids at the pin). Logs are session artifacts under `.tmp/session/af-impl-gates/` of the `af-impl-gates` worktree:
+
+| Log | Run | sha256 |
+|-----|-----|--------|
+| `red-wfta.log` | NT-WF-TA-01..05 at prefix `6e4017c86c8b1ca3ade3853793dbb48a9eabecb2`: 5 failed (`200 == 403`, `404 == 403`, `ValueError` not raised) | `989c41fcd5fb0f47e7352051e2354cde825d46ef2a65e5f3edbb053c322f4dab` |
+| `red-g09.log` | NT-WF-G09-01 and -03 at prefix `3497faa58d21095e1ac6dbec1dad0edfbd571c60`: 1 failed (-01), 1 passed (-03) | `827a8a53892cb3ac55ed42b33a45f530c88f96b88a3a3ff4a7e22da446e512b7` |
+| `green-pin.log` | the same node ids at the pin (with the NT-REG-09-2 file): 12 passed | `98fa42afca4507e6b0f52ac256ea2ca502bccd8ec454df318cae9c37281d2113` |
+
+NT-WF-G09-01 fails on its assertion at the prefix, not on collection or import (2 items collected):
+
+```text
+>       assert not result.valid
+E       assert not True
+E        +  where True = EvaluationAssemblyValidationResult(valid=True, errors=()).valid
+tests\unit\applications\test_harness_evaluation_wiring.py:112: AssertionError
+```
+
+NT-WF-G09-03 passes at that prefix, so it carries no red-first claim.
 
 Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No FRZ, G2 or G6 claim.
