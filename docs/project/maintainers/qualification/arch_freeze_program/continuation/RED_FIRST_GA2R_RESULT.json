@@ -243,6 +243,18 @@
           "test_blob_sha": "aef3922f3bc277df47121b4f4a8042e174b57eab"
         }
       }
+    },
+    {
+      "prefix_sha": "77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86",
+      "exit": 1,
+      "summary": "1 failed in 2.41s",
+      "log_sha256": "32d5cb4fecf7cbda59f041b550de923eeda86e3057456dd96ad9d98b5c46a85e",
+      "overlay": {
+        "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py": {
+          "fix_commit": "82068cf42a0cdd9697c9220f551f62d82f8ebd04",
+          "test_blob_sha": "960ee0e2e420f60923b791c0ce332d5afc9efc03"
+        }
+      }
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -251,8 +263,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 11,
-    "EVIDENCE_MISSING": 9
+    "RED_AT_PREFIX": 12,
+    "EVIDENCE_MISSING": 8
   },
   "rows": [
     {
@@ -717,11 +729,33 @@
     },
     {
       "frz_id": "FRZ-EXE-02",
-      "status": "EVIDENCE_MISSING",
+      "status": "RED_AT_PREFIX",
       "mechanism": "all meaningful executable work enters the canonical boundary: construction outside the registry fails (NT-EXE-02-1)",
-      "reason": "No node fails because an agent is constructed outside the registry. The agent import-rule nodes test an import boundary; the routing-posture nodes fail on a missing keyword or attribute; the construction gate fails on missing production_mode posture at router and loop sites.",
+      "reason": "Prefix FAILED on three unauthorized RuntimeContext.build sites under agents/ at the parent of the remediation commit 9d0e7c72; pin PASSED at identical test_blob_sha. The witness test was authored after the fix (commit 82068cf4) and overlaid alone on the defective prefix; it uses the RW-BND-05 detector already present there, unchanged. Scope: direct RuntimeContext construction under agents/ only; it does not prove that every executable path enters the canonical boundary. NT-EXE-02-2 is not part of this measurement and the DP-14 import assertions stay in WA-13.",
+      "red_first_prefix_sha": "77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86",
       "due_ticket": "T-IGX-043-A",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+          "counted": true,
+          "prefix_sha": "77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86",
+          "fix_commit": "9d0e7c7283f6bc5fac075de5c34dc0971e38f396",
+          "pin_sha": "82068cf42a0cdd9697c9220f551f62d82f8ebd04",
+          "test_blob_sha": "960ee0e2e420f60923b791c0ce332d5afc9efc03",
+          "pin_blob_sha": "960ee0e2e420f60923b791c0ce332d5afc9efc03",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: agents/boundary_demo/boundary_demo_agent.py:96: unauthorized RuntimeContext.build call",
+            "E         agents/external_contractor_adapter/external_contractor_adapter_agent.py:112: unauthorized RuntimeContext.build call",
+            "E         agents/organization_worker/organization_worker_agent.py:118: unauthorized RuntimeContext.build call",
+            "E       assert ['agents/boun...t.build call'] == []"
+          ],
+          "prefix_log_sha256": "32d5cb4fecf7cbda59f041b550de923eeda86e3057456dd96ad9d98b5c46a85e",
+          "pin_log_sha256": "173a14f26eb43935fdb9f83767cbb88240bd023518cf328ebe223ed80186747c"
+        },
         {
           "node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
           "counted": false,

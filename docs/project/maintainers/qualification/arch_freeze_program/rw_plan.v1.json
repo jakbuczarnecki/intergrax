@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-01T09:45:30.166973+00:00",
-  "execution_sha": "e31baba48da4961b4b3f82ffd9946c704dd940b5",
+  "generated_at": "2026-12-04T06:02:26.898403+00:00",
+  "execution_sha": "82068cf42a0cdd9697c9220f551f62d82f8ebd04",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "1bdafc46a5a2d09b8b42cf5ad42229f6711ebb385021bacdc384a39c2450e972",
+  "bindings_sha256": "9c4ee07907f3ba32b0c1f4b3c8d8aed21f3055f5ffcaad9182a3083d0333c36a",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -776,11 +776,11 @@
       "negative_tests": [
         {
           "nt_id": "NT-EXE-02-1",
-          "node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-          "mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01).",
+          "node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+          "mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03).",
           "owner_ticket": "T-IGX-043-A",
-          "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "file_state_at_pin": "absent",
+          "function_state_at_pin": "absent"
         },
         {
           "nt_id": "NT-EXE-02-2",
@@ -791,19 +791,20 @@
           "function_state_at_pin": "exists"
         }
       ],
-      "red_first_prefix_sha": null,
-      "red_first_status": "EVIDENCE_MISSING",
+      "red_first_prefix_sha": "77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86",
+      "red_first_status": "RED_AT_PREFIX",
       "red_first_evidence_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-EXE-02",
-      "red_first_reason": "No node fails because an agent is constructed outside the registry. The agent import-rule nodes test an import boundary; the routing-posture nodes fail on a missing keyword or attribute; the construction gate fails on missing production_mode posture at router and loop sites.",
+      "red_first_reason": "Prefix FAILED on three unauthorized RuntimeContext.build sites under agents/ at the parent of the remediation commit 9d0e7c72; pin PASSED at identical test_blob_sha. The witness test was authored after the fix (commit 82068cf4) and overlaid alone on the defective prefix; it uses the RW-BND-05 detector already present there, unchanged. Scope: direct RuntimeContext construction under agents/ only; it does not prove that every executable path enters the canonical boundary. NT-EXE-02-2 is not part of this measurement and the DP-14 import assertions stay in WA-13.",
       "red_first_superseded_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_REST_RESULT.json#FRZ-EXE-02",
       "red_first_due_ticket": "T-IGX-043-A",
       "regression_scope": "ENT-A / stage pytest",
       "regression_scope_appendix_c": "GX2-03 root and inner admission scenarios; host-task routing tests.; routing tests listed for A4-009 [WP-12]; tests/unit/runtime/execution host-task tests (names UNVERIFIED) [WP-12]; obs_diag_x3_ast_gates pattern [WP-12]",
       "regression_tests": [
+        "tests/unit/agents/test_wa_agent_import_rule.py",
         "tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py",
         "tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py"
       ],
-      "regression_command": "uv run pytest tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py -q",
+      "regression_command": "uv run pytest tests/unit/agents/test_wa_agent_import_rule.py tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py -q",
       "regression_scope_source": [
         "matrix_appendix_a_tests",
         "matrix_appendix_c",
@@ -821,8 +822,8 @@
       },
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
-      "evidence_negative_test": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-      "evidence_mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01).",
+      "evidence_negative_test": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+      "evidence_mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03).",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification."
     },
     {
@@ -5008,223 +5009,9 @@
       ]
     },
     {
-      "ticket": "T-IGX-051-D",
-      "lifecycle": "plan_approved",
-      "landed": true,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-051-D.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "agents/model_routing_qualifier/qualification_types.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/_shared/openai_completion_mapping.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/_shared/provider_stream_admission.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/base/base_llm_adapter.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/llm_adapters/contracts/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/llm_adapters/providers/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/multimedia/image_smart_loader.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/multimedia/images_loader.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/llm/*",
-          "state": "glob"
-        },
-        {
-          "path": "tests/qualification/ebh_6/_findings_register.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G RUNTIME: a stream-open failure trips the breaker; the timeout is enforced"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 15). Landed per ticket and merge records.",
-      "code_fix_rows": [
-        "FRZ-CTR-01",
-        "FRZ-CTR-02",
-        "FRZ-CTR-06"
-      ],
-      "regression_tests": [
-        "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
-        "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
-        "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
-        "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
-        "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
-        "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
-        "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": null,
-      "merge_position": 4,
-      "hard_predecessors": []
-    },
-    {
-      "ticket": "T-IGX-051-E",
-      "lifecycle": "plan_approved",
-      "landed": true,
-      "wave": "W3",
-      "post_freeze_policy": null,
-      "plan": "governance/tickets/plans/PLAN_T-IGX-051-E.md",
-      "plan_state": "PLAN",
-      "write_set_quality": "EXPLICIT",
-      "write_set": [
-        {
-          "path": "applications/local_workspace_application/background_ingest/worker_handler.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/durable_registry_projection_input_store.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/applications/_shared/queue_worker_wiring.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/background_tasks/*",
-          "state": "glob"
-        },
-        {
-          "path": "intergrax/hosting/engine/engine.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/hosting/runner.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/hosting/shutdown.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/memory/retention_sweep.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/long_running/scheduler.py",
-          "state": "exists"
-        },
-        {
-          "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/queueing/test_rw_recovery_producer_identity.py",
-          "state": "exists"
-        },
-        {
-          "path": "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py",
-          "state": "exists"
-        }
-      ],
-      "prose_mentions_not_in_write_set": [
-        "intergrax/contracts/**",
-        "pyproject.toml",
-        "uv.lock"
-      ],
-      "write_set_adjustments": {},
-      "mandatory_tests": [
-        "MEP G RECOVERY: no double execution across restart or stop"
-      ],
-      "note": "Commits with this Ref on development 32005c212: 13 (touching code, tests, CI or project files: 12). Landed per ticket and merge records.",
-      "code_fix_rows": [],
-      "regression_tests": [
-        "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
-        "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
-        "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
-        "tests/unit/queueing/test_rw_recovery_producer_identity.py",
-        "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py"
-      ],
-      "regression_commands": [
-        "uv run pytest tests/unit/applications/test_rw_recovery_durable_cas_projection.py tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/unit/queueing/test_rw_recovery_producer_identity.py tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py -q"
-      ],
-      "regression_source": null,
-      "regression_absent_reason": null,
-      "lane": null,
-      "merge_position": 5,
-      "hard_predecessors": []
-    },
-    {
       "ticket": "T-IGX-043-A",
-      "lifecycle": "plan_approved",
-      "landed": false,
+      "lifecycle": "implemented_pending_pt_q02",
+      "landed": true,
       "wave": "W3",
       "post_freeze_policy": null,
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-A.md",
@@ -5358,6 +5145,42 @@
         {
           "path": "docs/project/architecture/satellites/OBSERVABILITY_extended_depth.md",
           "state": "exists"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md",
+          "state": "exists"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md",
+          "state": "exists"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256",
+          "state": "exists"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_pin_82068cf4.log",
+          "state": "new"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_prefix_77774cbd.log",
+          "state": "new"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json",
+          "state": "new"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.md",
+          "state": "new"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json",
+          "state": "exists"
+        },
+        {
+          "path": "docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json",
+          "state": "new"
         },
         {
           "path": "intergrax/agents/authoring/acp_stub_reflex.py",
@@ -5720,6 +5543,10 @@
           "state": "exists"
         },
         {
+          "path": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py",
+          "state": "new"
+        },
+        {
           "path": "tests/unit/contracts/test_execution_identity.py",
           "state": "exists"
         },
@@ -5733,6 +5560,10 @@
         },
         {
           "path": "tests/unit/debug/test_h5_teams_interaction_intake.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/governance/test_build_rw_plan.py",
           "state": "exists"
         },
         {
@@ -5940,7 +5771,7 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 26 (touching code, tests, CI or project files: 11). Completion is not claimed.",
+      "note": "Formal FC1 implementation landing recorded on development (AF-W3-FUNCTIONAL-DELIVERY-07); PT-Q02 audit pending. FRZ-PLG-05 product admission is not delivered (EVIDENCE_MISSING). Completion is not claimed.",
       "code_fix_rows": [
         "FRZ-EXE-02",
         "FRZ-PLG-05"
@@ -6011,6 +5842,7 @@
         "tests/unit/debug/test_g6_api.py",
         "tests/unit/debug/test_h3_interaction_intake.py",
         "tests/unit/debug/test_h5_teams_interaction_intake.py",
+        "tests/unit/governance/test_build_rw_plan.py",
         "tests/unit/runtime/architecture/test_agent_routing_policy.py",
         "tests/unit/runtime/architecture/test_gr10_r12_orchestration_continuation_architecture_gates.py",
         "tests/unit/runtime/architecture/test_gr10_r13_r2_production_reliability_composition_adoption.py",
@@ -6063,16 +5895,230 @@
         "tests/unit/scaffold/test_scaffold_harness_alignment.py"
       ],
       "regression_commands": [
-        "uv run pytest tests/acceptance/agent_os/test_acp_pattern_agents.py tests/acceptance/agent_os/test_agent_os_scenarios.py tests/integration/agent_distribution/test_canonical_agent_lifecycle_architecture_gate.py tests/integration/applications/architecture/test_harden_1d_durable_problem_store_failure_semantics.py tests/integration/applications/test_unified_execution_entry_j2.py tests/integration/applications/test_unified_execution_entry_j3.py tests/integration/debug/test_debug_api_injected_trace_store_b09.py tests/integration/eval/test_nexus_eval_runner.py tests/integration/runtime/adaptive/test_nexus_adaptive_signal.py tests/integration/runtime/long_running/test_long_running_scheduler_j4.py tests/integration/runtime/test_declarative_policy_hitl_nexus_e2e.py tests/integration/runtime/test_graph_cancellation.py tests/integration/runtime/test_graph_failure_recovery.py tests/integration/runtime/test_harness_hitl_pagerduty.py tests/integration/runtime/test_nexus_loop_echo.py tests/integration/runtime/test_nexus_loop_governance.py tests/integration/runtime/test_nexus_loop_guardrail_wiring.py tests/integration/runtime/test_nexus_loop_hitl_hooks.py tests/integration/runtime/test_nexus_loop_human_request_v2.py tests/integration/runtime/test_nexus_loop_long_running.py tests/integration/runtime/test_nexus_loop_research.py tests/integration/runtime/test_nexus_loop_runtime_event_persistence.py tests/integration/runtime/test_nexus_loop_security_wiring.py tests/integration/runtime/test_observability_wiring.py tests/integration/runtime/test_planning_decision_record_gate.py tests/integration/runtime/test_platform_wiring_observability.py tests/integration/runtime/test_sandbox_uaep.py tests/integration/runtime/test_shadow_workspace_uaep.py tests/integration/runtime/test_terminal_diagnostic_production_e2e.py tests/qualification/bg_01/test_bg_01_gates.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_middleware_composition.py tests/qualification/host_01/test_host_01_gates.py tests/qualification/mcp_server_x/test_mcp_server_x_p6_reference_l3_qualification.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_failure_injection_l2.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_composition_exposure.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py tests/qualification/pdc_x/d7/test_d7_recurrence.py tests/qualification/sched_01/test_sched_01_gates.py tests/unit/agent_distribution/test_bounded_multi_agent_fanout.py tests/unit/agents/test_wa_agent_import_rule.py tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py tests/unit/applications/_shared/test_obs_diag_x3_universal_spine_adoption.py tests/unit/applications/architecture/test_diag_platform_adoption_gate.py tests/unit/applications/test_application_security_wiring.py tests/unit/applications/test_harness_guardrail_wiring.py tests/unit/applications/test_http_canonical_execution.py tests/unit/applications/test_mcp_canonical_execution.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/applications/test_mcp_host_mount.py tests/unit/applications/test_mcp_server_engine.py tests/unit/applications/test_mcp_server_p4_lifecycle.py tests/unit/applications/test_reference_apps_mcp.py tests/unit/architecture/test_ebh_2d_c_r4_canonical_runtime_agent_port.py tests/unit/architecture/test_ebh_2d_c_r6_canonical_agent_routing_decision_closure.py tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py tests/unit/architecture/test_ebh_4_r1_r3_b6_r2_runtime_conformance.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py tests/unit/contracts/test_execution_identity.py tests/unit/core/plugins/test_rw_supply_installed_file_digest.py tests/unit/debug/test_g6_api.py tests/unit/debug/test_h3_interaction_intake.py tests/unit/debug/test_h5_teams_interaction_intake.py tests/unit/runtime/architecture/test_agent_routing_policy.py tests/unit/runtime/architecture/test_gr10_r12_orchestration_continuation_architecture_gates.py tests/unit/runtime/architecture/test_gr10_r13_r2_production_reliability_composition_adoption.py tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py tests/unit/runtime/architecture/test_gr10_r9_r4_topology_mse_composition_mandatory.py tests/unit/runtime/architecture/test_gr10_r9_r5_topology_factory_fail_closed.py tests/unit/runtime/architecture/test_npsc5b_final_production_fanout_fanin_qualification.py tests/unit/runtime/architecture/test_npsc5d_r3_final_qualification.py tests/unit/runtime/architecture/test_npsc5d_r3_governed_continuation.py tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py tests/unit/runtime/architecture/test_obs_diag_port_1_gates.py tests/unit/runtime/diagnostics/test_ue_11f_observability_diagnostic_correlation.py tests/unit/runtime/events/test_observability_emission_coverage.py tests/unit/runtime/execution/budget/test_ue_8b1r1_ledger_lifecycle.py tests/unit/runtime/execution/budget/test_ue_8b1r2_preserve_run_budget_through_nexus_entry.py tests/unit/runtime/execution/budget/test_ue_9ar1_preserve_run_budget_across_redelivery.py tests/unit/runtime/execution/lineage/test_host_task_lineage_wiring.py tests/unit/runtime/execution/lineage/test_host_task_resume_lineage_identity.py tests/unit/runtime/execution/lineage/test_terminal_conflict_seal.py tests/unit/runtime/execution/test_attempt_lifecycle_durability_gate.py tests/unit/runtime/execution/test_decision_optionality.py tests/unit/runtime/execution/test_decision_orchestration_recovery.py tests/unit/runtime/execution/test_execution_runtime.py tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/runtime/execution/test_host_task_terminal_publisher.py tests/unit/runtime/execution/test_orchestration.py tests/unit/runtime/execution/test_orchestration_topology_e2e_proof.py tests/unit/runtime/execution/test_p0c6_terminal_outcome_convergence.py tests/unit/runtime/execution/test_ue_11e_resume_recovery.py tests/unit/runtime/governance/test_g3b_governance_coverage.py tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py tests/unit/runtime/hooks/test_hook_parity_b06.py tests/unit/runtime/human/test_human_decisions.py tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py tests/unit/runtime/long_running/test_runtime_checkpoint.py tests/unit/runtime/nexus/test_fc1_agent_router_posture_and_fallback.py tests/unit/runtime/nexus/test_fc1_nexus_loop_persistence_posture.py tests/unit/runtime/nexus/test_handle_task_execution_identity.py tests/unit/runtime/nexus/test_nexus_loop_finalization_hook_failure.py tests/unit/runtime/nexus/test_nexus_loop_helpers.py tests/unit/runtime/nexus/test_nexus_runtime_event_metric_scope_r3.py tests/unit/runtime/nexus/test_nexus_runtime_event_metric_scope_r4.py tests/unit/runtime/registry/test_agent_registry_read_boundary.py tests/unit/runtime/registry/test_capability_routing_acp_con6.py tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py tests/unit/runtime/security/test_sec_ent.py tests/unit/runtime/security/test_sec_planes.py tests/unit/runtime/task/test_host_task_execution_run_adapter.py tests/unit/scaffold/test_scaffold_harness_alignment.py -q"
+        "uv run pytest tests/acceptance/agent_os/test_acp_pattern_agents.py tests/acceptance/agent_os/test_agent_os_scenarios.py tests/integration/agent_distribution/test_canonical_agent_lifecycle_architecture_gate.py tests/integration/applications/architecture/test_harden_1d_durable_problem_store_failure_semantics.py tests/integration/applications/test_unified_execution_entry_j2.py tests/integration/applications/test_unified_execution_entry_j3.py tests/integration/debug/test_debug_api_injected_trace_store_b09.py tests/integration/eval/test_nexus_eval_runner.py tests/integration/runtime/adaptive/test_nexus_adaptive_signal.py tests/integration/runtime/long_running/test_long_running_scheduler_j4.py tests/integration/runtime/test_declarative_policy_hitl_nexus_e2e.py tests/integration/runtime/test_graph_cancellation.py tests/integration/runtime/test_graph_failure_recovery.py tests/integration/runtime/test_harness_hitl_pagerduty.py tests/integration/runtime/test_nexus_loop_echo.py tests/integration/runtime/test_nexus_loop_governance.py tests/integration/runtime/test_nexus_loop_guardrail_wiring.py tests/integration/runtime/test_nexus_loop_hitl_hooks.py tests/integration/runtime/test_nexus_loop_human_request_v2.py tests/integration/runtime/test_nexus_loop_long_running.py tests/integration/runtime/test_nexus_loop_research.py tests/integration/runtime/test_nexus_loop_runtime_event_persistence.py tests/integration/runtime/test_nexus_loop_security_wiring.py tests/integration/runtime/test_observability_wiring.py tests/integration/runtime/test_planning_decision_record_gate.py tests/integration/runtime/test_platform_wiring_observability.py tests/integration/runtime/test_sandbox_uaep.py tests/integration/runtime/test_shadow_workspace_uaep.py tests/integration/runtime/test_terminal_diagnostic_production_e2e.py tests/qualification/bg_01/test_bg_01_gates.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_middleware_composition.py tests/qualification/host_01/test_host_01_gates.py tests/qualification/mcp_server_x/test_mcp_server_x_p6_reference_l3_qualification.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_failure_injection_l2.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_composition_exposure.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py tests/qualification/pdc_x/d7/test_d7_recurrence.py tests/qualification/sched_01/test_sched_01_gates.py tests/unit/agent_distribution/test_bounded_multi_agent_fanout.py tests/unit/agents/test_wa_agent_import_rule.py tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py tests/unit/applications/_shared/test_obs_diag_x3_universal_spine_adoption.py tests/unit/applications/architecture/test_diag_platform_adoption_gate.py tests/unit/applications/test_application_security_wiring.py tests/unit/applications/test_harness_guardrail_wiring.py tests/unit/applications/test_http_canonical_execution.py tests/unit/applications/test_mcp_canonical_execution.py tests/unit/applications/test_mcp_catalog_f3_streamable_http_physical_l3.py tests/unit/applications/test_mcp_host_mount.py tests/unit/applications/test_mcp_server_engine.py tests/unit/applications/test_mcp_server_p4_lifecycle.py tests/unit/applications/test_reference_apps_mcp.py tests/unit/architecture/test_ebh_2d_c_r4_canonical_runtime_agent_port.py tests/unit/architecture/test_ebh_2d_c_r6_canonical_agent_routing_decision_closure.py tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py tests/unit/architecture/test_ebh_4_r1_r3_b6_r2_runtime_conformance.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py tests/unit/contracts/test_execution_identity.py tests/unit/core/plugins/test_rw_supply_installed_file_digest.py tests/unit/debug/test_g6_api.py tests/unit/debug/test_h3_interaction_intake.py tests/unit/debug/test_h5_teams_interaction_intake.py tests/unit/governance/test_build_rw_plan.py tests/unit/runtime/architecture/test_agent_routing_policy.py tests/unit/runtime/architecture/test_gr10_r12_orchestration_continuation_architecture_gates.py tests/unit/runtime/architecture/test_gr10_r13_r2_production_reliability_composition_adoption.py tests/unit/runtime/architecture/test_gr10_r9_r3_canonical_topology_slot_mse.py tests/unit/runtime/architecture/test_gr10_r9_r4_topology_mse_composition_mandatory.py tests/unit/runtime/architecture/test_gr10_r9_r5_topology_factory_fail_closed.py tests/unit/runtime/architecture/test_npsc5b_final_production_fanout_fanin_qualification.py tests/unit/runtime/architecture/test_npsc5d_r3_final_qualification.py tests/unit/runtime/architecture/test_npsc5d_r3_governed_continuation.py tests/unit/runtime/architecture/test_npsc5e_r3_child_fanout_partial_recovery.py tests/unit/runtime/architecture/test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py tests/unit/runtime/architecture/test_obs_diag_port_1_gates.py tests/unit/runtime/diagnostics/test_ue_11f_observability_diagnostic_correlation.py tests/unit/runtime/events/test_observability_emission_coverage.py tests/unit/runtime/execution/budget/test_ue_8b1r1_ledger_lifecycle.py tests/unit/runtime/execution/budget/test_ue_8b1r2_preserve_run_budget_through_nexus_entry.py tests/unit/runtime/execution/budget/test_ue_9ar1_preserve_run_budget_across_redelivery.py tests/unit/runtime/execution/lineage/test_host_task_lineage_wiring.py tests/unit/runtime/execution/lineage/test_host_task_resume_lineage_identity.py tests/unit/runtime/execution/lineage/test_terminal_conflict_seal.py tests/unit/runtime/execution/test_attempt_lifecycle_durability_gate.py tests/unit/runtime/execution/test_decision_optionality.py tests/unit/runtime/execution/test_decision_orchestration_recovery.py tests/unit/runtime/execution/test_execution_runtime.py tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py tests/unit/runtime/execution/test_host_task_terminal_publisher.py tests/unit/runtime/execution/test_orchestration.py tests/unit/runtime/execution/test_orchestration_topology_e2e_proof.py tests/unit/runtime/execution/test_p0c6_terminal_outcome_convergence.py tests/unit/runtime/execution/test_ue_11e_resume_recovery.py tests/unit/runtime/governance/test_g3b_governance_coverage.py tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py tests/unit/runtime/hooks/test_hook_parity_b06.py tests/unit/runtime/human/test_human_decisions.py tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py tests/unit/runtime/long_running/test_runtime_checkpoint.py tests/unit/runtime/nexus/test_fc1_agent_router_posture_and_fallback.py tests/unit/runtime/nexus/test_fc1_nexus_loop_persistence_posture.py tests/unit/runtime/nexus/test_handle_task_execution_identity.py tests/unit/runtime/nexus/test_nexus_loop_finalization_hook_failure.py tests/unit/runtime/nexus/test_nexus_loop_helpers.py tests/unit/runtime/nexus/test_nexus_runtime_event_metric_scope_r3.py tests/unit/runtime/nexus/test_nexus_runtime_event_metric_scope_r4.py tests/unit/runtime/registry/test_agent_registry_read_boundary.py tests/unit/runtime/registry/test_capability_routing_acp_con6.py tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py tests/unit/runtime/security/test_sec_ent.py tests/unit/runtime/security/test_sec_planes.py tests/unit/runtime/task/test_host_task_execution_run_adapter.py tests/unit/scaffold/test_scaffold_harness_alignment.py -q"
       ],
       "regression_source": null,
       "regression_absent_reason": null,
-      "lane": "lane_6",
-      "merge_position": 6,
+      "lane": null,
+      "merge_position": 4,
       "hard_predecessors": [
         "T-IGX-043-B",
         "T-IGX-043-H"
       ]
+    },
+    {
+      "ticket": "T-IGX-051-D",
+      "lifecycle": "plan_approved",
+      "landed": true,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-051-D.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "agents/model_routing_qualifier/qualification_types.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/_shared/openai_completion_mapping.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/_shared/provider_stream_admission.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/base/base_llm_adapter.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/llm_adapters/contracts/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/llm_adapters/providers/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/multimedia/image_smart_loader.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/multimedia/images_loader.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/llm/*",
+          "state": "glob"
+        },
+        {
+          "path": "tests/qualification/ebh_6/_findings_register.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G RUNTIME: a stream-open failure trips the breaker; the timeout is enforced"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 17 (touching code, tests, CI or project files: 15). Landed per ticket and merge records.",
+      "code_fix_rows": [
+        "FRZ-CTR-01",
+        "FRZ-CTR-02",
+        "FRZ-CTR-06"
+      ],
+      "regression_tests": [
+        "tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py",
+        "tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py",
+        "tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py",
+        "tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py",
+        "tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py",
+        "tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py",
+        "tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/llm_adapters/test_rw_runtime_capability_flag_parity.py tests/unit/llm_adapters/test_rw_runtime_refusal_normalization_matrix.py tests/unit/llm_adapters/test_rw_runtime_served_model_attribution.py tests/unit/llm_adapters/test_rw_runtime_stream_open_breaker.py tests/unit/llm_adapters/test_rw_runtime_timeout_enforced.py tests/unit/llm_adapters/test_rw_runtime_typed_error_contract_v1.py tests/unit/multimedia/test_rw_runtime_no_vendor_sdk_outside_providers.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": null,
+      "merge_position": 5,
+      "hard_predecessors": []
+    },
+    {
+      "ticket": "T-IGX-051-E",
+      "lifecycle": "plan_approved",
+      "landed": true,
+      "wave": "W3",
+      "post_freeze_policy": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-051-E.md",
+      "plan_state": "PLAN",
+      "write_set_quality": "EXPLICIT",
+      "write_set": [
+        {
+          "path": "applications/local_workspace_application/background_ingest/worker_handler.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/durable_registry_projection_input_store.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/applications/_shared/queue_worker_wiring.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/background_tasks/*",
+          "state": "glob"
+        },
+        {
+          "path": "intergrax/hosting/engine/engine.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/hosting/runner.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/hosting/shutdown.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/memory/retention_sweep.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/long_running/scheduler.py",
+          "state": "exists"
+        },
+        {
+          "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/queueing/test_rw_recovery_producer_identity.py",
+          "state": "exists"
+        },
+        {
+          "path": "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py",
+          "state": "exists"
+        }
+      ],
+      "prose_mentions_not_in_write_set": [
+        "intergrax/contracts/**",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "write_set_adjustments": {},
+      "mandatory_tests": [
+        "MEP G RECOVERY: no double execution across restart or stop"
+      ],
+      "note": "Commits with this Ref on development 32005c212: 13 (touching code, tests, CI or project files: 12). Landed per ticket and merge records.",
+      "code_fix_rows": [],
+      "regression_tests": [
+        "tests/unit/applications/test_rw_recovery_durable_cas_projection.py",
+        "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py",
+        "tests/unit/queueing/test_rw_recovery_no_double_execution.py",
+        "tests/unit/queueing/test_rw_recovery_producer_identity.py",
+        "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py"
+      ],
+      "regression_commands": [
+        "uv run pytest tests/unit/applications/test_rw_recovery_durable_cas_projection.py tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py tests/unit/queueing/test_rw_recovery_no_double_execution.py tests/unit/queueing/test_rw_recovery_producer_identity.py tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py -q"
+      ],
+      "regression_source": null,
+      "regression_absent_reason": null,
+      "lane": null,
+      "merge_position": 6,
+      "hard_predecessors": []
     },
     {
       "ticket": "T-IGX-043-C",
@@ -9460,7 +9506,6 @@
     [
       "lane_6",
       [
-        "T-IGX-043-A",
         "T-IGX-043-E",
         "T-IGX-051-N"
       ],
@@ -9518,9 +9563,9 @@
     "T-IGX-043-G",
     "T-IGX-043-H",
     "T-IGX-043-B",
+    "T-IGX-043-A",
     "T-IGX-051-D",
     "T-IGX-051-E",
-    "T-IGX-043-A",
     "T-IGX-043-C",
     "T-IGX-043-D",
     "T-IGX-043-E",
@@ -9612,6 +9657,7 @@
   "implementation_disposition": {
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
+      "T-IGX-043-A",
       "T-IGX-043-B",
       "T-IGX-043-G",
       "T-IGX-043-H",

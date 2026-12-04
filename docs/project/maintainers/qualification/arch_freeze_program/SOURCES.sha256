@@ -46,13 +46,16 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-11-26 (T-IGX-078-A); records content, not approval. Previous c458c854 was stale at base: changed by ebe45c269 and 3bb5fefb4.
 # added 2026-11-27 (T-IGX-078-B, RW-PLAN-AUDIT finding L9): RW plan, its reviewed input, binding record and GA.2R red-first record.
 # Digests record content, not approval. RW_PLAN.md and rw_plan.v1.json are generator output: refresh both entries after every regeneration.
-53c81865f6502a5a48cfb4b1167265a8fb8a9ebe68830d8df108b27f3a45e72f  RW_PLAN.md
+# digest refreshed 2026-12-04 (AF-A1, T-IGX-043-A); was 53c81865f6502a5a48cfb4b1167265a8fb8a9ebe68830d8df108b27f3a45e72f
+727e42aa28c560f93a81e9bbf4174eb76264dac7748c45cd555f6d8d43cf3272  RW_PLAN.md
 # refreshed AF-W2-GATE-BIND-01; was c4e93a940ffd1f36b0c798375533974d7f02ec271b35710fbe05bb49da25f157
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
-e5dfc7d2806acccf759c8273f29523c76c87dc81e5169c93d9e4679b6bc323fa  rw_plan.v1.json
+# digest refreshed 2026-12-04 (AF-A1, T-IGX-043-A); was e5dfc7d2806acccf759c8273f29523c76c87dc81e5169c93d9e4679b6bc323fa
+46488bf678a9ecd4218fe90db1bcf3b8000eee6fb0661ebc2a540ffcdf9a876c  rw_plan.v1.json
 # refreshed AF-W2-GATE-BIND-01; was 28039dfa703293458d4c6559909f19df2c79e30d5facd17d262ce91c16765cea
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
-a2212fe7f7f6f3e12e49c341e50eb2fce948350976c00da8d14fd24e2196656b  rw_plan_bindings.v1.json
+# digest refreshed 2026-12-04 (AF-A1, T-IGX-043-A); was a2212fe7f7f6f3e12e49c341e50eb2fce948350976c00da8d14fd24e2196656b; that digest was already stale at base
+9c4ee07907f3ba32b0c1f4b3c8d8aed21f3055f5ffcaad9182a3083d0333c36a  rw_plan_bindings.v1.json
 # refreshed AF-W2-GATE-BIND-01; was bc1754618c2a43e05c12f4fd73dd128b6a9a345f2660d5b4aebfb749f993cd6c
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
 d8815f3f66ba3309894fefaa2dea09b371a0e2513702a5404042d69011b83d11  rw_plan_binding_record/INDEX.md
@@ -63,10 +66,15 @@ c3fdb5aa5c99504b34bd7956fe34bc4f8efc121c60fc958053a0b0c9978fc19b  rw_plan_bindin
 13628681d6d297ee4ee095d5eea8b405751dc96407008998f639c851dd416d7e  rw_plan_binding_record/RW_PLAN_v19.md
 f47dd2e6d940902901030ff43cfa10e707217c5afcf9ebe5f8a301ef3aa20309  rw_plan_binding_record/RW_PLAN_v21.md
 09511de15a74abec8c5b660292ea52e4250ceb10da7af6d85450e24610123446  rw_plan_binding_record/RW_PLAN_v6.md
-5c9695d0223a1d6679616aef8f7733bb9048d5dec1367128d72e591be9040610  continuation/RED_FIRST_GA2R_RESULT.json
-9a5da1c7a690870e5c233b52854fc93e32daeaeda1bf9d3b899bb7ae267551b7  continuation/RED_FIRST_GA2R_RESULT.md
+# digest refreshed 2026-12-04 (AF-A1, T-IGX-043-A); was 5c9695d0223a1d6679616aef8f7733bb9048d5dec1367128d72e591be9040610
+5b6b61922d6e8f39737ffe5076091c19a5687a140fa860d9be8d30f6877ab96b  continuation/RED_FIRST_GA2R_RESULT.json
+# digest refreshed 2026-12-04 (AF-A1, T-IGX-043-A); was 9a5da1c7a690870e5c233b52854fc93e32daeaeda1bf9d3b899bb7ae267551b7; that digest was already stale at base
+068a93cb37ba798f01f71cd18f811715e99431b83da701d80515d6d687008522  continuation/RED_FIRST_GA2R_RESULT.md
 8acf28284ae8dc921da6e36203074eb7edb5758e41ba9a822f9b43eb1bc53070  continuation/RED_FIRST_GA2R_OPERATOR_ITEMS.md
 62c5330515fbcac2e0b20400597267dbe5090fbb0ac1804e98992b5877f22f40  continuation/RED_FIRST_EXECUTION_FRZ-BND-05_prefix_13b3789c.log
 caf8db4b1099d71b7ce500857d5ca1117a88990ac7fe3fbf7c673163b523e04b  continuation/RED_FIRST_EXECUTION_FRZ-BND-05_pin_7b7ec448.log
 6196b8ebd1186cf00e60b8560edc5e0ea82ab7c495200cdc510ae6f5a4c8598b  continuation/RED_FIRST_EXECUTION_FRZ-TYP-01-03_prefix_db7821d4.log
 a6bf0b2c2a15df17665bec50a61caf1128d10fe82622421c468e156d5bec8370  continuation/RED_FIRST_EXECUTION_FRZ-TYP-01-03_pin_2fbd2161.log
+# added 2026-12-04 (AF-A1, T-IGX-043-A): FRZ-EXE-02 red-first execution logs.
+32d5cb4fecf7cbda59f041b550de923eeda86e3057456dd96ad9d98b5c46a85e  continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_prefix_77774cbd.log
+173a14f26eb43935fdb9f83767cbb88240bd023518cf328ebe223ed80186747c  continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_pin_82068cf4.log

@@ -385,8 +385,8 @@
       "negative_tests": [
         {
           "nt_id": "NT-EXE-02-1",
-          "node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-          "mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01).",
+          "node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+          "mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03).",
           "owner_ticket": "T-IGX-043-A"
         },
         {
@@ -397,6 +397,7 @@
         }
       ],
       "regression_tests": [
+        "tests/unit/agents/test_wa_agent_import_rule.py",
         "tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py",
         "tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py"
       ]
@@ -1208,7 +1209,7 @@
   ],
   "tickets": {
     "T-IGX-043-A": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-A.md",
       "write_set": {
         "sections": [
@@ -1221,7 +1222,8 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 26 (touching code, tests, CI or project files: 11). Completion is not claimed."
+      "note": "Formal FC1 implementation landing recorded on development (AF-W3-FUNCTIONAL-DELIVERY-07); PT-Q02 audit pending. FRZ-PLG-05 product admission is not delivered (EVIDENCE_MISSING). Completion is not claimed.",
+      "landed": true
     },
     "T-IGX-043-B": {
       "lifecycle": "implemented_pending_pt_q02",
@@ -2335,7 +2337,6 @@
     {
       "lane": "lane_6",
       "tickets": [
-        "T-IGX-043-A",
         "T-IGX-043-E",
         "T-IGX-051-N"
       ],
@@ -2427,6 +2428,7 @@
   "implementation_disposition": {
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
+      "T-IGX-043-A",
       "T-IGX-043-B",
       "T-IGX-043-G",
       "T-IGX-043-H",
@@ -2472,8 +2474,8 @@
       },
       "FRZ-EXE-02": {
         "owner_ticket": "T-IGX-043-A",
-        "negative_test_node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-        "mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01)."
+        "negative_test_node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+        "mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03)."
       },
       "FRZ-PLG-05": {
         "owner_ticket": "T-IGX-043-A",

@@ -24,7 +24,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-DEBT-02 | EVIDENCE_MISSING | - | T-IGX-051-H |
 | FRZ-DEBT-03 | EVIDENCE_MISSING | - | T-IGX-051-H |
 | FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
-| FRZ-EXE-02 | EVIDENCE_MISSING | - | T-IGX-043-A |
+| FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-PLG-05 | EVIDENCE_MISSING | - | T-IGX-043-A |
 | FRZ-PRD-05 | RED_AT_PREFIX | 754ee000675d | - |
@@ -250,11 +250,22 @@ The cited node does not collect at the prefix (ImportError) and it tests the eva
 
 
 <a id="frz-exe-02"></a>
-### FRZ-EXE-02 - EVIDENCE_MISSING
+### FRZ-EXE-02 - RED_AT_PREFIX
 
 Mechanism: all meaningful executable work enters the canonical boundary: construction outside the registry fails (NT-EXE-02-1).
 
-No node fails because an agent is constructed outside the registry. The agent import-rule nodes test an import boundary; the routing-posture nodes fail on a missing keyword or attribute; the construction gate fails on missing production_mode posture at router and loop sites.
+Prefix FAILED on three unauthorized RuntimeContext.build sites under `agents/` at the parent of the remediation commit 9d0e7c72; pin PASSED at identical test_blob_sha. The witness test was authored after the fix (commit 82068cf4) and overlaid alone on the defective prefix; it uses the RW-BND-05 detector already present there, unchanged. Scope: direct RuntimeContext construction under `agents/` only; it does not prove that every executable path enters the canonical boundary. NT-EXE-02-2 is not part of this measurement and the DP-14 import assertions stay in WA-13.
+
+- `tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context` - counted; prefix `77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86` FAILED (run exit 1), pin `82068cf42a0cdd9697c9220f551f62d82f8ebd04` PASSED (run exit 0); test blob `960ee0e2e420f60923b791c0ce332d5afc9efc03`, absent at the prefix and overlaid from `82068cf42a0c`; product fix `9d0e7c7283f6`; prefix log sha256 `32d5cb4fecf7cbda59f041b550de923eeda86e3057456dd96ad9d98b5c46a85e`; pin log sha256 `173a14f26eb43935fdb9f83767cbb88240bd023518cf328ebe223ed80186747c`. Logs: `RED_FIRST_EXECUTION_FRZ-EXE-02_prefix_77774cbd.log`, `RED_FIRST_EXECUTION_FRZ-EXE-02_pin_82068cf4.log` (LF, replay worktree path shown as `<replay-worktree>`). Replay environment: Windows 11, CPython 3.12.11, pytest 8.4.2, default `uv run` environment of each worktree.
+
+  ```text
+  E       AssertionError: agents/boundary_demo/boundary_demo_agent.py:96: unauthorized RuntimeContext.build call
+  E         agents/external_contractor_adapter/external_contractor_adapter_agent.py:112: unauthorized RuntimeContext.build call
+  E         agents/organization_worker/organization_worker_agent.py:118: unauthorized RuntimeContext.build call
+  E       assert ['agents/boun...t.build call'] == []
+  ```
+
+Historical non-counted nodes retained below.
 
 - `tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves` - not counted; prefix `b7855b83e98e` FAILED (run exit 1), pin PASSED (run exit 1); test blob `6bb73f92cb6a59e84d11c0dbbc2ee67e7f871212` from `fab086f37f36`; log sha256 `624c04a6ec2a80037556eff46635307fe38edc89ac5ce894f7a3320852e263ea`
 
