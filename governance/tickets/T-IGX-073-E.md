@@ -107,6 +107,13 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-TYP-01-03_{prefix,pin}_*.log`; `OP_B_PENDING` mechanical 11→9; `PRE_G2_OP_B_SETTLEMENT` remains FAIL (nine remaining obligations).
 - Not formal FRZ/G2/IIAC/G6 closure.
 
+## AF-A3 OP-B FRZ-SEC-06 publication (2026-12-04)
+
+- Session: AF-A3, candidate branch `af-a3-051b`; owner witness `T-IGX-051-B` (Amendment A1, plan section 18, NT-SEC-06-1b).
+- FRZ-SEC-06: durable GA2R `RED_AT_PREFIX`; prefix `14fdf861f02296ee1dac19832a1603c5291561dc`, fix and pin `51e31f5877c50d02626a2f0bbd8b557d890ea05c`, test blob `147f6428ba9dec9992a13490b72a916f32c4f169`.
+- Tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_{prefix,pin}_*.log`; one serialization edge T-IGX-051-B before T-IGX-043-C.
+- Not pushed; integration is human and must keep these commits (no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; remaining OP-B obligations and G2 open.
