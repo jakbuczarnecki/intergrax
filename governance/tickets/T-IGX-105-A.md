@@ -31,8 +31,10 @@ Product or test code; File Exchange SPEC or sequence reservation; delivery-metho
 
 ## Approved
 
-Pending - reserved for the Operator.
+Approved: operator @ 2026-12-04T19:22:38+01:00
+
+Transcribed by the W2-B01 implementer session from the Operator reply in that session's own chat (the time above is the transcription time). Question asked there (verbatim): "Czy zatwierdzasz T-IGX-132-A i PLAN_T-IGX-105-A (LG-09) tutaj, z aktualnymi digestami?" Operator reply (verbatim): "Tak, zatwierdzam". Binds plan digest a8c8de6cf9470a2534cfcb8065f27d513335f07e67900de53e9641412fac3b30 only; a changed digest is not covered.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
