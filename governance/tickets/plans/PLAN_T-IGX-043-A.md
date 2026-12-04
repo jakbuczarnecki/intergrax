@@ -305,7 +305,24 @@ docs/project/architecture/satellites/OBSERVABILITY_extended_depth.md
 
 Write-set growth, stated plainly: the master-plan row PT-FC1 listed 7 paths; the first version of this plan had 14 firm source files, 12 sweep documents/notebooks, 4 `applications/*/tests` files and up to 21 conditional product paths (2 forwarders, 4 agent files, up to 14 `build_harness_host_runtime` call sites, `tool_wiring.py`). This version has 19 firm source files (the Tier-3 spec builder that PT-WA created, and the four files of Part C, which are firm because V2 is CONFIRMED), the same 12 + 4, and up to 17 conditional product paths (the four agent files moved to firm; `scenario_runtime_baseline.py` is added; the 14 call sites are 13 distinct files). The conditional count (17) is within the ceiling of up to 21 conditional product paths in item 2 of the published transcription; the firm product count rises from 30 to 35, which that record does not mention (section 18, differences 3 and 5). None of the conditional paths is applied unless its trigger holds.
 
-Forbidden for this ticket: everything not listed above, in particular `scripts/`, `.github/`, `pyproject.toml`, `uv.lock`, `governance/` except this ticket and plan, the roadmap and the FRZ checklist, `IIAC_*`, PDC-X record directories, `docs/project/maintainers/qualification/`, `intergrax/integrations/**`, the files of the other fail-closed batches (`intergrax/skills/**`, `intergrax/distributed/**`, `rag/embedding/**`, `runtime/notifications/**`, `runtime/interactions/**`, `runtime/capacity/**`, `applications/_shared/{production_capacity,queue_worker,memory,runtime_event_delivery,sandbox,interaction}_wiring.py`), and any new file under a product prefix.
+AF-A1 amendment (section 21), firm test and record files (12; the counts at the head of this section do not include them):
+
+```text
+tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py
+tests/unit/governance/test_build_rw_plan.py
+tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py
+docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json
+docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_prefix_77774cbd.log
+docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-EXE-02_pin_82068cf4.log
+docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
+docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md
+docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
+docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256
+docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+```
+
+Forbidden for this ticket: everything not listed above, in particular `scripts/`, `.github/`, `pyproject.toml`, `uv.lock`, `governance/` except this ticket and plan, the roadmap and the FRZ checklist, `IIAC_*`, PDC-X record directories, `docs/project/maintainers/qualification/` (except the AF-A1 record files listed above), `intergrax/integrations/**`, the files of the other fail-closed batches (`intergrax/skills/**`, `intergrax/distributed/**`, `rag/embedding/**`, `runtime/notifications/**`, `runtime/interactions/**`, `runtime/capacity/**`, `applications/_shared/{production_capacity,queue_worker,memory,runtime_event_delivery,sandbox,interaction}_wiring.py`), and any new file under a product prefix.
 
 ## 5. Negative tests
 
@@ -504,3 +521,17 @@ Binding decision **OD-AF-W3-FC1-02 variant A** (`ARCH_FREEZE_OPERATOR_DECISION_R
 | PT-WA → PT-FC1 serialization | unchanged |
 | T-IGX-043-G shared test | unchanged co-authority on `tests/unit/agents/test_wa_agent_import_rule.py` |
 | Out of scope | STRICT host composition authority; FRZ promotion; product re-edit solely to satisfy this amendment record |
+
+## 21. AF-A1 amendment OD-AF-W3-FC1-03 (2026-12-04)
+
+Binding decision **OD-AF-W3-FC1-03** (`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`): D1-A, D2-A, D3-A. Retains sections 19 and 20 except as stated in the FRZ-EXE-02 row. This amendment changes the plan digest; it needs re-approval and is not that approval.
+
+| Item | Effect |
+|---|---|
+| FRZ-EXE-02 (NT-EXE-02-1) | the bound negative test is `tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context` (new; scans production modules under `agents/**` with the detector of the FRZ-BND-05 gate); `test_wa_13` stays as a regression test and keeps the DP-14 import assertions |
+| Red-first record | `RED_AT_PREFIX` with the test overlaid on the parent of the fix commit; the record states that the test was authored after the fix |
+| FRZ-PLG-05 | stays `EVIDENCE_MISSING`; product admission is not delivered by this amendment and needs a separate product change under an amended or new ticket |
+| Write set | the 12 files listed at the end of section 4; this ticket file and this plan were already allowed |
+| Blocker amendment, round 1 | add `tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py`: its helper listed the other settled rows by hand, so settling FRZ-EXE-02 failed one test. The helper now derives them from the live plan, limited to the OP-B obligation set: every other row of `_EVIDENCE_MISSING_OP_B` that is `RED_AT_PREFIX` (`tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py:38-46`, commit `f77909e8c`, replacing the GA2R-citation filter of `acab000a4`). It still requires a live GA2R row for each; no assertion changes. Authorized by the ARCH-FREEZE orchestrator session on 2026-12-04, which counts it as amendment round 1; no delegation record is claimed to cover the amended digest, which awaits Operator approval |
+| Landing record | ticket lifecycle header and bindings agree with the 2026-11-29 landing record (`implemented_pending_pt_q02`); the audit node `PT-Q02` stays pending |
+| Out of scope | `intergrax/`, `agents/`, `applications/`, `scripts/` including validator code, `.github/`, FRZ status promotion, G2, G6 |
