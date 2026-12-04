@@ -31,6 +31,20 @@ tests/unit/governance/test_igx_read_budget.py tests/unit/governance/test_team_to
 and permissions, global Claude Code settings, Claude Desktop profiles and connectors, Motiva and InPost
 configuration, SDD Recovery work, stopping sessions, GitHub settings, push, PR, merge.
 
+## Operator signing delegation
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat.
+
+Prior operator decision (English rendering of the Polish answer to "Do you approve the plan and decisions OD-1..3
+as recommended?", for plan digest 33eabe12b506d2cfe758e6f6b69340231e2870563db24e6f1267b4aa266e592b; recommendations:
+OD-1 yes, OD-2 5000, OD-3 follow-up ticket):
+
+> I approve everything
+
+Designated session: a fresh, independent signing session started by the implementer session. Scope: record the
+already granted approval of the exact plan digest above and of OD-1..3 as recommended in the `Approved` section
+and move the lifecycle state to `plan_approved`. Expires upon recording this decision. Assurance: `process_enforced`.
+
 Implementer session: local_218974ce-0394-4230-94e8-6be960cb9611
 
 ## Lifecycle state
