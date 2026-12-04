@@ -8,8 +8,8 @@ from pathlib import Path
 from intergrax.runtime.workspace.execution_port import WorkspaceExecutionPort
 from intergrax.runtime.workspace.models import ShadowArtifact
 from intergrax.tools.providers.storage.service import (
-    _record_storage_access,
     _resolve_scoped_storage_key,
+    record_storage_access,
     refuse_governed_content_key,
 )
 from intergrax.tools.providers.workspace.contracts import (
@@ -136,7 +136,7 @@ def workspace_export_artifact(
     rel = _safe_relative_path(params.path.strip())
     body = workspace.read_artifact_bytes(rel.as_posix())
     if body is None:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
             tenant_id=(ctx.tenant_id or "").strip(),

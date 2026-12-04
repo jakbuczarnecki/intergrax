@@ -86,9 +86,9 @@ def _refuse_governed_content_key(
     refusal = _governed_key_refusal(key)
     if refusal is None:
         return
-    # The refusal never depends on the audit sink: without one the same error is raised unrecorded.
-    if ctx is not None and tool_id is not None and ctx.storage_audit_sink is not None:
-        _record_storage_access(
+    # A tool call is always audited, so a context without a sink fails the call; a bare key check records nothing.
+    if ctx is not None and tool_id is not None:
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=(ctx.tenant_id or "").strip(),
@@ -119,7 +119,7 @@ def _require_audit_sink(ctx: ToolWiringContext):
     return sink
 
 
-def _record_storage_access(
+def record_storage_access(
     ctx: ToolWiringContext,
     *,
     tool_id: str,
@@ -168,7 +168,7 @@ def _resolve_scoped_storage_key(
     try:
         physical_key = _scoped_key(ctx, logical)
     except TenantScopeRequiredError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -178,7 +178,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     except UnsafeTenantSegmentError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -188,7 +188,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     except TenantNamespaceKeyError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -198,7 +198,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     tenant_for_audit = (ctx.tenant_id or "").strip()
-    _record_storage_access(
+    record_storage_access(
         ctx,
         tool_id=tool_id,
         tenant_id=tenant_for_audit,
@@ -258,7 +258,7 @@ def storage_presigned_url(ctx: ToolWiringContext, params: StoragePresignedUrlInp
     """
     logical = params.key.strip()
     tenant_for_audit = (ctx.tenant_id or "").strip()
-    _record_storage_access(
+    record_storage_access(
         ctx,
         tool_id=STORAGE_PRESIGNED_URL_TOOL_ID,
         tenant_id=tenant_for_audit,

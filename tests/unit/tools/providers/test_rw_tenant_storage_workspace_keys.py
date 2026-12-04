@@ -249,10 +249,39 @@ def test_ten_02e_governed_key_refusal_is_audited(key: str) -> None:
     assert not storage._objects
 
 
-def test_ten_02f_governed_key_refused_without_sink() -> None:
-    ctx = ToolWiringContext(object_storage=SharedMemoryStorage(), tenant_id="tenant-a")
-    with pytest.raises(storage_service.GovernedStorageKeyError):
-        storage_get(ctx, StorageGetInput(key=GOVERNED_CONTENT_KEY_PREFIX + "v1/x"))
+def test_ten_02f_missing_sink_refuses_governed_key_calls() -> None:
+    storage = SharedMemoryStorage()
+    ctx = ToolWiringContext(object_storage=storage, tenant_id="tenant-a")
+    key = GOVERNED_CONTENT_KEY_PREFIX + "v1/x"
+    for call in (
+        lambda: storage_get(ctx, StorageGetInput(key=key)),
+        lambda: storage_put(ctx, StoragePutInput(key=key, body_base64="eA==")),
+        lambda: storage_delete(ctx, StorageDeleteInput(key=key)),
+        lambda: storage_exists(ctx, StorageExistsInput(key=key)),
+        lambda: workspace_export_artifact(ctx, WorkspaceExportArtifactInput(path="x.txt", storage_key=key)),
+        lambda: workspace_import_artifact(ctx, WorkspaceImportArtifactInput(path="y.txt", storage_key=key)),
+    ):
+        with pytest.raises(RuntimeError, match="storage_audit_sink_not_configured"):
+            call()
+    assert not storage._objects
+
+
+@pytest.mark.parametrize("key", ["  " + GOVERNED_CONTENT_KEY_PREFIX + "v1/x  ", "  tenants/tenant-b/x  "])
+def test_ten_02h_denied_digest_is_of_the_stripped_key(key: str, tmp_path: Path) -> None:
+    sink = ListStorageAccessAuditSink()
+    workspace = ShadowWorkspace.create(tmp_path / "a", tenant_id="tenant-a", task_id="task-a")
+    ctx = _ctx(SharedMemoryStorage(), tenant="tenant-a", sink=sink, shadow_workspace=workspace)
+    with pytest.raises(PermissionError if "tenants/" in key else storage_service.GovernedStorageKeyError):
+        storage_get(ctx, StorageGetInput(key=key))
+    workspace_write_file(ctx, WorkspaceWriteFileInput(path="x.txt", content="hi"))
+    with pytest.raises(PermissionError if "tenants/" in key else storage_service.GovernedStorageKeyError):
+        workspace_export_artifact(ctx, WorkspaceExportArtifactInput(path="x.txt", storage_key=key))
+    padded = WorkspaceExportArtifactInput(path="absent.txt", storage_key="  blob.bin  ")
+    missing = workspace_export_artifact(ctx, padded)
+    assert missing.exported is False
+    stripped = hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+    assert [event.key_digest for event in sink.events[:2]] == [stripped, stripped]
+    assert sink.events[-1].key_digest == hashlib.sha256(b"blob.bin").hexdigest()
 
 
 def test_ten_02g_export_of_missing_artifact_is_audited(tmp_path: Path) -> None:
