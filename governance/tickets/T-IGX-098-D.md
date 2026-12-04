@@ -6,7 +6,9 @@ EC04-DELTA-02 Package D (R13). OD-EC-02-03 A: factual owner patches for 186 find
 
 ## Plan digest
 
-Plan digest: n/a (EC04-DELTA-02 operator batch Package D)
+Plan digest: 51a13a70aba0031ee7c5160f4bb159618a787f1509983cab45fc465adaf7ac03
+
+Digest of [PLAN_T-IGX-098-D-B1.md](plans/PLAN_T-IGX-098-D-B1.md) (EC stream S6, 2026-12-04; earlier Package D batches had no digest). The `Approved:` line below predates it and covers the ticket write set; approval of this batch plan was relayed by the EC orchestrator (OD-S6-01), with no separate digest sign-off yet.
 
 ## Approved
 
@@ -17,6 +19,7 @@ Approved: operator @ 2026-11-29T07:39:00+01:00 — OD-EC-02-03 A.
 Materialized under OD-EC-02-03 A (no new approval):
 
 - governance/tickets/T-IGX-098-D.md
+- governance/tickets/plans/PLAN_T-IGX-098-D-B1.md (per-batch plan, OD-S6-01)
 - docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md
 - docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md
 - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_EVIDENCE.jsonl
