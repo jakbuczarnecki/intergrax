@@ -65,3 +65,15 @@ Product paths, `check_intergrax_no_applications_imports.py`, `.github/`, `pyproj
 in_progress
 
 plan_pending → plan_approved (`Approved` section, commit `f87b33103`) → in_progress: batch S1.4a implementation on branch `af-impl-046h`.
+
+## Verification evidence
+
+Implementer record (plan section 7), not an independent review. Red SHA `719f87c2e`, implementation SHA `3b2853c50`. Logs (local, untracked): `.tmp/proof/T-IGX-046-H/20261204T132411/` in worktree `af-impl-046h`; each log starts with the SHA it ran at. The red log was captured by a re-run in a temporary detached worktree at the red SHA.
+
+| Plan section 6 command | SHA | Result |
+|---|---|---|
+| 1, red (`cmd1-red-719f87c2e.log`) | `719f87c2e` | 1 failed, 31 passed (`UnicodeDecodeError` escaped the gate), exit 1 |
+| 1, green (`cmd1-green-3b2853c50.log`) | `3b2853c50` | 32 passed, exit 0 |
+| 2, `check_agent_registry_bypass.py` (`cmd2-3b2853c50.log`) | `3b2853c50` | exit 0 |
+| 3, `check_intergrax_no_applications_imports.py` (`cmd3-3b2853c50.log`) | `3b2853c50` | exit 0 |
+| 4, `igx_gov ticket` (`cmd4-3b2853c50.log`) | `3b2853c50` | exit 0 |
