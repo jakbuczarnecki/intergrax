@@ -71,3 +71,19 @@ def test_ten_08f_session_flags_not_counted() -> None:
     env = _strict_env(MemoryProfile(enable_session_vector_index=True))
     wiring = resolve_memory_platform_wiring(env)
     assert wiring.session_storage is not None
+
+
+def test_ten_08g_org_only_memory_refused() -> None:
+    env = _strict_env(MemoryProfile(enable_org_memory=True))
+    with pytest.raises(MemoryTenantScopeError):
+        resolve_memory_platform_wiring(env, tenant_id="  ")
+
+
+@pytest.mark.parametrize("flag", ["enable_user_memory", "enable_org_memory", "enable_long_term_memory"])
+def test_ten_08h_product_host_with_flag_refused(flag: str) -> None:
+    env = ApplicationEnvironmentProfile.product_defaults(profile_id="rw.ten.08.product")
+    env.integration_profile = IntegrationProfile()
+    env.execution_mode = ExecutionMode.STRICT
+    env.memory_profile = MemoryProfile().model_copy(update={flag: True})
+    with pytest.raises(MemoryTenantScopeError):
+        resolve_memory_platform_wiring(env)
