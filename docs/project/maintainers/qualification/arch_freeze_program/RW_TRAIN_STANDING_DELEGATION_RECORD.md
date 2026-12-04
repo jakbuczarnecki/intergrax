@@ -1,6 +1,6 @@
 # RW standing delegation record (OD-AF-23, S1 to S5, re-scoped to `development`)
 
-**Status:** record of a standing Operator decision, republished for `development` as the train (decision D-1, OD-AF-23, register row of 2026-11-26). **Operator signature: pending.** This republished text grants nothing until the Operator has signed it and has merged the pull request that publishes it. It carries no signature line, and no agent writes one. It is not an audit verdict.
+**Status:** record of a standing Operator decision, republished for `development` as the train (decision D-1, OD-AF-23, register row of 2026-11-26). **Operator signature: pending.** The record has no force until the Operator signs the presented text and merges it. This republished text grants nothing until the Operator has signed it and has merged the pull request that publishes it. It carries no signature line, and no agent writes one. It is not an audit verdict.
 
 **Source:** an English rendering of choices the Operator made in the ARCH-FREEZE orchestrator chat on 2026-11-17 ("Accept S1-S5 (Recommended)" in a question dialog); it is not a verbatim quote. The rules were written down in the session artefact `OPERATOR_PACKET_3.md`, addendum OD-AF-23, under `.tmp/` (not tracked). The re-scoping from `arch-freeze/rw-train` to `development` was recorded as relayed on 2026-11-26. The writer of this text did not see either chat.
 
@@ -34,15 +34,19 @@ An amendment of an approved ticket may be signed at its new digest without a new
 
 ## S3. Recommended answers accepted in advance
 
+**Unverified transcription** from an untracked session artefact; not checked against an Operator source.
+
 The recommended answers (the draft defaults) are accepted in advance for every remaining Operator-level question that has one, except the hard gates below.
 
 ## S4. Merge authority
 
-The orchestrator merges work pull requests and documentation or ticket pull requests into `development` after an independent REVIEW_PASS and green CI with only registered reds. The Operator merges the pull requests that change `scripts/`, `tests/` or `.github/` on `development`, and the FCS merge.
+**Unverified transcription** from an untracked session artefact; not checked against an Operator source.
 
-S4 does not override the core rules or `governance/agent-control-plane/role_registry.yaml`. Push, pull request creation, merge, branch integration and GitHub settings stay human until the Operator signs a separate `role_registry.yaml` change that puts an agent merge right in force.
+The artefact records a rule about merging pull requests into `development`. This record does not publish it as authority: it gives the orchestrator and every other agent no merge right. Push, pull request creation, merge, branch integration and GitHub settings stay human (core rules and `governance/agent-control-plane/role_registry.yaml`). Any agent merge right needs a separate `role_registry.yaml` change signed by the Operator.
 
 ## S5. Background implementation
+
+**Unverified transcription** from an untracked session artefact; not checked against an Operator source.
 
 Implementation by background agents with worktree isolation may be launched in any turn, in addition to user-started session cards. Audit, certifier and delegate sessions stay separate sessions.
 

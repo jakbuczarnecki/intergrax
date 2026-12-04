@@ -118,7 +118,7 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-02`. Authorization
 | TASK-09 sources / RW-PLAN | **PARTIAL** — `build_rw_plan.py` + plan digest refreshed; full `SOURCES.sha256` LF validation not completed on Windows host |
 | TASK-10 qualification | **PARTIAL** — batched FC2/ACP/BND-05/FC1 harness/WA import tests green (33+4); full mandated Enterprise slice not run; `igx_gov ticket` blocked (`uv` not on PATH for gate subprocess) |
 
-**FRZ-EXE-02 / FRZ-PLG-05:** `EVIDENCE_MISSING`. **FRZ-BND-05:** `EVIDENCE_MISSING`. Lifecycle remains `plan_approved`; not `DONE`; **G2** open.
+**FRZ-EXE-02 / FRZ-PLG-05:** `EVIDENCE_MISSING`. **FRZ-BND-05:** `EVIDENCE_MISSING`. Lifecycle then: `plan_approved`; not `DONE`; **G2** open. State as of 2026-11-27; the current lifecycle is `implemented_pending_pt_q02` (see Landing record: PR #827).
 
 ### AF-W3-PT-FC1-03 settlement (2026-11-27)
 
@@ -132,7 +132,7 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-03`. Authorization
 | BND-05 evidence | `RED_AT_PREFIX` at prefix `13b3789c60910ccd3882bfd39641fb5f8d3530fc`, fix `9d0e7c7283f6bc5fac075de5c34dc0971e38f396`, pin `7b7ec4488c504f1c90dba599d5742197dbbf0c1e`; tracked logs under `continuation/RED_FIRST_EXECUTION_FRZ-BND-05_*` |
 | FRZ-EXE-02 / FRZ-PLG-05 | `EVIDENCE_MISSING` |
 | STRICT host authority | OPEN_RESIDUAL |
-| Ticket lifecycle | `plan_approved`; not full DONE |
+| Ticket lifecycle (2026-11-27) | `plan_approved`; not full DONE. State as of 2026-11-27; the current lifecycle is `implemented_pending_pt_q02` (see Landing record: PR #827). |
 
 ## AF-W3-FUNCTIONAL-DELIVERY-07 formal implementation landing (2026-11-29)
 

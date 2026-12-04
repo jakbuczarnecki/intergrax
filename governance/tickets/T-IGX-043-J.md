@@ -14,21 +14,15 @@ This scaffold records scope only. No PASS, FRZ promotion, or independent-verific
 
 ## Plan digest
 
-Plan digest: 2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def
+Plan digest: 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-J.md`](plans/PLAN_T-IGX-043-J.md).
 
 ## Approved
 
-Approved: operator @ 2026-12-04T10:07:00+01:00
+Approved: operator @ 2026-11-21T12:00:00+01:00
 
-Approved digest: 2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def
-
-Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00).
-
-Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J (tracked verbatim copy of the session record; only its relative link is adjusted): the Operator's reply to `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md` revision 4, whose recommended option for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
-
-Superseded approval (digest 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d): operator @ 2026-11-21T12:00:00+01:00; approval source OD-AF-AUTO-03 (autonomy session 2026-11-21).
+Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 
 
 
@@ -56,6 +50,12 @@ Defined in the plan (red-first negative tests, regression node list, `uv run pyt
 ## Out of scope
 
 TENANT **T-IGX-051-A**, FC-1/FC-3 file overlap without declared merge order, `scripts/` and `.github/` unless a later plan amendment names them, FRZ promotion, FCS, merge to `arch-freeze/rw-train`, `ARCH_FREEZE_CLOSED`.
+
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
 ## Lifecycle state
 

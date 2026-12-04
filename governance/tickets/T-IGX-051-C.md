@@ -16,21 +16,15 @@ Scaffold only — no product commits, no PASS claim.
 
 ## Plan digest
 
-Plan digest: af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3
+Plan digest: c91d7ca4c3d970908b9bb4c76a88213175accb880a61f5bc8248fd3a08dfa1c9
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-C.md`](plans/PLAN_T-IGX-051-C.md).
 
 ## Approved
 
-Approved: operator @ 2026-12-04T10:07:00+01:00
+Approved: operator @ 2026-11-21T12:00:00+01:00
 
-Approved digest: af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3
-
-Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00).
-
-Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-C (tracked verbatim copy of the session record; only its relative link is adjusted): the Operator's reply to `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md` revision 4, whose recommended option for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
-
-Superseded approval (digest c91d7ca4c3d970908b9bb4c76a88213175accb880a61f5bc8248fd3a08dfa1c9): operator @ 2026-11-21T12:00:00+01:00; approval source OD-AF-AUTO-03 (autonomy session 2026-11-21).
+Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 
 
 
@@ -41,6 +35,12 @@ Defined in the plan (injection fixtures, STRICT negative tests, regression nodes
 ## Out of scope
 
 TENANT **051-A**, GATES **051-F**, SUPPLY **051-B/N**, merge to `rw-train`, FRZ promotion, FCS.
+
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-C. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
 ## Lifecycle state
 

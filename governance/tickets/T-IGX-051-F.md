@@ -14,19 +14,13 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-F.md`.
 
 ## Plan digest
 
-Plan digest: 75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de
+Plan digest: 8c9936aaecb16009aed52a3e743393dd293755d897c9cd169baace54ace5b91b
 
 ## Approved
 
-Approved: operator @ 2026-12-04T10:07:00+01:00
-
-Approved digest: 75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de
-
-Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00).
-
-Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-F (tracked verbatim copy of the session record; only its relative link is adjusted): the Operator's reply to `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md` revision 4, whose recommended option for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
-
-Superseded approval (digest 8c9936aaecb16009aed52a3e743393dd293755d897c9cd169baace54ace5b91b): operator-delegate @ 2026-11-24T18:15:00+01:00; delegation `docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8`; delegate session package-c-publication.
+Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
+Delegate session: package-c-publication
 
 ## Test contract
 
@@ -47,6 +41,12 @@ Exact pytest paths and gate script invocations are defined only in the approved 
 - Supply-chain, tenant, trust, recovery, and OBS train nodes outside the MEP T-AF2-RW-GATES write set.
 - FRZ stage promotion, G6 PASS, merge to `development`, or IIAC re-pin.
 - Copying an external roadmap or prior signed draft from outside this repository into tracked trees.
+
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-F. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `75d2bbb353a8e906b6853b01aa2842d85995c756bf1e6385d6ee68e2c56909de`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
 
 ## Lifecycle state
 

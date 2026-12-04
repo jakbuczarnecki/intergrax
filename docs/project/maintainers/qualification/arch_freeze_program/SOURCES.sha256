@@ -41,7 +41,8 @@ d507b54e1b06939591033383bdd8c16d132a40ef16eb6a856f1356d6ef335bc7  RW_TRAIN_DELEG
 fb1b9f3d1b2a0bfe62edec033d1d8b10203a7e4f43ee95a1637d37eac80b5374  RW_TRAIN_DELEGATION_RECORD_4.md
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: S0.4); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: review fixes); records content, not approval.
-94f4ade582f68f601a8673309dbdedba5f0112e164b77b272f916fa52183b70b  RW_TRAIN_STANDING_DELEGATION_RECORD.md
+# digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+fe8eba6f17cbe3f8dccabb24f039bcb75bdd31d456835607e052297ceb996ba6  RW_TRAIN_STANDING_DELEGATION_RECORD.md
 fae51e58d1f07f0a3f42e8a4f38a8dde2475daef00f61cdf353e32b232dfd0b1  RW_TRAIN_STANDING_DELEGATION_RECORD_2.md
 e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_register.v1.json
 # refreshed AF-W2-GATE-BIND-01; was 30d940d8cdda1f5ede1d7b1baed12fc3d086532affddb8982a66d3c8abeb017c
@@ -54,7 +55,8 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
-dbc6d9c35c5d370edbd2dbf344a1c22aa34c04c0ad977525829b8f39cf471e2d  RW_PLAN.md
+# digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+27b74d20bb1a95417e8631c7702b102187e312c4069e0e0cd7c57d326e8682ac  RW_PLAN.md
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 7cf11092e3d490ab72126bbc127cab8eb63b60070881aa41a56b65ce9ddb0c54.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2ea42043a4fb340da88c5c798792bd275f16d634cdcb7f261c49e2714c865781.
 # refreshed AF-BATCH-1 integration merge 1 (af2/051h-op-b-debt) after regeneration on origin/development (2026-12-04); was 08bf89a05c4ac21a9f8a7906c1e3663ad8799fd38ef16fbace06ee81e59f91c1.
@@ -68,7 +70,8 @@ dbc6d9c35c5d370edbd2dbf344a1c22aa34c04c0ad977525829b8f39cf471e2d  RW_PLAN.md
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
-5a06d268b8e7d071ddc04d04243d3aac03db53d48ad47670e5c9f29149b9c3bc  rw_plan.v1.json
+# digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+5777e677bbb086e1e5a6c4a8ab886732511e455f3587d550bb59daf85ce9dc88  rw_plan.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 94e9640abad4158285b7d0c3ab9dda5c5cb744ceee757c2217251178d62fd8fb.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was f6c00eb77d46d38b12201ec17d9906b3849e65a8e6a954b253efdfd003e086f6.
 # refreshed AF-BATCH-1 integration merge 1 (af2/051h-op-b-debt) after regeneration on origin/development (2026-12-04); was ced5bda9509f052ae431b684acbfd41e16549afd70f51c9f6d106630f11e2040.
@@ -81,7 +84,8 @@ dbc6d9c35c5d370edbd2dbf344a1c22aa34c04c0ad977525829b8f39cf471e2d  RW_PLAN.md
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: review fixes); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
-b5ed4d67cf925a38a850b2af59245c63f1417db064ef3dd92e8817088259c269  rw_plan_bindings.v1.json
+# digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+0bd3f8c4a2ed6937502cd98e3e34a3d3ff3d9a9d319ea7f5df11557035576c1e  rw_plan_bindings.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 0d820b23062d7d8fada8bb29e51e4ba7e01302efd2b34c850e6525dad007aa0b.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2f87583acd21d2d834e780ea4603f7e62c611529cac6b61d798a8135260dacf7.
 # refreshed AF-W3-OP-B-DEBT-SETTLEMENT-01 AF-V1 A2-2 (2026-12-04); was a2212fe7f7f6f3e12e49c341e50eb2fce948350976c00da8d14fd24e2196656b. Previous digest was already stale at 3b43b4af7.
@@ -118,6 +122,7 @@ e331a9072c9894b1d908faf4611146489c21d9d9faa6f292a7bed955b030c130  continuation/R
 44c340c84ce653568c824157e209f46e22f97a60053b577f8c563100967546b8  continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_pin_51e31f58.log
 # added 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: review fixes): tracked copy of the Operator decision record; records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
-2e778fb8eaffe734b115da9224e0f1fdcb5188fb49ab79c970b17bc6f29488e6  OPERATOR_DECISIONS_2026-12-04.md
+# digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+d868c8995feaabc6f3d8aa8ddc941f94fe5b2436e24a971147584cc866cfaafd  OPERATOR_DECISIONS_2026-12-04.md
 # added 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2): tracked copy of the shown P-1c packet; records content, not approval.
 48c08caa9f868ddaab9819739e4575c0917a7e333608a0729c9919b273b362c9  OPERATOR_PACKET_P1C_2026-12-04.md
