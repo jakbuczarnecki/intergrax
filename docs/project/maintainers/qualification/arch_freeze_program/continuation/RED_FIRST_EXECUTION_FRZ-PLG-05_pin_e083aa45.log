@@ -1,11 +1,11 @@
 # FRZ-PLG-05 / T-IGX-043-A A4 - pin run at the fix commit
-# HEAD: 620a121775a4921bd8ac3f50b912e3ed55aa46dd
+# HEAD: e083aa45fbe569cda9b1677c953a4e2f7ef2275b
 # Command: uv run --frozen pytest tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py -v
 # rootdir below is a detached worktree checked out at HEAD
 
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-b1-043a-pre\.venv\Scripts\python.exe
-cachedir: build\pytest\33224-85580c6f\pytest-cache
+cachedir: build\pytest\22076-14f7cf29\pytest-cache
 rootdir: D:\Projekty\_wt\intergrax\af-b1-043a-pre
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
@@ -18,4 +18,4 @@ tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::te
 tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin PASSED [ 80%]
 tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_harness_forwards_plugin_provenance PASSED [100%]
 
-============================== 5 passed in 6.65s ==============================
+============================== 5 passed in 4.15s ==============================
