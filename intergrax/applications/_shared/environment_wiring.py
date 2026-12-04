@@ -314,7 +314,7 @@ def wire_application_environment(
             env,
             integration_profile=resolved_integration,
         )
-        if tenant_id is None:
+        if normalized_tenant_id is None:
             embedding_slug = (
                 resolved_integration.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER)
                 if resolved_integration is not None
@@ -335,13 +335,13 @@ def wire_application_environment(
                 integration_profile=resolved_integration,
                 lab_opt_in=lab_opt_in,
             )
-    if tenant_id is not None:
+    if normalized_tenant_id is not None:
         rag_llm_adapter = llm_adapter
         if rag_llm_adapter is None:
             rag_llm_adapter = resolve_optional_environment_llm_adapter(env)
         rag_stack = resolve_rag_stack_for_memory_wiring(
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             integration_profile=resolved_integration,
             llm_adapter=rag_llm_adapter,
         )
@@ -427,7 +427,7 @@ def wire_application_environment(
         build_session_manager_from_environment,
     )
 
-    if tenant_id is None:
+    if normalized_tenant_id is None:
         from intergrax.runtime.execution.session_host_composition import SessionManager
 
         session_manager = SessionManager(memory_wiring.session_storage)
@@ -435,7 +435,7 @@ def wire_application_environment(
     else:
         session_manager = build_session_manager_from_environment(
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             integration_profile=resolved_integration,
             memory_wiring=memory_wiring,
             rag_stack=rag_stack,
@@ -443,7 +443,7 @@ def wire_application_environment(
         user_profile_manager = build_user_profile_manager(
             memory_wiring.user_profile_store,
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             rag_stack=rag_stack,
         )
     from dataclasses import replace
@@ -479,7 +479,7 @@ def wire_application_environment(
     )
 
     hosted_session = None
-    if wiring_context.sandbox_session is None and resolved_integration is not None:
+    if sandbox_session is None and wiring_context.sandbox_session is None and resolved_integration is not None:
         from intergrax.applications._shared.sandbox_host_wiring import (
             resolve_hosted_sandbox_session,
         )
