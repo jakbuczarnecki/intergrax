@@ -1,33 +1,45 @@
-# PLAN T-IGX-115-B — KR-15 order-dependent reds: polluter hunt
+# PLAN T-IGX-115-B — K3-F: held-path freeze CI workflow
 
-Status: **FINAL FOR APPROVAL** (batch S1.4c, KR FIX). Not approved. Base read: `993c071ae`. FRZ rows: none identified for this known red.
+Status: **FINAL FOR APPROVAL** (batch B1 fix). Not approved. Phase: **pre-G2 in full** (`.github/` is held from G2).
 
-## 1. State
+## 1. Purpose
 
-KR-15 (G-24, PDC debt A-13): in one process with the contract suites, 14 `tests/qualification/compat_x/` tests (raw candidate count 7420 vs 7417, schema-id registry mismatch), `test_audit_ideal_13_1_integration_marketplace` (`tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py`) and `tests/unit/applications/test_harness_evaluation_wiring.py` (unknown embedding slug `ollama`) fail; all are reported to pass alone. The polluter and the 14 node ids are not identified. Not re-run for this plan.
+Step 4 of the `T-IGX-052-I` amendment draft A1.1, split out as K3-F: CI wiring of the single held-path guard. No guard logic. Supports FRZ-FRZ-10; claims no row.
 
-## 2. Scope and write set
+## 2. Dependencies
 
-This plan authorizes **diagnosis only**. Frozen write set:
+`T-IGX-115-A` and `T-IGX-052-I` merged; serialized with other `.github/` writers (`T-IGX-053-H`, `T-IGX-053-I`, `T-IGX-052-B`). Must be on `development` before G2. A guard interface other than section 4 needs a new digest.
+
+## 3. Frozen write set
 
 ```text
-docs/project/maintainers/qualification/arch_freeze_program/continuation/kr/KR-15_POLLUTER.md
+.github/workflows/held-path-freeze.yml
+tests/unit/governance/test_k3_held_path_freeze_workflow.py
+governance/tickets/T-IGX-115-B.md
 ```
 
-Plus the ticket file. No file under `tests/`, `intergrax/` or elsewhere changes. Any fix (test or product) needs a plan amendment with an exact write set and a new Operator digest.
+The first two files are **new**.
 
-Bounded hunt: reproduce the red set at a recorded base SHA, then bisect the preceding test files by halves; at most 12 pytest runs. The record holds base SHA, commands, the 14 node ids, the polluting node and mutated registry, the proposed fix with its files, or `NOT FOUND` with the remaining candidate set.
+## 4. Technical contract
 
-## 3. Test contract
+- Workflow name and job id `held-path-freeze`; `pull_request` and `push` to `main` and `development`; no `paths` or `paths-ignore` filter; no job-level `if`; checkout with `fetch-depth: 0`; `permissions: contents: read`; action pins equal to those in `ticket-governance.yml`; `uv sync --extra dev-ci --frozen`.
+- One guard step: `uv run --frozen python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD`. No `--rehearsal-record`, no `continue-on-error`, no skip variable.
+- The guard is active from G2 through the record (`FREEZE_HOLD`, Q1 default); the workflow itself holds no activation state. Not an ENT manifest check (PD2-03). Making the check required is an Operator settings action outside this ticket.
+- The contract test starts with `assert path.is_file()`, pins all points above and rejects seeded mutations (path filter, job `if`, removed step, `continue-on-error`, `--rehearsal-record`).
 
-One pytest or ruff command per verification step; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
+## 5. Test contract
 
-1. `uv run pytest tests/unit/applications/test_harness_evaluation_wiring.py -q` (isolation baseline)
-2. Bisect runs, one command each, listed verbatim in the record.
-3. `uv run python -m scripts.governance.igx_gov ticket`
+One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-Run serially with `T-IGX-115-F` (both order-dependent).
+1. Red-first and verification: `uv run pytest tests/unit/governance/test_k3_held_path_freeze_workflow.py` (at the base it fails on `assert path.is_file()`).
+2. `uv run python -m scripts.governance.igx_gov ticket`
 
-## Review and limits
+## 6. Operator questions
 
-Independent V reviewer (not the implementer, not the plan author). Register closure in `KNOWN_RED_REGISTER.md` and `known_red_register.v1.json` is a request to the ledger writer, never a write of this ticket. No skip, xfail, allowlist or waiver is added. Nothing here claims PASS, FRZ promotion, G2 or M3. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-115-B.md` and no AI-tool attribution.
+Q2 separate K3 tickets: recommended default yes. Q3 move the CI wiring from 052-I to this ticket: recommended default yes.
+
+## 7. Review and out of scope
+
+Independent V reviewer. Out of scope: guard, schema, record, held-path set, ruleset settings, FRZ promotion, product paths.
+
+Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, G2 or M3. An implementer never approves or independently reviews their own work. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-115-B.md` and no AI-tool attribution.

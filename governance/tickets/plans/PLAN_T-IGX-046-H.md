@@ -7,7 +7,7 @@ Status: **FINAL FOR APPROVAL** (batch S1.4a). Not approved. Phase: **pre-G2 in f
 EC-02/P1 slice of PT-G01 (OD-EC02-P1): AST enforcement of DP-14 in `scripts/maintenance/check_agent_registry_bypass.py` (finding EQOA-A4-004).
 
 - The rewrite and its tests are already on `development` (`f364202f0`, `d80ed0875`, segment-aware package matching). The gate script exits `0` at `993c071ae`. Tests were not re-run for this plan.
-- Those commits landed while the ticket was `plan_pending` with no `Approved:` line. Approving this plan authorizes the remaining work of section 3; it does **not** by itself approve the earlier commits. Their disposition is an Operator item and an input to the independent review.
+- Those commits landed while the ticket was `plan_pending` with no `Approved:` line. Approving this plan authorizes the remaining work of section 3; it does **not** by itself approve the earlier commits. Their disposition is an Operator item and an input to the independent review. Recommended default: ratify them through that review, with no revert; a different answer needs a plan amendment (new digest).
 - One deviation from section 4.4 found by reading the merged code: `check_imports_in_tree` catches `OSError` and `SyntaxError` only, so a file that is not valid UTF-8 raises `UnicodeDecodeError`. The process still fails, but no `relative_path:line: reason` finding is produced and later files are not scanned.
 
 The earlier target branch `arch-freeze/rw-train` is obsolete: W3 runs on `development` (RW_PLAN section 15). Worktree per `/igx-worktree` from `development`.
@@ -23,7 +23,7 @@ scripts/maintenance/check_agent_registry_bypass.py
 tests/unit/maintenance/test_check_agent_registry_bypass_ast.py
 ```
 
-1. Red-first: add a test with a non-UTF-8 `.py` file under a `tmp_path` `agents/` tree plus a second violating file; at the base it fails with `UnicodeDecodeError`.
+1. Red-first: add a test with a non-UTF-8 `.py` file under a `tmp_path` `agents/` tree plus a second violating file; the test asserts one `relative_path:0: read error` finding for that file **and** the second file's violation. At the base it fails with `UnicodeDecodeError`.
 2. Fix: decode errors become a `relative_path:0: read error: ...` finding; the scan continues.
 3. No other behaviour change. No product path, `.github/` or `pyproject.toml` edit.
 
@@ -100,7 +100,7 @@ One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (
 
 ## 7. Acceptance and review
 
-- Only the two write-set paths plus this ticket and plan change.
+- Only the two write-set paths plus this ticket change; this plan changes only through a new digest.
 - Commands 1-4 green at the implementation SHA; red-first output recorded.
 - Independent V reviewer (not implementer, not plan author) checks the whole gate against section 4, including the earlier commits.
 

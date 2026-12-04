@@ -6,7 +6,7 @@ FRZ-FRZ-05..08 (successor of **T-IGX-050-G** drafts). Part A (before G2): genera
 
 ## Plan digest
 
-Plan digest: 4df7afe8c15cca66c76018b0b7786dc1d874d5f5b0302d9ef6c67a022bead4ce
+Plan digest: 14dc01871cfbeca188a31226bce47cf024499462b51edc077f8b1e91ff8fb4dd
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-B.md`](plans/PLAN_T-IGX-052-B.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 

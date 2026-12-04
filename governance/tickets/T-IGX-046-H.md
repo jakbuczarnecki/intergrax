@@ -14,7 +14,7 @@ governance/tickets/T-IGX-046-H.md
 
 ## Plan digest
 
-Plan digest: 275341a9e41feab5f2363d92d59e454e88bf2b4935da90d38a1377e3fe69fbce
+Plan digest: eddd4a78e73a1062d3b6e0aaae19c12e89066ff44c35fceda61815a7f7e15587
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 

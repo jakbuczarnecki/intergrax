@@ -10,7 +10,7 @@ WP-12 **PT-S06** (AR-52): boundary gates in CI (Part A, before G2: new `boundary
 
 ## Plan digest
 
-Plan digest: aca25c05426a922f31e5845ca206046eced406e8ffc1faceaf06c133b38eaa12
+Plan digest: b79965d829e4960b941c63ddb5b23a898186087a4c3ddbbd90306d996c42cd6b
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-053-I.md`](plans/PLAN_T-IGX-053-I.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 

@@ -27,14 +27,14 @@ WP-12 node PT-S06 (kind SET; AR-52; DP-10, DP-13..DP-22): the tier-boundary gate
 
 ## 4. Frozen write set
 
-Part A:
+Part A (both files are **new**):
 
 ```text
 .github/workflows/boundary-gates.yml
 tests/unit/governance/test_pt_s06_boundary_gates_workflow.py
 ```
 
-Part B (repository record only):
+Part B (repository record only; **new** file):
 
 ```text
 docs/project/maintainers/qualification/arch_freeze_program/continuation/w5/PT-S06_EVIDENCE.md
@@ -51,7 +51,7 @@ Part A, `boundary-gates.yml`:
 - `check_integration_vendor_imports.py` is **not** wired while red: no allowlist and no waiver is added here. Its product fix needs a named owner; wiring it, or any further PT-G01 gate, needs a plan amendment (new digest) before G2.
 - The workflow is not registered as an ENT manifest check (MEP-AF2, PD2-03).
 
-Contract test pins all points above and rejects seeded mutations (path filter, job `if`, removed step, `continue-on-error`).
+The contract test starts every case with `assert path.is_file()` on the workflow, so the base fails on an assertion. It pins all points above and rejects seeded mutations (path filter, job `if`, removed step, `continue-on-error`).
 
 Part B (human only): add `boundary-gates` as required check on `development`, no ruleset bypass; record ruleset export, a red trial and a green run in `PT-S06_EVIDENCE.md`. Rollback: remove the required-check entry; revert the workflow only before G2.
 
@@ -61,15 +61,22 @@ Edge to ENT: `T-IGX-052-A` (ENT baseline prefreeze, node ENT-BASELINE-PREFREEZE)
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification: `uv run pytest tests/unit/governance/test_pt_s06_boundary_gates_workflow.py` (fails at the base because the workflow does not exist).
-2. The four scripts of section 2, run one after another, each exit `0`.
-3. `uv run python -m scripts.governance.igx_gov ticket`
+1. Red-first and verification: `uv run pytest tests/unit/governance/test_pt_s06_boundary_gates_workflow.py` (at the base it fails on `assert path.is_file()`).
+2. `uv run python scripts/maintenance/check_intergrax_no_applications_imports.py` (exit `0`)
+3. `uv run python scripts/maintenance/check_agents_no_tier3_imports.py` (exit `0`)
+4. `uv run python scripts/maintenance/check_agents_vendor_imports.py` (exit `0`)
+5. `uv run python scripts/maintenance/check_agent_registry_bypass.py` (exit `0`)
+6. `uv run python -m scripts.governance.igx_gov ticket`
 
 ## 7. Review
 
 Part A: independent V reviewer. Part B: `PT-AUD-ENFA` (separate session).
 
-## 8. Out of scope
+## 8. Operator question
+
+Who fixes the `redis` import that keeps `check_integration_vendor_imports.py` red? Recommended default: a separate product ticket (before G2); the gate is then wired by an amendment of this plan (new digest). Any other answer leaves the gate unwired.
+
+## 9. Out of scope
 
 Product fixes, gate script changes, `unit-tests.yml`, baseline promotion (`T-IGX-052-A`), M3 pin.
 

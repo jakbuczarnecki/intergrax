@@ -27,7 +27,7 @@ One pytest or ruff command per verification step; pytest only behind `D:\Projekt
 3. Combined-order runs, listed verbatim in the record.
 4. `uv run python -m scripts.governance.igx_gov ticket`
 
-Run serially with `T-IGX-115-B`.
+Run serially with `T-IGX-115-M`.
 
 ## Review and limits
 

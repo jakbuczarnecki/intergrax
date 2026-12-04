@@ -1,12 +1,12 @@
-# T-IGX-115-B — ARCH-FREEZE KR-15 order-dependent reds: polluter hunt
+# T-IGX-115-B — ARCH-FREEZE K3-F: held-path freeze CI workflow
 
 ## Scope
 
-Known red KR-15 (disposition FIX). State and exact write set: plan sections 1 and 2.
+CI workflow for the held-path freeze guard (FRZ-FRZ-10 support). Before G2, after `T-IGX-115-A` and `T-IGX-052-I`. Exact write set in plan section 3.
 
 ## Plan digest
 
-Plan digest: 78137d45b8cb965ee545bd9b7a598ba8aaae362347bcba41c20f1400f7f6d808
+Plan digest: 4368b57eb623de287ade5cf407eb2b314eba143a52934d98eb0fee7e0d1babca
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-115-B.md`](plans/PLAN_T-IGX-115-B.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
@@ -16,12 +16,12 @@ _(awaiting operator)_
 
 ## Test contract
 
-Plan section 3.
+Plan section 5: `uv run pytest tests/unit/governance/test_k3_held_path_freeze_workflow.py` behind the pytest lock; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 
-Anything outside the plan write set; register and ledger files; skip, xfail, allowlist or waiver changes; FRZ promotion.
+Guard, schema, record and held-path set (`T-IGX-115-A`), ruleset settings, FRZ promotion, product paths.
 
 ## Lifecycle state
 
-plan_pending — batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+plan_pending — batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.

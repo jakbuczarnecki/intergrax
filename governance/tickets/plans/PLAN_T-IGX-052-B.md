@@ -17,7 +17,7 @@ Final (non-draft) manifests for FRZ-FRZ-05..08 generated from the G2 tree, and a
 
 ## 3. Frozen write set
 
-Part A:
+Part A (all three files are **new**):
 
 ```text
 scripts/maintenance/check_arch_freeze_manifest_drift.py
@@ -25,7 +25,7 @@ tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py
 .github/workflows/arch-freeze-manifest-drift.yml
 ```
 
-Part B, all under `docs/project/maintainers/qualification/arch_freeze_program/manifests/`:
+Part B, all **new** files under `docs/project/maintainers/qualification/arch_freeze_program/manifests/`:
 
 ```text
 layer_manifest.json
@@ -33,16 +33,16 @@ contract_manifest.json
 ownership_manifest.json
 composition_manifest.json
 FINAL_INDEX.json
-README.md
-SUMMARY.md
+FINAL_README.md
+FINAL_SUMMARY.md
 ```
 
-Plus, in both parts, `governance/tickets/T-IGX-052-B.md`. Drafts stay unchanged. `SOURCES.sha256` and program ledgers are requests to the ledger writer.
+Plus, in both parts, `governance/tickets/T-IGX-052-B.md`. Drafts, including the existing draft `README.md` and `SUMMARY.md`, stay unchanged. `SOURCES.sha256` and program ledgers are requests to the ledger writer.
 
 ## 4. Technical contract
 
-- Script is stdlib only, derived from `manifests/GENERATOR_REFERENCE_LISTING.py.txt`; reads the tree through `git` and AST, imports and executes nothing from it; no timestamps; two runs on one tree give identical bytes.
-- `generate --root <tree> --out <dir>` writes the four manifests and `SUMMARY.md`.
+- Script is stdlib only, derived from `manifests/GENERATOR_REFERENCE_LISTING.py.txt`; reads the committed `HEAD` tree of `--root` through `git` and AST, imports and executes nothing from it; no timestamps; two runs on one tree give identical bytes.
+- `generate --root <tree> --out <dir>` writes the four manifests and `FINAL_SUMMARY.md`.
 - `check --root <tree>` reads G2 from `docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md` and the finals from the manifests folder (data outside held paths):
 
 | State | Result |
@@ -51,7 +51,7 @@ Plus, in both parts, `governance/tickets/T-IGX-052-B.md`. Drafts stay unchanged.
 | G2 SET, no finals and no `FINAL_INDEX.json` | exit 0, reports `PENDING` |
 | `FINAL_INDEX.json` present or any final present, and any of the index or four finals missing | fail |
 | Ladder or index malformed; finals present while G2 NOT SET; provenance not pinning G2 | fail |
-| Final content (provenance block excluded) differs from regeneration of the checked-out tree, or a file hash differs from the index | fail |
+| Final content (provenance block excluded) differs from regeneration from the committed `HEAD` tree, or a file hash differs from the index | fail |
 | All equal | exit 0 |
 
 - The gate never writes or refreshes finals in `check` mode.
@@ -62,7 +62,7 @@ Plus, in both parts, `governance/tickets/T-IGX-052-B.md`. Drafts stay unchanged.
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. Red-first and verification: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py` on `tmp_path` git fixtures: every row of the table, determinism, seeded drift (added forbidden import edge) must fail.
+1. Red-first and verification: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py` on `tmp_path` git fixtures: every row of the table, determinism, seeded drift (added forbidden import edge) must fail. Stub first: the first commit holds the test and a stub script that prints a notice and exits `0`; node `test_seeded_drift_is_rejected` runs `check` as a subprocess and must fail on its `returncode` assertion. An import or collection error is not accepted as red. A later commit implements the script.
 2. `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` (Part A: `INACTIVE`; Part B: exit 0 with finals)
 3. `uv run python -m scripts.governance.igx_gov ticket`
 

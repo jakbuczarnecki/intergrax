@@ -17,14 +17,14 @@ WP-12 node PT-S05 (kind SET; AR-49): Stage 4/5, `ticket-governance` becomes a re
 
 ## 3. Frozen write set
 
-Part A:
+Part A (the workflow exists; the test file is **new**):
 
 ```text
 .github/workflows/ticket-governance.yml
 tests/unit/governance/test_pt_s05_ticket_governance_workflow.py
 ```
 
-Part B (repository record only):
+Part B (repository record only; **new** file):
 
 ```text
 docs/project/maintainers/qualification/arch_freeze_program/continuation/w5/PT-S05_EVIDENCE.md
@@ -36,8 +36,8 @@ Plus, in both parts, `governance/tickets/T-IGX-053-H.md`. The plan file changes 
 
 Part A:
 
-- `ticket-governance.yml`: header comment only. Replace the statement that the job is not a required check with wording that stays true after Part B (required status is a ruleset setting recorded outside the file). No change of workflow name, job id, triggers, permissions, steps or action pins.
-- New contract test pins: workflow name and job id `ticket-governance`; trigger `pull_request` with no `paths`, `paths-ignore` or `branches` filter; no job-level `if`; `permissions: contents: read`; steps run `verify_ticket_approvals.py --since` and `verify_commit_ticket_refs.py --ci --mode range`. The same assertion helper is run on seeded mutations (added `paths` filter, added job `if`, removed gate step) and must reject each.
+- `ticket-governance.yml`: header comment only. Replace the sentence that says the job is NOT a required check with exactly this comment line: `# Required status of this check is a repository ruleset setting recorded outside this file (node PT-S05).`; the sentence about the missing `paths:` filter and job-level `if:` stays true and is kept. No change of workflow name, job id, triggers, permissions, steps or action pins.
+- New contract test pins: the header line above is present and the text `NOT a required check` is absent; workflow name and job id `ticket-governance`; trigger `pull_request` with no `paths`, `paths-ignore` or `branches` filter; no job-level `if`; `permissions: contents: read`; steps run `verify_ticket_approvals.py --since` and `verify_commit_ticket_refs.py --ci --mode range`. The same assertion helper is run on seeded mutations (added `paths` filter, added job `if`, removed gate step) and must reject each.
 
 Part B (human only; no settings change by an agent):
 
@@ -50,16 +50,20 @@ Part B (human only; no settings change by an agent):
 
 One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-1. `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py`
+1. Red-first and verification: `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py` (at the base the header assertion fails).
 2. `uv run python -m scripts.governance.igx_gov ticket`
 
-Part A pins behaviour that already exists, so no natural red at the base is claimed; the seeded mutations are the negative evidence. Part B evidence is the trial PR and the ruleset export.
+The other Part A assertions pin behaviour that already exists; the seeded mutations are their negative evidence. Part B evidence is the trial PR and the ruleset export.
 
 ## 6. Review
 
 Part A: independent V reviewer. Part B: `PT-AUD-ENFA` (separate session).
 
-## 7. Out of scope
+## 7. Operator question
+
+Optional `pull_request` rule: recommended default is to add it only after trial N3.
+
+## 8. Out of scope
 
 Stages 1-3 (PT-S01..S04), PT-S06, any other workflow, product paths, `scripts/`, disabling rollback rulesets.
 
