@@ -7,7 +7,6 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.skill_wiring import SkillCatalogBootstrapError
@@ -31,23 +30,21 @@ from intergrax.core.plugins.discovery import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.skills.core.manifest import SkillBundleManifest
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
-from intergrax.skills.registry.catalog import clear_skill_catalog
+from intergrax.skills.registry.catalog import SkillBundleStatus, clear_skill_catalog
+from intergrax.skills.registry.catalog import catalog_snapshot as skill_catalog_snapshot
+from intergrax.skills.registry.profile import SkillProfile
+from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.core.manifest import ToolBundleManifest
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
+from intergrax.tools.registry.catalog import ToolBundleStatus, clear_tool_catalog
 from intergrax.tools.registry.catalog import catalog_snapshot as tool_catalog_snapshot
-from intergrax.tools.registry.catalog import clear_tool_catalog
-from intergrax.tools.registry.catalog import ToolBundleStatus
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.skills.core.manifest import SkillBundleManifest
-from intergrax.skills.registry.catalog import SkillBundleStatus
-from intergrax.skills.registry.catalog import catalog_snapshot as skill_catalog_snapshot
-from intergrax.skills.registry.runtime import SkillRegistry
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
-from intergrax.skills.registry.profile import SkillProfile
 
 pytestmark = [
     pytest.mark.unit,
@@ -416,10 +413,7 @@ def test_rejected_invalid_skill_target_not_registered(
     assert len(skills_report.rejected) == 1
     assert skills_report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
     assert skills_report.rejected[0].spec.group == EP_SKILLS
-    assert not any(
-        "stage10.skill.invalid.would-be" in entry.skill_ids
-        for entry in skill_catalog_snapshot().values()
-    )
+    assert not any("stage10.skill.invalid.would-be" in entry.skill_ids for entry in skill_catalog_snapshot().values())
     assert not wiring.skill_wiring.registry.has("stage10.skill.invalid.would-be")
 
 
@@ -504,6 +498,6 @@ def test_platform_plugin_evidence_domain_reports_remain_immutable() -> None:
     wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
 
     with pytest.raises(TypeError):
-        wiring.platform_plugin_evidence.domain_reports["tools"] = (
-            wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_TOOLS)
+        wiring.platform_plugin_evidence.domain_reports["tools"] = wiring.platform_plugin_evidence.report_for(
+            PLATFORM_PLUGIN_DOMAIN_TOOLS
         )

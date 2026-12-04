@@ -8,7 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
@@ -30,6 +29,7 @@ from intergrax.core.plugins.platform_qualification import (
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
 
@@ -212,9 +212,7 @@ def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
-    assert runtime.load_report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED
-    )
+    assert runtime.load_report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
 
 
 def test_strict_canonical_wiring_unknown_package_not_registered(

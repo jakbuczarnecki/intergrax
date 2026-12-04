@@ -7,7 +7,6 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.context_wiring import ContextAssemblyError
 from intergrax.applications._shared.environment_wiring import wire_application_environment
@@ -21,6 +20,8 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_CONTEXT,
     PLATFORM_PLUGIN_DOMAIN_SECURITY,
 )
+from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
+from intergrax.context.registry import clear_context_plugin_catalog
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
@@ -30,13 +31,11 @@ from intergrax.core.plugins.discovery import (
     EP_SECURITY_DEFENSES,
     reset_entry_point_spec_cache_for_tests,
 )
-from intergrax.context.bootstrap import reset_context_catalog_bootstrap_for_tests
-from intergrax.context.registry import clear_context_plugin_catalog
-from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
 from intergrax.core.security_bootstrap import bootstrap_security_providers
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.security.defense_plugin import SecurityFailMode, SecurityInspectionResult
 from intergrax.runtime.security.defense_registry import (
@@ -47,9 +46,9 @@ from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -204,8 +203,7 @@ def test_wire_application_environment_bootstraps_security_once(
     assert [item.name for item in security_report.accepted] == ["alpha"]
     assert security_report.critical_bootstrap_acceptable is True
     assert not any(
-        item.reason_code is PluginAdmissionReasonCode.ALREADY_REGISTERED
-        for item in security_report.rejected
+        item.reason_code is PluginAdmissionReasonCode.ALREADY_REGISTERED for item in security_report.rejected
     )
     assert get_security_defense_plugin("lab.alpha") is not None
 
