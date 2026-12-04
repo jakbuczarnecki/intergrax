@@ -19,15 +19,51 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408
+Plan digest: 6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the Operator approved the amended digest on 2026-12-04 (see Approved).
+
+## Operator signing delegation (batch of 2026-12-04)
+
+Commission date: 2026-12-04 (Europe/Warsaw), Operator chat with the ARCH-FREEZE orchestrator.
+
+Authority: the Operator decision in the orchestrator session `0d598241-50e8-40bb-9989-9ab0901e09ba`, 2026-12-04.
+
+Question put to the Operator (verbatim, Polish):
+
+> "Czy udzielasz jednej delegacji na podpisanie wszystkich tych planów według rekomendacji, razem z domyślnymi odpowiedziami B1–B14?"
+
+Operator answer (verbatim, Polish):
+
+> "Tak, deleguję"
+
+English rendering: "Do you grant one delegation to sign all of these plans as recommended, together with the default answers B1-B14?" - "Yes, I delegate."
+
+The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (amendment A1), 053-H, 053-I, 052-B, 115-A to 115-G, 115-M, 043-A, 043-J, 051-F, 051-G, 051-H, 052-E and 065-A. The B1-B14 defaults are recorded in `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 3.
+
+Plan digest covered: 6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739
+
+The canonical plan file carries amendment A4 (FRZ-PLG-05). A4 lands after T-IGX-051-A.
+
+Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-043-A, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-17T15:17:24+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Earlier approval (history only): operator @ 2026-12-04T08:00:02+01:00
+Approved digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
+Relayed by: orchestrator session local_677dfc06 (ARCH-FREEZE native orchestration); confirmed by the Operator in the implementer session
+
+Superseded approval (digest d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408): operator-delegate @ 2026-11-17T15:17:24+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
+
+Approved: operator-delegate @ 2026-12-04T14:03:47+01:00
+Delegation: governance/tickets/T-IGX-043-A.md@71f4c93c504a83f27337a918a840e51d440cd7f0
+Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
+
+R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Test contract
 
@@ -45,9 +81,15 @@ Nothing was run when this ticket was drafted. One process at a time, one `uv run
 - Every other fail-closed selector and wiring (A4-017, A4-019, A4-026, A4-030, A4-032, A4-035, A4-036, A4-002), seam relocations of W-A / W-B (DP-13..DP-19), the closed-list entry naming the two Tier-1 store openers as LAB-only (seam documents), planner and assembly `production_mode=False` literals outside the named findings (registered as a Campaign B observation, D-FC1-05), the freeze-document statement for the HITL acknowledgement.
 - The IIAC re-pin (RB-2), the EBH-7 pin, FRZ status promotion, stage closure, GitHub settings and rulesets, validator code, `scripts/`, `.github/`, `pyproject.toml`, `uv.lock`, the roadmap, the FRZ checklist, PDC-X and IIAC record directories, any new file under `intergrax/`, `agents/` or `applications/`, Docker or vendor work.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C1. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A4 (section 22, FRZ-PLG-05); the approval block above does not cover it. Q-A4-02 (orchestrator): A4 lands after T-IGX-051-A.
+
 ## Lifecycle state
 
-plan_approved
+implemented_pending_pt_q02
 
 ## Implementer session
 
@@ -110,7 +152,7 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-02`. Authorization
 | TASK-09 sources / RW-PLAN | **PARTIAL** — `build_rw_plan.py` + plan digest refreshed; full `SOURCES.sha256` LF validation not completed on Windows host |
 | TASK-10 qualification | **PARTIAL** — batched FC2/ACP/BND-05/FC1 harness/WA import tests green (33+4); full mandated Enterprise slice not run; `igx_gov ticket` blocked (`uv` not on PATH for gate subprocess) |
 
-**FRZ-EXE-02 / FRZ-PLG-05:** `EVIDENCE_MISSING`. **FRZ-BND-05:** `EVIDENCE_MISSING`. Lifecycle remains `plan_approved`; not `DONE`; **G2** open.
+**FRZ-EXE-02 / FRZ-PLG-05:** `EVIDENCE_MISSING`. **FRZ-BND-05:** `EVIDENCE_MISSING`. Lifecycle then: `plan_approved`; not `DONE`; **G2** open. State as of 2026-11-27; the current lifecycle is `implemented_pending_pt_q02` (see Landing record: PR #827).
 
 ### AF-W3-PT-FC1-03 settlement (2026-11-27)
 
@@ -124,8 +166,34 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC1 | AF-W3-PT-FC1-03`. Authorization
 | BND-05 evidence | `RED_AT_PREFIX` at prefix `13b3789c60910ccd3882bfd39641fb5f8d3530fc`, fix `9d0e7c7283f6bc5fac075de5c34dc0971e38f396`, pin `7b7ec4488c504f1c90dba599d5742197dbbf0c1e`; tracked logs under `continuation/RED_FIRST_EXECUTION_FRZ-BND-05_*` |
 | FRZ-EXE-02 / FRZ-PLG-05 | `EVIDENCE_MISSING` |
 | STRICT host authority | OPEN_RESIDUAL |
-| Ticket lifecycle | `plan_approved`; not full DONE |
+| Ticket lifecycle (2026-11-27) | `plan_approved`; not full DONE. State as of 2026-11-27; the current lifecycle is `implemented_pending_pt_q02` (see Landing record: PR #827). |
 
 ## AF-W3-FUNCTIONAL-DELIVERY-07 formal implementation landing (2026-11-29)
 
 Reuse PT-FC1 settlements; FRZ-EXE-02/PLG-05 EVIDENCE_MISSING; BND-05 RED_AT_PREFIX preserved. Landing SATISFIED for firm FC1 on development. Qualification: 49/49 PASS (FC1 modules + test_scan_flags_a_rogue_agent). Lifecycle: implemented_pending_pt_q02.
+
+## AF-A1 pre-G2 OP-B settlement (2026-12-04)
+
+Task AF-A1 of the ARCH-FREEZE orchestration. Authorization: **OD-AF-W3-FC1-03** (D1-A, D2-A, D3-A); write set: plan section 4 and section 21.
+
+| Item | Result |
+|---|---|
+| FRZ-EXE-02 (NT-EXE-02-1) | `RED_AT_PREFIX`. Witness `tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context`, blob `960ee0e2e420f60923b791c0ce332d5afc9efc03`. Red (exit 1, 3 construction sites under `agents/`) at prefix `77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86` with only the test overlaid; green (exit 0) at pin `82068cf42a0cdd9697c9220f551f62d82f8ebd04`; fix `9d0e7c7283f6bc5fac075de5c34dc0971e38f396`. Records and logs: `continuation/RED_FIRST_GA2R_RESULT.json` / `.md`. |
+| Limits of that record | The test was authored after the fix and run against the real defective prefix. It covers direct `RuntimeContext` construction under `agents/` only; the ticket census site `intergrax/agents/authoring/acp_stub_reflex.py` is outside that scope (`intergrax/agents` is covered by the FRZ-BND-05 gate), NT-EXE-02-2 is not part of it, and the DP-14 import assertions stay in `test_wa_13`. |
+| FRZ-PLG-05 | **`EVIDENCE_MISSING`**. The only red available is the absence of the new function; no product composition passes an installed-digest resolver to plugin provenance admission. Delivery is a separate product change under an amended or new ticket. |
+| Landing record | Lifecycle header, `rw_plan_bindings.v1.json` and `RW_PLAN.md` now agree with the 2026-11-29 landing record: landed, `implemented_pending_pt_q02`. PT-Q02 audit is pending; completion is not claimed. |
+| Pre-G2 gate | `PRE_G2_OP_B_SETTLEMENT` stays FAIL: other rows are open. No PASS is claimed for G2, FRZ or G6. |
+| Blocker amendment, round 1 | `test_verify_rw_plan_phase_check3_op_b_closure03.py` added to the write set on the ARCH-FREEZE orchestrator's authorization: the helper for other settled rows now reads the live plan, limited to the OP-B obligation set (`:38-46` of that test, commit `f77909e8c`); no assertion changes (plan section 21). |
+| Observed, not changed | `tests/unit/agents/test_wa_agent_import_rule.py` (`test_wa_13`) formats `violation.reason`, but the detector record has `kind`; a real construction violation would raise `AttributeError` instead of the assertion. |
+| Plan approval | The Operator approved the amended plan (section 21), digest `64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13`, on 2026-12-04 (see Approved). The earlier delegate approval covered digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408` and is superseded. The plan text was not edited after this digest, so its wording that approval is awaited describes the state before it. |
+
+## Landing record: PR #827 (2026-12-04)
+
+Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw-train` is read as `development` (decision D-01 of `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`). It changes no scope, plan, plan digest or approval.
+
+| Item | Result |
+|---|---|
+| Integration | PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`, 2026-12-04T08:45:41+01:00) into `development`; branch merge `46627ae87` (`af-a1-043a`). |
+| Landed | FRZ-EXE-02 OP-B red-first evidence (`RED_AT_PREFIX`) and the reconciled landing record; details in the AF-A1 section above. |
+| Still open | FRZ-PLG-05 stays `EVIDENCE_MISSING` (amendment under D-04); the independent audit `PT-Q02` is pending. |
+| Lifecycle | `implemented_pending_pt_q02`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |

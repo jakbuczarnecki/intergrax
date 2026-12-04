@@ -10,11 +10,14 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 **Functional scope (when approved for execution):** finite Foundation acceptance binding; preservation of mandatory AF predicates and Path B; EQO applicability decisions supplied externally; global roadmap registration with explicit quantifier exclusions; versioned SFX and SEF dependency overlays; II-FIND-11 reconciliation under separate authority; II-FIND-12 authoritative predecessor reconciliation; source-pinned before/after dependency graph; independent cycle validation; canonical documentary qualification; independent review and formal G6; operator closure; execution register reconciliation.
 
-**Draft status:** **NOT EXECUTABLE** until `Approved:` line and digest-bound plan approval. Undefined normative write-set, required authority, or EQO applicability blocks execution.
+**Draft status:** Plan digest approved by the Operator on 2026-12-04 (see `Approved:` below) after the owner acceptances of checkpoint II-W0-C-OWNER-ACCEPTANCES-01. Execution remains blocked while S2 (ARCH-FREEZE closure) and W0-B rows 1-3 are open, `GATE-II-ENTRY` is `NOT_REACHED` and FOUNDATION-ACCEPTED is not established. Undefined normative write-set, required authority, or EQO applicability blocks execution.
 
 ## Plan digest
 
-Plan digest: 23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff
+Plan digest: c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0
+
+Approved: operator @ 2026-12-04T09:43:08+01:00
+(digest c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0; chat answer "Akceptuję automatycznie wszystkie rekomendowane opcje")
 
 ## Test contract
 
@@ -45,9 +48,27 @@ Executable W1 qualification; product code (`intergrax/`, `agents/`, `application
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
 
 ## Checkpoint
+
+**II-W0-C-OWNER-ACCEPTANCES-01 (2026-12-04):** Affected-owner acceptances of proposal §9.5 rows 4-11 and Operator digest approval recorded. **Operator chat statements (exact, 2026-12-04):** earlier „Ja pełnię wszystkie role, przygotuj briefy”; then, at 2026-12-04T09:43:08+01:00, „Akceptuję automatycznie wszystkie rekomendowane opcje. Możesz to oznaczyć jako moją akceptację wszystkich wymaganych zgód.” **Interpretation:** the Operator, declaring that they hold all domain roles named in R0, adopted the proposed statements R0 and R4-R11 verbatim as their owner acceptances; each acceptance carries the scope limits stated in its brief ("not accepted" parts). Source of the statements: owner acceptance briefs (session artifact `.tmp/session/II-ORCH-20261204/079F/OWNER_ACCEPTANCE_BRIEFS.md`, not a tracked record). Accepted statements (verbatim, Polish):
+
+- R0 (role declaration): „Oświadczam, że pełnię role: EQO owner, ARCH-FREEZE/AF owner, governance, Roadmap authority, SFX owner i SEF owner dla akceptacji §9.5 wierszy 4–11 propozycji II-W0-06; nie dotyczy wierszy 1–3 (W0-B).”
+- R4 (EQO C01-C25 and SFX sources): „Jako EQO owner i governance akceptuję wiązanie źródeł z P §5, §6.0.2 i §6.4 `source_bindings` oraz wejść SFX z §7.1, bez wnioskowania o zastosowalności.”
+- R5 (SCOPED_FOUNDATION_ACCEPTANCE, S1): „Jako Operator, ARCH-FREEZE/AF owner i EQO owner zatwierdzam `SCOPED_FOUNDATION_ACCEPTANCE` jako definicję S1 według manifestu v1.2 z P §6.4 i grup FA-G-01, 03, 04 z §6.5; bez S2/S3 i bez spełnienia kryteriów.”
+- R6 (EQO C01-C25 applicability): „Jako EQO owner akceptuję klasyfikację C01–C25 z P §6.0.2 wiersz po wierszu (10 REQUIRED, 12 SCOPED, 2 INHERITED, C25 NO_ADDITIONAL_GATE); status macierzy ≠ spełnienie.”
+- R7 (INTELLIGENCE-X in the global roadmap): „Jako Roadmap authority i ARCH-FREEZE owner akceptuję rejestrację INTELLIGENCE-X w globalnej roadmapie wraz z wykluczeniami W0C-D-AF-EXCL i W0C-D-SCEN-EXCL; edycja normatywna po zatwierdzeniu planu, bez usuwania poprzedników.”
+- R8 (SFX overlay): „Jako SFX owner akceptuję addytywną regułę P §2: `SFX-P5+` wymaga istniejących predykatów `GATE-SFX-ENTRY` oraz `GATE-INTELLIGENCE-CONSUME`; R1/R2 bez zmian.”
+- R9 (SEF overlay): „Jako SEF owner akceptuję P §3: zakresowa konsumpcja Intelligence wymaga `GATE-INTELLIGENCE-CONSUME`, niezależna inżynieria SEF nie; OD-SEF-02 opcja 3 bez zmian.”
+- R10 (II-FIND-11, T-IGX-070-C digests): „Jako SFX owner i governance akceptuję kontrakt uzgodnienia II-FIND-11 z P §7.1 (6 punktów, bez antydatowania); zmiana `T-IGX-070-C` tylko osobnym, autoryzowanym batchem.”
+- R11 (II-FIND-12, READINESS vs quantifier): „Jako Roadmap authority i SFX owner akceptuję doprecyzowanie II-FIND-12 z P §7.2: SCENARIO-READINESS-X jest wymaganym, nie jedynym poprzednikiem; zbiór poprzedników bez zmian.”
+
+**Caveats and limits:** (1) R0 independence risk: the same person gives the direction, the owner acceptances and `Approved:`; independence comes only from the later formal G6 / independent audit, which this record does not replace. (2) R4: the witness script `.tmp/session/ii-w0-c-finite/manifest_witness_1_2.py` is not present locally; per the proposal the published JSON is treated as authoritative, and the reproduction is not repeated here. (3) R10 accepts the contract only and does not modify `T-IGX-070-C`. (4) R5 and R6 do not accept S2/S3, opening of `GATE-II-ENTRY` or satisfaction of any criterion. **Digest approval:** this satisfies the condition of II-W0-C-OPERATOR-CONDITIONAL-DIGEST-APPROVAL-01; the `Approved:` line binds plan digest `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0` (unchanged). Lifecycle `plan_pending` -> `plan_approved`. **Still open:** S2 (ARCH-FREEZE closure), W0-B rows 1-3; `GATE-II-ENTRY` `NOT_REACHED`; FOUNDATION-ACCEPTED not established.
+
+**II-W0-C-OPERATOR-CONDITIONAL-DIGEST-APPROVAL-01 (2026-12-04):** The Operator approved plan digest `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0`, conditional on the affected-owner acceptances per proposal §9.5 rows 5–11 and the EQO classification acceptance (plan preconditions (a)–(b)). **Question (exact):** „Czy po uzyskaniu akceptacji właścicieli (§9.5, wiersze 5–11) zatwierdzasz digest `c89c189c…` planu PLAN_T-IGX-079-F?” **Operator statement (exact):** „Tak, zatwierdzam”. Source: Operator chat @ 2026-12-04. The approval line is deferred until the rows 5–11 owner acceptances and the EQO acceptance are recorded; it must then bind this same digest, or approval must be re-requested if the plan changes. No owner acceptance is obtained or claimed. Lifecycle `plan_pending`. Not executable.
+
+**II-W0-C-PLAN-CORRECTION-BEFORE-APPROVAL-01 (2026-12-04):** Operator decision "fix first": PLAN_T-IGX-079-F corrected before digest approval. Four corrections: (1) §9.1 → §9.5 rows 5–11 (affected-owner acceptances); (2) authority order aligned with proposal §9.0.1 (owner acceptance before plan/Operator approval; Operator approval does not substitute for owner acceptance); (3) write-set row 7 added for the II-FIND-11/II-FIND-12 reconciliation record (ticket row renumbered to 8); (4) rows 2–4 (protected roadmap/master plans) formally authorized amendment per master plan line 450 (competent owner acceptance as the authorizing evidence). The review premise of a master-plan edit was not confirmed: the master plan is not in the write-set. Old plan digest `23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff`; new plan digest `717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf`. Proposal line ~1121 still cites the old digest (later rebind). Lifecycle `plan_pending`; no `Approved:` line; no owner acceptance obtained or claimed. Follow-up (T10 review): wording aligned; digest `717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf` → `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0`.
 
 **II-W0-CROSS-ROADMAP-DEPENDENCY-RESOLUTION-01 (2026-11-30):** Cross-program dependency settlement @ preparation baseline `e9b638517076c70cfae381b65cd7b9102d7f4f86`. Record-only reconciliation per proposal §9.1.1; R2 digest `3cbe9efab492e966ea6a6ed137a13bba26c79fb54f555c215612e03b831eda4d`; **no** global PASS on W0B-R-*; Foundation S1 mechanically settled (manifest v1.2, §6.3–§6.5, §9.2–§9.3); **S2 not established**; `GATE-II-ENTRY` `NOT_REACHED`. Preconditions A–G: A satisfied; **B partial** (S1 mechanical settlement). Lifecycle **`plan_pending`**. Terminal: `W0_CROSS_ROADMAP_DEPENDENCIES_RESOLVED_S1_DEFINITION_READY_FOR_PLAN_APPROVAL`.
 

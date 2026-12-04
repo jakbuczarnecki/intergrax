@@ -90,7 +90,7 @@ def test_product_durable_user_plugin_with_in_memory_session_storage_raises(
     monkeypatch.setattr(memory_wiring_module, "validate_memory_platform_wiring_admission", lambda *a, **k: None)
     env = _product(MemoryProfile(enable_user_memory=True, enable_long_term_memory=True))
     with pytest.raises(MemoryOrgSessionAdmissionError) as refusal:
-        resolve_memory_platform_wiring(env)
+        resolve_memory_platform_wiring(env, tenant_id="tenant-fc2")
     assert refusal.value.reason is _Reason.SESSION_STORAGE_NOT_DURABLE
 
 

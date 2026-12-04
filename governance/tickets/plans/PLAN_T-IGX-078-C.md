@@ -93,3 +93,53 @@ Missing or incompatible drain capability must continue to raise the existing dom
 
 - Plan approval before any product or test implementation.
 - EBH-6 qualification inversion only with the corresponding product fix (OD-AF-CLOSE-B3); do not promote to independent PASS in this ticket.
+
+## Amendment A1 — typing baseline refresh (WL-K1-B-02) (draft, 2026-12-04)
+
+**Status:** DRAFT. Not approved. It grants no write authority until the amended plan digest is approved by the Operator.
+
+### A1.1 Why
+
+T-IGX-051-G Amendment A1, 7.8, fixes the landing order 051-F, 051-G, 078-C and gives the later baseline refresh to T-IGX-078-C, which must carry the new TYP-05 key. This plan currently excludes the numeric typing baseline ("Out of write set", first bullet) and `governance/qualification/**`.
+
+### A1.2 Write set addition (exact)
+
+| Path | Intent |
+|---|---|
+| `governance/qualification/typ_ratchet_baseline.v1.json` | Refresh at the recorded pin (WL-K1-B-02) |
+
+For this one file only, A1 supersedes the "Numeric typing baseline or ratchet counts" bullet and the `governance/qualification/**` bullet of "Out of write set". All other exclusions stay, including promotion, FRZ status rows and PASS / PASS_CANDIDATE. No script, test or product path is added.
+
+### A1.3 Preconditions
+
+1. T-IGX-051-G Amendment A1 is approved: plan digest `4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa` (Operator Decision 2, C3). Without that approval this refresh does not start.
+2. T-IGX-051-F and T-IGX-051-G (with that Amendment A1) are landed on `development`.
+3. No concurrent change to `intergrax/contracts/**` is being integrated while the refresh is prepared.
+4. The pin is the measured tree: the 40-hex HEAD of the T-IGX-078-C branch after the 078-C fix, with item 2 contained in it (if no product fix is needed, the branch HEAD before the baseline edit). It is not a `development` commit measured before 078-C's own edits. It is recorded before measuring.
+
+### A1.4 Refresh rules
+
+- Values come only from `scripts/maintenance/measure_frozen_contract_typ.py --json` and `scripts/maintenance/measure_frozen_contract_typ05.py --json` at the pin. No hand-chosen counts.
+- Refreshed: `recorded_at_head`, `metrics`, `file_fingerprints`, `typ05.files`, `typ05.totals`, including `typ05.totals.string_keyed_dispatch_tables` (added by 051-G; no measuring script produces it before 051-G lands) and its per-file values.
+- Carried: `schema_version`, `baseline_metadata.typ05_reduction_target` (added by 051-G), `baseline_metadata.mechanical_at_fc2ccb73_pin`, `baseline_metadata.operator_packet_any_object_pending`. `baseline_metadata.authority`, `operator_choice` (added by 051-G) and `approval_ref` (added by 051-G) follow the Operator's P-1b ruling as landed by 051-G.
+- Ratchet only: no value in `metrics` or `typ05.totals` may be higher than in the baseline present at the pin before the refresh. Any increase stops the work and returns to the Operator with the file-level delta.
+- The measured counts are shown to the Operator for a one-word confirmation before merge (Decision 1, P-1b).
+
+### A1.5 Verification
+
+1. `uv run pytest tests/unit/architecture/test_rw_typ_ratchet_baseline_unchanged_passes.py tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py tests/unit/architecture/test_rw_typ_ratchet_new_object_fails.py tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py -q`
+2. `uv run python scripts/maintenance/check_frozen_contract_typ_ratchet.py` exits 0.
+3. `uv run pytest tests/qualification/ebh_6/test_ebh_6_q2d2_dual_path.py tests/unit/architecture/test_nt_rpl_red_first_probes.py tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py tests/unit/applications/test_wf_colocated_drain_protocol.py -q`
+4. `uv run python -m scripts.governance.igx_gov ticket`
+5. Independent review compares the refreshed JSON with a re-measurement at the pin.
+
+A baseline refresh is not red-first evidence and none is claimed.
+
+### A1.6 Escalation triggers
+
+A needed edit to any path outside A1.2; a value increase (A1.4); a test that pins old counts or the old head; a measurement script that does not emit a carried or refreshed key.
+
+### A1.7 Open questions (Operator)
+
+- Q-078C-A1-01: the ticket scope says the ratchet is restored to "357 / 11 / 10" without naming the axes. Measured at `993c071ae`: any 138, object 358, getattr 13, hasattr 3, setattr 0. Does this refresh have to reach that target, or is the target replaced by the ratchet ceilings at the pin? Draft default: ratchet ceilings at the pin; any reduction work is a separate node. A1 authorises no product reduction.
+- Q-078C-A1-02: `baseline_metadata.authority` value after the P-1b confirmation (`mechanical_at_pin` or `operator_packet`). Draft default: as landed by 051-G.

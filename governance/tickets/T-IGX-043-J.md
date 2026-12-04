@@ -18,6 +18,30 @@ Plan digest: 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-J.md`](plans/PLAN_T-IGX-043-J.md).
 
+## Operator signing delegation (batch of 2026-12-04)
+
+Commission date: 2026-12-04 (Europe/Warsaw), Operator chat with the ARCH-FREEZE orchestrator.
+
+Authority: the Operator decision in the orchestrator session `0d598241-50e8-40bb-9989-9ab0901e09ba`, 2026-12-04.
+
+Question put to the Operator (verbatim, Polish):
+
+> "Czy udzielasz jednej delegacji na podpisanie wszystkich tych planów według rekomendacji, razem z domyślnymi odpowiedziami B1–B14?"
+
+Operator answer (verbatim, Polish):
+
+> "Tak, deleguję"
+
+English rendering: "Do you grant one delegation to sign all of these plans as recommended, together with the default answers B1-B14?" - "Yes, I delegate."
+
+The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (amendment A1), 053-H, 053-I, 052-B, 115-A to 115-G, 115-M, 043-A, 043-J, 051-F, 051-G, 051-H, 052-E and 065-A. The B1-B14 defaults are recorded in `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 3.
+
+Plan digest covered: 2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def
+
+Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-043-J, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
+
 ## Approved
 
 Approved: operator @ 2026-11-21T12:00:00+01:00
@@ -51,9 +75,17 @@ Defined in the plan (red-first negative tests, regression node list, `uv run pyt
 
 TENANT **T-IGX-051-A**, FC-1/FC-3 file overlap without declared merge order, `scripts/` and `.github/` unless a later plan amendment names them, FRZ promotion, FCS, merge to `arch-freeze/rw-train`, `ARCH_FREEZE_CLOSED`.
 
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-043-J. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `2c88a607ada7fece72556d8444d48bdf91625bd1f5bca9aac19ccd34d8a66def`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar.
+
 ## Lifecycle state
 
-in_progress — part 1 (F01–F04) published @ `2c6d7af1a`; part 2 (E2 + owner batch) open; no ticket closure
+in_progress
+
+part 1 (F01–F04) published @ `2c6d7af1a`; part 2 (E2 + owner batch) open; no ticket closure
 
 ## RW traceability (GA.2R)
 

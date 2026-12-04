@@ -338,7 +338,7 @@
         {
           "nt_id": "NT-DEBT-02-1",
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
+          "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner.",
           "owner_ticket": "T-IGX-051-H"
         }
       ],
@@ -385,8 +385,8 @@
       "negative_tests": [
         {
           "nt_id": "NT-EXE-02-1",
-          "node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-          "mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01).",
+          "node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+          "mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03).",
           "owner_ticket": "T-IGX-043-A"
         },
         {
@@ -397,6 +397,7 @@
         }
       ],
       "regression_tests": [
+        "tests/unit/agents/test_wa_agent_import_rule.py",
         "tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py",
         "tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py"
       ]
@@ -742,13 +743,19 @@
           "node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins",
           "mechanism": "A strict composition root refuses defense plugins without provenance attestation.",
           "owner_ticket": "T-IGX-051-B"
+        },
+        {
+          "nt_id": "NT-SEC-06-1b",
+          "node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
+          "mechanism": "A STRICT application root built through environment_wiring.py requires security-defense plugin provenance.",
+          "owner_ticket": "T-IGX-051-B"
         }
       ],
       "regression_tests": [
         "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
         "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py"
       ],
-      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy."
+      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy. Addressed for the STRICT profile through wire_application_environment by T-IGX-051-B Amendment A1 (G-05); the PRODUCT profile is not covered."
     },
     "FRZ-TEN-01": {
       "negative_tests": [
@@ -1208,9 +1215,31 @@
   ],
   "tickets": {
     "T-IGX-043-A": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-A.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "intergrax/applications/_shared/environment_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "intergrax/core/plugins/admission.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_policy_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/integration/platform_plugins/test_plugin_engine_cross_flow.py",
+            "reason": "Amendment A4 section 22.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 4. Exact write set"
@@ -1221,7 +1250,8 @@
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
-      "note": "Commits with this Ref on development 32005c212: 26 (touching code, tests, CI or project files: 11). Completion is not claimed."
+      "note": "Formal FC1 implementation landing recorded on development (AF-W3-FUNCTIONAL-DELIVERY-07); PT-Q02 audit pending. FRZ-PLG-05 product admission is not delivered (EVIDENCE_MISSING). Completion is not claimed. PR #827 (merge 10db2bee6) landed the FRZ-EXE-02 OP-B red-first evidence on development.",
+      "landed": true
     },
     "T-IGX-043-B": {
       "lifecycle": "implemented_pending_pt_q02",
@@ -1754,6 +1784,28 @@
       "lifecycle": "plan_approved",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-A.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), section A"
+          },
+          {
+            "path": "tests/unit/applications/test_fc2_memory_org_session_admission.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; PT-FC2 lands first"
+          },
+          {
+            "path": "tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum; T-AF2-RW-PLAN conditional edit lands first if triggered"
+          },
+          {
+            "path": "tests/unit/applications/test_reference_hosts_memory_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          },
+          {
+            "path": "intergrax/applications/_shared/runtime_config_bridge.py",
+            "reason": "A1 settlement row, amendment digest 571da3ee (PLAN_T-IGX-051-A at af-w1-051a f10015e64), Part H addendum"
+          }
+        ],
         "sections": [
           {
             "heading": "## 5. Write set"
@@ -1768,7 +1820,7 @@
       "note": "Commits with this Ref on development 32005c212: 48 (touching code, tests, CI or project files: 34). Completion is not claimed."
     },
     "T-IGX-051-B": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "in_progress",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-B.md",
       "write_set": {
         "sections": [
@@ -1783,7 +1835,7 @@
         "MEP G SUPPLY: malformed quota is denied",
         "MEP G SUPPLY: weak strict setting is refused"
       ],
-      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed."
+      "note": "Commits with this Ref on development 32005c212: 22 (touching code, tests, CI or project files: 21). Completion is not claimed. PR #827 (merge 10db2bee6) landed the FRZ-SEC-06 OP-B red-first evidence and the G-05 host change on development; ticket residuals stay open."
     },
     "T-IGX-051-C": {
       "lifecycle": "in_progress",
@@ -1875,9 +1927,19 @@
       "note": "Commits with this Ref on development 32005c212: 15 (touching code, tests, CI or project files: 7). Completion is not claimed."
     },
     "T-IGX-051-H": {
-      "lifecycle": "plan_approved",
+      "lifecycle": "in_progress",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-H.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "scripts/maintenance/check_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          },
+          {
+            "path": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 5. Write set"
@@ -1888,7 +1950,7 @@
       "mandatory_tests": [
         "MEP G DEPS: uv sync --frozen succeeds in CI"
       ],
-      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 2). Completion is not claimed."
+      "note": "Commits with this Ref on development 32005c212: 2 (touching code, tests, CI or project files: 2). Completion is not claimed. PR #827 (merge 10db2bee6) landed Part OP-B (FRZ-DEBT-02) on development; FRZ-DEBT-03 stays open."
     },
     "T-IGX-051-I": {
       "lifecycle": "plan_approved",
@@ -1931,7 +1993,7 @@
     },
     "T-IGX-052-I": {
       "lifecycle": "plan_pending",
-      "plan": null,
+      "plan": "governance/tickets/plans/PLAN_T-IGX-052-I.md",
       "write_set": {
         "extra_paths": [
           {
@@ -1941,7 +2003,7 @@
         ]
       },
       "quality": "CANDIDATE",
-      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). No approved plan.",
+      "note": "Pre-G2 execution ticket (App V6.3) for FRZ-FRZ-10 held-path guard technical prep. Functional activation T-B7-PFP-ACTIVATE (W5); verification T-B7-PFP-VERIFY (W8). No approved plan (the plan digest is unsigned); the candidate write set is not extended by this binding.",
       "mandatory_tests": [
         "MEP G: negative tests authored by the owner ticket"
       ],
@@ -2285,6 +2347,11 @@
       "T-IGX-078-C",
       "T-IGX-051-A",
       "shared nexus_loop.py; WORKLIST section 5: TENANT (051-A) merges last"
+    ],
+    [
+      "T-IGX-051-B",
+      "T-IGX-043-C",
+      "AF-A3 Amendment A1: both write environment_wiring.py; T-IGX-051-B first, T-IGX-043-N follows through T-IGX-043-C"
     ]
   ],
   "lanes": [
@@ -2335,7 +2402,6 @@
     {
       "lane": "lane_6",
       "tickets": [
-        "T-IGX-043-A",
         "T-IGX-043-E",
         "T-IGX-051-N"
       ],
@@ -2427,6 +2493,7 @@
   "implementation_disposition": {
     "train": "`development` is the train (App V6.1); remaining product work lands there.",
     "landed_train_tickets": [
+      "T-IGX-043-A",
       "T-IGX-043-B",
       "T-IGX-043-G",
       "T-IGX-043-H",
@@ -2457,7 +2524,7 @@
         "owner_ticket": "T-IGX-051-H",
         "seeded_red_required": true,
         "negative_test_node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement",
-        "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The node passes at the test-only prefix, so it is not red-first evidence for the row. The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner."
+        "mechanism": "Seeded negative case (NT-RW-DEP-01c): a temporary copy of pyproject.toml gets one extra undeclared core requirement and the dependency-ownership gate has to report it. The earlier measurement prefix 6c9c8155 was green for this node; the row is now RED_AT_PREFIX through the disclosed seeded red (seed f45b6464, revert and pin 7c53ce65). The requirement itself is held by test_rw_dep_01a_core_requirement_has_declared_owner: every core requirement has a declared owner."
       },
       "FRZ-DEBT-03": {
         "owner_ticket": "T-IGX-051-H",
@@ -2472,8 +2539,8 @@
       },
       "FRZ-EXE-02": {
         "owner_ticket": "T-IGX-043-A",
-        "negative_test_node": "tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves",
-        "mechanism": "DP-14 import-boundary scan plus Tier-2 RuntimeContext construction scan on agents/** (NT-EXE-02-1; OD-AF-W3-FC1-01)."
+        "negative_test_node": "tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py::test_rw_exe02_agents_construct_no_runtime_context",
+        "mechanism": "Tier-2 RuntimeContext construction scan on agents/**, dedicated witness node (NT-EXE-02-1; OD-AF-W3-FC1-01, OD-AF-W3-FC1-03)."
       },
       "FRZ-PLG-05": {
         "owner_ticket": "T-IGX-043-A",
@@ -2482,7 +2549,7 @@
       },
       "FRZ-SEC-06": {
         "owner_ticket": "T-IGX-051-B",
-        "negative_test_node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins",
+        "negative_test_node": "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance",
         "mechanism": "A strict composition root refuses defense plugins without provenance attestation."
       },
       "FRZ-TEN-02": {

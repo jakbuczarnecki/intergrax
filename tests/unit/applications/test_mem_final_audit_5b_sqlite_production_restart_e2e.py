@@ -209,6 +209,7 @@ async def test_product_sqlite_admission_from_real_durable_harness_bundle(tmp_pat
     env = _product_sqlite_env(tmp_path, "mem.5b.admission.bundle")
     wiring = resolve_memory_platform_wiring(
         env,
+        tenant_id="tenant-5b",
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )
@@ -273,6 +274,7 @@ def test_product_sqlite_without_durability_evidence_still_fails(tmp_path: Path) 
     with pytest.raises(MemoryProviderAdmissionError) as exc_info:
         resolve_memory_platform_wiring(
             env,
+            tenant_id="tenant-5b",
             qualification_evidence_registry=_evidence_for_provider("sqlite.user_profile"),
         )
     assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.DURABILITY_EVIDENCE_MISSING
@@ -291,6 +293,7 @@ async def test_product_session_recall_after_sqlite_store_restart(tmp_path: Path)
 
     wiring_a = resolve_memory_platform_wiring(
         env,
+        tenant_id=tenant_id,
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )
@@ -319,6 +322,7 @@ async def test_product_session_recall_after_sqlite_store_restart(tmp_path: Path)
 
     wiring_b = resolve_memory_platform_wiring(
         env,
+        tenant_id=tenant_id,
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )
@@ -353,6 +357,7 @@ async def test_product_forget_survives_sqlite_restart(tmp_path: Path) -> None:
 
     wiring_a = resolve_memory_platform_wiring(
         env,
+        tenant_id=tenant_id,
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )
@@ -383,6 +388,7 @@ async def test_product_forget_survives_sqlite_restart(tmp_path: Path) -> None:
 
     wiring_b = resolve_memory_platform_wiring(
         env,
+        tenant_id=tenant_id,
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )
@@ -404,6 +410,7 @@ async def test_product_forget_survives_sqlite_restart(tmp_path: Path) -> None:
 
     wiring_c = resolve_memory_platform_wiring(
         env,
+        tenant_id=tenant_id,
         qualification_evidence_registry=bundle.admission_evidence.qualification_registry,
         durability_evidence_registry=bundle.admission_evidence.durability_registry,
     )

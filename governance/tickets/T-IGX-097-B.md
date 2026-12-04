@@ -14,11 +14,16 @@ Approved: operator-delegate @ 2026-11-28T16:05:00+01:00
 
 Approved: operator @ 2026-11-29T07:39:00+01:00 — EC04-DELTA-01 (OD-EC-02-01; OD-EC-02-02 A; OD-EC-02-03 A; OD-EC-03-04 A; OD-EC-03-05 A).
 
+Approved: operator @ 2026-12-04 — OD-EC-P2-SCOPE ("Zatwierdzam zakres"): OD-EC-02-01 residual write set (:53-59 production, :61-68 tests/ticket) added to the approved write set.
+
 Delegation: EC-ACCELERATION-02 operator execution authority (Maximum Safe Batch 2.0 Package C)
 
 ## Write set
 
 ```text
+agents/external_contractor_adapter/external_contractor_adapter_agent.py
+agents/external_contractor_adapter/strict_host_dependency_injection.py
+applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py
 applications/governed_contractor_application/tests/host/**
 tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py
 agents/external_contractor_adapter/tests/test_strict_host_dependency_injection.py
@@ -46,7 +51,7 @@ Weakening `resolve_roster_agent_contract`, synthetic authority, production facto
 - EC-ACCELERATION-03 external-boundary qualification: reused `_Ebh5RecordingOtlpTransport` at the existing `OtlpTransportPort` boundary, retaining OTLP configuration validation, the actual event bus/delivery boundary, actual GCA factory/agent, and production admission. The combined smoke+D4+AC3 rerun records **39 passed, 1 failed** (`gca-transport-final.xml`). Health and agent listing pass; the real authenticated run now fails closed with `ToolDependencyAttemptBoundaryMaterializationError: strict production requires reliability_profile.dependency_concurrency_admission`. The first agent callsite is `agents/external_contractor_adapter/external_contractor_adapter_agent.py:102`, which calls `build_stub_agent_runtime_context(production_mode=True)`; `lab_reference_agent_runtime.py` creates a config without the required reliability binding, and `dependency_attempt_boundary_composition.py:36` rejects it. Secondary terminal diagnostics record `ExecutionReconstructionIntegrityError: policy decision provenance missing required field: policy_bundle_id`. No internal runtime/admission stub or production correction was attempted. This qualification does **not** qualify the defective production OTLP SDK adapter; **3/3 smoke is not achieved**.
 - Final external-boundary fixture Ruff and diff checks pass; Pyright remains at the same 93 pre-existing diagnostics (`typing-transport-final.json`). The parent owns final main-checkout governance verification and publication. No further worktree governance run was started.
 
-## Proposed OD-EC-02-01 residual scope (not approved)
+## OD-EC-02-01 residual scope (approved by OD-EC-P2-SCOPE, 2026-12-04)
 
 **Decision requested:** authorize an owner correction that binds the qualified GCA host's existing reliability/dependency-concurrency configuration into the real external-contractor agent's strict runtime context through the existing typed post-factory injection. The revision-bound qualification fixture itself no longer needs the previously proposed shared AC3 helper expansion.
 

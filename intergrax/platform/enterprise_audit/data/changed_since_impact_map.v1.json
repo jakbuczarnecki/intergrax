@@ -2006,7 +2006,13 @@
       "ENT-A-INV-02"
     ],
     "intergrax/platform/enterprise_audit/digests.py": [
-      "ENT-A-INV-02"
+      "ENT-A-AUD-01",
+      "ENT-A-CTL-01",
+      "ENT-A-DEBT-01",
+      "ENT-A-FRZ-01",
+      "ENT-A-HRN-01",
+      "ENT-A-INV-02",
+      "ENT-A-TRC-01"
     ],
     "intergrax/platform/enterprise_audit/evidence.py": [
       "C006",

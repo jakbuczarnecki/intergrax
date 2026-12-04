@@ -4,7 +4,7 @@
 
 Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adoption per INTELLIGENCE-X master plan §4.1, §4.2 and package **II-W0-06 — Roadmap dependency amendments**. Reuse [`II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md`](../../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md) as the consolidated Foundation binding and reconciliation dossier.
 
-**Preconditions:** Operator approval of this exact plan digest; affected-owner acceptances per proposal §9.1 rows 5–11; EQO orchestrator classification accepted by competent owners; no executable W1; W0-B preservation.
+**Preconditions (authority order; none of these is obtained or claimed in this preparation batch):** (a) affected-owner acceptances per proposal §9.5 rows 5–11, obtained **before** plan approval (proposal §9.0.1 step 3 precedes step 4); owner acceptance as recorded per §9.5 — Operator co-decisions on rows 5–6 do not replace owner verdicts; (b) EQO orchestrator classification accepted by competent owners; (c) then Operator approval of this exact plan digest; (d) write-set rows 2–4 (protected roadmap and master plans) require formally authorized amendment per master plan line 450 (competent owner acceptance as the authorizing evidence) before they are edited, and row 7 is created only under the separate SFX/governance/roadmap authority named in that row; (e) no executable W1; W0-B preservation.
 
 **Negative rules:** Do not invent EQO applicability; do not modify EQO canonical closure matrix; do not restore SFX `T-IGX-070-C` approval in preparation; do not require actual Foundation S2 satisfaction for W0-C documentary closure alone.
 
@@ -33,7 +33,10 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 | 4 | `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md` | Versioned SEF dependency overlay (additive; preserve history) |
 | 5 | `docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md` | SFX Wave 6 entry decision packet reconciliation |
 | 6 | `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` | Intelligence execution register |
-| 7 | `governance/tickets/T-IGX-079-F.md` | Ticket lifecycle + qualification record binding |
+| 7 | `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_FIND11_FIND12_RECONCILIATION_RECORD.md` | II-FIND-11/II-FIND-12 reconciliation record; created only at execution under separate SFX/governance/roadmap authority; no backdating; T-IGX-070-C untouched |
+| 8 | `governance/tickets/T-IGX-079-F.md` | Ticket lifecycle + qualification record binding |
+
+Rows 2–4 are protected targets requiring authorized amendment per precondition (d).
 
 **Conditional path (separate SFX/governance authority — not in batch 01 write-set):** `governance/tickets/T-IGX-070-C.md` (II-FIND-11). Do not modify in preparation; do not restore approval.
 
@@ -54,9 +57,11 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 - Before/after cross-program DAG mechanically acyclic.
 - Zero product-code delta unless separately authorized.
 
-## Formal lifecycle sequence (unchanged)
+## Formal lifecycle sequence (aligned with proposal §9.0.1)
 
-`plan_pending` → `Approved:` digest → execution commits → candidate qualification → independent review → `quality_gate` publication → `ready_for_audit` → formal G6 → operator closure.
+`plan_pending` (current; source recovery and scope definition done per §9.0.1 steps 1-2) → owner acceptances (§9.5 rows 5–11) → Operator `Approved:` digest → execution commits → candidate qualification → independent review → `quality_gate` publication → `ready_for_audit` → formal G6 → operator closure.
+
+Operator approval does not substitute for owner acceptance.
 
 **This preparation batch:** lifecycle remains **`plan_pending`**. No `Approved:` line. No effective normative adoption.
 
@@ -65,7 +70,7 @@ Prepare and, after Operator approval, execute **documentary-only** II-W0-06 adop
 1. Bind approved Foundation definition (S1) to finite §4.1 criteria with evidence locators (predicate vs satisfaction separated).
 2. Apply authorized EQO applicability rows without re-running EQO qualification.
 3. Publish owner-approved dependency overlays and roadmap registration per approved tables.
-4. Reconcile II-FIND-11 and II-FIND-12 under separate required authority without backdating.
+4. Reconcile II-FIND-11 and II-FIND-12 under separate required authority without backdating; record at write-set row 7.
 5. Produce source-pinned before/after DAG and acyclic validation record.
 6. Run candidate-bound qualification; then independent pre-publication review; then `quality_gate` publication; then `ready_for_audit`; then formal G6.
 
@@ -103,3 +108,5 @@ Revert commits under `Ref: governance/tickets/T-IGX-079-F.md` on `development`; 
 ## Preparation record
 
 **II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01:** EQO orchestrator classification materialized; RM499 46-row inventory preserved; SFX historical approval reconciliation **contract recorded**; execution write-set and oracles defined; ticket `plan_pending`; execution **NOT AUTHORIZED**; finite manifest §6.4 embedded; exact write-set frozen; execution readiness **PREPARATION_CANDIDATE_PENDING_OPERATOR_PLAN_APPROVAL**.
+
+**Correction II-W0-C-PLAN-CORRECTION-BEFORE-APPROVAL-01 (2026-12-04):** Operator "fix first": §9.1 → §9.5 rows 5–11; authority order aligned with proposal §9.0.1; write-set row 7 added (II-FIND-11/12 record; ticket row renumbered to 8); rows 2–4 formally authorized amendment per master plan line 450 (competent owner acceptance as the authorizing evidence). Lifecycle remains `plan_pending`; no `Approved:` line; no owner acceptance obtained or claimed.

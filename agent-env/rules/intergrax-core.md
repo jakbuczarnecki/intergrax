@@ -26,7 +26,9 @@ loading: always
 
 ## Test budget
 
-- One `uv run pytest` or `uv run ruff` per verification step; pass several paths to one command. No parallel `uv`/`python`/pytest workers or shells (Windows memory).
+- Max 10 concurrent `uv run pytest` machine-wide (10-slot semaphore); start at >= 3 GB free RAM.
+- One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
+- Split long regressions; never hold a slot for hours.
 
 ## Token use
 

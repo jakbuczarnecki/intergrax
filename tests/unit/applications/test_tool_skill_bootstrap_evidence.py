@@ -7,7 +7,9 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.skill_wiring import SkillCatalogBootstrapError
@@ -23,7 +25,7 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
 )
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_SKILLS,
     EP_TOOLS,
@@ -31,23 +33,21 @@ from intergrax.core.plugins.discovery import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.skills.core.manifest import SkillBundleManifest
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
-from intergrax.skills.registry.catalog import clear_skill_catalog
+from intergrax.skills.registry.catalog import SkillBundleStatus, clear_skill_catalog
+from intergrax.skills.registry.catalog import catalog_snapshot as skill_catalog_snapshot
+from intergrax.skills.registry.profile import SkillProfile
+from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.core.manifest import ToolBundleManifest
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
+from intergrax.tools.registry.catalog import ToolBundleStatus, clear_tool_catalog
 from intergrax.tools.registry.catalog import catalog_snapshot as tool_catalog_snapshot
-from intergrax.tools.registry.catalog import clear_tool_catalog
-from intergrax.tools.registry.catalog import ToolBundleStatus
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.skills.core.manifest import SkillBundleManifest
-from intergrax.skills.registry.catalog import SkillBundleStatus
-from intergrax.skills.registry.catalog import catalog_snapshot as skill_catalog_snapshot
-from intergrax.skills.registry.runtime import SkillRegistry
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
-from intergrax.skills.registry.profile import SkillProfile
 
 pytestmark = [
     pytest.mark.unit,
@@ -217,6 +217,16 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     )
 
 
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
+    )
+
+
 def test_wire_application_environment_exposes_tools_and_skills_domain_reports(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -337,7 +347,9 @@ def test_strict_wire_application_environment_fails_on_tool_load_failure(
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-tool-fail")
     with pytest.raises(ToolCatalogBootstrapError):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_strict_wire_application_environment_fails_on_skill_load_failure(
@@ -348,7 +360,9 @@ def test_strict_wire_application_environment_fails_on_skill_load_failure(
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-skill-fail")
     with pytest.raises(SkillCatalogBootstrapError):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_rejected_tool_plugin_remains_non_active(
@@ -416,10 +430,7 @@ def test_rejected_invalid_skill_target_not_registered(
     assert len(skills_report.rejected) == 1
     assert skills_report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
     assert skills_report.rejected[0].spec.group == EP_SKILLS
-    assert not any(
-        "stage10.skill.invalid.would-be" in entry.skill_ids
-        for entry in skill_catalog_snapshot().values()
-    )
+    assert not any("stage10.skill.invalid.would-be" in entry.skill_ids for entry in skill_catalog_snapshot().values())
     assert not wiring.skill_wiring.registry.has("stage10.skill.invalid.would-be")
 
 
@@ -504,6 +515,6 @@ def test_platform_plugin_evidence_domain_reports_remain_immutable() -> None:
     wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
 
     with pytest.raises(TypeError):
-        wiring.platform_plugin_evidence.domain_reports["tools"] = (
-            wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_TOOLS)
+        wiring.platform_plugin_evidence.domain_reports["tools"] = wiring.platform_plugin_evidence.report_for(
+            PLATFORM_PLUGIN_DOMAIN_TOOLS
         )

@@ -11,7 +11,6 @@ an artifact is judged under 1.5 iff its introducing commit descends from
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -22,6 +21,9 @@ CONTRACT_1_5_ACTIVATION: str | None = "47c50fc84aa455d6dcacc9576c52e5209dc4de80"
 
 LEGACY_VERSION = "1.4.2"
 CURRENT_VERSION = "1.5"
+# A tree carrying this module is a managed SDD repository: its activation must be provable.
+MANAGED_CONTRACT_PATH = "scripts/governance/file_exchange_contract.py"
+ACTIVATION_UNAVAILABLE = "Trusted File Exchange 1.5 activation history is unavailable: failing closed"
 
 DOMAINS = ("arch-freeze", "enterprise-campaign", "intelligence", "adaptive-harness-evolution")
 _DOMAIN_RE = "(?:" + "|".join(DOMAINS) + ")"
@@ -88,7 +90,7 @@ _RECEIPT = re.compile(r"<!-- FILE_EXCHANGE_RECEIPT -->\s*" + r"\x60{3}json\s*(.*
 
 
 def path_has_prefix(rel: str, prefixes: tuple[str, ...]) -> bool:
-    return any(rel == p or rel.startswith(p) for p in prefixes)
+    return any(rel == p or (p.endswith("/") and rel.startswith(p)) for p in prefixes)
 
 
 def paths_explicit_sdd_infrastructure(paths: set[str]) -> bool:
@@ -108,12 +110,16 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+# Replace refs would let local state show the checker objects other than those pushed.
+_GIT = ("git", "--no-replace-objects", "-C")
+
+
 def git(repo: Path, *args: str) -> str:
-    return subprocess.check_output(["git", "-C", str(repo), *args], text=True, encoding="utf-8").strip()
+    return subprocess.check_output([*_GIT, str(repo), *args], text=True, encoding="utf-8").strip()
 
 
 def git_ok(repo: Path, *args: str) -> bool:
-    return subprocess.run(["git", "-C", str(repo), *args], check=False, capture_output=True).returncode == 0
+    return subprocess.run([*_GIT, str(repo), *args], check=False, capture_output=True).returncode == 0
 
 
 def field(text: str, name: str) -> str:
@@ -161,7 +167,7 @@ def template_version(text: str) -> str | None:
 
 def object_type(repo: Path, value: str) -> str | None:
     result = subprocess.run(
-        ["git", "-C", str(repo), "cat-file", "-t", value],
+        [*_GIT, str(repo), "cat-file", "-t", value],
         check=False,
         capture_output=True,
         text=True,
@@ -180,14 +186,26 @@ def introducing_commit(repo: Path, path: str, tip: str) -> str:
 
 
 def contract_for(repo: Path, introduced_by: str) -> str:
-    """Return CURRENT_VERSION iff introduced_by descends from the trusted activation commit."""
-    override = os.environ.get("IGX_FILE_EXCHANGE_CONTRACT_1_5_ACTIVATION", "").strip()
-    activation = override or CONTRACT_1_5_ACTIVATION
+    """Return CURRENT_VERSION iff introduced_by descends from the trusted activation commit.
+
+    The activation is the source constant of the trusted (range-base) copy of this module;
+    no process environment or artifact header can change it. When the repository cannot prove
+    the ancestry (shallow history, or a managed tree whose activation commit is missing) the
+    selection fails closed instead of silently downgrading an applicable task to 1.4.2.
+    """
+    activation = CONTRACT_1_5_ACTIVATION
     if activation is None:
         return LEGACY_VERSION
-    sha(activation)
+    activation = sha(activation)
     if git_ok(repo, "merge-base", "--is-ancestor", activation, introduced_by):
         return CURRENT_VERSION
+    shallow = git_ok(repo, "rev-parse", "--is-shallow-repository") and (
+        git(repo, "rev-parse", "--is-shallow-repository") == "true"
+    )
+    require(not shallow, ACTIVATION_UNAVAILABLE)
+    if object_type(repo, activation) != "commit":
+        managed = git_ok(repo, "cat-file", "-e", f"{sha(introduced_by)}:{MANAGED_CONTRACT_PATH}")
+        require(not managed, ACTIVATION_UNAVAILABLE)
     return LEGACY_VERSION
 
 
