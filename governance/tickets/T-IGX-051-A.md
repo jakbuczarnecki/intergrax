@@ -160,3 +160,22 @@ commit with its `Ref:` touches the file. `governance/tickets/` has no `T-AF2-RW-
 `RW_PLAN.md` lists the path under the `T-IGX-043-B` adjustments. The file's change `252142c78` (`T-IGX-076-A`) is already in
 `15aef537e`, and `15aef537e..24451876d` does not change the file. Deviation: the plan asks for this record before the
 TENANT edit; it is recorded here after that edit (`9a398ad2a`).
+
+## Verification evidence: independent review 14 fixes
+
+Fix commit `25215e5f7`; merge of `origin/development` `6105b23cc` is `9d8c4b801` (tests below ran at that head). Logs in `.tmp/proof/T-IGX-051-A/review14/`.
+
+- MED-1: composition refuses an injected sandbox session of another tenant (`InjectedSandboxTenantMismatchError`), and an injected session on a fail-closed host without a tenant (`HostedSandboxTenantRequiredError`). Node 01h pinned the bypass as intended and now expects the refusal. A non-fail-closed host without a tenant is unchanged.
+- MED-2: node 02i composes two hosts over one object storage through `wire_application_environment`; it is coverage and was not red against the previous code.
+- LOW-5: not reverted. The base import order of `test_reference_hosts_memory_bridge.py` fails ruff `I001`, so the pre-commit gate rejects the revert.
+- LOW-3 and LOW-4: recorded follow-ups, unchanged.
+
+| Check | Result | Log SHA-256 |
+|---|---|---|
+| 01h, 01i[balanced], 01i[strict] against the pre-fix wiring | 3 failed (02i also failed there, on an unwrapped test storage) | `med1_red.log` `` |
+| Same two files with the fix | sandbox nodes pass; 02i failed on the unwrapped test storage | `med1_green.log` `` |
+| Storage tenant file after wrapping the test storage | 20 passed | `med2.log` `` |
+| Section 7 four files, `test_rw_tenant_*`, `tests/qualification/tenant_x`; first run | collection error: `fastmcp` not installed | `gates_collect_fastmcp.log` `` |
+| Same set with `--offline --extra mcp`, without `-p no:cacheprovider` | 297 passed, 5 failed: the expected sqlite wiring red (D4) and 4 TENANT-X nodes | `gates.log` `` |
+| The 4 TENANT-X nodes, branch files against `origin/development` files | 4 failed on both, identical assertion lines | `tx4_head.log` ``, `tx4_base.log` `` |
+| `igx_gov ticket` | OK | `igx_gov.log` `` |
