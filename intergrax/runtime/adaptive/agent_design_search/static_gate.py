@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W1 configuration-only static candidate gate."""
+"""Configuration-only static candidate gate (W1 and W2 LAB profiles)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,15 @@ from dataclasses import dataclass
 
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    W2_SURFACE_CHANGE_SCOPE,
+    AdasChangeScope,
     AdasJsonValue,
     AgentCandidateDraft,
     AgentDesignObjective,
     AgentDesignSearchRun,
     BaselineConfigurationRef,
+    W2AgentCandidateDraft,
+    W2AgentDesignObjective,
     adas_json_to_plain,
     freeze_adas_json_object,
 )
@@ -25,6 +29,12 @@ from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
 
 def merge_strategy_configuration_digest(strategy: MergeStrategy) -> str:
     payload = {"admitted_field": "merge_strategy", "value": strategy.value}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def w2_configuration_digest(merge_strategy: MergeStrategy, max_parallel_nodes: int | None) -> str:
+    payload = {"profile": "w2_ppc", "merge_strategy": merge_strategy.value, "max_parallel_nodes": max_parallel_nodes}
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -47,8 +57,12 @@ class StaticGateDecision:
         return payload
 
 
+def _rejected(reason: str, rule_id: str) -> StaticGateDecision:
+    return StaticGateDecision(passed=False, reason=reason, rule_ids=(rule_id,), rejection_evidence=None)
+
+
 class AgentStaticGate:
-    """Validate configuration-only W1 candidates before experimental execution."""
+    """Validate configuration-only candidates before experimental execution."""
 
     def __init__(self, profile_store: ProfileVersionStore) -> None:
         self._profile_store = profile_store
@@ -182,3 +196,120 @@ class AgentStaticGate:
                 rejection_evidence=None,
             )
         return StaticGateDecision(passed=True, reason="static gate passed", rule_ids=(), rejection_evidence=None)
+
+    def validate_w2_baseline_binding(
+        self,
+        baseline: BaselineConfigurationRef,
+        *,
+        objective: W2AgentDesignObjective,
+        authoritative_tenant_id: str,
+        authoritative_workspace_id: str,
+    ) -> StaticGateDecision:
+        decision, _ = self._resolve_w2_baseline(
+            baseline,
+            objective=objective,
+            authoritative_tenant_id=authoritative_tenant_id,
+            authoritative_workspace_id=authoritative_workspace_id,
+        )
+        return decision
+
+    def validate_w2_candidate(
+        self,
+        draft: W2AgentCandidateDraft,
+        *,
+        objective: W2AgentDesignObjective,
+        search_run_id: str,
+        authoritative_tenant_id: str,
+        authoritative_workspace_id: str,
+    ) -> StaticGateDecision:
+        if draft.tenant_id != authoritative_tenant_id:
+            return _rejected("foreign tenant", "foreign_tenant")
+        if draft.workspace_id != authoritative_workspace_id:
+            return _rejected("foreign workspace", "foreign_workspace")
+        if draft.objective_id != objective.objective_id or draft.search_run_id != search_run_id:
+            return _rejected("objective or search-run binding mismatch", "binding_mismatch")
+        if draft.baseline != objective.baseline:
+            return _rejected("baseline identity mismatch", "baseline_mismatch")
+        delta = draft.configuration_delta
+        surface = delta.admitted_field
+        if surface not in objective.admitted_configuration_surface:
+            return _rejected("configuration surface not admitted", "excluded_surface")
+        if delta.change_scope is not W2_SURFACE_CHANGE_SCOPE[surface]:
+            return _rejected("declared change scope contradicts the admitted surface", "scope_misdeclared")
+        binding = delta.domain_binding
+        if delta.change_scope is AdasChangeScope.INVARIANT:
+            if binding is not None:
+                return _rejected("invariant delta must not carry a domain binding", "invariant_domain_binding")
+        elif binding is None:
+            return _rejected("domain delta requires a domain binding", "domain_binding_missing")
+        elif binding.tenant_id != authoritative_tenant_id or binding.workspace_id != authoritative_workspace_id:
+            return _rejected("domain binding references a foreign scope", "foreign_domain_reference")
+        elif binding.task_class != objective.task_class:
+            return _rejected("domain delta bound to another task class", "task_class_mismatch")
+
+        decision, baseline_values = self._resolve_w2_baseline(
+            objective.baseline,
+            objective=objective,
+            authoritative_tenant_id=authoritative_tenant_id,
+            authoritative_workspace_id=authoritative_workspace_id,
+        )
+        if baseline_values is None:
+            return decision
+        merge, max_parallel_nodes = baseline_values
+        replacement = delta.replacement_value
+        current: str | int | None
+        allowed: tuple[str | int, ...]
+        if surface == "merge_strategy":
+            if type(replacement) is not str:
+                return _rejected("replacement must be a merge strategy name", "invalid_configuration")
+            current = merge.value
+            allowed = tuple(item.value for item in objective.allowed_merge_strategies)
+        else:
+            if type(replacement) is not int:
+                return _rejected("replacement must be a set strict integer", "invalid_configuration")
+            current = max_parallel_nodes
+            allowed = tuple(objective.allowed_max_parallel_nodes)
+        if type(delta.prior_value) is not type(current) or delta.prior_value != current:
+            return _rejected("prior value does not match the baseline", "prior_value_mismatch")
+        if replacement == current:
+            return _rejected("replacement equals the prior value", "noop_replacement")
+        if replacement not in allowed:
+            return _rejected("configuration outside allowed set", "disallowed_configuration")
+        if isinstance(replacement, int):
+            expected = w2_configuration_digest(merge, replacement)
+        else:
+            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes)
+        if draft.candidate_configuration_digest != expected:
+            return _rejected("candidate configuration digest mismatch", "invalid_configuration")
+        return StaticGateDecision(passed=True, reason="static gate passed", rule_ids=(), rejection_evidence=None)
+
+    def _resolve_w2_baseline(
+        self,
+        baseline: BaselineConfigurationRef,
+        *,
+        objective: W2AgentDesignObjective,
+        authoritative_tenant_id: str,
+        authoritative_workspace_id: str,
+    ) -> tuple[StaticGateDecision, tuple[MergeStrategy, int | None] | None]:
+        if objective.tenant_id != authoritative_tenant_id or objective.workspace_id != authoritative_workspace_id:
+            return _rejected("objective scope mismatch", "scope_mismatch"), None
+        record = self._profile_store.get(baseline.baseline_version_id)
+        if record is None:
+            return _rejected("baseline profile version not found", "baseline_missing"), None
+        if record.tenant_id != authoritative_tenant_id:
+            return _rejected("foreign tenant baseline", "foreign_tenant"), None
+        if record.task_class and record.task_class != objective.task_class:
+            return _rejected("baseline task_class mismatch", "task_class_mismatch"), None
+        if record.artifact_type is not ProfileArtifactType.ORCHESTRATION:
+            return _rejected("baseline artifact type mismatch", "artifact_type_mismatch"), None
+        try:
+            merge = MergeStrategy(str(record.artifact_payload.get("merge_strategy", "concat")))
+        except ValueError:
+            return _rejected("invalid baseline merge strategy", "invalid_configuration"), None
+        width = record.artifact_payload.get("max_parallel_nodes")
+        if width is not None and (type(width) is not int or not 1 <= width <= 256):
+            return _rejected("invalid baseline max_parallel_nodes", "invalid_configuration"), None
+        if w2_configuration_digest(merge, width) != baseline.baseline_configuration_digest:
+            return _rejected("baseline configuration digest mismatch", "baseline_digest_mismatch"), None
+        passed = StaticGateDecision(passed=True, reason="baseline verified", rule_ids=(), rejection_evidence=None)
+        return passed, (merge, width)
