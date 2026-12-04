@@ -30,6 +30,15 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
 
-State note: batch B3: plan digest approved by delegate signature; no work under this digest has started.
+State note: diagnosis record written at HEAD e75d9a98a; no gate changed; definitions of S4a, S7a, S9, S11 not found.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-I/pytest.txt` | `step 1 pytest of the signed plan` | 43 passed | `765fa77d75299a020dcb58d57879bd97687f2e3a187e22458a9964899053b135` |
+| `.tmp/proof/115-I/seam.txt` | `uv run python scripts/maintenance/check_seam_ledger.py` | exit 0, check_seam_ledger: OK | `ed73e00d023f1d1fb401d6a844ddf273f68d6f5cd362cb4c2de7b32391cae8b0` |
