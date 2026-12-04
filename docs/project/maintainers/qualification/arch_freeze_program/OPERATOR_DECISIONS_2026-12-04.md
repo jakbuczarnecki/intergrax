@@ -66,3 +66,38 @@ English rendering: "Yes, per the recommendations."
 | E4 | FRZ-TEN-02 narrowing to the static emitter gate is accepted for that row; end-to-end proof stays with FRZ-TEN-07 / S1.1f; the 7 tenant-less `RuntimeEvent` constructions go to a follow-up node |
 
 Not covered: P-2 signature and merge, P-5, P-7, P-9 (still human-only).
+
+## Decision 3 (2026-12-04): batch signing delegation and the packet 2 Part B defaults
+
+Authority: Operator decision in the orchestrator session `0d598241-50e8-40bb-9989-9ab0901e09ba`, 2026-12-04.
+
+Question put to the Operator (verbatim, Polish): "Czy udzielasz jednej delegacji na podpisanie wszystkich tych planów według rekomendacji, razem z domyślnymi odpowiedziami B1–B14?"
+
+Operator words, verbatim (Polish, as given):
+
+> "Tak, deleguję"
+
+English rendering: "Yes, I delegate."
+
+The delegation covers the digests of T-IGX-043-M (amendment A1), 052-I, 078-C (amendment A1), 053-H, 053-I, 052-B, 115-A to 115-G, 115-M, 043-A, 043-J, 051-F, 051-G, 051-H, 052-E and 065-A. Each ticket carries its own delegation section. This record signs nothing: an `Approved:` line comes only from the designated signing session.
+
+The defaults below are the recommended answers of ARCH-FREEZE Operator packet 2 (2026-12-04), Part B (a session artefact, reproduced here). They are Operator decisions (decision notes), not plan approvals.
+
+| # | Question | Accepted default |
+|---|---|---|
+| B1 | 052-I Q1: when does the held-path guard activate? | at G2, phase FREEZE_HOLD |
+| B2 | 052-I Q2: K3 as separate tickets (115-A set, 052-I guard, 115-B workflow)? | yes |
+| B3 | 052-I Q3: move the CI wiring to 115-B? | yes |
+| B4 | 046-H: commits f364202f0 and d80ed0875 | ratify through the independent review, no revert |
+| B5 | 053-H: optional `pull_request` rule | only after trial N3 |
+| B6 | 053-I: owner of the redis import red | a separate product ticket; the gate is wired later by amendment |
+| B7 | 115-D: fix the product or change the gate meaning | fix the product |
+| B8 | 115-G: do the work here or in T-IGX-039-A | here |
+| B9 | 043-M A1 finding 1: (A) disclose attribution-only checks, or (B) real per-family assertions | A, before G2 |
+| B10 | 051-C Q-TRU-01..04 | system sources host-bound; orphan id always refused; change the class default; residuals to A2 |
+| B11 | 078-C Q-078C-A1-01/02 | ratchet ceilings at the pin; authority as landed by 051-G |
+| B12 | 043-I write-set breach (`c469d6f86` edited 046-G gate tests) | record authority and re-attribute under 046-G, no revert |
+| B13 | 051-B lifecycle: it is landed but not complete, which blocks the landing record of 043-C and 051-N | move to `quality_gate` as LANDED_OWNER_EVIDENCE_PARTIAL; every residual goes to a named owner |
+| B14 | 051-N closure: 2 red d1_repair nodes, bisected (session bisect note `BISECT_051N.md`, not tracked) | node 1 goes to 051-E (`7ff094a24`), node 2 to 051-A (`3cd1e8921`); fix under those tickets; 051-N closes after |
+
+Not covered: push, PR merge and integration of candidate branches; P-2 signature; P-5, P-7 and P-9.
