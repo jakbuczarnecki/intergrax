@@ -32,7 +32,8 @@ CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     "governance/agent-control-plane": "41341475189338a662ede4ef9f20c1148561d55e",
-    "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
+    # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
+    "governance/TRUSTED_POLICY_PIN.yaml": "4284054ac1c24b26218b5df00affd834716281e2",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     "agent-env/skills/igx-autonomy": "3b119a4110e5bca3a6c3448e074581fdcbc6c9ed",

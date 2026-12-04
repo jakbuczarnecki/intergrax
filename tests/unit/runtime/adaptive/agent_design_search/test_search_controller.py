@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass, fields, replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -19,6 +22,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgent
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
+    AgentCandidateDraft,
     AgentCandidateEvidenceBundle,
     AgentCandidateRecord,
     AgentDesignObjective,
@@ -393,3 +397,388 @@ async def test_incomplete_baseline_accounting_blocks_candidate(
     assert policy.accounting_reconciled is False
     assert archive.snapshot_appends == []
     assert archive.sealed_appends == []
+
+
+class HookLabRootPort(FinalResponseLabRootPort):
+    """Record dispatched requests and run a test hook while the baseline arm executes."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.requests: list[AdasRootExecutionRequest] = []
+        self.events: list[str] = []
+        self.on_baseline: Callable[[], None] | None = None
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        self.requests.append(request)
+        self.events.append(f"start:{request.label}")
+        await asyncio.sleep(0)
+        outcome = await super().execute_root(request)
+        if request.label == "baseline" and self.on_baseline is not None:
+            self.on_baseline()
+        self.events.append(f"end:{request.label}")
+        return outcome
+
+
+class FaultArmLabRootPort(FinalResponseLabRootPort):
+    """Fail or raise on a selected arm."""
+
+    def __init__(self, *, fail_arm: str | None = None, raise_arm: str | None = None) -> None:
+        super().__init__()
+        self._fail_arm = fail_arm
+        self._raise_arm = raise_arm
+        self.labels: list[str] = []
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        self.labels.append(request.label)
+        if request.label == self._raise_arm:
+            raise RuntimeError("sensitive port message")
+        outcome = await super().execute_root(request)
+        if request.label == self._fail_arm:
+            return replace(outcome, succeeded=False, failure_reason="arm failed")
+        return outcome
+
+
+class SnapshotFailsLedger(AdasLabBudgetLedger):
+    """Raise on the root snapshot starting at a selected call."""
+
+    def __init__(self, *, fail_from: int) -> None:
+        self._fail_from = fail_from
+        self._calls = 0
+
+    def snapshot_root_available(self) -> RunBudget:
+        self._calls += 1
+        if self._calls >= self._fail_from:
+            raise RuntimeError("ledger snapshot failed")
+        return super().snapshot_root_available()
+
+
+class NoProposalStrategy(RuleBasedVariantStrategy):
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        _ = (objective, search_run_id, baseline, baseline_merge_strategy)
+        return None
+
+
+def _lab_search(
+    port: FinalResponseLabRootPort,
+    *,
+    ledger: AdasLabBudgetLedger | None = None,
+    token_allowance: float = 10_000.0,
+    strategy: RuleBasedVariantStrategy | None = None,
+) -> tuple[AgentDesignSearchController, AgentDesignObjective, AgentDesignSearchPolicy, AppendRecordingArchive]:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=token_allowance,
+        aggregate_monetary_allowance=100.0,
+        deadline_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+    objective = sample_w1_objective(baseline=baseline, limits=limits)
+    archive = AppendRecordingArchive()
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger or AdasLabBudgetLedger())
+    controller = AgentDesignSearchController(
+        archive=archive,
+        static_gate=AgentStaticGate(store),
+        strategy=strategy or RuleBasedVariantStrategy(),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=AgentCandidateEvaluator(),
+        policy=policy,
+        task_input="lab-task",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+    )
+    return controller, objective, policy, archive
+
+
+def _expire_deadline(policy: AgentDesignSearchPolicy) -> None:
+    objective = policy.objective
+    limits = objective.aggregate_limits.model_copy(update={"deadline_at": datetime.now(UTC) - timedelta(seconds=1)})
+    policy.objective = objective.model_copy(update={"aggregate_limits": limits})
+
+
+@pytest.mark.asyncio
+async def test_cancel_after_baseline_keeps_baseline_ref_and_accounting() -> None:
+    port = HookLabRootPort()
+    controller, objective, policy, archive = _lab_search(port)
+    port.on_baseline = policy.request_cancel
+    result = await controller.run(objective)
+    assert len(port.requests) == 1
+    assert result.status == "cancelled"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "cancelled"
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref is None
+    assert result.resource_accounting == ResourceAccountingEvidence(
+        tokens_consumed=10.0,
+        monetary_consumed=0.01,
+        root_executions_consumed=1,
+    )
+    assert len(result.generated_candidate_ids) == 1
+    assert archive.sealed_appends == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "detail"),
+    [
+        pytest.param("deadline", "deadline exceeded", id="deadline"),
+        pytest.param("budget", "aggregate budget exhausted", id="budget"),
+        pytest.param("unknown_accounting", "ledger unavailable", id="unknown_ledger"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_admission_rejection_keeps_truthful_evidence(kind: str, detail: str) -> None:
+    port = HookLabRootPort()
+    controller, objective, policy, archive = _lab_search(
+        port,
+        ledger=SnapshotFailsLedger(fail_from=2) if kind == "unknown_accounting" else None,
+        token_allowance=10.0 if kind == "budget" else 10_000.0,
+    )
+    if kind == "deadline":
+        port.on_baseline = lambda: _expire_deadline(policy)
+    result = await controller.run(objective)
+    assert len(port.requests) == 1
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == f"admission_rejected_{kind}"
+    assert result.structured_stop_reason.detail == detail
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref is None
+    assert result.resource_accounting == ResourceAccountingEvidence(
+        tokens_consumed=10.0,
+        monetary_consumed=0.01,
+        root_executions_consumed=1,
+    )
+    assert len(result.generated_candidate_ids) == 1
+    assert archive.sealed_appends == []
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param("deadline", id="deadline"),
+        pytest.param("unknown_accounting", id="unknown_ledger"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_baseline_admission_rejection_is_not_cancellation(kind: str) -> None:
+    port = HookLabRootPort()
+    controller, objective, policy, archive = _lab_search(
+        port,
+        ledger=SnapshotFailsLedger(fail_from=1) if kind == "unknown_accounting" else None,
+    )
+    if kind == "deadline":
+        _expire_deadline(policy)
+    result = await controller.run(objective)
+    assert port.requests == []
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == f"admission_rejected_{kind}"
+    assert result.baseline_execution_ref is None
+    assert result.candidate_execution_ref is None
+    assert result.resource_accounting == ResourceAccountingEvidence()
+    assert result.generated_candidate_ids == ()
+    assert archive.sealed_appends == []
+
+
+@dataclass(frozen=True)
+class ArmFailureCase:
+    reason: str
+    labels: tuple[str, ...]
+    accounting: ResourceAccountingEvidence
+    baseline_ref: bool
+    candidate_ref: bool
+    generated: int
+    fail_arm: str | None = None
+    raise_arm: str | None = None
+    no_proposal: bool = False
+
+
+def _accounting(tokens: float | None, monetary: float | None, roots: int) -> ResourceAccountingEvidence:
+    return ResourceAccountingEvidence(
+        tokens_consumed=tokens,
+        monetary_consumed=monetary,
+        root_executions_consumed=roots,
+    )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            ArmFailureCase(
+                "baseline execution failed",
+                ("baseline",),
+                _accounting(10.0, 0.01, 1),
+                True,
+                False,
+                0,
+                fail_arm="baseline",
+            ),
+            id="baseline_failed",
+        ),
+        pytest.param(
+            ArmFailureCase(
+                "candidate execution failed",
+                ("baseline", "candidate"),
+                _accounting(20.0, 0.02, 2),
+                True,
+                True,
+                1,
+                fail_arm="candidate",
+            ),
+            id="candidate_failed",
+        ),
+        pytest.param(
+            ArmFailureCase(
+                "candidate proposal failed",
+                ("baseline",),
+                _accounting(10.0, 0.01, 1),
+                True,
+                False,
+                0,
+                no_proposal=True,
+            ),
+            id="proposal_failed",
+        ),
+        pytest.param(
+            ArmFailureCase(
+                "baseline execution failed",
+                ("baseline",),
+                _accounting(None, None, 1),
+                False,
+                False,
+                0,
+                raise_arm="baseline",
+            ),
+            id="baseline_exception",
+        ),
+        pytest.param(
+            ArmFailureCase(
+                "candidate execution failed",
+                ("baseline", "candidate"),
+                _accounting(None, None, 2),
+                True,
+                False,
+                1,
+                raise_arm="candidate",
+            ),
+            id="candidate_exception",
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_arm_failure_keeps_dispatched_evidence(case: ArmFailureCase) -> None:
+    port = FaultArmLabRootPort(fail_arm=case.fail_arm, raise_arm=case.raise_arm)
+    controller, objective, _, archive = _lab_search(
+        port,
+        strategy=NoProposalStrategy() if case.no_proposal else None,
+    )
+    try:
+        result = await controller.run(objective)
+    except RuntimeError:
+        pytest.fail("execution port exception escaped run()")
+    assert tuple(port.labels) == case.labels
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == case.reason
+    assert result.baseline_execution_ref == (port.execution_ids[0] if case.baseline_ref else None)
+    assert result.candidate_execution_ref == (port.execution_ids[1] if case.candidate_ref else None)
+    assert len(result.generated_candidate_ids) == case.generated
+    assert result.resource_accounting == case.accounting
+    if case.raise_arm is not None:
+        assert result.structured_stop_reason.detail == "RuntimeError"
+    assert archive.sealed_appends == []
+
+
+@pytest.mark.asyncio
+async def test_ledger_failure_cause_is_kept_in_evidence() -> None:
+    port = FinalResponseLabRootPort()
+    controller, objective, _, _ = _lab_search(port, ledger=FailingConsumeLedger())
+    result = await controller.run(objective)
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "accounting_incomplete"
+    assert "baseline" in result.structured_stop_reason.detail
+    assert "RuntimeError" in result.structured_stop_reason.detail
+    assert "ledger consume failed" not in result.structured_stop_reason.detail
+
+
+@pytest.mark.asyncio
+async def test_arm_requests_differ_only_in_merge_strategy() -> None:
+    port = HookLabRootPort()
+    controller, objective, _, _ = _lab_search(port)
+    await controller.run(objective)
+    baseline, candidate = port.requests
+    differing = {
+        item.name
+        for item in fields(AdasRootExecutionRequest)
+        if getattr(baseline, item.name) != getattr(candidate, item.name)
+    }
+    # The label names the arm and the admitted budget is the remaining aggregate envelope.
+    assert differing == {"merge_strategy", "label", "admitted_run_budget"}
+    assert (baseline.label, candidate.label) == ("baseline", "candidate")
+    assert (baseline.merge_strategy, candidate.merge_strategy) == (MergeStrategy.LAST_WINS, MergeStrategy.CONCAT)
+    assert baseline.admitted_run_budget.max_total_tokens == 10_000
+    assert candidate.admitted_run_budget.max_total_tokens == 9_990
+
+
+@pytest.mark.asyncio
+async def test_roots_dispatch_sequentially_without_retry() -> None:
+    port = HookLabRootPort()
+    controller, objective, _, _ = _lab_search(port)
+    await controller.run(objective)
+    assert port.events == ["start:baseline", "end:baseline", "start:candidate", "end:candidate"]
+
+    failing = FaultArmLabRootPort(fail_arm="baseline")
+    controller, objective, _, _ = _lab_search(failing)
+    await controller.run(objective)
+    assert failing.labels == ["baseline"]
+
+
+@pytest.mark.parametrize(
+    ("mismatch", "reason"),
+    [
+        pytest.param("digest", "baseline configuration digest mismatch", id="digest"),
+        pytest.param("value", "invalid baseline merge strategy", id="value"),
+        pytest.param("artifact_type", "baseline artifact type mismatch", id="artifact_type"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_baseline_binding_mismatch_blocks_dispatch(mismatch: str, reason: str) -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    if mismatch == "digest":
+        baseline = baseline.model_copy(update={"baseline_configuration_digest": "f" * 64})
+    elif mismatch == "artifact_type":
+        baseline = baseline.model_copy(update={"artifact_type": ProfileArtifactType.RAG})
+    else:
+        store.create_from_draft(
+            ProfileVersionDraft(
+                version_id="baseline-bogus",
+                artifact_type=ProfileArtifactType.ORCHESTRATION,
+                artifact_payload={"merge_strategy": "bogus"},
+                status=ProfileVersionStatus.ACTIVE,
+                created_by="operator",
+            ),
+            tenant_id="tenant-a",
+            task_class="merge-lab",
+        )
+        baseline = baseline.model_copy(update={"baseline_version_id": "baseline-bogus"})
+    objective = sample_w1_objective(baseline=baseline)
+    port = HookLabRootPort()
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    result = await _search_controller(store, port, policy, AppendRecordingArchive()).run(objective)
+    assert port.requests == []
+    assert result.status == "failed"
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "baseline binding rejected"
+    assert result.structured_stop_reason.detail == reason
+    assert result.resource_accounting == ResourceAccountingEvidence()

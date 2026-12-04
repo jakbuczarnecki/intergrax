@@ -46,6 +46,7 @@ class AgentDesignSearchPolicy:
     _observed_monetary: float | None = None
     _tokens_unknown: bool = False
     _monetary_unknown: bool = False
+    _ledger_error: str | None = None
 
     def request_cancel(self) -> None:
         self.cancelled = True
@@ -57,6 +58,11 @@ class AgentDesignSearchPolicy:
     @property
     def accounting_reconciled(self) -> bool:
         return self._accounting_complete and not self._reconciliation_pending
+
+    @property
+    def ledger_error(self) -> str | None:
+        """Exception type name of a failed canonical ledger consume, if any."""
+        return self._ledger_error
 
     @property
     def admitted_run_budget(self) -> RunBudget:
@@ -176,7 +182,8 @@ class AgentDesignSearchPolicy:
         amounts = BudgetUsageTotals(total_tokens=int(tokens))
         try:
             self.ledger.consume_budget(execution_id, amounts)  # type: ignore[arg-type]
-        except Exception:
+        except Exception as exc:
+            self._ledger_error = type(exc).__name__
             return self._unreconciled_evidence()
         self._tokens = (self._tokens or 0.0) + tokens
         self._monetary = (self._monetary or 0.0) + monetary
@@ -188,6 +195,16 @@ class AgentDesignSearchPolicy:
             monetary_consumed=self._monetary,
             root_executions_consumed=self._root_executions,
         )
+
+    def record_unattributed_dispatch(
+        self,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+    ) -> ResourceAccountingEvidence:
+        """Account a dispatched root that has no execution id to reconcile against."""
+        self._observe(tokens=tokens, monetary=monetary)
+        return self._unreconciled_evidence()
 
     def _observe(self, *, tokens: float | None, monetary: float | None) -> None:
         """Track search-wide observations; a metric unknown on any arm stays unknown."""

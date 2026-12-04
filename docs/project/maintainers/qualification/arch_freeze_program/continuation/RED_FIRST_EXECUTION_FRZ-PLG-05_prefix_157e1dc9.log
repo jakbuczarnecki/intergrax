@@ -1,0 +1,131 @@
+# FRZ-PLG-05 / T-IGX-043-A A4 - prefix run with only the new test file overlaid on the parent of the fix
+# HEAD: 157e1dc975ca488c643b1e3f0e27aa0c570ec414
+# Command: uv run --frozen pytest tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py
+# Step 0 (fix candidate): NT-PLG-05-2 = SecurityAssemblyError / plugin_provenance_invalid; NT-PLG-05-5 = ToolCatalogBootstrapError / plugin_provenance_invalid; 5 passed (matches plan 22.3)
+# Expected here: NT-PLG-05-2, -5, -6 fail (-6 structural TypeError, not counted); -3, -4 pass
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
+cachedir: build\pytest\34352-9127db0a\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-b1-043a-pre
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collected 5 items
+
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py F [ 20%]
+..FF                                                                     [100%]
+
+================================== FAILURES ===================================
+___ test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000020A918D2870>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/34352-9127db0a/test_rw_plg05_strict_host_wiri0')
+
+    @pytest.mark.usefixtures("isolated_host_bootstrap")
+    def test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file(
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        admission = _installed_plugin_admission(monkeypatch, tmp_path, altered=True)
+        loaded = _stub_defense_entry_points(monkeypatch, (_spec(EP_SECURITY_DEFENSES),))
+    
+        def _stop() -> None:
+            raise _StopWiring
+    
+        monkeypatch.setattr(environment_wiring, "bootstrap_application_context_catalog", _stop)
+        monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
+        refusal: SecurityAssemblyError | None = None
+        try:
+            _wire(_lab_environment(strict=True), admission)
+        except _StopWiring:
+            pass
+        except SecurityAssemblyError as exc:
+            refusal = exc
+    
+>       assert loaded == [], "strict host loaded a plugin whose installed files were altered (FRZ-PLG-05)"
+E       AssertionError: strict host loaded a plugin whose installed files were altered (FRZ-PLG-05)
+E       assert ['intergrax.s...ity_defenses'] == []
+E         
+E         Left contains one more item: 'intergrax.security_defenses'
+E         Use -v to get more diff
+
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:162: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+_____ test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000020A93C85AC0>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/34352-9127db0a/test_rw_plg05_strict_catalog_b0')
+
+    @pytest.mark.usefixtures("isolated_host_bootstrap")
+    def test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin(
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        admission = _installed_plugin_admission(monkeypatch, tmp_path, altered=True)
+        _stub_defense_entry_points(monkeypatch, ())
+        tool_specs = (_spec(EP_TOOLS),)
+        monkeypatch.setattr(
+            discovery,
+            "iter_entry_point_specs",
+            lambda group: tool_specs if group == EP_TOOLS else (),
+        )
+        monkeypatch.setattr(discovery, "load_entry_point_targets", lambda _group, **_kwargs: [])
+    
+        def _stop(*_args: object, **_kwargs: object) -> None:
+            raise _StopWiring
+    
+        monkeypatch.setattr(environment_wiring, "build_application_skill_wiring", _stop)
+        monkeypatch.setenv(INTERGRAX_DISCOVER_PLUGINS_ENV, "1")
+        env = _lab_environment(strict=True)
+        env = env.model_copy(update={"context_profile": env.context_profile.model_copy(update={"enable_rag": False})})
+    
+        with pytest.raises(ToolCatalogBootstrapError) as refusal:
+>           _wire(env, admission)
+
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:114: in _wire
+    environment_wiring.wire_application_environment(
+intergrax\applications\_shared\environment_wiring.py:395: in wire_application_environment
+    skill_wiring = build_application_skill_wiring(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+_args = (SkillProfile(enabled=[], enabled_bundles=['harness', 'legal', 'research', 'rag', 'workspace', 'memory', 'knowledge'], register_all_catalog_bundles=False),)
+_kwargs = {'catalog_bootstrap': CatalogBootstrapResult(integration_plugins=0, tool_plugins=0, skill_plugins=0, integration_prese...load_report=DomainPluginLoadReport(group='intergrax.skills', accepted=(), rejected=(), failed=(), registered_count=0))}
+
+    def _stop(*_args: object, **_kwargs: object) -> None:
+>       raise _StopWiring
+E       tests.unit.applications.test_rw_plg05_strict_composition_installed_digest._StopWiring
+
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:204: _StopWiring
+______________ test_rw_plg05_harness_forwards_plugin_provenance _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000020A93CD5D30>
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-b1-043a-pre/build/pytest/34352-9127db0a/test_rw_plg05_harness_forwards0')
+
+    def test_rw_plg05_harness_forwards_plugin_provenance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        admission = _installed_plugin_admission(monkeypatch, tmp_path, altered=False)
+        forwarded: list[object] = []
+    
+        def _capture(*_args: object, **kwargs: object) -> None:
+            forwarded.append(kwargs.get("plugin_provenance"))
+            raise _StopWiring
+    
+        monkeypatch.setattr(harness_host_runtime, "wire_application_environment", _capture)
+    
+        with pytest.raises(_StopWiring):
+>           harness_host_runtime.build_harness_host_runtime(
+                build_lab_manifest(LabApplicationSettings.from_env()),
+                _lab_environment(strict=False),
+                plugin_provenance=admission,
+            )
+E           TypeError: build_harness_host_runtime() got an unexpected keyword argument 'plugin_provenance'
+
+tests\unit\applications\test_rw_plg05_strict_composition_installed_digest.py:228: TypeError
+=========================== short test summary info ===========================
+FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file
+FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin
+FAILED tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_harness_forwards_plugin_provenance
+======================== 3 failed, 2 passed in 18.33s =========================
