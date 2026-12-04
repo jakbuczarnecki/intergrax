@@ -14,6 +14,7 @@ Write set:
 - `.agents/agents/igx-implementer.md`
 - `.agents/skills/igx-autonomy/SKILL.md`
 - `.agents/hooks/igx_agy_pre_tool_guard.py`
+- `GEMINI.md`
 - `governance/agent-control-plane/role_registry.yaml` (header comment only)
 - Generated adapters: `.claude/agents/igx-implementer.md`, `.cursor/agents/igx-implementer.md`, `.codex/agents/igx-implementer.toml`, `AGENTS.override.md`
 - `tests/unit/governance/test_claude_surface_unchanged.py` (Claude surface pin update for this intentional change)
@@ -22,7 +23,7 @@ Write set:
 
 ## Plan digest
 
-Plan digest: 8a1d017778b5c4296b00db02b8d59a9f31ed6a47527c700a84f8251e775dd1af
+Plan digest: 4f25815dc607669d800b9dd96184f458994fed7b6785f3a35976886b73c61a27
 
 Plan: governance/tickets/plans/PLAN_T-IGX-123-A.md
 
@@ -34,7 +35,7 @@ Plan: governance/tickets/plans/PLAN_T-IGX-123-A.md
 
 ## Out of scope
 
-Product trees (`intergrax/`, `agents/`, `applications/`); merge, force push, branch protection and GitHub settings; Cursor publication constants; `GEMINI.md`.
+Product trees (`intergrax/`, `agents/`, `applications/`); merge, force push, branch protection and GitHub settings; Cursor publication constants.
 
 ## Approved
 

@@ -21,6 +21,7 @@
 - `agent-env/skills/igx-autonomy/SKILL.md`, `.agents/skills/igx-autonomy/SKILL.md`
 - `governance/agent-control-plane/role_registry.yaml` (header comment only)
 - `.agents/hooks/igx_agy_pre_tool_guard.py`
+- `GEMINI.md` (Antigravity commit-ownership line)
 - Generated adapters: `.claude/agents/igx-implementer.md`, `.cursor/agents/igx-implementer.md`, `.codex/agents/igx-implementer.toml`, `AGENTS.override.md`
 - `tests/unit/governance/test_claude_surface_unchanged.py` (pin update per its header procedure)
 - `governance/tickets/T-IGX-123-A.md`, `governance/tickets/plans/PLAN_T-IGX-123-A.md`
@@ -35,4 +36,4 @@ The L0 byte budget (8192) forces the terse `intergrax-core.md` wording; the bull
 
 ## 4. Out of scope
 
-Product trees (`intergrax/`, `agents/`, `applications/`); branch protection and GitHub settings; Cursor publication constants; `GEMINI.md`; merge automation.
+Product trees (`intergrax/`, `agents/`, `applications/`); branch protection and GitHub settings; Cursor publication constants; merge automation.
