@@ -47,15 +47,15 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # added 2026-11-27 (T-IGX-078-B, RW-PLAN-AUDIT finding L9): RW plan, its reviewed input, binding record and GA.2R red-first record.
 # Digests record content, not approval. RW_PLAN.md and rw_plan.v1.json are generator output: refresh both entries after every regeneration.
 # digest refreshed 2026-12-04 (AF-A3, FRZ-SEC-06 publication); was 53c81865f6502a5a48cfb4b1167265a8fb8a9ebe68830d8df108b27f3a45e72f
-06a2c269cd3f63fcd40a8762e7f96f102e5d2dfdb3073948f6725a3099b38eb1  RW_PLAN.md
+abdd33b6ad265a6c29c5e8743bef920008776eb22ba251c4542a3747b0b5de5e  RW_PLAN.md
 # refreshed AF-W2-GATE-BIND-01; was c4e93a940ffd1f36b0c798375533974d7f02ec271b35710fbe05bb49da25f157
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
 # digest refreshed 2026-12-04 (AF-A3, FRZ-SEC-06 publication); was e5dfc7d2806acccf759c8273f29523c76c87dc81e5169c93d9e4679b6bc323fa
-ea44f44d65e10eb1bd3f1ad0989749a44519a9a4901a304be5f7902e8a786aac  rw_plan.v1.json
+b089db36c22fc2343c074b1a35fae68ae59773b6e10e3a77021840843c6422f2  rw_plan.v1.json
 # refreshed AF-W2-GATE-BIND-01; was 28039dfa703293458d4c6559909f19df2c79e30d5facd17d262ce91c16765cea
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
 # digest refreshed 2026-12-04 (AF-A3, FRZ-SEC-06 publication); was a2212fe7f7f6f3e12e49c341e50eb2fce948350976c00da8d14fd24e2196656b
-6bf168c448e447a92b5b4869be4ab3cdffe695fe81ba65da7b0ae16d91945402  rw_plan_bindings.v1.json
+c92ebbb5ede8911d99e62f000d02cf6fabdb26bfe71b5990edac14d13894186b  rw_plan_bindings.v1.json
 # refreshed AF-W2-GATE-BIND-01; was bc1754618c2a43e05c12f4fd73dd128b6a9a345f2660d5b4aebfb749f993cd6c
 # digest refreshed 2026-11-27 (AF-W2-CLOSURE-03)
 d8815f3f66ba3309894fefaa2dea09b371a0e2513702a5404042d69011b83d11  rw_plan_binding_record/INDEX.md

@@ -116,4 +116,4 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 
 ## Lifecycle state
 
-in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; remaining OP-B obligations and G2 open.
+in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-A3 settled the FRZ-SEC-06 OP-B row (candidate branch `af-a3-051b`, not integrated); remaining OP-B obligations and G2 open.

@@ -754,7 +754,7 @@
         "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py",
         "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py"
       ],
-      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy. Closed for the STRICT profile by T-IGX-051-B Amendment A1 (G-05); the PRODUCT profile is not covered."
+      "note": "Static reading at the read pin: environment_wiring.py:202 passes no admission policy. Addressed for the STRICT profile through wire_application_environment by T-IGX-051-B Amendment A1 (G-05); the PRODUCT profile is not covered."
     },
     "FRZ-TEN-01": {
       "negative_tests": [
