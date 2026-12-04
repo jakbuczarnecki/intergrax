@@ -1,10 +1,10 @@
-# FRZ-PLG-05 / T-IGX-043-A A4 - pin run at fix commit d6023f78
+# FRZ-PLG-05 / T-IGX-043-A A4 - pin run at fix commit be9fdf3a
 # Command: uv run --frozen pytest tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py -v
 
 ============================= test session starts =============================
-platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-b1-043a-a4\.venv\Scripts\python.exe
-cachedir: build\pytest\56296-cfa3d5fb\pytest-cache
-rootdir: D:\Projekty\_wt\intergrax\af-b1-043a-a4
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\af-b1-043a-pre\.venv\Scripts\python.exe
+cachedir: build\pytest\63056-4d08707e\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\af-b1-043a-pre
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
@@ -16,4 +16,4 @@ tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::te
 tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_catalog_bootstrap_refuses_altered_tool_plugin PASSED [ 80%]
 tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_harness_forwards_plugin_provenance PASSED [100%]
 
-============================== 5 passed in 7.49s ==============================
+============================== 5 passed in 3.15s ==============================
