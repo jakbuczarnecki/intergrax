@@ -471,7 +471,7 @@ Revert the commit group of the part; the groups are independent except Part B de
 
 # T-IGX-051-A — amendment draft: TENANT-X carrier re-pin (Q-TEN-13 / GAP-10) and Part H write-set addendum
 
-Status: DRAFT, not approved. Authority to draft: Operator Decision 2, item E1 (2026-12-04), for the re-pin; orchestrator instruction for the addendum. The canonical plan `governance/tickets/plans/PLAN_T-IGX-051-A.md` is unchanged. The re-pin and the "Part H write-set addendum" section form one T-IGX-051-A amendment: folding them into the plan produces one new digest that returns to the Operator. Neither the pin file nor any file named in the addendum may be edited for this amendment before that approval.
+Status: DRAFT, not approved. Authority to draft: Operator Decision 2, item E1 (2026-12-04), for the re-pin; orchestrator instruction for the addendum. The canonical plan `governance/tickets/plans/PLAN_T-IGX-051-A.md` is unchanged. The re-pin and the "Part H write-set addendum" section form one T-IGX-051-A amendment: folding them into the plan produces one new digest that returns to the Operator. Neither the pin file nor any file named in the addendum may be edited for this amendment before that approval. Operator packet items that this amendment depends on: D1 (amendment digest), D2 (ratify the earlier pin edits, section E), D3 (L-03 sequencing, section A and the settlement rows), D4 (the known red node of `test_reference_hosts_memory_bridge.py`), all in `.tmp/session/arch-freeze-orch/OPERATOR_PACKET_P051A_2026-12-04.md`.
 
 ## A. Write set change (section 5)
 
@@ -484,6 +484,8 @@ tests/qualification/tenant_x/_replay_x_carrier_reconciliation.py
 GAP-10 (section 4) changes from "request" to "added by this amendment". The section 5 forbidden line no longer covers GAP-10; GAP-11 and GAP-12 are untouched. Firm counts become 14 test paths, 33 firm in total (with the Part H write-set addendum below: 17 test paths, 37 firm in total).
 
 RW_PLAN settlement: the canonical plan (:159, :177) binds the write set to RW_PLAN v18 A1; the A1 settlement row for the pin file (session working copy v21, `.tmp/session/arch-freeze/rw-plan/RW_PLAN.md`, Appendix A1 `T-AF2-RW-TENANT`, row at :2138, ruling RWD19-01 (a) / Q-TEN-13, register row 'TENANT-X carrier pin' at :500) is owned by the ledger writer (L-03). E1 does not waive it.
+
+Sequencing (packet item D3, default WAIT): no step of this amendment is implemented (no edit of the pin file, of the four addendum paths, and no commit of node 08i) until L-03 has applied the A1 settlement rows for the pin file and for the four addendum paths listed at the end of this section. If the Operator answers D3 with PROCEED, the write set differs from A1 until those rows are applied, and that difference is recorded in the implementation log of each affected commit.
 
 ## B. Measurement
 
@@ -526,11 +528,19 @@ In the pin file only:
 3. `TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256`: the digest the discovery reports at the implementation head (`ef6cfa98…` at `91c80bfc9`).
 4. Update the comments that name 839, and the pin file comments at :15 (`+ 23` -> `+ 33`) and :18 (`+20` -> `+30`).
 
-Recompute total and digest at the implementation head; a carrier not listed in section C stops the edit and returns here. The three TENANT-X pin tests are not edited. Verification: `uv run pytest tests/qualification/tenant_x`.
+Recompute total and digest at the implementation head; a carrier not listed in section C stops the edit and returns here. The three TENANT-X pin tests are not edited.
+
+Verification of this commit: one process, under the lock `D:/Projekty/_wt/_locks/pytest.lock` (`mkdir` must succeed, `rmdir` right after, also on failure; only the creator removes it), log under `.tmp/session/arch-freeze/rw-tenant-impl/`:
+
+```text
+uv run pytest -p no:cacheprovider tests/qualification/tenant_x
+```
+
+Expected: all nodes pass, including the three TENANT-X pin nodes.
 
 ## E. Note for the Operator: earlier edits of the pin file under T-IGX-051-A
 
-The approved plan lists the pin file only as a request (GAP-10), yet it was already edited under `Ref: T-IGX-051-A`. Approving this amendment covers the next edit; it does not by itself record approval of the earlier ones.
+The approved plan lists the pin file only as a request (GAP-10), yet it was already edited under `Ref: T-IGX-051-A`. Approving this amendment (D1) covers the next edit only; it does not record approval of the earlier ones. Their ratification is a separate packet item, D2 (default RATIFY). D1 does not cover them.
 
 `da5ca5b53` (2026-11-23), in the pin file: total 837 -> 839; digest `471f7d8a0f04176be329b9936c6abcde488cb4a67fc42bf84bdfd5d255f155db` -> `ddc15b9bb263c72a07e9e898bd14be03037532834fffaa5ce9d2959027c89e3e`; comments updated (`+ 15` -> `+ 23`, the old figure was already stale; `+18` -> `+20`; digest comment 837 -> 839). Added entries, none changed:
 
@@ -547,6 +557,8 @@ The TENANT carriers at pin file :122-139 (and :141) did not come in with `da5ca5
 | `runtime/architecture/online_evaluation_models.py::OnlineEvaluationObservation` | T-IGX-051-A Part D |
 | `rag/governance/embedding_version_policy.py::ReindexQueueRequest`, `::_RegisteredReindexHook` | T-IGX-051-A Part G |
 | `contracts/agent_run.py::RequestIdentity` | not established (ACP contracts; the commit found, `75325bfc5`, has no `Ref:`) |
+
+With D2 = RATIFY, the eight entries above stay in the pin file as they are, and the open owner of `contracts/agent_run.py::RequestIdentity` is recorded as a follow-up node (establish the owner); this amendment does not change that entry.
 
 ## Part H write-set addendum
 
@@ -574,7 +586,7 @@ Intended edit, the same in every node: add an explicit `tenant_id` argument to t
 | same | `test_product_forget_survives_sqlite_restart` | :354, :384, :405 | local `tenant_id` | red since Part H | passes |
 | `test_reference_hosts_memory_bridge.py` | `test_reference_hosts_sqlite_memory_wiring` | :90 | `"tenant-ref"` | red | still red: `ORG_STORE_NOT_DURABLE` |
 
-`test_reference_hosts_sqlite_memory_wiring` is red already at base `ed7322dc8` with `ORG_STORE_NOT_DURABLE` (organization store without trusted restart-reopen evidence). Part H only makes it fail earlier. Passing a tenant restores the base failure and does not turn the node green. A fix of that older failure is not part of this addendum.
+`test_reference_hosts_sqlite_memory_wiring` is red already at base `ed7322dc8` with `ORG_STORE_NOT_DURABLE` (organization store without trusted restart-reopen evidence). Part H only makes it fail earlier. Passing a tenant restores the base failure and does not turn the node green. A fix of that older failure is not part of this addendum. The file stays a firm path only under packet item D4 = ACCEPT (default: accept the node as pre-existing red plus a follow-up node). With D4 = UNEDITED the file and this row leave the addendum (counts: 16 firm test paths, 36 firm in total) and the node keeps failing with `MemoryTenantScopeError`.
 
 Probe: the edits were applied to temporary copies under the worktree's `.tmp/session/af-a4-051a/addendum_probe/` (log `r6_probe.log`): 6 passed (the five rows marked "passes" and the unedited `test_mismatched_qualification_run_ids_fail_admission`), 1 failed (`reference_hosts`). The tracked files are unchanged.
 
@@ -594,7 +606,7 @@ In `tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py` (already i
 - Isolation: `validate_memory_platform_wiring_admission` and `validate_organization_and_session_admission` are replaced by no-ops with `monkeypatch` in `memory_wiring` (the technique `test_fc2_memory_org_session_admission.py` already uses for the first of them). The tenant-scope gate stays real.
 - Action and assertion: `build_runtime_context_from_environment(...)` returns a context whose `session_manager` is not `None`.
 - Spy: `resolve_memory_platform_wiring`, as imported into `runtime_config_bridge`, is wrapped with `monkeypatch`; the wrapper records the `tenant_id` keyword and forwards the call. The node asserts that exactly `["tenant-alpha"]` was recorded, that no `MemoryTenantScopeError` was raised (the node catches it so that the failure is an assertion), and the session manager check above.
-- Red before the change (`1e1033573`): fails on the spy assertion (`[None] == ['tenant-alpha']`); the bridge also raises `MemoryTenantScopeError`. At base `ed7322dc8` the same assertion fails by static reading (not run).
+- S0 commit for 08i: `1e1033573`, not base `ed7322dc8`. Part H (`62306a27a`) is already below it, and the bridge is unchanged there, so `1e1033573` is the pre-change commit for the bridge edit. The S0 red-first run for 08i uses a detached worktree at `1e1033573`; there the node fails on the spy assertion (`[None] == ['tenant-alpha']`) and the bridge also raises `MemoryTenantScopeError`. At base `ed7322dc8` the same assertion would fail by static reading only; that is not run and is not S0 evidence.
 - Green after the one-line bridge edit, with the two evidence gates stubbed and the tenant-scope gate real.
 
 Probes (temporary test `addendum_probe/test_probe_bridge_08i.py`; "fixed copy" = an in-memory copy of the bridge with the one-line change). Log `r7_bridge.log` (3 passed): the unchanged bridge refuses with `MemoryTenantScopeError`; the fixed copy composes with the two gates replaced; the fixed copy with real gates is refused with `MemoryProviderAdmissionError`, `reason_code=reference_provider_not_admissible`. Log `r8_bridge.log`, the spy form of the node: 1 failed on the unchanged bridge (the spy assertion), 1 passed on the fixed copy.
@@ -614,7 +626,7 @@ These product hosts enable user, organization and long-term memory (`with_harnes
 
 Caveat (static inference, not run): these hosts may already have failed later in composition at base `ed7322dc8`, because `wire_application_environment` passes no qualification or durability evidence registry.
 
-`test_reference_hosts_sqlite_memory_wiring` stays red with `ORG_STORE_NOT_DURABLE` after this amendment. The failure is pre-existing and is not T-IGX-051-A's.
+`test_reference_hosts_sqlite_memory_wiring` stays red with `ORG_STORE_NOT_DURABLE` after this amendment. The failure is pre-existing and is not T-IGX-051-A's (packet item D4).
 
 ## Canonical lines superseded by this amendment
 
@@ -622,13 +634,16 @@ The amendment is append-only: no line of the canonical plan is edited. Where the
 
 | Canonical line | Statement | Superseded by |
 |---|---|---|
-| :177 | 19 firm product, 13 firm test paths, firm total 32; the write set equals RW_PLAN v18 A1 | 20 firm product paths, 17 firm test paths, firm total 37. The set differs from A1 until the L-03 settlement rows below are applied |
+| :163 | GAP-10 status "request" | GAP-10 added by this amendment as a firm test path (section A) |
+| :177 | 19 firm product, 13 firm test paths, firm total 32; the write set equals RW_PLAN v18 A1 | 20 firm product paths, 17 firm test paths, firm total 37. The set differs from A1 until the L-03 settlement rows below are applied; implementation waits for them unless D3 = PROCEED |
 | :179 onward (product paths, firm) | list without the bridge | adds `intergrax/applications/_shared/runtime_config_bridge.py` |
 | :203 | Part map, H: `memory_wiring.py`, `memory_provider_admission.py` | H: `memory_wiring.py`, `memory_provider_admission.py`, `runtime_config_bridge.py` |
 | :236 onward (tests, edited, firm) | list without the three tests and the pin file | adds the three test files of the addendum and the pin file of section A |
 | :297 | 9 NT ids, 45 test nodes | 9 NT ids, 46 test nodes |
 | section 6 table, NT-RW-TEN-08 rows | nodes 08a-08h as listed | adds the 08i row below |
 | :347 | R 24, S 2, C 19 (45 in total) | R 25, S 2, C 19 (46 in total) |
+| section 7, :360 (S0 red-first) | the eight new test files at the pre-change commit | unchanged for nodes 08a-08h; for node 08i the S0 commit is `1e1033573` (section "New red-first node") |
+| section 7, table after :362 | no step runs the three edited test files of the addendum | adds step S1-H addendum below |
 | :398 | the 19 firm product paths break the IIAC activation until the RB-2 re-pin | the 20 firm product paths; still one RB-2 re-pin (`PT-Q03`), not performed by this ticket |
 | section 9 table | no rows for the paths below | adds the ordering rules below |
 
@@ -638,15 +653,23 @@ NT row added to section 6:
 |---|---|---|---|---|---|
 | NT-RW-TEN-08 | 072 (EX-D2-06, finding class C) | fail-closed runtime config bridge, user memory enabled, request tenant `tenant-alpha`, evidence gates stubbed | the tenant reaches `resolve_memory_platform_wiring`; composes | `test_rw_tenant_strict_unscoped_memory.py::test_ten_08i_bridge_binds_tenant_into_memory_wiring` | R |
 
+Step added to the section 7 table (after the bridge edit and the three test edits; also repeated at the ticket head with S2). One process, under the lock `D:/Projekty/_wt/_locks/pytest.lock` (`mkdir` must succeed, `rmdir` right after, also on failure; only the creator removes it), log under `.tmp/session/arch-freeze/rw-tenant-impl/`:
+
+| Step | Command | Purpose |
+|---|---|---|
+| S1-H addendum | `uv run pytest -p no:cacheprovider tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py tests/unit/applications/test_fc2_memory_org_session_admission.py tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py tests/unit/applications/test_reference_hosts_memory_bridge.py` | node 08i green; the five edited nodes green; no other regression in the four files |
+
+Expected result: every node passes except exactly one expected-red node, `tests/unit/applications/test_reference_hosts_memory_bridge.py::test_reference_hosts_sqlite_memory_wiring`, which must fail with `ORG_STORE_NOT_DURABLE` (pre-existing, packet item D4). Any other failing node, or this node failing with another reason (for example `MemoryTenantScopeError`), stops the step. With D4 = UNEDITED, the last path is dropped from the command and no node may fail.
+
 Ordering rules added to section 9:
 
 | Shared file | Other ticket | Rule |
 |---|---|---|
 | `tests/unit/applications/test_fc2_memory_org_session_admission.py` | PT-FC2 | PT-FC2 lands first (the file is its firm path); TENANT then adds only the tenant argument |
-| `tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py` | T-AF2-RW-PLAN (conditional) | RW-PLAN conditional lands first: if that conditional edit is triggered, it merges before the TENANT edit; if it is not triggered, TENANT does not wait. Its landing state was not checked here |
+| `tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py` | T-AF2-RW-PLAN (conditional) | RW-PLAN conditional lands first: if that conditional edit is triggered, it merges before the TENANT edit; if it is not triggered, TENANT does not wait. Its landing state was not checked by this draft. Stop condition: before the TENANT edit of this file, the implementer records from `development` and the T-AF2-RW-PLAN ticket whether the conditional edit was triggered and whether it has landed. If it was triggered and has not landed, or the state cannot be determined, the edit of this file stops and the implementer returns `BLOCKED` |
 | `tests/unit/applications/test_reference_hosts_memory_bridge.py`, `intergrax/applications/_shared/runtime_config_bridge.py` | none found | no rule needed: a text search of the RW_PLAN session working copy (v21) finds no row naming either path |
 
-RW_PLAN Appendix A1 settlement rows requested, block `T-AF2-RW-TENANT`, owner L-03 (the ledger writer). This amendment does not apply or waive them.
+RW_PLAN Appendix A1 settlement rows requested, block `T-AF2-RW-TENANT`, owner L-03 (the ledger writer). This amendment does not apply or waive them. Implementation of the amendment waits until they are applied (packet item D3, default WAIT).
 
 | Path | Kind | Class | Verified | Existing RW_PLAN row | Source |
 |---|---|---|---|---|---|
@@ -654,3 +677,18 @@ RW_PLAN Appendix A1 settlement rows requested, block `T-AF2-RW-TENANT`, owner L-
 | `tests/unit/applications/test_mem_final_audit_5b_sqlite_production_restart_e2e.py` | file | firm | EXISTS | conditional, T-AF2-RW-PLAN (:1427) | this amendment |
 | `tests/unit/applications/test_reference_hosts_memory_bridge.py` | file | firm | EXISTS | none found | this amendment |
 | `intergrax/applications/_shared/runtime_config_bridge.py` | file | firm | EXISTS | none found | this amendment |
+
+## Ticket edits when the amendment is folded in
+
+`governance/tickets/T-IGX-051-A.md` is not edited by this draft. When the amendment is folded into the canonical plan after D1 approval, the same commit makes these ticket edits (counts assume D4 = ACCEPT; with D4 = UNEDITED use 16 firm test paths, 9 -> 8 edited, firm total 36):
+
+| Ticket line | Now | After |
+|---|---|---|
+| :19 | Part I "request GAP-10" | Part I, GAP-10 added as a firm path by the amendment |
+| :23 | "equal to Appendix A1 v18, checked path by path by script" | differs from Appendix A1 v18 by the pin file and the four addendum paths until L-03 applies the settlement rows (D3) |
+| :23 | 19 firm product paths | 20 firm product paths (adds `intergrax/applications/_shared/runtime_config_bridge.py`) |
+| :23 | 13 firm test paths (8 new, 5 edited) | 17 firm test paths (8 new, 9 edited) |
+| :23 | firm total 32 | firm total 37 (conditional counts 9 / 33 / 42 unchanged) |
+| :23 | 45 test nodes | 46 test nodes (adds 08i) |
+| :23 | GAP-10 listed among the requests A1 v18 does not satisfy | GAP-10 removed from the request list (added by the amendment); GAP-11 and GAP-12 stay requests |
+| :35 | Plan digest `295addbec8e2055707aba46eab83e385375b3091c6a235ec583a082d5f55940e` | the digest of the amended plan, recomputed by the orchestrator |
