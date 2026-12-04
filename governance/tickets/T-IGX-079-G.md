@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Record the Operator decisions of 2026-12-04 on DEC-01, DEC-02, DEC-03, DEC-07, DEC-12 and DEC-21 (INTELLIGENCE-X execution plan §8) and plan one documentary amendment of [`INTELLIGENCE-X-MASTER-PLAN.md`](plans/INTELLIGENCE-X-MASTER-PLAN.md) (MP) that implements them. This ticket is separate from `T-IGX-079-F` by Operator choice, so the `T-IGX-079-F` plan digest `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0` stays untouched.
+Record the Operator decisions of 2026-12-04 on DEC-01, DEC-02, DEC-03, DEC-07, DEC-12 and DEC-21 (INTELLIGENCE-X execution plan §8) and plan one documentary amendment of [`INTELLIGENCE-X-MASTER-PLAN.md`](plans/INTELLIGENCE-X-MASTER-PLAN.md) (MP) that implements the MP-relevant ones. This ticket is separate from `T-IGX-079-F` by Operator choice, so the `T-IGX-079-F` plan digest `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0` stays untouched.
 
 Plan: [PLAN_T-IGX-079-G.md](plans/PLAN_T-IGX-079-G.md).
 
@@ -10,13 +10,14 @@ Plan: [PLAN_T-IGX-079-G.md](plans/PLAN_T-IGX-079-G.md).
 
 ## Plan digest
 
-Plan digest: ee319b4ed16de2aea859b2c0c28dcda877c2da83b023af70cdca7a4e50341843
+Plan digest: 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6
 
 ## Authority and scope
 
 - MP is normative. The later amendment is documentary and wording-only: it must not change the package count (69), package IDs, dependencies or the procedural graph (MP §12 integrity rule, MP:3463, applies unchanged).
 - REG = `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` is read-only here.
 - Recording the decisions below is not a plan approval, not a gate opening and not a ratification act by an agent.
+- MP edits are limited to three: (a) DEC-02 header correction; (b) §5.2 near MP:156, exactly two sentences (DEC-01, DEC-12); (c) one pointer note immediately after the whole §8 traceability table (DEC-01, DEC-21). DEC-03 and DEC-07 are recorded in this ticket only.
 
 ## Operator decisions
 
@@ -24,12 +25,12 @@ Source of the recommendations: orchestrator decision briefs of 2026-12-04 (sessi
 
 | ID | Decision (A) |
 | --- | --- |
-| DEC-02 | The ratification by OD-INTELLIGENCE-01 is authoritative (REG:41; REG:37 evidence OD-INTELLIGENCE-01, R3.1 G6 in `T-IGX-079-C`). The MP header rows (MP:15, MP:16, MP:20) are to be corrected to reflect the ratification. |
-| DEC-01 | The Operator is the sole opening authority for every `GATE-II-*` gate. The §8 owner (MP:3232-3236) is the gate evidence owner, who assembles and attests the evidence package. `GATE-INTELLIGENCE-CONSUME` is unchanged ("Operator / authorized certifier"). Wording: ONE sentence in §5.2 near MP:156, plus a short pointer note at the §8 gate rows; table cells are not rewritten. |
-| DEC-12 | The Operator plus the affected AF/EC owners approve the Foundation binding (MP:109, in `T-IGX-079-F`). The Operator records fulfilment of the FOUNDATION-ACCEPTED criteria in one record after formal ARCH-FREEZE closure, with independent verification of the evidence. The record's date is the date it is written. |
+| DEC-02 | The ratification by OD-INTELLIGENCE-01 is authoritative (REG:41; REG:37 evidence OD-INTELLIGENCE-01, R3.1 G6 in `T-IGX-079-C`). The MP header rows (MP:15, MP:16, MP:20) are to be corrected to reflect the ratification, using the wording "Master Roadmap v1.0 R3 ratified by OD-INTELLIGENCE-01 (T-IGX-079-C; formal G6 II-W0-R31-FORMAL-G6-01)". The revision is not renamed; the intent of MP:20 ("II-W0-RATIFICATION-01 is not authority") is kept. |
+| DEC-01 | The Operator is the sole opening authority for every `GATE-II-*` gate. The §8 owner (MP:3232-3236) is the gate evidence owner, who assembles and attests the evidence package. `GATE-INTELLIGENCE-CONSUME` is unchanged ("Operator / authorized certifier"). Wording: one of the two §5.2 sentences near MP:156, plus a short pointer note after the §8 table; table cells are not rewritten. |
+| DEC-12 | The Operator plus the affected AF/EC owners approve the Foundation binding (MP:109, in `T-IGX-079-F`). The Operator records fulfilment of the FOUNDATION-ACCEPTED criteria in one record after formal ARCH-FREEZE closure, with independent verification of the evidence. The record's date is the date it is written. The record location (new GATE-II-ENTRY decision ticket or a `T-IGX-079-F` checkpoint) is to be fixed before ARCH-FREEZE closure. The second §5.2 sentence carries this decision. |
 | DEC-21 | The contribution of II-W1-01 to `GATE-II-ENTRY` (MP:3232) is limited to the read-only / proposal-only baseline candidate permitted before ENTRY (MP:38; the "compatible baseline" of MP:121). Executable W1-01 starts after `GATE-II-ENTRY`. No graph edge changes, so the §12 integrity rule (MP:3463) is unaffected. |
-| DEC-03 | Execution-environment qualification (§10 five trials, MP:3396-3410) is owned by a separate, unnumbered ticket "II-ENV-QUALIFICATION", run after EXIT-W1. The implementer runs it in a disposable worktree at a pinned SHA; an independent auditor assesses it in a fresh session; the Operator records ENV-QUALIFIED. It is not a 70th package (MP:3410, MP:3414). This ticket records the decision and the reservation only and does not create that ticket. |
-| DEC-07 | The conflict between distributed infrastructure (W8-01 MP:2468-2474, AC-10 MP:3247, W9-04) and the operator environment freeze (`agent-env/rules/intergrax-core.md` C10/C15) is an inference of the orchestrator, not a statement of MP. II-W1-07 defines "required infrastructure" within the freeze and marks whether it satisfies MP:2470-2474. The Operator decides on any freeze change before `GATE-II-ADAPTIVE`. |
+| DEC-03 | Execution-environment qualification (§10 five trials, MP:3396-3410) is owned by a separate, unnumbered ticket "II-ENV-QUALIFICATION", run after EXIT-W1. The implementer runs it in a disposable worktree at a pinned SHA; an independent auditor assesses it in a fresh session; the Operator records ENV-QUALIFIED. It is not a 70th package (MP:3410, MP:3414). Ticket-only reservation: no MP edit (neither §10 nor §11); the §12 ENV-QUALIFIED prerequisites (MP:3447) are unchanged. This ticket records the decision and the reservation only and does not create that ticket. |
+| DEC-07 | The conflict between distributed infrastructure (W8-01 MP:2468-2474, AC-10 MP:3247, W9-04) and the operator environment freeze (`agent-env/rules/intergrax-core.md` C10/C15) is an inference of the orchestrator, not a statement of MP. Ticket-only: no MP edit. Note for the future II-W1-07 ticket: define "required infrastructure" within the freeze and mark whether it satisfies MP:2470-2474. The final Operator decision on any freeze change is taken before `GATE-II-ADAPTIVE` / W8. |
 
 ## Write-set for the later execution phase
 
@@ -37,8 +38,9 @@ Applies only after the Operator `Approved:` line. Exact set, no alternatives:
 
 | Path | Action |
 | --- | --- |
-| `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` | Anchors: header MP:15, 16, 20; §5.2 near MP:156 (one sentence); §8 gate rows near MP:3232-3237 (pointer note); §11 non-normative note (DEC-07 note, see plan) |
-| `governance/tickets/T-IGX-079-G.md` | Checkpoints and lifecycle |
+| `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` | (a) header MP:15, 16, 20; (b) §5.2 near MP:156, exactly two sentences; (c) pointer note immediately after the §8 traceability table, before `### 8.1` (~MP:3261). Nothing else |
+| `governance/tickets/T-IGX-079-G.md` | Lifecycle, `Approved:` (Operator only), execution checkpoints |
+| `governance/tickets/plans/PLAN_T-IGX-079-G.md` | Pre-approval only (changes after approval invalidate the digest) |
 
 ## Out of scope
 
@@ -47,6 +49,7 @@ Applies only after the Operator `Approved:` line. Exact set, no alternatives:
 - Any product path (`intergrax/`, `agents/`, `applications/`, `scripts/`).
 - `T-IGX-079-E` and `T-IGX-079-F` (files, lifecycle and digest).
 - Creating the "II-ENV-QUALIFICATION" ticket.
+- Any MP edit for DEC-03 or DEC-07.
 
 ## Lifecycle
 
@@ -58,9 +61,9 @@ plan_pending
 
 ## Checkpoints
 
-**II-W0-G-OPERATOR-DECISIONS-01 (2026-12-04):** The Operator answered two questions, quoted verbatim in the original language.
+**II-W0-G-OPERATOR-DECISIONS-01 (2026-12-04):** The Operator answered two questions. Answers are quoted verbatim in the original language; the first question is a paraphrase because its exact wording is not verifiable.
 
-1. **Question:** "Przygotować briefy decyzyjne dla DEC-01, 02, 03, 07, 12 i 21?" **Answer:** „Tak, przygotuj”
+1. **Question (paraphrase):** "Przygotować briefy decyzyjne dla DEC-01, 02, 03, 07, 12 i 21?" **Answer:** „Tak, przygotuj”
 2. **Question:** "Przyjmujesz cały pakiet rekomendacji, a poprawkę osobnym ticketem W0?" **Answer:** „Tak, osobny ticket”
 
 These recorded decisions are NOT a plan approval. The `Approved:` line stays absent until the Operator adds it. No gate is opened and no MP edit is authorized by this checkpoint.
