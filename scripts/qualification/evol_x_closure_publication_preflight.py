@@ -68,6 +68,18 @@ T-W4-01 round 3 contracts (ticket ``T-IGX-019-A``, "Round 3"):
 * **Blocker and lifecycle text channels (W402-03).** An open blocker must keep the exact text it was published with;
   resolved-blocker entries may carry only allow-listed keys; ``stage_closure_status`` is an enum; every file under
   ``iiac_evidence/EVOL-X/`` (not only ``audit/`` and ``certification/``) must be covered by an evidence index.
+* **Post-closure scope delta (A-11).** A change below ``EVOL_X_AUDITED_SCOPE`` after the audited SHA stays A-11
+  unless an entry of ``iiac_evidence/EVOL-X-PCD/PCD_REGISTER.json`` covers that exact path (no directory, prefix or
+  glob; inside a scope prefix bound to the entry's ``base_key``). An entry counts only if its independent delta
+  re-audit verifies: the manifest base SHA is a strict ancestor of ``delta_audited_sha``, which is an ancestor of
+  ``audit_publication_sha``, a strict ancestor of HEAD; the manifest (digest-bound, ``audited_implementation_sha`` ==
+  ``delta_audited_sha``) passes the same schema, companion, session, agent, verdict, findings and handoff checks as the
+  B-4 re-audit; every indexed auditor file at HEAD equals its bytes at ``audit_publication_sha`` (the certifier-written
+  index is bound by ``evidence_index_digest``); the indexed ``audit_scope.json`` lists exactly ``covered_paths``; the
+  certifier disposition is ``ACCEPTED`` with the manifest digests; entries carry only allow-listed keys. A covered path
+  is cleared only while ``git diff delta_audited_sha HEAD -- <path>`` is empty, so only the reference SHA moves, to a
+  later independently audited one. No register: unchanged behaviour. An invalid register or entry: A-11, nothing is
+  cleared. Every lane file is a verified input (A-21 / B-12: the ``EVOL-X-PCD`` tree is bound).
 * **Out of scope (W402-04, residual):** objects reachable through ``.git/objects/info/alternates`` and a tampered
   object database are not defended against; the repository itself is the trust anchor, as for every git-based gate.
 
@@ -168,6 +180,9 @@ AUDIT_DIR = f"{EVIDENCE_ROOT_REL}/audit"
 CERT_DIR = f"{EVIDENCE_ROOT_REL}/certification"
 OPERATOR_DIR = f"{EVIDENCE_ROOT_REL}/operator_decisions"
 B6_DIR = f"{EVIDENCE_ROOT_REL}/b6_acceptance"
+# Post-closure scope delta (A-11). A sibling of the EVOL-X evidence root, so the A-19 evidence layout is untouched.
+PCD_ROOT_REL = f"{QUAL}/iiac_evidence/EVOL-X-PCD"
+REL_PCD_REGISTER = f"{PCD_ROOT_REL}/PCD_REGISTER.json"
 
 # DA-01: the P2 certification publication is pinned here and never taken from a mutable manifest field. The canonical
 # repository always uses this constant; isolated fixture repositories supply their own commit through ``p2_sha``.
@@ -516,8 +531,8 @@ def _git_blob_id(data: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324 - git object id, not security
 
 
-def _changed_paths(ctx: Context, base: str, head: str, rel: str) -> list[str]:
-    proc = _git(ctx, "diff", "--name-only", base, head, "--", rel)
+def _changed_paths(ctx: Context, base: str, head: str, rel: str, *, renames: bool = True) -> list[str]:
+    proc = _git(ctx, "diff", "--name-only", *(() if renames else ("--no-renames",)), base, head, "--", rel)
     if proc.returncode != 0:
         return [f"<git diff failed: {proc.stderr.decode('utf-8', errors='replace').strip()}>"]
     return [line.strip() for line in proc.stdout.decode("utf-8").splitlines() if line.strip()]
@@ -642,10 +657,11 @@ def _repository_integrity_errors(ctx: Context, code: str) -> list[str]:
 
 
 _EVIDENCE_PREFIX = f"{EVIDENCE_ROOT_REL}/"
-# Everything the verdict stands on: the evidence tree, the qualification inputs that were read, and the verifier code
-# (the preflight itself and every module it imports live below ``scripts``).
+# Everything the verdict stands on: the evidence trees (EVOL-X and its post-closure delta), the qualification inputs
+# that were read, and the verifier code (the preflight itself and every module it imports live below ``scripts``).
 _BOUND_TREES = (
     EVIDENCE_ROOT_REL,
+    PCD_ROOT_REL,
     "scripts/governance",
     "scripts/qualification",
     "scripts/__init__.py",
@@ -1645,13 +1661,231 @@ def _gate_a_shas(ctx: Context, manifest: dict[str, Any], cert: dict[str, Any] | 
         if ladder_sha(rows, "EVIDENCE_FINAL_PUBLICATION_SHA") != manifest.get("evidence_publication_sha"):
             errors.append("A-11 stale audit: ladder EVIDENCE_FINAL_PUBLICATION_SHA differs from the audited evidence")
     if ctx.head:
+        cleared = _post_closure_delta_cleared(ctx, shas, errors)
         for prefix, base_key in EVOL_X_AUDITED_SCOPE:
             base = shas.get(base_key)
             if not base:
                 continue
-            changed = _changed_paths(ctx, base, ctx.head, prefix)
+            covered = cleared.get(base_key, set())
+            if covered:
+                # Rename detection off: a renamed-away path must stay visible as its own change.
+                changed = [p for p in _changed_paths(ctx, base, ctx.head, prefix, renames=False) if p not in covered]
+            else:
+                changed = _changed_paths(ctx, base, ctx.head, prefix)
             if changed:
                 errors.append(f"A-11 stale audit: audited scope changed after {base_key}: {changed[0]}")
+
+
+_PCD_REGISTER_KEYS = frozenset({"schema_version", "stage_id", "entries"})
+_PCD_REGISTER_SCHEMA = "evol_x_post_closure_delta_register.v1"
+_PCD_ENTRY_KEYS = frozenset(
+    {
+        "delta_id",
+        "covered_paths",
+        "base_key",
+        "delta_audited_sha",
+        "audit_publication_sha",
+        "evidence_index_path",
+        "evidence_index_digest",
+        "manifest_path",
+        "manifest_digest",
+        "certifier_disposition",
+    }
+)
+_PCD_BASE_KEYS = frozenset({"audited_implementation_sha", "evidence_publication_sha"})
+_PCD_DELTA_ID = re.compile(r"^PCD-\d{2}$")
+_PCD_SCOPE_NAME = "audit_scope.json"
+_GLOB_CHARS = frozenset("*?[]{}")
+
+
+def _post_closure_delta_cleared(ctx: Context, shas: dict[str, str], errors: list[str]) -> dict[str, set[str]]:
+    """A-11 post-closure scope delta: ``base_key -> exact paths`` whose change is covered by a verified PCD entry.
+
+    No register: nothing is cleared (unchanged behaviour). Any invalid register or entry: an A-11 error and nothing
+    is cleared (fail closed). A covered path is cleared only while it is unchanged from ``delta_audited_sha`` to
+    HEAD."""
+    raw = _read_bytes(ctx, REL_PCD_REGISTER)
+    if raw is None:
+        return {}
+    problems: list[str] = []
+    try:
+        register = _strict_json_loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        register = None
+    if not isinstance(register, dict):
+        errors.append(f"A-11 post-closure delta register {REL_PCD_REGISTER} is not a JSON object: nothing is cleared")
+        return {}
+    for extra in sorted(set(register) - _PCD_REGISTER_KEYS):
+        problems.append(f"register carries unexpected key {extra!r}")
+    if register.get("schema_version") != _PCD_REGISTER_SCHEMA or register.get("stage_id") != STAGE_ID:
+        problems.append(f"register must declare schema_version {_PCD_REGISTER_SCHEMA} and stage_id {STAGE_ID}")
+    entries = register.get("entries")
+    if not isinstance(entries, list):
+        problems.append("register entries must be a list")
+        entries = []
+    candidates: dict[str, set[str]] = {}
+    seen_ids: set[str] = set()
+    seen_paths: set[str] = set()
+    for position, entry in enumerate(entries):
+        label = entry.get("delta_id") if isinstance(entry, dict) and isinstance(entry.get("delta_id"), str) else ""
+        entry_problems: list[str] = []
+        verified = _pcd_entry_errors(ctx, entry, shas, entry_problems.append)
+        problems.extend(f"entry {label or f'#{position}'}: {message}" for message in entry_problems)
+        if entry_problems or verified is None:
+            continue
+        delta_id, base_key, delta_sha, paths = verified
+        if delta_id in seen_ids:
+            problems.append(f"entry {delta_id}: duplicate delta_id")
+        if seen_paths & set(paths):
+            problems.append(f"entry {delta_id}: a covered path is already covered by another entry")
+        seen_ids.add(delta_id)
+        seen_paths.update(paths)
+        for path in paths:
+            if not _changed_paths(ctx, delta_sha, ctx.head, path, renames=False):
+                candidates.setdefault(base_key, set()).add(path)
+    if problems:
+        errors.extend(f"A-11 post-closure delta: {message}; nothing is cleared" for message in problems)
+        return {}
+    return candidates
+
+
+def _pcd_entry_errors(
+    ctx: Context, entry: Any, shas: dict[str, str], fail: Any
+) -> tuple[str, str, str, list[str]] | None:
+    """Verify one PCD entry; returns ``(delta_id, base_key, delta_audited_sha, covered_paths)`` or ``None``."""
+    if not isinstance(entry, dict):
+        fail("entry is not an object")
+        return None
+    for extra in sorted(set(entry) - _PCD_ENTRY_KEYS):
+        fail(f"unexpected key {extra!r} (entries carry only structured, gate-checked fields)")
+    disposition = entry.get("certifier_disposition")
+    if isinstance(disposition, dict):
+        for extra in sorted(set(disposition) - _DISPOSITION_KEYS):
+            fail(f"unexpected certifier_disposition key {extra!r}")
+    delta_id = entry.get("delta_id")
+    if not isinstance(delta_id, str) or not _PCD_DELTA_ID.fullmatch(delta_id):
+        fail("delta_id must match PCD-<nn>")
+        return None
+    base_key = entry.get("base_key")
+    if base_key not in _PCD_BASE_KEYS:
+        fail(f"base_key must be one of {sorted(_PCD_BASE_KEYS)}")
+        return None
+    base = shas.get(base_key, "")
+    if not base:
+        fail(f"the manifest {base_key} is unavailable")
+        return None
+    delta_sha = _sha(entry.get("delta_audited_sha"))
+    publication = _sha(entry.get("audit_publication_sha"))
+    if not delta_sha or not _commit_exists(ctx, delta_sha):
+        fail("delta_audited_sha is not a commit")
+        return None
+    if not publication or not _commit_exists(ctx, publication):
+        fail("audit_publication_sha is not a commit")
+        return None
+    if not _is_strict_ancestor(ctx, base, delta_sha):
+        fail(f"the manifest {base_key} must be a strict ancestor of delta_audited_sha")
+    if not _is_ancestor(ctx, delta_sha, publication):
+        fail("delta_audited_sha must be an ancestor of audit_publication_sha")
+    if not _is_strict_ancestor(ctx, publication, ctx.head):
+        fail("audit_publication_sha must be a strict ancestor of HEAD (no self-reference)")
+    paths = _pcd_covered_paths(ctx, entry.get("covered_paths"), base_key, base, delta_sha, fail)
+    evidence_dir = f"{PCD_ROOT_REL}/{delta_id}"
+    index_rel = str(entry.get("evidence_index_path") or "").replace("\\", "/")
+    manifest_rel = str(entry.get("manifest_path") or "").replace("\\", "/")
+    for field_name, rel in (("evidence_index_path", index_rel), ("manifest_path", manifest_rel)):
+        reason = _path_rejected(rel) if rel else "missing"
+        if reason or posixpath.dirname(rel) != evidence_dir:
+            fail(f"{field_name} {rel!r} must be a file directly inside {evidence_dir} ({reason or 'outside'})")
+            return None
+    sink: list[str] = []
+    _verify_index(ctx, index_rel, evidence_dir, ctx.head, sink, code="A-11")
+    for message in sink:
+        fail(f"evidence index: {message.split(' ', 1)[1]}")
+    index_raw = _read_bytes(ctx, index_rel)
+    if index_raw is None or _sha256(index_raw) != entry.get("evidence_index_digest"):
+        fail("evidence_index_digest does not match the evidence index")
+    index_doc = _read_json(ctx, index_rel, "A-11", sink) or {}
+    files = index_doc.get("files") if isinstance(index_doc.get("files"), dict) else {}
+    # Auditor bytes are immutable after their publication: every indexed file equals its blob at
+    # audit_publication_sha. The index itself is certifier-written and bound by evidence_index_digest.
+    for name in sorted(files):
+        rel = f"{evidence_dir}/{name}"
+        if _path_rejected(name) is not None:
+            continue
+        current = _read_bytes(ctx, rel)
+        if current is None or _show(ctx, publication, rel) != current:
+            fail(f"{rel} differs from the bytes published at audit_publication_sha")
+    for required in (posixpath.basename(manifest_rel), _PCD_SCOPE_NAME):
+        if required not in files:
+            fail(f"{evidence_dir}/{required} is not covered by the evidence index")
+    raw = _read_bytes(ctx, manifest_rel)
+    if raw is None:
+        fail("delta re-audit manifest is missing")
+        return None
+    if _sha256(raw) != entry.get("manifest_digest"):
+        fail("manifest_digest does not match the delta re-audit manifest")
+    manifest = _independent_manifest_document(ctx, raw, manifest_rel, "delta re-audit", fail)
+    if manifest is None:
+        return None
+    _independent_manifest_identity_errors(manifest, "delta re-audit", fail)
+    if _sha(manifest.get("audited_implementation_sha")) != delta_sha:
+        fail("delta re-audit manifest audited_implementation_sha differs from delta_audited_sha")
+    _certifier_disposition_errors(disposition, manifest, "delta re-audit", fail)
+    _indexed_audit_evidence_errors(ctx, manifest, evidence_dir, index_doc, "delta re-audit", fail)
+    scope_rel = f"{evidence_dir}/{_PCD_SCOPE_NAME}"
+    scope_raw = _read_bytes(ctx, scope_rel)
+    if scope_raw is None or _sha256(scope_raw) != manifest.get("audit_scope_manifest_digest"):
+        fail(f"{scope_rel} does not match the manifest audit_scope_manifest_digest")
+    else:
+        try:
+            scope = _strict_json_loads(scope_raw.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            scope = None
+        listed = scope.get("in_scope") if isinstance(scope, dict) else None
+        if (
+            not isinstance(listed, list)
+            or len(listed) != len(set(map(str, listed)))
+            or sorted(map(str, listed)) != sorted(paths or [])
+        ):
+            fail(f"{scope_rel} in_scope must list exactly covered_paths")
+    if paths is None:
+        return None
+    return delta_id, base_key, delta_sha, paths
+
+
+def _pcd_covered_paths(
+    ctx: Context, value: Any, base_key: str, base: str, delta_sha: str, fail: Any
+) -> list[str] | None:
+    """Exact file paths only: no directory, prefix or glob; each inside an audited-scope prefix of ``base_key``."""
+    if not isinstance(value, list) or not value or not all(isinstance(p, str) for p in value):
+        fail("covered_paths must be a non-empty list of exact file paths")
+        return None
+    if len(set(value)) != len(value):
+        fail("covered_paths lists a path twice")
+        return None
+    good = True
+    for path in value:
+        reason = _path_rejected(path)
+        if reason or "\\" in path or path.endswith("/") or set(path) & _GLOB_CHARS:
+            fail(f"covered path {path!r} is not an exact file path ({reason or 'directory, prefix or glob'})")
+            good = False
+            continue
+        in_scope = any(
+            key == base_key and (path.startswith(prefix) if prefix.endswith("/") else path == prefix)
+            for prefix, key in EVOL_X_AUDITED_SCOPE
+        )
+        if not in_scope:
+            fail(f"covered path {path!r} is not inside an audited-scope prefix bound to {base_key}")
+            good = False
+            continue
+        at_delta = _tree_entries(ctx, delta_sha, path)
+        at_base = _tree_entries(ctx, base, path)
+        is_file = set(at_delta) == {path} and at_delta[path][0] == "blob"
+        deleted = not at_delta and set(at_base) == {path} and at_base[path][0] == "blob"
+        if not (is_file or deleted):
+            fail(f"covered path {path!r} is not a single file at delta_audited_sha (directory or prefix)")
+            good = False
+    return list(value) if good else None
 
 
 def _gate_a_digests(ctx: Context, manifest: dict[str, Any], cert: dict[str, Any] | None, errors: list[str]) -> None:
@@ -2004,21 +2238,114 @@ def _reaudit_resolution_errors(
         return
     if _sha256(raw) != entry.get("reaudit_manifest_digest"):
         fail("reaudit_manifest_digest does not match the re-audit manifest")
+    manifest = _independent_manifest_document(ctx, raw, manifest_rel, "re-audit", fail)
+    if manifest is None:
+        return
+    _reaudit_manifest_errors(ctx, entry, manifest, resolved_impl, closure, index_dir, index_doc, fail)
+
+
+def _independent_manifest_document(
+    ctx: Context, raw: bytes, manifest_rel: str, label: str, fail: Any
+) -> dict[str, Any] | None:
+    """Parse an independent (re-)audit manifest and run the canonical IIAC schema and companion validators.
+
+    Shared by the B-4 re-audit resolution and the post-closure scope delta (A-11); ``label`` prefixes every message."""
     try:
         manifest = _strict_json_loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        fail("re-audit manifest is not valid JSON")
-        return
+        fail(f"{label} manifest is not valid JSON")
+        return None
     if not isinstance(manifest, dict):
-        fail("re-audit manifest must be a JSON object")
-        return
+        fail(f"{label} manifest must be a JSON object")
+        return None
     schema: list[str] = []
     validate_manifest_dict(manifest, schema)
     for message in schema:
-        fail(f"re-audit manifest: {message}")
+        fail(f"{label} manifest: {message}")
     for message in _companion_errors(ctx.repo, ctx.path(manifest_rel)):
-        fail(f"re-audit manifest: {message}")
-    _reaudit_manifest_errors(ctx, entry, manifest, resolved_impl, closure, index_dir, index_doc, fail)
+        fail(f"{label} manifest: {message}")
+    return manifest
+
+
+def _independent_manifest_identity_errors(manifest: dict[str, Any], label: str, fail: Any) -> None:
+    """Stage, policy, profile, verdict, draft state, session and agent separation of an independent manifest."""
+    if manifest.get("stage_id") != STAGE_ID:
+        fail(f"{label} manifest stage_id != {STAGE_ID}")
+    if manifest.get("policy_version") != POLICY_VERSION:
+        fail(f"{label} manifest policy_version != {POLICY_VERSION}")
+    if manifest.get("certification_profile") != "iiac-v1" or manifest.get("assurance_level") != "process_enforced":
+        fail(f"{label} manifest profile/assurance_level mismatch")
+    if str(manifest.get("verdict") or "").upper() not in ACCEPTABLE_VERDICTS:
+        fail(f"{label} verdict {manifest.get('verdict')!r} is not an independent acceptance")
+    if manifest.get("manifest_status") not in (None, ""):
+        fail(f"{label} manifest is still a draft (manifest_status set)")
+    sessions = {
+        k: str(manifest.get(k) or "")
+        for k in ("implementation_session_id", "auditor_session_id", "certifier_session_id")
+    }
+    if any(
+        not v or v.startswith("PENDING") for v in (sessions["auditor_session_id"], sessions["certifier_session_id"])
+    ):
+        fail(f"{label} auditor/certifier session is missing or PENDING")
+    if len(set(sessions.values())) != 3 or "" in sessions.values():
+        fail(f"{label} implementer, auditor and certifier sessions must be three distinct sessions")
+    agents = [str(manifest.get(k) or "") for k in ("implementation_agent_id", "auditor_agent_id", "certifier_agent_id")]
+    if len(set(agents)) != 3:
+        fail(f"{label} agent ids must be distinct (self-certification)")
+    if manifest.get("auditor_agent_id") != AUDITOR_AGENT_ID:
+        fail(f"{label} auditor_agent_id must be {AUDITOR_AGENT_ID}")
+    if manifest.get("certifier_agent_id") != CERTIFIER_AGENT_ID:
+        fail(f"{label} certifier_agent_id must be {CERTIFIER_AGENT_ID}")
+
+
+def _certifier_disposition_errors(disposition: Any, manifest: dict[str, Any], label: str, fail: Any) -> None:
+    """The certifier's ACCEPTED disposition, bound to the manifest certifier and its report/findings digests."""
+    if not isinstance(disposition, dict):
+        fail("certifier_disposition is missing")
+        return
+    if disposition.get("disposition") != "ACCEPTED":
+        fail("certifier_disposition.disposition must be ACCEPTED")
+    if disposition.get("certifier_agent_id") != CERTIFIER_AGENT_ID:
+        fail(f"certifier_disposition.certifier_agent_id must be {CERTIFIER_AGENT_ID}")
+    if disposition.get("certifier_session_id") != manifest.get("certifier_session_id"):
+        fail(f"certifier_disposition session differs from the {label} manifest certifier")
+    if disposition.get("policy_version") != POLICY_VERSION:
+        fail("certifier_disposition.policy_version mismatch")
+    for key in ("audit_report_digest", "findings_digest"):
+        if disposition.get(key) != manifest.get(key):
+            fail(f"certifier_disposition {key} differs from the {label} manifest")
+
+
+def _indexed_audit_evidence_errors(
+    ctx: Context, manifest: dict[str, Any], index_dir: str, index_doc: dict[str, Any], label: str, fail: Any
+) -> None:
+    """Report, findings and handoff of an independent manifest: indexed in ``index_dir``, digest-bound, findings
+    without an open blocker, handoff attested."""
+    files = index_doc.get("files") or {}
+    for path_key, digest_key in (("audit_report_path", "audit_report_digest"), ("findings_path", "findings_digest")):
+        rel = str(manifest.get(path_key) or "").replace("\\", "/")
+        raw = _read_bytes(ctx, rel) if rel and _path_rejected(rel) is None else None
+        if raw is None or not rel.startswith(index_dir + "/") or rel[len(index_dir) + 1 :] not in files:
+            fail(f"{label} manifest {path_key} is missing or not indexed")
+        elif _sha256(raw) != manifest.get(digest_key):
+            fail(f"{label} {digest_key} does not match {rel}")
+        elif path_key == "findings_path":
+            try:
+                findings = _strict_json_loads(raw.decode("utf-8-sig"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                fail(f"{label} findings register is not valid JSON")
+                continue
+            if isinstance(findings, dict):
+                for message in [*_findings_errors(findings), *blocking_finding_errors(findings, "findings")]:
+                    fail(f"{label} {message}")
+            else:
+                fail(f"{label} findings register must be a JSON object")
+    handoff_rel = str(manifest.get("handoff_record_path") or "").replace("\\", "/")
+    if not handoff_rel.startswith(index_dir + "/") or handoff_rel[len(index_dir) + 1 :] not in files:
+        fail(f"{label} handoff record is missing or not indexed")
+    else:
+        for message in _handoff_errors(ctx, manifest, handoff_rel, "handoff"):
+            fail(f"{label} {message}")
 
 
 def _reaudit_manifest_errors(
@@ -2031,33 +2358,7 @@ def _reaudit_manifest_errors(
     index_doc: dict[str, Any],
     fail: Any,
 ) -> None:
-    if manifest.get("stage_id") != STAGE_ID:
-        fail(f"re-audit manifest stage_id != {STAGE_ID}")
-    if manifest.get("policy_version") != POLICY_VERSION:
-        fail(f"re-audit manifest policy_version != {POLICY_VERSION}")
-    if manifest.get("certification_profile") != "iiac-v1" or manifest.get("assurance_level") != "process_enforced":
-        fail("re-audit manifest profile/assurance_level mismatch")
-    if str(manifest.get("verdict") or "").upper() not in ACCEPTABLE_VERDICTS:
-        fail(f"re-audit verdict {manifest.get('verdict')!r} is not an independent acceptance")
-    if manifest.get("manifest_status") not in (None, ""):
-        fail("re-audit manifest is still a draft (manifest_status set)")
-    sessions = {
-        k: str(manifest.get(k) or "")
-        for k in ("implementation_session_id", "auditor_session_id", "certifier_session_id")
-    }
-    if any(
-        not v or v.startswith("PENDING") for v in (sessions["auditor_session_id"], sessions["certifier_session_id"])
-    ):
-        fail("re-audit auditor/certifier session is missing or PENDING")
-    if len(set(sessions.values())) != 3 or "" in sessions.values():
-        fail("re-audit implementer, auditor and certifier sessions must be three distinct sessions")
-    agents = [str(manifest.get(k) or "") for k in ("implementation_agent_id", "auditor_agent_id", "certifier_agent_id")]
-    if len(set(agents)) != 3:
-        fail("re-audit agent ids must be distinct (self-certification)")
-    if manifest.get("auditor_agent_id") != AUDITOR_AGENT_ID:
-        fail(f"re-audit auditor_agent_id must be {AUDITOR_AGENT_ID}")
-    if manifest.get("certifier_agent_id") != CERTIFIER_AGENT_ID:
-        fail(f"re-audit certifier_agent_id must be {CERTIFIER_AGENT_ID}")
+    _independent_manifest_identity_errors(manifest, "re-audit", fail)
     audited = _sha(manifest.get("audited_implementation_sha"))
     if not audited or not _commit_exists(ctx, audited):
         fail("re-audit audited_implementation_sha is not a commit")
@@ -2066,46 +2367,8 @@ def _reaudit_manifest_errors(
             fail("re-audit audited_implementation_sha does not contain the resolved corrective implementation")
         if not _is_strict_ancestor(ctx, audited, closure):
             fail("closure_publication_sha must descend from the audited implementation")
-    disposition = entry.get("certifier_disposition")
-    if not isinstance(disposition, dict):
-        fail("certifier_disposition is missing")
-    else:
-        if disposition.get("disposition") != "ACCEPTED":
-            fail("certifier_disposition.disposition must be ACCEPTED")
-        if disposition.get("certifier_agent_id") != CERTIFIER_AGENT_ID:
-            fail(f"certifier_disposition.certifier_agent_id must be {CERTIFIER_AGENT_ID}")
-        if disposition.get("certifier_session_id") != manifest.get("certifier_session_id"):
-            fail("certifier_disposition session differs from the re-audit manifest certifier")
-        if disposition.get("policy_version") != POLICY_VERSION:
-            fail("certifier_disposition.policy_version mismatch")
-        for key in ("audit_report_digest", "findings_digest"):
-            if disposition.get(key) != manifest.get(key):
-                fail(f"certifier_disposition {key} differs from the re-audit manifest")
-    files = index_doc.get("files") or {}
-    for path_key, digest_key in (("audit_report_path", "audit_report_digest"), ("findings_path", "findings_digest")):
-        rel = str(manifest.get(path_key) or "").replace("\\", "/")
-        raw = _read_bytes(ctx, rel) if rel and _path_rejected(rel) is None else None
-        if raw is None or not rel.startswith(index_dir + "/") or rel[len(index_dir) + 1 :] not in files:
-            fail(f"re-audit manifest {path_key} is missing or not indexed")
-        elif _sha256(raw) != manifest.get(digest_key):
-            fail(f"re-audit {digest_key} does not match {rel}")
-        elif path_key == "findings_path":
-            try:
-                findings = _strict_json_loads(raw.decode("utf-8-sig"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                fail("re-audit findings register is not valid JSON")
-                continue
-            if isinstance(findings, dict):
-                for message in [*_findings_errors(findings), *blocking_finding_errors(findings, "findings")]:
-                    fail(f"re-audit {message}")
-            else:
-                fail("re-audit findings register must be a JSON object")
-    handoff_rel = str(manifest.get("handoff_record_path") or "").replace("\\", "/")
-    if not handoff_rel.startswith(index_dir + "/") or handoff_rel[len(index_dir) + 1 :] not in files:
-        fail("re-audit handoff record is missing or not indexed")
-    else:
-        for message in _handoff_errors(ctx, manifest, handoff_rel, "handoff"):
-            fail(f"re-audit {message}")
+    _certifier_disposition_errors(entry.get("certifier_disposition"), manifest, "re-audit", fail)
+    _indexed_audit_evidence_errors(ctx, manifest, index_dir, index_doc, "re-audit", fail)
 
 
 def _signed_not_before(ctx: Context, sha: str) -> datetime | None:
