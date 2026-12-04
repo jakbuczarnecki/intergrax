@@ -57,6 +57,14 @@ Relayed by: orchestrator session local_677dfc06 (ARCH-FREEZE native orchestratio
 
 Superseded approval (digest d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408): operator-delegate @ 2026-11-17T15:17:24+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
+Approved: operator-delegate @ 2026-12-04T14:03:47+01:00
+Delegation: governance/tickets/T-IGX-043-A.md@71f4c93c504a83f27337a918a840e51d440cd7f0
+Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
+
+R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
 ## Test contract
 
 Nothing was run when this ticket was drafted. One process at a time, one `uv run pytest` per verification step with multiple paths, under the lock `D:/Projekty/_wt/_locks/pytest.lock`; the exact nodes and files are in sections 6 and 7 of the plan:
