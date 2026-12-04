@@ -2,26 +2,26 @@
 
 ## Scope
 
-Documentation and maintenance batch regenerating FRZ-FRZ-05..08 manifests from the **G2** tree (successor to **T-IGX-050-G** drafts), plus drift-gated maintenance under `scripts/maintenance/` when authorized. Governance tickets and manifest JSON under `docs/project/maintainers/qualification/arch_freeze_program/manifests/`.
+FRZ-FRZ-05..08 (successor of **T-IGX-050-G** drafts). Part A (before G2): generator plus drift gate script, tests, CI wiring. Part B (from G2, after FCS): final manifests and index under `docs/project/maintainers/qualification/arch_freeze_program/manifests/`. Exact write set in plan section 3.
 
 ## Plan digest
 
-Plan digest: pending
+Plan digest: 5a2d6c799a47ea20c0fff1642af2c303c80fd1ab04d4ebeafa29d956b0ecf87c
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-B.md`](plans/PLAN_T-IGX-052-B.md).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-B.md`](plans/PLAN_T-IGX-052-B.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
 
 ## Approved
 
-_(awaiting operator wave packet after FCS)_
+_(awaiting operator)_
 
 ## Test contract
 
-`uv run python -m scripts.governance.igx_gov ticket` (push-fast). If `scripts/maintenance` changes: targeted manifest gate tests named in plan at approval — **not** FC-3 260.
+Plan section 5: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py -p no:cacheprovider` behind the pytest lock; drift script `check`; `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 
-FRZ promotion; accepting manifests (W7); product refactors for manifest rows; trust 80 bundle.
+FRZ promotion; accepting manifests (W7); product refactors for manifest rows; draft generator edits.
 
 ## Lifecycle state
 
-draft
+plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.

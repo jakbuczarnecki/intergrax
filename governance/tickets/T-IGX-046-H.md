@@ -2,57 +2,34 @@
 
 ## Scope
 
-ARCH-FREEZE slice **G2_ONLY** under master-plan node **PT-G01** (gate-meaning change, NONPRODUCT). Operator decision **OD-EC02-P1** assigns this ticket ID for the first implementable PT-G01 batch: rewrite `scripts/maintenance/check_agent_registry_bypass.py` from regex to AST enforcement of **DP-14** (`intergrax.integrations.contracts` leaves only under `agents/`; deny other `intergrax.integrations.*` and `intergrax.tools.*`). Add `tests/unit/maintenance/test_check_agent_registry_bypass_ast.py`.
+ARCH-FREEZE slice of PT-G01 (OD-EC02-P1): AST enforcement of DP-14 in `scripts/maintenance/check_agent_registry_bypass.py` (finding EQOA-A4-004). The rewrite is on `development` (`f364202f0`, `d80ed0875`) without a recorded approval; the remaining work is the non-UTF-8 fail-closed finding (plan sections 1 and 3). Target branch: `development`. Sensitivity: NONPRODUCT.
 
-Finding context: EQOA-A4-004 / X-A4-004 — six historical contract-leaf imports false-positive under the regex gate at the ARCH-FREEZE train baseline (`68db9c0ef6207b023388eecc460644698a92b895` read for EC-02/P1). Closure of the finding is not claimed by this ticket draft.
-
-**Not authority for this ticket:** `T-IGX-046-F` on `development` (DB-C documentation scope and approval).
-
-**Sibling scaffold:** `T-IGX-046-F` on `arch-freeze/rw-train` remains the broader PT-G01 W2 node; this ticket carries only the G2 slice.
-
-**G1 / Q-WA-01:** `scripts/maintenance/check_intergrax_no_applications_imports.py` is unchanged; fifteen product paths outside G1 scan roots remain **OWNER_SCOPED_RESIDUAL**.
-
-Sensitivity: NONPRODUCT. Target branch: `arch-freeze/rw-train`.
-
-Implementation write set (firm, post-`plan_approved`):
+Write set (post-`plan_approved`):
 
 ```text
 scripts/maintenance/check_agent_registry_bypass.py
 tests/unit/maintenance/test_check_agent_registry_bypass_ast.py
-```
-
-Governance write set (this batch):
-
-```text
 governance/tickets/T-IGX-046-H.md
-governance/tickets/plans/PLAN_T-IGX-046-H.md
 ```
-
-Nothing in this ticket claims PASS, FRZ promotion, independent verification, or EQO-X-01 closure.
 
 ## Plan digest
 
-Plan digest: de29ed025120a756eff4fe4302198c304d3fbf4e8c9ed4bfca2c272538149374
+Plan digest: 257160a37570044744549517793b1758cc53b6043cf72b857887e5c6ec41967e
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md). The digest was computed with `scripts/governance/plan_digest.py`; it must be recomputed after any edit of the plan.
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
+
+## Approved
+
+_(awaiting operator)_
 
 ## Test contract
 
-Nothing was run when this ticket was published to governance (governance-prep only). After `plan_approved`, one process at a time under `D:/Projekty/_wt/_locks/pytest.lock`; exact order and commands are in plan section 6:
-
-- `tests/unit/maintenance/test_check_agent_registry_bypass_ast.py` (all AST ALLOW/DENY rows and syntax fail-closed via `check_imports_in_tree` on `tmp_path` fixtures)
-- `tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves`
-- `tests/unit/agents/test_wa_agent_import_rule.py::test_wa_17_old_gate_pattern_matches_only_contract_leaf_files`
-- `uv run python scripts/maintenance/check_agent_registry_bypass.py` (expect exit `0` after implementation)
-- `uv run python scripts/maintenance/check_intergrax_no_applications_imports.py` (regression only; script unchanged)
-- `uv run python -m scripts.governance.igx_gov ticket` before push
-
-`intergrax.applications` import negatives are not part of this test contract (G1 obligation).
+Plan section 6: one pytest command (AST tests plus WA-13/WA-17) behind the pytest lock, the two maintenance scripts, `uv run python -m scripts.governance.igx_gov ticket`.
 
 ## Out of scope
 
-Product paths (`intergrax/`, `agents/`, `applications/`), `scripts/maintenance/check_intergrax_no_applications_imports.py`, `.github/`, `pyproject.toml`, `uv.lock`, FRZ and roadmap, WB05, ENT-AUDIT, EQO closure matrix, EBH-3 scan extension, seam ledger, other PT-G01 scripts, EC-02/P2 and EC-03.
+Product paths, `check_intergrax_no_applications_imports.py`, `.github/`, `pyproject.toml`, `uv.lock`, FRZ and roadmap, other PT-G01 gates.
 
 ## Lifecycle state
 
-plan_pending — P-R0-6: governance-prep published; implementation **not started**
+plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.

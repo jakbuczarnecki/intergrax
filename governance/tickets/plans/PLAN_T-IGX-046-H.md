@@ -1,36 +1,31 @@
 # PLAN T-IGX-046-H — PT-G01 G2-only: registry bypass gate AST (DP-14)
 
-EC-02/P1 slice. Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, or EQO-X-01 closure.
+Status: **FINAL FOR APPROVAL** (batch S1.4a). Not approved. Phase: **pre-G2 in full** (`scripts/` is held from G2, MEP-AF2 V6.3).
 
-**Operator decision:** OD-EC02-P1 assigns canonical ticket `T-IGX-046-H` for G2_ONLY within master-plan node PT-G01.
+## 1. Purpose and state at `development` @ `993c071ae`
 
-**Parent context:** `T-IGX-046-F` on `arch-freeze/rw-train` remains the broader PT-G01 W2 scaffold; `T-IGX-046-F` on `development` is unrelated (DB-C documentation) and is not authority for this work.
+EC-02/P1 slice of PT-G01 (OD-EC02-P1): AST enforcement of DP-14 in `scripts/maintenance/check_agent_registry_bypass.py` (finding EQOA-A4-004).
 
-**Target branch:** `arch-freeze/rw-train` only for implementation commits.
+- The rewrite and its tests are already on `development` (`f364202f0`, `d80ed0875`, segment-aware package matching). The gate script exits `0` at `993c071ae`. Tests were not re-run for this plan.
+- Those commits landed while the ticket was `plan_pending` with no `Approved:` line. Approving this plan authorizes the remaining work of section 3; it does **not** by itself approve the earlier commits. Their disposition is an Operator item and an input to the independent review.
+- One deviation from section 4.4 found by reading the merged code: `check_imports_in_tree` catches `OSError` and `SyntaxError` only, so a file that is not valid UTF-8 raises `UnicodeDecodeError`. The process still fails, but no `relative_path:line: reason` finding is produced and later files are not scanned.
 
-**Baseline reference (EC-02/P1 authority read):** `origin/arch-freeze/rw-train` `68db9c0ef6207b023388eecc460644698a92b895`.
+The earlier target branch `arch-freeze/rw-train` is obsolete: W3 runs on `development` (RW_PLAN section 15). Worktree per `/igx-worktree` from `development`.
 
-## 1. Purpose
+## 2. Scope and dependencies
 
-Replace regex import detection in `scripts/maintenance/check_agent_registry_bypass.py` with AST classification that matches DP-14: Tier-2 `agents/` may import only `intergrax.integrations.contracts` and its submodules; deny other `intergrax.integrations.*` and all `intergrax.tools.*`. Remove false positives on six historical contract-leaf imports at the train baseline. No product-path edits.
+FRZ rows: FRZ-BND-01..03, FRZ-OWN-01, FRZ-OWN-04, FRZ-DOC-02, FRZ-DOC-04. Master-plan node PT-G01 (`WP12_DAG.md`; prerequisites DS-2, M1). Downstream: `T-IGX-053-I` (PT-S06) needs this slice merged. The remaining PT-G01 gates (seam ledger, closed-world, EBH-3 scan extension, construction, profile parity, direct serving) are **not** in this ticket.
 
-## 2. Scope (G2 only)
-
-| In scope | Out of scope (this ticket) |
-|---|---|
-| AST gate rewrite for `check_agent_registry_bypass.py` | `check_intergrax_no_applications_imports.py` (G1 unchanged) |
-| New unit tests with isolated `tmp_path` fixtures | Q-WA-01 fifteen paths outside G1 roots (`OWNER_SCOPED_RESIDUAL`) |
-| Preserve CLI and scan root `agents/` | Product paths, `.github/`, FRZ, roadmap, WB05, EQO closure matrix |
-| | EBH-3, seam ledger, other PT-G01 slices, EC-02/P2, EC-03 |
-
-## 3. Frozen implementation write set
+## 3. Frozen write set and remaining work
 
 ```text
 scripts/maintenance/check_agent_registry_bypass.py
 tests/unit/maintenance/test_check_agent_registry_bypass_ast.py
 ```
 
-No additional paths without a new approved plan.
+1. Red-first: add a test with a non-UTF-8 `.py` file under a `tmp_path` `agents/` tree plus a second violating file; at the base it fails with `UnicodeDecodeError`.
+2. Fix: decode errors become a `relative_path:0: read error: ...` finding; the scan continues.
+3. No other behaviour change. No product path, `.github/` or `pyproject.toml` edit.
 
 ## 4. Technical contract (gate)
 
@@ -92,35 +87,21 @@ Six historical `intergrax.integrations.contracts.*` imports under `agents/` are 
 
 ## 5. G1 residual
 
-`scripts/maintenance/check_intergrax_no_applications_imports.py` is not edited. Fifteen product files outside current scan roots remain `OWNER_SCOPED_RESIDUAL` (Q-WA-01, `PLAN_T-IGX-043-G.md` gate notes). G1 maintenance is regression-only in the test contract below.
+`scripts/maintenance/check_intergrax_no_applications_imports.py` is not edited. The Q-WA-01 residual recorded in `PLAN_T-IGX-043-G.md` keeps its owner there; that script is regression-only here.
 
-## 6. Test contract (after `plan_approved` only)
+## 6. Test contract
 
-One process at a time; pytest under lock `D:/Projekty/_wt/_locks/pytest.lock`.
+One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`).
 
-**Order:**
+1. Red-first and verification (one command): `uv run pytest tests/unit/maintenance/test_check_agent_registry_bypass_ast.py tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves tests/unit/agents/test_wa_agent_import_rule.py::test_wa_17_old_gate_pattern_matches_only_contract_leaf_files -p no:cacheprovider`
+2. `uv run python scripts/maintenance/check_agent_registry_bypass.py` (exit `0`)
+3. `uv run python scripts/maintenance/check_intergrax_no_applications_imports.py` (exit `0`)
+4. `uv run python -m scripts.governance.igx_gov ticket`
 
-1. `uv run pytest tests/unit/maintenance/test_check_agent_registry_bypass_ast.py -p no:cacheprovider` — all §4.2–4.4 cases via `check_imports_in_tree` and `tmp_path` (no subprocess in fixture tests).
-2. `uv run pytest tests/unit/agents/test_wa_agent_import_rule.py::test_wa_13_agents_tree_uses_only_integration_contract_leaves tests/unit/agents/test_wa_agent_import_rule.py::test_wa_17_old_gate_pattern_matches_only_contract_leaf_files -p no:cacheprovider`
-3. `uv run python scripts/maintenance/check_agent_registry_bypass.py` (expect exit `0` post-change)
-4. `uv run python scripts/maintenance/check_intergrax_no_applications_imports.py` (regression; script unchanged)
+## 7. Acceptance and review
 
-**Out of scope for new tests:** `intergrax.applications` import negatives (G1 obligation).
+- Only the two write-set paths plus this ticket and plan change.
+- Commands 1-4 green at the implementation SHA; red-first output recorded.
+- Independent V reviewer (not implementer, not plan author) checks the whole gate against section 4, including the earlier commits.
 
-**Pre-push:** `uv run python -m scripts.governance.igx_gov ticket` on authorized checkout.
-
-Implementer does not claim independent PASS; Session E / wave audit is separate.
-
-## 7. Acceptance (implementer checkpoint, not G6 PASS)
-
-- Exactly two implementation paths changed (plus governance ticket/plan).
-- G2 maintenance exit `0` at implementation SHA.
-- New AST tests and WA-13/17 green.
-- G1 maintenance still exit `0`.
-- No product diff.
-
-## 8. Implementation notes
-
-- Worktree on `arch-freeze/rw-train` per `/igx-worktree`.
-- Commits touching `scripts/` include trailer `Ref: governance/tickets/T-IGX-046-H.md`.
-- No AI-tool attribution in commits.
+Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, G2 or M3. An implementer never approves or independently reviews their own work. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-046-H.md` and no AI-tool attribution.
