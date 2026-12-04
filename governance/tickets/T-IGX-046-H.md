@@ -62,4 +62,6 @@ Product paths, `check_intergrax_no_applications_imports.py`, `.github/`, `pyproj
 
 ## Lifecycle state
 
-plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+in_progress
+
+plan_pending → plan_approved (`Approved` section, commit `f87b33103`) → in_progress: batch S1.4a implementation on branch `af-impl-046h`.
