@@ -8,7 +8,18 @@ ENTERPRISE CAMPAIGN stream S7, task EC-P-20.
 
 Plan digest: dbb173baeb05ee3e487a959826c193e9b85cc0eea5dbe9e6b32d024912b16491
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-122-B.md`](plans/PLAN_T-IGX-122-B.md). Approval line not yet recorded: it must come from the Operator or a separately commissioned session, not from the implementer.
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-122-B.md`](plans/PLAN_T-IGX-122-B.md). Approved by a commissioned signing session, see below.
+
+## Approved
+
+Approved: operator-delegate @ 2026-12-04T17:49:36+01:00
+Delegation: governance/tickets/T-IGX-122-B.md@7d1dc4e4d702393229931e15213e81f5a1d1e665
+Delegate session: c7f042e0-71d5-4bcd-af11-1d3e48a4842c
+
+R-2 attestation of the designated session (c7f042e0-71d5-4bcd-af11-1d3e48a4842c):
+
+> I am a newly started session dedicated only to recording the approvals of T-IGX-122-A and T-IGX-122-B. I continue no
+> prior session, had no prior role in either ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Operator signing delegation
 
@@ -33,4 +44,4 @@ ARCH-FREEZE and EVOL-X work; weakening of dependency admission or any gate; G6, 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
