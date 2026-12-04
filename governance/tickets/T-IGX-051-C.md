@@ -44,6 +44,34 @@ this decision. Assurance: `process_enforced`.
 
 Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
 
+## Operator signing delegation (amendment A2)
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
+local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
+by that session.
+
+Operator decision (verbatim Polish "Tak, deleguję"; English rendering "Yes, I delegate"), in answer to the question
+"Czy udzielasz delegacji na podpis 051-C A2 (digest 7faa2dd3…) według rekomendacji?" (English rendering: "Do you
+delegate the signing of 051-C A2 (digest 7faa2dd3…) as recommended?"). Separate answers to Q-A2-01..04 are not
+recorded here.
+
+Delegated ticket and amendment: T-IGX-051-C, amendment A2.
+
+Plan digest covered: 7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6
+
+Review: review 12 PASS_WITH_FINDINGS, then DELTA_OK for this digest (independent reviewer subagent of the orchestrator
+session, not an author). The digest covers the whole plan file: base text, amendment A1 and amendment A2.
+
+Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
+the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
+branch `af-w1-051c-a2`, for work that targets `development`. Earlier approvals in the `Approved` section do not cover
+this digest; the signing session keeps them as history notes so that exactly one approval line remains. This approval
+rests on this section only. Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
+
+Implementer session: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
+
 ## Approved
 
 Approved: operator @ 2026-11-21T12:00:00+01:00
