@@ -14,6 +14,8 @@ from intergrax.integrations.contracts.object_storage import StoredObject
 from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspace
 from intergrax.tools.providers.storage import service as storage_service
 from intergrax.tools.providers.storage.contracts import (
+    StorageDeleteInput,
+    StorageExistsInput,
     StorageGetInput,
     StoragePutInput,
 )
@@ -22,6 +24,8 @@ from intergrax.tools.providers.storage.service import (
     TenantNamespaceKeyError,
     TenantScopeRequiredError,
     UnsafeTenantSegmentError,
+    storage_delete,
+    storage_exists,
     storage_get,
     storage_put,
 )
@@ -34,6 +38,10 @@ from intergrax.tools.providers.workspace.service import (
     workspace_export_artifact,
     workspace_import_artifact,
     workspace_write_file,
+)
+from intergrax.tools.providers.workspace.tool_ids import (
+    WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+    WORKSPACE_IMPORT_ARTIFACT_TOOL_ID,
 )
 from intergrax.tools.registry.wiring import (
     ListStorageAccessAuditSink,
@@ -203,4 +211,63 @@ def test_ten_03e_governed_prefix_refusal_unchanged() -> None:
     key = GOVERNED_CONTENT_KEY_PREFIX + "v1/x"
     with pytest.raises(storage_service.GovernedStorageKeyError):
         storage_get(ctx, StorageGetInput(key=key))
+    assert not storage._objects
+
+
+@pytest.mark.parametrize("key", [GOVERNED_CONTENT_KEY_PREFIX + "v1/x", "docs/../x"])
+def test_ten_02e_governed_key_refusal_is_audited(key: str) -> None:
+    storage = SharedMemoryStorage()
+    sink = ListStorageAccessAuditSink()
+    ctx = _ctx(storage, tenant="tenant-a", sink=sink)
+    calls = (
+        (storage_service.STORAGE_GET_TOOL_ID, lambda: storage_get(ctx, StorageGetInput(key=key))),
+        (storage_service.STORAGE_PUT_TOOL_ID, lambda: storage_put(ctx, StoragePutInput(key=key, body_base64="eA=="))),
+        (storage_service.STORAGE_DELETE_TOOL_ID, lambda: storage_delete(ctx, StorageDeleteInput(key=key))),
+        (storage_service.STORAGE_EXISTS_TOOL_ID, lambda: storage_exists(ctx, StorageExistsInput(key=key))),
+        (
+            WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+            lambda: workspace_export_artifact(ctx, WorkspaceExportArtifactInput(path="x.txt", storage_key=key)),
+        ),
+        (
+            WORKSPACE_IMPORT_ARTIFACT_TOOL_ID,
+            lambda: workspace_import_artifact(ctx, WorkspaceImportArtifactInput(path="y.txt", storage_key=key)),
+        ),
+    )
+    for tool_id, call in calls:
+        before = len(sink.events)
+        with pytest.raises(storage_service.GovernedStorageKeyError):
+            call()
+        assert len(sink.events) == before + 1, tool_id
+        event = sink.events[-1]
+        assert event.tool_id == tool_id
+        assert event.tenant_id == "tenant-a"
+        assert event.outcome == StorageAccessOutcome.DENIED
+        assert event.reason_code == "governed_content_key"
+        assert event.key_digest == hashlib.sha256(key.encode("utf-8")).hexdigest()
+        assert key not in str(dataclasses.asdict(event))
+    assert not storage._objects
+
+
+def test_ten_02f_governed_key_refused_without_sink() -> None:
+    ctx = ToolWiringContext(object_storage=SharedMemoryStorage(), tenant_id="tenant-a")
+    with pytest.raises(storage_service.GovernedStorageKeyError):
+        storage_get(ctx, StorageGetInput(key=GOVERNED_CONTENT_KEY_PREFIX + "v1/x"))
+
+
+def test_ten_02g_export_of_missing_artifact_is_audited(tmp_path: Path) -> None:
+    storage = SharedMemoryStorage()
+    sink = ListStorageAccessAuditSink()
+    workspace = ShadowWorkspace.create(tmp_path / "a", tenant_id="tenant-a", task_id="task-a")
+    export = workspace_export_artifact(
+        _ctx(storage, tenant="tenant-a", sink=sink, shadow_workspace=workspace),
+        WorkspaceExportArtifactInput(path="absent.txt", storage_key="blob.bin"),
+    )
+    assert export.exported is False
+    assert export.reason == "artifact_not_found"
+    assert len(sink.events) == 1
+    event = sink.events[0]
+    assert event.tool_id == WORKSPACE_EXPORT_ARTIFACT_TOOL_ID
+    assert event.outcome == StorageAccessOutcome.DENIED
+    assert event.reason_code == "artifact_not_found"
+    assert event.key_digest == hashlib.sha256(b"blob.bin").hexdigest()
     assert not storage._objects
