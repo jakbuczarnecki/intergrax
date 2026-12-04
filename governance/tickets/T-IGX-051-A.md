@@ -75,6 +75,14 @@ Approved: operator-delegate @ 2026-11-22T11:06:58+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
 Delegate session: local_219530f7-bbc9-4105-a52c-fadcbe8fea39
 
+Approved: operator-delegate @ 2026-12-04T13:30:53+01:00
+Delegation: governance/tickets/T-IGX-051-A.md@ccf9a9b27452a383e4fb709dcbaefd7af9680db5
+Delegate session: local_ec07b41c-57df-4354-b03d-69d7c1df73fc
+
+R-2 attestation supplied by the designated session (local_ec07b41c-57df-4354-b03d-69d7c1df73fc):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+
 ## Test contract
 
 Nothing was run when this ticket was drafted. One process at a time, one `uv run pytest` per verification step with several paths, under the lock `D:/Projekty/_wt/_locks/pytest.lock` (`mkdir` must succeed, `rmdir` right after, also on failure; only the creator removes it); exact files in plan sections 6 and 7:
