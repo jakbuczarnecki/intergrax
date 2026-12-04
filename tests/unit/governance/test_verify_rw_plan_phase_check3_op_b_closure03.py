@@ -35,12 +35,13 @@ def _live_ga2r_row(frz: str) -> dict:
     return next(r for r in rows if r.get("frz_id") == frz)
 
 
-def _settled_op_b_rows_from_live_ga2r() -> dict[str, dict]:
+def _settled_op_b_rows_from_live_ga2r(exclude: str) -> dict[str, dict]:
+    op_b = _load_verify()._EVIDENCE_MISSING_OP_B
     plan = _live_rw_plan()
     out: dict[str, dict] = {}
-    for frz in ("FRZ-DEBT-02", "FRZ-TYP-01", "FRZ-TYP-03"):
-        row = next((r for r in plan.get("code_fix_inventory") or [] if r.get("frz_id") == frz), None)
-        if row and row.get("red_first_status") == "RED_AT_PREFIX":
+    for row in plan.get("code_fix_inventory") or []:
+        frz = row.get("frz_id")
+        if frz in op_b and frz != exclude and row.get("red_first_status") == "RED_AT_PREFIX":
             out[frz] = _live_ga2r_row(frz)
     return out
 
@@ -104,7 +105,7 @@ def test_op_b_red_at_prefix_complete_record_passes():
     plan = _live_rw_plan()
     row, binding = _op_b_row(plan, frz)
     ga2r = _complete_ga2r(frz, binding)
-    evidence_index = {frz: ga2r, **_settled_op_b_rows_from_live_ga2r()}
+    evidence_index = {frz: ga2r, **_settled_op_b_rows_from_live_ga2r(exclude=frz)}
     with _patch_evidence_file(mod, {_GA2R_REF: evidence_index}):
         errors = mod.validate_red_first_evidence(plan, git_validate=False)
     assert not [e for e in errors if "OP-B RED_AT_PREFIX" in e]
