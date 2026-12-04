@@ -31,6 +31,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
+    AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_policy import (
@@ -104,11 +105,11 @@ class AgentDesignSearchController:
         admission, stop = self._policy.admit_root_execution(search_run_id=search_run_id)
         if admission is not SearchAdmissionOutcome.ADMITTED:
             detail = stop.detail if stop and stop.detail else str(admission.value)
-            return self._cancelled_run(objective, search_run, started, detail)
+            return self._admission_stopped_run(objective, search_run, started, admission, detail)
 
         admitted_run_budget = self._policy.admitted_run_budget
         self._policy.mark_dispatched()
-        baseline_exec = await self._bridge.run_configuration_arm(
+        baseline_exec = await self._run_arm(
             AdasRootExecutionRequest(
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
@@ -121,12 +122,15 @@ class AgentDesignSearchController:
             )
         )
         if not baseline_exec.succeeded:
+            accounting = self._account_failed_arm(baseline_exec)
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
                 started=started,
                 reason="baseline execution failed",
-                detail=baseline_exec.failure_reason or "unknown",
+                detail=self._with_ledger_cause(baseline_exec.failure_reason or "unknown"),
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id or None,
             )
         accounting = self._policy.reconcile_execution(
             tokens=baseline_exec.tokens_consumed,
@@ -142,7 +146,7 @@ class AgentDesignSearchController:
                 baseline_exec.execution_id,
                 None,
                 generated=(),
-                detail="baseline execution accounting incomplete",
+                detail=self._with_ledger_cause("baseline execution accounting incomplete"),
             )
 
         draft = self._strategy.propose(
@@ -158,10 +162,15 @@ class AgentDesignSearchController:
                 started=started,
                 reason="candidate proposal failed",
                 detail="strategy returned no candidate",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
             )
 
-        draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
-        self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
+        # A foreign-scope draft is rejected by the gate and never written under the authoritative scope.
+        in_scope = draft.tenant_id == tenant_id and draft.workspace_id == workspace_id
+        if in_scope:
+            draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
+            self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
 
         gate = self._static_gate.validate_candidate(
             draft,
@@ -171,15 +180,16 @@ class AgentDesignSearchController:
             authoritative_workspace_id=workspace_id,
         )
         if not gate.passed:
-            rejected = self._record_from_draft(
-                draft,
-                objective,
-                sequence=1,
-                status=AgentCandidateStatus.STATIC_GATE_FAILED,
-                static_gate=gate.as_record_payload(),
-                rejection_reason=gate.reason,
-            )
-            self._archive.append_candidate_snapshot(rejected, tenant_id=tenant_id, workspace_id=workspace_id)
+            if in_scope:
+                rejected = self._record_from_draft(
+                    draft,
+                    objective,
+                    sequence=1,
+                    status=AgentCandidateStatus.STATIC_GATE_FAILED,
+                    static_gate=gate.as_record_payload(),
+                    rejection_reason=gate.reason,
+                )
+                self._archive.append_candidate_snapshot(rejected, tenant_id=tenant_id, workspace_id=workspace_id)
             return self._completed_run(
                 objective,
                 search_run_id,
@@ -207,11 +217,20 @@ class AgentDesignSearchController:
         )
         if admission is not SearchAdmissionOutcome.ADMITTED:
             detail = stop.detail if stop and stop.detail else str(admission.value)
-            return self._cancelled_run(objective, search_run, started, detail)
+            return self._admission_stopped_run(
+                objective,
+                search_run,
+                started,
+                admission,
+                detail,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
 
         candidate_admitted = self._policy.admitted_run_budget
         self._policy.mark_dispatched()
-        candidate_exec = await self._bridge.run_configuration_arm(
+        candidate_exec = await self._run_arm(
             AdasRootExecutionRequest(
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
@@ -224,12 +243,17 @@ class AgentDesignSearchController:
             )
         )
         if not candidate_exec.succeeded:
+            accounting = self._account_failed_arm(candidate_exec)
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
                 started=started,
                 reason="candidate execution failed",
-                detail=candidate_exec.failure_reason or "unknown",
+                detail=self._with_ledger_cause(candidate_exec.failure_reason or "unknown"),
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id or None,
+                generated=(draft.candidate_id,),
             )
         accounting = self._policy.reconcile_execution(
             tokens=candidate_exec.tokens_consumed,
@@ -245,7 +269,7 @@ class AgentDesignSearchController:
                 baseline_exec.execution_id,
                 candidate_exec.execution_id,
                 generated=(draft.candidate_id,),
-                detail="candidate execution accounting incomplete",
+                detail=self._with_ledger_cause("candidate execution accounting incomplete"),
             )
 
         baseline_eval = self._evaluator.build_eval_result(
@@ -352,6 +376,39 @@ class AgentDesignSearchController:
             stop_reason="w1_search_complete",
         )
 
+    async def _run_arm(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        """Turn an execution port exception into a failed arm; cancellation still propagates."""
+        try:
+            return await self._bridge.run_configuration_arm(request)
+        except Exception as exc:
+            # Only the exception type is evidence; messages may carry sensitive data.
+            return AdasRootExecutionOutcome(
+                execution_id="",
+                final_response="",
+                effective_merge_strategy=request.merge_strategy,
+                succeeded=False,
+                tokens_consumed=None,
+                monetary_consumed=None,
+                failure_reason=type(exc).__name__,
+            )
+
+    def _account_failed_arm(self, outcome: AdasRootExecutionOutcome) -> ResourceAccountingEvidence:
+        if outcome.execution_id:
+            return self._policy.reconcile_execution(
+                tokens=outcome.tokens_consumed,
+                monetary=outcome.monetary_consumed,
+                execution_id=outcome.execution_id,
+            )
+        return self._policy.record_unattributed_dispatch(
+            tokens=outcome.tokens_consumed,
+            monetary=outcome.monetary_consumed,
+        )
+
+    def _with_ledger_cause(self, detail: str) -> str:
+        if self._policy.ledger_error is None:
+            return detail
+        return f"{detail} (ledger consume error: {self._policy.ledger_error})"
+
     def _record_from_draft(
         self,
         draft,
@@ -432,26 +489,50 @@ class AgentDesignSearchController:
         generated: tuple[str, ...],
         detail: str,
     ) -> AgentDesignSearchRun:
-        completed = datetime.now(UTC)
-        return AgentDesignSearchRun(
+        return self._failed_run(
+            objective=objective,
             search_run_id=search_run_id,
-            objective_id=objective.objective_id,
-            tenant_id=objective.tenant_id,
-            workspace_id=objective.workspace_id,
-            task_class=objective.task_class,
-            envelope=objective.envelope,
-            strategy_name="rule_based_w1_merge",
-            status="failed",
-            baseline=objective.baseline,
-            resource_accounting=accounting,
-            selection_outcome=SearchSelectionOutcome.ABSTAIN,
-            started_at=started,
-            completed_at=completed,
-            generated_candidate_ids=generated,
-            baseline_execution_ref=baseline_ref,
-            candidate_execution_ref=candidate_ref,
-            structured_stop_reason=StructuredSearchStopReason(reason_code="accounting_incomplete", detail=detail),
-            stop_reason=detail,
+            started=started,
+            reason="accounting_incomplete",
+            detail=detail,
+            accounting=accounting,
+            baseline_ref=baseline_ref,
+            candidate_ref=candidate_ref,
+            generated=generated,
+        )
+
+    def _admission_stopped_run(
+        self,
+        objective: AgentDesignObjective,
+        search_run: AgentDesignSearchRun,
+        started: datetime,
+        admission: SearchAdmissionOutcome,
+        detail: str,
+        *,
+        accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        generated: tuple[str, ...] = (),
+    ) -> AgentDesignSearchRun:
+        """Only a requested cancellation is cancelled; every other refused admission is a failure."""
+        if admission is SearchAdmissionOutcome.REJECTED_CANCELLED:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                detail,
+                accounting=accounting,
+                baseline_ref=baseline_ref,
+                generated=generated,
+            )
+        return self._failed_run(
+            objective=objective,
+            search_run_id=search_run.search_run_id,
+            started=started,
+            reason=f"admission_rejected_{admission.value.removeprefix('rejected_')}",
+            detail=detail,
+            accounting=accounting,
+            baseline_ref=baseline_ref,
+            generated=generated,
         )
 
     def _failed_run(
@@ -462,6 +543,10 @@ class AgentDesignSearchController:
         started: datetime,
         reason: str,
         detail: str,
+        accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        candidate_ref: str | None = None,
+        generated: tuple[str, ...] = (),
     ) -> AgentDesignSearchRun:
         completed = datetime.now(UTC)
         return AgentDesignSearchRun(
@@ -474,10 +559,13 @@ class AgentDesignSearchController:
             strategy_name="rule_based_w1_merge",
             status="failed",
             baseline=objective.baseline,
-            resource_accounting=ResourceAccountingEvidence(),
+            resource_accounting=accounting or ResourceAccountingEvidence(),
             selection_outcome=SearchSelectionOutcome.ABSTAIN,
             started_at=started,
             completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
             structured_stop_reason=StructuredSearchStopReason(reason_code=reason, detail=detail),
             stop_reason=detail,
         )
@@ -485,14 +573,17 @@ class AgentDesignSearchController:
     def _cancelled_run(
         self,
         objective: AgentDesignObjective,
-        _search_run: AgentDesignSearchRun,
+        search_run: AgentDesignSearchRun,
         started: datetime,
         detail: str,
+        *,
         accounting: ResourceAccountingEvidence | None = None,
+        baseline_ref: str | None = None,
+        generated: tuple[str, ...] = (),
     ) -> AgentDesignSearchRun:
         completed = datetime.now(UTC)
         return AgentDesignSearchRun(
-            search_run_id=_search_run.search_run_id,
+            search_run_id=search_run.search_run_id,
             objective_id=objective.objective_id,
             tenant_id=objective.tenant_id,
             workspace_id=objective.workspace_id,
@@ -505,6 +596,8 @@ class AgentDesignSearchController:
             selection_outcome=SearchSelectionOutcome.ABSTAIN,
             started_at=started,
             completed_at=completed,
+            generated_candidate_ids=generated,
+            baseline_execution_ref=baseline_ref,
             structured_stop_reason=StructuredSearchStopReason(reason_code="cancelled", detail=detail),
             stop_reason=detail,
         )
