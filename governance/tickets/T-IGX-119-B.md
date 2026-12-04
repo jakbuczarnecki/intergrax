@@ -16,6 +16,28 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-B.md`](plans/PLAN_T-IG
 
 ## Approved
 
+## Operator signing delegation
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat with the Enterprise Campaign stream S2 implementer session
+(local_5a05bce2-5877-4163-9bb8-801c758aae35). This transcription is specific to T-IGX-119-A and T-IGX-119-B.
+
+Question put to the Operator (Polish original): "Jak mają zostać zatwierdzone T-IGX-119-A i 119-B?" (English: "How are
+T-IGX-119-A and 119-B to be approved?"), with the options "Zatwierdzę sam" ("I will approve myself") and
+"Sesja podpisująca" ("Signing session"). The message preceding the question listed the plan digests, among them the
+digest of this ticket: d2a2ed9874520a1ffbc5d421f568dbbed72efd2c9506fb987c83b5443805cb76, at commit aa76111b87a482a65cb6a047ea62f9e871af04bd (branch ec-s2/new-prellm).
+
+Operator answer, verbatim in Polish: "Sesja podpisująca" (English: "Signing session"). Expires: none stated.
+
+The commission as relayed states that the Operator was told the T-IGX-119-B write set has five wiring files plus the
+engine, wider than the earlier provisional "one wiring file".
+
+Designated session: local_ecbc9eed-eaca-4f1c-8393-6cdf8b344046, a fresh signing session started by the S2 implementer session. Scope: record the approval of
+the exact plan digest above in the `Approved` section and move the lifecycle state to `plan_approved`. The mandate ends
+upon recording (R-5: acted immediately). Assurance: `process_enforced`. This is a transcription by the designated
+session, not an Operator-written line.
+
+Implementer session: local_5a05bce2-5877-4163-9bb8-801c758aae35 (transcript id local_d3ba1561 as named in the brief)
+
 ## Write set
 
 ```text
