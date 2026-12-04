@@ -8,9 +8,9 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ## Conventions (apply to every package below)
 
-**Hub defaults DEC-22..DEC-29 (HUB section 8) supersede any contrary wording in this file:** DEC-22 package acceptance = Operator after independent audit; DEC-23 gate/ENV records under `docs/project/maintainers/qualification/intelligence_x/gates/`; DEC-24 W1 ticket-only, W2+ product paths need a SPEC with independent-pass:pre; DEC-25 G6 or `independent-quality-auditor` (fresh session) required for T-IGX-113-A and every T-IGX-114-*; DEC-26 114-F = Operator decision record, W9-08 publishes the gate record and completes AC-14; DEC-27 MP section 8 rows govern AC attribution; DEC-28 GATE-II-ENTERPRISE uses W8-side AC-10 evidence, W9-04 completes AC-10; DEC-29 live calls only via existing configured providers, budget in the ticket. Where a package below says "proper authority", "UNKNOWN" record path or "see Open items" for these topics, the matching default applies.
+**Hub defaults DEC-22..DEC-29 (HUB section 8) supersede any contrary wording in this file:** DEC-22 package acceptance = Operator after independent audit; DEC-23 gate/ENV records under `docs/project/maintainers/qualification/intelligence_x/gates/`; DEC-24 W1 ticket-only, W2+ product paths need a SPEC with independent-pass:pre; DEC-25 G6 or `independent-quality-auditor` (fresh session) required for T-IGX-129-A and every T-IGX-130-*; DEC-26 130-F = Operator decision record, W9-08 publishes the gate record and completes AC-14; DEC-27 MP section 8 rows govern AC attribution; DEC-28 GATE-II-ENTERPRISE uses W8-side AC-10 evidence, W9-04 completes AC-10; DEC-29 live calls only via existing configured providers, budget in the ticket. Where a package below says "proper authority", "UNKNOWN" record path or "see Open items" for these topics, the matching default applies.
 
-- **EC (entry common):** (a) wave entry recorded open; (b) ticket scaffolded from the reserved number, plan file written, plan digest recorded and the Operator `Approved` line present (CONDITIONAL is not Approved; hub section 4 steps 1-3); (c) W1-07 acceptance recorded (DEC-13) and its refinement record for this package (owner paths, reuse disposition, prerequisites, write-set, tests, thresholds, approval route, rollback; MP h+40) exists; (d) ENV-QUALIFIED recorded by the Operator (separate ticket T-IGX-113-A, after EXIT-W1); (e) sources and evidence re-pinned and scope, risk, tests, rollback, authority validated, no unresolved mandatory prerequisite (MP:80); (f) explicit package dependencies accepted with actual evidence and authority (MP closure field h+38; the containing wave exit gate is not an input); (g) at most one active implementation SPEC per roadmap (FX:16), one `uv`/pytest run at a time.
+- **EC (entry common):** (a) wave entry recorded open; (b) ticket scaffolded from the reserved number, plan file written, plan digest recorded and the Operator `Approved` line present (CONDITIONAL is not Approved; hub section 4 steps 1-3); (c) W1-07 acceptance recorded (DEC-13) and its refinement record for this package (owner paths, reuse disposition, prerequisites, write-set, tests, thresholds, approval route, rollback; MP h+40) exists; (d) ENV-QUALIFIED recorded by the Operator (separate ticket T-IGX-129-A, after EXIT-W1); (e) sources and evidence re-pinned and scope, risk, tests, rollback, authority validated, no unresolved mandatory prerequisite (MP:80); (f) explicit package dependencies accepted with actual evidence and authority (MP closure field h+38; the containing wave exit gate is not an input); (g) at most one active implementation SPEC per roadmap (FX:16), one `uv`/pytest run at a time.
 - **VAL (ticket validators):** `uv run python scripts/governance/plan_digest.py <plan file>`; `uv run python scripts/governance/verify_plan_approval.py`; `uv run python scripts/governance/verify_ticket_lifecycle.py`; `uv run python -m scripts.governance.igx_gov ticket`. All four scripts exist under `scripts/governance/` (verified by listing); exact arguments of the second and third are UNVERIFIED and must be read from the scripts at ticket time.
 - **Test command (W2+):** bound by the W1-07 refinement record; MP names only "W1-bound commands and oracles" (qualification field h+28) and "existing EVOL-X/ENT-AUDIT-X rules" for regression (h+30). UNKNOWN until W1-07.
 - **Roles:** orchestrator scaffolds the ticket and routes (never commits); `igx-architect` writes the plan; implementer = `igx-implementer` in worktree `<parent>/_wt/<repo>/<slug>` (commits only on its worktree branch, `Ref: governance/tickets/T-IGX-<NNN>-<L>.md`); reviewer = `igx-reviewer` (read-only diff review, not G6); independence = `independent-quality-auditor` in a fresh session (DEC-10), never in the implementer chat; G6 applicability UNKNOWN (G6 is not referenced in MP:1860-3464). Push, PR, merge and gate opening are human (Operator).
@@ -20,8 +20,8 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ## W6 — Recovery and verification (8 packages)
 
-- **Entry:** ENTRY-W6 = EXIT-W5 (MP:3439). MP:151 words it "qualified W5 and relevant earlier mechanisms"; DEC-06 default: use MP:3439 and list any extra earlier mechanisms explicitly in each W6 ticket (none are named in MP; UNKNOWN). ENTRY-W6 is not a gate and has no decision ticket; the upstream GATE-II-CORE record is T-IGX-114-C (ENTRY-W5, outside this file).
-- **Exit:** EXIT-W6 = W6-01..08 (MP:3440). It feeds ENTRY-W7 (MP:3441) and GATE-II-ADAPTIVE together with EXIT-W5 and EXIT-W7 (MP:3450); decision ticket T-IGX-114-D (see Gate tickets).
+- **Entry:** ENTRY-W6 = EXIT-W5 (MP:3439). MP:151 words it "qualified W5 and relevant earlier mechanisms"; DEC-06 default: use MP:3439 and list any extra earlier mechanisms explicitly in each W6 ticket (none are named in MP; UNKNOWN). ENTRY-W6 is not a gate and has no decision ticket; the upstream GATE-II-CORE record is T-IGX-130-C (ENTRY-W5, outside this file).
+- **Exit:** EXIT-W6 = W6-01..08 (MP:3440). It feeds ENTRY-W7 (MP:3441) and GATE-II-ADAPTIVE together with EXIT-W5 and EXIT-W7 (MP:3450); decision ticket T-IGX-130-D (see Gate tickets).
 - **Wave-level preconditions:** EC; minimum availability for W6 established in W1: typed ERL/Self-Healing failure paths, effect reconciliation and Decision Verification (MP:88); W1-07 must name which W6 outputs form the "required telemetry" for W7 (DEC-05); canonical Budget owner paths bound by W1-07 (DEC-04).
 - **Execution order (serial; one SPEC at a time):** W6-01 -> W6-02 -> W6-03 -> W6-04 -> W6-05 -> W6-06 -> W6-07 -> W6-08. Logical constraints only: 03, 04, 05, 06, 08 are order-independent once their deps hold (04 also needs W3-04; 05 and 06 need only 01; 07 needs W6-06 and W4-05; 08 needs 02); the MP structural path is 01 -> 02 -> 03 (MP:3462). Physical order is serial.
 - **Wave exit evidence checklist:**
@@ -34,7 +34,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-01 — Common obstacle classification (MP:1860)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-A.md` / `governance/tickets/plans/PLAN_T-IGX-109-A.md` / `ii-w6-01` (reservation free at 2026-12-04; re-check at scaffold).
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-A.md` / `governance/tickets/plans/PLAN_T-IGX-125-A.md` / `ii-w6-01` (reservation free at 2026-12-04; re-check at scaffold).
 - **Entry checks:** EC; ENTRY-W6 (MP:3439); explicit deps II-W5-01..07 (MP:1872); extra: closure text "qualified W5 and applicable earlier mechanisms" (MP:1898) - list the applicable mechanisms in the ticket (DEC-06); W1 verified ERL, Self-Healing, Decision Verification and canonical lifecycle paths (MP:1874).
 - **Objective:** Map all II-OPR-06 failure classes to typed existing owner signals (MP:1864); distinguish uncertainty, transient and terminal outcomes (MP:1876).
 - **Deliverables / evidence:** Failure taxonomy crosswalk, fault fixtures and classification traces (MP:1880); evidence record with exact reviewed source/candidate identity, procedure, result, limitations (MP:1894).
@@ -47,7 +47,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-02 — Recovery strategy selection (MP:1902)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-B.md` / `governance/tickets/plans/PLAN_T-IGX-109-B.md` / `ii-w6-02`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-B.md` / `governance/tickets/plans/PLAN_T-IGX-125-B.md` / `ii-w6-02`.
 - **Entry checks:** EC; ENTRY-W6; dep II-W6-01 (MP:1914); same applicable-mechanism list (MP:1940).
 - **Objective:** Select authorized recovery strategies by failure class, remaining budget, effect uncertainty and prerequisites (MP:1906, 1918).
 - **Deliverables / evidence:** Recovery decision records, candidate alternatives, reconciliation receipts and denied cases (MP:1922, 1936).
@@ -60,7 +60,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-03 — Local work correction (MP:1944)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-C.md` / `governance/tickets/plans/PLAN_T-IGX-109-C.md` / `ii-w6-03`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-C.md` / `governance/tickets/plans/PLAN_T-IGX-125-C.md` / `ii-w6-03`.
 - **Entry checks:** EC; ENTRY-W6; dep II-W6-02 (MP:1956); UER and Reliability retry identity contracts are named supporting contracts (MP:1954) - W1-07 must bind their paths.
 - **Objective:** Repair a failed local step while retaining unaffected accepted outputs and effect history (MP:1948, 1960).
 - **Deliverables / evidence:** Before/after task evidence, unaffected artifact identities, local retry metadata/events or execution retry generation receipts with preserved Task/Run/Attempt/Execution identity; before/after identity tuples, retry metadata, effect reconciliation, unchanged unaffected artifacts; whole-Run retry contrast under authorized policy (MP:1964, 1978).
@@ -73,7 +73,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-04 — Global strategy revision (MP:1986)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-D.md` / `governance/tickets/plans/PLAN_T-IGX-109-D.md` / `ii-w6-04`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-D.md` / `governance/tickets/plans/PLAN_T-IGX-125-D.md` / `ii-w6-04`.
 - **Entry checks:** EC; ENTRY-W6; deps II-W3-04, II-W6-02 (MP:1998), cross-wave edge from W3-04 (accepted revision semantics); supporting contracts "W3 revision contracts" (MP:1996).
 - **Objective:** Revise global strategy when a design assumption fails, using accepted plan revision semantics and evidence invalidation (MP:1990, 2002).
 - **Deliverables / evidence:** Original assumption, revised graph, dependency and authority checks, oracle results (MP:2006, 2020).
@@ -86,7 +86,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-05 — Independent branch continuation (MP:2028)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-E.md` / `governance/tickets/plans/PLAN_T-IGX-109-E.md` / `ii-w6-05`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-E.md` / `governance/tickets/plans/PLAN_T-IGX-125-E.md` / `ii-w6-05`.
 - **Entry checks:** EC; ENTRY-W6; dep II-W6-01 (MP:2040); W4 parallelism is a supporting mechanism (MP:2038), W4-07 accepted before ENTRY-W5 via GATE-II-CORE.
 - **Objective:** Continue eligible independent work during local obstruction (MP:2032); represent wait/dependency, deadline and cancellation in the canonical lifecycle (MP:2044).
 - **Deliverables / evidence:** Faulted branch trace with independent completions and blocked dependent nodes (MP:2048, 2062).
@@ -99,7 +99,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-06 — Goal completeness verification (MP:2070)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-F.md` / `governance/tickets/plans/PLAN_T-IGX-109-F.md` / `ii-w6-06`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-F.md` / `governance/tickets/plans/PLAN_T-IGX-125-F.md` / `ii-w6-06`.
 - **Entry checks:** EC; ENTRY-W6; dep II-W6-01 (MP:2082); domain owner for product-domain criteria must be named in the ticket (MP:2078).
 - **Objective:** Evaluate completeness of the accepted goal by criterion, artifact validity, domain oracle and current plan revision (MP:2074, 2086).
 - **Deliverables / evidence:** Criterion-to-evidence matrix with pass/fail/incomplete and provenance (MP:2090, 2104).
@@ -112,7 +112,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-07 — Independent outcome evaluation (MP:2112)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-G.md` / `governance/tickets/plans/PLAN_T-IGX-109-G.md` / `ii-w6-07`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-G.md` / `governance/tickets/plans/PLAN_T-IGX-125-G.md` / `ii-w6-07`.
 - **Entry checks:** EC; ENTRY-W6; deps II-W4-05, II-W6-06 (MP:2124), cross-wave edge from W4-05; independent evaluator identity and the blind-rubric adjudicator named in the ticket before its Approved line (DEC-10; MP leaves them unnamed).
 - **Objective:** Use an independent evaluator strategy and deterministic checks where feasible, with blind rubric and adjudication (MP:2116, 2128).
 - **Deliverables / evidence:** Positive and deceptive-output trials, evaluator identities, disagreements and oracle verdicts (MP:2132, 2146).
@@ -125,7 +125,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W6-08 — Controlled stop and escalation (MP:2154)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-109-H.md` / `governance/tickets/plans/PLAN_T-IGX-109-H.md` / `ii-w6-08`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-125-H.md` / `governance/tickets/plans/PLAN_T-IGX-125-H.md` / `ii-w6-08`.
 - **Entry checks:** EC; ENTRY-W6; dep II-W6-02 (MP:2166); Diagnostics and ERI are read-only interpretation only (MP:2164, 2170); this is the last W6 package whose acceptance completes the W6 producer set for GATE-II-ADAPTIVE (MP:3235).
 - **Objective:** Implement explicit bounded stop, wait, cancellation and reserved escalation using canonical owners (MP:2158); expose genuine blockers (MP:2170).
 - **Deliverables / evidence:** Terminal/wait disposition traces, reason, budget, resume trigger and authority evidence; diagnostic reconstruction trace, read-only boundary checks and unsupported-mode limitations (MP:2174, 2188).
@@ -139,7 +139,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 ## W7 — Adaptation (6 packages)
 
 - **Entry:** ENTRY-W7 = EXIT-W6 (MP:3441). MP:152 adds "required telemetry" (unnamed, no producing package); DEC-05 default: telemetry means the named W6 outputs that W1-07 lists; W7-01 entry checks verify those outputs exist (MP:152; hub DEC-05). ENTRY-W7 is not a gate and has no decision ticket.
-- **Exit:** EXIT-W7 = W7-01..06 (MP:3442). Feeds GATE-II-ADAPTIVE with EXIT-W5 and EXIT-W6 (MP:3450); decision ticket T-IGX-114-D.
+- **Exit:** EXIT-W7 = W7-01..06 (MP:3442). Feeds GATE-II-ADAPTIVE with EXIT-W5 and EXIT-W6 (MP:3450); decision ticket T-IGX-130-D.
 - **Wave-level preconditions:** EC; minimum availability for W7 established in W1: AHI proposal/approval/version, Memory, telemetry and experiment mechanisms (MP:89); the held-out population custody and final-population isolation rules of MP section 9 bound by W1-05 and locked by W1-07 (MP:3362-3364; DEC-18); AHI is governed configuration adaptation, not training or autonomous production promotion (historical input II-AUD-04, MP:3255, must be replayed by W1-02 before relying on it).
 - **Execution order (serial):** W7-01 -> W7-02 -> W7-03 -> W7-04 -> W7-05 -> W7-06. Logical constraints: 02, 04, 05 need only 01; 03 needs 02; 06 needs 04 and 05 (MP:2418). MP structural path 01 -> 02 -> 03 (MP:3462).
 - **Wave exit evidence checklist:**
@@ -152,7 +152,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-01 — Feed verified outcomes into AHI (MP:2196)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-A.md` / `governance/tickets/plans/PLAN_T-IGX-110-A.md` / `ii-w7-01`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-A.md` / `governance/tickets/plans/PLAN_T-IGX-126-A.md` / `ii-w7-01`.
 - **Entry checks:** EC; ENTRY-W7 (MP:3441); deps II-W6-01..08 (MP:2208), read as package edges only (DEC-16); extra: "required telemetry" outputs named by W1-07 exist (DEC-05).
 - **Objective:** Feed verified scoped outcomes and canonical telemetry into AHI proposal inputs without new evidence authority (MP:2200, 2212).
 - **Deliverables / evidence:** Signal mapping, provenance, scope and accepted/rejected input examples (MP:2216, 2230).
@@ -165,7 +165,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-02 — Identify successful strategy patterns (MP:2238)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-B.md` / `governance/tickets/plans/PLAN_T-IGX-110-B.md` / `ii-w7-02`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-B.md` / `governance/tickets/plans/PLAN_T-IGX-126-B.md` / `ii-w7-02`.
 - **Entry checks:** EC; ENTRY-W7; dep II-W7-01 (MP:2250).
 - **Objective:** Derive successful strategy patterns from validated outcomes with conditions, failure modes, provenance and retention (MP:2242, 2254).
 - **Deliverables / evidence:** Pattern records and validation trials with counterexamples (MP:2258, 2272).
@@ -178,7 +178,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-03 — Experience reuse in future executions (MP:2280)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-C.md` / `governance/tickets/plans/PLAN_T-IGX-110-C.md` / `ii-w7-03`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-C.md` / `governance/tickets/plans/PLAN_T-IGX-126-C.md` / `ii-w7-03`.
 - **Entry checks:** EC; ENTRY-W7; dep II-W7-02 (MP:2292); extra: population custody and final-population isolation bound in W1-05 and locked in W1-07 (MP:3362-3364; DEC-18); held-out custody holder named in the ticket (MP section 9 gives the custody principle only).
 - **Objective:** Retrieve scoped validated experience for future planning (MP:2284); compare enabled/disabled arms with fresh tasks (MP:2296).
 - **Deliverables / evidence:** Randomized comparable trials, retrieval provenance, quality/cost and freshness measurements (MP:2300, 2314).
@@ -191,7 +191,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-04 — Model/tool optimization recommendations (MP:2322)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-D.md` / `governance/tickets/plans/PLAN_T-IGX-110-D.md` / `ii-w7-04`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-D.md` / `governance/tickets/plans/PLAN_T-IGX-126-D.md` / `ii-w7-04`.
 - **Entry checks:** EC; ENTRY-W7; dep II-W7-01 (MP:2334); matched-condition comparison needs W1 locked quality and policy limits (MP:2346).
 - **Objective:** Recommend model/tool strategy changes from verified metrics (MP:2326); compare quality and full cost under matched conditions (MP:2338).
 - **Deliverables / evidence:** Versioned proposals and independent recommendation evaluation including failures (MP:2342, 2356).
@@ -204,7 +204,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-05 — Durable governance of adaptation decisions (MP:2364)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-E.md` / `governance/tickets/plans/PLAN_T-IGX-110-E.md` / `ii-w7-05`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-E.md` / `governance/tickets/plans/PLAN_T-IGX-126-E.md` / `ii-w7-05`.
 - **Entry checks:** EC; ENTRY-W7; dep II-W7-01 (MP:2376); existing approval storage verified by W1 (MP:2378); approval authority for adaptation decisions is unnamed in MP (UNKNOWN; name in ticket).
 - **Objective:** Preserve proposal, approval, profile revision and rollback identity across restart using existing governance/storage owners (MP:2368, 2380).
 - **Deliverables / evidence:** Durable approval and restart records, rejected stale or unauthorized proposal cases (MP:2384, 2398).
@@ -217,7 +217,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W7-06 — Controlled experiments, promotion and rollback (MP:2406)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-110-F.md` / `governance/tickets/plans/PLAN_T-IGX-110-F.md` / `ii-w7-06`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-126-F.md` / `governance/tickets/plans/PLAN_T-IGX-126-F.md` / `ii-w7-06`.
 - **Entry checks:** EC; ENTRY-W7; deps II-W7-04, II-W7-05 (MP:2418); promotion authority unnamed in MP (UNKNOWN; name the independent approver in the ticket); last W7 package, producer of GATE-II-ADAPTIVE (MP:3235).
 - **Objective:** Evaluate scoped shadow/canary experiments, independent approval, versioned promotion and rollback through AHI owners (MP:2410, 2422).
 - **Deliverables / evidence:** Controlled experiment results, promotion authority and induced-regression rollback trace (MP:2426, 2440).
@@ -230,8 +230,8 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ## W8 — Enterprise scale and consumers (8 packages)
 
-- **Entry:** ENTRY-W8 = GATE-II-ADAPTIVE (MP:3443; MP:124, 153). Decision ticket T-IGX-114-D (Operator opens; evidence owner Tools / Verification / AHI, MP:3235). Before ENTRY-W8 the orchestrator rechecks II-FIND-11/12 closure by W0-06 owner acceptances (DEC-08; MP:113) because W8-07 depends on it, and the Operator decides any environment-freeze change needed for distributed infrastructure (T-IGX-079-G:35, DEC-07).
-- **Exit:** EXIT-W8 = W8-01..08 (MP:3444). Feeds GATE-II-ENTERPRISE (MP:3451; produced by W8-08, MP:3236); decision ticket T-IGX-114-E.
+- **Entry:** ENTRY-W8 = GATE-II-ADAPTIVE (MP:3443; MP:124, 153). Decision ticket T-IGX-130-D (Operator opens; evidence owner Tools / Verification / AHI, MP:3235). Before ENTRY-W8 the orchestrator rechecks II-FIND-11/12 closure by W0-06 owner acceptances (DEC-08; MP:113) because W8-07 depends on it, and the Operator decides any environment-freeze change needed for distributed infrastructure (T-IGX-079-G:35, DEC-07).
+- **Exit:** EXIT-W8 = W8-01..08 (MP:3444). Feeds GATE-II-ENTERPRISE (MP:3451; produced by W8-08, MP:3236); decision ticket T-IGX-130-E.
 - **Wave-level preconditions:** EC; minimum availability for W8 established in W1: actual multi-worker capacity, claim/fencing, durable stores, tenant boundary, AW dispatch and existing host contracts, with production live scope distinguished from provider-neutral scope (MP:90); W1-07 defines "required infrastructure" inside the environment freeze and states whether it satisfies MP:2470-2474 (T-IGX-079-G:35); load profile numbers are set by W1, never invented here (MP:3393).
 - **Execution order (serial):** W8-01 -> W8-02 -> W8-03 -> W8-04 -> W8-05 -> W8-06 -> W8-07 -> W8-08. Logical constraints: 02 and 04 need 01; 03 needs 01 and 02; 05 needs 03 and 04; 06 needs 02 and 03; 07 needs 04, 05, 06 and the SFX/SEF reconciliation; 08 needs all (MP:2754). MP structural path 01 -> 02 -> 03 -> 05 -> 07 -> 08 (MP:3462).
 - **Wave exit evidence checklist:**
@@ -245,7 +245,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-01 — Resolve process-local parallelism limitations (MP:2448)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-A.md` / `governance/tickets/plans/PLAN_T-IGX-111-A.md` / `ii-w8-01`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-A.md` / `governance/tickets/plans/PLAN_T-IGX-127-A.md` / `ii-w8-01`.
 - **Entry checks:** EC; ENTRY-W8 (MP:3443, ADAPTIVE decision recorded); deps II-W7-01..06 (MP:2460), package edges only (DEC-16); extra: Operator decision on environment freeze versus "required infrastructure" recorded before this package (DEC-07; infrastructure authority UNKNOWN, MP:2486 says only "proper authority"); infrastructure manifest scope bound by W1-07.
 - **Objective:** Qualify actual distributed execution topology, independent workers, bounded fan-out, admission, queue and overload behavior under declared profiles (MP:2452, 2464).
 - **Deliverables / evidence:** Infrastructure manifest, worker/claim traces, load curves, saturation and latency data; fairness and backpressure trials (MP:2468, 2482).
@@ -258,7 +258,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-02 — Distributed budget enforcement (MP:2490)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-B.md` / `governance/tickets/plans/PLAN_T-IGX-111-B.md` / `ii-w8-02`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-B.md` / `governance/tickets/plans/PLAN_T-IGX-127-B.md` / `ii-w8-02`.
 - **Entry checks:** EC; ENTRY-W8; dep II-W8-01 (MP:2502); W5-07 is a named supporting mechanism (MP:2500) and canonical Budget owner paths are bound by W1-07 (DEC-04).
 - **Objective:** Qualify distributed aggregate budgets across workers, contention, provider quotas, cancellation and process failure (MP:2494, 2506); reuse the canonical Budget subsystem (Budget enforces and accounts, Execution coordinates, Capacity owns infrastructure admission, AW owns the worker envelope, MP:2506).
 - **Deliverables / evidence:** Cross-worker reservation/settlement traces and retry/load measurements; Budget-owned reservation/consumption/settlement receipts and Execution admission correlation under actual concurrency scope (MP:2510, 2524).
@@ -271,7 +271,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-03 — Recovery after process loss (MP:2532)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-C.md` / `governance/tickets/plans/PLAN_T-IGX-111-C.md` / `ii-w8-03`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-C.md` / `governance/tickets/plans/PLAN_T-IGX-127-C.md` / `ii-w8-03`.
 - **Entry checks:** EC; ENTRY-W8; deps II-W8-01, II-W8-02 (MP:2544); durable stores and claim/fencing verified by W1 (MP:2546, 90).
 - **Objective:** Inject worker/process loss, duplicate delivery, uncertain external effect and claim loss under load (MP:2536); prove durable resume and fencing (MP:2548).
 - **Deliverables / evidence:** Restart, claim, checkpoint, reconciliation and effect receipt records across processes (MP:2552, 2566).
@@ -284,7 +284,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-04 — Tenant isolation in cooperation (MP:2574)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-D.md` / `governance/tickets/plans/PLAN_T-IGX-111-D.md` / `ii-w8-04`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-D.md` / `governance/tickets/plans/PLAN_T-IGX-127-D.md` / `ii-w8-04`.
 - **Entry checks:** EC; ENTRY-W8; dep II-W8-01 (MP:2586); tenant boundary verified by W1 (MP:2588, 90); security owner named in the ticket (MP:2582 names the area only).
 - **Objective:** Exercise tenant and principal isolation across goal, child, context, message, artifact, tool, evidence and experience paths under mixed load (MP:2578, 2590).
 - **Deliverables / evidence:** Cross-tenant negative matrix and per-tenant resource/trace observations (MP:2594, 2608).
@@ -297,7 +297,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-05 — Adversarial and security qualification (MP:2616)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-E.md` / `governance/tickets/plans/PLAN_T-IGX-111-E.md` / `ii-w8-05`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-E.md` / `governance/tickets/plans/PLAN_T-IGX-127-E.md` / `ii-w8-05`.
 - **Entry checks:** EC; ENTRY-W8; deps II-W8-03, II-W8-04 (MP:2628); security and domain owners named in the ticket (MP:2624); attack fixtures run only in a sandbox inside the environment freeze.
 - **Objective:** Adversarially exercise prompt injection, poisoned experience, forged receipts, malformed tools, unsafe generated code and policy boundaries (MP:2620, 2632); use Observability as canonical telemetry owner with Security/Governance for access, retention and redaction (MP:2632).
 - **Deliverables / evidence:** Attack fixtures, denial receipts, sandbox and telemetry redaction tests under declared scope; access/denial fixtures, retention/deletion receipts and redaction evidence (MP:2636, 2650).
@@ -310,7 +310,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-06 — Autonomous Work integration (MP:2658)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-F.md` / `governance/tickets/plans/PLAN_T-IGX-111-F.md` / `ii-w8-06`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-F.md` / `governance/tickets/plans/PLAN_T-IGX-127-F.md` / `ii-w8-06`.
 - **Entry checks:** EC; ENTRY-W8; deps II-W8-02, II-W8-03 (MP:2670); AW composition verified by W1 (MP:2672); historical II-AUD-01 (AW docs vs code disagree) is an input replayed by W1-02, not a current PASS (MP:3252); background-work approval authority UNKNOWN (name in ticket).
 - **Objective:** Integrate persistent goals through AW-owned responsibility, cadence, dispatch, recovery episode and continuity services (MP:2662, 2674).
 - **Deliverables / evidence:** Durable multi-execution goal trace across wake-up, interruption, recovery and resume (MP:2678, 2692).
@@ -323,7 +323,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-07 — SFX and SEF consumer contract (MP:2700)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-G.md` / `governance/tickets/plans/PLAN_T-IGX-111-G.md` / `ii-w8-07`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-G.md` / `governance/tickets/plans/PLAN_T-IGX-127-G.md` / `ii-w8-07`.
 - **Entry checks:** EC; ENTRY-W8; deps II-W8-04, II-W8-05, II-W8-06 (MP:2712); extra: II-FIND-11/12 closed by W0-06 owner acceptances and rechecked at ENTRY-W8 (DEC-08; MP:113); SFX/SEF owners named in the ticket; HO-2 remains binding until OD-SEF-R2 and SEF acceptance (MP:102); SEF is not a prerequisite of Intelligence qualification (MP:104).
 - **Objective:** Qualify reference adopters across six workload families using the shared semantic contract and preserve domain responsibilities (MP:2704); replay the prior accepted consumer revision (MP:2716).
 - **Deliverables / evidence:** Consumer contract and compatibility matrix, six real oracle-backed adoption runs, old-revision replay and boundary audit (MP:2720, 2734).
@@ -336,7 +336,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W8-08 — ARCH-FREEZE impact and regression (MP:2742)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-111-H.md` / `governance/tickets/plans/PLAN_T-IGX-111-H.md` / `ii-w8-08`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-127-H.md` / `governance/tickets/plans/PLAN_T-IGX-127-H.md` / `ii-w8-08`.
 - **Entry checks:** EC; ENTRY-W8; deps II-W8-01..07 (MP:2754); exact candidate SHA pinned; EVOL-X / ENT-AUDIT-X / IIAC owners and their existing impact classification rules identified (MP:2750-2752).
 - **Objective:** Apply the existing EVOL-X/ENT-AUDIT-X impact classification to changed Foundation owners (MP:2746); replay mandatory affected qualifications at the exact candidate (MP:2758).
 - **Deliverables / evidence:** Impact manifest, selected regression rationale, raw test results and existing certification references (MP:2762, 2776).
@@ -349,7 +349,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ## W9 — Independent qualification (8 packages)
 
-- **Entry:** ENTRY-W9 = GATE-II-ENTERPRISE (MP:3445; MP:125, 154). Decision ticket T-IGX-114-E (Operator opens; evidence owner Capacity / Security / Execution, MP:3236).
+- **Entry:** ENTRY-W9 = GATE-II-ENTERPRISE (MP:3445; MP:125, 154). Decision ticket T-IGX-130-E (Operator opens; evidence owner Capacity / Security / Execution, MP:3236).
 - **Exit:** EXIT-W9 = AC-14-RECORD + W9-01..08 (MP:3446); EXIT-W9 alone owns formal W9 closure (MP:3419); owner = Operator by DEC-09 default (not stated in MP).
 - **Wave-level preconditions:** EC; W9 minimum availability: applicable existing qualification, independent certification, evidence access and publication authority (MP:91); four distinct populations (development, tuning, wave qualification, final W9 held-out) sealed by W1-05, locked by W1-07; no final tasks, answers, oracle details or task-level outcomes in implementer context, experience, adaptation, evaluator training or profile/strategy selection (MP:3364); named independent parties per package recorded in each ticket before its Approved line (DEC-10): custody/reveal (W9-01), certifier (W9-03, W9-06), external reviewer (W9-05), gate certifier (W9-08); leak or overlap means preserve failure, stop the claim, require an independently re-sealed disjoint set and a matched rerun, never selective retuning, never result-based threshold changes (MP:3364); load profiles LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-TENANT with numbers defined by W1 (MP:3393).
 - **Execution order (serial, recommended):** W9-01 -> W9-02 -> W9-03 -> W9-04 -> W9-05 -> W9-06 -> W9-07, then the closure sequence below. Logical constraints: 02, 03, 04, 05 need only 01; 06 needs 05; 07 needs 01..06; W9-08 needs 01..07 plus AC-14-RECORD (MP:3090, 3458). The MP structural path is 01 -> 05 -> 06 -> 07 (MP:3462); the recommended order places the independent audit and certification after the quantitative packages so the exact-SHA candidate is stable (MP:2978: reject stale SHA); this is a recommendation, not an MP requirement.
@@ -359,14 +359,14 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
   - [ ] II-AC-01..13 acceptance by the Program acceptance owner (identity UNKNOWN; MP:3238-3250), each AC row's evidence complete.
   - [ ] Independent AC-14 component: W9-05 audit and W9-06 certification, human external parties named (MP:3251, 3453).
   - [ ] Publication 1: W9-07 pre-decision dossier SHA (DEC-09; MP:3458).
-  - [ ] Authorized gate decision and gate record (T-IGX-114-F) before W9-08 acceptance.
+  - [ ] Authorized gate decision and gate record (T-IGX-130-F) before W9-08 acceptance.
   - [ ] Publication 2: W9-08 decision record SHA (DEC-09), human push only.
   - [ ] W9-08 acceptance record; EXIT-W9 written by the Operator.
   - [ ] Register rows `II-W9-*` updated only under an approved ticket scope.
 
 ### II-W9-01 — Final behavioral benchmark (MP:2784)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-A.md` / `governance/tickets/plans/PLAN_T-IGX-112-A.md` / `ii-w9-01`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-A.md` / `governance/tickets/plans/PLAN_T-IGX-128-A.md` / `ii-w9-01`.
 - **Entry checks:** EC; ENTRY-W9 (MP:3445, ENTERPRISE decision recorded); deps II-W8-01..08 (MP:2796), package edges only (DEC-16); extra: independent custody and reveal party named in the ticket (DEC-10); population manifests, custody log and contamination-negative procedure from W1-05/W1-07 present (MP:3364); immutable evidence available (MP:2798).
 - **Objective:** Run the sealed held-out behavioral suite with approved profiles, oracles and repeated trials at the exact candidate (MP:2788, 2800).
 - **Deliverables / evidence:** Raw per-family trials, failures, metrics, uncertainty and reproducible commands; final manifest/digest, disjointness and access audit, contamination-negative result, independent reveal record and raw trial evidence (MP:2804, 2818).
@@ -379,7 +379,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-02 — Comparison with W1 baseline (MP:2826)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-B.md` / `governance/tickets/plans/PLAN_T-IGX-112-B.md` / `ii-w9-02`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-B.md` / `governance/tickets/plans/PLAN_T-IGX-128-B.md` / `ii-w9-02`.
 - **Entry checks:** EC; ENTRY-W9; dep II-W9-01 (MP:2838); matched blind W1 baseline availability from independent custody (MP:3364) or an explicit unmatched-limitation plan; manifest IDs, conditions and access history reconcilable (MP:2854).
 - **Objective:** Compare the W9 target and the W1 baseline under matched model, tools, budget, task and quality (MP:2830); quantify uncertainty and unmatched factors (MP:2842).
 - **Deliverables / evidence:** Paired or controlled comparison with per-family outcomes, cost/time and limitations (MP:2846, 2860).
@@ -392,7 +392,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-03 — Multi-domain qualification (MP:2868)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-C.md` / `governance/tickets/plans/PLAN_T-IGX-112-C.md` / `ii-w9-03`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-C.md` / `governance/tickets/plans/PLAN_T-IGX-128-C.md` / `ii-w9-03`.
 - **Entry checks:** EC; ENTRY-W9; dep II-W9-01 (MP:2880); extra: domain owners and certifier named in the ticket (DEC-10); the six families and 17 fault classes enumerated from W1-07 locked sets (MP:2872; counts as stated by MP, enumeration UNKNOWN here).
 - **Objective:** Independently reconcile all six reference families, 17 fault classes and operational obligation evidence to the required oracles (MP:2872, 2884).
 - **Deliverables / evidence:** Coverage matrix with case IDs, exact candidate, results and unresolved findings (MP:2888, 2902).
@@ -405,7 +405,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-04 — Cost and latency verification (MP:2910)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-D.md` / `governance/tickets/plans/PLAN_T-IGX-112-D.md` / `ii-w9-04`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-D.md` / `governance/tickets/plans/PLAN_T-IGX-128-D.md` / `ii-w9-04`.
 - **Entry checks:** EC; ENTRY-W9; dep II-W9-01 (MP:2922); extra: locked workload envelope, W1 thresholds and the six load profiles LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-TENANT with W1-defined numbers (MP:3393); required infrastructure per the DEC-07 outcome (Operator freeze decision; infrastructure authority UNKNOWN); independent evaluation party named in the ticket (MP names none).
 - **Objective:** Independently verify all II-OPR-03 metrics and scale/overhead claims against the locked workload envelope and full accounting (MP:2914, 2926).
 - **Deliverables / evidence:** Per-metric measured results, percentile distributions, telemetry overhead, cost denominator and workload manifests (MP:2930, 2944).
@@ -418,7 +418,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-05 — Independent architecture audit (MP:2952)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-E.md` / `governance/tickets/plans/PLAN_T-IGX-112-E.md` / `ii-w9-05`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-E.md` / `governance/tickets/plans/PLAN_T-IGX-128-E.md` / `ii-w9-05`.
 - **Entry checks:** EC; ENTRY-W9; dep II-W9-01 (MP:2964); extra: separate qualified reviewer (external human party) named in the ticket before its Approved line (DEC-10); exact candidate SHA pinned (MP:2974); the reviewer has had no part in implementation.
 - **Objective:** Conduct a separate exact-candidate architecture audit of authority, tiers, owner boundaries, contracts and evidence traceability (MP:2956, 2968).
 - **Deliverables / evidence:** Independent scoped findings and reproducible checks, exact SHA and role provenance (MP:2972, 2986).
@@ -431,7 +431,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-06 — Enterprise delta certification (MP:2994)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-F.md` / `governance/tickets/plans/PLAN_T-IGX-112-F.md` / `ii-w9-06`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-F.md` / `governance/tickets/plans/PLAN_T-IGX-128-F.md` / `ii-w9-06`.
 - **Entry checks:** EC; ENTRY-W9; dep II-W9-05 (MP:3006); extra: existing certification authority (Path B) and the external certifier named in the ticket (DEC-10); required FRZ/EVOL/ENT/IIAC evidence tied to the exact candidate and declared scope (MP:2998, 3010); W8-08 impact manifest and certification references available (MP:2762).
 - **Objective:** Complete the applicable enterprise delta certification via the existing authority, tying required FRZ/EVOL/ENT/IIAC evidence to the exact candidate and declared scope (MP:2998, 3010).
 - **Deliverables / evidence:** Independent certification record, affected-domain dispositions and explicit limitations (MP:3014, 3028).
@@ -444,7 +444,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-07 — Documentation and evidence publication (MP:3036)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-G.md` / `governance/tickets/plans/PLAN_T-IGX-112-G.md` / `ii-w9-07`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-G.md` / `governance/tickets/plans/PLAN_T-IGX-128-G.md` / `ii-w9-07`.
 - **Entry checks:** EC; ENTRY-W9; deps II-W9-01..06 (MP:3048); extra: authorized publisher and publication route named in the ticket (human publication; MP:3044 "authorized publisher"); all raw evidence immutable and retrievable (MP:3060); candidate SHA identical across W9-01..06.
 - **Objective:** Assemble and publish immutable evidence, source pins, final acceptance mapping and canonical navigation through the authorized route (MP:3040, 3052); this is the pre-decision qualification dossier (MP:3458).
 - **Deliverables / evidence:** Publication SHA and evidence manifest, links, digests and review provenance (MP:3056, 3070).
@@ -457,7 +457,7 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ### II-W9-08 — Consumer gate opening (MP:3078)
 
-- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-112-H.md` / `governance/tickets/plans/PLAN_T-IGX-112-H.md` / `ii-w9-08`.
+- **Ticket / plan file / worktree slug:** `governance/tickets/T-IGX-128-H.md` / `governance/tickets/plans/PLAN_T-IGX-128-H.md` / `ii-w9-08`.
 - **Entry checks:** EC; ENTRY-W9; deps II-W9-01..07 (MP:3090) plus AC-14-RECORD (MP:3456, 3458); the package plan may be prepared earlier, but acceptance waits for the closure order; II-AC-01..13 accepted and the independent AC-14 component accepted before the decision (MP:3102, 3116); gate certifier named in the ticket (DEC-10); GATE-INTELLIGENCE-CONSUME is not a prerequisite edge into this package (MP:139).
 - **Objective:** Execute only the final authorized decision sequence in MP section 5.1 (MP:3082); bind consumer scope to the exact certified candidate and accepted criteria (MP:3094).
 - **Deliverables / evidence:** Operator/authorized certifier gate record, AC-14 completion and W9-08 acceptance record; formal W9 closure belongs only to EXIT-W9 (MP:3098, 3112).
@@ -470,11 +470,11 @@ MP block layout used for cites (verified uniform for all 30 packages): heading h
 
 ## Gate tickets
 
-Documentation-only decision records. No product path is touched, so no File Exchange SPEC is needed unless a product path appears (DEC-20 analogy; UNVERIFIED for these tickets). Each ticket is scaffolded from its reserved number (re-check free at scaffold time; existing tickets seen under `governance/tickets/` at 2026-12-04 are only T-IGX-100-A..103-A in the 1xx range). Each has its own plan file `governance/tickets/plans/PLAN_T-IGX-114-<L>.md`, digest and Operator `Approved` line. A gate decision never replaces ticket approval (MP:156). The Operator is the sole opening authority; the MP section 8 owner assembles and attests the evidence (T-IGX-079-G:31); independent verification of the evidence set by `independent-quality-auditor` in a fresh session (DEC-10). "Qualified wave" and "integrated wave evidence" are undefined in MP (MP:156); the template and thresholds come from W1-07 (DEC-15).
+Documentation-only decision records. No product path is touched, so no File Exchange SPEC is needed unless a product path appears (DEC-20 analogy; UNVERIFIED for these tickets). Each ticket is scaffolded from its reserved number (re-check free at scaffold time; existing tickets seen under `governance/tickets/` at 2026-12-04 are T-IGX-100-A..103-A plus 104-A and 105-A from other roadmaps in the 1xx range; hence the IX block is 120..130, hub section 10). Each has its own plan file `governance/tickets/plans/PLAN_T-IGX-130-<L>.md`, digest and Operator `Approved` line. A gate decision never replaces ticket approval (MP:156). The Operator is the sole opening authority; the MP section 8 owner assembles and attests the evidence (T-IGX-079-G:31); independent verification of the evidence set by `independent-quality-auditor` in a fresh session (DEC-10). "Qualified wave" and "integrated wave evidence" are undefined in MP (MP:156); the template and thresholds come from W1-07 (DEC-15).
 
-### T-IGX-114-D — GATE-II-ADAPTIVE decision record
+### T-IGX-130-D — GATE-II-ADAPTIVE decision record
 
-- **File / plan / slug:** `governance/tickets/T-IGX-114-D.md` / `governance/tickets/plans/PLAN_T-IGX-114-D.md` / worktree slug `ii-gate-adaptive` (documentation branch; slug convention for gate tickets UNVERIFIED).
+- **File / plan / slug:** `governance/tickets/T-IGX-130-D.md` / `governance/tickets/plans/PLAN_T-IGX-130-D.md` / worktree slug `ii-gate-adaptive` (documentation branch; slug convention for gate tickets UNVERIFIED).
 - **Preconditions:** EXIT-W5, EXIT-W6, EXIT-W7 recorded (MP:3450); producing packages W5-07, W6-08, W7-06 accepted (MP:3235); no GATE-II-* is a prerequisite of a package producing it (MP:156).
 - **Evidence owner:** Tools / Verification / AHI (MP:3235) assembles and attests tool, recovery, verification and adaptation evidence; acceptance rows II-AC-05 through II-AC-08 (MP:3235; rows MP:3242-3245).
 - **Evidence set:** per-package acceptance records and exact source SHA for W5-01..07, W6-01..08, W7-01..06; integrated wave evidence per the W1-07 template; any cross-wave edge evidence (W3-04 for W6-04, W4-05 for W6-07); independent verification report.
@@ -482,9 +482,9 @@ Documentation-only decision records. No product path is touched, so no File Exch
 - **Verification:** VAL; independent verification of the evidence set; no capability certification is implied ("Allows W8", not a certificate, by analogy to MP:3232-3233 wording; for ADAPTIVE the MP column states acceptance rows only).
 - **Escalation triggers:** any package accepted without independent audit; missing AC evidence; any attempt to open the gate by an agent; conflict between the section 8 owner and the acting Operator record.
 
-### T-IGX-114-E — GATE-II-ENTERPRISE decision record
+### T-IGX-130-E — GATE-II-ENTERPRISE decision record
 
-- **File / plan / slug:** `governance/tickets/T-IGX-114-E.md` / `governance/tickets/plans/PLAN_T-IGX-114-E.md` / `ii-gate-enterprise`.
+- **File / plan / slug:** `governance/tickets/T-IGX-130-E.md` / `governance/tickets/plans/PLAN_T-IGX-130-E.md` / `ii-gate-enterprise`.
 - **Preconditions:** EXIT-W8 recorded (MP:3451, 3444); W8-08 accepted (MP:3236); the Operator freeze decision (DEC-07) taken earlier and recorded.
 - **Evidence owner:** Capacity / Security / Execution (MP:3236) assembles and attests distributed, isolation, durability and regression evidence; acceptance rows II-AC-09 and II-AC-10 (MP:3236). II-AC-10 also requires W9-04, which runs after this gate (MP:3247; Open items 3), so the gate evidence covers the W8 portion and records W9-04 as pending.
 - **Evidence set:** acceptance records for W8-01..08 with exact SHA; real distributed proof on the declared infrastructure; W8-08 exact-SHA recertification; independent verification report.
@@ -492,17 +492,17 @@ Documentation-only decision records. No product path is touched, so no File Exch
 - **Verification:** VAL; independent verification of the evidence set.
 - **Escalation triggers:** process-local evidence offered as distributed proof; unresolved II-FIND-11/12 affecting W8-07; any security regression open (MP:2648); agent attempt to open the gate.
 
-### T-IGX-114-F — GATE-INTELLIGENCE-CONSUME decision record
+### T-IGX-130-F — GATE-INTELLIGENCE-CONSUME decision record
 
-- **File / plan / slug:** `governance/tickets/T-IGX-114-F.md` / `governance/tickets/plans/PLAN_T-IGX-114-F.md` / `ii-gate-consume`.
-- **Nature:** the authorized consumer-gate decision record, produced by the W9 closure order; it is not a precondition of II-W9-08 as an edge (MP:139, 3237) but AC-14-RECORD, which follows the decision, is required by W9-08 (MP:3458). The split of the record between this ticket and T-IGX-112-H (W9-08) is fixed by the brief, not by MP (Open items 6).
+- **File / plan / slug:** `governance/tickets/T-IGX-130-F.md` / `governance/tickets/plans/PLAN_T-IGX-130-F.md` / `ii-gate-consume`.
+- **Nature:** the authorized consumer-gate decision record, produced by the W9 closure order; it is not a precondition of II-W9-08 as an edge (MP:139, 3237) but AC-14-RECORD, which follows the decision, is required by W9-08 (MP:3458). The split of the record between this ticket and T-IGX-128-H (W9-08) is fixed by the brief, not by MP (Open items 6).
 - **Authority:** Operator / authorized certifier (MP:3237; "authorized consumer-gate decision", MP:134); program acceptance owner for AC-01..13 (MP:3238-3250; identity UNKNOWN). The gate means scoped consumer readiness, not unrestricted production admission (MP:126); it gates SFX-P5+ after W0-06 adoption (MP:103).
 - **Closure order (MP:3458; MP:128-139) with owners and artifacts:**
-  1. W9-01..07 accepted (tickets T-IGX-112-A..G; MP:3452).
+  1. W9-01..07 accepted (tickets T-IGX-128-A..G; MP:3452).
   2. AC-01..13 accepted (AC-01..13-ACCEPTED; Program acceptance owner; MP:3238-3250, 3452).
   3. AC-14 independent component accepted (AC-14-INDEPENDENT = W9-05 and W9-06 records; MP:3453).
   4. Gate decision (GATE-DECISION; Operator / authorized certifier; MP:3454).
-  5. Record written (GATE-INTELLIGENCE-CONSUME; AC-14-RECORD; MP:3455-3456): this ticket's record; completes the remainder of II-AC-14 and, with T-IGX-112-H acceptance, II-W9-08.
+  5. Record written (GATE-INTELLIGENCE-CONSUME; AC-14-RECORD; MP:3455-3456): this ticket's record; completes the remainder of II-AC-14 and, with T-IGX-128-H acceptance, II-W9-08.
   6. W9-08 accepted (needs AC-14-RECORD, MP:3458).
   7. EXIT-W9 recorded by the Operator (DEC-09; MP:3446).
 - **Hard rules:** no step is skipped or reordered; AC-14 independent evidence is never self-certified (MP:2978, 3020); never rewrite historical evidence (MP:3110); never claim unrestricted production readiness (MP:3104); historical PASS is not fresh evidence.
@@ -512,14 +512,14 @@ Documentation-only decision records. No product path is touched, so no File Exch
 
 ## Open items
 
-Items 2, 3, 6 (AC attribution, AC-10 across GATE-II-ENTERPRISE, 114-F versus W9-08) and G6/routing/record-location items are resolved by HUB DEC-22..DEC-29 (see Conventions); package-level notes on them are superseded.
+Items 2, 3, 6 (AC attribution, AC-10 across GATE-II-ENTERPRISE, 130-F versus W9-08) and G6/routing/record-location items are resolved by HUB DEC-22..DEC-29 (see Conventions); package-level notes on them are superseded.
 
 1. **Line-cite drift:** RESOLVED; HUB cites were renumbered +1 on 2026-12-04 (MP section 12 table MP:3421-3456, closure paragraph MP:3458).
 2. **Package versus section 8 mismatch:** several packages state a "final acceptance" that the section 8 AC rows do not list: W6-06 (AC-02, AC-12), W7-03 (AC-09), W7-04 (AC-11), W8-01 (AC-07, AC-11), W8-02 (AC-07), W8-03 (AC-07, AC-10 listed only for W8-01/02), W8-04 (AC-08, AC-10), W8-05 (AC-05), W8-06 (AC-07), W8-07 (AC-01, 02, 04, 06, 09, 11), W8-08 (AC-13), W9-03 (AC rows 02, 07, 08, 09, 10, 12), W9-06 (AC-08, 09, 13). Package fields are cited as given; W1-07 must state which rows each package evidences.
 3. **GATE-II-ENTERPRISE versus AC-10:** MP:3236 lists II-AC-09 and II-AC-10 as the gate's acceptance, but the AC-10 row requires W9-04 (MP:3247), which runs after the gate. How the gate treats AC-10 is unstated.
 4. **Proper authority unnamed:** MP names no accepting authority for W6-W8 package acceptance ("evidence reviewed by proper authority"); promotion authority (W7-06), approval authority (W7-05, W7-03 custody holder), infrastructure authority (W8-01), background-work approval (W8-06), security owner (W8-04/05) and all W9 independent parties are UNKNOWN until named in tickets (DEC-10).
 5. **DEC-06 and DEC-05 content:** the "relevant earlier mechanisms" for W6 entry and the W7 "required telemetry" outputs are not listed anywhere yet; both depend on W1-07 and the Operator.
-6. **T-IGX-114-F versus T-IGX-112-H:** MP:3237 says the gate record is produced by II-W9-08, while the brief reserves T-IGX-114-F for the decision record and T-IGX-112-H for W9-08. The exact division of the record and acceptance artifacts is not stated in MP.
+6. **T-IGX-130-F versus T-IGX-128-H:** MP:3237 says the gate record is produced by II-W9-08, while the brief reserves T-IGX-130-F for the decision record and T-IGX-128-H for W9-08. The exact division of the record and acceptance artifacts is not stated in MP.
 7. **EXIT-W9 and Program acceptance owner identities:** EXIT-W9 owner Operator is the DEC-09 default, not an MP statement; the Program acceptance owner of AC-01..14 is unnamed (MP:3238-3251).
 8. **Environment freeze outcome (DEC-07):** whether real distributed infrastructure (W8-01, W9-04) is possible inside the freeze is an orchestrator inference; the Operator's decision and the W1-07 definition of "required infrastructure" are pending.
 9. **G6 applicability:** G6 is not referenced in MP:1860-3464; whether any W6-W9 package or gate ticket needs a G6 pass is UNKNOWN (DEC-10).
