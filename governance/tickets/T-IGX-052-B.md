@@ -12,7 +12,7 @@ Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-052-B.md`](plans/PLAN_T-IG
 
 ## Approved
 
-Approved: Operator @ 2026-12-04T12:44:04+01:00 - verbatim: "Tak, wg rekomendacji" ("Yes, per the recommendations."); plan digest `14dc01871cfbeca188a31226bce47cf024499462b51edc077f8b1e91ff8fb4dd`; Decision 4 (Operator packet 2, item A8), recorded in `.tmp/session/arch-freeze-orch/OPERATOR_DECISIONS_2026-12-04.md`. Entered by a writer session after the Operator confirmed the entry in that session on 2026-12-04 ("Zatwierdzam, wpisz"); the writer signs nothing.
+_(awaiting operator)_
 
 ## Test contract
 
