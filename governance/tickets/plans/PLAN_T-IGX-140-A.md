@@ -27,12 +27,21 @@ the first and relaxes the second only where a protected path is provably untouch
       (`git diff --name-only --no-renames baseline candidate`).
    c. If PS is empty (typical REPORT_ONLY SPEC without the new field), no relaxation: the existing coordination-only
       rule applies. The relaxed rule never widens an empty set to "everything qualifies".
+2d. Always protected, whenever the set from 2a/2b is non-empty: the CI-defining paths `tests/`, `.github/`,
+   `pyproject.toml`, `uv.lock` and any `conftest.py`. Path entries are rejected when they contain `./` or `//` or start
+   with `./` (in addition to the earlier rules). A missing `Product baseline` commit is invalid input (exit 1), never
+   skipped. The `Verified product paths` field matches `^-[ 	]+...` (no newline spanning). All diffs run with
+   `-c core.quotePath=false` and `--no-renames`.
 3. E: a commit in `rev-list --ancestry-path candidate..P` qualifies when `git diff --name-only --no-renames candidate
    commit` contains no path in PS (a path matches an entry equal to it or under a directory-prefix entry). With PS
    empty, qualification stays "every changed path is under `coordination/`". The candidate is always in E. P not in E
    keeps `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`.
 4. Unchanged: candidate must be an ancestor of P; only `push` runs count unless `--allow-dispatch`; "File Exchange"
    push run must exist on P; Regression gate runs count on E; verdict and exit codes.
+4a. Failure precedence (audit fix): the equivalence set Q is the candidate plus commits whose diff against the candidate
+   is `coordination/`-only (same product tree). A commit in the wider E may supply a success for Regression gate only
+   when no run on Q is FAILED as the latest run of its sha; otherwise only runs on Q count (so a green run on a foreign
+   commit cannot hide a failed run on the candidate: RECOVERY, as with the old checker).
 5. Known consequence, not changed here: a cancelled latest run on any E commit still gives `CI_RERUN_REQUIRED`; T-IGX-140-B
    removes the cancellation cause.
 6. The new SPEC field is read only by the reconciler; `file_exchange_contract.py` is not changed, so no template or
@@ -64,6 +73,14 @@ Out of scope: contract module, checker, templates, workflows, GitHub settings, p
 - PS empty: foreign non-coordination change still gives PRODUCT_CHANGED (no widening).
 - malformed field (`..`, absolute, `*`, empty entry, duplicate field): exit 1.
 - rename touching a PS path is detected (`--no-renames`).
+- the candidate FAILED, a foreign commit in E is green and newer: not ACCEPTED (RECOVERY, `CI_FAILURE`); a foreign green
+  run still counts when the candidate has no FAILED run; a same-tree rerun success still supersedes a candidate failure.
+- CI-defining paths (`tests/`, `.github/`, `pyproject.toml`, `uv.lock`, `sub/conftest.py`) changed by a foreign commit:
+  `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`.
+- malformed entries `./x`, `a//b`, `a/./b`, malformed `Product write paths`: exit 1; missing baseline commit: error;
+  regex does not span lines.
+- end-to-end with a real REPORT_ONLY SPEC (write paths NONE, candidate tree equal to baseline, no field): a foreign
+  product change is OPEN (fail-closed), a foreign coordination change is ACCEPTED.
 - kept controls: P not a descendant of the candidate (`CANDIDATE_NOT_ON_TARGET`), dispatch-only runs without
   `--allow-dispatch` (`CI_MISSING`), missing File Exchange push run on P (`CI_MISSING:File Exchange`),
   `pull_request` runs never count.

@@ -9,7 +9,7 @@ negative controls. Security-control change: an independent audit is mandatory be
 
 ## Plan digest
 
-Plan digest: 191d029be6411bb6c97fe5acd37ae641d32dfd7f75f465bbdd2d412f5fdf8685
+Plan digest: eae548d60130b400be73bcb31eeefa430e4bef2e5989032d430acd480ac6ffcd
 
 Plan: governance/tickets/plans/PLAN_T-IGX-140-A.md
 

@@ -84,7 +84,11 @@ def _classify(run: dict[str, Any]) -> str:
 
 
 def workflow_state(
-    runs: list[dict[str, Any]], shas: set[str], workflow: str, allow_dispatch: bool = False
+    runs: list[dict[str, Any]],
+    shas: set[str],
+    workflow: str,
+    allow_dispatch: bool = False,
+    equivalent: set[str] | None = None,
 ) -> dict[str, Any]:
     events = {"push", "workflow_dispatch"} if allow_dispatch else {"push"}
     mine = [
@@ -92,6 +96,14 @@ def workflow_state(
     ]
     if not mine:
         return {"workflow": workflow, "state": "MISSING"}
+    if equivalent is not None:
+        latest_by_sha: dict[str, dict[str, Any]] = {}
+        for run in mine:
+            if run["headSha"] not in latest_by_sha or _key(run) > _key(latest_by_sha[run["headSha"]]):
+                latest_by_sha[run["headSha"]] = run
+        # A failed run on the same-tree set cannot be superseded by a success on a wider-evidence commit.
+        if any(_classify(r) == "FAILED" for sha, r in latest_by_sha.items() if sha in equivalent):
+            mine = [r for r in mine if r["headSha"] in equivalent]
     latest = max(mine, key=_key)
     state = _classify(latest)
     successes = [_key(r) for r in mine if _classify(r) == "SUCCESS"]
@@ -139,6 +151,8 @@ def _path_entries(items: Sequence[str], what: str) -> set[str]:
             or re.match(r"^[A-Za-z]:", item) is not None
             or "\\" in item
             or "*" in item
+            or "./" in item
+            or "//" in item
             or ".." in item.split("/")
         )
         fxc.require(not bad, f"Invalid path entry in {what}: {raw!r}")
@@ -146,7 +160,12 @@ def _path_entries(items: Sequence[str], what: str) -> set[str]:
     return out
 
 
+CI_DEFINING_PATHS = ("tests/", ".github/", "pyproject.toml", "uv.lock")
+
+
 def _covered(name: str, protected: set[str]) -> bool:
+    if name.rsplit("/", 1)[-1] == "conftest.py":
+        return True
     return any(name == p or (p.endswith("/") and name.startswith(p)) for p in protected)
 
 
@@ -154,18 +173,21 @@ def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     """Protected product path set PS (fail-closed); empty means the coordination-only rule applies."""
     write = fxc.field(spec, "Product write paths")
     paths = _path_entries([] if write == "NONE" else write.split(";"), "Product write paths")
-    verified = re.findall(r"^-\s+Verified product paths:[ \t]*([^\r\n]*)\r?$", spec, re.M)
+    verified = re.findall(r"^-[ \t]+Verified product paths:[ \t]*([^\r\n]*)\r?$", spec, re.M)
     fxc.require(len(verified) <= 1, "Expected at most one Verified product paths field")
     if verified:
         value = verified[0].strip()
         fxc.require(bool(value) and value != "NONE", "Verified product paths must list paths")
-        return paths | _path_entries(value.split(","), "Verified product paths")
+        paths |= _path_entries(value.split(","), "Verified product paths")
+        return paths | set(CI_DEFINING_PATHS)
     baseline = fxc.field(spec, "Product baseline").split("/")[0].strip().rstrip(".")
     fxc.require(bool(fxc.SHA.fullmatch(baseline)), "Product baseline commit is not a full SHA")
-    if fxc.git_ok(repo, "cat-file", "-e", f"{baseline}^{{commit}}"):
-        diff = fxc.git(repo, "diff", "--name-only", "--no-renames", baseline, candidate).splitlines()
-        paths |= {name for name in diff if name and not name.startswith("coordination/")}
-    return paths
+    fxc.require(
+        fxc.git_ok(repo, "cat-file", "-e", f"{baseline}^{{commit}}"), "Product baseline commit is not in this clone"
+    )
+    diff = fxc.git(repo, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", baseline, candidate)
+    paths |= {name for name in diff.splitlines() if name and not name.startswith("coordination/")}
+    return paths | set(CI_DEFINING_PATHS) if paths else set()
 
 
 def _early(base: dict[str, Any], recovery: set[str], open_: set[str]) -> dict[str, Any]:
@@ -248,14 +270,16 @@ def reconcile(
 
     protected = protected_paths(repo, spec, candidate)
     evidence = [candidate]
+    equivalent = {candidate}  # same product tree: coordination-only changes since the candidate
     between = fxc.git(repo, "rev-list", "--ancestry-path", f"{candidate}..{publication}").splitlines()
     for commit in sorted(between):
-        changed = fxc.git(repo, "diff", "--name-only", "--no-renames", candidate, commit).splitlines()
-        if protected:
-            qualifies = not any(_covered(name, protected) for name in changed)
-        else:
-            qualifies = all(name.startswith("coordination/") for name in changed)
-        if qualifies:
+        changed = fxc.git(
+            repo, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", candidate, commit
+        ).splitlines()
+        coordination_only = all(name.startswith("coordination/") for name in changed)
+        if coordination_only:
+            equivalent.add(commit)
+        if coordination_only if not protected else not any(_covered(name, protected) for name in changed):
             evidence.append(commit)
     base["evidence_commits"] = evidence
     if publication not in evidence:
@@ -266,7 +290,7 @@ def reconcile(
     states = []
     for w in workflows:
         shas = {publication} if w == PUBLICATION_WORKFLOW else set(evidence)
-        states.append(workflow_state(runs, shas, w, allow_dispatch))
+        states.append(workflow_state(runs, shas, w, allow_dispatch, equivalent))
     for st in states:
         name = st["workflow"]
         if st["state"] == "MISSING":
