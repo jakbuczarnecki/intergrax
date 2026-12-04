@@ -16,7 +16,7 @@ Scaffold only — no product commits, no PASS claim.
 
 ## Plan digest
 
-Plan digest: c91d7ca4c3d970908b9bb4c76a88213175accb880a61f5bc8248fd3a08dfa1c9
+Plan digest: 0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-C.md`](plans/PLAN_T-IGX-051-C.md).
 
