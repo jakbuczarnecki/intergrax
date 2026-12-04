@@ -12,10 +12,11 @@
 |-------|-------|-----------------|
 | 4 nodes in `test_state_x_r3_auxiliary_durable_state.py`; `test_pba_fix_a_checkpoint_port_consumption.py` (r1_2, r1_3) | The host scheduler requires an explicit notification adapter | Pass `LoggingNotificationAdapter()` |
 | `test_pcm_scheduler_integrity.py` | Task identifiers must be canonical | Use a minted `TaskId` shared by the helpers |
-| `test_partial_results.py` | Task identifiers must be canonical | Use a minted `TaskId` |
 | `test_pcm_scheduler_integrity.py` (second cause, visible once identifiers are canonical) | Scheduler restore validation rejects a checkpoint without canonical runtime identity | Give the paused fixture checkpoints a `minimal_runtime_checkpoint` with minted run, attempt and root execution ids |
 
 All existing assertions stay unchanged.
+
+`test_partial_results.py::test_build_task_progress_view_aggregates_checkpoints` is not one of the listed nodes and is not fixed here: the frozen R2 Final and final recovery plane qualification suites assert that it still fails. It stays a pre-existing failure; fixing it needs the freeze owner to re-baseline both suites. The file changes only for the lint debt below.
 
 ### Pre-existing lint and format debt
 
@@ -38,7 +39,7 @@ The pre-commit gate runs `ruff check` and `ruff format --check` on staged files.
 
 ## 3. Test contract
 
-- `tests/unit/runtime/long_running/` and `tests/qualification/state_x/test_state_x_r3_auxiliary_durable_state.py`.
+- `tests/unit/runtime/long_running/` and `tests/qualification/state_x/test_state_x_r3_auxiliary_durable_state.py`. The only expected failure is the pre-existing partial results node named above.
 - Ruff check and format clean on the touched test files; no pyright finding added compared with the pin.
 - `uv run python -m scripts.governance.igx_gov ticket`.
 

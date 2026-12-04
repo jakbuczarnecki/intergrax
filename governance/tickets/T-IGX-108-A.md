@@ -15,13 +15,13 @@ Write set:
 
 ## Plan digest
 
-Plan digest: 55213579805328532f1fc44194122dcc7bdbace7b43e9d83b41080107c45d86a
+Plan digest: f417469641ab82ef2696af43cb4493794fa5a5ff1ccc5e458ecdf0ec21fe9521
 
 Plan: governance/tickets/plans/PLAN_T-IGX-108-A.md
 
 ## Test contract
 
-- `tests/unit/runtime/long_running/` and `tests/qualification/state_x/test_state_x_r3_auxiliary_durable_state.py`.
+- `tests/unit/runtime/long_running/` and `tests/qualification/state_x/test_state_x_r3_auxiliary_durable_state.py`. The only expected failure is the pre-existing partial results node named above.
 - Ruff check and format clean on the touched test files; no pyright finding added compared with the pin.
 - `uv run python -m scripts.governance.igx_gov ticket`.
 
