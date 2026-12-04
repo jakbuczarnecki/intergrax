@@ -564,11 +564,27 @@ class W2ConfigurationDelta(BaseModel):
     replacement_value: StrictBool | StrictInt | StrictStr | None
     change_scope: AdasChangeScope
     domain_binding: AdasDomainBinding | None = None
+    # Persisted JSON types of prior and replacement: archives compare dumps, where True == 1.
+    value_kinds: tuple[str, str] = ("", "")
 
     @field_validator("admitted_field")
     @classmethod
     def _field_name(cls, value: str) -> str:
         return _non_blank(value, field="admitted_field")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_value_kinds(cls, data: object) -> object:
+        if not isinstance(data, Mapping) or "value_kinds" in data:
+            return data
+        kinds = tuple(type(data.get(name)).__name__ for name in ("prior_value", "replacement_value"))
+        return {**data, "value_kinds": kinds}
+
+    @model_validator(mode="after")
+    def _value_kinds_match(self) -> Self:
+        if self.value_kinds != (type(self.prior_value).__name__, type(self.replacement_value).__name__):
+            raise ValueError("value_kinds must match the prior and replacement value types")
+        return self
 
 
 class W2AggregateResourceLimits(BaseModel):
