@@ -156,7 +156,7 @@ from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
 from intergrax.skills.resolver import SkillResolver
 from intergrax.tools.providers.websearch.executor_contract import WebSearchQueryExecutor
 from intergrax.tools.registry.runtime import ToolRegistry
-from intergrax.tools.registry.wiring import ListStorageAccessAuditSink, ToolWiringContext
+from intergrax.tools.registry.wiring import ListStorageAccessAuditSink, StorageAccessAuditSink, ToolWiringContext
 
 
 @dataclass(frozen=True)
@@ -315,6 +315,7 @@ def wire_application_environment(
     agent_contract_authority: ContractAuthority | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
+    storage_audit_sink: StorageAccessAuditSink | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -558,7 +559,9 @@ def wire_application_environment(
     if tool_wiring.wiring_context is None:
         raise RuntimeError("tool_wiring_context_not_built")
     tool_wiring.wiring_context.tenant_id = normalized_tenant_id
-    tool_wiring.wiring_context.storage_audit_sink = ListStorageAccessAuditSink()
+    tool_wiring.wiring_context.storage_audit_sink = (
+        storage_audit_sink if storage_audit_sink is not None else ListStorageAccessAuditSink()
+    )
     tool_wiring = apply_application_owned_tool_registry(
         manifest,
         tool_wiring,
