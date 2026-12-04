@@ -17,6 +17,8 @@ from intergrax.utils.time_provider import SystemTimeProvider
 
 MessageRole = Literal["system", "user", "assistant", "tool"]
 
+CONTEXT_BLOCK_PREFIX = "[context:"
+
 MODEL_INPUT_MESSAGES_METADATA_KEY = "model_input_messages.v1"
 MODEL_INPUT_MESSAGES_SCHEMA_VERSION = "model_input_messages.v1"
 STRUCTURED_MODEL_INPUT_REQUIRED_REASON = "structured_model_input_requires_message_capable_consumer"
@@ -355,19 +357,55 @@ def requires_structured_model_input(
         return True
 
     for message in messages[:-1]:
-        if message.role != "system":
+        if message.role not in ("system", "user"):
             return True
 
         if type(message.content) is not str:
             return True
 
-        if not message.content.startswith("[context:"):
+        if not message.content.startswith(CONTEXT_BLOCK_PREFIX):
             return True
 
         if message.name is not None or message.tool_call_id is not None or message.tool_calls:
             return True
 
     return False
+
+
+class UnmatchedToolCallIdError(ValueError):
+    """A ``tool`` message does not answer any preceding assistant tool call."""
+
+    def __init__(self, tool_call_id: str) -> None:
+        super().__init__(f"unmatched tool_call_id: {tool_call_id!r}")
+        self.tool_call_id = tool_call_id
+
+
+def validate_tool_call_correlation(
+    messages: Sequence[ChatMessage],
+) -> None:
+    """Fail closed when a ``tool`` message id matches no preceding assistant tool call."""
+    announced: set[str] = set()
+    for message in messages:
+        if message.role == "assistant":
+            for tool_call in message.tool_calls or ():
+                call_id = tool_call.get("id") if isinstance(tool_call, dict) else None
+                if isinstance(call_id, str) and call_id.strip():
+                    announced.add(call_id.strip())
+        elif message.role == "tool" and message.tool_call_id is not None:
+            if message.tool_call_id.strip() not in announced:
+                raise UnmatchedToolCallIdError(message.tool_call_id)
+
+
+def is_context_block_message(message: ChatMessage) -> bool:
+    """True for a plain ``system`` or ``user`` message carrying an injected context block."""
+    return (
+        message.role in ("system", "user")
+        and type(message.content) is str
+        and message.content.startswith(CONTEXT_BLOCK_PREFIX)
+        and message.name is None
+        and message.tool_call_id is None
+        and not message.tool_calls
+    )
 
 
 def final_user_message_content(

@@ -15,6 +15,7 @@ from intergrax.context.contracts import (
 )
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.providers.workspace_index import WorkspaceIndexResult, build_workspace_index
+from intergrax.contracts.data_classification import DataClassification
 
 
 class WorkspaceContextProvider:
@@ -67,6 +68,7 @@ class WorkspaceContextProvider:
                         "content_hash": chunk.content_hash,
                     },
                     content_hash=content_hash_for_text(text),
+                    sensitivity=DataClassification.INTERNAL,
                 )
             )
         return fragments

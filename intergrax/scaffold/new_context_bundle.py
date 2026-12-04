@@ -63,6 +63,7 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                 ContextFragmentSource,
                 ContextProviderContext,
             )
+            from intergrax.contracts.data_classification import DataClassification
             from intergrax.context.plugin import ContextPlugin
             from intergrax.context.registry import ContextPluginRegistry
 
@@ -93,6 +94,8 @@ def run_new_context_bundle(args: argparse.Namespace) -> int:
                             freshness_score=0.5,
                             confidence_score=0.5,
                             mandatory=False,
+                            # Classify real content; RESTRICTED is withheld from the provider.
+                            sensitivity=DataClassification.RESTRICTED,
                         )
                     ]
 

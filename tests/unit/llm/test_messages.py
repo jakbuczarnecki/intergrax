@@ -366,6 +366,41 @@ def test_structured_transport_detection() -> None:
         )
         is True
     )
+    # A1-1: a preceding user context block is flattenable, like the system one.
+    assert (
+        requires_structured_model_input(
+            [ChatMessage(role="user", content="[context:rag:r1] evidence"), ChatMessage(role="user", content="final")]
+        )
+        is False
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="system", content="[context:system_instructions:s1] rules"),
+                ChatMessage(role="user", content="[context:rag:r1] evidence"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is False
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="user", content="[context:rag:r1] evidence", name="agent"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
+    assert (
+        requires_structured_model_input(
+            [
+                ChatMessage(role="assistant", content="[context:rag:r1] evidence"),
+                ChatMessage(role="user", content="final"),
+            ]
+        )
+        is True
+    )
     assert StructuredModelInputRequiredError().reason == STRUCTURED_MODEL_INPUT_REQUIRED_REASON
 
 

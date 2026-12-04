@@ -16,6 +16,7 @@ from intergrax.context.contracts import (
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.registry import ContextPluginRegistry
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -127,6 +128,7 @@ class _CollectOnceProvider:
                 confidence_score=0.8,
                 mandatory=False,
                 content_hash="same-hash",
+                sensitivity=DataClassification.INTERNAL,
             ),
             ContextFragment(
                 fragment_id="frag-b",
@@ -139,6 +141,7 @@ class _CollectOnceProvider:
                 confidence_score=0.8,
                 mandatory=False,
                 content_hash="same-hash",
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 

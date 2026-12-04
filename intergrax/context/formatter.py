@@ -4,9 +4,14 @@
 
 from __future__ import annotations
 
-from intergrax.context.contracts import ContextAssemblyRequest, ContextFragment, ContextFragmentSource
+from intergrax.context.contracts import (
+    HOST_AUTHORITY_SOURCES,
+    ContextAssemblyRequest,
+    ContextFragment,
+    ContextFragmentSource,
+)
 from intergrax.context.session_history import session_history_chat_message_from_fragment
-from intergrax.llm.messages import ChatMessage
+from intergrax.llm.messages import ChatMessage, is_context_block_message, validate_tool_call_correlation
 
 
 def _last_user_index(messages: list[ChatMessage]) -> int:
@@ -46,7 +51,7 @@ class DefaultContextFormatter:
                     continue
             formatted.append(
                 ChatMessage(
-                    role="system",
+                    role="system" if fragment.source in HOST_AUTHORITY_SOURCES else "user",
                     entry_id=fragment.fragment_id,
                     content=f"[context:{fragment.source.value}:{fragment.source_id}] {fragment.content}",
                 )
@@ -67,13 +72,18 @@ def _ordered_assistant_tool_call_ids(message: ChatMessage) -> tuple[str, ...]:
     return tuple(ordered)
 
 
+def _correlated(messages: list[ChatMessage]) -> list[ChatMessage]:
+    validate_tool_call_correlation(messages)
+    return messages
+
+
 def merge_iterative_tool_feedback_messages(
     base_messages: list[ChatMessage],
     fragment_messages: list[ChatMessage],
 ) -> list[ChatMessage]:
     """Interleave native tool-feedback immediately after each assistant tool-call turn."""
     if not fragment_messages:
-        return list(base_messages)
+        return _correlated(list(base_messages))
     tool_pool: dict[str, ChatMessage] = {}
     non_tool_fragments: list[ChatMessage] = []
     for message in fragment_messages:
@@ -83,7 +93,7 @@ def merge_iterative_tool_feedback_messages(
         non_tool_fragments.append(message)
 
     if not base_messages:
-        return non_tool_fragments + list(tool_pool.values())
+        return _correlated(non_tool_fragments + list(tool_pool.values()))
 
     merged: list[ChatMessage] = []
     for message in base_messages:
@@ -95,9 +105,20 @@ def merge_iterative_tool_feedback_messages(
 
     if tool_pool:
         merged.extend(tool_pool.values())
-    if non_tool_fragments:
-        merged.extend(non_tool_fragments)
-    return merged
+    # ``user`` context blocks must not take the place of the real last user turn.
+    context_blocks = [m for m in non_tool_fragments if m.role == "user" and is_context_block_message(m)]
+    other_fragments = [m for m in non_tool_fragments if m not in context_blocks]
+    user_turns = [
+        index
+        for index, message in enumerate(merged)
+        if message.role == "user" and not is_context_block_message(message)
+    ]
+    if user_turns:
+        merged[user_turns[-1] : user_turns[-1]] = context_blocks
+    else:
+        merged.extend(context_blocks)
+    merged.extend(other_fragments)
+    return _correlated(merged)
 
 
 def merge_fragment_messages(
@@ -106,8 +127,8 @@ def merge_fragment_messages(
 ) -> list[ChatMessage]:
     """Insert fragment messages immediately before the last user turn (CE-FMT-1)."""
     if not fragment_messages:
-        return list(base_messages)
+        return _correlated(list(base_messages))
     if not base_messages:
-        return list(fragment_messages)
+        return _correlated(list(fragment_messages))
     insert_at = _last_user_index(base_messages)
-    return list(base_messages[:insert_at]) + list(fragment_messages) + list(base_messages[insert_at:])
+    return _correlated(list(base_messages[:insert_at]) + list(fragment_messages) + list(base_messages[insert_at:]))

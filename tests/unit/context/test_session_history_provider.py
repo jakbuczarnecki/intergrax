@@ -424,7 +424,7 @@ def test_formatter_non_history_fragment_still_emits_system_block() -> None:
     )
     messages = DefaultContextFormatter().format([fragment], request)
     assert len(messages) == 1
-    assert messages[0].role == "system"
+    assert messages[0].role == "user"
     assert messages[0].content.startswith("[context:task_message:")
 
 

@@ -28,6 +28,7 @@ from intergrax.context.source_inputs import (
     ContextSystemInstructionsInput,
     ContextWebSearchResultInput,
 )
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 
 _DEFAULT_SCORES = {
@@ -71,6 +72,7 @@ def _fragment(
         mandatory=mandatory,
         metadata=dict(metadata or {}),
         content_hash=content_hash_for_text(content),
+        sensitivity=DataClassification.INTERNAL,
     )
 
 

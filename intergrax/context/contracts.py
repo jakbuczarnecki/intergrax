@@ -54,6 +54,12 @@ class ContextFragmentSource(str, Enum):  # noqa: UP042
     CUSTOM = "custom"
 
 
+HOST_AUTHORITY_SOURCES: frozenset[ContextFragmentSource] = frozenset(
+    {ContextFragmentSource.SYSTEM_INSTRUCTIONS, ContextFragmentSource.POLICY_OVERLAY},
+)
+"""Sources rendered as ``system`` messages; only host-bound providers may emit them."""
+
+
 def canonicalize_fragment_content(text: str) -> str:
     """Deterministic minimal canonicalization before content hashing (no semantic rewrite)."""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -284,7 +290,7 @@ class ContextFragment:
     provider_provenance: ContextProviderProvenance | None = None
     authority_class: ContextAuthorityClass = ContextAuthorityClass.UNASSIGNED
     trust_score: float = 0.75
-    sensitivity: DataClassification = DataClassification.INTERNAL
+    sensitivity: DataClassification = DataClassification.RESTRICTED
     scope_ref: ContextFragmentScopeRef | None = None
     raw_relevance_signal: float | None = None
     normalized_relevance_score: float | None = None

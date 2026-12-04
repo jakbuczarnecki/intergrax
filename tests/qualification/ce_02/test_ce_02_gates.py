@@ -33,6 +33,7 @@ from intergrax.context.contracts import (
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.registry import ContextPluginRegistry
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage, compute_model_facing_messages_hash
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
@@ -89,7 +90,8 @@ class _FakeAdapter(BaseLLMAdapter):
 
 
 class _MandatoryWebsearchOptionalProvider:
-    provider_id = "test.mandatory_websearch_optional"
+    # A1-1: SYSTEM_INSTRUCTIONS is accepted only from a host-bound provider.
+    provider_id = "builtin.system_instructions"
 
     @property
     def supported_sources(self) -> frozenset[ContextFragmentSource]:
@@ -106,7 +108,7 @@ class _MandatoryWebsearchOptionalProvider:
             self.provider_id,
             provider_version="1.0.0",
             supported_sources=self.supported_sources,
-            origin="test",
+            origin="builtin",
         )
 
     async def collect(self, request: ContextAssemblyRequest, ctx: ContextProviderContext) -> list[ContextFragment]:
@@ -122,6 +124,7 @@ class _MandatoryWebsearchOptionalProvider:
                 freshness_score=1.0,
                 confidence_score=1.0,
                 mandatory=True,
+                sensitivity=DataClassification.INTERNAL,
             ),
             ContextFragment(
                 fragment_id="ce2-q7-optional-websearch",
@@ -133,12 +136,14 @@ class _MandatoryWebsearchOptionalProvider:
                 freshness_score=0.95,
                 confidence_score=0.95,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 
 
 class _MandatoryOptionalProvider:
-    provider_id = "test.mandatory_optional"
+    # A1-1: SYSTEM_INSTRUCTIONS is accepted only from a host-bound provider.
+    provider_id = "builtin.system_instructions"
 
     @property
     def supported_sources(self) -> frozenset[ContextFragmentSource]:
@@ -155,7 +160,7 @@ class _MandatoryOptionalProvider:
             self.provider_id,
             provider_version="1.0.0",
             supported_sources=self.supported_sources,
-            origin="test",
+            origin="builtin",
         )
 
     async def collect(self, request: ContextAssemblyRequest, ctx: ContextProviderContext) -> list[ContextFragment]:
@@ -171,6 +176,7 @@ class _MandatoryOptionalProvider:
                 freshness_score=1.0,
                 confidence_score=1.0,
                 mandatory=True,
+                sensitivity=DataClassification.INTERNAL,
             ),
             ContextFragment(
                 fragment_id="ce2-q8-optional",
@@ -182,6 +188,7 @@ class _MandatoryOptionalProvider:
                 freshness_score=0.2,
                 confidence_score=0.2,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 
@@ -215,6 +222,7 @@ class _RagOverflowProvider:
                 freshness_score=0.95,
                 confidence_score=0.95,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             )
         ]
 
@@ -526,6 +534,7 @@ def test_ce2_q11_compaction_provenance() -> None:
         freshness_score=0.5,
         confidence_score=0.5,
         mandatory=False,
+        sensitivity=DataClassification.INTERNAL,
     )
     result = DeterministicTailCompactionStrategy().compact(
         ContextCompactionInput(fragment=fragment, target_token_budget=8),

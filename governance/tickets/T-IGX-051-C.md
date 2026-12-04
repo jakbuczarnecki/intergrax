@@ -94,3 +94,76 @@ Approval-integrity residual: the canonical plan currently hashes, with `scripts/
 Current canonical four-file qualification: **80 passed** (3 in `test_trust_fail_closed.py`, 2 in `test_context_formatter.py`, 59 in `test_messages.py`, 16 in `test_rag_scope.py`). All NT-TRUST-01..06 controls pass their actual assertions. Execution SHA `a10324df78fa0b0749c35c03f3e7f7404560001c`; end SHA `57e8bf769a53c2858b49a48702103c0855625f67`. Shared batch `.tmp/session/codex/af-w3-15-19/ptwf-trust-g02/pytest.log`, SHA256 `e475a385fedec95bc97df9abeb1bf8a2a0c4aba15a9cfd1b6395c301b6134ccb`, has **15 failed, 92 passed**, exit **1**; all 15 failures belong to PT-WF residual nodes, not these 80 TRUST nodes. Per-node JUnit: `ptwf-trust-g02/results.xml`.
 
 The 19 nodes shared with the historical PT-WF app/other slice are replayed solely for TASK-10's mandatory current TRUST inventory; the other 61 TRUST nodes were outside that earlier slice. No duplicate current-batch execution of a TRUST node and no blanket FC3 replay. Passing these controls does not discharge the broader limitations above or repair the approval digest; lifecycle stays **in_progress**.
+
+## Amendment A1 — implementation record (2026-12-04)
+
+Branch `af-impl-051c`, cut from `af-w1-051c` at `92370b20c` (pre-change commit). Executes plan §8 (digest `0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e`). No closure, PASS, G2 or FRZ claim; lifecycle stays **in_progress**.
+
+### Bindings as built
+
+- **A1-1:** `HOST_AUTHORITY_SOURCES` = `SYSTEM_INSTRUCTIONS`, `POLICY_OVERLAY`; only these become `role="system"`. `is_host_bound_provider` = `origin == "builtin"` and provider id bound to `SYSTEM_CONTEXT`; `canonicalize_fragment` refuses otherwise (`host-authority source`). A preceding `user` context block is flattenable.
+- **A1-2:** class default `RESTRICTED`; egress ceiling unchanged (`INTERNAL`).
+- **A1-3:** `validate_tool_call_correlation` raises `UnmatchedToolCallIdError` (`unmatched tool_call_id`) on every merge return path, in every posture.
+- Choices made inside the write set: the UCL synthetic summary is now a `user` block `[context:session_history:<id>]`; `merge_iterative_tool_feedback_messages` places user context blocks before the last non-context user turn, else appends.
+
+### Producer sensitivity
+
+| Producer | Value | Reason |
+|---|---|---|
+| `source_fragments._fragment` | INTERNAL | built-in host-supplied tenant data; status quo egress |
+| `session_history.fragments_from_session_history_snapshot` | INTERNAL | same |
+| `providers/legacy_bridge._fragment` | INTERNAL | same |
+| `providers/session_semantic_recall` | INTERNAL | same |
+| `providers/workspace` | INTERNAL | same |
+| `fragment_bridge.fragment_from_candidate` | INTERNAL | same |
+| `artifacts/context_reference.reference_fragment` | INTERNAL | bounded reference to a host artifact |
+| `ucl_orchestration` synthetic summary | INTERNAL | derived from session history |
+| `codebase_engine` | propagated | keeps the input fragment class |
+| `scaffold/new_context_bundle` template | RESTRICTED | a new author must classify explicitly |
+
+`context_engine.py` and the three `token_optimization` product files needed no change (the latter use their own fragment type without `sensitivity`).
+
+### Pinned assertions inverted and test adaptations
+
+- `test_trust_fail_closed.py:53` old `role == "system"`, new line 53 `role == "user"` (NT-TRUST-01).
+- `test_context_formatter.py:60` old `"system"`, new line 59 `"user"` (NT-TRUST-03).
+- `test_session_history_provider.py:426` old `"system"`, new line 427 `"user"`.
+- NT-TRUST-02: `user` context-block cases added; existing expectations unchanged.
+- Test providers emitting `SYSTEM_INSTRUCTIONS` are now host-bound (`builtin.system_instructions`, `origin="builtin"`): `ce_02` q7/q8 providers (old ids `test.mandatory_websearch_optional`, `test.mandatory_optional`) and `pdc_x/d2` `test.r007`, `test.r014m`. `FragmentProvider` gained an `origin` argument.
+- Linked tool-output tests now supply the preceding assistant tool call; other edits only declare `sensitivity`. Import order/unused imports were tidied in touched test files.
+
+### Limits and observations
+
+- History messages stored with `role="system"` are replayed unchanged (Q-TRU-01 default).
+- Host binding relies on `origin` plus provider id; `registry.add_provider(origin=...)` can override the origin (§8.8 stays unverified beyond this).
+- A history user message that literally starts with `[context:` is treated as flattenable.
+- `reference_fragment` as shipped uses the synthetic `tool_call_id` `artifact-ref:<artifact_id>`, which never matches an assistant call and is now refused; no product caller was found.
+- **Outside the write set (needs a further amendment):** `runtime/nexus/context/context_compiler.py` (about lines 162-172) keeps only system messages and the last user message when `include_session_history=False`, so user-role context blocks such as RAG are dropped silently (static reading, no failing test observed).
+- Verification follows plan §8.5 (`-o cache_dir=<scratch>`, without `-p no:cacheprovider`).
+- Write-set overlap with `af-w1-051a` (`d52af82fe`, diff against `development`): none; it touches `applications/_shared` wiring, `tools/providers/{storage,workspace}/service.py`, its ticket/plan and tests.
+
+### Verification results
+
+Local, untracked proof logs under `.tmp/proof/051c-a1/` in the implementation worktree.
+
+| Run | Result | SHA256 |
+|---|---|---|
+| Command 1 at `92370b20c` (`red_92370b20c.log`) | 13 failed (assertions), 3 passed (controls) | `3fb6ba0b18208bdd211d3fb78bf20717b842f9332f611f4653a9a038530c70de` |
+| Command 1 after change (`green2.log`) | 16 passed | `efb6628cfb260c9a4989e5374aac0c7af6dc0f3d9c0f2ce44ad564bfccd9508b` |
+| Command 2 at `92370b20c` (`baseline_92370b20c.log`) | 41 failed, 3074 passed, 4 skipped | `f7570e70d607fed0ca099198437431ef2f12d8d68e7d820a2cac0f185a2cd3e1` |
+| Command 2 after change (`after2.log`) | 29 failed, 3086 passed, 4 skipped | `751657a90a0507797eeb820c8ceccddfe6b570215780aa0a17a399e56ddae477` |
+
+Comparison by node id and summary message: 28 reds are identical to baseline (pre-existing: `pdc_x/d8` 16, `trace_x` 9, `token_optimization` 3). The 13 red-first nodes turned green. **One new red, expected, not fixable inside §8.4:** `tests/unit/runtime/nexus/context/test_mem_xint4_single_context_composition.py::test_custom_recording_context_engine_used_by_ce_tool_loop` (`unmatched tool_call_id: 'tc-1'`).
+
+Outside command 2, three nodes of `tests/qualification/pdc_x/xd/test_xd_09_artifacts_context.py` fail after the change with the A1-3 refusal (`artifact-ref:...`, `call-0`): `test_xd09_reference_as_shipped_reaches_the_engine_output`, `test_xd09_spilled_output_reference_survives_engine_compaction_and_resolves`, `test_xd09_evidence_artifact_survives_compaction_and_cannot_be_deleted`. That file was not run at the pre-change commit.
+
+Open for a further amendment: `context_compiler.py`, the two test files above, and the synthetic `artifact-ref:` correlation of `reference_fragment`.
+
+### Formatting commit and final replay
+
+The pre-commit gate lints and format-checks whole staged files, and the touched files carried older debt. Commit `689c5d57e` is mechanical only (safe ruff fixes, ruff format, `noqa` on UP042/E731) on 17 existing files of the §8.4 write set; the amendment sits on top of it. The line numbers of inverted assertions above refer to the amendment commit. The three red-first node files were not changed by formatting.
+
+| Run (after formatting) | Result | SHA256 |
+|---|---|---|
+| Command 1 (`green3.log`) | 16 passed | `728564fee2c15d4cd3ebbe5aa2d6d8809b31d80c518dbfb6365f73425f1d87f9` |
+| Command 2 (`after3.log`) | 29 failed, 3086 passed, 4 skipped; failure lines identical to `after2.log` | `1f684c902f9ef03111d03b3d9394ffdb8cdc5570b07bb8a7c7e6318410efdb3a` |

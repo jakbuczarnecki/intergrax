@@ -28,6 +28,7 @@ from intergrax.contracts.artifact_ref import (
     ArtifactDigestMismatchError,
     is_valid_artifact_digest,
 )
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.runtime.nexus.artifacts.governed_access import (
     ArtifactAccessContext,
     ArtifactReadRequest,
@@ -128,6 +129,7 @@ def reference_fragment(
             "tool_name": tool_name,
         },
         authority_class=ContextAuthorityClass.TOOL_OBSERVATION,
+        sensitivity=DataClassification.INTERNAL,
         scope_ref=ContextFragmentScopeRef(tenant_id=token.tenant_id),
     )
 

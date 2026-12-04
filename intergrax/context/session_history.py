@@ -21,6 +21,7 @@ from intergrax.context.contracts import (
     ContextProviderContext,
     ContextProviderDescriptor,
 )
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage, MessageRole
 
 SESSION_HISTORY_SNAPSHOT_HANDLE = "session_history_snapshot"
@@ -431,6 +432,7 @@ def fragments_from_session_history_snapshot(
                 mandatory=False,
                 metadata=metadata,
                 content_hash=message.content_hash,
+                sensitivity=DataClassification.INTERNAL,
             )
         )
     return fragments

@@ -35,6 +35,7 @@ from intergrax.context.providers.session_semantic_recall import SessionSemanticR
 from intergrax.context.providers.workspace import WorkspaceContextProvider
 from intergrax.context.registry import ContextPluginRegistry
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -291,6 +292,7 @@ async def test_provider_spoof_protection() -> None:
                     provider_id="other.provider",
                     provider_version="9.0.0",
                 ),
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 
@@ -327,6 +329,7 @@ async def test_unsupported_source_contract_violation() -> None:
                 freshness_score=0.5,
                 confidence_score=0.5,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 
@@ -507,6 +510,7 @@ def _rag_fragment(
         freshness_score=0.8,
         confidence_score=0.8,
         mandatory=False,
+        sensitivity=DataClassification.INTERNAL,
     )
 
 
@@ -672,6 +676,7 @@ async def test_required_rag_not_satisfied_by_workspace_only() -> None:
                 freshness_score=0.5,
                 confidence_score=0.5,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             ),
         ],
     )
@@ -699,6 +704,7 @@ async def test_contract_violation_does_not_satisfy_required_source_when_valid_ra
                 freshness_score=0.5,
                 confidence_score=0.5,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             ),
         ]
 

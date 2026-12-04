@@ -14,6 +14,7 @@ from intergrax.context.contracts import (
     content_hash_for_text,
 )
 from intergrax.context.provider_descriptor import build_provider_descriptor
+from intergrax.contracts.data_classification import DataClassification
 
 
 class SessionSemanticRecallProvider:
@@ -65,6 +66,7 @@ class SessionSemanticRecallProvider:
                     mandatory=False,
                     metadata={"recall_mode": "vector"},
                     content_hash=content_hash_for_text(text),
+                    sensitivity=DataClassification.INTERNAL,
                 )
             )
         return fragments

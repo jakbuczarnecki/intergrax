@@ -37,6 +37,7 @@ from intergrax.context.session_history import (
     SessionHistorySnapshotRequiredError,
     require_session_history_messages,
 )
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.utils import attribute_access
 
@@ -92,6 +93,7 @@ def _fragment(
         mandatory=mandatory,
         metadata=dict(metadata or {}),
         content_hash=content_hash_for_text(content),
+        sensitivity=DataClassification.INTERNAL,
     )
 
 

@@ -322,6 +322,11 @@ async def test_iterative_round_two_receives_ce_tool_feedback() -> None:
     assert any(msg.role == "assistant" and msg.tool_calls for msg in planner.round_two_messages)
 
 
+def _assistant_call(call_id: str) -> ChatMessage:
+    call = {"id": call_id, "type": "function", "function": {"name": "probe.read", "arguments": "{}"}}
+    return ChatMessage(role="assistant", content="", tool_calls=[call])
+
+
 @pytest.mark.asyncio
 async def test_ce_assembly_provenance_includes_tool_output() -> None:
     state = build_runtime_state_for_tests(run_id=mint_run_id())
@@ -339,7 +344,7 @@ async def test_ce_assembly_provenance_includes_tool_output() -> None:
     assembled_messages = await assemble_iterative_tool_planner_messages(
         state,
         engine,
-        [ChatMessage(role="user", content="question")],
+        [ChatMessage(role="user", content="question"), _assistant_call("tc-prov")],
     )
     assert any(msg.role == "tool" and msg.content == _FULL_OBSERVATION for msg in assembled_messages)
 
@@ -359,7 +364,7 @@ async def test_failed_tool_observation_reaches_ce() -> None:
     messages = await assemble_iterative_tool_planner_messages(
         state,
         engine,
-        [ChatMessage(role="user", content="question")],
+        [ChatMessage(role="user", content="question"), _assistant_call("tc-fail")],
     )
     tool_messages = [msg for msg in messages if msg.role == "tool"]
     assert tool_messages and tool_messages[0].content == _FAIL_OBSERVATION
