@@ -1,4 +1,4 @@
-# T-IGX-120-A | II-W1-01 mechanism and contract inventory (read-only baseline candidate)
+# T-IGX-140-A | II-W1-01 mechanism and contract inventory (read-only baseline candidate)
 
 ## Scope
 
@@ -11,10 +11,12 @@ package acceptance. ENTRY-W1 is not open.
 Write set: `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_INVENTORY.md`,
 `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_INVENTORY.csv`, this ticket and its plan.
 
+Renumbering: this ticket was T-IGX-120-A on this branch; W1 moved to T-IGX-140-A..G because T-IGX-120-A is an unrelated committed ticket.
+
 ## Plan digest
 
-Plan digest: 8b688b1678a28a8b72080ad5fe0d7824a65e90f08f03e91507b899d11bb93f33
-Plan: governance/tickets/plans/PLAN_T-IGX-120-A.md
+Plan digest: 30e2b00f6b6222a87f925f9c180496c6aebf67ded32a60198515ac90ea5871ed
+Plan: governance/tickets/plans/PLAN_T-IGX-140-A.md
 
 ## Test contract
 

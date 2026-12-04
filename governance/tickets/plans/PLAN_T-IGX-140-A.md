@@ -1,6 +1,8 @@
-# PLAN T-IGX-120-A - II-W1-01 mechanism and contract inventory (read-only baseline candidate)
+# PLAN T-IGX-140-A - II-W1-01 mechanism and contract inventory (read-only baseline candidate)
 
 Base: `development` @ 3f24b7bdbba173e84004735a81b23fd6ae892cbd. Branch: `ii-w1-01` (worktree `_wt/intergrax/ii-w1-01`).
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 ## Goal
 
@@ -17,8 +19,8 @@ Foundation SHA and reviewed again.
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_INVENTORY.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_INVENTORY.csv`
-- `governance/tickets/T-IGX-120-A.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-A.md`
+- `governance/tickets/T-IGX-140-A.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-A.md`
 
 Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Scratch analysis files stay under `.tmp/` (not committed).
 Out of scope: product code, tests, scripts, dependencies, environment, W1-02..W1-07 outputs, gate records, register rows.

@@ -1,11 +1,11 @@
 # II-W1-01 - Mechanism and contract inventory - READ-ONLY BASELINE CANDIDATE
 
 **READ-ONLY BASELINE CANDIDATE.** Contribution prepared before GATE-II-ENTRY. Not accepted evidence, not qualification, not package
-acceptance. ENTRY-W1 is not open and no accepted Foundation SHA exists. Ticket: [T-IGX-120-A](../../../../../../governance/tickets/T-IGX-120-A.md).
+acceptance. ENTRY-W1 is not open and no accepted Foundation SHA exists. Ticket: [T-IGX-140-A](../../../../../../governance/tickets/T-IGX-140-A.md).
 Machine-readable copy with all columns: [II-W1-01_INVENTORY.csv](II-W1-01_INVENTORY.csv).
 
 - Source identity: `development` @ `3f24b7bdbba173e84004735a81b23fd6ae892cbd`; product paths unmodified.
-- Procedure and reproduction commands: [PLAN_T-IGX-120-A](../../../../../../governance/tickets/plans/PLAN_T-IGX-120-A.md).
+- Procedure and reproduction commands: [PLAN_T-IGX-140-A](../../../../../../governance/tickets/plans/PLAN_T-IGX-140-A.md).
 - ARCH = `docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md`; MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`.
 - Reachability is a static hypothesis (over-approximation; chains are followed without a hop limit). WIRED_TO_HOST does not show that a path runs, is enabled
   by a profile, or behaves as required. Several chains end only or also in demo/lab applications; see the `apps` list.
@@ -128,7 +128,7 @@ Run from the worktree with the same interpreter.
 
 | Check | Result |
 |---|---|
-| `scripts/governance/plan_digest.py` on the plan | `8b688b1678a28a8b72080ad5fe0d7824a65e90f08f03e91507b899d11bb93f33`, recorded in the ticket |
+| `scripts/governance/plan_digest.py` on the plan | `30e2b00f6b6222a87f925f9c180496c6aebf67ded32a60198515ac90ea5871ed`, recorded in the ticket |
 | `scripts/governance/verify_ticket_lifecycle.py` on the ticket (state only) | PASS (exit 0) |
 | `scripts/governance/verify_ticket_lifecycle.py` on the ticket with `--plan` | FAIL, exit 1, `ticket missing Approved: line`: with a recorded digest it delegates to approval verification; expected at plan_pending |
 | `scripts/governance/verify_plan_approval.py` on the ticket with `--plan` | FAIL, exit 1, `ticket missing Approved: line`; expected |
