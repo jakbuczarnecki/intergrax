@@ -42,6 +42,7 @@ class Env:
     candidate: str
     publication: str
     mid: str
+    side: str
 
     def runs(self, name: str, tmp: Path, text_edit=lambda t: t) -> Path:
         text = (
@@ -477,6 +478,113 @@ def test_idempotent_and_writes_nothing(tmp_path, capsys, monkeypatch):
     second = run_cli(env, runs, capsys)
     assert first == second
     assert snapshot() == before
+
+
+def merged_env(tmp_path: Path, monkeypatch, foreign=None, spec_edit=lambda t: t) -> Env:
+    """Report lands through a merge commit; `foreign` is a commit made on the target after the candidate."""
+    env = make_env(tmp_path, monkeypatch, commit_report=False, spec_edit=spec_edit)
+    repo = env.repo
+    main = git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    git(repo, "checkout", "-q", "-b", "side")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "report on pr branch")
+    env.side = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", main)
+    if foreign is not None:
+        foreign(repo)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "foreign")
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge pr", "side")
+    env.publication = git(repo, "rev-parse", "HEAD")
+    git(repo, "update-ref", "refs/remotes/origin/development", env.publication)
+    return env
+
+
+def _foreign_file(name: str, text: str = "y\n"):
+    def make(repo: Path) -> None:
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text, encoding="utf-8")
+
+    return make
+
+
+def _verified(value: str):
+    return lambda t: t.replace("- New files: NONE", f"- New files: NONE\n- Verified product paths: {value}")
+
+
+def test_merge_commit_report_resolves_publication_to_merge_commit(tmp_path, capsys, monkeypatch):
+    env = merged_env(tmp_path, monkeypatch)
+    assert env.publication != env.side
+    runs = env.runs("runs_success.json", tmp_path)  # File Exchange push run is on the merge commit
+    code, out, _ = run_cli(env, runs, capsys)
+    assert code == 0 and verdict(out) == "ACCEPTED"
+    assert detail(out)["report_commit"] == env.publication
+    on_side = env.runs("runs_success.json", tmp_path, lambda t: t.replace(env.publication, env.side))
+    code, out, _ = run_cli(env, on_side, capsys)
+    assert code == 2 and "CI_MISSING:File Exchange" in detail(out)["reasons"]
+
+
+def test_foreign_change_outside_protected_paths_is_still_evidence(tmp_path, capsys, monkeypatch):
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file("other/unrelated.txt"), spec_edit=_verified("lib/"))
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 0 and verdict(out) == "ACCEPTED"
+    assert env.publication in detail(out)["evidence_commits"]
+
+
+@pytest.mark.parametrize(
+    ("field", "foreign_path"),
+    [
+        (None, "product.py"),  # baseline-diff derivation: the candidate changed product.py
+        ("lib/", "lib/deep/mod.py"),  # directory prefix
+        ("lib/a.py, lib/b.py", "lib/b.py"),  # exact entry in the field
+    ],
+)
+def test_foreign_change_to_protected_path_is_open(tmp_path, capsys, monkeypatch, field, foreign_path):
+    edit = _verified(field) if field else (lambda t: t)
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file(foreign_path, "z = 9\n"), spec_edit=edit)
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and verdict(out) == "OPEN"
+    assert "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+    assert env.publication not in detail(out)["evidence_commits"]
+
+
+def test_rename_away_from_protected_path_is_detected(tmp_path, capsys, monkeypatch):
+    def rename(repo: Path) -> None:
+        git(repo, "mv", "product.py", "moved.py")
+
+    env = merged_env(tmp_path, monkeypatch, foreign=rename, spec_edit=_verified("product.py"))
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+
+
+def test_empty_protected_set_does_not_widen_to_everything(tmp_path, monkeypatch):
+    env = make_env(tmp_path, monkeypatch)
+    spec = git(env.repo, "show", f"{env.publication}:{SPEC}")
+    assert acc.protected_paths(env.repo, spec, env.baseline) == set()  # candidate == baseline: nothing derived
+    assert acc.protected_paths(env.repo, spec, env.candidate) == {"product.py"}
+
+
+def test_empty_protected_set_keeps_coordination_only_rule(tmp_path, capsys, monkeypatch):
+    env = make_env(tmp_path, monkeypatch, between="product")
+    monkeypatch.setattr(acc, "protected_paths", lambda *_a, **_k: set())
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+
+
+@pytest.mark.parametrize(
+    "value", ["../x", "/abs/x", "C:/x", "*", "lib/*.py", "a,,b", ".", "NONE", "", "a" + chr(92) + "b"]
+)
+def test_malformed_verified_product_paths_is_invalid_input(tmp_path, capsys, monkeypatch, value):
+    env = make_env(tmp_path, monkeypatch, spec_edit=_verified(value))
+    code, _out, err = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 1, err
+
+
+def test_duplicate_verified_product_paths_field_is_invalid_input(tmp_path, capsys, monkeypatch):
+    edit = lambda t: _verified("lib/")(_verified("src/")(t))  # noqa: E731
+    env = make_env(tmp_path, monkeypatch, spec_edit=edit)
+    code, _out, err = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 1, err
 
 
 @pytest.mark.parametrize("path", sorted(FIX.glob("runs_*.json")), ids=lambda p: p.name)

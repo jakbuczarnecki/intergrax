@@ -6,9 +6,12 @@ It never exits 125 and writes nothing: the Coordinator records acceptance in the
 printed as ACCEPTANCE_RECORD (the SPEC `Acceptance record:` field).
 
 Published facts only: SPEC and REPORT are read with `git show <target>:<path>`, never from the working
-tree. P is the REPORT publication commit on the target; the candidate must be an ancestor of P.
-CI evidence: the evidence set E is the candidate plus every commit on candidate..P that differs from the
-candidate only under `coordination/` (same product tree). "File Exchange" runs count on P only; every other
+tree. P is the REPORT publication commit on the target (first-parent, so a merge commit is P); the candidate
+must be an ancestor of P.
+CI evidence: the evidence set E is the candidate plus every commit on candidate..P that touches no protected
+product path (PS = Product write paths + optional `Verified product paths` field, else + the candidate's own
+product diff vs the Product baseline); with PS empty a commit qualifies only if it changes `coordination/` only.
+"File Exchange" runs count on P only; every other
 required workflow (Regression gate) counts on E. Only `push` runs count (`workflow_dispatch` with
 --allow-dispatch; `pull_request` never). Per workflow the latest run is the maximum of
 (updatedAt, databaseId); a newer failed run than the latest success contradicts the REPORT (RECOVERY).
@@ -21,6 +24,7 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -124,6 +128,46 @@ def ci_settled_by(gate: str, workflows: tuple[str, ...]) -> list[str]:
     return [w for w in workflows if _slug(w) in _slug(gate)]
 
 
+def _path_entries(items: Sequence[str], what: str) -> set[str]:
+    out: set[str] = set()
+    for raw in items:
+        item = raw.strip()
+        bad = (
+            not item
+            or item in {".", "*"}
+            or item.startswith("/")
+            or re.match(r"^[A-Za-z]:", item) is not None
+            or "\\" in item
+            or "*" in item
+            or ".." in item.split("/")
+        )
+        fxc.require(not bad, f"Invalid path entry in {what}: {raw!r}")
+        out.add(item)
+    return out
+
+
+def _covered(name: str, protected: set[str]) -> bool:
+    return any(name == p or (p.endswith("/") and name.startswith(p)) for p in protected)
+
+
+def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
+    """Protected product path set PS (fail-closed); empty means the coordination-only rule applies."""
+    write = fxc.field(spec, "Product write paths")
+    paths = _path_entries([] if write == "NONE" else write.split(";"), "Product write paths")
+    verified = re.findall(r"^-\s+Verified product paths:[ \t]*([^\r\n]*)\r?$", spec, re.M)
+    fxc.require(len(verified) <= 1, "Expected at most one Verified product paths field")
+    if verified:
+        value = verified[0].strip()
+        fxc.require(bool(value) and value != "NONE", "Verified product paths must list paths")
+        return paths | _path_entries(value.split(","), "Verified product paths")
+    baseline = fxc.field(spec, "Product baseline").split("/")[0].strip().rstrip(".")
+    fxc.require(bool(fxc.SHA.fullmatch(baseline)), "Product baseline commit is not a full SHA")
+    if fxc.git_ok(repo, "cat-file", "-e", f"{baseline}^{{commit}}"):
+        diff = fxc.git(repo, "diff", "--name-only", "--no-renames", baseline, candidate).splitlines()
+        paths |= {name for name in diff if name and not name.startswith("coordination/")}
+    return paths
+
+
 def _early(base: dict[str, Any], recovery: set[str], open_: set[str]) -> dict[str, Any]:
     verdict, reasons = ("RECOVERY", recovery) if recovery else ("OPEN", open_)
     return {**base, "verdict": verdict, "reasons": sorted(reasons)}
@@ -157,7 +201,7 @@ def reconcile(
         "acceptance_record": None,
         "report": rel_posix,
     }
-    publication = fxc.git(repo, "log", "-1", "--format=%H", target, "--", rel_posix)
+    publication = fxc.git(repo, "log", "-1", "--first-parent", "--format=%H", target, "--", rel_posix)
     if not publication:
         return _early(base, set(), {"REPORT_NOT_PUBLISHED"})
     base["report_commit"] = publication
@@ -202,11 +246,16 @@ def reconcile(
     if data["spec_commit"] != spec_commit:
         recovery.add("RECEIPT_SPEC_COMMIT_MISMATCH")
 
+    protected = protected_paths(repo, spec, candidate)
     evidence = [candidate]
     between = fxc.git(repo, "rev-list", "--ancestry-path", f"{candidate}..{publication}").splitlines()
     for commit in sorted(between):
-        changed = fxc.git(repo, "diff", "--name-only", candidate, commit).splitlines()
-        if all(name.startswith("coordination/") for name in changed):
+        changed = fxc.git(repo, "diff", "--name-only", "--no-renames", candidate, commit).splitlines()
+        if protected:
+            qualifies = not any(_covered(name, protected) for name in changed)
+        else:
+            qualifies = all(name.startswith("coordination/") for name in changed)
+        if qualifies:
             evidence.append(commit)
     base["evidence_commits"] = evidence
     if publication not in evidence:
