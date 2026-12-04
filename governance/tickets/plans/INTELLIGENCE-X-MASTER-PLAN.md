@@ -12,12 +12,12 @@ Use, modification, or distribution without written permission is prohibited.
 |---|---|
 | Document | Canonical work breakdown for Integrax Intelligence |
 | Revision | 1.0 |
-| Corrective candidate | R3 proposal — independent R2 review CHANGES_REQUIRED; R3 plan approval, delta review and formal ratification pending |
-| Status | **FINAL DRAFT — PENDING INDEPENDENT REVIEW AND FORMAL RATIFICATION** |
+| Corrective candidate | Master Roadmap v1.0 R3 ratified by OD-INTELLIGENCE-01 (T-IGX-079-C; formal G6 II-W0-R31-FORMAL-G6-01); ratification status per T-IGX-079-G |
+| Status | **RATIFIED — Master Roadmap v1.0 R3 (OD-INTELLIGENCE-01)** |
 | Architecture | [Revision 1.1](../../../docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md) |
 | Program | `INTELLIGENCE-X` |
 | Package count | 69, identifiers unchanged from architecture revision 1.0 |
-| Authority of this file | Documentation candidate. No `Approved:` line. II-W0-RATIFICATION-01 is not authority. |
+| Authority of this file | Authority derives from the OD-INTELLIGENCE-01 ratification (REG:37, REG:41). II-W0-RATIFICATION-01 is not authority. |
 
 This roadmap owns the work breakdown, waves, packages, dependency graph, sequencing, package acceptance, qualification strategy, and implementation prerequisites. It does not own mutable execution status. Status lives only in the delivery register linked above.
 
@@ -153,7 +153,7 @@ II-W9-08 does not require itself to be closed already. `GATE-INTELLIGENCE-CONSUM
 | W8 | GATE-II-ADAPTIVE | Qualified enterprise operation and consumer integration; produces GATE-II-ENTERPRISE. |
 | W9 | GATE-II-ENTERPRISE | Independent qualification, consumer decision/record and formal closure in §5.1. |
 
-The wave exit gate is never a prerequisite of a package producing that gate. An accepted package requires its own prerequisites, evidence and authority, not formal closure of its containing wave. Wave exit requires all mandatory packages and integrated wave evidence. Opening any program gate requires its proper authority and exact scoped evidence; no gate replaces ticket approval. The environment qualification plan is accepted in W0-05; executable environment proof is an entry prerequisite to W2, after the W1 refinement and before W2, not a W0-05 closure condition. W1's own executable work requires an authorized viable environment and the W1 baseline contract, not the later W2 qualification verdict.
+The wave exit gate is never a prerequisite of a package producing that gate. An accepted package requires its own prerequisites, evidence and authority, not formal closure of its containing wave. Wave exit requires all mandatory packages and integrated wave evidence. Opening any program gate requires its proper authority and exact scoped evidence; no gate replaces ticket approval. The Operator is the sole opening authority for every GATE-II-* gate; the owner named in §8 is the gate evidence owner who assembles and attests the evidence package (GATE-INTELLIGENCE-CONSUME is unchanged). The FOUNDATION-ACCEPTED record is written by the Operator after formal ARCH-FREEZE closure, with independent verification of the evidence, and is dated with the date it is written (T-IGX-079-G). The environment qualification plan is accepted in W0-05; executable environment proof is an entry prerequisite to W2, after the W1 refinement and before W2, not a W0-05 closure condition. W1's own executable work requires an authorized viable environment and the W1 baseline contract, not the later W2 qualification verdict.
 
 ## 6. Dependency graph
 
@@ -3257,6 +3257,7 @@ Architecture requirement to semantic owner, work package, required evidence, and
 | II-AUD-06 | Historical: Self-Healing and Decision Verification are reuse candidates, not engines to duplicate. | W1 reconciliation | II-W1-02 | Re-pinned source evidence. Historical until replayed. | Input to II-W1-02, not a current PASS |
 | II-AUD-07 | Historical: SFX and SEF dependency changes require ratification and must not be silent. | W1 reconciliation | II-W1-02 | Re-pinned source evidence. Historical until replayed. | Input to II-W1-02, not a current PASS |
 
+*Note (T-IGX-079-G, non-structural):* The "Owner" column of the gate rows names the gate evidence owner; the Operator opens every GATE-II-* gate (§5.2). II-W1-01 contributes to GATE-II-ENTRY only its read-only / proposal-only baseline candidate permitted before ENTRY (the compatible baseline of §4.1); executable W1-01 starts after GATE-II-ENTRY. No table row is split or rewritten, no graph edge changes, and the §12 integrity rule is unaffected.
 
 ### 8.1 Atomic operational qualification obligations
 

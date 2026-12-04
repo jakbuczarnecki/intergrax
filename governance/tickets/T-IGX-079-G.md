@@ -59,7 +59,7 @@ plan_pending -> (Operator `Approved:` bound to digest) plan_approved -> in_progr
 
 ## Lifecycle state
 
-plan_approved
+in_progress
 
 ## Checkpoints
 
@@ -71,3 +71,5 @@ plan_approved
 These recorded decisions are NOT a plan approval. The `Approved:` line stays absent until the Operator adds it. No gate is opened and no MP edit is authorized by this checkpoint.
 
 **II-W0-G-OPERATOR-PLAN-APPROVAL-01 (2026-12-04):** The Operator approved plan digest `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6`. **Question:** "Zatwierdzasz digest `7e82b700…236f6` linią `Approved:` w `T-IGX-079-G.md`?" **Answer:** „Tak, zatwierdzam”. Lifecycle moves `plan_pending` -> `plan_approved`. The plan file is unchanged. No gate is opened by this approval.
+
+**II-W0-G-MP-AMENDMENT-EXECUTED-01 (2026-12-04):** The three approved MP edits were executed in the commit that carries this checkpoint (base: approval commit `defa6c70680035fffb6dca7c4feed98ba7f6ea51`; this commit's own SHA is its git identity): (a) DEC-02 header rows (MP:15, 16, 20); (b) two sentences in §5.2 near MP:156 (DEC-01, DEC-12); (c) one pointer note after the §8 traceability table, before `### 8.1` (DEC-21, DEC-01). No package, ID, graph, table row or line-initial `Approved:` changed in the MP. Validators at execution: `plan_digest` = `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6` (unchanged); `verify_plan_approval` exit 0; `verify_ticket_lifecycle --plan` exit 0; `git diff --check` exit 0. Lifecycle stays `in_progress`: independent review is pending before `quality_gate`. The ticket is not closed.
