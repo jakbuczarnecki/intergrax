@@ -145,7 +145,11 @@ def test_strict_build_context_uses_host_materializer() -> None:
     assert call_log == ["host_materialize"]
 
 
-def _strict_injection(boundary: object | None) -> object:
+def _strict_injection(
+    boundary: object | None,
+    *,
+    governance_service: object | None = None,
+) -> object:
     from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
         StrictExternalWorkHostAgentInjection,
     )
@@ -155,6 +159,7 @@ def _strict_injection(boundary: object | None) -> object:
         authorization_boundary=boundary,
         sanctioned_operation_port=MagicMock(),
         immutable_policy_bundle=_policy_bundle(),
+        governance_service=governance_service,
     )
 
 
@@ -182,16 +187,16 @@ def test_strict_materialization_fails_closed_without_authorization_boundary() ->
         )
 
 
-def test_strict_materializer_attaches_host_authorization_boundary_instance(
+def _materialize_with_stubbed_runtime(
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
+    injection: object,
+) -> dict[str, object]:
     from types import SimpleNamespace
 
     from governed_contractor_application.host import (
         strict_external_work_authoritative_factory_injection as mod,
     )
 
-    boundary = MagicMock()
     config = SimpleNamespace(
         meaningful_side_effect_authorization=None,
         integration_profile=None,
@@ -203,8 +208,8 @@ def test_strict_materializer_attaches_host_authorization_boundary_instance(
 
     class _RuntimeContextStub:
         @staticmethod
-        def build(*, config: object, session_manager: object, prompt_registry: object) -> object:
-            built["config"] = config
+        def build(**kwargs: object) -> object:
+            built.update(kwargs)
             return MagicMock()
 
     monkeypatch.setattr(mod, "materialize_runtime_config", lambda *a, **k: config)
@@ -217,9 +222,74 @@ def test_strict_materializer_attaches_host_authorization_boundary_instance(
 
     materialization = mod._build_strict_host_runtime_materialization(
         _strict_build_context(),
-        injection=_strict_injection(boundary),
+        injection=injection,
         composition=None,
     )
     materialization.materialize_runtime_context(build_runtime_request_for_tests(), None)
-    assert built["config"] is config
-    assert config.meaningful_side_effect_authorization is boundary
+    return built
+
+
+def test_strict_materializer_attaches_host_authorization_boundary_instance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    boundary = MagicMock()
+    built = _materialize_with_stubbed_runtime(monkeypatch, _strict_injection(boundary))
+    assert built["config"].meaningful_side_effect_authorization is boundary
+
+
+def test_strict_materializer_passes_host_governance_service_instance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    governance_service = MagicMock()
+    built = _materialize_with_stubbed_runtime(
+        monkeypatch,
+        _strict_injection(MagicMock(), governance_service=governance_service),
+    )
+    assert built["governance_service"] is governance_service
+
+
+def test_strict_materializer_never_fabricates_governance_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built = _materialize_with_stubbed_runtime(monkeypatch, _strict_injection(MagicMock()))
+    assert built["governance_service"] is None
+
+
+def test_strict_materialization_binds_host_admission_and_policy_bundle() -> None:
+    from governed_contractor_application.host import (
+        strict_external_work_authoritative_factory_injection as mod,
+    )
+
+    ctx = _strict_build_context()
+    injection = _strict_injection(MagicMock())
+    materialization = mod._build_strict_host_runtime_materialization(
+        ctx,
+        injection=injection,
+        composition=None,
+    )
+    authority = materialization.authority
+    assert authority.dependency_concurrency_admission is (
+        ctx.environment.reliability_profile.dependency_concurrency_admission
+    )
+    assert authority.immutable_policy_bundle is injection.immutable_policy_bundle
+    assert authority.immutable_policy_bundle.bundle_id == "gca-strict-host"
+    assert authority.immutable_policy_bundle.version == "1.0.0"
+
+
+def test_strict_materialization_rejects_contradictory_build_context_admission() -> None:
+    from dataclasses import replace
+
+    from governed_contractor_application.host import (
+        strict_external_work_authoritative_factory_injection as mod,
+    )
+
+    host_env = MagicMock()
+    host_env.reliability_profile.dependency_concurrency_admission = tool_dependency_concurrency_admission_configuration(
+        "probe.tool", max_concurrent_calls=2
+    )
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="contradicts host authority"):
+        mod._build_strict_host_runtime_materialization(
+            _strict_build_context(),
+            injection=replace(_strict_injection(MagicMock()), environment=host_env),
+            composition=None,
+        )
