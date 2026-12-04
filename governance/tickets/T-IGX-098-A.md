@@ -4,6 +4,19 @@
 
 EC04-DELTA-02 Package 0 (R01, R19): remove rejected GCA production delta from commit `23393b4ab` via path-scoped inverse diff on five files; restore `build_registry_projection()` as sole projection materialization; register corrective owner ticket bindings per OD; preserve OTLP/P2C/R6 and historical evidence.
 
+## R19 definition
+
+Reconstructed from the sources named below; it is an inference, not a quoted source definition. Adopted for this ticket by EC orchestrator decision D-S3-2 (2026-12-04), under the Operator delegation recorded by that orchestrator.
+
+R19 is the governance-recovery requirement of EC04-DELTA-02 Package 0:
+
+- (a) corrective owner ticket bindings are registered per operator decision: observability `T-IGX-098-C`, compat/replay `T-IGX-098-B`, W4 `T-IGX-098-D`, EDER `T-IGX-098-E`, strict GCA `T-IGX-097-B`, each with its own write set and approval line (finding AUD-EC04-06);
+- (b) the recovery preserves OTLP/P2C/R6 work and historical evidence: commit `5dff31b55` removes only the rejected GCA delta, and the EC04-DELTA-01 run records stay unaltered.
+
+Not part of R19: R01 architecture qualification, GCA strict re-implementation (Package B), any G6/IIAC/FRZ or EQO verdict.
+
+Sources: this ticket (Scope), `ARCHITECTURE_RECOVERY_PACKAGE_0.json`.
+
 ## Plan digest
 
 Plan digest: n/a (EC04-DELTA-02 operator batch Package 0)
@@ -55,3 +68,11 @@ in_progress
 - **Adjacent D4:** `test_prod_q_r1_r7_d4_strict_production_gca_launcher.py` → **26 passed**, exit **0** (~5.6s).
 - **Scoped gates:** ruff on five GCA production paths → exit **0**; `git diff --check` → exit **0**; `uv` @ `C:/Users/XPS/.local/bin/uv.exe` (session PATH for subprocess).
 - **R19 / G6 / IIAC / Package 0 formal close:** unchanged / open; no independent R01 acceptance claimed.
+
+## EC checkpoint — EC-P-07 recorded as no-op (static evidence at `3f24b7bdb`; tests not replayed)
+
+- **Decision:** EC orchestrator D-S3-1 (2026-12-04): no code change, no new ticket.
+- **Fix already on `development`:** commit `8eee4fa9d` (Ref `T-IGX-076-A`, checkpoint `EC04-R01-UNBLOCK-01`) removed the `intergrax.runtime.nexus` import named as failing in `EC04-RESUME-06`; `coordination/enterprise-campaign/0003-r01-architecture-recovery-gate/REPORT.md` records the later R01 gate run.
+- **Static check:** `memory_provider_admission.py` has no `runtime.nexus` reference; the five Package 0 GCA files show no diff between `4c522ac1d` and `3f24b7bdb`.
+- **Pending:** pytest/ruff/`igx_gov ticket` replay on an exact SHA and a distinct-session verifier before `quality_gate`.
+- **R19:** defined above; independent exact-SHA audit not run. No G6/IIAC/FRZ claim.
