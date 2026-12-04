@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -576,7 +577,22 @@ def test_empty_protected_set_keeps_coordination_only_rule(tmp_path, capsys, monk
 
 @pytest.mark.parametrize(
     "value",
-    ["../x", "/abs/x", "C:/x", "*", "lib/*.py", "a,,b", ".", "NONE", "", "a" + chr(92) + "b", "./x", "a//b", "a/./b"],
+    [
+        "../x",
+        "/abs/x",
+        "C:/x",
+        "*",
+        "lib/*.py",
+        "a,,b",
+        ".",
+        "NONE",
+        "",
+        "a" + chr(92) + "b",
+        "./x",
+        "a//b",
+        "a/./b",
+        "lib/.",
+    ],
 )
 def test_malformed_verified_product_paths_is_invalid_input(tmp_path, capsys, monkeypatch, value):
     env = make_env(tmp_path, monkeypatch, spec_edit=_verified(value))
@@ -602,7 +618,7 @@ def test_ci_defining_paths_are_always_protected(tmp_path, capsys, monkeypatch, p
     assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
 
 
-def _gate_rows(env: Env, rows: list[tuple[int, str, str, str]]) -> list[dict]:
+def _gate_rows(env: Env, rows: Sequence[tuple[int, str, str | None, str]]) -> list[dict]:
     base = {"status": "completed", "workflowName": "Regression gate", "event": "push", "attempt": 1, "url": "u"}
     out = [
         {**base, "databaseId": i, "headSha": sha, "conclusion": concl, "updatedAt": stamp}
@@ -630,6 +646,52 @@ def test_wider_evidence_success_cannot_hide_candidate_failure(tmp_path, capsys, 
     code, out, _ = run_cli(env, write_runs(tmp_path, rows), capsys)
     assert code == 3 and verdict(out) == "RECOVERY"
     assert "CI_FAILURE:Regression gate" in detail(out)["reasons"]
+
+
+@pytest.mark.parametrize("status,conclusion", [("in_progress", ""), ("completed", "cancelled")])
+def test_unfinished_candidate_run_cannot_be_hidden_by_foreign_success(
+    tmp_path, capsys, monkeypatch, status, conclusion
+):
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file("other/unrelated.txt"), spec_edit=_verified("lib/"))
+    rows = _gate_rows(
+        env,
+        [
+            (1, env.candidate, conclusion or None, "2026-12-01T10:00:00Z"),
+            (2, env.mid, "success", "2026-12-01T11:00:00Z"),
+        ],
+    )
+    rows[0]["status"] = status
+    code, out, _ = run_cli(env, write_runs(tmp_path, rows), capsys)
+    assert code in (2, 3) and verdict(out) != "ACCEPTED"
+
+
+@pytest.mark.parametrize(
+    "path", ["scripts/ci/run_regression_gate_ci.py", "scripts/governance/x.py", "scripts/gates/g.py"]
+)
+def test_ci_script_paths_are_protected(tmp_path, capsys, monkeypatch, path):
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file(path), spec_edit=_verified("lib/"))
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+
+
+def test_directory_entry_without_trailing_slash_covers_children(tmp_path, capsys, monkeypatch):
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file("lib/sub/m.py"), spec_edit=_verified("lib"))
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+
+
+def test_quoted_names_are_matched_literally(tmp_path, capsys, monkeypatch):
+    env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file("lib/zażółć b.py"), spec_edit=_verified("lib/"))
+    code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
+    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+
+
+def test_product_write_paths_uses_semicolon_fields(tmp_path, monkeypatch):
+    env = make_env(tmp_path, monkeypatch)
+    spec = git(env.repo, "show", f"{env.publication}:{SPEC}").replace(
+        "Product write paths: NONE", "Product write paths: a.py;b/"
+    )
+    assert {"a.py", "b/"} <= acc.protected_paths(env.repo, spec, env.candidate)
 
 
 def test_wider_evidence_success_counts_when_candidate_has_no_failure(tmp_path, capsys, monkeypatch):

@@ -101,8 +101,9 @@ def workflow_state(
         for run in mine:
             if run["headSha"] not in latest_by_sha or _key(run) > _key(latest_by_sha[run["headSha"]]):
                 latest_by_sha[run["headSha"]] = run
-        # A failed run on the same-tree set cannot be superseded by a success on a wider-evidence commit.
-        if any(_classify(r) == "FAILED" for sha, r in latest_by_sha.items() if sha in equivalent):
+        # Wider evidence counts only when the same-tree set has no runs or all its latest runs are green:
+        # a failed, pending or cancelled run there cannot be hidden by a success on a foreign commit.
+        if any(_classify(r) != "SUCCESS" for sha, r in latest_by_sha.items() if sha in equivalent):
             mine = [r for r in mine if r["headSha"] in equivalent]
     latest = max(mine, key=_key)
     state = _classify(latest)
@@ -152,6 +153,7 @@ def _path_entries(items: Sequence[str], what: str) -> set[str]:
             or "\\" in item
             or "*" in item
             or "./" in item
+            or item.endswith("/.")
             or "//" in item
             or ".." in item.split("/")
         )
@@ -160,19 +162,31 @@ def _path_entries(items: Sequence[str], what: str) -> set[str]:
     return out
 
 
-CI_DEFINING_PATHS = ("tests/", ".github/", "pyproject.toml", "uv.lock")
+CI_DEFINING_PATHS = (
+    "tests/",
+    ".github/",
+    "pyproject.toml",
+    "uv.lock",
+    "scripts/ci/",
+    "scripts/docs/",
+    "scripts/gates/",
+    "scripts/governance/",
+    "scripts/maintenance/",
+    "scripts/qualification/",
+    "scripts/release/",
+)
 
 
 def _covered(name: str, protected: set[str]) -> bool:
     if name.rsplit("/", 1)[-1] == "conftest.py":
         return True
-    return any(name == p or (p.endswith("/") and name.startswith(p)) for p in protected)
+    return any(name == p or name.startswith(p if p.endswith("/") else p + "/") for p in protected)
 
 
 def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     """Protected product path set PS (fail-closed); empty means the coordination-only rule applies."""
     write = fxc.field(spec, "Product write paths")
-    paths = _path_entries([] if write == "NONE" else write.split(";"), "Product write paths")
+    paths = _path_entries(sorted(fxc.split_fields(write)), "Product write paths")
     verified = re.findall(r"^-[ \t]+Verified product paths:[ \t]*([^\r\n]*)\r?$", spec, re.M)
     fxc.require(len(verified) <= 1, "Expected at most one Verified product paths field")
     if verified:
@@ -185,8 +199,8 @@ def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     fxc.require(
         fxc.git_ok(repo, "cat-file", "-e", f"{baseline}^{{commit}}"), "Product baseline commit is not in this clone"
     )
-    diff = fxc.git(repo, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", baseline, candidate)
-    paths |= {name for name in diff.splitlines() if name and not name.startswith("coordination/")}
+    diff = fxc.git(repo, "diff", "--name-only", "-z", "--no-renames", baseline, candidate)
+    paths |= {name for name in diff.split("\0") if name and not name.startswith("coordination/")}
     return paths | set(CI_DEFINING_PATHS) if paths else set()
 
 
@@ -273,9 +287,9 @@ def reconcile(
     equivalent = {candidate}  # same product tree: coordination-only changes since the candidate
     between = fxc.git(repo, "rev-list", "--ancestry-path", f"{candidate}..{publication}").splitlines()
     for commit in sorted(between):
-        changed = fxc.git(
-            repo, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", candidate, commit
-        ).splitlines()
+        changed = [
+            n for n in fxc.git(repo, "diff", "--name-only", "-z", "--no-renames", candidate, commit).split("\0") if n
+        ]
         coordination_only = all(name.startswith("coordination/") for name in changed)
         if coordination_only:
             equivalent.add(commit)

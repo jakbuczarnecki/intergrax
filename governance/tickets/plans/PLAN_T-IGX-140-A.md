@@ -28,10 +28,13 @@ the first and relaxes the second only where a protected path is provably untouch
    c. If PS is empty (typical REPORT_ONLY SPEC without the new field), no relaxation: the existing coordination-only
       rule applies. The relaxed rule never widens an empty set to "everything qualifies".
 2d. Always protected, whenever the set from 2a/2b is non-empty: the CI-defining paths `tests/`, `.github/`,
-   `pyproject.toml`, `uv.lock` and any `conftest.py`. Path entries are rejected when they contain `./` or `//` or start
-   with `./` (in addition to the earlier rules). A missing `Product baseline` commit is invalid input (exit 1), never
+   `pyproject.toml`, `uv.lock`, any `conftest.py` and the script trees the Regression gate runs (`scripts/ci/`,
+   `scripts/docs/`, `scripts/gates/`, `scripts/governance/`, `scripts/maintenance/`, `scripts/qualification/`,
+   `scripts/release/`). Path entries are rejected when they contain `./` or `//`, start with `./` or end with `/.`
+   (in addition to the earlier rules). An entry without a trailing slash also covers everything below it. `Product
+   write paths` is split with `fxc.split_fields`. A missing `Product baseline` commit is invalid input (exit 1), never
    skipped. The `Verified product paths` field matches `^-[ 	]+...` (no newline spanning). All diffs run with
-   `-c core.quotePath=false` and `--no-renames`.
+   `--name-only -z` (NUL-separated, so no name is ever quoted) and `--no-renames`.
 3. E: a commit in `rev-list --ancestry-path candidate..P` qualifies when `git diff --name-only --no-renames candidate
    commit` contains no path in PS (a path matches an entry equal to it or under a directory-prefix entry). With PS
    empty, qualification stays "every changed path is under `coordination/`". The candidate is always in E. P not in E
@@ -40,10 +43,11 @@ the first and relaxes the second only where a protected path is provably untouch
    push run must exist on P; Regression gate runs count on E; verdict and exit codes.
 4a. Failure precedence (audit fix): the equivalence set Q is the candidate plus commits whose diff against the candidate
    is `coordination/`-only (same product tree). A commit in the wider E may supply a success for Regression gate only
-   when no run on Q is FAILED as the latest run of its sha; otherwise only runs on Q count (so a green run on a foreign
-   commit cannot hide a failed run on the candidate: RECOVERY, as with the old checker).
-5. Known consequence, not changed here: a cancelled latest run on any E commit still gives `CI_RERUN_REQUIRED`; T-IGX-140-B
-   removes the cancellation cause.
+   when Q has no runs or the latest run of every Q commit is SUCCESS; if the latest run of any Q commit is FAILED,
+   PENDING, cancelled or otherwise not green, only runs on Q count (so a green run on a foreign commit cannot hide a
+   failed, re-run or cancelled run on the candidate: RECOVERY, CI_PENDING or CI_RERUN_REQUIRED as with the old checker).
+5. Known consequence, not changed here: a cancelled latest run on a Q commit gives `CI_RERUN_REQUIRED` and a pending one
+   `CI_PENDING`, also when a foreign commit is green; T-IGX-140-B removes the cancellation cause.
 6. The new SPEC field is read only by the reconciler; `file_exchange_contract.py` is not changed, so no template or
    checker change. Existing SPECs lack the field and fall under 2b/2c.
 
@@ -77,7 +81,10 @@ Out of scope: contract module, checker, templates, workflows, GitHub settings, p
   run still counts when the candidate has no FAILED run; a same-tree rerun success still supersedes a candidate failure.
 - CI-defining paths (`tests/`, `.github/`, `pyproject.toml`, `uv.lock`, `sub/conftest.py`) changed by a foreign commit:
   `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`.
-- malformed entries `./x`, `a//b`, `a/./b`, malformed `Product write paths`: exit 1; missing baseline commit: error;
+- candidate run pending or cancelled and a newer foreign success: not ACCEPTED; `scripts/ci/`, `scripts/governance/`,
+  `scripts/gates/` changed by a foreign commit: blocked; directory entry without `/` covers children; non-ASCII names
+  matched literally; `Product write paths` split by `;`;
+- malformed entries `./x`, `a//b`, `a/./b`, `lib/.`, malformed `Product write paths`: exit 1; missing baseline commit: error;
   regex does not span lines.
 - end-to-end with a real REPORT_ONLY SPEC (write paths NONE, candidate tree equal to baseline, no field): a foreign
   product change is OPEN (fail-closed), a foreign coordination change is ACCEPTED.
