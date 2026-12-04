@@ -12,9 +12,18 @@ Linked domain docs: `docs/project/architecture/GOVERNED_EXECUTION.md` paired wit
 
 Plan digest: d2a2ed9874520a1ffbc5d421f568dbbed72efd2c9506fb987c83b5443805cb76
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-B.md`](plans/PLAN_T-IGX-119-B.md).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-B.md`](plans/PLAN_T-IGX-119-B.md) (approved, see below).
 
 ## Approved
+
+Approved: operator-delegate @ 2026-12-04T17:51:21+01:00
+Delegation: governance/tickets/T-IGX-119-B.md@cd650b3119ed3c3d8ae5f76abe4bd5b95908d6a5
+Delegate session: local_ecbc9eed-eaca-4f1c-8393-6cdf8b344046
+
+R-2 attestation of the designated session (local_ecbc9eed-eaca-4f1c-8393-6cdf8b344046):
+
+> I am a newly started session dedicated only to recording the approvals of T-IGX-119-A and T-IGX-119-B. I continue no
+> prior session, had no prior role in these tickets, did no implementation or audit, and my mandate ends on recording.
 
 ## Operator signing delegation
 
@@ -77,4 +86,4 @@ uv run python -m scripts.governance.igx_gov ticket
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
