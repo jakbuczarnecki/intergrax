@@ -23,6 +23,8 @@ _GATE_COMMANDS = (
     "verify_ticket_approvals.py --since",
     "verify_commit_ticket_refs.py --ci --mode range",
 )
+_APPROVALS_SCRIPT = "uv run --frozen python scripts/governance/verify_ticket_approvals.py"
+_APPROVALS_RUN = f'run: {_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"'
 
 
 def _text() -> str:
@@ -68,6 +70,13 @@ _MUTATIONS = {
     ),
     "removed_gate_step": lambda text: _replace_once(
         text, "python scripts/governance/verify_ticket_approvals.py", "python scripts/governance/noop.py"
+    ),
+    "gate_or_true": lambda text: _replace_once(text, f"{_APPROVALS_RUN}\n", f"{_APPROVALS_RUN} || true\n"),
+    "gate_continue_on_error": lambda text: _replace_once(
+        text, f"        {_APPROVALS_RUN}\n", f"        continue-on-error: true\n        {_APPROVALS_RUN}\n"
+    ),
+    "gate_step_if": lambda text: _replace_once(
+        text, f"        {_APPROVALS_RUN}\n", f"        if: false\n        {_APPROVALS_RUN}\n"
     ),
 }
 
