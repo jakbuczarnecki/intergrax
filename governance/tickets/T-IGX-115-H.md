@@ -30,6 +30,15 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
 
-State note: batch B3: plan digest approved by delegate signature; no work under this digest has started.
+State note: diagnosis on branch `af-impl-kr`: record `continuation/CLOSED_WORLD_RERUN_EVIDENCE.md`. Strict run is red on 7 undisposed keys; shadow and composition scans NOT_DEFINED. Run at e9d1a87a2. Independent review pending.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/session/T-IGX-115-H/b1/arch_freeze_b1_inventory_summary.json` | `arch_freeze_b1_closed_world_inventory.py --strict-certify` | exit 1: strict_pass false, undisposed_mandatory:7, closed_world gates pass | `7d744547d0de5b27af8d8a7caa5674cb73bbc8f4fb9842cae623242a79b9dbc4` |
+| `.tmp/proof/115-H/pytest.txt` | `uv run pytest (closed-world gate tests and B1 inventory tests)` | 19 passed | `a2abcc27e73137912dd0faa020da347c3d23814867e3bc98ff3302d9bd37b53e` |
