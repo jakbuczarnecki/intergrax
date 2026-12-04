@@ -1218,6 +1218,28 @@
       "lifecycle": "implemented_pending_pt_q02",
       "plan": "governance/tickets/plans/PLAN_T-IGX-043-A.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "intergrax/applications/_shared/environment_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "intergrax/core/plugins/admission.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/unit/applications/test_policy_wiring.py",
+            "reason": "Amendment A4 section 22.5"
+          },
+          {
+            "path": "tests/integration/platform_plugins/test_plugin_engine_cross_flow.py",
+            "reason": "Amendment A4 section 22.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 4. Exact write set"
@@ -1886,6 +1908,16 @@
       "lifecycle": "in_progress",
       "plan": "governance/tickets/plans/PLAN_T-IGX-051-H.md",
       "write_set": {
+        "extra_paths": [
+          {
+            "path": "scripts/maintenance/check_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          },
+          {
+            "path": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py",
+            "reason": "Amendment A1 section 17.5"
+          }
+        ],
         "sections": [
           {
             "heading": "## 5. Write set"

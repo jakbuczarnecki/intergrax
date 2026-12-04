@@ -38,3 +38,31 @@ The Operator gave these words in reply to the packet [`agent-env/plans/ARCH_FREE
 | P-6 and reserved items | not covered: they are confirmations at stage entry (MEP:554), not options with a recommendation | — | at stage entry |
 
 Revision note (2026-12-04, after independent review of plan revision 4): rows P-1c, P-2, P-4 053-H/053-I/052-B/046-H/K3/KR-FIX and P-7 narrowed so that no digest the Operator has not seen is treated as approved.
+
+## Decision 2 (2026-12-04T10:34:31+01:00): P-1c packet and the 051-A escalations
+
+Operator words, verbatim (Polish, as given), in reply to `OPERATOR_PACKET_P1C_2026-12-04.md` (which was shown to the Operator) and to the question "Czy przyjmujesz pakiet P-1c i eskalacje wg rekomendacji?":
+
+> "Tak, wg rekomendacji"
+
+English rendering: "Yes, per the recommendations."
+
+| Item | Recommended option now accepted |
+|---|---|
+| C1 T-IGX-043-A amendment A4 | APPROVE `6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739` |
+| C2 T-IGX-051-H amendment A1 | APPROVE `6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f` |
+| C3 T-IGX-051-G amendment A1 | APPROVE `4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa` |
+| Q-A4-01 | bind in `wire_application_environment` |
+| Q-A4-03 | rebind the witness to NT-PLG-05-2 |
+| Q-A4-04 | accept MINOR-1/2 as partly closed, with a follow-up |
+| Q-SEAM-01 | scope is `intergrax/` only |
+| Q-SEAM-02 | seam definition accepted as drafted |
+| Q-SEAM-03 | "= 0" means no seam outside the inventory; inventoried seams are owned debt |
+| Q-SEAM-04 | seeded S/R red is accepted as OP-B evidence |
+| Q-SEAM-05 | target `development`, effective only after the OD-AF-23 record PR (P-2) is merged |
+| E1 Q-TEN-13 | allow a 051-A re-pin amendment that adds the TENANT-X pin file to the write set, with the 10 extra carriers listed and justified. The amendment digest is a new digest, so it returns to the Operator |
+| E2 Q-TEN-10 | Part H is not accepted as narrower; complete the three-flag rule within the write set |
+| E3 | `test_wf_serving_tenant_fail_closed.py` goes to the PT-WF owner ticket; it does not block 051-A |
+| E4 | FRZ-TEN-02 narrowing to the static emitter gate is accepted for that row; end-to-end proof stays with FRZ-TEN-07 / S1.1f; the 7 tenant-less `RuntimeEvent` constructions go to a follow-up node |
+
+Not covered: P-2 signature and merge, P-5, P-7, P-9 (still human-only).

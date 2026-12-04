@@ -16,13 +16,21 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-G.md`.
 
 ## Plan digest
 
-Plan digest: d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d
+Plan digest: 4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
-Delegate session: package-c-publication
+Approved: operator @ 2026-12-04T10:34:31+01:00
+
+Approved digest: 4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00).
+
+Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C3 T-IGX-051-G (tracked copy of the session record): the Operator's reply to `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md` and to the question "Czy przyjmujesz pakiet P-1c i eskalacje wg rekomendacji?", whose recommendation for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
+
+Scope of this approval: plan amendment A1 (section 7, FRZ-TYP-05 OP-B red-first). The TYP-05 target is the ratchet (decision record, row P-1b TYP-05 target). Not covered: the counts measured at the implementation pin (Any/object baseline and TYP-05) come back to the Operator for confirmation (row P-1b, Q-TYP05-02).
+
+Superseded approval (digest d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d): operator-delegate @ 2026-11-24T18:15:00+01:00; delegation `docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8`; delegate session package-c-publication.
 
 ## Test contract
 

@@ -19,15 +19,23 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
+Plan digest: 6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the Operator approved the amended digest on 2026-12-04 (see Approved).
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-043-A.md` (drafted at `.tmp/session/arch-freeze/w3-packet-2/043-A/PLAN_T-IGX-043-A.md`). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan. AF-A1 amended the plan (section 21) and recomputed this digest; the Operator approved the amended digest on 2026-12-04. Amendment A4 (section 22) changed the digest again; the Operator approved that digest on 2026-12-04 (see Approved).
 
 ## Approved
 
-Approved: operator @ 2026-12-04T08:00:02+01:00
-Approved digest: 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13
-Relayed by: orchestrator session local_677dfc06 (ARCH-FREEZE native orchestration); confirmed by the Operator in the implementer session
+Approved: operator @ 2026-12-04T10:34:31+01:00
+
+Approved digest: 6143720d5db252b789afedb96ce95216929dca4a2f295b0f4a996aad4b146739
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00).
+
+Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C1 T-IGX-043-A (tracked copy of the session record): the Operator's reply to `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md` and to the question "Czy przyjmujesz pakiet P-1c i eskalacje wg rekomendacji?", whose recommendation for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
+
+Scope of this approval: plan amendment A4 (section 22, FRZ-PLG-05) with the recommended answers to Q-A4-01, Q-A4-03 and Q-A4-04. The orchestrator decided Q-A4-02: A4 lands after `T-IGX-051-A`.
+
+Superseded approval (digest 64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13): operator @ 2026-12-04T08:00:02+01:00; relayed by orchestrator session local_677dfc06 (ARCH-FREEZE native orchestration); confirmed by the Operator in the implementer session.
 
 Superseded approval (digest d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408): operator-delegate @ 2026-11-17T15:17:24+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_4.md@5ba8c4928a06345d6885a59cc2519a793de73caf`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
