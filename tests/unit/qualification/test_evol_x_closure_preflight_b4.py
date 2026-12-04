@@ -3755,7 +3755,20 @@ def test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_boun
     """Audit repro V-c on the real tree: a comment line in an imported gate module was not flagged."""
     clean = _canonical_preflight(real_clone)
     assert "A-21" not in clean and "A-22" not in clean and "B-12" not in clean, clean
-    assert len(re.findall(r"^\s*- A-18 ", clean, re.MULTILINE)) == 2, clean  # B-4 and B6-P3 only
+    # The A-18 expectation tracks the state committed in the clone itself (not REPO): Gate A emits
+    # "A-18 open certification blocker" per blocker still open in the ledger, and nothing once the
+    # certifier records them under resolved_blockers_for_closure and B6 acceptance is published
+    # (b6_acceptance_publication_sha); _print then reports Gate A and Gate B PASS with no error lines.
+    clone_governance = _load(real_clone, pf.REL_GOVERNANCE)
+    clone_cert = _load(real_clone, pf.REL_CERT_RECORD)
+    if clone_governance.get("b6_acceptance_publication_sha") or clone_cert.get("resolved_blockers_for_closure"):
+        assert clean.startswith("EVOL-X closure preflight: PASS"), clean
+        assert re.search(r"^\s*Gate A - [^\n]*: PASS$", clean, re.MULTILINE), clean
+        assert re.search(r"^\s*Gate B - [^\n]*: PASS$", clean, re.MULTILINE), clean
+        assert not re.findall(r"^\s*- [AB]-", clean, re.MULTILINE), clean
+        assert not re.findall(r"^\s*- A-18 ", clean, re.MULTILINE), clean
+    else:
+        assert len(re.findall(r"^\s*- A-18 ", clean, re.MULTILINE)) == 2, clean  # B-4 and B6-P3 only
     for rel in GATE_MODULES:
         path = real_clone / rel
         original = path.read_bytes()
