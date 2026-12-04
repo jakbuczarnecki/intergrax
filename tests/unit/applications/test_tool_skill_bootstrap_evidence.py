@@ -7,6 +7,9 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared import environment_wiring as environment_wiring_module
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.skill_wiring import SkillCatalogBootstrapError
@@ -22,7 +25,7 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
 )
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
 from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_SKILLS,
     EP_TOOLS,
@@ -214,6 +217,16 @@ def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     )
 
 
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
+    )
+
+
 def test_wire_application_environment_exposes_tools_and_skills_domain_reports(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -334,7 +347,9 @@ def test_strict_wire_application_environment_fails_on_tool_load_failure(
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-tool-fail")
     with pytest.raises(ToolCatalogBootstrapError):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_strict_wire_application_environment_fails_on_skill_load_failure(
@@ -345,7 +360,9 @@ def test_strict_wire_application_environment_fails_on_skill_load_failure(
     settings = LabApplicationSettings.from_env()
     env = _strict_env("stage10.strict-skill-fail")
     with pytest.raises(SkillCatalogBootstrapError):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_rejected_tool_plugin_remains_non_active(
