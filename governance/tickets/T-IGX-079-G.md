@@ -12,7 +12,8 @@ Plan: [PLAN_T-IGX-079-G.md](plans/PLAN_T-IGX-079-G.md).
 
 Plan digest: 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6
 
-Approved: operator @ 2026-12-04 (digest 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6; chat answer "Tak, zatwierdzam")
+Approved: operator @ 2026-12-04T08:13:50+01:00
+(digest 7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6; chat answer "Tak, zatwierdzam")
 
 ## Authority and scope
 
@@ -78,4 +79,4 @@ Review fixes applied (3 LOW wording fixes); independent review PASS_WITH_FIXES.
 
 **II-W0-G-QUALITY-GATE-01 (2026-12-04):** Base `1da6d05da26dc6b2c5a1ef63e6913f36d1b534fb` (`origin/development`, contains merge of PR #824). `uv run python -m scripts.governance.igx_gov ticket` exit 0 (`PASS push-fast`, `[INFO] igx_gov ticket: OK`). Lifecycle `in_progress` -> `quality_gate` -> `ready_for_audit`. Documentation-only ticket; no product path touched.
 
-**II-W0-G-CLOSURE-01 (2026-12-04):** Operator explicitly requested closure (chat 2026-12-04, verbatim: „Tak, domknij”). Work merged to `development` via PR #824, merge commit `1da6d05da26dc6b2c5a1ef63e6913f36d1b534fb`. Independent reviews: ticket and plan PASS_WITH_FIXES; executed MP amendment PASS_WITH_FIXES; all fixes applied in commits `a1430c7b4` and `703086431`. Plan digest unchanged: `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6`. Lifecycle `ready_for_audit` -> `closed`. This closure opens no gate and does not authorize W1. The register refresh (REG:37 blob, REG:52) stays out of scope and is deferred to the next II acceptance-record update.
+**II-W0-G-CLOSURE-01 (2026-12-04):** Operator explicitly requested closure (chat 2026-12-04, verbatim: „Tak, domknij”). Work merged to `development` via PR #824, merge commit `1da6d05da26dc6b2c5a1ef63e6913f36d1b534fb`. Independent reviews: ticket and plan PASS_WITH_FIXES; executed MP amendment PASS_WITH_FIXES; all fixes applied in commits `a1430c7b4` and `703086431`. Plan digest unchanged: `7e82b7003b75f2b1da99f2d2c5a981801cddcc302add99ba49b6fcefc18236f6`. Lifecycle `ready_for_audit` -> `closed`. This closure opens no gate and does not authorize W1. The register refresh (REG:37 blob, REG:52) stays out of scope and is deferred to the next II acceptance-record update. Approval line normalised to ISO 8601 with offset per verify_ticket_approvals (CI ticket-governance failure on PR #824); timestamp = recording commit defa6c706 author time, exact chat time not available; Operator instruction 'Tak, popraw'.
