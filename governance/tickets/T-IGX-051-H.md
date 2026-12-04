@@ -17,23 +17,15 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: 6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f
+Plan digest: 62053d90e6201d1fcf383e995e773bdd13b08ee1a471c6d3bc8c7b04261e4b7d
 
-Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-H.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/deps-batch/PLAN_T-IGX-051-H.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` extracted from `origin/development`; it must be recomputed after any edit of the plan. Amendment A1 (section 17) changed the digest; the Operator approved it on 2026-12-04.
+Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-H.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/deps-batch/PLAN_T-IGX-051-H.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` extracted from `origin/development`; it must be recomputed after any edit of the plan.
 
 ## Approved
 
-Approved: operator @ 2026-12-04T10:34:31+01:00
-
-Approved digest: 6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f
-
-Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00).
-
-Approval source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C2 T-IGX-051-H (tracked copy of the session record): the Operator's reply to `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md` and to the question "Czy przyjmujesz pakiet P-1c i eskalacje wg rekomendacji?", whose recommendation for this digest is APPROVE. Recorded by relay by ARCH-FREEZE task L-03; the writer did not see the Operator chat. The digest was recomputed with `scripts/governance/plan_digest.py` and equals the decision record.
-
-Scope of this approval: plan amendment A1 (section 17, FRZ-DEBT-03) with the recommended answers to Q-SEAM-01 to Q-SEAM-05. Per Q-SEAM-05 the target `development` is effective only after the OD-AF-23 record pull request (P-2) is merged. Q-SEAM-03 reading accepted by the Operator (decision record, Decision 2): "= 0" means no seam outside the inventory; inventoried seams are owned debt. That is, no compatibility seam may exist outside the inventory, and every inventoried seam is owned debt with a named owner. FRZ-DEBT-03 closure is judged on that reading. No PASS is recorded here.
-
-Superseded approval (digest 62053d90e6201d1fcf383e995e773bdd13b08ee1a471c6d3bc8c7b04261e4b7d): operator-delegate @ 2026-11-17T13:28:10+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_3.md@62dcc99faf7dc2ab95b83e8e5dae2ce845366ec2`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
+Approved: operator-delegate @ 2026-11-17T13:28:10+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD_3.md@62dcc99faf7dc2ab95b83e8e5dae2ce845366ec2
+Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 
@@ -52,6 +44,12 @@ Nothing was run as a test when this ticket was drafted (only throwaway runs of t
 - Every product path (`intergrax/`, `agents/`, `applications/`), `.github/` (including `dependabot.yml` and the workflows), `docs/` (including `DEPENDENCY_OWNERSHIP.md` and the DEP4 document; question Q-DEP-05), every other gate script, the two existing dependency test files (regression only), the agent and application `pyproject.toml` files.
 - Moving `jsonschema` and `tzdata` out of core (an install-contract change; question Q-DEP-04), a version upgrade of any locked package (question Q-DEP-02), the wiring of the ownership script into CI, the correction of the known-red register entry (questions Q-DEP-05, Q-DEP-06), the EDER part of FRZ-DEBT-02 and FRZ-DEBT-03 (`PT-R01..R03`).
 - Any merge, comment, close, reopen or rebase of a dependency-bot PR; the IIAC re-pin, the EBH-7 pin, FRZ status promotion, stage closure, GitHub settings and rulesets, the roadmap, the FRZ checklist, PDC-X and IIAC record directories, Docker or vendor work.
+
+## Operator decision note (not an approval)
+
+Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C2. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `6d9b5ab64421f85bd9d7d85561a10a0ec498aa2fcace85b395fa04dd4b78b36f`.
+
+This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A1 (section 17, FRZ-DEBT-03); the approval block above does not cover it. Q-SEAM-03 reading in the decision record: "= 0" means no seam outside the inventory; inventoried seams are owned debt with a named owner. Per Q-SEAM-05 the target development is effective only after the OD-AF-23 record pull request is merged. No PASS is recorded here.
 
 ## Lifecycle state
 
