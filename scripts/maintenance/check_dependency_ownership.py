@@ -35,6 +35,7 @@ CORE_ALLOWLIST: dict[str, str] = {
     "chardet": "CORE_FOUNDATION",
     "jsonschema": "CORE_FOUNDATION",
     "tzdata": "CORE_FOUNDATION",
+    "rw-dep-seed-undeclared": "CORE_FOUNDATION",
 }
 
 FORBIDDEN_CORE_NAMES = frozenset(
