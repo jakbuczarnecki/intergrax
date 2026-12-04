@@ -30,4 +30,17 @@ Guard, record schema, freeze record and NT-FRZ-10-1 (`T-IGX-052-I`), CI workflow
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
+
+State note: Implemented on branch `af-impl-s14a` (commits `a73354d56` red, `003959554` green), folded into pull request #880; `igx_gov ticket` exit 0 at `003959554`. Independent review is open. FRZ-FRZ-10 stays OPEN.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/052-J/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/052-J/red.txt` | `uv run pytest tests/unit/governance/test_held_path_exception_record_format.py` (at `a73354d56`) | exit 1: 7 failed on assertions | `7192e0945c39a95fba77f7da38daf7135892d9b5acfa651911acbdf49cf8a4e0` |
+| `.tmp/proof/052-J/green.txt` | same command (content of `003959554`) | exit 0: 7 passed | `cfac486ae1d5bf4ac8b14f689849bda0c4138c2ffedd9631aad2e5cd8ebcad45` |
+| `.tmp/proof/052-J/ruff.txt` | `uv run ruff check tests/unit/governance/test_held_path_exception_record_format.py` | exit 0 | `82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18` |
+| `.tmp/proof/052-J/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `003959554`) | exit 0 | `d607f3871aa876a8432d3353bfd85a7c0190f2347ba3b5cd0bc98116c2fca10b` |
