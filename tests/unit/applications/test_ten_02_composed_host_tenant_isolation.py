@@ -170,15 +170,19 @@ def test_b_cannot_read_overwrite_or_delete_a_object() -> None:
     _put(host_a, _KEY, b"a-secret")
     assert _read(host_b, _KEY) is None
     _put(host_b, _KEY, b"b-data")
+    assert _read(host_b, _KEY) == b"b-data"
     assert _read(host_a, _KEY) == b"a-secret"
     _call(host_b, STORAGE_DELETE_TOOL_ID, StorageDeleteInput(key=_KEY))
+    assert _read(host_b, _KEY) is None
     assert _read(host_a, _KEY) == b"a-secret"
 
     assert {event.tenant_id for event in sink_a.events} == {"tenant-a"}
     assert [(event.tenant_id, event.tool_id) for event in sink_b.events] == [
         ("tenant-b", STORAGE_GET_TOOL_ID),
         ("tenant-b", STORAGE_PUT_TOOL_ID),
+        ("tenant-b", STORAGE_GET_TOOL_ID),
         ("tenant-b", STORAGE_DELETE_TOOL_ID),
+        ("tenant-b", STORAGE_GET_TOOL_ID),
     ]
 
 
@@ -229,6 +233,7 @@ def test_workspace_export_import_isolated_through_host(tmp_path: Path) -> None:
     )
     assert exported.exported is True
     (physical,) = storage.objects
+    a_object = storage.objects[physical]
 
     by_logical_key = _call(
         host_b,
@@ -246,13 +251,44 @@ def test_workspace_export_import_isolated_through_host(tmp_path: Path) -> None:
             workspace=ws_b,
         )
 
+    assert not (ws_b.root / "y.txt").exists()
+    digest = hashlib.sha256(physical.encode("utf-8")).hexdigest()
     denied = sink_b.events[-1]
-    assert (denied.tenant_id, denied.tool_id, denied.outcome) == (
+    assert (denied.tenant_id, denied.tool_id, denied.outcome, denied.key_digest) == (
         "tenant-b",
         WORKSPACE_IMPORT_ARTIFACT_TOOL_ID,
         StorageAccessOutcome.DENIED,
+        digest,
     )
-    assert denied.key_digest == hashlib.sha256(physical.encode("utf-8")).hexdigest()
+
+    workspace_write_file(
+        dataclasses.replace(host_b.tool_wiring.wiring_context, shadow_workspace=ws_b),
+        WorkspaceWriteFileInput(path="x.txt", content="b-data"),
+    )
+    assert (ws_b.root / "x.txt").exists()
+    with pytest.raises(TenantNamespaceKeyError):
+        _call(
+            host_b,
+            WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+            WorkspaceExportArtifactInput(path="x.txt", storage_key=physical),
+            workspace=ws_b,
+        )
+    denied = sink_b.events[-1]
+    assert (denied.tenant_id, denied.tool_id, denied.outcome, denied.key_digest) == (
+        "tenant-b",
+        WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+        StorageAccessOutcome.DENIED,
+        digest,
+    )
+    own = _call(
+        host_b,
+        WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
+        WorkspaceExportArtifactInput(path="x.txt", storage_key="blob.bin"),
+        workspace=ws_b,
+    )
+    assert own.exported is True
+    assert len(storage.objects) == 2
+    assert storage.objects[physical] == a_object
 
 
 def test_default_host_keeps_in_process_sink() -> None:
