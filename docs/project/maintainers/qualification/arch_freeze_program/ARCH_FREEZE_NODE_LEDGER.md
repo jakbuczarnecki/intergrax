@@ -4,7 +4,7 @@ Packet: V5 read pin (@ canonical development). Prior packet: V4 identity lock (2
 
 **Recount pins (V5 @ 2026-11-25):** `origin/development` = `5935fa4f0cd3596852b3a6500f9d4e1d613a53df` (**canonical integration head**; **not** G2, **not** R, **not** FCS, **not** M3). `origin/arch-freeze/rw-train` = `e9bebe0aca6f6e80d4f1aa7d52d51292133e8e4a` (published train tip; **not** G2). Historical V4 pin `7657745c38500653c57980b0b477f611a86cccdc` and P0 pin `11787a7e196cbfea32a982bfa260f02a34fe05fc` are ancestors, not the V5 read pin. Local `arch-freeze/fc-train` `ad1fb7f24eec2e730b0e286c60d6dc5b1aeb640a` is cite-only vs prior recounts; use `origin/` for train evidence. `origin/arch-freeze/fc-train` is absent. PT-Q02 candidate `ea923cf03d88fc9d22637796e9002eb9d68e6e59` is **stale**, is **not** an ancestor of `5935fa4f`, and is **not** G2. Local `arch-freeze/rw-train` may be behind `origin/` — use `origin/` only.
 
-**Main-table status histogram (149 data rows):** `UNK` 90, `REQ` 14, `PARTIAL` 16, `DONE-FORMAL` 22, `VOID` 3, `OPEN` 2, `VALIDATED` 2 (T-AF2-RW-PLAN and REV-MASTER). G2, R, FCS, M3, ENTRY and ARCH-FREEZE remain unset.
+**Main-table status histogram (150 data rows):** `UNK` 90, `REQ` 14, `PARTIAL` 16, `DONE-FORMAL` 22, `VOID` 3, `OPEN` 3, `VALIDATED` 2 (T-AF2-RW-PLAN and REV-MASTER). G2, R, FCS, M3, ENTRY and ARCH-FREEZE remain unset.
 
 **Update 2026-11-27** (ticket `T-IGX-073-E`, AF-W2-SCOPE-CLOSE-01): SCOPE, T-AF2-RW-PLAN-AUDIT → **DONE-FORMAL**; PT-B01/PT-B02 predecessor text → **PREDECESSOR_CONTRACT_SATISFIED** (diagnostic); independent **RW_PLAN_AUDIT=PASS** @ `73835a889fcebe4393113abd25d9cf9aeceda7c1`; **`SCOPE=CLOSED`**; **W3_ENTRY=AUTHORIZED**; OP-B / red-first obligations unchanged.
 
@@ -183,7 +183,8 @@ Row count: 149
 | T-AF2-SSOT-RECONCILE-B | UNK | T-IGX-050-A2 | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | - |
 | T-AF2-TYP-MEASURE | UNK | - | NONE | RC0 L59-73; @dev 51edb2a7 / train be0ce70d (P-R0-A) | N | TYP |
 | T-AF2-VALIDATOR-AMEND | DONE-FORMAL | T-IGX-050-B | a7f023615 | PR #628 merge; the traceability validator passes at `646e63953`; T-AF2-VALIDATOR-INDEP-REVIEW stays PARTIAL | N | - |
-| T-AF2-VALIDATOR-INDEP-REVIEW | PARTIAL | - | NONE | T-IGX-050-L L1; @dev 51edb2a7 / train be0ce70d (P-R0-A) | N | - |
+| T-AF2-VALIDATOR-HARDEN | OPEN | - | NONE | S1.6c follow-up @ 993c071ae: wave5 R2 findings 2-5, see section below | N | - |
+| T-AF2-VALIDATOR-INDEP-REVIEW | PARTIAL | - | NONE | T-IGX-050-L L1; @dev 51edb2a7 / train be0ce70d (P-R0-A); S1.6c disposition: LANDED (#653 f794c4ad4), see section below | N | - |
 | T-AF2-VBN-DOSSIER | UNK | T-IGX-050-H / T-IGX-052-C | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | RPL |
 | T-AF2-W8-INDEP-CONFIRM | UNK | - | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | FRZ (01/02/09/10/13) |
 | T-B7-CMP-REVAL | UNK | - | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | CMP |
@@ -209,3 +210,91 @@ Row count: 149
 | T-B7-TEN-REVAL | UNK | - | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | TEN |
 | T-B8-ECAP-16 | UNK | - | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | - |
 | T-B8-ROADMAP | UNK | - | NONE | no in-repo closure cite @dev 51edb2a7 (P-R0-A) | N | - |
+
+## S1.6c node dispositions (2026-12-04, read pin `993c071ae`)
+
+Recorded by ARCH-FREEZE task L-03 (ticket `T-IGX-073-E`) from the S1.6a recon, the S1.6b independent check and the orchestrator ruling on the wave5 R2 review. 68 matrix rows marked S1.6 (other roadmap text says 59 / 62): **LANDED 33, RESIDUAL 34, VOID 1** (S1.6b: 32 / 35 / 1; the ruling moves `T-AF2-VALIDATOR-INDEP-REVIEW` to LANDED).
+
+LANDED means the deliverable is merged to `development`; it is not a PASS, closure or formal status. The status column of the main table above is unchanged; where it differs, this section is the S1.6c disposition. Test counts are recorded text. GitHub settings were not read. Ticket lifecycle fields are not changed here.
+
+| Node | Disposition | Evidence | Residual / note |
+|---|---|---|---|
+| PT-AUD-ENF1 | RESIDUAL | ledger UNK; no commit | audit not run (after E01,E02,E03,R02); no ticket; S1.6h |
+| PT-AUD-ENF12 | RESIDUAL | ledger UNK; no commit | after S02,S03 (unapplied); S1.6h, before PT-S04 |
+| PT-B01 | LANDED | #604 7960ae7f6; continuation/CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md (0a4755281) | PREDECESSOR_CONTRACT_SATISFIED (19/19, AUDIT-07 PASS; 073-E): record only |
+| PT-B02 | LANDED | #604 7960ae7f6; continuation/CAMPAIGN_B_DIAGNOSTIC_ACCEPTANCE_RECORD.md (0a4755281) | PREDECESSOR_CONTRACT_SATISFIED (9/9, S03 127 pass, 4 NOT_EXECUTABLE): record only |
+| PT-D01 | RESIDUAL | T-IGX-042-A; #605 4dc5502e4 | H18-H21 unapplied; SFX_SCENARIO_MECHANISM_MAP.md absent |
+| PT-D02 | LANDED | T-IGX-042-D; #607 2ab57e36d | docs landed; ledger/lifecycle stale |
+| PT-D03 | LANDED | T-IGX-046-A; #618 010ccbab9 | docs landed; ledger/lifecycle stale |
+| PT-D04 | LANDED | T-IGX-046-E; #656 cb60f683f; T-IGX-046-F 74b0fd3a1 (9 held hunks released) | docs landed; ledger/lifecycle stale |
+| PT-D05 | RESIDUAL | T-IGX-042-C; #606 00f316e42 (8/17 hunks); 994b40380 | medium confidence; H12 and EDER label lines missing (AR-24); if AR-24 labels are not D05 scope: LANDED |
+| PT-D06 | RESIDUAL | T-IGX-046-B; #621 ed13dca5a | DB-E-H03 (DP-47) and H04 unapplied |
+| PT-D07 | RESIDUAL | T-IGX-042-B; #608 ddf5d6fcd | H34 open (W9:Q5); DAG D07 lists further blocked hunks |
+| PT-D08 | LANDED | T-IGX-046-D; #665 397580bfe | docs landed; ledger/lifecycle stale; independent review S1.5a |
+| PT-D12 | LANDED | T-IGX-046-C; #617 29c69b1c2 | docs landed; ledger/lifecycle stale |
+| PT-E00 | LANDED | T-IGX-044-A; #626 e0aae663d | docs landed; ledger/lifecycle stale |
+| PT-E01 | LANDED | T-IGX-044-B; #616 93b70d744 | docs landed; ledger/lifecycle stale |
+| PT-E02 | RESIDUAL | T-IGX-044-C; #641 73d1af66c | RW_PLAN:464 test test_e02_approved_line_strict_form.py not tracked; equivalent coverage not verified |
+| PT-E03 | RESIDUAL | no ticket; RC0 L20-32 NOT_MERGED; b02278643 (EQOA-A6-006 blocker) | test/script work absent; the acceptance claim at T-IGX-043-I:81 (e0f64ed7f) is unsupported; needs ticket or explicit closure decision |
+| PT-E04 | LANDED | T-IGX-044-E; #623 a8b325c06 | lifecycle plan_approved stale; close before PT-Q02 |
+| PT-E05 | RESIDUAL | T-IGX-044-F; bc8ebaf9a | implemented, quality_gate; S1.5a review; 2 ACT-N11 reds until RB2 |
+| PT-G01 | RESIDUAL | T-IGX-046-H; 2fb2e2844, f364202f0, d80ed0875 (c5b9c2e39) | gates merged; test/script work still absent; node is wider than T-IGX-046-H; ticket plan_pending, needs Operator digest (P-4) |
+| PT-G02 | RESIDUAL | T-IGX-046-G; a4e35e458, 4daef3ca5 (1436f5d93) | validators merged, 74 pass; open pending TYP-MEASURE (S1.3d) |
+| PT-Q02 | RESIDUAL | ledger UNK; LAD L26 G2 NOT SET | wave audit; candidate ea923cf0 stale (not ancestor); S1.4/S1.6/S4/S7 |
+| PT-R01 | LANDED | T-IGX-047-A; #620 c9ca2b406 | EDER data load; docs landed; ledger/lifecycle stale |
+| PT-R02 | RESIDUAL | T-IGX-047-A (ledger map); no PT-R02 commit | test/script work absent; 047-A records load, reconciliation and proposed owners only; R02 closure not cited |
+| PT-R03 | RESIDUAL | T-IGX-046-E; 979816340; #656 cb60f683f | owner vocabulary landed only; severity/impact triage open |
+| PT-S01 | RESIDUAL | ledger UNK; ODR L40 AR-45+AR-50 "DECIDED (not yet used)" | NO ruleset change recorded as applied; human-only (P-9) |
+| PT-S02 | RESIDUAL | ledger UNK; ODR OD-ENT-02 "not satisfied by live branch protection" (11-16) | NO ruleset change recorded as applied; after S01 |
+| PT-S03 | RESIDUAL | ledger UNK; no cite | NO ruleset change recorded as applied; after S02. Live GitHub NOT queried |
+| PT-S04 | RESIDUAL | T-IGX-053-I draft | S1.6/S4, after Q03,S03,ENF12 |
+| PT-S07 | VOID | WP12_DAG.md:64 (OPTIONAL, DP-67); P-9 "off (void)" | void unless enabled |
+| PT-V02 | RESIDUAL | RC0 BLOCKED_EVIDENCE; no commit; no recorded run found | NO recorded run |
+| PT-V03 | RESIDUAL | RC0 BLOCKED_EVIDENCE; no commit; no recorded run found | NO recorded run (harness_01 command only partial) |
+| PT-V04 | RESIDUAL | continuation/PT_V04_REPLAY.md (3150a5202); SCOPE_PREDECESSOR_INDEX SATISFIED (diagnostic) | run recorded (3 failed, 21 passed, recorded text); disposition of the 3 reds in SCOPE/W3 |
+| PT-V05 | RESIDUAL | RC0 BLOCKED_EVIDENCE; no commit; no recorded run found | NO recorded run; AR-13 not granted (ODR) |
+| PT-V06 | RESIDUAL | RC0 BLOCKED_EVIDENCE; no commit; no recorded run found; T-IGX-044-C L32 defers replay to this node | NO recorded run |
+| PT-WA | LANDED | T-IGX-043-G; #642 05699b633 (64/75; 957e80ef7) | slice; 11 paths not analysed; 043-G/043-A implemented_pending_pt_q02 |
+| T-AF2-BND-CLOSURE | RESIDUAL | RC0/RC1 BLOCKED_EVIDENCE | script untracked; no ticket; re-run on CLOSED-WORLD |
+| T-AF2-CI-HEAD-RUN | RESIDUAL | run 43858457516 (GAP L52; KRR L12) PARTIAL | re-run at G2 candidate (S1.6f) |
+| T-AF2-CLOSED-WORLD | RESIDUAL | RC1 CLOSED_WORLD_RC1_SUMMARY.json diagnostic: strict_pass true, 7 mandatory undisposed, 21 unknown | not certification; no ticket (050-E absent; S1.4b) |
+| T-AF2-EXPECTED-RED-PROBE | RESIDUAL | MEP L456; KRR L47,L60 | no closure; re-run at G2 candidate (S1.6f) |
+| T-AF2-FRZ-MATRIX | LANDED | T-IGX-050-D; #624 e037ed5a3 | planning record merged; S1.6e docs residual (ledger update) |
+| T-AF2-RM499-ENTRY | LANDED | T-IGX-050-F; #630 23aec1227 | entry map merged; S1.6e ledger update |
+| T-AF2-SSOT-RECONCILE-B | LANDED | #627 c6ee650e1, 17b277412, 0165a4874 | MEP-AF2 maps this node to 050-A2 |
+| T-AF2-TYP-MEASURE | RESIDUAL | RC0/RC1 BLOCKED_EVIDENCE | typ_measure.py untracked; blocks PT-G02 |
+| T-AF2-VALIDATOR-INDEP-REVIEW | LANDED | T-IGX-050-L; #653 f794c4ad4 (0c015346a, ba40168fe) | orchestrator accepts the wave5 R2 review (PASS_WITH_FINDINGS; reviewer was a subagent of that session and did not author the validator) as evidence; findings 2-5 go to T-AF2-VALIDATOR-HARDEN |
+| T-B7-LOCK | RESIDUAL | no ledger row; no commit cite | final lock, S7 |
+| T-B7-LOCK-FREEZE-SHA | RESIDUAL | ledger OPEN; LAD L29 (=M3) | S1.6/S7 |
+| T-IGX-042-A | LANDED | #605 4dc5502e4 | field plan_approved is stale (S1.6c) |
+| T-IGX-042-B | LANDED | #608 ddf5d6fcd | field plan_approved is stale (S1.6c) |
+| T-IGX-042-C | LANDED | #606 00f316e42 | field plan_approved is stale (S1.6c) |
+| T-IGX-042-D | LANDED | #607 2ab57e36d | field plan_approved is stale (S1.6c) |
+| T-IGX-044-A | LANDED | #626 e0aae663d | field plan_approved is stale (S1.6c) |
+| T-IGX-044-B | LANDED | #616 93b70d744 | field plan_approved is stale (S1.6c) |
+| T-IGX-044-C | LANDED | #641 73d1af66c | field plan_approved is stale (S1.6c) |
+| T-IGX-044-E | LANDED | #623 a8b325c06 | field plan_approved is stale (S1.6c) |
+| T-IGX-044-F | RESIDUAL | bc8ebaf9a | quality_gate; see PT-E05 (S1.5a) |
+| T-IGX-046-A | LANDED | #618 010ccbab9 | field plan_approved is stale (S1.6c) |
+| T-IGX-046-B | LANDED | #621 ed13dca5a | field plan_approved is stale (S1.6c) |
+| T-IGX-046-C | LANDED | #617 29c69b1c2 | field plan_approved is stale (S1.6c) |
+| T-IGX-046-E | LANDED | #656 cb60f683f | field plan_approved is stale (S1.6c) |
+| T-IGX-046-G | RESIDUAL | 4daef3ca5 (1436f5d93) | see PT-G02 (S1.3d/S1.6) |
+| T-IGX-046-H | RESIDUAL | d80ed0875 (c5b9c2e39) | plan_pending; see PT-G01 (P-4) |
+| T-IGX-047-A | LANDED | #620 c9ca2b406 | field stale; PT-R02 closure not cited |
+| T-IGX-050-D | LANDED | #624 e037ed5a3; plan file via 78ceb6e3f | field plan_approved stale |
+| T-IGX-050-E | RESIDUAL | ticket file absent | S1.4b creates |
+| T-IGX-050-F | LANDED | #630 23aec1227 | field plan_approved stale |
+| T-IGX-050-L | LANDED | #653 f794c4ad4 (delegation #657 44d1e5d10) | field plan_approved stale; review covered by T-AF2-VALIDATOR-INDEP-REVIEW |
+| T-IGX-078-A | LANDED | aabd3925c (67610930c, ac0bca160) | field plan_pending stale |
+
+### Follow-up node T-AF2-VALIDATOR-HARDEN
+
+Findings 2-5 of the wave5 R2 review of `scripts/governance/verify_arch_freeze_plan_traceability.py` (line numbers at the read pin). Open; no ticket yet.
+
+| R2 finding | Severity | Location | Defect |
+|---|---|---|---|
+| 2 | MINOR | `:306-308` | state is read as the first word token: `SUPERSEDED-BY-CURRENT-AUTHORITY` parses as `SUPERSEDED` and skips the `authority_ref` check |
+| 3 | LOW | `:313-315` | `authority_ref` values `N / A`, `unknown yet`, `NOT APPROVED`, `REFUSED` pass; the docstring (line 18) overclaims |
+| 4 | LOW | `:227-238` | a blank or indented line ends the WBS table; later rows are skipped silently |
+| 5 | LOW | `:183`, `:213` | duplicate FRZ row: the last one wins and escapes F4 |
