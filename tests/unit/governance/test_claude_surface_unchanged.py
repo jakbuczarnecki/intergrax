@@ -37,7 +37,8 @@ CLAUDE_SURFACE_PINS = {
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     "agent-env/rules/intergrax-core.md": "2c8d6830bed57e76b3a7441fe9921a4124075e9c",
     "agent-env/agents": "6784786d8fc5704b3d495485af34ff781ab65ec8",
-    ".claude/settings.json": "77cac1626ad88f85095a91e5a8abab19f5292641",
+    # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
+    ".claude/settings.json": "8334806867ffc2aa38a50715b457b240fdd44a0e",
 }
 
 
