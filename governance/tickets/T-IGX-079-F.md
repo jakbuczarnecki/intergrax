@@ -14,7 +14,7 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 ## Plan digest
 
-Plan digest: 717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf
+Plan digest: c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0
 
 ## Test contract
 
@@ -49,7 +49,7 @@ plan_pending
 
 ## Checkpoint
 
-**II-W0-C-PLAN-CORRECTION-BEFORE-APPROVAL-01 (2026-12-04):** Operator decision "fix first": PLAN_T-IGX-079-F corrected before digest approval. Four corrections: (1) §9.1 → §9.5 rows 5–11 (affected-owner acceptances); (2) authority order aligned with proposal §9.0.1 (owner acceptance before plan/Operator approval; Operator approval does not substitute for owner acceptance); (3) write-set row 7 added for the II-FIND-11/II-FIND-12 reconciliation record (ticket row renumbered to 8); (4) rows 2–4 (protected roadmap/master plans) authorized-amendment precondition per master plan line 450. The review premise of a master-plan edit was not confirmed: the master plan is not in the write-set. Old plan digest `23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff`; new plan digest `717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf`. Proposal line ~1121 still cites the old digest (later rebind). Lifecycle `plan_pending`; no `Approved:` line; no owner acceptance obtained or claimed.
+**II-W0-C-PLAN-CORRECTION-BEFORE-APPROVAL-01 (2026-12-04):** Operator decision "fix first": PLAN_T-IGX-079-F corrected before digest approval. Four corrections: (1) §9.1 → §9.5 rows 5–11 (affected-owner acceptances); (2) authority order aligned with proposal §9.0.1 (owner acceptance before plan/Operator approval; Operator approval does not substitute for owner acceptance); (3) write-set row 7 added for the II-FIND-11/II-FIND-12 reconciliation record (ticket row renumbered to 8); (4) rows 2–4 (protected roadmap/master plans) formally authorized amendment per master plan line 450 (competent owner acceptance as the authorizing evidence). The review premise of a master-plan edit was not confirmed: the master plan is not in the write-set. Old plan digest `23a1c98dbc9ae0baa6a0d8e4c652943910642f70b983b5710497e24c51f7b5ff`; new plan digest `717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf`. Proposal line ~1121 still cites the old digest (later rebind). Lifecycle `plan_pending`; no `Approved:` line; no owner acceptance obtained or claimed. Follow-up (T10 review): wording aligned; digest `717351f6df53e1703787efbfefc8687cb71e24fd4bada1d8a2966fcaebff7ddf` → `c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0`.
 
 **II-W0-CROSS-ROADMAP-DEPENDENCY-RESOLUTION-01 (2026-11-30):** Cross-program dependency settlement @ preparation baseline `e9b638517076c70cfae381b65cd7b9102d7f4f86`. Record-only reconciliation per proposal §9.1.1; R2 digest `3cbe9efab492e966ea6a6ed137a13bba26c79fb54f555c215612e03b831eda4d`; **no** global PASS on W0B-R-*; Foundation S1 mechanically settled (manifest v1.2, §6.3–§6.5, §9.2–§9.3); **S2 not established**; `GATE-II-ENTRY` `NOT_REACHED`. Preconditions A–G: A satisfied; **B partial** (S1 mechanical settlement). Lifecycle **`plan_pending`**. Terminal: `W0_CROSS_ROADMAP_DEPENDENCIES_RESOLVED_S1_DEFINITION_READY_FOR_PLAN_APPROVAL`.
 
