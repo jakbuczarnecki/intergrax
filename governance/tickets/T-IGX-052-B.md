@@ -60,7 +60,7 @@ Implementer session: local_8ae1b3d2-43ce-4f37-af1d-ba38f09a409d
 
 quality_gate
 
-State note: Part A implemented on branch `af-impl-s14a` (commits `3b3a580c3` red, `aa9e20de6` green), stacked on the `T-IGX-053-H` and `T-IGX-053-I` Part A commits; `igx_gov ticket` exit 0 at `aa9e20de6`. The `T-IGX-052-I` guard prep is not on the branch base: it must land before this Part A is merged. For review: the finals embed quotes of the residual and FRZ matrix documents, so a later edit of a quoted line makes `check` fail until the finals are regenerated. Independent review is open. Part B is not started.
+State note: Part A implemented on branch `af-impl-s14a` (commits `3b3a580c3` red, `aa9e20de6` green), stacked on the `T-IGX-053-H` and `T-IGX-053-I` Part A commits; `igx_gov ticket` exit 0 at `aa9e20de6`. The `T-IGX-052-I` guard prep is not on the branch base: it must land before this Part A is merged. For review: the finals embed quotes of the residual and FRZ matrix documents, so a later edit of a quoted line makes `check` fail until the finals are regenerated. Independent review of `b7cb69b08`: PASS_WITH_FINDINGS, nothing blocking (relayed by the orchestrator session); it is not G6. Review note (LOW) for SHA ladder editors: once the drift workflow is active, a G2 row that leaves the exact format fails closed on every pull request, for example a second row starting with `| G2 |`, `**NOT SET**` or `NOT SET (pending)` in the SHA column; the value must be `NOT SET` or a 40-hex SHA, optionally in backticks. Part B is not started.
 
 ## Evidence
 
