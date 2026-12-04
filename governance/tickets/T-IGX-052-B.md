@@ -24,4 +24,6 @@ FRZ promotion; accepting manifests (W7); product refactors for manifest rows; dr
 
 ## Lifecycle state
 
-plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.

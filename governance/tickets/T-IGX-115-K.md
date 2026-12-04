@@ -24,4 +24,6 @@ Register data, schema and README edits, register adoption, required-check or rul
 
 ## Lifecycle state
 
-plan_pending — batch B3: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch B3: plan finalised, digest awaiting the Operator; no work under this digest has started.

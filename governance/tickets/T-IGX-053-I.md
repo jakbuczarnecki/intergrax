@@ -28,4 +28,6 @@ Baseline promotion (**052-A**) before empty product diff assertion; product fixe
 
 ## Lifecycle state
 
-plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.

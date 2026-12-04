@@ -24,4 +24,6 @@ Gate implementation, `scripts/`, `tests/`, `governance/architecture/`, `.github/
 
 ## Lifecycle state
 
-plan_pending — batch B3: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch B3: plan finalised, digest awaiting the Operator; no work under this digest has started.

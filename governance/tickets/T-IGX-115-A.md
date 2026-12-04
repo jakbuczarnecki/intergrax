@@ -24,4 +24,6 @@ Guard, record schema, record and NT-FRZ-10-1 (`T-IGX-052-I`), CI workflow (`T-IG
 
 ## Lifecycle state
 
-plan_pending — batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.

@@ -24,4 +24,6 @@ Disabling rollback rulesets without operator note; ent-audit stage promotion wit
 
 ## Lifecycle state
 
-plan_pending — batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+plan_pending
+
+batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
