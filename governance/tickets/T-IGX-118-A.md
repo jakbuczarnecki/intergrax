@@ -8,11 +8,18 @@ End-to-end proof through composed hosts that one tenant cannot read, write or de
 
 Plan digest: 4bdba3dafb19f3e8a925717a5ac6f2dba9e45afae68351f768670a831ae0f9d0
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-118-A.md`](plans/PLAN_T-IGX-118-A.md) (awaiting approval).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-118-A.md`](plans/PLAN_T-IGX-118-A.md) (approved, see below).
 
 ## Approved
 
-Pending. To be written by the Operator or a commissioned delegate session, never by the implementer.
+Approved: operator-delegate @ 2026-12-04T16:42:40+01:00
+Delegation: governance/tickets/T-IGX-118-A.md@31f75e2599961a118ccfbd5c8199db11c538e9a8
+Delegate session: local_aca90de3-e76f-4282-b398-65bd69b1190c
+
+R-2 attestation of the designated session (local_aca90de3-e76f-4282-b398-65bd69b1190c):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior
+> role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Operator signing delegation
 
@@ -43,4 +50,4 @@ FRZ matrix or RW plan promotion; T-IGX-078-D and its publication files; memory a
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
