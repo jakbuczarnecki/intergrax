@@ -31,6 +31,8 @@ Inverting the EBH-6 Q2-D2 gate, which the typed seam depends on, is reserved to 
 
 Plan digest: e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36
 
+Pending plan digest (unsigned, plan amended after the 2026-12-04 review): f1339c5b9db00d420686ee0b88bba05df0ba4fb57df4e2f397063975305840df — pairs with T-IGX-051-G pending digest d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26. The "DRAFT, no Approved: line" note on the canonical plan link below is stale: the Approved line of 2026-11-29 covers only the earlier digest on the line above
+
 Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-C.md](plans/PLAN_T-IGX-078-C.md) (DRAFT — no Approved: line).
 
 ## Out of scope

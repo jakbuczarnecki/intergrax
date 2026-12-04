@@ -16,6 +16,8 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-F.md`.
 
 Plan digest: 8c9936aaecb16009aed52a3e743393dd293755d897c9cd169baace54ace5b91b
 
+Pending plan digest (unsigned, plan amended after the 2026-12-04 review): 02b2a24145a17bd89d1627ec0fdfd73bb4dd0179895f61b385c2d5fc21384eaf
+
 ## Operator signing delegation (batch of 2026-12-04)
 
 Commission date: 2026-12-04 (Europe/Warsaw), Operator chat with the ARCH-FREEZE orchestrator.
