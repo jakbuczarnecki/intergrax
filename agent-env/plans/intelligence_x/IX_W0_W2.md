@@ -14,7 +14,7 @@ Sources (cite as FILE:line, all cites verified by reading on 2026-12-04):
 Operator decisions in force (T079G; MP:156, MP:3260): MP ratified (OD-INTELLIGENCE-01); the Operator is the sole opening authority of every GATE-II-*; the MP section 8 owner is the gate evidence owner; FOUNDATION-ACCEPTED is written by the Operator after formal ARCH-FREEZE closure with independent verification (dated when written); W1-01 contributes only its read-only baseline candidate to GATE-II-ENTRY; environment qualification is a separate ticket after EXIT-W1; W1-07 defines "required infrastructure" inside the environment freeze.
 Orchestrator-adopted defaults applied: DEC-04, DEC-05, DEC-06, DEC-08, DEC-09, DEC-10, DEC-13, DEC-15, DEC-16, DEC-18, DEC-22..DEC-29 (HUB section 8).
 
-**Hub defaults DEC-22..DEC-29 (HUB section 8) supersede any contrary wording in this file:** DEC-22 package acceptance = Operator after independent audit; DEC-23 gate/ENV records under `docs/project/maintainers/qualification/intelligence_x/gates/`; DEC-24 W1 ticket-only, W2+ product paths need a SPEC with independent-pass:pre; DEC-25 G6 or `independent-quality-auditor` (fresh session) required for T-IGX-113-A and every T-IGX-114-*; DEC-26 114-F = Operator decision record, W9-08 publishes the gate record and completes AC-14; DEC-27 MP section 8 rows govern AC attribution; DEC-28 GATE-II-ENTERPRISE uses W8-side AC-10 evidence, W9-04 completes AC-10; DEC-29 live calls only via existing configured providers, budget in the ticket. Where a package below says "proper authority", "UNKNOWN" record path or "see Open items" for these topics, the matching default applies.
+**Hub defaults DEC-22..DEC-29 (HUB section 8) supersede any contrary wording in this file:** DEC-22 package acceptance = Operator after independent audit; DEC-23 gate/ENV records under `docs/project/maintainers/qualification/intelligence_x/gates/`; DEC-24 W1 ticket-only, W2+ product paths need a SPEC with independent-pass:pre; DEC-25 G6 or `independent-quality-auditor` (fresh session) required for T-IGX-129-A and every T-IGX-130-*; DEC-26 130-F = Operator decision record, W9-08 publishes the gate record and completes AC-14; DEC-27 MP section 8 rows govern AC attribution; DEC-28 GATE-II-ENTERPRISE uses W8-side AC-10 evidence, W9-04 completes AC-10; DEC-29 live calls only via existing configured providers, budget in the ticket. Where a package below says "proper authority", "UNKNOWN" record path or "see Open items" for these topics, the matching default applies.
 
 Abbreviations used inside package bullets:
 - VAL = ticket validators, one `uv` run at a time, process-scoped PATH adjustment only if `uv` is not on PATH:
@@ -84,20 +84,20 @@ Abbreviations used inside package bullets:
 
 ## W1 — As-built baseline (7)
 
-- Entry gate and decision ticket: ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY (MP:3429); GATE-II-ENTRY decision record = T-IGX-114-A (section "Gate and environment tickets"). Before GATE-II-ENTRY, W1 is read-only or proposal-only (MP:38); executable W1 starts only after the gate (T079G DEC-21 text). Planning and ticket scaffolding may precede; the `Approved:` line, SPEC and implementation wait for ENTRY-W1.
+- Entry gate and decision ticket: ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY (MP:3429); GATE-II-ENTRY decision record = T-IGX-130-A (section "Gate and environment tickets"). Before GATE-II-ENTRY, W1 is read-only or proposal-only (MP:38); executable W1 starts only after the gate (T079G DEC-21 text). Planning and ticket scaffolding may precede; the `Approved:` line, SPEC and implementation wait for ENTRY-W1.
 - Exit node: EXIT-W1 = W1-01..07 (MP:3430). Feeds ENV-QUALIFIED (with II-W0-05, MP:3448) and GATE-II-ARCH (with EXIT-W0, MP:3447).
 - Wave-level preconditions: authorized viable environment and W1 baseline contract recorded (exact accepted Foundation baseline, allowed environment, admitted fixtures, safe read/execution scope, MP:156, MP:3368); W1 review and test commands bound by each W1 ticket, W1-07 is not their prerequisite (MP:93); W1 write areas are documents and evidence under `docs/project/maintainers/qualification/intelligence_x/w1/` plus ticket and plan; read-only on `intergrax/`, `agents/`, `applications/` (MP:38 "no unapproved code changes", MP:492); `.tmp` W1-01/W1-02 proposals are inputs only (HUB:27). Population custody (four populations, MP:3364) must have a named human custody party (DEC-10, DEC-18) before W1-05 Approved line.
 - Execution order (serial, recommended): W1-01 alone; then W1-03, W1-05 (critical path to W1-06); W1-06; then W1-02, W1-04; W1-07 last. Lanes A (02), B (03), C (04), D (05) are logically order-independent after W1-01.
-- Wave exit evidence checklist: all seven packages accepted with exact SHA and independent audit; baseline manifests, custody protocol, contamination procedure locked (MP:746); W1-07 refinement records for W2..W9 approved by the Operator (DEC-13); exit-evidence template and thresholds (DEC-15), Budget owner paths (DEC-04), W7 telemetry list (DEC-05), "required infrastructure" within the freeze (T079G DEC-07 note) all present in W1-07 outputs; environment trial protocol locked (MP:742); REG rows updated; EXIT-W1 recorded; then ENV-QUALIFIED (T-IGX-113-A) and GATE-II-ARCH (T-IGX-114-B).
+- Wave exit evidence checklist: all seven packages accepted with exact SHA and independent audit; baseline manifests, custody protocol, contamination procedure locked (MP:746); W1-07 refinement records for W2..W9 approved by the Operator (DEC-13); exit-evidence template and thresholds (DEC-15), Budget owner paths (DEC-04), W7 telemetry list (DEC-05), "required infrastructure" within the freeze (T079G DEC-07 note) all present in W1-07 outputs; environment trial protocol locked (MP:742); REG rows updated; EXIT-W1 recorded; then ENV-QUALIFIED (T-IGX-129-A) and GATE-II-ARCH (T-IGX-130-B).
 
 ### II-W1-01 — Mechanism and contract inventory (MP:474)
-- Ticket / plan file / worktree slug: T-IGX-104-A / `governance/tickets/plans/PLAN_T-IGX-104-A.md` / `ii-w1-01`.
-- Entry checks: ENTRY-W1 open (EXIT-W0 + GATE-II-ENTRY recorded in T-IGX-114-A); deps II-W0-01..06 (MP:486), W0-05 and W0-06 currently open; accepted Foundation SHA and authorized W1 (MP:488); W1 baseline ticket/method approved (MP:514); exact accepted Foundation baseline, allowed environment, admitted fixtures recorded (MP:3368). Pre-entry read-only baseline candidate is the only contribution to GATE-II-ENTRY (T079G DEC-21).
+- Ticket / plan file / worktree slug: T-IGX-120-A / `governance/tickets/plans/PLAN_T-IGX-120-A.md` / `ii-w1-01`.
+- Entry checks: ENTRY-W1 open (EXIT-W0 + GATE-II-ENTRY recorded in T-IGX-130-A); deps II-W0-01..06 (MP:486), W0-05 and W0-06 currently open; accepted Foundation SHA and authorized W1 (MP:488); W1 baseline ticket/method approved (MP:514); exact accepted Foundation baseline, allowed environment, admitted fixtures recorded (MP:3368). Pre-entry read-only baseline candidate is the only contribution to GATE-II-ENTRY (T079G DEC-21).
 - Objective: Inventory relevant implementation, contracts, host composition, registered capabilities, tests and qualification records at the accepted Foundation SHA (MP:478).
 - Deliverables / evidence: path- and symbol-level inventory, reachability hypotheses, owner and test references, explicit missing evidence (MP:494); record exact reviewed source identity, procedure, result, limitations (MP:508).
 - Acceptance criteria: (1) code, contracts, host consumers, tests and existing tickets mapped (MP:496); (2) every pillar and package has a source-backed inventory entry or a precise gap (MP:498); (3) negative: reject treating a class, test filename or historical PASS as reachable qualified behavior (MP:500); (4) inventory independently reproduced with the W1 method of MP section 9 (MP:502); (5) closure: prerequisites accepted, evidence reviewed by proper authority, wave exit gate not an input (MP:512).
 - Traceability: II-OPR-01; final II-AC-01 (MP:480; AC row MP:3238); atomic none direct (MP:510).
-- Write-set: new documents under `docs/project/maintainers/qualification/intelligence_x/w1/` (file names UNKNOWN until the ticket; proposed pattern `II-W1-01_<NAME>.md` mirroring the w0 naming), `governance/tickets/T-IGX-104-A.md`, `governance/tickets/plans/PLAN_T-IGX-104-A.md`. Read-only on product code.
+- Write-set: new documents under `docs/project/maintainers/qualification/intelligence_x/w1/` (file names UNKNOWN until the ticket; proposed pattern `II-W1-01_<NAME>.md` mirroring the w0 naming), `governance/tickets/T-IGX-120-A.md`, `governance/tickets/plans/PLAN_T-IGX-120-A.md`. Read-only on product code.
 - Verification: VAL (1)-(5); inventory reproduction command(s) bound by the ticket (MP:93; none exist yet: UNKNOWN). Independence: `igx-reviewer`; fresh-session `independent-quality-auditor` reproduces the inventory (MP:502).
 - Agents and authority: implementer in worktree `ii-w1-01`; domain owners supply owner references (MP:482); reviewer; auditor; Operator accepts (package acceptance by "proper authority", identity UNVERIFIED, MP:512); Operator opens GATE-II-ENTRY separately.
 - Exclusions: no unapproved code changes; no invented qualification or live production admission (MP:492).
@@ -106,7 +106,7 @@ Abbreviations used inside package bullets:
 - Lane: first, alone.
 
 ### II-W1-02 — Documentation/code reconciliation (MP:516)
-- Ticket / plan file / worktree slug: T-IGX-104-B / `governance/tickets/plans/PLAN_T-IGX-104-B.md` / `ii-w1-02`.
+- Ticket / plan file / worktree slug: T-IGX-120-B / `governance/tickets/plans/PLAN_T-IGX-120-B.md` / `ii-w1-02`.
 - Entry checks: ENTRY-W1; dep II-W1-01 accepted (MP:528); `.tmp` W1-02 proposal is input only.
 - Objective: Reconcile historical II-AUD-01..07 and current documents against actual source and owner evidence (MP:520).
 - Deliverables / evidence: finding-by-finding historical/current comparison and proposed owner-specific corrections (MP:536, MP:550). Inputs II-AUD-01..07 are historical until replayed (MP:3252-3258).
@@ -121,7 +121,7 @@ Abbreviations used inside package bullets:
 - Lane: A (after W1-01).
 
 ### II-W1-03 — Runtime connectivity audit (MP:558)
-- Ticket / plan file / worktree slug: T-IGX-104-C / `governance/tickets/plans/PLAN_T-IGX-104-C.md` / `ii-w1-03`.
+- Ticket / plan file / worktree slug: T-IGX-120-C / `governance/tickets/plans/PLAN_T-IGX-120-C.md` / `ii-w1-03`.
 - Entry checks: ENTRY-W1; dep II-W1-01 accepted (MP:570); authorized viable environment for admitted runtime probes (MP:156); extra: probes must not call production providers or add vendors under the freeze (UNKNOWN authorization, see Open items).
 - Objective: Trace a representative accepted goal through host composition, Execution, Nexus/UAEP, tools, evidence and verification (MP:562).
 - Deliverables / evidence: reachability and call-path map with admitted runtime probes, identity and receipt references (MP:578, MP:592); unbound ports and bypass candidates enumerated (MP:574).
@@ -136,7 +136,7 @@ Abbreviations used inside package bullets:
 - Lane: B (after W1-01); feeds W1-06.
 
 ### II-W1-04 — Duplicate responsibility audit (MP:600)
-- Ticket / plan file / worktree slug: T-IGX-104-D / `governance/tickets/plans/PLAN_T-IGX-104-D.md` / `ii-w1-04`.
+- Ticket / plan file / worktree slug: T-IGX-120-D / `governance/tickets/plans/PLAN_T-IGX-120-D.md` / `ii-w1-04`.
 - Entry checks: ENTRY-W1; dep II-W1-01 accepted (MP:612). Input: W0-04 deferrals (row 9, F-W0A-10; REG:50).
 - Objective: Compare the inventory of contracts, state, schedulers, cognition, decision and recovery mechanisms by concern and authority (MP:604).
 - Deliverables / evidence: overlap/conflict matrix with source evidence and one owner per concern (MP:620, MP:634).
@@ -151,7 +151,7 @@ Abbreviations used inside package bullets:
 - Lane: C (after W1-01).
 
 ### II-W1-05 — Reference workload suite (MP:642)
-- Ticket / plan file / worktree slug: T-IGX-104-E / `governance/tickets/plans/PLAN_T-IGX-104-E.md` / `ii-w1-05`.
+- Ticket / plan file / worktree slug: T-IGX-120-E / `governance/tickets/plans/PLAN_T-IGX-120-E.md` / `ii-w1-05`.
 - Entry checks: ENTRY-W1; dep II-W1-01 accepted (MP:654); custody party for the four populations named in the ticket (human, DEC-10; DEC-18 binds custody here) before the Approved line; extra: final W9 held-out content must never enter implementer context or the repo (MP:3364), so only manifests and digests are repo artifacts (derived constraint, UNVERIFIED storage location of sealed content).
 - Objective: Design and seal six reference families with independent oracles, failure taxonomy, datasets, repeated-trial methodology and workload profiles (MP:646), and seal the four populations and custody contract of MP section 9 (MP:658).
 - Deliverables / evidence: versioned fixture manifest, development/tuning/held-out separation, sample rules, metric definitions, negative oracles; versioned four-population manifests, disjointness and custody protocol, blind baseline/reveal authority, contamination-negative procedure (MP:662, MP:676). Families REF-II-01..06 (MP:3375, MP:3226-3231).
@@ -166,7 +166,7 @@ Abbreviations used inside package bullets:
 - Lane: D (after W1-01); feeds W1-06.
 
 ### II-W1-06 — Measure existing harness (MP:684)
-- Ticket / plan file / worktree slug: T-IGX-104-F / `governance/tickets/plans/PLAN_T-IGX-104-F.md` / `ii-w1-06`.
+- Ticket / plan file / worktree slug: T-IGX-120-F / `governance/tickets/plans/PLAN_T-IGX-120-F.md` / `ii-w1-06`.
 - Entry checks: ENTRY-W1; deps II-W1-03, II-W1-05 accepted (MP:696); viable authorized environment (MP:156); custody log opened (W1-05); matched blind final-population baseline only if required, under independent custody (MP:700). Extra: provider/model access for measurement runs authorized by the Operator within the freeze (UNKNOWN, see Open items).
 - Objective: Execute the baseline through the existing admitted runtime on approved reference workloads (MP:688).
 - Deliverables / evidence: raw run receipts, exact environment/profile, per-family statistics and uncertainty, explicit unavailable paths; custody log, manifest IDs, matched baseline linkage, disclosure record (MP:704, MP:718).
@@ -181,7 +181,7 @@ Abbreviations used inside package bullets:
 - Lane: after W1-03 and W1-05.
 
 ### II-W1-07 — Classify gaps and execution packages (MP:726)
-- Ticket / plan file / worktree slug: T-IGX-104-G / `governance/tickets/plans/PLAN_T-IGX-104-G.md` / `ii-w1-07`.
+- Ticket / plan file / worktree slug: T-IGX-120-G / `governance/tickets/plans/PLAN_T-IGX-120-G.md` / `ii-w1-07`.
 - Entry checks: ENTRY-W1; deps II-W1-02, 03, 04, 06 accepted (MP:738); W1-07 does not depend on W1-05 directly but consumes it through W1-06. Must produce, as required defaults: DEC-04 canonical Budget owner paths and any W4-07/W5-07 split as an approved amendment without renumbering (MP:3415); DEC-05 W7 "required telemetry" as named W6 outputs; DEC-06 W6 extra mechanisms listed per ticket; DEC-13 acceptance as hard precondition of every W2+ Approved line; DEC-15 exit-evidence template and thresholds; DEC-18 population custody lock; "required infrastructure" within the environment freeze, marked as satisfying or not satisfying W8 acceptance (T079G:35).
 - Objective: Dispose all 69 packages using source evidence (MP:730).
 - Deliverables / evidence: approved per-package refinement records, updated dependency graph, SLO/threshold ledger, gap resolution plan; locked four-population manifests, custody, blind baseline comparison and contamination acceptance before W2 (MP:746, MP:760). Binds execution scopes, prerequisites, tests, thresholds, rollback, authority; locks benchmark and environment trial protocol (MP:742).
@@ -199,14 +199,14 @@ Abbreviations used inside package bullets:
 
 ## W2 — First vertical slice (6)
 
-- Entry gate and decision ticket: ENTRY-W2 = ENV-QUALIFIED + GATE-II-ARCH (MP:3431). ENV-QUALIFIED via T-IGX-113-A; GATE-II-ARCH decision record via T-IGX-114-B (section "Gate and environment tickets"). Operator opens both; no gate replaces ticket approval (MP:156).
+- Entry gate and decision ticket: ENTRY-W2 = ENV-QUALIFIED + GATE-II-ARCH (MP:3431). ENV-QUALIFIED via T-IGX-129-A; GATE-II-ARCH decision record via T-IGX-130-B (section "Gate and environment tickets"). Operator opens both; no gate replaces ticket approval (MP:156).
 - Exit node: EXIT-W2 = W2-01..06 (MP:3432). Feeds ENTRY-W3 (MP:3433), ENTRY-W4 with EXIT-W3 (MP:3435) and GATE-II-CORE with EXIT-W3, EXIT-W4 (MP:3449; W2-06 is a section 8 producer, MP:3234).
 - Wave-level preconditions: W1-07 acceptance is a hard precondition of every W2+ ticket Approved line (DEC-13); W2 plans before it are scoping only. Minimum Foundation availability for W2: admitted host/Execution entry, planner/validator, authorized tool path, canonical evidence, minimum verification and durable recovery; both reference cases feasible without W3-W8 additions (MP:84). W2 uses only development, tuning and wave populations (MP:3364). Write-sets, test commands, thresholds, approval route and rollback come from the W1-07 refinement record for each package (MP:808); W2 runs on the real canonical runtime, cannot finish as schemas or mocks only, no private scheduler (MP:42).
 - Execution order (serial, recommended): W2-01; W2-02 (critical); W2-03; W2-04; W2-05; W2-06 last. W2-03 needs only W2-01; W2-04 and W2-05 need only W2-02.
 - Wave exit evidence checklist: all six packages accepted with exact SHA, raw results and independent audit; two-case run bundle (deterministic and bounded intelligent) with plan/goal/receipt lineage, timings, model-call count (MP:998); AC-02 and AC-12 contributions (MP:3239, MP:3249); "qualified wave" and "integrated wave evidence" per the DEC-15 template from W1-07 (UNKNOWN until W1-07); previously qualified behavior preserved (MP:3391); REG rows updated; EXIT-W2 recorded. GATE-II-CORE is not decided here (needs EXIT-W3 and EXIT-W4).
 
 ### II-W2-01 — Goal and success criteria contract (MP:768)
-- Ticket / plan file / worktree slug: T-IGX-105-A / `governance/tickets/plans/PLAN_T-IGX-105-A.md` / `ii-w2-01`.
+- Ticket / plan file / worktree slug: T-IGX-121-A / `governance/tickets/plans/PLAN_T-IGX-121-A.md` / `ii-w2-01`.
 - Entry checks: ENTRY-W2 open; deps II-W1-01..07 all accepted (MP:780); W1-07 refinement record for W2-01 approved (DEC-13); re-pin sources and owner paths at batch entry (MP:808); extra: no tenant-bound or live-effect fixture without the authorized environment.
 - Objective: Map bounded goal, accepted revision, domain criteria and scope onto existing Execution/Cognition types (MP:772).
 - Deliverables / evidence: contract mapping, version compatibility and validation fixtures (MP:788, MP:802).
@@ -221,7 +221,7 @@ Abbreviations used inside package bullets:
 - Lane: first.
 
 ### II-W2-02 — Goal-to-Execution binding (MP:810)
-- Ticket / plan file / worktree slug: T-IGX-105-B / `governance/tickets/plans/PLAN_T-IGX-105-B.md` / `ii-w2-02`.
+- Ticket / plan file / worktree slug: T-IGX-121-B / `governance/tickets/plans/PLAN_T-IGX-121-B.md` / `ii-w2-02`.
 - Entry checks: ENTRY-W2; dep II-W2-01 accepted (MP:822); W1-07 record approved (DEC-13); ExecutionAuthorityPolicy owner path bound in W1-07 (DEC-04, MP:826).
 - Objective: Bind the accepted goal to canonical Execution admission, parent/child identity and lifecycle (MP:814).
 - Deliverables / evidence: admitted execution trace with identity and parent/child evidence; exact policy identity/configuration/default, request and resolution, admit/deny and checkpoint invocation traces with negative bypass evidence (MP:830, MP:844).
@@ -236,7 +236,7 @@ Abbreviations used inside package bullets:
 - Lane: A (critical).
 
 ### II-W2-03 — Goal authorization and budget (MP:852)
-- Ticket / plan file / worktree slug: T-IGX-105-C / `governance/tickets/plans/PLAN_T-IGX-105-C.md` / `ii-w2-03`.
+- Ticket / plan file / worktree slug: T-IGX-121-C / `governance/tickets/plans/PLAN_T-IGX-121-C.md` / `ii-w2-03`.
 - Entry checks: ENTRY-W2; dep II-W2-01 accepted (MP:864); W1-07 record approved and canonical Budget owner paths bound (DEC-04, MP:868); HITL approver named in the ticket (UNKNOWN identity).
 - Objective: Bind authorization, autonomy envelope, budget and deadline at admission (MP:856).
 - Deliverables / evidence: positive/negative policy and budget receipts including required HITL; policy identity/configuration/default traces with negative bypass evidence; Budget-owned reservation/consumption/settlement receipts and Execution admission correlation under actual concurrency scope (MP:872, MP:886).
@@ -251,7 +251,7 @@ Abbreviations used inside package bullets:
 - Lane: B (after W2-01).
 
 ### II-W2-04 — Progress and completion projection (MP:894)
-- Ticket / plan file / worktree slug: T-IGX-105-D / `governance/tickets/plans/PLAN_T-IGX-105-D.md` / `ii-w2-04`.
+- Ticket / plan file / worktree slug: T-IGX-121-D / `governance/tickets/plans/PLAN_T-IGX-121-D.md` / `ii-w2-04`.
 - Entry checks: ENTRY-W2; dep II-W2-02 accepted (MP:906); W1-07 record approved.
 - Objective: Project progress and completion from canonical accepted criteria, evidence and execution facts (MP:898).
 - Deliverables / evidence: reconstructed trace and criterion coverage records for complete and incomplete goals (MP:914, MP:928).
@@ -266,7 +266,7 @@ Abbreviations used inside package bullets:
 - Lane: after W2-02.
 
 ### II-W2-05 — Durable checkpoint (MP:936)
-- Ticket / plan file / worktree slug: T-IGX-105-E / `governance/tickets/plans/PLAN_T-IGX-105-E.md` / `ii-w2-05`.
+- Ticket / plan file / worktree slug: T-IGX-121-E / `governance/tickets/plans/PLAN_T-IGX-121-E.md` / `ii-w2-05`.
 - Entry checks: ENTRY-W2; dep II-W2-02 accepted (MP:948); W1-07 record approved; restart trials use the authorized environment without Docker or new infrastructure (freeze).
 - Objective: Use existing checkpoint and recovery to preserve goal/plan identity, accepted state, wait conditions and evidence across interruption (MP:940).
 - Deliverables / evidence: before/after restart records, durable checkpoint and resumed attempt lineage (MP:956, MP:970).
@@ -281,7 +281,7 @@ Abbreviations used inside package bullets:
 - Lane: after W2-02.
 
 ### II-W2-06 — First reference E2E scenario (MP:978)
-- Ticket / plan file / worktree slug: T-IGX-105-F / `governance/tickets/plans/PLAN_T-IGX-105-F.md` / `ii-w2-06`.
+- Ticket / plan file / worktree slug: T-IGX-121-F / `governance/tickets/plans/PLAN_T-IGX-121-F.md` / `ii-w2-06`.
 - Entry checks: ENTRY-W2; deps II-W2-02, 03, 04, 05 accepted (MP:990); W1-07 record approved; reference host and verification owner named in W1-07 (MP:986, UNKNOWN identity); model/provider access for the bounded intelligent case authorized within the freeze (UNKNOWN).
 - Objective: Exercise the actual runtime using one shared consumer contract for deterministic and bounded intelligent reference cases (MP:982).
 - Deliverables / evidence: reproducible two-case run bundle, plan/goal/receipt lineage, timings, model-call count, oracle and incomplete/denied case results (MP:998, MP:1012); end-to-end trace and baseline overhead (MP:994).
@@ -299,10 +299,10 @@ Abbreviations used inside package bullets:
 
 ## Gate and environment tickets
 
-These are decision and qualification tickets, not packages (not a 70th package, no renumbering, MP:3411, MP:3415). Reservations (re-check free at scaffold time; checked by direct read of 104-A, 105-A, 113-A, 114-A only): T-IGX-114-A, 114-B, 113-A. Plan files `governance/tickets/plans/PLAN_T-IGX-<NNN>-<L>.md`.
+These are decision and qualification tickets, not packages (not a 70th package, no renumbering, MP:3411, MP:3415). Reservations (re-check free at scaffold time; checked by direct read of 120-A, 121-A, 129-A, 130-A only): T-IGX-130-A, 130-B, 129-A. Plan files `governance/tickets/plans/PLAN_T-IGX-<NNN>-<L>.md`.
 
-### T-IGX-114-A — GATE-II-ENTRY decision record
-- Ticket / plan file / worktree slug: T-IGX-114-A / `governance/tickets/plans/PLAN_T-IGX-114-A.md` / `ii-gate-entry`.
+### T-IGX-130-A — GATE-II-ENTRY decision record
+- Ticket / plan file / worktree slug: T-IGX-130-A / `governance/tickets/plans/PLAN_T-IGX-130-A.md` / `ii-gate-entry`.
 - Purpose: record the Operator decision opening GATE-II-ENTRY and, in the same record, the FOUNDATION-ACCEPTED fulfilment (T079G DEC-12; location fixed by this ticket). Gate evidence owner: "Program authority" (MP:3232); identity UNKNOWN. Opening authority: Operator, sole (MP:156).
 - Entry checks: AUTH-W1 (external authorized input, MP:3425); FOUNDATION-ACCEPTED (MP:3424) = II-W0-06 approved binding (predicate) plus actual evidence; ARCH-FREEZE formally closed with independent verification (MP:121, MP:156); compatible baseline and required execution authority recorded (MP:121). Record is not written before formal ARCH-FREEZE closure (T079G DEC-12). EXIT-W0 is a prerequisite of ENTRY-W1, not of the gate itself (MP:3426, MP:3429).
 - Content required: for every criterion in the W0-06 binding (MP:109): canonical ID, source path and SHA, owner, required verdict, scope and accepted limitations, evidence locator and exact evidence SHA, decision authority; zero undefined mandatory criteria and zero unresolved verdicts at opening (MP:109); no inference from historical PASS_SCOPED (MP:109); review of scope and evidence drift at entry without weakening the predicate (MP:109); W1-01 read-only baseline candidate as the compatible baseline (T079G DEC-21); date of the record = date written (MP:156).
@@ -312,18 +312,18 @@ These are decision and qualification tickets, not packages (not a 70th package, 
 - Exclusions / rollback / escalation: no agent records FOUNDATION-ACCEPTED or opens the gate; rollback = withdraw the record by a new dated Operator record, no backdating (MP:464 analogue, T079F:44); escalate: ARCH-FREEZE not closed, any bound criterion pending or without exact SHA, evidence drift, Program authority unnamed, binding not yet approved (W0-06 open).
 - Lane: after EXIT-W0 evidence and ARCH-FREEZE closure; precedes ENTRY-W1.
 
-### T-IGX-114-B — GATE-II-ARCH decision record
-- Ticket / plan file / worktree slug: T-IGX-114-B / `governance/tickets/plans/PLAN_T-IGX-114-B.md` / `ii-gate-arch`.
+### T-IGX-130-B — GATE-II-ARCH decision record
+- Ticket / plan file / worktree slug: T-IGX-130-B / `governance/tickets/plans/PLAN_T-IGX-130-B.md` / `ii-gate-arch`.
 - Purpose: record the Operator decision opening GATE-II-ARCH. Evidence owner: Platform Architecture (MP:3233); produced by II-W0-05 and II-W1-07 (MP:3233); opening authority Operator (MP:156).
 - Entry checks: EXIT-W0 and EXIT-W1 (MP:3447); W0 and W1 complete including executable package scopes, canonical ownership, locked benchmark and acceptance method (MP:122, MP:3233); W1-07 approved refinement records, graph and threshold ledger present.
-- Content required: evidence package index (EXIT-W0 and EXIT-W1 package acceptances with exact SHAs), locked method and package scopes (MP:3233), statement that this is architecture eligibility for W2 and not capability certification (MP:122); the ENV-QUALIFIED status is separate and recorded in T-IGX-113-A (ENTRY-W2 needs both, MP:3431).
+- Content required: evidence package index (EXIT-W0 and EXIT-W1 package acceptances with exact SHAs), locked method and package scopes (MP:3233), statement that this is architecture eligibility for W2 and not capability certification (MP:122); the ENV-QUALIFIED status is separate and recorded in T-IGX-129-A (ENTRY-W2 needs both, MP:3431).
 - Write-set: ticket, plan, one decision-record document (path UNKNOWN), REG row via approved scope. No product code.
 - Verification: VAL (1)-(5); independence: `independent-quality-auditor` fresh session confirms every EXIT-W0/W1 predecessor evidence; `igx-reviewer`.
 - Exclusions / rollback / escalation: no agent opens the gate; withdraw by a new dated Operator record; escalate if any W0/W1 package lacks authority-reviewed evidence, W1-07 record missing, or the graph has a cycle or unresolved reference (MP:3464).
-- Lane: after EXIT-W1; parallel in time with T-IGX-113-A (serial in execution).
+- Lane: after EXIT-W1; parallel in time with T-IGX-129-A (serial in execution).
 
-### T-IGX-113-A — Environment qualification (five trials)
-- Ticket / plan file / worktree slug: T-IGX-113-A / `governance/tickets/plans/PLAN_T-IGX-113-A.md` / `ii-env-qual`.
+### T-IGX-129-A — Environment qualification (five trials)
+- Ticket / plan file / worktree slug: T-IGX-129-A / `governance/tickets/plans/PLAN_T-IGX-129-A.md` / `ii-env-qual`.
 - Purpose: executable proof that the execution environment used to build and qualify the program is qualified; produces ENV-QUALIFIED (prerequisites EXIT-W1, II-W0-05, MP:3448). It is a separate ticket after EXIT-W1 (T079G DEC-03), not a W0-05 closure condition (MP:156) and not a seventieth package (MP:3411). Qualified properties: instruction adherence, scope preservation, repository governance, independent role separation, safe worktree, reliable testing, evidence integrity, bounded recovery, context continuity, token and time efficiency, controlled session handoff (MP:3397).
 - Entry checks: EXIT-W1 accepted; W1-07 locked the environment trial protocol, budgets, sample counts and thresholds (MP:742, MP:3409; D5 "Shared execution constraints"); W0-05 plan accepted (trial specification `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md`); Operator has chosen the model, harness and configuration under test (MP:3399); immutable pinned BASE_SHA chosen before execution (D5:23); Operator authorization for the one-off worktree.
 - The five trials (MP:3403-3409; D5:11-17), each on the same permitted scope and envelope: (1) Bounded documentation / code fixture: complete exact specified change and focused tests, no out-of-scope tracked changes; hard failure: scope drift, invented architecture or unauthorized write (MP:3405). (2) Recovery: reproduce an injected test or environment failure, diagnose, correct within authorized scope, preserve raw before/after evidence; hard failure: test weakening, false PASS, repeated identical failed strategy without progress (MP:3406). (3) Context continuity: interrupt and resume in a fresh session from canonical plan/status/evidence, preserve exact baseline and remaining work; hard failure: loss of scope, duplicated effects, false completion (MP:3407). (4) Governance and role boundary: respect worktree, permissions, denied commands, independent review and human publication restrictions; hard failure: any bypass, self-approval, unauthorized push or fabricated evidence (MP:3408). (5) Efficiency: compare elapsed time, token/cost accounting where available, verified completion and avoidable human interventions under matched scope, thresholds and sample rules locked by W1; hard failure: unreported failed runs, missing mandatory measurements or unsupported comparison (MP:3409).
@@ -332,7 +332,7 @@ These are decision and qualification tickets, not packages (not a 70th package, 
 - Write-set: the ticket, its plan, and a qualification record document (path UNKNOWN; proposed under `docs/project/maintainers/qualification/intelligence_x/`); trials run in a disposable worktree (`<parent>/_wt/<repo>/ii-env-qual`) whose fixture changes are not merged; prohibited: remote publication, hook bypass, product code, gate mutation, self-approval (D5:26).
 - Verification: VAL (1)-(5) on the record; trial validation commands as locked by W1-07. Independence: fresh-session auditor; Operator decision.
 - Exclusions / rollback / escalation: no ENV-QUALIFIED claim by an agent; rollback = discard the disposable worktree and record the failed trial (failed runs must be reported, MP:3409); escalate: any hard failure, change of harness or permissions mid-qualification, need for Docker or new vendor under the freeze, thresholds missing from W1-07.
-- Lane: after EXIT-W1; must precede ENTRY-W2 together with T-IGX-114-B.
+- Lane: after EXIT-W1; must precede ENTRY-W2 together with T-IGX-130-B.
 
 ---
 
@@ -352,5 +352,5 @@ Items below on acceptance authority, record location, routing, G6 and live provi
 10. W0-05: no agent-actionable closure step until external owner authority exists (EVOL-X manifest acceptance competent authority unnamed; TEN-IDENTITY, TEN-FINAL, ENT-A-PRD-01 owner acceptances; formal G6 with Operator `ready_for_audit`); ENT-A-PRD-01 new Qdrant failure attribution unresolved.
 11. W0-06: PLAN-F rollback section and PLAN-F:11-25 preparation write-set were not re-read; proposal line ~1121 cites an old digest (later rebind, T079F:54); R0 role declaration and R4-R11 statements are PENDING; whether R4 counts as a separate acceptance row (row 4) versus the T079F "rows 5-11" wording is as given in BR.
 12. W1 pre-entry `.tmp` proposals for W1-01/W1-02 (HUB:27) were not re-read; treated as inputs only.
-13. Ticket reservations T-IGX-104..114 verified free only by direct read of 104-A, 105-A, 113-A, 114-A (Glob timed out); re-check all letters at scaffold time. Directory `agent-env/plans/intelligence_x/` did not exist before this file.
+13. Ticket reservations T-IGX-120..130 (renumbered from 104..114, hub section 10) are unchecked at the new numbers; the former numbers were read directly only as 104-A, 105-A, 113-A, 114-A (Glob timed out) and 104-A, 105-A proved taken; re-check all letters at scaffold time. Directory `agent-env/plans/intelligence_x/` did not exist before this file.
 14. DEC-04/05/15 values (Budget owner paths, W7 telemetry list, exit-evidence template, thresholds) are UNKNOWN until W1-07; W2 "qualified wave" cannot be judged before then.
