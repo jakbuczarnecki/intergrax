@@ -470,14 +470,6 @@ def wire_application_environment(
     wiring_context = wire_scheduled_notification_tool_binding(wiring_context)
     wiring_context = _merge_integration_read_allowlist_roots(wiring_context, resolved_integration)
 
-    from dataclasses import replace
-
-    wiring_context = replace(
-        wiring_context,
-        tenant_id=normalized_tenant_id,
-        storage_audit_sink=ListStorageAccessAuditSink(),
-    )
-
     hosted_session = None
     if sandbox_session is None and wiring_context.sandbox_session is None and resolved_integration is not None:
         from intergrax.applications._shared.sandbox_host_wiring import (
@@ -524,6 +516,12 @@ def wire_application_environment(
         security_profile=env.security_profile,
         human_decision_store=human_decision_store,
     )
+    # The tool context builder copies the context field by field without these two, so they are set on the
+    # built context itself: it is the object the registered handlers hold.
+    if tool_wiring.wiring_context is None:
+        raise RuntimeError("tool_wiring_context_not_built")
+    tool_wiring.wiring_context.tenant_id = normalized_tenant_id
+    tool_wiring.wiring_context.storage_audit_sink = ListStorageAccessAuditSink()
     tool_wiring = apply_application_owned_tool_registry(
         manifest,
         tool_wiring,

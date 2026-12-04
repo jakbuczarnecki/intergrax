@@ -143,22 +143,36 @@ def test_ten_01f_strict_host_without_sandbox_host_unchanged(monkeypatch: pytest.
     assert wiring.tool_wiring.wiring_context.sandbox_session is None
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(" tenant-a ", ["tenant-a"]), ("   ", [])])
-def test_ten_01g_host_tenant_normalized_once(monkeypatch: pytest.MonkeyPatch, raw: str, expected: list[str]) -> None:
+@pytest.mark.parametrize(("raw", "expected"), [(" tenant-a ", "tenant-a"), ("   ", None)])
+def test_ten_01g_host_tenant_normalized_once(monkeypatch: pytest.MonkeyPatch, raw: str, expected: str | None) -> None:
     _no_llm_adapter(monkeypatch)
-    seen: list[str] = []
-    original = environment_wiring.build_user_profile_manager
-
-    def _spy(*args: Any, **kwargs: Any) -> Any:
-        seen.append(kwargs["tenant_id"])
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(environment_wiring, "build_user_profile_manager", _spy)
-    wire_application_environment(
+    wiring = wire_application_environment(
         build_lab_manifest(LabApplicationSettings.from_env()),
         _bare_env("tenant.01g.balanced", ExecutionMode.BALANCED),
         integration_profile=IntegrationProfile(),
         tenant_id=raw,
         conformance_check=False,
     )
-    assert seen == expected
+    assert wiring.tool_wiring.wiring_context.tenant_id == expected
+
+
+def test_ten_01h_strict_host_without_tenant_uses_injected_session(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Pins Part A only: it guards the opening of a hosted session, and an injected session opens none.
+    _no_llm_adapter(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
+    fake = _FakeSandboxHost()
+    injected = HostedSandboxSession.open(
+        create_e2b_sandbox_host(client=_FakeSandboxHost()), tenant_id="tenant-a", task_id="injected"
+    )
+    wiring = wire_application_environment(
+        build_lab_manifest(LabApplicationSettings.from_env()),
+        _bare_env("tenant.01h.strict", ExecutionMode.STRICT),
+        integration_profile=IntegrationProfile(sandbox_host=create_e2b_sandbox_host(client=fake)),
+        tenant_id=None,
+        sandbox_session=injected,
+        conformance_check=False,
+    )
+    assert wiring.tool_wiring.wiring_context.sandbox_session is injected
+    assert fake.sessions == []
