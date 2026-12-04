@@ -197,3 +197,20 @@ Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw
 | Landed | FRZ-EXE-02 OP-B red-first evidence (`RED_AT_PREFIX`) and the reconciled landing record; details in the AF-A1 section above. |
 | Still open | FRZ-PLG-05 stays `EVIDENCE_MISSING` (amendment under D-04); the independent audit `PT-Q02` is pending. |
 | Lifecycle | `implemented_pending_pt_q02`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |
+
+## Amendment A4 implementer evidence and settlement note (2026-12-04)
+
+Written by the implementer. It changes no scope, plan text, plan digest, approval or lifecycle state.
+
+| Item | Result |
+|---|---|
+| Fix | `d6023f784e996c78ea0381bee31e3adbd3e18f64` on branch `af-b1-043a-a4`, base `297ffc791`. STRICT host wiring composes the installed-tree digest resolver when none is injected and applies plugin provenance (required in STRICT) to tool and skill catalog bootstrap; `build_harness_host_runtime` forwards `plugin_provenance`. Product lines +22/-2 in 3 files. |
+| Step 0 (fix candidate) | NT-PLG-05-2: `SecurityAssemblyError`, `plugin_provenance_invalid`. NT-PLG-05-5: `ToolCatalogBootstrapError`, `plugin_provenance_invalid`. Matches 22.3. |
+| Prefix `297ffc791` | 3 failed, 2 passed: NT-PLG-05-2 and -5 behavioural red, -6 structural `TypeError` (not counted). Log: `continuation/RED_FIRST_EXECUTION_FRZ-PLG-05_prefix_297ffc79.log`. |
+| Pin `d6023f784` | 5 passed. Log: `continuation/RED_FIRST_EXECUTION_FRZ-PLG-05_pin_d6023f78.log`. |
+| Witness rebinding request (Q-A4-03) | Rebind the FRZ-PLG-05 witness from `test_sup_06a_altered_installed_file_refused` to `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file`. Operator decision; `RW_PLAN.md` and ledgers not edited. |
+| Regression (22.6 step 3) | Base without the new file: 16 failed, 2 errors, 112 passed. At the fix: 16 failed, 2 errors, 117 passed. Same 18 node ids, same exception types and messages; no new red. The base reds are not fixed here. |
+| 22.4 conditional files | Not edited: the six tests are red at base for other reasons and their outcome did not change. 051-B MINOR-1/2 stay open. |
+| ruff / pyright | ruff check and format clean on the 4 files. pyright: 4 errors in the two wiring modules, the same 4 occur on base content; 2 `reportMissingImports` for `lab_application` in the new test file. |
+| Remaining gap (outside the A4 write set) | Integration entry-point plugins (`bootstrap_application_integration_catalog`) and context plugins (`bootstrap_application_context_catalog`) are still discovered without provenance. FRZ-PLG-05 is covered here for security-defense, tool and skill plugins only; a follow-up amendment is recommended. |
+| Command deviations | `-p no:cacheprovider` dropped (pytest exits 4: unknown config option `cache_dir`). The machine-wide slot semaphore replaced the single pytest lock. Two regression-size runs hung after the pytest summary; the own process tree was killed after the result line was written. |
