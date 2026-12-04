@@ -29,7 +29,7 @@ Inverting the EBH-6 Q2-D2 gate, which the typed seam depends on, is reserved to 
 
 ## Plan digest
 
-Plan digest: cf39d9cf82088048cc48c8d9064f12c904b6459d032169c7ff04f6ff63c59fcc
+Plan digest: e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36
 
 Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-C.md](plans/PLAN_T-IGX-078-C.md) (DRAFT — no Approved: line).
 
