@@ -36,9 +36,18 @@ The new acceptance evidence is a fresh independent verifier run on the exact new
 
 Plan digest: 2f93dc85d29bc3bb416151bcdef99de6d2bb69317b2cf781cf4e508d3e085f84
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-A.md`](plans/PLAN_T-IGX-119-A.md).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-119-A.md`](plans/PLAN_T-IGX-119-A.md) (approved, see below).
 
 ## Approved
+
+Approved: operator-delegate @ 2026-12-04T17:51:17+01:00
+Delegation: governance/tickets/T-IGX-119-A.md@7ae55b0e0243da36b83cb3bb5c45d652b99e5f4e
+Delegate session: local_ecbc9eed-eaca-4f1c-8393-6cdf8b344046
+
+R-2 attestation of the designated session (local_ecbc9eed-eaca-4f1c-8393-6cdf8b344046):
+
+> I am a newly started session dedicated only to recording the approvals of T-IGX-119-A and T-IGX-119-B. I continue no
+> prior session, had no prior role in these tickets, did no implementation or audit, and my mandate ends on recording.
 
 ## Operator signing delegation
 
@@ -127,4 +136,4 @@ Architecture/import-boundary gates that cover `intergrax/` (tier rule: `intergra
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
