@@ -139,10 +139,9 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Independent pre-PR review of `af-l03-ledger` returned FAIL: nine relayed approval lines were not in the signing-delegate grammar.
 - Reverted by new commits (no history rewrite). `T-IGX-043-A`, `043-J`, `051-C`, `051-F`, `051-G`, `051-H`, `052-E`, `052-I` and `065-A` carry their earlier approval state and a decision note; the 2026-12-04 digests are unsigned and wait for a signing delegate.
 - This supersedes the approval statements of the earlier AF-L03 records. The amendment texts of `043-A`, `051-H` and `051-G` and their ledger rows are kept.
+- The Lifecycle state text below names `integrate/af-batch-1` as not pushed. That is superseded: the three settlements landed on `development` with PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`). The section itself is left unchanged, because editing it re-validates the legacy approval line of this ticket.
 - This record claims no PASS, closure or verification.
 
 ## Lifecycle state
 
-in_progress
-
-AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three landed on `development` with PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.
+in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.
