@@ -16,9 +16,7 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-G.md`.
 
 ## Plan digest
 
-Plan digest: d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d
-
-Pending plan digest (unsigned, plan amended after the 2026-12-04 review): d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26
+Plan digest: d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26
 
 ## Operator signing delegation (batch of 2026-12-04)
 
@@ -48,9 +46,15 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-24T18:15:00+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8
-Delegate session: package-c-publication
+Approved: operator-delegate @ 2026-12-04T19:27:29+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
+
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d`): operator-delegate @ 2026-11-24T18:15:00+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8 | Delegate session: package-c-publication
+
+## Implementer session
+
+Implementer session: local_8e5c3240-b1e5-401d-ad70-7262c1361fcf
 
 ## Test contract
 

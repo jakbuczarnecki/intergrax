@@ -30,7 +30,15 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-23T13:30:00+01:00
+Approved: operator-delegate @ 2026-12-04T19:27:29+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
+
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `2d916c97680a7d1c86ba836fbdcea3cfe42bde11c4df838108fb2d5f39023279`): operator @ 2026-11-23T13:30:00+01:00
+
+## Implementer session
+
+Implementer session: local_3271e255-3e28-4a68-bff2-fc03f72acb0e
 
 ## Scope
 
@@ -38,9 +46,7 @@ PT-T01 on development: registry SSOT tests/unit/campaign_b/_pt_t01_matrix.py. He
 
 ## Plan digest
 
-Plan digest: 2d916c97680a7d1c86ba836fbdcea3cfe42bde11c4df838108fb2d5f39023279
-
-Pending plan digest (unsigned, plan amended after the 2026-12-04 review): 7d65eaa21bc69e660aa0542008d909daa83511e43066fb538849b57882b97001
+Plan digest: 7d65eaa21bc69e660aa0542008d909daa83511e43066fb538849b57882b97001
 
 ## Operator decision note (not an approval)
 

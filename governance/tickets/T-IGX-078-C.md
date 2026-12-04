@@ -29,11 +29,9 @@ Inverting the EBH-6 Q2-D2 gate, which the typed seam depends on, is reserved to 
 
 ## Plan digest
 
-Plan digest: e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36
+Plan digest: f1339c5b9db00d420686ee0b88bba05df0ba4fb57df4e2f397063975305840df
 
-Pending plan digest (unsigned, plan amended after the 2026-12-04 review): f1339c5b9db00d420686ee0b88bba05df0ba4fb57df4e2f397063975305840df — pairs with T-IGX-051-G pending digest d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26. The "DRAFT, no Approved: line" note on the canonical plan link below is stale: the Approved line of 2026-11-29 covers only the earlier digest on the line above
-
-Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-C.md](plans/PLAN_T-IGX-078-C.md) (DRAFT — no Approved: line).
+Canonical plan: [governance/tickets/plans/PLAN_T-IGX-078-C.md](plans/PLAN_T-IGX-078-C.md).
 
 ## Out of scope
 
@@ -68,11 +66,15 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-29
+Approved: operator-delegate @ 2026-12-04T19:27:39+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
 
-Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36`): operator @ 2026-11-29 | Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02). | Decision basis: plan digest `e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36` verified against canonical plan file.
 
-Decision basis: plan digest `e43b4236b92db148c2f7888206f7726660abd4e48be7c895b3a42ad447839d36` verified against canonical plan file.
+## Implementer session
+
+Implementer session: local_8e5c3240-b1e5-401d-ad70-7262c1361fcf
 
 ## Lifecycle state
 
