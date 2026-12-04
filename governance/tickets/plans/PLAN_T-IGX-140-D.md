@@ -1,7 +1,9 @@
-# PLAN T-IGX-120-D - II-W1-04 duplicate responsibility audit
+# PLAN T-IGX-140-D - II-W1-04 duplicate responsibility audit
 
 Prepared at `development` @ 2f37d6b7293986a95f915918da8b133c6c2fea92. Execution branch and worktree: `ii-w1-04` (`_wt/intergrax/ii-w1-04`).
 MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` (package block at MP:600). MP wins on conflict.
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 Status: plan only. Execution waits for GATE-II-ENTRY (ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY). This plan opens no gate.
 
@@ -19,10 +21,10 @@ Compare contracts, state, schedulers, cognition, decision and recovery mechanism
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-04_OVERLAP_MATRIX.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-04_CONCERN_OWNERS.csv`
-- `governance/tickets/T-IGX-120-D.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-D.md`
+- `governance/tickets/T-IGX-140-D.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-D.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-120-D/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-140-D/<run>/`.
 Out of scope: product code, tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check

@@ -1,4 +1,4 @@
-# T-IGX-120-D | II-W1-04 duplicate responsibility audit
+# T-IGX-140-D | II-W1-04 duplicate responsibility audit
 
 ## Scope
 
@@ -8,13 +8,13 @@ Write set:
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-04_OVERLAP_MATRIX.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-04_CONCERN_OWNERS.csv`
-- `governance/tickets/T-IGX-120-D.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-D.md`
+- `governance/tickets/T-IGX-140-D.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-D.md`
 
 ## Plan digest
 
-Plan digest: c9c36bfcbed2108796d34a6426c51b1c3fb495dda6226f179849f197f8d2b123
-Plan: governance/tickets/plans/PLAN_T-IGX-120-D.md
+Plan digest: 72ab9c95e2657e41b95704fdbd7b2361e74d2534046b7e107e87f3f217e89dbe
+Plan: governance/tickets/plans/PLAN_T-IGX-140-D.md
 
 ## Status
 
