@@ -2,7 +2,7 @@
 
 **Status:** DRAFT — IMPLEMENTATION AUTHORITY REQUIRED. No `Approved:` line.
 
-**Owner ticket:** T-IGX-078-D (lane K1-C, WL-K1-C-08). **Rows:** FRZ-TEN-02, FRZ-TEN-07, A4-006. **Hard predecessor:** T-IGX-051-A (train ordering). **Evidence inputs (not owners):** T-IGX-056-A, T-IGX-065-A.
+**Owner ticket:** T-IGX-078-D (lane K1-C, WL-K1-C-08). **Rows:** FRZ-TEN-02, FRZ-TEN-07, A4-006. **Landing-order predecessor (amendment A1):** T-IGX-051-A (train ordering; see Dependencies). **Evidence inputs (not owners):** T-IGX-056-A, T-IGX-065-A.
 
 ## Purpose
 
@@ -61,5 +61,5 @@ Additional controls: valid constructor; missing tenant; `None`; blank literal; m
 
 ## Dependencies
 
-- T-IGX-051-A must be satisfied before implementation starts (per ticket and RW-PLAN train order).
+- T-IGX-051-A is a landing-order predecessor (amendment A1): implementation and red-first evidence of this write set (disjoint from the T-IGX-051-A write set) may proceed before it; T-IGX-078-D is not recorded landed before T-IGX-051-A.
 - Plan approval before any product or test implementation.
