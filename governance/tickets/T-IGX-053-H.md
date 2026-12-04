@@ -58,6 +58,16 @@ Implementer session: local_8ae1b3d2-43ce-4f37-af1d-ba38f09a409d
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+State note: Part A implemented on branch `af-impl-s14a` from `3da2fec10` (commits `13a80d1d6` red, `7c07f69eb` green); `igx_gov ticket` exit 0 at `7c07f69eb`. The `T-IGX-052-I` guard prep named as a Part A prerequisite is not on that base: it must land before this Part A is merged. Independent review is open. Part B is not started.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/053-H/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/053-H/red.txt` | `uv run pytest tests/unit/governance/test_pt_s05_ticket_governance_workflow.py` (content of `13a80d1d6`) | exit 1: 1 failed on assertion, 4 passed | `2f0a5cacad14a9532328d794e33e131799dee1760546bb9248c29e08fd46a37f` |
+| `.tmp/proof/053-H/green.txt` | same command (content of `7c07f69eb`) | exit 0: 5 passed | `72af6d97e902d4862e2fdb5eaddd673228cd39a19cd9d85503288643ef8f49df` |
+| `.tmp/proof/053-H/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `7c07f69eb`) | exit 0 | `f4f75bb2628c387247c81381fb4c32d399b50a9bb7c3084b5306d5af049d19ff` |
