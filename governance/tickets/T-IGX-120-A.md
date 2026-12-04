@@ -13,7 +13,7 @@ Write set: `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-01_IN
 
 ## Plan digest
 
-Plan digest: d40108b43e4f7ff2351d4522a60c577bdc9d3128d296c8e8d672739568c71ab4
+Plan digest: 8b688b1678a28a8b72080ad5fe0d7824a65e90f08f03e91507b899d11bb93f33
 Plan: governance/tickets/plans/PLAN_T-IGX-120-A.md
 
 ## Test contract

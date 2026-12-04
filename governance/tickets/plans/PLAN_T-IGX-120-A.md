@@ -32,16 +32,22 @@ Out of scope: product code, tests, scripts, dependencies, environment, W1-02..W1
    of the whole index; hit counts and the expression are recorded.
 3. Reachability hypothesis per implementation symbol: references are resolved through imports (including re-exports);
    annotations and import statements are not references. From the symbol the references are followed upward through the
-   enclosing top-level definition, at most 8 hops, ignoring test modules.
+   enclosing top-level definition, without a hop limit (each definition visited once), ignoring test modules.
    - WIRED_TO_HOST: a chain ends in a non-test module under `applications/<app>/`.
-   - INTERNAL_ONLY: a production reference exists outside the defining module, no such chain.
-   - NO_CONSUMER_FOUND: no production reference outside the defining module and no chain.
+   - INTERNAL_ONLY: a production module other than the defining one references the symbol, or references a definition of
+     the same module that uses it (same-module factories, transitively), and no such chain exists.
+   - NO_CONSUMER_FOUND: neither of the above.
    - NOT_FOUND: no implementing symbol located within the recorded search scope.
    The result is a static over-approximation. It does not follow string-based registration, dynamic import or runtime
    injection, and a chain does not prove that the path executes or is enabled by a profile. A row takes the best class of
-   its implementation symbols; each symbol keeps its own class. Carrier or port symbols are classified separately.
+   its implementation symbols; each symbol keeps its own class. Carrier or port symbols (including every `Protocol`
+   class) are classified separately and do not classify a row that has implementation symbols.
 4. Tests: a bounded selection of test modules that reference the row symbols (names suggesting live infrastructure are
-   excluded), one pytest process, no network or live provider. Result per row is counted from the JUnit report.
+   excluded), one pytest process, no network or live provider. Result per row is counted from the JUnit report. Modules
+   with failures or collection errors are rerun once in one process; each failing case is recorded with a one-line cause
+   and a class: `pre-existing on development` (cause is in code at the base SHA, independent of the machine),
+   `environment`, or `unknown`. No row is reported as working: a located row whose selected tests fail or did not run
+   reads "exists, not verified working".
 5. Existing tickets and qualification records: whole-word symbol match in `governance/tickets/T-IGX-*.md` and
    `docs/project/maintainers/qualification/**/*.md`. A mention is not evidence.
 6. Negative rule (master plan II-W1-01): a class, a test file name or a historical PASS is never treated as reachable
@@ -62,7 +68,36 @@ Run from the worktree root in Git Bash; one command at a time. `SHA=3f24b7bdbba1
 | Chain hop | `git show $SHA:<file> \| sed -n <line>p` for each hop of the `host_chain` column |
 | Absent item | `git grep -n -E "<regex of the row>" $SHA -- intergrax agents applications` (add `-i` where the regex starts with `(?i)`) |
 | Test list | `$PY -c "import csv,sys;f=open(sys.argv[1],encoding='utf-8');next(f);print('\n'.join(sorted({t for r in csv.DictReader(f) for t in r['tests_run'].split(';') if t})))" $CSV > .tmp/w1-01-tests.txt` |
-| Test run | `$PY -m pytest $(tr -d '\r' < .tmp/w1-01-tests.txt) -q --continue-on-collection-errors` |
+| Test run | `$PY -m pytest $(tr -d '\r' < .tmp/w1-01-tests.txt) -q --continue-on-collection-errors --junitxml=.tmp/w1-01-junit.xml -o junit_family=xunit1` |
+| Per-row counts | `$PY .tmp/w1-01-aggregate.py $CSV .tmp/w1-01-junit.xml` (script below) |
+
+Per-row aggregation, saved as `.tmp/w1-01-aggregate.py`:
+
+```python
+import csv, sys, xml.etree.ElementTree as ET
+
+KINDS = ("passed", "failed", "error", "skipped")
+with open(sys.argv[1], encoding="utf-8") as fh:
+    next(fh)
+    rows = list(csv.DictReader(fh))
+modules = sorted({t for r in rows for t in r["tests_run"].split(";") if t})
+counts = {m: dict.fromkeys(KINDS, 0) for m in modules}
+for case in ET.parse(sys.argv[2]).getroot().iter("testcase"):
+    path = (case.get("file") or "").replace("\\", "/")
+    if path not in counts:
+        name = f"{case.get('classname')}.{case.get('name')}"
+        path = next(m for m in modules if m[:-3].replace("/", ".") in name)
+    tags = {child.tag for child in case}
+    kind = "failed" if "failure" in tags else "error" if "error" in tags else "skipped" if "skipped" in tags else "passed"
+    counts[path][kind] += 1
+for r in rows:
+    used = [t for t in r["tests_run"].split(";") if t]
+    print(r["id"], {k: sum(counts[t][k] for t in used) for k in KINDS})
+```
+
+Side effect: `test_npsc5e_r3_child_fanout_partial_recovery.py` has frozen-suite cases that start nested `uv run pytest`
+processes; in a worktree without `.venv` they create one. Where creating an environment is not allowed, deselect those
+cases and record them as NOT_RUN.
 
 ## Steps
 
