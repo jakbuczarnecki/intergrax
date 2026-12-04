@@ -10,11 +10,20 @@ from dataclasses import dataclass, replace
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
 )
+from intergrax.applications._shared.memory_vector_wiring import (
+    assert_memory_vector_backend_available,
+    resolve_rag_stack_for_memory_wiring,
+)
+from intergrax.applications._shared.memory_wiring import (
+    build_session_manager_from_environment,
+    resolve_memory_platform_wiring,
+)
+from intergrax.applications._shared.prompt_wiring import resolve_prompt_registry
 from intergrax.applications._shared.runtime_agent_factory_resolver import (
     RuntimeAgentFactoryResolutionError,
 )
 from intergrax.applications._shared.runtime_config_bridge import (
-    build_runtime_context_from_environment,
+    materialize_runtime_config,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
@@ -135,17 +144,60 @@ def _build_strict_runtime_materializer(
     build_context: ApplicationBuildContext[GovernedContractorBackendSettings],
     environment: ApplicationEnvironmentProfile,
     composition: ApplicationCompositionContext | None,
+    authorization_boundary: MeaningfulSideEffectAuthorizationBoundary,
 ) -> Callable[[RuntimeRequest, LLMAdapter | None], RuntimeContext]:
     def _materialize(
         request: RuntimeRequest,
         llm_adapter: LLMAdapter | None,
     ) -> RuntimeContext:
-        return build_runtime_context_from_environment(
+        config = materialize_runtime_config(
             request,
             build_context,
             environment,
             llm_adapter=llm_adapter,
             composition=composition,
+        )
+        # Host-sanctioned boundary (same instance): the bridge never sets this field and
+        # offers no pre-build seam, so attach it before RuntimeContext.build.
+        config.meaningful_side_effect_authorization = authorization_boundary
+        # Mirrors runtime_config_bridge.build_runtime_context_from_environment (lines ~275-317),
+        # which cannot be reused because it materializes the config internally.
+        integration_profile = config.integration_profile or environment.integration_profile
+        memory_wiring = resolve_memory_platform_wiring(
+            environment,
+            integration_profile=integration_profile,
+        )
+        rag_stack = resolve_rag_stack_for_memory_wiring(
+            environment,
+            tenant_id=config.tenant_id,
+            integration_profile=integration_profile,
+            llm_adapter=config.llm_adapter,
+        )
+        assert_memory_vector_backend_available(environment, rag_stack)
+        session_manager = build_session_manager_from_environment(
+            environment,
+            tenant_id=config.tenant_id,
+            integration_profile=integration_profile,
+            memory_wiring=memory_wiring,
+            rag_stack=rag_stack,
+        )
+        if config.tool_wiring_context is not None:
+            extras = dict(config.tool_wiring_context.extras)
+            extras["session_manager"] = session_manager
+            if request.canonical_identity is not None:
+                extras["request_identity"] = request.canonical_identity
+            replace_kwargs: dict[str, object] = {"extras": extras}
+            if session_manager.user_profile_manager is not None:
+                replace_kwargs["user_profile_manager"] = session_manager.user_profile_manager
+            host_plane = session_manager.memory_control_plane
+            if host_plane is not None:
+                extras["memory_control_plane"] = host_plane
+            config.tool_wiring_context = replace(config.tool_wiring_context, **replace_kwargs)
+        prompt_registry = resolve_prompt_registry(environment.prompt_profile)
+        return RuntimeContext.build(
+            config=config,
+            session_manager=session_manager,
+            prompt_registry=prompt_registry,
         )
 
     return _materialize
@@ -173,11 +225,16 @@ def _build_strict_host_runtime_materialization(
         dependency_concurrency_admission=admission,
         immutable_policy_bundle=policy_bundle,
     )
+    if injection.authorization_boundary is None:
+        raise StrictExternalWorkHostAgentInjectionError(
+            "strict host injection requires meaningful side effect authorization boundary",
+        )
     resolved_build_context = ctx if ctx.environment is not None else replace(ctx, environment=host_env)
     materializer = _build_strict_runtime_materializer(
         build_context=resolved_build_context,
         environment=host_env,
         composition=composition,
+        authorization_boundary=injection.authorization_boundary,
     )
     return StrictExternalWorkHostRuntimeMaterialization(
         authority=authority,
