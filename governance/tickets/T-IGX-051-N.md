@@ -46,6 +46,8 @@ Parts C–I of **051-B** (already on train), **051-A** TENANT (D5 BLOCKED), merg
 
 ## RW train draft (integrate merge)
 
+**SUPERSEDED (marked 2026-12-04, ARCH-FREEZE S0.1).** The text from here to the `## Test contract` of this draft, including its plan digest and delegate approval, is a stale draft note. The current plan digest and approval are the ones at the top of this ticket (`9915282d`).
+
 # T-IGX-051-N — T-AF2-RW-SUPPLY-AB: attestation on install and upgrade, mandatory trust composition, revocation source, lifecycle evidence consumer, no-target serving stop (Parts A and B of T-IGX-051-B)
 
 ## Scope
@@ -75,15 +77,13 @@ No PASS, closure, FRZ promotion, stage certification or independent verification
 
 ## Plan digest
 
-Plan digest: c2c6c1382453e8efeb3d8e93d4a659ee015951bc172bd32cbc26a9774bde6597
+Superseded draft plan digest (not current): c2c6c1382453e8efeb3d8e93d4a659ee015951bc172bd32cbc26a9774bde6597
 
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-N.md` (drafted at `.tmp/session/arch-freeze/w3-drafts/supply-ab/PLAN_T-IGX-051-N_rev2.md`; the plan is copied unchanged into `governance/tickets/plans/PLAN_T-IGX-051-N.md` when the ticket is committed). The digest was computed with `python -I scripts/governance/plan_digest.py` (identical to `origin/development`) on the draft; it must be recomputed after any edit of the plan.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-19T17:37:29+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Superseded approval (draft digest c2c6c138): operator-delegate @ 2026-11-19T17:37:29+01:00; delegation record `docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83`; delegate session local_64ab068c-841e-4021-9874-5d5ba65f95ff.
 
 ## Test contract
 

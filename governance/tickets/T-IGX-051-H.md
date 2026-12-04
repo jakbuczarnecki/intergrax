@@ -78,3 +78,14 @@ Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section g
 | NT-ROW-003 | A4-005 | NT-RW-DEP-01 |
 
 Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## Landing record: PR #827 (2026-12-04)
+
+Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw-train` is read as `development` (decision D-01 of `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`). It changes no scope, plan, plan digest or approval.
+
+| Item | Result |
+|---|---|
+| Integration | PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`, 2026-12-04T08:45:41+01:00) into `development`; branch merge `67a3677f6` (`af2/051h-op-b-debt`). |
+| Landed | Part OP-B only: FRZ-DEBT-02 seeded red-first evidence (`RED_AT_PREFIX`); seed `f45b6464` and revert `7c53ce65` are on `development`. |
+| Still open | FRZ-DEBT-03 stays `EVIDENCE_MISSING` (amendment under D-03); the independent audit `PT-Q02` is pending. |
+| Lifecycle | `in_progress`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |

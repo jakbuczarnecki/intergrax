@@ -146,3 +146,14 @@ Task AF-A1 of the ARCH-FREEZE orchestration. Authorization: **OD-AF-W3-FC1-03** 
 | Blocker amendment, round 1 | `test_verify_rw_plan_phase_check3_op_b_closure03.py` added to the write set on the ARCH-FREEZE orchestrator's authorization: the helper for other settled rows now reads the live plan, limited to the OP-B obligation set (`:38-46` of that test, commit `f77909e8c`); no assertion changes (plan section 21). |
 | Observed, not changed | `tests/unit/agents/test_wa_agent_import_rule.py` (`test_wa_13`) formats `violation.reason`, but the detector record has `kind`; a real construction violation would raise `AttributeError` instead of the assertion. |
 | Plan approval | The Operator approved the amended plan (section 21), digest `64db13b89d14ef8257844bed3b1da12c1d924550ace7b18ea28e80aa0d5b6f13`, on 2026-12-04 (see Approved). The earlier delegate approval covered digest `d04de75531eeaea4824f6f7142217e1f78f61cb35f611e65c68fb2df7a5a5408` and is superseded. The plan text was not edited after this digest, so its wording that approval is awaited describes the state before it. |
+
+## Landing record: PR #827 (2026-12-04)
+
+Recorded by ARCH-FREEZE task L-03 (S0.1). The ticket text naming `arch-freeze/rw-train` is read as `development` (decision D-01 of `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`). It changes no scope, plan, plan digest or approval.
+
+| Item | Result |
+|---|---|
+| Integration | PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`, 2026-12-04T08:45:41+01:00) into `development`; branch merge `46627ae87` (`af-a1-043a`). |
+| Landed | FRZ-EXE-02 OP-B red-first evidence (`RED_AT_PREFIX`) and the reconciled landing record; details in the AF-A1 section above. |
+| Still open | FRZ-PLG-05 stays `EVIDENCE_MISSING` (amendment under D-04); the independent audit `PT-Q02` is pending. |
+| Lifecycle | `implemented_pending_pt_q02`. No completion, `PT-Q02`, FRZ, G2 or G6 PASS is claimed. |
