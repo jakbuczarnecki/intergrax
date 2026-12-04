@@ -82,7 +82,9 @@ R-2 attestation supplied by the designated session (local_ab8c245d-7387-4103-88c
 
 > I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
-This approval covers plan digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e08043a9150dd6e45cf6`.
+This approval covers plan digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6`.
+
+Clerical correction: commit `ef3c58f6a` carried a mistyped digest value in the sentence above; the commit that adds this note corrects it.
 
 ### Approval history (superseded; neither entry covers the current digest)
 
