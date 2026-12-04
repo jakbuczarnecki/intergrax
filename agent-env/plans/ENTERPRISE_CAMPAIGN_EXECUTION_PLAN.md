@@ -1,6 +1,6 @@
 # Enterprise Campaign (EC) Execution Plan
 
-Status: READY FOR EXECUTION (EC-P-00 and EC-P-00b executed 2026-12-04; no implementation task started)
+Status: READY FOR EXECUTION (EC-P-00 and EC-P-00b executed 2026-12-04; OD-EC-P2-SCOPE DECIDED 2026-12-04; zero open Operator decisions for starting; no implementation task started)
 Baseline: `development @ 7f562afd3` (pre-flight SHA). This revision (v2) is published to development under Operator instruction D18, which supersedes v1.
 Author role: igx-architect (planning only). Nothing in this plan grants G6, IIAC or FRZ. Every new ticket needs a plan digest and an `Approved:` line (Operator, or operator-delegate with `Delegation:`) BEFORE implementation (`governance/tickets/README.md:1-56`). An implementer never writes its own `Approved:` line.
 Conventions: citations are `path:line` (paths relative to repo root unless prefixed). Line anchors were re-verified at 7f562afd3 (about 85 citations OK; fixes in section 0). `UNKNOWN(Uxx)` = not verifiable from files read; see section 8. No agent claims G6, IIAC or FRZ anywhere in this plan.
@@ -50,7 +50,8 @@ Facts verified by the orchestrator with git on origin/development 7f562afd3.
   - Commit abe86bc79 touches `agents/external_contractor_adapter/tests/test_strict_host_dependency_injection.py`.
   - The approved 097-B write set (097-B:21-26) is tests and ticket only. The production file appears only in the "Proposed OD-EC-02-01 residual scope (not approved)" (097-B:49-80 is the whole "Proposed residual scope" section; :53-59 is the production write set, :61-68 the tests/ticket write set).
   - Result: OUT OF APPROVED SCOPE. Escalated as Operator decision OD-EC-P2-SCOPE: either approve the 097-B proposed residual write set (:53-59), or drop 457210625 and keep only the test commit.
-  - EC-P-03 stays blocked on that decision. This is the only open Operator decision in the plan.
+  - EC-P-03 stayed blocked on that decision.
+  - OD-EC-P2-SCOPE: DECIDED 2026-12-04 by the Operator in chat, verbatim "Zatwierdzam zakres" = APPROVE the 097-B residual write set (production :53-59, tests/ticket :61-68 of the pre-decision ticket). Recorded in `GT/T-IGX-097-B.md` (approval line, merged write set, heading no longer "(not approved)"). 457210625 is in approved scope and is not dropped. EC-P-03, EC-P-04 and EC-P-12 are released into their normal waves; EC-P-03 still needs an Operator push of `ec-orch/t6-mse` @ 457210625. There are zero open Operator decisions for starting.
 - Line anchors (U-anchors): about 85 citations were verified OK at 7f562afd3. Fixes applied: the earlier-session plan citation (`dazzling-hatching-minsky...md`) is not in the repo and was removed; `GT/README.md:1-57` is now `:1-56`; the shorthand `TERMINAL_REPORT.json` is expanded to its full path (path aliases).
 - U01-U05 (R15-R18, R20): CONFIRMED UNDEFINED IN REPO. A repo-wide grep for `EC04-R15..R20` matches only TERMINAL_REPORT.json:22-27 (dispositions) and `ec_acceleration_04_delta_02/ARCHITECTURE_RECOVERY_PACKAGE_0.json`. EC-P-17 (NEW-DEF) is the only path to a definition; it needs the source author or the Operator to supply the text.
 - U06 (R19): PARTIAL. Package 0 = EC04-R01 + EC04-R19 (`GT/T-IGX-098-A.md:5`; `ARCHITECTURE_RECOVERY_PACKAGE_0.json:4`). The likely content is at 098-A:5 ("register corrective owner ticket bindings per OD; preserve OTLP/P2C/R6 and historical evidence"), but it is not stated as the definition.
@@ -174,7 +175,7 @@ Blanket authority for rows D01-D19, except where a row says otherwise, is the ve
 | D19 | Ticket ids | Ticket ids are allocated at creation: every "new ticket" takes the next free `T-IGX-<NN>-A` id read from origin/development at creation time; the plan uses the names NEW-P3, NEW-PRELLM, NEW-NEXUS, NEW-STORE, NEW-DEF, NEW-TRIAGE, NEW-CLOSE, NEW-REPLAY (mapping in section 0) | Operator statement (104-A and 105-A were taken since plan v1) | K1 re-check immediately before each ticket file is written; next File Exchange id 0010 |
 
 ### 3.1 Open decisions
-One open Operator decision: OD-EC-P2-SCOPE (gates EC-P-03/04/12 only; all other tasks can start). U07, U09, U13, U14 and U16 are resolved.
+Zero open Operator decisions for starting. OD-EC-P2-SCOPE is DECIDED (2026-12-04, approve residual scope; section 0). U07, U09, U13, U14 and U16 are resolved.
 
 ---------------------------------------------------------------------------------------------------
 ## 4. Task catalogue
@@ -187,7 +188,7 @@ Type codes: IMPL implementation, VER verification, AUDC audit-commission, PUB pu
 | EC-P-00b | EXECUTED 2026-12-04 (section 0): P2 scope check (D09, D18). Result OUT OF APPROVED SCOPE; escalated as OD-EC-P2-SCOPE | T-IGX-097-B (existing) | none (read-only) | EC-P-00 | VER | Path table recorded in section 0; zero pytest | Table recorded: 457210625 touches `applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py` (outside 097-B:21-26, listed only in :53-59) and `governance/tickets/T-IGX-097-B.md`; abe86bc79 touches `agents/external_contractor_adapter/tests/test_strict_host_dependency_injection.py`; OD-EC-P2-SCOPE open | Hand the Operator the OD-EC-P2-SCOPE request (section 0); no agent action |
 | EC-P-01 | SUPERSEDED, no action (D16): the P1 branch is withdrawn and EC-0009 (`0009-ec-0007-r04-repair-acceptance-on-green-development`, c7bb093f1, REPORT COMPLETE) covers the R04 repair | none | none | - | PUB | none | Superseded; R04 evidence = EC-0009 | none |
 | EC-P-02 | Coordinator acceptance confirmation of EC-0009 via `file_exchange_accept.py`, read-only (D16) | T-IGX-104-A (existing; EC-0009 verification and acceptance) | none (Coordinator acceptance only) | EC-P-00 (done) ; serial | VER | `file_exchange_accept.py` read-only on the 0009 record; required workflows green on `push` runs | exit 0 ACCEPTED; R04 evidence = EC-0009 | Read `scripts/governance/file_exchange_accept.py:1-45`, run it read-only on `0009-ec-0007-r04-repair-acceptance-on-green-development` |
-| EC-P-03 | P2 publication (D18): `ec-orch/t6-mse` @ 457210625 (abe86bc79, 457210625), 097-B, R05-R09 partial | T-IGX-097-B (existing) | none (already committed on the P2 branch) | OD-EC-P2-SCOPE (Operator decision) + an Operator push ; serial; BLOCKED | PUB | Content check; EC-T6-V3 PASS-SCOPED stands (37 passed, 1 failed = documented GCA smoke residual). If the Operator drops 457210625, only abe86bc79 is published | P2 content present on development after the Operator push (SHA reachable or equivalent diff) and OD-EC-P2-SCOPE recorded | Blocked until OD-EC-P2-SCOPE is decided; then hand the Operator the publication request (branch, SHAs, section 0 path table); no push by agents |
+| EC-P-03 | P2 publication (D18): `ec-orch/t6-mse` @ 457210625 (abe86bc79, 457210625), 097-B, R05-R09 partial | T-IGX-097-B (existing) | none (already committed on the P2 branch) | OD-EC-P2-SCOPE (DECIDED 2026-12-04, approve) + an Operator push ; serial | PUB | Content check; EC-T6-V3 PASS-SCOPED stands (37 passed, 1 failed = documented GCA smoke residual). If the Operator drops 457210625, only abe86bc79 is published | P2 content present on development after the Operator push (SHA reachable or equivalent diff) and OD-EC-P2-SCOPE recorded | OD-EC-P2-SCOPE decided (approve; 457210625 kept): hand the Operator the publication request (branch, SHAs, section 0 path table); no push by agents |
 | EC-P-04 | Coordinator acceptance of R05-R09 (097-B) once complete (D18) | T-IGX-097-B | none | EC-P-12 ; serial | VER | `file_exchange_accept.py` exit 0 on the 097-B record | ACCEPTED | When released by EC-P-12: confirm 097-B is `quality_gate`, then run the accept script |
 | EC-P-05 | P3 re-ticketed as NEW-P3: production GovernanceService composition; rebased verified commits (D17) | NEW-P3 (new) | `intergrax/runtime/governance/production_governance_composition.py`, `governance_policy_decision_evidence_recording.py`, `intergrax/applications/_shared/runtime_config_bridge.py`, two tests (from T5 draft) | EC-P-00, ticket gate ; implementer slot | IMPL | pytest over the two tests, then `ruff` on touched files as a separate verification step, never in parallel; import-boundary check; product diff identical to P3 | Tests green on exact SHA; product diff identical (`git patch-id` of product paths); distinct verifier REPORT | Draft the NEW-P3 ticket file (next free `T-IGX-<NN>-A`) and a fresh `GT/plans/PLAN_T-IGX-<NN>-A.md` from T5 `T-IGX-102-A.draft.md`, rename ticket id; request separate-session `Approved:` |
 | EC-P-06 | NEW-P3 acceptance | NEW-P3 | none | EC-P-05 ; serial | VER | Independent verifier replay on exact SHA; accept script | ACCEPTED | Spawn a distinct verifier session; `git rev-parse HEAD` of the NEW-P3 branch, then one pytest over the two tests |
@@ -196,7 +197,7 @@ Type codes: IMPL implementation, VER verification, AUDC audit-commission, PUB pu
 | EC-P-09 | 098-A closure: R01 recovery verified after EC-P-07; R19 handled by EC-P-18 | 098-A | none (verifier REPORT only); an implementer updates the 098-A lifecycle line | EC-P-07, EC-P-18 ; serial | VER | Independent verifier replay | 098-A lifecycle to quality_gate, not closed by agents | Grep open items in `GT/T-IGX-098-A.md:40-60` once NEW-NEXUS is accepted |
 | EC-P-10 | R10 (REPLAY-X red mechanical gates, 098-B:44,52), R11 close-out and R12 (098-B test contract :29-32): red gate diagnosis within 098-B write set (D05); if fix outside, open new ticket NEW-REPLAY and stop | 098-B (existing) | `GT/T-IGX-098-B.md:17-25` | EC-P-00 only (diagnosis) ; implementer slot | IMPL | `GT/T-IGX-098-B.md:29-32` contract; one pytest | Diagnosis note + fix, or a drafted new ticket | Read `GT/T-IGX-098-B.md:29-52` and `PACKAGE_C_QUALIFICATION.json:3-11`; run one pytest to reproduce the red gate |
 | EC-P-11 | Durable-store composition for GCA host replay/metrics stores (D10); prerequisite only for future GCA host wiring (U17) | NEW-STORE (new) | TO BE SCOPED (production composition only; no new vendor, no config) | EC-P-00, ticket gate ; lowest priority slot; no dependents in EC | IMPL | Restart-survival test, one pytest command | Durable store verified; in-memory store not used in production composition | Grep GCA host for in-memory replay/metrics store construction (`intergrax/` and `agents/`); draft the NEW-STORE ticket file (next free `T-IGX-<NN>-A`) with write set |
-| EC-P-12 | 097-B: heading text fix at `GT/T-IGX-097-B.md:49` (D09, only after OD-EC-P2-SCOPE) and consumer follow-up (R05-R09, proposal :53-68: production :53-59, tests/ticket :61-68) on top of published P2; production set only within scope settled by OD-EC-P2-SCOPE | T-IGX-097-B (existing) | `GT/T-IGX-097-B.md:19-26` tests; production set :53-59 per proposal if its scope is settled | EC-P-03 ; takes first free implementer slot | IMPL | Tests per ticket :40-47, :85-86, :90; one pytest | Heading fixed; consumer tests green; R05-R09 complete | Grep `not approved` in `GT/T-IGX-097-B.md`; fix heading in the first commit after P2 is on development |
+| EC-P-12 | 097-B: heading text fix at `GT/T-IGX-097-B.md:49` (D09, only after OD-EC-P2-SCOPE) and consumer follow-up (R05-R09, proposal :53-68: production :53-59, tests/ticket :61-68) on top of published P2; production set only within scope settled by OD-EC-P2-SCOPE | T-IGX-097-B (existing) | `GT/T-IGX-097-B.md:19-26` tests; production set :53-59 per proposal if its scope is settled | EC-P-03 ; takes first free implementer slot | IMPL | Tests per ticket :40-47, :85-86, :90; one pytest | Heading fixed; consumer tests green; R05-R09 complete | Heading already fixed by the OD-EC-P2-SCOPE record commit (2026-12-04); verify with grep `not approved` in `GT/T-IGX-097-B.md`, then do the consumer follow-up within the merged write set |
 | EC-P-13 | Stamp bundle provenance on the pre-LLM default-allow decision (D08) | NEW-PRELLM (new) | TO BE SCOPED | EC-P-00, ticket gate ; implementer slot | IMPL | Provenance assertions, one pytest | Provenance present in decision record | Grep the pre-LLM default-allow decision path under `intergrax/runtime/governance/`; draft the NEW-PRELLM ticket file (next free `T-IGX-<NN>-A`) |
 | EC-P-14 | R13 batches under 098-D (D06); histogram 30/57 (`GT/T-IGX-098-D.md:56`) | 098-D (existing) | `GT/T-IGX-098-D.md:15-23`; per-batch set TO BE SCOPED (U15) | EC-P-00 ; max 2 implementers | IMPL | Per batch: batch plan digest; one pytest | Each batch verified; histogram reduced to target stated in batch plan | Read `GT/T-IGX-098-D.md:15-56` and `PACKAGE_D_W4_OWNER_DELIVERY_*`; write batch-1 plan digest |
 | EC-P-15 | Commission formal G6/IIAC audit for R14 (098-E) (D12) | 098-E | none | EC-P-02 ; with EC-P-16 | AUDC | Commission text only; auditor session independent | Commission issued; verdict recorded by auditor, not by agents | Read `GT/T-IGX-098-E.md:29-53` and commit 9b456ca7c; draft commission from the T5 commission template |
@@ -216,22 +217,21 @@ Task count: 26 (EC-P-00, EC-P-00b, EC-P-01 .. EC-P-23, EC-P-26; EC-P-24 and EC-P
 ## 5. Waves and DAG
 
 ### 5.1 Wave 0 - start conditions (no task started)
-1. Preconditions: EC-P-00 and EC-P-00b are executed (section 0); the pre-flight baseline is 7f562afd3; this revision (v2) is published to development under D18 and supersedes v1. The one open Operator decision, OD-EC-P2-SCOPE, gates EC-P-03, EC-P-04 and EC-P-12 only; every other task can start.
+1. Preconditions: EC-P-00 and EC-P-00b are executed (section 0); the pre-flight baseline is 7f562afd3; this revision (v2) is published to development under D18 and supersedes v1. OD-EC-P2-SCOPE is DECIDED (2026-12-04, approve residual scope); there are zero open Operator decisions for starting. EC-P-03 still needs an Operator push; every task can start when its dependencies are met.
 2. Tickets to draft first (each needs a plan digest and a separate-session `Approved:` line, D14/D15), in this order, each with the next free `T-IGX-<NN>-A` read at creation (D19): NEW-P3 (P3 re-ticket, fresh plan file and digest, EC-P-05); NEW-NEXUS (R01 nexus, EC-P-07); NEW-PRELLM (pre-LLM stamp, EC-P-13); NEW-STORE (durable store, EC-P-11) last because it is off every dependency chain (U17).
-3. First parallel batch (at most 2 implementers, one pytest at a time): slot A = EC-P-10 (existing 098-B ticket, no ticket gate, diagnosis only); slot B = EC-P-05 as soon as NEW-P3 is approved (its re-verification queues for the test slot). EC-P-12 (gated) takes the first free slot the moment EC-P-03 completes; EC-P-07 and EC-P-13 follow as slots free. Work needing no implementer or test slot starts at once: EC-P-02, EC-P-17, EC-P-18, EC-P-19, EC-P-22, EC-P-21 read.
-4. Critical path (from the real dependencies): OD-EC-P2-SCOPE (Operator) -> EC-P-03 (Operator push) -> EC-P-12 -> EC-P-04 -> EC-P-23. Secondary path: EC-P-02 -> EC-P-08 -> EC-P-16 -> EC-P-23. Third: ticket gate NEW-NEXUS -> EC-P-07 -> EC-P-09 -> EC-P-23. Every task outside the first path can start now.
+3. First parallel batch (at most 2 implementers, one pytest at a time): slot A = EC-P-10 (existing 098-B ticket, no ticket gate, diagnosis only); slot B = EC-P-05 as soon as NEW-P3 is approved (its re-verification queues for the test slot). EC-P-12 takes the first free slot the moment EC-P-03 completes; EC-P-07 and EC-P-13 follow as slots free. Work needing no implementer or test slot starts at once: EC-P-02, EC-P-17, EC-P-18, EC-P-19, EC-P-22, EC-P-21 read.
+4. Critical path (from the real dependencies): OD-EC-P2-SCOPE (DECIDED 2026-12-04) -> EC-P-03 (Operator push) -> EC-P-12 -> EC-P-04 -> EC-P-23. Secondary path: EC-P-02 -> EC-P-08 -> EC-P-16 -> EC-P-23. Third: ticket gate NEW-NEXUS -> EC-P-07 -> EC-P-09 -> EC-P-23. Every task outside the first path can start now.
 
 ### 5.2 Waves
-- Wave 1 (docs and read-only, no implementer slot; EC-P-00 and EC-P-00b done, EC-P-01 superseded): EC-P-02, EC-P-17, EC-P-18, EC-P-19, EC-P-22; ticket drafting and delegate approvals for waves 2-3.
-- Gated (OD-EC-P2-SCOPE): EC-P-03 (also needs an Operator push), EC-P-04 and EC-P-12. EC-P-23 inherits this gate transitively.
-- Wave 2: implementation: EC-P-10, EC-P-05, then EC-P-07 and EC-P-13 as slots free; EC-P-11 last (max 2 implementers concurrently; one test slot).
-- Wave 3: EC-P-06, EC-P-08, EC-P-09, EC-P-14 (batches), EC-P-20.
+- Wave 1 (docs and read-only, no implementer slot; EC-P-00 and EC-P-00b done, EC-P-01 superseded; OD-EC-P2-SCOPE decided 2026-12-04): EC-P-02, EC-P-03 (publication request; needs an Operator push of the P2 branch `ec-orch/t6-mse` @ 457210625, no agent push), EC-P-17, EC-P-18, EC-P-19, EC-P-22; ticket drafting and delegate approvals for waves 2-3.
+- Wave 2: implementation: EC-P-10, EC-P-05, EC-P-12 (after EC-P-03), then EC-P-07 and EC-P-13 as slots free; EC-P-11 last (max 2 implementers concurrently; one test slot).
+- Wave 3: EC-P-04 (after EC-P-12), EC-P-06, EC-P-08, EC-P-09, EC-P-14 (batches), EC-P-20.
 - Wave 4: EC-P-15, EC-P-16, EC-P-26 (audit commissions after acceptances; EC-P-26 after EC-P-18).
 - Wave 5: EC-P-21 final read, EC-P-23.
 
 ### 5.3 Text DAG
 ```
-OD-EC-P2-SCOPE (Operator) --> EC-P-03 --> EC-P-12 --> EC-P-04      (critical path; Operator push gates EC-P-03)
+OD-EC-P2-SCOPE (DECIDED) --> EC-P-03 --> EC-P-12 --> EC-P-04      (critical path; Operator push gates EC-P-03)
 EC-P-00 (done) --+--> EC-P-02 --+--> EC-P-08 --> EC-P-16
                  |              +--> EC-P-15
                  +--> EC-P-05 --> EC-P-06
@@ -240,13 +240,13 @@ EC-P-00 (done) --+--> EC-P-02 --+--> EC-P-08 --> EC-P-16
                  +--> EC-P-10            (diagnosis; depends on EC-P-00 only)
                  +--> EC-P-11            (no dependents inside EC; prerequisite for future GCA host wiring only)
                  +--> EC-P-13, EC-P-14, EC-P-19, EC-P-20, EC-P-22
-EC-P-00b (done) --> OD-EC-P2-SCOPE (open Operator decision)
+EC-P-00b (done) --> OD-EC-P2-SCOPE (DECIDED 2026-12-04: approve residual scope)
 EC-P-01 superseded (no action)
 EC-P-21 (external gates: EVOL-X A-11, ARCH-FREEZE, TRACE-X owner)  -- no predecessors
 EC-P-18 --> EC-P-26 --> EC-P-23
 All EC-P-00..22 (including EC-P-00b) --> EC-P-23
 ```
-External gates (outside EC control): EVOL-X A-11 (T-IGX-101-A); ARCH-FREEZE (ROADMAP :549, Arch-Freeze roadmap); Operator live qualification (ROADMAP :250-259); TRACE-X residual owner (U08); Operator-only push/PR/merge for every published candidate (the plan push of D18 excepted); the Operator scope decision OD-EC-P2-SCOPE on P2 (D09/D18); auditor verdicts (formal G6/IIAC).
+External gates (outside EC control): EVOL-X A-11 (T-IGX-101-A); ARCH-FREEZE (ROADMAP :549, Arch-Freeze roadmap); Operator live qualification (ROADMAP :250-259); TRACE-X residual owner (U08); Operator-only push/PR/merge for every published candidate (the plan push of D18 excepted); auditor verdicts (formal G6/IIAC).
 EQO critical path (not EC): W0-01, W0-03, W2-01, W3-WB01, W3-WB03, X-01..03, FCS, W7-01..03, M3, W8-01, W8-CLS, W9-01, W9-02 (DAG :4-22). EC feeds inputs only.
 
 ---------------------------------------------------------------------------------------------------
@@ -292,7 +292,7 @@ When all of the following hold, the orchestrator prints `PLAN COMPLETE` with a s
 5. Coverage statement (section 1.4) re-run with no row in "EC" class left open; external and gated rows unchanged and explicitly named (ARCH-FREEZE :549; SCENARIO-* :550-553; PROD-Q live slice :534, :250-259).
 6. No EQO_CLOSED, G6, IIAC, or FRZ claim appears in any EC artifact (EQO terminal status stays `EQO_NOT_CLOSED_EXACT_BLOCKERS` unless the certifier changes it; CLOSURE_MATRIX :96).
 7. The 4 pre-existing failures have a triaged owner (EC-P-20) and none was introduced by EC changes; the documented GCA smoke residual is explained in the pack.
-8. The 097-B scope question (D09/D18) is closed by the Operator decision OD-EC-P2-SCOPE (EC-P-00b path table in section 0) before any P2 publication.
+8. The 097-B scope question (D09/D18) is closed by the Operator decision OD-EC-P2-SCOPE (EC-P-00b path table in section 0) before any P2 publication. MET 2026-12-04: approve residual scope.
 
 ---------------------------------------------------------------------------------------------------
 ## 8. Open risks and UNKNOWNs
@@ -309,9 +309,10 @@ When all of the following hold, the orchestrator prints `PLAN COMPLETE` with a s
 | K7 | Published immutable records contain errors (e.g. garbled text at `GT/T-IGX-098-C.md:125-130`) | Repair in the ticket (mutable), not the published REPORT |
 | K8 | Agents drifting toward attestation language | Reviewer check; escalation trigger 5 |
 | K9 | The P3 rebase (D17) changes the product diff or conflicts with 7f562afd3 and later commits | Compare `git patch-id` of product paths; trigger 11; distinct verifier |
-| K10 | The P2 scope decision (D09/D18) is slow or negative, stalling EC-P-03, EC-P-12, EC-P-04 and so the critical path | Operator decision OD-EC-P2-SCOPE raised with the path table (trigger 12) |
+| K10 | CLOSED 2026-12-04: the P2 scope decision (D09/D18) was approved (OD-EC-P2-SCOPE, approve residual scope); residual risk is only the Operator push of EC-P-03 | Publication request for `ec-orch/t6-mse` @ 457210625 handed to the Operator (EC-P-03) |
 
 ### 8.2 UNKNOWN register (file checked noted)
+Open Operator decisions for starting: zero (OD-EC-P2-SCOPE DECIDED 2026-12-04, section 0).
 Resolved and removed: U07 (P2 identity, D18), U09 (ids, D17), U14 (EC-0008 vs P1, D16), U13 (pin 433ff5fb9 is an ancestor; no scheduling commit since; section 0), U16 (CI green on push; section 0).
 
 | Id | UNKNOWN | File(s) checked |
