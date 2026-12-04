@@ -1,4 +1,4 @@
-# T-IGX-120-F | II-W1-06 measure existing harness
+# T-IGX-140-F | II-W1-06 measure existing harness
 
 ## Scope
 
@@ -9,13 +9,13 @@ Write set:
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_BASELINE_REPORT.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_DISCLOSURE_LOG.md`
-- `governance/tickets/T-IGX-120-F.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-F.md`
+- `governance/tickets/T-IGX-140-F.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-F.md`
 
 ## Plan digest
 
-Plan digest: 89411bf9ea0c9731a7af18555ea1bdb262702643302d4b7f929c63640175aefe
-Plan: governance/tickets/plans/PLAN_T-IGX-120-F.md
+Plan digest: f91e251d8ba6b0f8a79a3b55afcb5a6ef4600daaa3b44ca44118f37649e142c9
+Plan: governance/tickets/plans/PLAN_T-IGX-140-F.md
 
 ## Status
 
@@ -24,7 +24,7 @@ approval is recorded. Dependencies: II-W1-03 and II-W1-05 accepted (MP:696). Via
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". Trial commands do not exist yet: they come from the accepted II-W1-03 entrypoints and II-W1-05 manifest. Before the first trial the exact commands, seeds, repetitions, profile and stop limits are appended to this plan, which changes the digest and needs reapproval. One uv process at a time. Every attempt, including failures, is recorded; raw receipts under `.tmp/proof/T-IGX-120-F/<run>/` with digests in the index.
+See the plan sections "Reproduction commands" and "Test contract". Trial commands do not exist yet: they come from the accepted II-W1-03 entrypoints and II-W1-05 manifest. Before the first trial the exact commands, seeds, repetitions, profile and stop limits are appended to this plan, which changes the digest and needs reapproval. One uv process at a time. Every attempt, including failures, is recorded; raw receipts under `.tmp/proof/T-IGX-140-F/<run>/` with digests in the index.
 
 ## Out of scope
 

@@ -1,7 +1,9 @@
-# PLAN T-IGX-120-F - II-W1-06 measure existing harness
+# PLAN T-IGX-140-F - II-W1-06 measure existing harness
 
 Prepared at `development` @ 2f37d6b7293986a95f915918da8b133c6c2fea92. Execution branch and worktree: `ii-w1-06` (`_wt/intergrax/ii-w1-06`).
 MP = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md` (package block at MP:684). MP wins on conflict.
+
+Numbering: W1 tickets are T-IGX-140-A..G. The T-IGX-120-* numbers for W1 in the launch plan are superseded.
 
 Status: plan only. Execution waits for GATE-II-ENTRY (ENTRY-W1 = EXIT-W0 + GATE-II-ENTRY). This plan opens no gate.
 
@@ -20,10 +22,10 @@ Execute the baseline through the existing admitted runtime on the approved refer
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_BASELINE_REPORT.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_DISCLOSURE_LOG.md`
-- `governance/tickets/T-IGX-120-F.md`
-- `governance/tickets/plans/PLAN_T-IGX-120-F.md`
+- `governance/tickets/T-IGX-140-F.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-F.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-120-F/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, `tests/`. Proof files only under `.tmp/proof/T-IGX-140-F/<run>/`.
 Out of scope: product code, tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check
@@ -43,13 +45,13 @@ Run from the execution worktree, one `uv` process at a time. Search hit counts a
 
 ```bash
 git grep -nE "class (ModelRouter|ExecutionRuntime)\b|RunBudget" -- intergrax
-uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-120-F.md
+uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-140-F.md
 git rev-parse HEAD
 ```
 
 ## Test contract
 
-Trial commands do not exist yet: they come from the accepted II-W1-03 entrypoints and II-W1-05 manifest. Before the first trial the exact commands, seeds, repetitions, profile and stop limits are appended to this plan, which changes the digest and needs reapproval. One uv process at a time. Every attempt, including failures, is recorded; raw receipts under `.tmp/proof/T-IGX-120-F/<run>/` with digests in the index.
+Trial commands do not exist yet: they come from the accepted II-W1-03 entrypoints and II-W1-05 manifest. Before the first trial the exact commands, seeds, repetitions, profile and stop limits are appended to this plan, which changes the digest and needs reapproval. One uv process at a time. Every attempt, including failures, is recorded; raw receipts under `.tmp/proof/T-IGX-140-F/<run>/` with digests in the index.
 Ticket validators: `plan_digest.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py --plan`,
 `check_docs_domain_pairs.py`, `uv run python -m scripts.governance.igx_gov ticket`.
 
