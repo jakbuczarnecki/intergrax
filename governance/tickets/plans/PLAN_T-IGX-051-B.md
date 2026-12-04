@@ -2,6 +2,8 @@
 
 Draft, 2026-11-17, **revision 2** (same day) after the step-0 dry run `dry-run/DRY_RUN_T-IGX-051-B.md` (label of another session: DRY_RUN_FINDINGS, 10 findings; every finding is answered in section 17). Nothing was run and nothing was changed outside `.tmp`. No PASS, closure, FRZ promotion, stage certification or independent verification is claimed anywhere in this plan; labels such as "audit", "DS-EXC", "PDC register" are quoted with their source. Evidence notation `path@H:line`; `H` = `05699b633cdb1318c215f6529e449420efc1382c` (`origin/arch-freeze/rw-train`, the merge of PT-WA, PR #642). The dry run re-checked the write set at the train head `881428fb231f34215a67364aa5788a4f2f986e83`: `git diff --name-only 05699b633..881428fb2` over the 22 product paths and `intergrax/core/plugins/` is empty, so every `@H` citation still holds; RW-PLAN is now v18 with the same scope for this ticket (20 firm product, 31 firm, 2 conditional). Every product path of the write set is byte-identical at `H` and at `origin/development` `2727a2c2364a97492202b931375772a400279a9b` (the only product delta between the two refs is the 45 PT-WA files, none of them a path cited here; checked with `git diff --name-only`). Defects are described by ID and title only. `FACT_CHECK.md` has the claim-by-claim table (rows F-01..F-88 are code facts whose line numbers a script resolved at `H`; F-89..F-127 are scope, register, dry-run and command facts; the items still UNVERIFIED or only partly answered are F-110..F-113).
 
+**Amendment A1 (2026-12-04, session AF-A3): section 18.** It takes gap G-05 into the write set (host enforcement of security-defense provenance, FRZ-SEC-06) and adds three edited tests. Where section 18 differs from revision 2, section 18 governs. The amended text has a new plan digest and needs a new approval before any product edit under it.
+
 Source of scope: `RW_PLAN.md` v13 (v18 is current, same scope for this ticket) Appendix A1 block `T-AF2-RW-SUPPLY (T-IGX-051-B)` (20 product firm, 31 firm in total, 2 conditional; section a row T14), its negative-test rows NT-ROW-075..096 and NT-ROW-159 (section d), its regression row (section e) and its lane and overlaps (sections b, c). Plan of record section E (DS-EXC dispositions) and section G (the RW train row) give the intent. The base write set (section 5) equals A1. Where the code shows that A1 is too narrow, section 4 lists the missing paths and section 5b lists the **proposed additions with class, reason and condition**; they are not in scope until the RW-PLAN is amended and the orchestrator and, where named, the Operator accept them. Revision 2 changed the design so that existing callers keep working (service-level default, section 2 rule 1), which cut the additions to 3 firm and 8 conditional paths and one proposed split ticket (section 5b, Q-SUP-11).
 
 ## 1. Purpose and findings
@@ -16,7 +18,7 @@ One product-path ticket of the RW train (lane 4, after PT-FC2 and PT-WB on the `
 | PDC-D1-R017 | PARTIAL row | Part B: a production consumer of `lifecycle_event_sink` writes lifecycle events to the evidence plane | tenant derivation for the events (step 0) |
 | A-01 | audit finding | Part C: the trust hook runs before `persist_candidate_revision`; a refused revision is not persisted, validated, registered or prepared | none |
 | EX-D6-03 | DS-EXC | Part D: an installed-file digest source and check; a mismatch is refused at admission | the packaging convention of the attested digest (Q-SUP-04); no host composes the resolver yet |
-| FRZ-SEC-06 | FRZ C2 (basis C) | Part D: the security-defense loader refuses to run without provenance when told it is on a strict or product root; red only if step 0 confirms the path | the caller `environment_wiring.py` is a PT-FC3 file (G-05) |
+| FRZ-SEC-06 | FRZ C2 (basis C) | Part D: the security-defense loader refuses to run without provenance when told it is on a strict or product root; red only if step 0 confirms the path | the caller `environment_wiring.py` is a PT-FC3 file (G-05); Amendment A1 takes it in (section 18) |
 | EX-D6-01, F-D6-02 | DS-EXC, audit | Part E: audit-trail entries are hash-chained and verified; a modified entry is detected | tail truncation without an external anchor (documented limit, Q-SUP-03); the `verify_replication` report of `multi_region_audit_trail.py` does not read stored entries back and is not in A1 (G-13) |
 | F-D6-03 / PDC-D6-R007 (part) | debt, LOW | Part E: the listing never silently drops entries; secret-shaped values are redacted | none |
 | F-D3-12 / PDC-D3-R018 | A-12 set, LOW | Part F: a malformed quota value denies the call | the carrier count of T-IGX-041-I is a record only |
@@ -92,7 +94,7 @@ Design (EX-D6-03).
 
 Design (FRZ-SEC-06, basis C; red only if step 0 confirms it).
 - `defense_plugin_loader.py`: `SecurityDefenseAdmissionPolicy` gains `require_provenance: bool = False`. When discovery is on, `require_provenance` is true and `provenance` is `None`, the loader raises `SecurityConfigurationError` with `PLUGIN_TRUST_POLICY_MISSING`, before any entry point is loaded; `register_plugins_with_report` already has the same rule for ordinary plugin groups (`discovery.py@H:342`, F-39), so this aligns the two loaders.
-- `core/security_bootstrap.py` (conditional): `bootstrap_security_providers` passes the policy through; it is needed only if the flag cannot ride on `SecurityDefenseAdmissionPolicy` alone. The only product caller passes just the discovery flag (`environment_wiring.py@H:198`, a PT-FC3 file): a STRICT root must pass `require_provenance=True` there (G-05). Without that edit the check exists but no root asks for it, and the test of NT-SEC-06-1 stays class C.
+- `core/security_bootstrap.py` (conditional): `bootstrap_security_providers` passes the policy through; it is needed only if the flag cannot ride on `SecurityDefenseAdmissionPolicy` alone. The only product caller passes just the discovery flag (`environment_wiring.py@H:198`, a PT-FC3 file): a STRICT root must pass `require_provenance=True` there (G-05). Without that edit the check exists but no root asks for it, and the test of NT-SEC-06-1 stays class C. Amendment A1 (section 18) makes that edit; the flag rides on `SecurityDefenseAdmissionPolicy`, so `core/security_bootstrap.py` is not needed for it.
 
 ### Part E — audit-trail tamper evidence, listing, redaction (EX-D6-01, F-D6-02, F-D6-03)
 
@@ -161,7 +163,7 @@ The code reading found that A1 does not contain every path needed to close the f
 | G-02 | `intergrax/agent_distribution/package_trust.py` | `assert_install_admission` has no signature step (F-06) | no train ticket | Part A adds the step in `admin_service.py` instead; add the file only if the coordinator should own it |
 | G-03 | a new product module for a standalone revision-trust admission (no admin service on the GCA strict path) and for operator-input loaders | A1 has no new product module | none | loaders live in `production_agent_capability_runtime.py`; the standalone admission needs a ruling if step S0-4 shows no admin service on the GCA path |
 | G-04 | the serving read side (`serving_execution_admission.py` or the activation service) for EX-D1-04 | a serving stop may need a primitive outside A1 | none | step-0 read; stop if none exists in A1 files |
-| G-05 | `intergrax/applications/_shared/environment_wiring.py` | the only caller of `bootstrap_security_providers` (F-37) | PT-FC3 | one keyword at the call, after PT-FC3 merges |
+| G-05 | `intergrax/applications/_shared/environment_wiring.py` | the only caller of `bootstrap_security_providers` (F-37) | PT-FC3 | one keyword at the call, after PT-FC3 merges; **taken into the write set by Amendment A1** (section 18) |
 | G-06 | `intergrax/runtime/nexus/tools/plan_context_invocation.py` | the divergent poisoning default (F-57) | none | add as firm; otherwise F-D6-09 is re-dispositioned |
 | G-07 | `intergrax/applications/_shared/application_security_wiring.py` | the middleware caller of `tenant_scope_is_valid` (F-54) | none | follows the answer to Q-SUP-05 |
 | G-08 | `intergrax/runtime/nexus/artifacts/sources.py`, `governed_access.py` | holder-scoped release (F-71) | none | not needed for the draft default |
@@ -189,7 +191,7 @@ The revision-2 design keeps the direct constructions working, so most of the dry
 
 ## 5. Write set
 
-Branch rule: product commits go only to branch `arch-freeze/rw-train`. The set below equals `RW_PLAN.md` Appendix A1 block `T-AF2-RW-SUPPLY` (the 33 rows, checked row by row against `rw_plan.v1.json`; all 31 firm and 2 conditional paths exist at `H` or are new with an existing parent directory, checked with `git ls-tree`). Counts: **20 firm product paths** (19 files and one glob), **11 firm test and script paths** (9 new test files, 2 new scripts), **2 conditional product paths**; firm total 31, conditional 2. One path per line.
+Branch rule: product commits go only to branch `arch-freeze/rw-train` (exception for the Amendment A1 commits: section 18.5). Amendment A1 adds one firm product path and three edited tests to this section (section 18.4): the counts are now **21 firm product paths**, **14 firm test and script paths**, firm total 35, conditional 2; `rw_plan.v1.json` and Appendix A1 are regenerated from this section in the Amendment A1 publication commit and differ from it until then. As of revision 2, the set below without the Amendment A1 paths equals `RW_PLAN.md` Appendix A1 block `T-AF2-RW-SUPPLY` (the 33 rows, checked row by row against `rw_plan.v1.json`; all 31 firm and 2 conditional paths exist at `H` or are new with an existing parent directory, checked with `git ls-tree`). Counts: **20 firm product paths** (19 files and one glob), **11 firm test and script paths** (9 new test files, 2 new scripts), **2 conditional product paths**; firm total 31, conditional 2 (revision 2 counts). One path per line.
 
 ### Product paths (ACT-N11), firm
 
@@ -214,6 +216,7 @@ intergrax/runtime/nexus/artifacts/retention.py
 intergrax/runtime/nexus/artifacts/store_base.py
 intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py
 intergrax/runtime/nexus/artifacts/in_memory_artifact_store.py
+intergrax/applications/_shared/environment_wiring.py
 ```
 
 `intergrax/core/plugins/*` is a glob that matches 9 tracked files at `H`; the expected edit is `admission.py`, and `discovery.py` only if Part D step 0 requires it. The other seven stay untouched (the ruff findings in `__init__.py`, `manifest_io.py`, `package_contract.py` and the format hunks in `platform_qualification.py` are not touched: pre-commit ruff checks staged files only). `service.py` receives no behavioural edit in the draft default (Part F, F-D6-09). `package_b_strict_production_serving_command.py` is firm in A1 and **unedited** in the draft default (Part B).
@@ -247,7 +250,13 @@ The two scripts are under `scripts/`, which is not an ACT-N11 product prefix (`P
 
 ### Edited tests
 
-None are in A1 for this ticket. Section 5b proposes the ones the design needs.
+None were in A1 at revision 2; section 5b proposes the ones that design needs. Amendment A1 adds these three, firm, because their strict-mode fixtures turn plugin discovery on without a provenance admission:
+
+```
+tests/unit/applications/test_security_plugin_adoption_wiring.py
+tests/unit/applications/test_tool_skill_bootstrap_evidence.py
+tests/unit/applications/test_plugin_qualification_authority_wiring.py
+```
 
 ### Docs
 
@@ -280,7 +289,7 @@ One further, separate item for the orchestrator: the caller migration of revisio
 
 Types: R = a configuration that must now be refused or detected (red at `H`); S = structural (red at `H` because the structure is absent); C = control (green before and after) or requalification (red only if step 0 confirms); G = gate (red at `H`: a probe at the pre-change commit runs the same assertion against the existing module and fails). Every R, S and G test must fail at the pre-change commit for a behavioural reason, not for a missing import alone; for tests of a new function the red-first run asserts the old surface (for example, the old `place_legal_hold` result) so the failure is an assertion. Node ids are `file::test`. RW-PLAN ids: NT-ROW-075..096 and 159 (section d). 19 NT ids and 50 test nodes are **written**; the **merge set** is 18 ids and 48 nodes (NT-RW-SUP-11 and the 12a node are held out, see below; with the split of Q-SUP-11 they leave this ticket for good).
 
-**Held-out tests.** **No expected-red test merges inside this ticket** (orchestrator ruling on the RW-PLAN v19 audit): NT-RW-SUP-11 and NT-RW-SUP-12a are written and kept in the worktree or the draft folder but are **held out of the merge set** until Q-SUP-11 or the split ticket T-IGX-051-I gives them a fixer (the same rule PT-T01 applies to its NT-07 and NT-04b); the same rule applies to NT-RW-SUP-08 and NT-SEC-06-1b if step 0 shows them red and their fixer paths (G-09, G-05) are not added. They are listed as open items with their owner and their blocking effect: F-D6-09 and the semantic half of F-D6-11 are not closed by this ticket, and the PDC rows that depend on them (PDC-D6-R014 note, the A-12 set) stay open; owner Operator for Q-SUP-05, orchestrator for Q-SUP-01 and Q-SUP-11. Each merged test of this ticket is green at the ticket head; a test whose fixer is outside the write set does not merge.
+**Held-out tests.** **No expected-red test merges inside this ticket** (orchestrator ruling on the RW-PLAN v19 audit): NT-RW-SUP-11 and NT-RW-SUP-12a are written and kept in the worktree or the draft folder but are **held out of the merge set** until Q-SUP-11 or the split ticket T-IGX-051-I gives them a fixer (the same rule PT-T01 applies to its NT-07 and NT-04b); the same rule applies to NT-RW-SUP-08 and NT-SEC-06-1b if step 0 shows them red and their fixer paths (G-09, G-05) are not added (Amendment A1 adds G-05, so NT-SEC-06-1b is not held out). They are listed as open items with their owner and their blocking effect: F-D6-09 and the semantic half of F-D6-11 are not closed by this ticket, and the PDC rows that depend on them (PDC-D6-R014 note, the A-12 set) stay open; owner Operator for Q-SUP-05, orchestrator for Q-SUP-01 and Q-SUP-11. Each merged test of this ticket is green at the ticket head; a test whose fixer is outside the write set does not merge.
 
 | ID | NT row | Configuration | Expected refusal / result | Node id | Type |
 |---|---|---|---|---|---|
@@ -303,7 +312,8 @@ Types: R = a configuration that must now be refused or detected (red at `H`); S 
 | NT-RW-SUP-06 | 080 | a RECORD entry removed | refused | `...::test_sup_06b_missing_file_refused` | R |
 | NT-RW-SUP-06 | 080 | matching digest | admitted | `...::test_sup_06c_matching_digest_admitted` | C |
 | NT-SEC-06-1 | 159 (FRZ-SEC-06) | `require_provenance=True`, discovery on, `provenance=None` | `SecurityConfigurationError`; the entry point is never loaded | `test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins` | C |
-| NT-SEC-06-1 | 159 | a strict root built through `environment_wiring.py` | refuses (only after G-05) | `...::test_sec_06_1b_strict_environment_wiring_requires_provenance` | C |
+| NT-SEC-06-1b | 159 (Amendment A1) | a STRICT environment wired through `wire_application_environment`, discovery on, no `plugin_provenance` | no security-defense entry point is loaded; `PLUGIN_TRUST_POLICY_MISSING` | `...::test_sec_06_1b_strict_environment_wiring_requires_provenance` | R |
+| NT-SEC-06-1b | 159 (Amendment A1) | the same wiring with a non-STRICT environment | discovery still loads the security-defense entry points | `...::test_sec_06_1c_non_strict_environment_wiring_still_loads_defense_plugins` | C |
 | NT-RW-SUP-07 | 081, 082 (EX-D6-01, F-D6-02) | one stored entry modified | `verify_chain` reports the entry (both trails) | `test_rw_supply_audit_trail_tamper_evidence.py::test_sup_07a_modified_entry_detected` | R |
 | NT-RW-SUP-07 | 081 | one interior entry removed | detected | `...::test_sup_07b_removed_interior_entry_detected` | R |
 | NT-RW-SUP-07 | 081 | untouched trail | verifies clean; head digest stable | `...::test_sup_07c_clean_chain_verifies` | C |
@@ -336,7 +346,7 @@ Types: R = a configuration that must now be refused or detected (red at `H`); S 
 | NT-RW-SUP-18 | 096 (D6-R010) | exec tool enabled and a sandbox configuration that is present but weak | refused by the gate | `test_rw_supply_static_secret_gate.py::test_sup_18a_weak_sandbox_refused` | G |
 | NT-RW-SUP-18 | 096 | a strong configuration | accepted | `...::test_sup_18b_strong_sandbox_accepted` | C |
 
-Notes. The C-type tests are controls or conditional requalification rows and are not red-first evidence; NT-RW-SUP-08, 13 and NT-SEC-06-1 are red-first only if step 0 shows the condition at `H`, otherwise the row is re-dispositioned (RW-PLAN rule); a conditional row that is red with its fixer outside the write set is held out like NT-RW-SUP-11. The audit-trail file carries two NT ids (07, 17) and the fail-open file four (10 to 13), as in A1. NT-RW-SUP-10 also records the TENANT-X carrier count in the PR body; that record is not a test node.
+Notes. The C-type tests are controls or conditional requalification rows and are not red-first evidence; NT-RW-SUP-08, 13 and NT-SEC-06-1 are red-first only if step 0 shows the condition at `H`, otherwise the row is re-dispositioned (RW-PLAN rule); NT-SEC-06-1b is red-first at the Amendment A1 test-only commit (section 18.5); a conditional row that is red with its fixer outside the write set is held out like NT-RW-SUP-11. The audit-trail file carries two NT ids (07, 17) and the fail-open file four (10 to 13), as in A1. NT-RW-SUP-10 also records the TENANT-X carrier count in the PR body; that record is not a test node.
 
 ## 7. Regression scope and test commands
 
@@ -383,11 +393,12 @@ Lane 4 (RW-PLAN section c): after PT-WA (merged) and PT-WB; after PT-FC2 (plan Z
 | `intergrax/runtime/architecture/online_evaluation_registry.py` | T-AF2-RW-TENANT (cond, GAP-04, RW-PLAN v18) | not named in revision 1; this ticket first (lock-owner token), RW-TENANT rebases; the ticket edits only the lock release and stale-removal functions |
 | `intergrax/contracts/agent_run.py` | T-AF2-RW-TYP (v13 text; in v18 not a scope overlap) | RW-TYP merges after this ticket if it still lists the contract surface |
 | `intergrax/applications/_shared/production_lifecycle.py` | PT-WF (A1 path) | not edited here (Part B design) |
-| `environment_wiring.py` (G-05), `plan_context_invocation.py` (G-06) | PT-FC3, none | only after an amendment, in the owner's order |
+| `environment_wiring.py` (G-05) | PT-FC3 (merged), T-IGX-043-N, T-AF2-RW-TENANT | in the write set by Amendment A1: on top of the merged PT-FC3 and T-IGX-043-N hunks, before any further edit under T-IGX-043-C, T-IGX-043-N and T-IGX-051-A (section 18.4) |
+| `plan_context_invocation.py` (G-06) | none | only after an amendment, in the owner's order |
 
 ## 10. ACT-N11 / IIAC consequence
 
-Every product path above under `intergrax/`, `agents/`, `applications/` is a product path by `PRODUCT_PATH_PREFIXES` (`scripts/governance/iiac_common.py`); 20 firm and 2 conditional paths break the IIAC activation recorded for PDC-X P8 until the single RB-2 re-pin (DP-58, `PT-Q03`). This ticket does not perform the re-pin and must not merge outside the wave.
+Every product path above under `intergrax/`, `agents/`, `applications/` is a product path by `PRODUCT_PATH_PREFIXES` (`scripts/governance/iiac_common.py`); 21 firm (with Amendment A1) and 2 conditional paths break the IIAC activation recorded for PDC-X P8 until the single RB-2 re-pin (DP-58, `PT-Q03`). This ticket does not perform the re-pin and must not merge outside the wave.
 
 ## 11. What closes each finding
 
@@ -454,7 +465,7 @@ Revert the commit group of the part; the groups are independent except B depends
 | G strict validator | S | rules plus requalification |
 | H two gates | M | AST second pass |
 | I retention producer and gate | S | wiring depends on G-11 |
-| **Whole ticket** | **L** | 20 firm product paths, nine commit groups |
+| **Whole ticket** | **L** | 20 firm product paths, nine commit groups (revision 2; Amendment A1 adds one path) |
 
 ## 17. Dry-run dispositions (revision 2)
 
@@ -474,3 +485,60 @@ Source: `dry-run/DRY_RUN_T-IGX-051-B.md` (another session's record, DRY_RUN_FIND
 | B-10 undeclared overlap on `online_evaluation_registry.py`; v13 text; untracked ratchet baseline | LOW | section 9 row added; v18 noted; ratchet text corrected (section 7) |
 
 Open (owner named): EX-D1-02 for the GCA strict path (orchestrator, S0-4, Q-SUP-02); EX-D6-03 composition (orchestrator); NT-RW-SUP-11 and 12a, held out of the merge set (Operator for Q-SUP-05, orchestrator for Q-SUP-11; blocking effect: F-D6-09 and the semantic half of F-D6-11 stay open); secret-gate true positives (Operator). Planned expected-red of existing `tests/qualification/tenant_x` pin nodes if carriers are added: owner RW-TENANT, registered by the orchestrator (section 7).
+
+## 18. Amendment A1 — host enforcement of security-defense provenance (G-05, FRZ-SEC-06)
+
+Added 2026-12-04 by session AF-A3. Read pin `P` = `13801e2686656ec7a9bb839c53068076eeef440b` (`origin/development`). Written from static reading; no test result is claimed by this text.
+
+### 18.1 Why
+
+- The FRZ-SEC-06 mechanism is "a strict composition root refuses defense plugins without provenance attestation". At `P` the loader has the guard (`SecurityDefenseAdmissionPolicy.require_provenance`), but the only product caller of `bootstrap_security_providers` passes only the discovery flag (`environment_wiring.py@P:201`, called at `:286`). No product root sets the flag, so the mechanism does not hold in product.
+- The node bound to the row, NT-SEC-06-1, can fail on an older commit only because the field `require_provenance` did not exist yet (introduced by `2cd836a0c`). That is a missing-symbol failure, not a behavioural red.
+- A host-level behavioural test fails at `P` for the mechanism itself and can pass only after the host edit. That is the red-first pair of this amendment.
+- The predecessor named for G-05 is merged: PT-FC3, `ee2e898dd75b02559057d34fb3d46a33de05fb6d`, is an ancestor of `P`.
+
+### 18.2 Decision record
+
+The Operator chose this amendment (option C) in the orchestrator chat on 2026-12-04; the decision and its conditions were relayed by the orchestrator session: strict means `ExecutionMode.STRICT` only; `ApplicationProfile.PRODUCT` stays a recorded residual; the fail-closed refusal of a STRICT host with discovery on and no provenance admission is accepted; the row's negative-test node moves to NT-SEC-06-1b and NT-SEC-06-1 stays as a second negative test; a candidate branch only, integration by a human inside the wave. This record is not an approval of the amended plan: the new plan digest needs its own approval line in the ticket before the host edit.
+
+### 18.3 Design
+
+In `intergrax/applications/_shared/environment_wiring.py` only:
+
+- `wire_application_environment` gains the keyword `plugin_provenance: PluginProvenanceAdmission | None = None`. It is the single host composition point for plugin provenance; the default keeps every existing call valid.
+- `_bootstrap_application_security_providers` receives the environment and that value and calls `bootstrap_security_providers` with `admission=SecurityDefenseAdmissionPolicy(provenance=plugin_provenance, require_provenance=env.execution_mode is ExecutionMode.STRICT)`.
+- STRICT, discovery on, no admission: `SecurityConfigurationError` with `PLUGIN_TRUST_POLICY_MISSING`, raised by the existing loader rule before any security-defense entry point is loaded.
+- Discovery off: unchanged. Non-STRICT without an admission: unchanged, because the policy object then equals the one the loader builds when no admission is passed. A supplied admission applies in every execution mode and its own trust policy governs.
+- `core/security_bootstrap.py` and `defense_plugin_loader.py` need no edit for G-05.
+
+Seam for FRZ-PLG-05 (owner T-IGX-043-A; nothing of it is done or claimed here). The same keyword is the point where a T-IGX-043-A amendment can hand the admission to the ordinary plugin groups: the `bootstrap_catalogs` call of the same function already has the parameters `plugin_provenance` and `require_plugin_provenance` and is passed neither today, and the composing host can build the admission with `installed_digest_resolver=installed_tree_digest`. The integration and context catalog bootstraps of the same function have no provenance parameter; that is for T-IGX-043-A to decide.
+
+### 18.4 Write set and order
+
+Added to section 5: the product path above (firm) and three edited tests (firm): `test_security_plugin_adoption_wiring.py` (strict cases with discovery supply a provenance admission; the spy on `_bootstrap_application_security_providers` follows its new signature), `test_tool_skill_bootstrap_evidence.py` and `test_plugin_qualification_authority_wiring.py` (strict cases with discovery supply a provenance admission). NT-SEC-06-1b and its control are added to the existing file `test_rw_supply_defense_plugin_provenance_required.py`. A need for any further file stops the work.
+
+The added product path overlaps the write sets of the open tickets T-IGX-043-C, T-IGX-043-N and T-IGX-051-A. The hunks of PT-FC3 and of T-IGX-043-N in this file are already ancestors of `P`, so the G-05 change is written on top of them. The order with T-IGX-051-A exists already (this ticket first). The publication commit adds one serialization edge, this ticket before T-IGX-043-C, to `rw_plan_bindings.v1.json`; through the existing edge T-IGX-043-C before T-IGX-043-N it orders the second overlap too. `build_rw_plan.py` fails closed without an ordering path, and the opposite direction cannot be encoded: it makes tickets of one lane depend on each other (lanes 6, 7 and 8). Consequence: while this ticket is open, T-IGX-043-C cannot be recorded as landed unless the same change removes or reverses this edge.
+
+### 18.5 Red-first, branch and commits
+
+Branch: candidate branch `af-a3-051b`, created from `origin/development` at `P`. Nothing is pushed or merged by the session; integration keeps the commit SHAs (no squash, no rebase).
+
+1. C0: this amendment and the ticket update. No code.
+2. C1: test only. NT-SEC-06-1b and its control, using only symbols that exist at `P`. The test stubs `iter_entry_point_specs` and `load_entry_point_targets` in the loader module, records which groups are loaded, and stops the wiring right after the security bootstrap with a sentinel raised from the patched context catalog bootstrap. Run NT-SEC-06-1b at C1: it must fail on its first assertion, that a strict root loaded no unattested security-defense entry point. Any other failure is not recorded as red and stops the work. This is the real state of `development`, not a seeded defect.
+3. Approval of the new plan digest.
+4. C2: the host edit and the three edited tests. The blob of the negative-test file is identical at C1 and C2. NT-SEC-06-1b and its control pass.
+5. C3: evidence publication under `Ref: governance/tickets/T-IGX-073-E.md`.
+
+Tests, one `uv run pytest` per step: NT-SEC-06-1b at C1 (expected to fail) and at C2; at C2 one run over the defense-provenance file, `test_rw_supply_installed_file_digest.py`, the three edited tests, `test_rw_supply_strict_validator_refuses_weak.py`, `test_policy_wiring.py` and `test_platform_plugin_evidence_wiring.py`; at C3 the RW-plan build, its tests and the phase-check verifier with and without `--pre-g2`; `ruff` on the changed Python files; the ticket gate.
+
+### 18.6 Publication files (T-IGX-073-E; not part of this ticket's write set)
+
+Under `docs/project/maintainers/qualification/arch_freeze_program/`: two new tracked logs `continuation/RED_FIRST_EXECUTION_FRZ-SEC-06_prefix_<C1>.log` and `..._pin_<C2>.log`; `continuation/RED_FIRST_GA2R_RESULT.json` and `.md`; `rw_plan_bindings.v1.json` (add NT-SEC-06-1b, move the row's negative-test node to it, update the static-reading note, add the two serialization edges); the regenerated `rw_plan.v1.json`, `RW_PLAN.md` and `SOURCES.sha256`. Elsewhere: `governance/tickets/T-IGX-073-E.md` and the pending-row count in `tests/unit/governance/test_build_rw_plan.py`.
+
+### 18.7 Residuals and non-claims
+
+- `ApplicationProfile.PRODUCT` without `ExecutionMode.STRICT` does not require provenance.
+- No product code composes a `PluginProvenanceAdmission`: after C2 a STRICT host with discovery on refuses to start unless its caller passes one, and no shipped root passes one yet.
+- Tool, skill, integration and context plugin groups are unchanged (FRZ-PLG-05, T-IGX-043-A).
+- ACT-N11 and IIAC: section 10 applies to the added product path; this ticket does not re-pin and must not merge outside the wave.
+- Not claimed: closure of FRZ-SEC-06 or any other FRZ row, FRZ-PLG-05, G2, IIAC, G6.
