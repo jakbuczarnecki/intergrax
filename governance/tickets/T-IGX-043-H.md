@@ -12,15 +12,19 @@ Prerequisites before implementation starts: master-plan nodes `SCOPE` and `DS-2`
 
 ## Plan digest
 
-Plan digest: 33b428e5c010a9d33061ba2f6b3a55e06cd48c68ab2f46ac1ed68a785e39f7e4
+Plan digest: 1a1ff42539efa8252f13f1d492053ca305bd028e41564fe6dbd12c877e64a9dd
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-H.md`](plans/PLAN_T-IGX-043-H.md). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-17T09:37:59+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD.md@e2c519b6d8ea4fbfb9b66cf57df766625f08ea36
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Approved: operator-delegate @ 2026-12-05T06:59:56+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_ac1a6004-748e-46d9-af04-25724e1ab7f2
+
+Signed for amendment A5 (plan section 14), digest `1a1ff42539efa8252f13f1d492053ca305bd028e41564fe6dbd12c877e64a9dd`, independent verdict DELTA_OK. The A5 implementer is session local_1f8d638e-e158-4677-955d-0ab2e66d42dc; the `Implementer session:` field below stays the PT-WB implementer. The signing session is neither.
+
+Superseded approval (historical; ticket `Plan digest:` line before amendment A5 was `33b428e5c010a9d33061ba2f6b3a55e06cd48c68ab2f46ac1ed68a785e39f7e4`): operator-delegate @ 2026-11-17T09:37:59+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_DELEGATION_RECORD.md@e2c519b6d8ea4fbfb9b66cf57df766625f08ea36 | Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 

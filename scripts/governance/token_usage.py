@@ -22,6 +22,10 @@ Measurement rules (each one fixes a way of over- or under-counting):
   its ``agent-*.meta.json`` gives the agent type and the requested model.
 * Planning cost of a main session = processed tokens before its first file edit or first
   ``Agent`` dispatch (a proxy for the cost of preparing the first task).
+* Standard weighted tokens make reports comparable between tools: uncached input x1, cache read
+  x0.1, cache write (5m and 1h) x1.25, output x5 (``WEIGHTS``). Thinking is inside output.
+* ``--by-hour`` adds a table per local hour: total tokens, weighted tokens, calls and the average
+  context per call (uncached input + cache read + cache write). Counts only, no content.
 * Tool counters (``Read``, repeated ``Read`` of one path, hook refusals, ``Agent`` dispatches by
   type and model) are counts only; no path or text is reported.
 
@@ -59,6 +63,9 @@ PRICES: dict[str, tuple[float, float, float, float, float]] = {
 }
 HAIKU_LONG_PRICES = (0.50, 0.625, 1.0, 0.05, 2.50)
 
+# Standard weights relative to uncached input (T-IGX-103-C).
+WEIGHTS: dict[str, float] = {"uncached_input": 1.0, "cache_read": 0.1, "cache_write": 1.25, "output": 5.0}
+
 DEFAULT_THRESHOLDS = (150_000, 200_000, 250_000, 300_000, 500_000)
 
 
@@ -92,6 +99,16 @@ class Request:
     @property
     def processed(self) -> int:
         return self.context + self.output
+
+    @property
+    def weighted(self) -> float:
+        """Standard weighted tokens (see ``WEIGHTS``)."""
+        return (
+            self.uncached_input * WEIGHTS["uncached_input"]
+            + self.cache_read * WEIGHTS["cache_read"]
+            + (self.cache_write_5m + self.cache_write_1h) * WEIGHTS["cache_write"]
+            + self.output * WEIGHTS["output"]
+        )
 
     def cost_usd(self) -> float:
         family = model_family(self.model)
@@ -135,6 +152,10 @@ class Session:
     @property
     def processed(self) -> int:
         return sum(r.processed for r in self.requests)
+
+    @property
+    def weighted(self) -> float:
+        return sum(r.weighted for r in self.requests)
 
 
 def _request_from_usage(model: str, usage: dict[str, Any]) -> Request:
@@ -516,7 +537,39 @@ def _median(values: list[int]) -> int | None:
     return int(statistics.median(values)) if values else None
 
 
-def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRESHOLDS) -> dict[str, Any]:
+def by_hour(sessions: list[Session]) -> list[dict[str, Any]]:
+    """Totals per local hour of the request timestamp; aggregates only."""
+    rows: dict[str, dict[str, int | float]] = {}
+    for s in sessions:
+        for r in s.requests:
+            if not r.timestamp:
+                continue
+            try:
+                stamp = datetime.fromisoformat(r.timestamp).astimezone()
+            except ValueError:
+                continue
+            row = rows.setdefault(
+                stamp.strftime("%Y-%m-%d %H:00"), {"tokens": 0, "weighted": 0.0, "calls": 0, "context": 0}
+            )
+            row["tokens"] += r.processed
+            row["weighted"] += r.weighted
+            row["calls"] += 1
+            row["context"] += r.context
+    return [
+        {
+            "hour": hour,
+            "tokens": int(row["tokens"]),
+            "weighted_tokens": round(row["weighted"]),
+            "calls": int(row["calls"]),
+            "avg_context": round(row["context"] / row["calls"]),
+        }
+        for hour, row in sorted(rows.items())
+    ]
+
+
+def aggregate(
+    sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRESHOLDS, *, hourly: bool = False
+) -> dict[str, Any]:
     """Build the anonymised aggregate report."""
     mains = [s for s in sessions if not s.is_subagent]
     subs = [s for s in sessions if s.is_subagent]
@@ -571,6 +624,7 @@ def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRES
             "output": sum(r.output for r in all_requests),
             "thinking_inside_output": sum(r.thinking for r in all_requests),
             "processed": sum(r.processed for r in all_requests),
+            "weighted": round(sum(r.weighted for r in all_requests)),
         },
         "totals_mtok": {
             "uncached_input": round(sum(r.uncached_input for r in all_requests) / MTOK, 3),
@@ -579,7 +633,10 @@ def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRES
             "output": round(sum(r.output for r in all_requests) / MTOK, 2),
             "thinking_inside_output": round(sum(r.thinking for r in all_requests) / MTOK, 2),
             "processed": round(sum(r.processed for r in all_requests) / MTOK, 1),
+            "weighted": round(sum(r.weighted for r in all_requests) / MTOK, 2),
         },
+        "weights": WEIGHTS,
+        "weighted_by_root": _weighted_by_root(sessions),
         "estimated_api_cost_usd": round(sum(r.cost_usd() for r in all_requests), 2),
         "by_model_role": {k: {a: round(b, 3) for a, b in v.items()} for k, v in sorted(by_model_role.items())},
         "context_buckets": _bucket_shares(all_requests),
@@ -603,6 +660,7 @@ def aggregate(sessions: list[Session], thresholds: Iterable[int] = DEFAULT_THRES
         "dispatches": _merge_counts(s.dispatches for s in mains),
         "by_agent_type": _by_agent_type(subs),
         "top_sessions": top_sessions(sessions),
+        **({"by_hour": by_hour(sessions)} if hourly else {}),
     }
 
 
@@ -613,6 +671,14 @@ def _by_root(sessions: list[Session]) -> dict[str, dict[str, int]]:
         row = out.setdefault(s.root or "default", {"main": 0, "subagent": 0})
         row["subagent" if s.is_subagent else "main"] += 1
     return dict(sorted(out.items()))
+
+
+def _weighted_by_root(sessions: list[Session]) -> dict[str, int]:
+    """Standard weighted tokens per root label (label only, never a path)."""
+    out: dict[str, float] = defaultdict(float)
+    for s in sessions:
+        out[s.root or "default"] += s.weighted
+    return {k: round(v) for k, v in sorted(out.items())}
 
 
 def _by_agent_type(subs: list[Session]) -> dict[str, dict[str, Any]]:
@@ -655,6 +721,7 @@ def top_sessions(sessions: list[Session], limit: int = 10) -> list[dict[str, Any
                 "requests": len(s.requests),
                 "main_model": _main_family(s),
                 "processed_mtok": round((s.processed + sum(c.processed for c in subs)) / MTOK, 2),
+                "weighted_mtok": round((s.weighted + sum(c.weighted for c in subs)) / MTOK, 2),
                 "cost_usd": round(own + sub_cost, 2),
                 "subagent_share": round(sub_cost / ((own + sub_cost) or 1), 3),
                 "subagents": len(subs),
@@ -687,6 +754,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"Processed {t['processed']} Mtok: uncached {t['uncached_input']}, cache write "
         f"{t['cache_write']}, cache read {t['cache_read']}, output {t['output']} "
         f"(thinking inside output {t['thinking_inside_output']}).",
+        f"Standard weighted tokens: {t['weighted']} Mtok (uncached input x{WEIGHTS['uncached_input']:g}, "
+        f"cache read x{WEIGHTS['cache_read']:g}, cache write x{WEIGHTS['cache_write']:g}, "
+        f"output x{WEIGHTS['output']:g}); use these weights to compare reports.",
+        "By root (weighted tokens): " + ", ".join(f"{k} {v}" for k, v in report["weighted_by_root"].items()) + ".",
         f"Estimated API cost at list prices: ${report['estimated_api_cost_usd']}. This is not subscription limit use.",
         "",
         "## Cost by model and role",
@@ -718,6 +789,18 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines += ["", "## Forced compaction, estimated reduction of context read (main sessions)"]
     for key, value in report["forced_compaction_estimate_reduction"].items():
         lines.append(f"- at {key}: {value:.0%}")
+    if "by_hour" in report:
+        lines += [
+            "",
+            "## By local hour (average context = uncached input + cache read + cache write per call)",
+            "| Hour | Tokens | Weighted tokens | Calls | Average context |",
+            "|---|---|---|---|---|",
+        ]
+        for row in report["by_hour"]:
+            lines.append(
+                f"| {row['hour']} | {row['tokens']} | {row['weighted_tokens']} | {row['calls']} | "
+                f"{row['avg_context']} |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -736,6 +819,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--until", default="", help="UTC date (inclusive) or ISO timestamp with offset (exclusive)")
     parser.add_argument("--out-dir", type=Path, default=None, help="write token_usage.json/.md here")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
+    parser.add_argument("--by-hour", action="store_true", help="add a table per local hour (tokens, calls, context)")
     parser.add_argument("--branch", default="", help="report the cost of one task (git branch)")
     args = parser.parse_args(argv)
     with contextlib.suppress(AttributeError, ValueError):  # non-ASCII text on Windows consoles
@@ -758,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
         one = branch_report(sessions, args.branch)
         print(json.dumps(one, indent=2) if args.json else render_branch_report(one), end="")
         return 0
-    report = aggregate(sessions)
+    report = aggregate(sessions, hourly=args.by_hour)
     if args.out_dir:
         args.out_dir.mkdir(parents=True, exist_ok=True)
         (args.out_dir / "token_usage.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

@@ -105,3 +105,23 @@ Red-first replay: detached worktree `D:/Projekty/_wt/intergrax/t-igx-078-c-red-f
 **Pre-G2 (`verify_rw_plan_phase_check3.py --pre-g2`):** `PRE_G2_OP_B_SETTLEMENT=FAIL`, `CHECK3_STRUCTURE_GREEN=YES`, `RED_FIRST_EVIDENCE=INCOMPLETE` (mechanical; RW-PLAN JSON not regenerated this session). Row-level blockers for this ticket until independent OP-B: `FRZ-TYP-01`, `FRZ-TYP-03` listed `EVIDENCE_MISSING` until plan record update / independent receipt. Platform blockers remain: `FRZ-BND-06`, `FRZ-DEBT-02..04`, `FRZ-EXE-02`, `FRZ-PLG-05`, `FRZ-SEC-06`, `FRZ-TEN-02`, `FRZ-TYP-05`.
 
 **Prior package RECOVERY-FAIL-CLOSED-01 (not re-run):** T-IGX-051-E G-20 / PDC-D7-R015; commits `8e0453d40` / `89f7f0fe9`; **11/11** `tests/unit/runtime/long_running` on published ancestry (`b0f10c18` → fix).
+
+## Verification record (2026-12-05 - Amendment A1, branch `af-impl-078c`)
+
+Base: `origin/development` `938d71c6699650856ff75f0e1e940e2ec4b38a63` (contains T-IGX-051-F and T-IGX-051-G A1, A1.3 item 2). No product fix is needed, so this is also the measurement pin.
+
+**A1 baseline refresh** (commit `7e585f48dbfff711328eeb9e852e3e3715651dab`): only `recorded_at_head` moves (`68a0b0b8c` -> `938d71c66`). Metrics, typ05 totals, per-file typ05 values and file fingerprints are identical at the pin: any 138, object 358, getattr 13, setattr 0, hasattr 3, files_scanned 788; string_key_subscripts 364, getattr_string_key 12, dispatch_hint_tokens 178, string_keyed_dispatch_tables 24. No value increased. The refresh claims no red-first evidence. Operator confirmation of these counts is required before merge (A1.4, P-1b).
+
+**FRZ-TYP-01 / FRZ-TYP-03 red-first replay** (shared oracle `tests/unit/runtime/nexus/test_wf_exposure_payload_typed_seam.py::test_nt_wf_b01_no_object_typed_exposure_annotation_remains`):
+
+| Phase | Tree | Exit | Outcome | Log SHA-256 |
+|---|---|---|---|---|
+| PRE_FIX | `db7821d4ac70d21178645e12de88072d78acec9a` + test file only from `2fbd21617` (blob `aef3922f3bc277df47121b4f4a8042e174b57eab`) | 1 | `assert hits == []`: six `[object]`-erased paths (file run: 3 failed, 3 passed; only B01 is claimed) | `953033e2945136f310cbf559baffe8152ec8d206dc8103e1f21abf1d28835831` |
+| FIX | `2fbd21617f8271f256c0a6d1531c93a0bd747cbe` | 0 | B01 passed | `10a4c7e83720012d3f79d7e87e20381c2b82a3d7a3d85d8c8c84f8dc2d3ddeb7` |
+| Package | `7e585f48dbfff711328eeb9e852e3e3715651dab` | 0 | B01 passed | `82cd03c8a92cdcefb822df71bd891a1dc2cdb9c032d22071dee7b5dc20eefa47` |
+
+Logs: `.tmp/session/t-igx-078-c/` in the implementer worktree (untracked). The replay worktree was removed. FRZ-RPL-04 stays `RED_FIRST_OUT`; no red-first claim.
+
+**A1.5 at `7e585f48d`:** typ ratchet tests, `test_rw_typ05_string_dispatch_reduction.py`, EBH-6 Q2-D2, NT-RPL probes, NT-WF typed seam and colocated drain: 34 passed. `check_frozen_contract_typ_ratchet.py`: `TYP_RATCHET_PASS`, exit 0. `verify_plan_approval`: OK. Independent review re-measurement: pending.
+
+No FRZ row promotion, status change or PASS claim is made here.

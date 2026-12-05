@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -27,6 +28,8 @@ from intergrax.contracts.persistence_topology import (
     resolve_idempotency_store_topology,
 )
 from intergrax.integrations.providers.relational_store.sqlite.paths import IDEMPOTENCY_DB_NAME
+from intergrax.integrations.providers.vector_store.qdrant import opens as qdrant_opens
+from intergrax.rag.vectorstore.contracts.vector_store import VectorStore
 from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
     apply_strict_product_memory_test_patches,
 )
@@ -45,6 +48,14 @@ from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MAN
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
+def _use_strict_admissible_host_settings(monkeypatch: pytest.MonkeyPatch, sandbox_root: Path) -> None:
+    """Admissible strict settings: STABLE ``qdrant`` row (client doubled, no server) and a loopback OTLP endpoint."""
+    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "qdrant")
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:0/v1/logs")
+    monkeypatch.setattr(qdrant_opens, "_open_rag_store", lambda *_a, **_k: MagicMock(spec=VectorStore))
+
+
 def test_create_app_without_composition_fails_closed() -> None:
     with pytest.raises(HarnessHostRegistryAuthorityError, match="STRICT production"):
         create_app()
@@ -57,7 +68,7 @@ async def test_module_app_placeholder_cannot_serve_production() -> None:
 
 
 def test_run_reference_production_activates_composition_before_uvicorn(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lkw-production-bootstrap-key")
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", "lkw-reference-production-test-tenant")
@@ -65,7 +76,7 @@ def test_run_reference_production_activates_composition_before_uvicorn(
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_TASK_CONTROL", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_INTERACTIONS", "false")
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    _use_strict_admissible_host_settings(monkeypatch, tmp_path / "sandbox")
     apply_strict_product_memory_test_patches(monkeypatch)
     stub_llm = PrefixStubLLMAdapter(prefix="lkw-reference-production")
     monkeypatch.setattr(
@@ -141,16 +152,14 @@ def test_run_reference_production_activates_composition_before_uvicorn(
     assert "Local Workspace" in served_app[0].title
 
 
-def test_run_reference_production_uses_same_composition_stores(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_run_reference_production_uses_same_composition_stores(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lkw-store-continuity-key")
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", "lkw-reference-store-continuity-tenant")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_TASK_CONTROL", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_INTERACTIONS", "false")
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    _use_strict_admissible_host_settings(monkeypatch, tmp_path / "sandbox")
     apply_strict_product_memory_test_patches(monkeypatch)
     stub_llm = PrefixStubLLMAdapter(prefix="lkw-store-continuity")
     monkeypatch.setattr(
