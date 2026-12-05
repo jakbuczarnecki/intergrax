@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 from scripts.gates.check_pdc_partial_inventory import (
+    PDC_DEBT_REGISTER,
     TABLE_B_DOC,
+    check_pdc_partial_inventory,
     load_canonical_partial_row_identities,
     load_pdc_partial_debt_table_b,
     validate_pdc_partial_inventory,
@@ -108,3 +110,70 @@ def test_nt_debt_04_1_refuses_canonical_section_absent(tmp_path: Path) -> None:
     expected, parse_issues = load_canonical_partial_row_identities(dent)
     assert not expected
     assert any("section 13" in item for item in parse_issues)
+
+
+def _register_with(tmp_path: Path, line: str) -> Path:
+    canonical = PDC_DEBT_REGISTER.read_text(encoding="utf-8")
+    changed = tmp_path / "register.md"
+    changed.write_text(canonical.replace("## 13.", f"{line}\n\n## 13.", 1), encoding="utf-8")
+    return changed
+
+
+def test_nt_debt_04_3_undisposed_partial_declaration_fails(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D1-99 | DEBT: synthetic; keeps row PDC-D1-R999 PARTIAL |")
+
+    violations = check_pdc_partial_inventory(register_path=register)
+
+    assert "undisposed PARTIAL declaration: PDC-D1-R999" in violations
+
+
+def test_unmodified_register_has_no_violation() -> None:
+    assert check_pdc_partial_inventory() == []
+
+
+def test_backticked_partial_is_a_declaration(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D1-99 | row PDC-D1-R999 stays `PARTIAL` |")
+
+    assert "undisposed PARTIAL declaration: PDC-D1-R999" in check_pdc_partial_inventory(register_path=register)
+
+
+def test_shorthand_ids_after_a_full_id_are_each_reported(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D1-99 | rows PDC-D1-R997, R998, R999 PARTIAL |")
+
+    violations = check_pdc_partial_inventory(register_path=register)
+
+    for row in ("PDC-D1-R997", "PDC-D1-R998", "PDC-D1-R999"):
+        assert f"undisposed PARTIAL declaration: {row}" in violations
+
+
+def test_one_cell_with_a_disposed_and_an_undisposed_row(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D1-99 | rows PDC-D1-R009 and PDC-D1-R999 PARTIAL |")
+
+    violations = check_pdc_partial_inventory(register_path=register)
+
+    assert "undisposed PARTIAL declaration: PDC-D1-R999" in violations
+    assert "undisposed PARTIAL declaration: PDC-D1-R009" not in violations
+
+
+def test_exception_row_for_another_finding_disposes_nothing(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D6-99 | row PDC-D6-R020 PARTIAL |")
+
+    assert "undisposed PARTIAL declaration: PDC-D6-R020" in check_pdc_partial_inventory(register_path=register)
+
+
+def test_shorthand_without_a_full_id_is_unreadable(tmp_path: Path) -> None:
+    register = _register_with(tmp_path, "| F-D1-99 | row R999 PARTIAL |")
+
+    violations = check_pdc_partial_inventory(register_path=register)
+
+    assert any(item.startswith("unreadable PARTIAL declaration: line ") for item in violations)
+
+
+def test_register_without_any_declaration_fails(tmp_path: Path) -> None:
+    canonical = PDC_DEBT_REGISTER.read_text(encoding="utf-8")
+    silent = tmp_path / "register.md"
+    silent.write_text(canonical[canonical.index("## 13.") :], encoding="utf-8")
+
+    violations = check_pdc_partial_inventory(register_path=silent)
+
+    assert "register declares no PARTIAL rows outside section 13" in violations
