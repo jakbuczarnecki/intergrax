@@ -300,6 +300,13 @@
           "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053"
         }
       }
+    },
+    {
+      "prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073",
+      "exit": 1,
+      "summary": "7 failed, 12 passed in 1.43s",
+      "log_sha256": "73ee5babf7912c6447f27e0c573f8cbfa65f32f347088fef24025a5d71d08e33",
+      "overlay": {}
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -308,8 +315,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 18,
-    "EVIDENCE_MISSING": 2
+    "RED_AT_PREFIX": 19,
+    "EVIDENCE_MISSING": 1
   },
   "rows": [
     {
@@ -784,11 +791,30 @@
     },
     {
       "frz_id": "FRZ-DEBT-04",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1)",
-      "reason": "The cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "PARTIAL inside frozen scope = 0: A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3).",
+      "reason": "Mechanism-aligned prefix FAILED: the inventory gate accepted a register that declares an undisposed PARTIAL row. The identical test PASSED once the gate checks declarations against Table B and the exception register (T-IGX-051-F amendment A1).",
       "due_ticket": "T-IGX-051-F",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails",
+          "counted": true,
+          "prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073",
+          "fix_commit": "489a1313b6df0ad9778a6663fdb33ae88ff9cd28",
+          "pin_sha": "489a1313b6df0ad9778a6663fdb33ae88ff9cd28",
+          "test_blob_sha": "babc47a6a1b79126cb54834d527a28650382564c",
+          "pin_blob_sha": "babc47a6a1b79126cb54834d527a28650382564c",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R999' in []",
+            "tests\\unit\\architecture\\test_rw_gates_partial_inventory.py:127: AssertionError"
+          ],
+          "prefix_log_sha256": "73ee5babf7912c6447f27e0c573f8cbfa65f32f347088fef24025a5d71d08e33",
+          "pin_log_sha256": "1603934616735b7d3331b52aa364f47032347362b03a46201bf413d05af71b69"
+        },
         {
           "node": "tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard",
           "counted": false,
@@ -805,7 +831,8 @@
           ],
           "prefix_log_sha256": "847eef1e2e05dd486c21096817a05f8d1bc8e4f797e144557a03c49d6cdd5c55"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073"
     },
     {
       "frz_id": "FRZ-EXE-02",
