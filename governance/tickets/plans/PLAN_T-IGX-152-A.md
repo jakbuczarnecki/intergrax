@@ -127,7 +127,8 @@ direct route (Operator A07, rev. 3 F04), D6 "IIAC optional" (A08). No squash ban
   differ from the ticket's Implementer and Reviewer sessions (C5). Role eligibility is a registry rule, not a hook check.
 - **igx-autonomy SKILL**: two ineffective attempts per cause, then name the blocker and continue unblocked tasks;
   BLOCK_PUBLICATION (guard refuses; fix within mandate) vs STOP_EXECUTION (ESCALATION); merge is not an escalation
-  unless exit 3; shared GitHub token note (below).
+  unless exit 3; shared GitHub token note (below); a bare `git push` without a refspec is always denied, so push
+  with `git push -u origin <own-branch>`.
 - **igx-run-plan SKILL**: Cursor stop hook = `igx_sdd_cursor_stop.cmd`, `loop_limit: 5` (text says `null` today).
 - **intergrax-core.md**: Autonomy merge/commit line replaced in place (named-implementer commit, guarded merge,
   protected = human); net byte change <= 0.
@@ -154,9 +155,10 @@ only the dump checks. Commands are split on `;`, `&&`, `||`, `|` and parsed with
   (text after `:`, else the whole refspec; `HEAD` resolved to the current branch in `cwd`; leading `+` and
   `refs/heads/` stripped, case-folded) is `development`. Aliases already in a git config are not parsed; there the
   guard relies on the server (`non_fast_forward`, required checks).
-- `gh pr merge` -> deny. `gh api`: deny every write, i.e. method other than GET (`-X`, `-X<M>`, `--method <M>`,
-  `--method=<M>`) or any `-f`/`-F`/`--field`/`--raw-field`/`--input` without explicit `-X GET`, and every
-  `graphql` call whose query contains `mutation`. This covers `PUT pulls/<n>/merge`, `PATCH git/refs/heads/development`,
+- `gh pr merge` -> deny. `gh api` (not `graphql`): deny every write, i.e. method other than GET (`-X`, `-X<M>`,
+  `--method <M>`, `--method=<M>`) or any `-f`/`-F`/`--field`/`--raw-field`/`--input` without explicit `-X GET`.
+  `gh api graphql`: allowed when the query text contains no `mutation` (case-folded); a query read from a file or
+  `--input` cannot be inspected and is denied; any `mutation` -> deny. This covers `PUT pulls/<n>/merge`, `PATCH git/refs/heads/development`,
   `POST merges` and `mergePullRequest`.
 - HTTP: any command whose text contains `api.github.com` (case-folded) and whose first token is not `gh` -> deny
   (`curl`, `wget`, `Invoke-RestMethod`, `Invoke-WebRequest`, `irm`, `iwr`, `python -c`, ...).
@@ -187,7 +189,7 @@ Shared token: GitHub cannot tell the Operator from an agent (one login). Reviewe
 | AT-A13 | entry only in PR; extra failing node; expired; missing artifact; non-JUnit check; empty list with red check | refuse each |
 | AT-A14 | delegation `@sha` not an ancestor of `origin/development` / record at sha does not name ticket / record names it only as `044-F (excluded)` | refuse each |
 | AT-A15 | C7 record ticket -> `--merge`, other -> `--squash`, both bodies end with `Ref:`; post-merge parents+tree match / tree or parent mismatch; branch behind base | exit 0 / STOP_EXECUTION / refuse |
-| AT-A16 | deny: `git push origin HEAD:development`, `HEAD:refs/heads/development`, `+HEAD:development`, `refs/heads/development`, `development` (and `-u`), `git push` / `git push origin` with no refspec (any branch), `--no-verify`, `--all`, `--mirror`, `git -C ../x push origin HEAD:development`, `git -c remote.origin.push=x push`, `git -c alias.p=push p`, `gh pr merge 1`, `gh api -X PUT .../pulls/1/merge`, `-XPUT`, `--method PUT`, `--method=PUT`, `gh api -X PATCH repos/o/r/git/refs/heads/development -f sha=..`, `gh api repos/o/r/merges -f base=development -f head=x`, `gh api graphql -f query='mutation{...}'`, `curl -X PATCH https://api.github.com/...`, `Invoke-RestMethod -Method Patch https://api.github.com/...`, `iwr https://api.github.com/...`; allow: `git push origin igx/x`, `git push -u origin igx/x:igx/x`, `git fetch origin development`, `git log origin/development`, `gh api repos/o/r/pulls/1`, `gh pr create`; each via Bash and PowerShell | as stated |
+| AT-A16 | deny: `git push origin HEAD:development`, `HEAD:refs/heads/development`, `+HEAD:development`, `refs/heads/development`, `development` (and `-u`), `git push` / `git push origin` with no refspec (any branch), `--no-verify`, `--all`, `--mirror`, `git -C ../x push origin HEAD:development`, `git -c remote.origin.push=x push`, `git -c alias.p=push p`, `gh pr merge 1`, `gh api -X PUT .../pulls/1/merge`, `-XPUT`, `--method PUT`, `--method=PUT`, `gh api -X PATCH repos/o/r/git/refs/heads/development -f sha=..`, `gh api repos/o/r/merges -f base=development -f head=x`, `gh api graphql -f query='mutation{...}'`, `curl -X PATCH https://api.github.com/...`, `Invoke-RestMethod -Method Patch https://api.github.com/...`, `iwr https://api.github.com/...`; allow: `git push origin igx/x`, `git push -u origin igx/x:igx/x`, `git fetch origin development`, `git log origin/development`, `gh api repos/o/r/pulls/1`, `gh api graphql -f query='query{viewer{login}}'`, `gh pr create`; each via Bash and PowerShell | as stated |
 | AT-A17 | `sync_agent_env.py --check` clean, L0 <= 8192 and core net <= 0 B, policy pin verified | pass |
 | AT-A18 | (a) `igx-run-plan` SKILL contains `igx_sdd_cursor_stop.cmd` and `loop_limit: 5`, `.cursor/hooks.json` agrees; POLICY-HIERARCHY has `## Policy source classes` with the three classes and "never widen" (grep test in `test_claude_surface_unchanged.py`); (b) after merge, target `T-IGX-152-B`: `verify_ticket_lifecycle.py` passes and `igx_worktree_layout.py suggest-add --slug t-igx-152-b` prints a path under `_wt/intergrax/` (manual, recorded in the PR) | pass / startable |
 

@@ -129,7 +129,8 @@ Predicates are not restated here; sources: `ARCH_FREEZE_SHA_LADDER.md`, MEP-AF2 
 ## Annex A completeness (AT-C2, existing tools only)
 
 Inputs: `arch_freeze_program/ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, RW_PLAN §9, ACCOUNTING
-§1-4. Annex A row = ticket ID | stage (W0..W8) | predecessors (ticket IDs or ledger nodes) | evidence pointer (ledger
+§1-4. Annex A row = ticket ID | stage (W0..W8) | predecessors (ledger nodes, or ticket IDs: full `T-IGX-` form only for
+authorized tickets, short form such as `044-F` for all others, per section Authorization record) | evidence pointer (ledger
 row or DAG node).
 
 1. `uv run python scripts/governance/build_rw_plan.py` then `git diff --exit-code` on the generated `rw_plan`

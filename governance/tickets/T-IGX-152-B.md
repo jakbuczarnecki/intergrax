@@ -8,7 +8,7 @@ re-disposed. Documentation and authorization record only. Implementation starts 
 
 ## Plan digest
 
-Plan digest: 39fd9cc3abebf3481fbb00a9f633d74ddf528f3f28c84b9cd62bab5eaacad2e3
+Plan digest: b72f9af22996c28822d0bf819817df65a84db14df47258e0a781a3df49e63b34
 Plan: governance/tickets/plans/PLAN_T-IGX-152-B.md
 
 ## Approved
