@@ -37,15 +37,15 @@ Script: `check_register_dir(directory: Path) -> list[str]`, sorted findings; sta
 
 Readiness gaps (ingested, unrated or unowned rows allowed by the schema) are not findings. Git evidence pointers are not resolved.
 
-Workflow: name and job id `enterprise-debt-register`; `pull_request` and `push` to `main` and `development`; no `paths` filter, no job `if`, no `continue-on-error`; `permissions: contents: read`; runner, Python, action pins and `uv sync --extra dev-ci --frozen` as in `ticket-governance.yml`; one step `uv run --frozen python scripts/governance/check_enterprise_debt_register.py`. Not a required check; not an ENT manifest check.
+Workflow: name and job id `enterprise-debt-register`; triggers: `pull_request:` verbatim as in `ticket-governance.yml` (which has no branch list), plus `push:` with `branches: [main, development]` (the list in `unit-tests.yml`); no `paths` filter, no job `if`, no `continue-on-error`; `permissions: contents: read`; runner, Python, action pins and `uv sync --extra dev-ci --frozen` as in `ticket-governance.yml`; one step `uv run --frozen python scripts/governance/check_enterprise_debt_register.py`. Not a required check; not an ENT manifest check.
 
 ## 5. Test contract
 
-One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. No command was run while planning.
+One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. Step 1 is literal (Git Bash): the lock is removed also on failure; acquire exit `2` means nothing ran and is not a test result. No command was run while planning.
 
 Red-first commit: both tests and a stub returning `[]`, so seeded mutations of a `tmp_path` register copy (one per check) fail on assertions, not on import. The workflow test starts with `assert path.is_file()` and rejects a path filter, job `if`, removed step and `continue-on-error`.
 
-1. `uv run pytest tests/unit/governance/test_check_enterprise_debt_register.py tests/unit/governance/test_pt_r02_eder_workflow.py`
+1. `python D:/Projekty/_wt/_locks/_acquire.py && (trap 'rm -f D:/Projekty/_wt/_locks/pytest.lock' EXIT; uv run pytest tests/unit/governance/test_check_enterprise_debt_register.py tests/unit/governance/test_pt_r02_eder_workflow.py)`
 2. `uv run python scripts/governance/check_enterprise_debt_register.py` (expected exit `0`; not verified on current data)
 3. `uv run ruff check scripts/governance/check_enterprise_debt_register.py tests/unit/governance/test_check_enterprise_debt_register.py tests/unit/governance/test_pt_r02_eder_workflow.py`
 4. `uv run python -m scripts.governance.igx_gov ticket`
@@ -64,7 +64,7 @@ Red-first commit: both tests and a stub returning `[]`, so seeded mutations of a
 ## 7. Risks and escalation triggers
 
 - Risks: current data red on first run; merge order with other `.github/` writers delays past G2.
-- Escalate: red committed data; schema and README contradiction; ruleset or settings change needed (forbidden action).
+- Escalate: red committed data; schema/field shape differs from section 4; schema and README contradiction; ruleset or settings change needed (forbidden action).
 
 ## 8. Review and out of scope
 

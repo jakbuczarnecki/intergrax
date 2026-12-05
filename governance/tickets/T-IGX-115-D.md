@@ -58,6 +58,17 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+State note: implemented on branch `af-impl-kr`; `pymongo.errors` import moved into `mongodb.opens`; the two write-set files also got the ruff and format fixes the commit gate requires. `ruff check` on the whole directory and `test_mongodb.py` keep pre-existing findings outside this ticket. Live MongoDB not proven. Independent review pending.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-D/red.txt` | `uv run pytest tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py -q` | red: 1 failed (test_vendor_sdk_imports_stay_inside_provider_packages: pymongo import in mongodb.client), 13 passed | `4a7b75c075757a074728db4fed9628efed9420ae15f1b3c3e1119489b385d60e` |
+| `.tmp/proof/115-D/green.txt` | `uv run pytest tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py -q` | green: 14 passed | `85b33446ed64c1daf5c849f43012bc8ece2465d8045bc54be00fac5dfcd3bcca` |
+| `.tmp/proof/115-D/ruff.txt` | `uv run ruff check intergrax/integrations/providers/document_store/mongodb` | 7 errors, all in files outside the write set (22 on base, ruff-base.txt); client.py and opens.py are clean | `7e341ab77efc8e314bdd4c669378addbbe4c48c00f7a7e39428fc03180bb0e4b` |
+| `.tmp/proof/115-D/mongodb.txt` | `uv run pytest tests/unit/integrations/providers/document_store/test_mongodb.py -q` | extra regression: 26 failed, 12 passed; same totals on base files (base-mongodb.txt): integration wrapper API reds, not caused here | `5ab67f156cedcb309fb0457be5a6613f4e2f54a69972ca05e9d413ba4eafba8d` |

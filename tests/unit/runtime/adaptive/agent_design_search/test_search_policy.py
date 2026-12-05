@@ -19,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentDesignObjective,
     AggregateResourceLimits,
     BaselineConfigurationRef,
+    ResourceAccountingEvidence,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
@@ -319,3 +320,83 @@ def test_ledger_reconciliation_failure_blocks_admission() -> None:
     assert not policy.accounting_reconciled
     blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
     assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+
+
+class RecordingConsumeLedger(AdasLabBudgetLedger):
+    """Record every consume attempt and optionally fail from the configured one."""
+
+    def __init__(self, *, fail_on: int | None = None) -> None:
+        super().__init__()
+        self._fail_on = fail_on
+        self.attempts = 0
+        self.consumed: list[BudgetUsageTotals] = []
+
+    def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
+        self.attempts += 1
+        if self._fail_on is not None and self.attempts >= self._fail_on:
+            raise RuntimeError("ledger consume failed")
+        self.consumed.append(amounts)
+
+
+@pytest.mark.parametrize(
+    ("tokens", "monetary", "fail_on", "expected_tokens", "expected_monetary", "expected_attempts"),
+    [
+        pytest.param(None, 0.0, None, None, 0.0, 1, id="candidate-tokens-unknown"),
+        pytest.param(3.0, None, None, 13.0, None, 1, id="candidate-monetary-unknown"),
+        pytest.param(3.0, 0.0, 2, 13.0, 0.0, 2, id="candidate-ledger-failure"),
+    ],
+)
+def test_failed_second_reconciliation_preserves_aggregate_observations(
+    tokens: float | None,
+    monetary: float | None,
+    fail_on: int | None,
+    expected_tokens: float | None,
+    expected_monetary: float | None,
+    expected_attempts: int,
+) -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    ledger = RecordingConsumeLedger(fail_on=fail_on)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
+    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    policy.mark_dispatched()
+    policy.reconcile_execution(
+        tokens=10.0,
+        monetary=0.0,
+        execution_id="exec_0123456789abcdef0123456789abcdef",
+    )
+    admitted, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    assert admitted is SearchAdmissionOutcome.ADMITTED
+    policy.mark_dispatched()
+    evidence = policy.reconcile_execution(
+        tokens=tokens,
+        monetary=monetary,
+        execution_id="exec_f123456789abcdef0123456789abcdef",
+    )
+    assert evidence == ResourceAccountingEvidence(
+        tokens_consumed=expected_tokens,
+        monetary_consumed=expected_monetary,
+        root_executions_consumed=2,
+    )
+    assert policy.root_executions_consumed == 1
+    assert policy.accounting_reconciled is False
+    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-2")
+    assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
+    assert ledger.attempts == expected_attempts
+    assert len(ledger.consumed) == 1
+
+
+def test_third_root_admission_rejected() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
+    for execution_id in ("exec_0123456789abcdef0123456789abcdef", "exec_f123456789abcdef0123456789abcdef"):
+        assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+        policy.mark_dispatched()
+        policy.reconcile_execution(tokens=1.0, monetary=0.0, execution_id=execution_id)
+    outcome, stop = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    assert outcome is SearchAdmissionOutcome.REJECTED_BUDGET
+    assert stop is not None
+    assert stop.detail == "root execution budget exhausted"

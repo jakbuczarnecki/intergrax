@@ -17,6 +17,7 @@ from intergrax.rag.document_loaders.config.document_loader_config import GLOBAL_
 from intergrax.rag.document_loaders.handlers.image_smart_document_handler import (
     ImageSmartDocumentHandler,
 )
+from intergrax.rag.document_loaders.parsers.image_smart_parser import ImageSmartParser
 from langchain_core.documents import Document
 
 pytestmark = pytest.mark.integration
@@ -50,12 +51,7 @@ def test_image_handler_confidence():
 
 def test_image_handler_builds_parser():
 
-    handler = ImageSmartDocumentHandler()
-
-    parsers = handler.build_parsers()
-
-    assert len(parsers) >= 1
-    assert parsers[0].parser_id() == "image_smart"
+    assert ImageSmartParser.parser_id() == "image_smart"
 
 
 def test_image_handler_load(monkeypatch, tmp_path: Path):

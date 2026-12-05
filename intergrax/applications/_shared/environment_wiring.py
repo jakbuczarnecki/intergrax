@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
@@ -131,6 +131,7 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 from intergrax.core.plugin_env import discover_plugins_enabled
 from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
+from intergrax.core.plugins.installed_digest import installed_tree_digest
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
 )
@@ -140,6 +141,9 @@ from intergrax.core.security_bootstrap import (
 )
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory, LabSelectorOptIn
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
     create_default_embedding_manager,
@@ -197,6 +201,18 @@ def _security_plugin_bootstrap_errors(
     if not errors:
         errors.append("security plugin bootstrap admission is not acceptable")
     return tuple(errors)
+
+
+def _compose_plugin_provenance(
+    env: ApplicationEnvironmentProfile,
+    plugin_provenance: PluginProvenanceAdmission | None,
+) -> PluginProvenanceAdmission | None:
+    """Bind STRICT plugin admission to the installed files; an injected resolver is kept."""
+    if env.execution_mode is not ExecutionMode.STRICT or plugin_provenance is None:
+        return plugin_provenance
+    if plugin_provenance.installed_digest_resolver is not None:
+        return plugin_provenance
+    return replace(plugin_provenance, installed_digest_resolver=installed_tree_digest)
 
 
 def _bootstrap_application_security_providers(
@@ -316,6 +332,7 @@ def wire_application_environment(
     human_decision_store: HumanDecisionPersistence | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
     storage_audit_sink: StorageAccessAuditSink | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -324,6 +341,7 @@ def wire_application_environment(
     """
     normalized_tenant_id = _normalize_host_tenant_id(tenant_id)
     bootstrap_application_integration_catalog()
+    plugin_provenance = _compose_plugin_provenance(env, plugin_provenance)
     security_bootstrap = _bootstrap_application_security_providers(env, plugin_provenance)
     _assert_strict_security_bootstrap_acceptable(env, security_bootstrap)
     context_bootstrap = bootstrap_application_context_catalog()
@@ -388,6 +406,8 @@ def wire_application_environment(
         register_shipped=True,
         skill_bundle_ids=skill_bundle_ids,
         discover_entry_points=discover_plugins_enabled(),
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
     )
     assert_strict_tool_bootstrap_acceptable(env, catalog_bootstrap.tool_plugin_load_report)
     assert_strict_skill_bootstrap_acceptable(env, catalog_bootstrap.skill_plugin_load_report)
@@ -447,10 +467,17 @@ def wire_application_environment(
             },
         )
 
+    # Platform-owned admission evidence (e.g. live gate qualification); never provider-declared.
+    memory_qualification_registry = (
+        memory_admission_evidence.qualification_registry if memory_admission_evidence else None
+    )
+    memory_durability_registry = memory_admission_evidence.durability_registry if memory_admission_evidence else None
     memory_wiring = resolve_memory_platform_wiring(
         env,
         integration_profile=resolved_integration,
         tenant_id=normalized_tenant_id,
+        qualification_evidence_registry=memory_qualification_registry,
+        durability_evidence_registry=memory_durability_registry,
     )
     assert_strict_memory_bootstrap_acceptable(env, memory_wiring)
     from intergrax.applications._shared.memory_wiring import (
@@ -469,6 +496,8 @@ def wire_application_environment(
             integration_profile=resolved_integration,
             memory_wiring=memory_wiring,
             rag_stack=rag_stack,
+            qualification_evidence_registry=memory_qualification_registry,
+            durability_evidence_registry=memory_durability_registry,
         )
         user_profile_manager = build_user_profile_manager(
             memory_wiring.user_profile_store,

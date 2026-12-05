@@ -189,6 +189,7 @@ from intergrax.contracts.meaningful_side_effect_policy import (
     MeaningfulSideEffectPolicyEvaluator,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -344,6 +345,7 @@ def build_harness_host_runtime(
     human_decision_store: HumanDecisionPersistence | None = None,
     disable_human_decision_persistence: bool = False,
     runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -408,6 +410,7 @@ def build_harness_host_runtime(
         application_skill_registry=application_skill_registry,
         agent_contract_authority=resolved_agent_contract_authority,
         human_decision_store=human_decision_store,
+        plugin_provenance=plugin_provenance,
     )
     from intergrax.skills.skill_execution_pinning_wiring import (
         resolve_skill_execution_pinning_wiring,

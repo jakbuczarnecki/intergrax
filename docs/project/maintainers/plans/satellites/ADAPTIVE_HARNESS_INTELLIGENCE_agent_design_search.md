@@ -8,8 +8,8 @@
 **Architecture hub:** [`architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md)
 **Architecture satellite:** [`ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](../../../architecture/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)
 **ADR:** [`ADR-ADAPT-002`](../../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md)
-**Status:** Planned - Phase **AHI-ADAS-00** complete; implementation begins at **AHI-ADAS-10**  
-**Last updated:** 2026-12-01 (W1-B01-D corrective qualification receipt; product @ `88b85392559783666c97878d6b620de7dc66517f`)
+**Status:** AHI-ADAS-00 Done; AHI-ADAS-10 delivered (LAB), acceptance **PENDING**; selected 20/30/40 obligations implemented in the W1 LAB profile, partial, phases not closed  
+**Last updated:** 2026-12-04 - W1-B05 documentation status reconciliation (no acceptance change). Previous: 2026-12-01 (W1-B01-D corrective qualification receipt; product @ `88b85392559783666c97878d6b620de7dc66517f`)
 
 ---
 
@@ -55,6 +55,8 @@ Production mutation requires explicit promotion and human approval by default.
 
 ### 1.4 Gate before code
 
+> Historical pre-implementation gate for **AHI-ADAS-10**, retained for record; this note does not assert that it was passed.
+
 Before implementing **AHI-ADAS-10**, run a scoped audit with these checks:
 
 ```text
@@ -95,10 +97,10 @@ objective
 
 ```text
 AHI-ADAS-00  Documentation and ADR                    Done
-AHI-ADAS-10  Contracts and candidate archive           Planned
-AHI-ADAS-20  Scaffold bridge and static gate           Planned
-AHI-ADAS-30  Candidate evaluation and utility          Planned
-AHI-ADAS-40  Search controller and strategies          Planned
+AHI-ADAS-10  Contracts and candidate archive           Delivered (LAB), not closed
+AHI-ADAS-20  Scaffold bridge and static gate           Partial (W1 LAB), not closed
+AHI-ADAS-30  Candidate evaluation and utility          Partial (W1 LAB), not closed
+AHI-ADAS-40  Search controller and strategies          Partial (W1 LAB), not closed
 AHI-ADAS-50  Hooks and lifecycle events                Planned
 AHI-ADAS-60  Optional Tier-2 MAS agents                Planned
 AHI-ADAS-70  Shadow/canary/promotion bridge            Planned
@@ -147,10 +149,10 @@ Parallel tracing system
 | Architecture topic | Section | Task IDs |
 |--------------------|---------|----------|
 | Canonical ADAS inside AHI decision | Architecture §1–§7, ADR-ADAPT-002 | AHI-ADAS-00.* |
-| Operational envelope | Architecture §13.0 | AHI-ADAS-10.1–10.2 |
-| Objective/search/candidate contracts | Architecture §13.1–§13.6 | AHI-ADAS-10.1–10.6 |
-| Evidence bundle | Architecture §13.7 | AHI-ADAS-10.7, AHI-ADAS-30.8, AHI-ADAS-70.6 |
-| Candidate archive and lineage | Architecture §19 | AHI-ADAS-10.8–10.12 |
+| Operational envelope | Architecture §13.0 | AHI-ADAS-10.2 |
+| Objective/search/candidate contracts | Architecture §13.1–§13.6 | AHI-ADAS-10.2–10.7 |
+| Evidence bundle | Architecture §13.7 | AHI-ADAS-10.8, AHI-ADAS-30.8, AHI-ADAS-70.6 |
+| Candidate archive and lineage | Architecture §19 | AHI-ADAS-10.9–10.12 |
 | Retention and cleanup | Architecture §19.1 | AHI-ADAS-90.1–90.4 |
 | Scaffold bridge | Architecture §9, §12.4 | AHI-ADAS-20.1–20.4 |
 | Static gate | Architecture §20 | AHI-ADAS-20.5–20.10 |
@@ -229,23 +231,23 @@ python -m compileall intergrax/runtime/adaptive/agent_design_search
 
 ### Phase AHI-ADAS-20 - Scaffold bridge and static gate
 
-**Status:** Planned  
+**Status:** Partial (W1 LAB), not closed; per-row status below  
 **Purpose:** Materialize candidate agents safely through the existing scaffold and block unsafe candidates before evaluation.
 
 | ID | Deliverable | Status | Priority | Acceptance |
 |----|-------------|--------|----------|------------|
-| AHI-ADAS-20.1 | `AgentScaffoldBridge` protocol/facade | Planned | Critical | Converts `AgentCandidateDraft` to existing scaffold invocation model |
-| AHI-ADAS-20.2 | Sandbox materialization path | Planned | Critical | Candidate output under `build/adaptive_harness/agent_design_search/candidates/<candidate_id>` |
-| AHI-ADAS-20.3 | Scaffold pattern validation | Planned | High | Allows only known scaffold/cognitive patterns unless registry declares extension |
-| AHI-ADAS-20.4 | Scaffold output manifest | Planned | High | Captures files, hashes, contract ref, prompt refs, smoke test refs |
-| AHI-ADAS-20.5 | `AgentStaticGate` | Planned | Critical | Runs before evaluation; failed candidates archived with reason |
-| AHI-ADAS-20.6 | AgentContract validation | Planned | Critical | Contract exists, schema valid, risk and max steps declared |
-| AHI-ADAS-20.7 | Capability validation | Planned | Critical | Capability IDs are syntactically valid and allowed for objective |
-| AHI-ADAS-20.8 | Forbidden import/path checks | Planned | Critical | Blocks `applications.*`, runtime edits, direct PolicyEngine bypass, forbidden file paths |
-| AHI-ADAS-20.9 | Tool policy validation | Planned | High | Candidate declares allowed/forbidden tools and no unmanaged tool access |
-| AHI-ADAS-20.10 | Smoke test presence check | Planned | High | Generated candidate has smoke test or documented evaluation stub |
-| AHI-ADAS-20.11 | Static gate result model | Planned | High | Structured result can be embedded into evidence bundle |
-| AHI-ADAS-20.12 | Unit tests for bridge/gate | Planned | Critical | Unsafe candidate fixtures rejected; safe scaffolded fixture passes |
+| AHI-ADAS-20.1 | `AgentScaffoldBridge` protocol/facade | DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2) | Critical | Converts `AgentCandidateDraft` to existing scaffold invocation model |
+| AHI-ADAS-20.2 | Sandbox materialization path | DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2) | Critical | Candidate output under `build/adaptive_harness/agent_design_search/candidates/<candidate_id>` |
+| AHI-ADAS-20.3 | Scaffold pattern validation | DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2) | High | Allows only known scaffold/cognitive patterns unless registry declares extension |
+| AHI-ADAS-20.4 | Scaffold output manifest | DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2) | High | Captures files, hashes, contract ref, prompt refs, smoke test refs |
+| AHI-ADAS-20.5 | `AgentStaticGate` | IMPLEMENTED_PENDING_QUALIFICATION (configuration-only) / acceptance **PENDING** | Critical | Runs before evaluation; failed candidates archived with reason |
+| AHI-ADAS-20.6 | AgentContract validation | NOT_STARTED (contract drafts are rejected, not validated) | Critical | Contract exists, schema valid, risk and max steps declared |
+| AHI-ADAS-20.7 | Capability validation | PARTIALLY_SATISFIED (declared capabilities rejected only) / acceptance **PENDING** | Critical | Capability IDs are syntactically valid and allowed for objective |
+| AHI-ADAS-20.8 | Forbidden import/path checks | NOT_STARTED | Critical | Blocks `applications.*`, runtime edits, direct PolicyEngine bypass, forbidden file paths |
+| AHI-ADAS-20.9 | Tool policy validation | PARTIALLY_SATISFIED (declared tool policy rejected only) / acceptance **PENDING** | High | Candidate declares allowed/forbidden tools and no unmanaged tool access |
+| AHI-ADAS-20.10 | Smoke test presence check | NOT_STARTED | High | Generated candidate has smoke test or documented evaluation stub |
+| AHI-ADAS-20.11 | Static gate result model | IMPLEMENTED_PENDING_QUALIFICATION / acceptance **PENDING** | High | Structured result can be embedded into evidence bundle |
+| AHI-ADAS-20.12 | Unit tests for bridge/gate | PARTIALLY_SATISFIED (`test_static_gate.py` only) / acceptance **PENDING** | Critical | Unsafe candidate fixtures rejected; safe scaffolded fixture passes |
 
 **Gates:**
 
@@ -254,28 +256,30 @@ pytest tests/unit/runtime/adaptive/agent_design_search/test_scaffold_bridge.py
 pytest tests/unit/runtime/adaptive/agent_design_search/test_static_gate.py
 ```
 
+`test_scaffold_bridge.py` is **not yet present** (scaffold deferred). Present W1 module: `test_static_gate.py`.
+
 **Non-goals:** No offline quality evaluation and no production registration.
 
 ---
 
 ### Phase AHI-ADAS-30 - Candidate evaluation and utility scoring
 
-**Status:** Planned  
+**Status:** Partial (W1 LAB), not closed; per-row status below  
 **Purpose:** Compare candidate agents against baselines using existing evaluation, signal, cost, and regression concepts.
 
 | ID | Deliverable | Status | Priority | Acceptance |
 |----|-------------|--------|----------|------------|
-| AHI-ADAS-30.1 | `AgentCandidateEvaluator` facade | Planned | Critical | Runs candidate evaluation after static gate only |
-| AHI-ADAS-30.2 | Baseline runner adapter | Planned | Critical | Resolves baseline agent/candidate/current profile for comparison |
-| AHI-ADAS-30.3 | Candidate runner adapter | Planned | Critical | Runs scaffolded candidate in isolated evaluation host |
-| AHI-ADAS-30.4 | Golden scenario adapter | Planned | Critical | Candidate and baseline evaluated on same golden set |
-| AHI-ADAS-30.5 | Negative/adversarial scenario adapter | Planned | High | Captures negative and adversarial pass rates |
-| AHI-ADAS-30.6 | Cost/latency/token collection | Planned | Critical | Metrics align with `HarnessOutcomeSignal` fields |
-| AHI-ADAS-30.7 | `compute_agent_candidate_utility()` | Planned | Critical | Computes `U_agent` with quality/cost/latency/HITL/regression/complexity/novelty/transfer terms |
-| AHI-ADAS-30.8 | Evidence bundle assembly for evaluation | Planned | Critical | Evaluation, static gate, cost/security results can be sealed |
-| AHI-ADAS-30.9 | Archive write after evaluation | Planned | Critical | Candidate record updated with result, utility delta, failure reasons |
-| AHI-ADAS-30.10 | Evaluation report CLI/helper | Planned | Medium | Prints best/worst candidates, deltas, cost summary, gate failures |
-| AHI-ADAS-30.11 | Unit/integration tests | Planned | Critical | Candidate vs baseline delta deterministic on fixtures |
+| AHI-ADAS-30.1 | `AgentCandidateEvaluator` facade | PARTIALLY_SATISFIED / acceptance **PENDING** | Critical | Runs candidate evaluation after static gate only |
+| AHI-ADAS-30.2 | Baseline runner adapter | PARTIALLY_SATISFIED (no production root execution port) / acceptance **PENDING** | Critical | Resolves baseline agent/candidate/current profile for comparison |
+| AHI-ADAS-30.3 | Candidate runner adapter | PARTIALLY_SATISFIED (configuration arm only; no scaffolded candidate) / acceptance **PENDING** | Critical | Runs scaffolded candidate in isolated evaluation host |
+| AHI-ADAS-30.4 | Golden scenario adapter | NOT_STARTED (dataset not consulted) | Critical | Candidate and baseline evaluated on same golden set |
+| AHI-ADAS-30.5 | Negative/adversarial scenario adapter | NOT_STARTED (rates synthesized) | High | Captures negative and adversarial pass rates |
+| AHI-ADAS-30.6 | Cost/latency/token collection | PARTIALLY_SATISFIED / acceptance **PENDING** | Critical | Metrics align with `HarnessOutcomeSignal` fields |
+| AHI-ADAS-30.7 | `compute_agent_candidate_utility()` | PARTIALLY_SATISFIED (`compute_utility` reused; `compute_agent_candidate_utility` absent) / acceptance **PENDING** | Critical | Computes `U_agent` with quality/cost/latency/HITL/regression/complexity/novelty/transfer terms |
+| AHI-ADAS-30.8 | Evidence bundle assembly for evaluation | PARTIALLY_SATISFIED (no objective or dataset digest) / acceptance **PENDING** | Critical | Evaluation, static gate, cost/security results can be sealed |
+| AHI-ADAS-30.9 | Archive write after evaluation | PARTIALLY_SATISFIED (candidate snapshots archived; candidate execution failure or incomplete accounting returns a failed run with no further archive write) / acceptance **PENDING** | Critical | Candidate record updated with result, utility delta, failure reasons |
+| AHI-ADAS-30.10 | Evaluation report CLI/helper | NOT_STARTED | Medium | Prints best/worst candidates, deltas, cost summary, gate failures |
+| AHI-ADAS-30.11 | Unit/integration tests | PARTIALLY_SATISFIED (evaluator and bridge unit tests) / acceptance **PENDING** | Critical | Candidate vs baseline delta deterministic on fixtures |
 
 **Gates:**
 
@@ -284,27 +288,29 @@ pytest tests/unit/runtime/adaptive/agent_design_search/test_candidate_evaluator.
 pytest tests/integration/runtime/adaptive/agent_design_search/test_candidate_evaluation_flow.py
 ```
 
+`test_candidate_evaluation_flow.py` is **not yet present**. Present W1 modules: `test_candidate_evaluator.py`, `test_experiment_bridge.py`.
+
 **Non-goals:** No search controller loop and no MAS generation.
 
 ---
 
 ### Phase AHI-ADAS-40 - Search controller and strategies
 
-**Status:** Planned  
+**Status:** Partial (W1 LAB), not closed; per-row status below  
 **Purpose:** Orchestrate bounded candidate search while keeping candidate generation pluggable.
 
 | ID | Deliverable | Status | Priority | Acceptance |
 |----|-------------|--------|----------|------------|
-| AHI-ADAS-40.1 | `AgentDesignSearchController` | Planned | Critical | Executes objective → candidate → scaffold → gate → eval → archive loop |
-| AHI-ADAS-40.2 | `AgentDesignContext` | Planned | Critical | Carries tenant, objective, baseline, archive history, budget, hooks |
-| AHI-ADAS-40.3 | `AgentDesignSearchPolicy` | Planned | Critical | max iterations/candidates/costs/no-improvement/complexity enforced |
-| AHI-ADAS-40.4 | Stop conditions | Planned | High | Stops on budget, max candidates, no improvement, repeated gate failure, operator cancel |
-| AHI-ADAS-40.5 | Ranking and selection | Planned | High | Ranks by utility delta with cost/regression penalties; preserves rejected candidates |
-| AHI-ADAS-40.6 | Search result model | Planned | High | Contains generated IDs, best candidate, stop reason, costs, report refs |
-| AHI-ADAS-40.7 | `AgentDesignStrategy` protocol | Planned | Critical | Strategy returns `AgentCandidateDraft`, never writes files directly |
-| AHI-ADAS-40.8 | `RuleBasedVariantStrategy` | Planned | Medium | Deterministic baseline strategy for tests and first MVP |
-| AHI-ADAS-40.9 | `MetaAgentSearchStrategy` stub | Planned | Medium | Interface only; no autonomous MAS agent yet |
-| AHI-ADAS-40.10 | Controller tests | Planned | Critical | Search flow archives every candidate and respects stop conditions |
+| AHI-ADAS-40.1 | `AgentDesignSearchController` | PARTIALLY_SATISFIED (no scaffold step) / acceptance **PENDING** | Critical | Executes objective → candidate → scaffold → gate → eval → archive loop |
+| AHI-ADAS-40.2 | `AgentDesignContext` | NOT_STARTED | Critical | Carries tenant, objective, baseline, archive history, budget, hooks |
+| AHI-ADAS-40.3 | `AgentDesignSearchPolicy` | PARTIALLY_SATISFIED (budget, deadline and cancel admission; no no-improvement or complexity limits) / acceptance **PENDING** | Critical | max iterations/candidates/costs/no-improvement/complexity enforced |
+| AHI-ADAS-40.4 | Stop conditions | PARTIALLY_SATISFIED (budget, deadline, cancel, incomplete accounting) / acceptance **PENDING** | High | Stops on budget, max candidates, no improvement, repeated gate failure, operator cancel |
+| AHI-ADAS-40.5 | Ranking and selection | PARTIALLY_SATISFIED (single-candidate comparative selection) / acceptance **PENDING** | High | Ranks by utility delta with cost/regression penalties; preserves rejected candidates |
+| AHI-ADAS-40.6 | Search result model | PARTIALLY_SATISFIED (`AgentDesignSearchRun`; no separate result model) / acceptance **PENDING** | High | Contains generated IDs, best candidate, stop reason, costs, report refs |
+| AHI-ADAS-40.7 | `AgentDesignStrategy` protocol | IMPLEMENTED_PENDING_QUALIFICATION / acceptance **PENDING** | Critical | Strategy returns `AgentCandidateDraft`, never writes files directly |
+| AHI-ADAS-40.8 | `RuleBasedVariantStrategy` | IMPLEMENTED_PENDING_QUALIFICATION / acceptance **PENDING** | Medium | Deterministic baseline strategy for tests and first MVP |
+| AHI-ADAS-40.9 | `MetaAgentSearchStrategy` stub | NOT_STARTED | Medium | Interface only; no autonomous MAS agent yet |
+| AHI-ADAS-40.10 | Controller tests | PARTIALLY_SATISFIED (controller and policy unit tests) / acceptance **PENDING** | Critical | Search flow archives every candidate and respects stop conditions |
 
 **Gates:**
 
@@ -312,6 +318,8 @@ pytest tests/integration/runtime/adaptive/agent_design_search/test_candidate_eva
 pytest tests/unit/runtime/adaptive/agent_design_search/test_search_controller.py
 pytest tests/unit/runtime/adaptive/agent_design_search/test_search_policy.py
 ```
+
+Present W1 modules: `test_search_controller.py`, `test_search_policy.py`, `test_strategies.py`, `test_minimum_adaptive_loop.py`. These are phase gates; the phase is not closed.
 
 **Non-goals:** Tier-2 MAS agents and production promotion.
 

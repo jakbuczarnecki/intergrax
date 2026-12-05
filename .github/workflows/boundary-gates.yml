@@ -1,0 +1,51 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+#
+# boundary-gates (ARCH-FREEZE W5 PT-S06, ticket T-IGX-053-I): the tier-boundary gates on every pull request.
+# Required status of this check is a repository ruleset setting recorded outside this file.
+# It has no `paths:` filter and no job-level `if:` so that it can become required without the never-reported hazard.
+# check_integration_vendor_imports.py is not wired: wiring a further gate needs an amendment of the ticket plan.
+
+name: boundary-gates
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boundary-gates-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  boundary-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal)
+        run: uv sync --extra dev-ci --frozen
+
+      - name: Tier boundary - intergrax must not import applications
+        run: uv run --frozen python scripts/maintenance/check_intergrax_no_applications_imports.py
+
+      - name: Tier boundary - agents must not import applications
+        run: uv run --frozen python scripts/maintenance/check_agents_no_tier3_imports.py
+
+      - name: Tier boundary - agents vendor imports
+        run: uv run --frozen python scripts/maintenance/check_agents_vendor_imports.py
+
+      - name: Tier boundary - agent registry bypass
+        run: uv run --frozen python scripts/maintenance/check_agent_registry_bypass.py

@@ -37,9 +37,9 @@ The file records the HEAD SHA and the literal results of section 5. Red results 
 
 ## 5. Test contract
 
-One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. No command was run while planning.
+One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (`_acquire.py`); never `-p no:cacheprovider`. Step 1 is literal (Git Bash): the lock is removed also on failure; acquire exit `2` means nothing ran and is not a test result. No command was run while planning.
 
-1. `uv run pytest tests/unit/architecture/test_seam_ledger_gate.py tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py`
+1. `python D:/Projekty/_wt/_locks/_acquire.py && (trap 'rm -f D:/Projekty/_wt/_locks/pytest.lock' EXIT; uv run pytest tests/unit/architecture/test_seam_ledger_gate.py tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py tests/unit/architecture/test_fc1_router_and_loop_construction_gate.py tests/unit/architecture/test_rw_bnd05_runtime_context_construction.py tests/unit/architecture/test_rw_exe02_agent_runtime_context_construction.py)`
 2. `uv run python scripts/maintenance/check_seam_ledger.py`
 3. `uv run python -m scripts.governance.igx_gov ticket`
 

@@ -4,15 +4,14 @@
 
 from __future__ import annotations
 
+import json
 import time
+from dataclasses import replace
+from datetime import UTC
 from unittest.mock import MagicMock
 
-from dataclasses import replace
-
-import json
 import pytest
-from pydantic import BaseModel
-
+from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
@@ -24,38 +23,41 @@ from intergrax.runtime.nexus.config_types import ToolsContextScope
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.contracts.execution_identity import RunId, TaskId
-from intergrax.runtime.nexus.tools.tool_loop import (
-    execute_planned_tool_calls,
-    run_bounded_tool_loop,
-    run_bounded_tool_loop_async,
+from intergrax.runtime.nexus.tools.atomic_planner_round import PLANNER_ROUND_TOOL_ID
+from intergrax.runtime.nexus.tools.investigation_proof import (
+    build_completed_observation_reference_index,
+    collect_available_evidence_ids,
 )
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
     PLANNER_ACTION_CONTEXT_TOOL_ID,
-    NativePlannerActionContextError,
     NativePlannerProtocolConfig,
     NativePlannerProtocolMode,
     NativePlannerRound,
     resolve_native_planner_protocol,
 )
-from intergrax.runtime.nexus.tools.atomic_planner_round import PLANNER_ROUND_TOOL_ID
-from intergrax.runtime.nexus.tools.investigation_proof import (
-    InvestigationProofValidationError,
-    build_completed_observation_reference_index,
-    collect_available_evidence_ids,
-)
 from intergrax.runtime.nexus.tools.native_tool_plan_alignment import NativeToolPlanAlignmentError
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.nexus.tools.tool_loop import (
+    execute_planned_tool_calls,
+    run_bounded_tool_loop,
+    run_bounded_tool_loop_async,
+)
+from intergrax.runtime.nexus.tools.tool_planner_protocol import IterativeToolPlannerProtocol
 from intergrax.runtime.nexus.tools.tool_planning_prompts import investigation_policy_prompt
 from intergrax.runtime.nexus.tools.tool_planning_service import ToolPlanningService
-from intergrax.runtime.nexus.tools.tool_planner_protocol import IterativeToolPlannerProtocol
 from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
-from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
-from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, canonical_execution_identity_scope, tools_agent_make_contract
+from pydantic import BaseModel
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_in_memory_session_manager,
+    canonical_execution_identity_scope,
+    tools_agent_make_contract,
+)
 from testing_support.context_engine_test_wiring import attach_test_context_engine_for_iterative_tool_loop
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]
@@ -205,10 +207,7 @@ def _atomic_round_call(
     call_id: str = "round-1",
 ) -> LLMToolCall:
     payload: dict[str, object] = {
-        "actions": [
-            {"tool_id": tool_id, "arguments": arguments}
-            for tool_id, arguments in actions
-        ],
+        "actions": [{"tool_id": tool_id, "arguments": arguments} for tool_id, arguments in actions],
     }
     if action_context is not None:
         payload["action_context"] = action_context
@@ -1148,7 +1147,21 @@ async def test_runbudget_planner_iterations_emits_diag_and_aborts() -> None:
 
 
 async def test_wall_time_budget_aborts_before_next_planner_round() -> None:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime
+
+    from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
+    from intergrax.runtime.execution.deadline_scope import (
+        bind_active_execution_deadline_scope,
+        reset_active_execution_deadline_scope,
+    )
+    from intergrax.runtime.execution.protected_work_admission import (
+        CanonicalHardProtectedWorkAdmission,
+        StaticCancellationView,
+    )
+
+    class _ExpiredClock:
+        def monotonic(self) -> float:
+            return 200.0
 
     registry = ToolRegistry()
     registry.register(
@@ -1159,19 +1172,37 @@ async def test_wall_time_budget_aborts_before_next_planner_round() -> None:
     state = _runtime_state(llm)
     state.context.config.run_budget = RunBudget(max_wall_time_seconds=1.0)
     state.context.config.budget_policy = BudgetPolicy(enforcement_mode=BudgetEnforcementMode.ABORT)
-    state.started_at_utc = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     planner = ToolPlanningService(llm=llm, tools=registry)
+    clock = _ExpiredClock()
+    projection = ExecutionDeadlineProjection(
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
+        remaining_seconds=0.0,
+        is_expired=True,
+        global_deadline_monotonic=100.0,
+    )
+    tokens = bind_active_execution_deadline_scope(
+        projection=projection,
+        admission=CanonicalHardProtectedWorkAdmission(
+            projection=projection,
+            cancellation_view=StaticCancellationView(cancelled=False),
+            monotonic_clock=clock,
+        ),
+        monotonic_clock=clock,
+    )
 
-    with pytest.raises(BudgetExceededError, match="max_wall_time_seconds"):
-        await _invoke_bounded_tool_loop(
-            state=state,
-            invoker=invoker,
-            tool_planner=planner,
-            planner_input=[ChatMessage(role="user", content="use tool")],
-            allowed_tool_ids=("alpha.tool",),
-            max_iterations=3,
-        )
+    try:
+        with pytest.raises(BudgetExceededError, match="max_wall_time_seconds"):
+            await _invoke_bounded_tool_loop(
+                state=state,
+                invoker=invoker,
+                tool_planner=planner,
+                planner_input=[ChatMessage(role="user", content="use tool")],
+                allowed_tool_ids=("alpha.tool",),
+                max_iterations=3,
+            )
+    finally:
+        reset_active_execution_deadline_scope(*tokens)
 
     assert llm._round == 1
 
@@ -1521,11 +1552,7 @@ def _assert_investigation_policy_provider_messages(messages: list[ChatMessage]) 
     policy_count = sum(1 for content in system_contents if _INVESTIGATION_POLICY_MARKER in content)
     assert policy_count == 1
     assert not any(_NON_NATIVE_JSON_PROTOCOL_MARKER in content for content in system_contents)
-    persistent_system = [
-        content
-        for content in system_contents
-        if _INVESTIGATION_POLICY_MARKER not in content
-    ]
+    persistent_system = [content for content in system_contents if _INVESTIGATION_POLICY_MARKER not in content]
     assert not any(_INVESTIGATION_POLICY_MARKER in content for content in persistent_system)
 
 
@@ -1621,14 +1648,8 @@ async def test_bounded_react_native_investigation_policy_once_per_provider_call(
     assert _ProbeHandlerB.invocations == 1
     assert len(result.tool_traces) == 2
     assert result.stop_reason == "planner_final_answer"
-    assert not any(
-        _INVESTIGATION_POLICY_MARKER in (message.content or "")
-        for message in loop_messages
-    )
-    assert not any(
-        _INVESTIGATION_POLICY_MARKER in (message.content or "")
-        for message in result.appended_messages
-    )
+    assert not any(_INVESTIGATION_POLICY_MARKER in (message.content or "") for message in loop_messages)
+    assert not any(_INVESTIGATION_POLICY_MARKER in (message.content or "") for message in result.appended_messages)
 
 
 class _NonNativePlanningCaptureLLM(FakeLLMAdapter):

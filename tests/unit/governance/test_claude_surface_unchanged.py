@@ -30,16 +30,22 @@ FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "
 #    72ebc39bc (_wt layout), all intended governance changes.
 CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
-    "governance/agent-control-plane": "e2719a9ad39e7c76fa220a66fda9f8ea4a109cfc",
-    "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
+    # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
+    "governance/agent-control-plane": "41341475189338a662ede4ef9f20c1148561d55e",
+    # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
+    "governance/TRUSTED_POLICY_PIN.yaml": "4284054ac1c24b26218b5df00affd834716281e2",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
-    "agent-env/skills/igx-autonomy": "b9d6cd58399ec44334a653fb2cf60e15d1fa90af",
+    # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
+    "agent-env/skills/igx-autonomy": "3b119a4110e5bca3a6c3448e074581fdcbc6c9ed",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
-    "agent-env/rules/intergrax-core.md": "3c8479af68d74d7dc8148404ace9d0a26e1b53d2",
-    "agent-env/agents": "6784786d8fc5704b3d495485af34ff781ab65ec8",
+    # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
+    "agent-env/rules/intergrax-core.md": "2cb2d35a6e6fef5c34d4f4eaa302f608afd58ac3",
+    # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
+    "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
-    ".claude/settings.json": "8334806867ffc2aa38a50715b457b240fdd44a0e",
+    # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
+    ".claude/settings.json": "eb84fef80ac2ba35ba2f269a31efec1f612582d3",
 }
 
 
