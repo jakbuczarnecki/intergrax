@@ -30,10 +30,13 @@ def _strict_product_memory_evidence_kwargs(
     )
 
     if env.application_profile.value == "product" and env.execution_mode.value == "strict":
-        kwargs.setdefault(
-            "qualification_evidence_registry",
-            _evidence_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID),
-        )
+        # Callers forward an explicit None for "not supplied"; supplied registries are kept.
+        if kwargs.get("qualification_evidence_registry") is None:
+            kwargs["qualification_evidence_registry"] = _evidence_for_provider(
+                BUILTIN_SQLITE_USER_PROFILE_ID,
+            )
+        if kwargs.get("durability_evidence_registry") is not None:
+            return
         durability = _durability_for_provider(BUILTIN_SQLITE_USER_PROFILE_ID)
         for provider_id in (_SQLITE_ORGANIZATION_PROFILE_STORE_ID, _SQLITE_SESSION_STORAGE_ID):
             seeded = _durability_for_provider(
@@ -43,7 +46,7 @@ def _strict_product_memory_evidence_kwargs(
             durability.register(
                 seeded.resolve(provider_id, MemoryProviderCapabilityKind.SESSION_STORAGE).evidence,
             )
-        kwargs.setdefault("durability_evidence_registry", durability)
+        kwargs["durability_evidence_registry"] = durability
 
 
 def resolve_memory_platform_wiring_for_strict_product_tests(
