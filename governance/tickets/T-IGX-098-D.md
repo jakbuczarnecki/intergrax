@@ -12,7 +12,19 @@ Digest of [PLAN_T-IGX-098-D-B1.md](plans/PLAN_T-IGX-098-D-B1.md) (EC stream S6, 
 
 ## Approved
 
-Approved: operator @ 2026-11-29T07:39:00+01:00 — OD-EC-02-03 A.
+Approved: operator-delegate @ 2026-12-05T09:37:13+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_T-IGX-098-D_T-IGX-133-A.md@ab0242709664960b31c49b588030d28941c84d23
+Delegate session: local_dad47e73-f77b-4eda-a0e3-05b9b8b9d520
+
+Implementer session: local_8a0dcc44-8693-480d-840b-900623203ca7
+
+Note dated 2026-12-05 (Operator decision O-3, commission in the delegation record): this approval covers plan digest
+`51a13a70aba0031ee7c5160f4bb159618a787f1509983cab45fc465adaf7ac03` and replaces the line of 2026-11-29T07:39:00+01:00
+(`OD-EC-02-03 A`), which carried a suffix and did not pass `verify_ticket_approvals`. The sentence under "Plan digest"
+about the earlier line and the missing digest sign-off describes the state before this note. Deviation, kept: writes
+made under the earlier line, including batch B1+B3 (`79423da75`, `29b9438b2`, `140d71935`), stay recorded as made
+without a conforming approval; this note does not make them correctly approved. The `Implementer session:` field names
+the implementer of batch B1+B3 only. No legacy exception is used and nothing beyond the signed plan is authorized.
 
 ## Write set
 
