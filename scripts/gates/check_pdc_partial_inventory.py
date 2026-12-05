@@ -21,8 +21,15 @@ PDC_DEBT_REGISTER = (
     / "PDC_DEBT_REGISTER.md"
 )
 
+PDC_EXCEPTION_REGISTER = PDC_DEBT_REGISTER.with_name("PDC_EXCEPTION_REGISTER.md")
+
 _REQUIRED_COLUMNS = ("EXCEPTION_ID", "ARCH_FREEZE_IMPACT", "REMEDIATION", "OWNER")
 _CANONICAL_ROW_ID = re.compile(r"PDC-D[1-8]-R\d{3}")
+_PARTIAL_DECLARATION = re.compile(
+    r"\brows?\s+(?P<rows>PDC-D[1-8]-R\d{3}(?:(?:,\s*|\s+and\s+)(?:PDC-D[1-8]-)?R\d{3})*)"
+    r"(?:,\s*which\s+therefore)?(?:\s+stays?)?\s+`?PARTIAL\b"
+)
+_ROW_REFERENCE = re.compile(r"(PDC-D[1-8]-)?(R\d{3})")
 
 
 def load_canonical_partial_row_identities(
@@ -84,10 +91,48 @@ def load_pdc_partial_debt_table_b(path: Path = TABLE_B_DOC) -> tuple[list[dict[s
     return rows, parse_violations
 
 
+def load_declared_partial_rows(path: Path = PDC_DEBT_REGISTER) -> frozenset[str]:
+    """Rows the register declares PARTIAL anywhere outside section 13."""
+    text = path.read_text(encoding="utf-8")
+    start = text.find("## 13.")
+    if start >= 0:
+        end = text.find("\n## ", start)
+        text = text[:start] + (text[end:] if end >= 0 else "")
+    declared: set[str] = set()
+    for declaration in _PARTIAL_DECLARATION.finditer(text):
+        prefix = ""
+        for reference in _ROW_REFERENCE.finditer(declaration.group("rows")):
+            prefix = reference.group(1) or prefix
+            declared.add(prefix + reference.group(2))
+    return frozenset(declared)
+
+
+def load_excepted_row_identities(path: Path = PDC_EXCEPTION_REGISTER) -> frozenset[str]:
+    """Rows named by an ``EX-`` entry of the PDC exception register."""
+    excepted: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| EX-"):
+            excepted.update(_CANONICAL_ROW_ID.findall(line))
+    return frozenset(excepted)
+
+
+def validate_partial_declarations(
+    section_13_rows: frozenset[str],
+    register_path: Path,
+    exception_register_path: Path,
+) -> list[str]:
+    declared = load_declared_partial_rows(register_path)
+    if not declared:
+        return ["register declares no PARTIAL rows outside section 13"]
+    disposed = section_13_rows | load_excepted_row_identities(exception_register_path)
+    return [f"undisposed PARTIAL declaration: {row}" for row in sorted(declared - disposed)]
+
+
 def validate_pdc_partial_inventory(
     entries: list[dict[str, str]],
     parse_violations: list[str] | None = None,
     register_path: Path = PDC_DEBT_REGISTER,
+    exception_register_path: Path = PDC_EXCEPTION_REGISTER,
 ) -> list[str]:
     violations: list[str] = list(parse_violations or ())
     if not entries and not violations:
@@ -127,4 +172,5 @@ def validate_pdc_partial_inventory(
             violations.append(f"missing canonical identifier: {missing}")
         for unexpected in sorted(observed - expected):
             violations.append(f"unexpected identifier: {unexpected}")
+        violations.extend(validate_partial_declarations(expected, register_path, exception_register_path))
     return violations
