@@ -23,7 +23,9 @@ Plan digest: n/a (EC04-DELTA-02 operator batch Package 0)
 
 ## Approved
 
-Approved: operator @ 2026-11-29T07:39:00+01:00 — EC04-DELTA-01 consolidated OD registrations (OPERATOR_DECISION_REGISTRATION.md).
+Approved: operator @ 2026-11-29T07:39:00+01:00
+
+Approval reference: EC04-DELTA-01 consolidated OD registrations (OPERATOR_DECISION_REGISTRATION.md).
 
 ## Write set
 
