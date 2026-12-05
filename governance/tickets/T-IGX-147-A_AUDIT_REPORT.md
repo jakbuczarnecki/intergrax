@@ -6,7 +6,12 @@
   detached worktree; the PR branch was not edited.
 - Date: 2026-12-05.
 
-## Verdict
+## Current verdict (re-audit at `13972905f`)
+
+**PASS with non-blocking findings.** F-1 and F-2 are fixed, and F-3 is resolved by design. The re-audit section at
+the end has the details and the residual risk R-1.
+
+## Verdict of the first audit (head `72491f983`)
 
 **FAIL.** The guard blocks ordinary sessions started by an orchestrator (workers, signers, auditors), which would
 stall parallel work. The PR also breaks the `sync_agent_env.py --check` L0 size gate.
@@ -95,3 +100,47 @@ lifecycle is `plan_approved`, not `quality_gate`.
 Do not merge #925. The implementer fixes F-1 and F-2, ideally F-3 as well, in a follow-up commit on the same branch
 within the approved write set. F-1 and F-3 are a detection-design change; the step 3 wording "for a
 successor-orchestrator start" allows it without re-planning. Then a new independent re-audit.
+
+## Re-audit at `13972905f3864928dc55e9c551f2802c57103124`
+
+The same auditor session re-audited the head after commits `8371ff649`, `a60d47e96` and `13972905f`. It read the
+head in a detached worktree and did not edit the PR branch.
+
+### Checks
+
+| Check | Result |
+|-------|--------|
+| Plan digest | PASS: the plan file is unchanged since `72491f983`; `plan_digest.py` gives `5816f2b50562d17981d5ba580ae1cbbe78ed5ced18cc8bad43b64ffd58808b33`; `verify_plan_approval.py`: OK |
+| Write set | PASS: 16 files, the plan write set plus `tests/unit/governance/test_claude_surface_unchanged.py`. That file is covered by the Operator scope extension recorded in the ticket (`## Operator scope extension`), and only the two pins changed |
+| `.claude/settings.json` vs `origin/development` | PASS: the only change is the added PreToolUse group for `start_session` and `hand_off_to_session`; the new pin `372de51a` equals this blob |
+| F-1 false positives | FIXED: the six briefs that were denied before (this audit's brief, two worker briefs, signer, "Fix orchestrator handoff bug", "New orchestrator API") now produce no hook output. Negative tests were added (`test_worker_signer_and_auditor_briefs_are_not_touched`) |
+| F-2 L0 gate | FIXED: `sync_agent_env.py --check` OK (146 adapters + CLAUDE.md block) |
+| F-3 bypass | RESOLVED BY DESIGN: detection is an explicit marker (title prefix `Orchestrator successor:` or a `.tmp/session/handoff/*.md` path). The rule makes the marker mandatory, and a marked call without the title, without a valid file, as a fork, or through `hand_off_to_session` is denied (probed) |
+| N-1 | FIXED in substance: the core bullet now only points to the rule, which carries all limits |
+| Tests | 47 passed: `test_igx_orch_handoff_guard.py`, `test_igx_context_budget.py`, `test_team_token_settings.py`, `test_claude_surface_unchanged.py` |
+| Ruff | check and format clean |
+| English, attribution, trailers | PASS: all 5 commits carry `Ref: governance/tickets/T-IGX-147-A.md`, with no tool attribution |
+
+### Findings (non-blocking)
+
+- **R-1 (residual risk, accepted by design).** A successor started without the marker is not inspected. Probed:
+  `start_session` with `context: "fork"` and an unmarked "You are the ARCH-FREEZE orchestrator, continue the roadmap"
+  brief, the same with `context: "fresh"`, and an unmarked `hand_off_to_session` all pass with no output. The hook
+  therefore cannot stop an agent that ignores the rule. It enforces the compliant path: a marked successor is always
+  fresh, top-level-intended, past the limits and backed by a valid handoff file. Free-text detection was the cause of
+  F-1, so this trade-off is reasonable. The rule makes an unmarked successor illegitimate ("must not take over the
+  roadmap"), but the rule is `loading: explicit`, and the core pointer no longer states the prohibitions itself.
+  Optional hardening for a later ticket: one always-on sentence saying that a session without the marker never takes
+  over a roadmap.
+- **R-2 (minor).** To fit the L0 budget, `agent-env/rules/intergrax-core.md` also lost text outside the new section.
+  The description was shortened, and the `scripts/cursor/igx_worktree_layout.py` pointer and the "10-slot semaphore"
+  detail were dropped. No obligation was removed; plan step 2 only names the new section.
+- **R-3 (nit).** The new pins in `test_claude_surface_unchanged.py` have no `T-IGX-147-A (intentional)` comment,
+  unlike the earlier pin changes.
+- **R-4 (nit).** The ticket lifecycle is still `plan_approved`. The PR body no longer says "approval pending".
+- The detach of a successor is still a reminder only (F-4), as planned.
+
+### Recommendation
+
+PR #925 may proceed to the Operator merge after its CI is green. R-1 is worth a follow-up hardening of the core
+pointer. R-2 to R-4 need no rework before the merge.
