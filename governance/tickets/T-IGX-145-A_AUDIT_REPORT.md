@@ -159,3 +159,22 @@ deletion is already listed), and add a test with a renamed protected file.
 
 - The SPEC `Architect session:` line and `--session` are self-declared; this cannot be closed while agents share the
   Operator's token. Record it in the ticket as the D-4 residual.
+
+## Re-audit at 1c5aedeac (2026-12-05)
+
+Scoped to F-5. The delta `b7ffb0c30..1c5aedeac` is one commit (`agent_merge.py`, its test file, the ticket), read in a
+new detached worktree. The PR branch was not edited.
+
+**Verdict: PASS.** F-5 is fixed, and F-1 to F-4 and N-1 still hold.
+
+| Check | Result |
+|-------|--------|
+| Plan digest | PASS: `e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1`, plan file not in the delta; `verify_plan_approval.py`: OK |
+| F-5 | FIXED: `changed_paths` runs `git diff --name-only --no-renames` (`scripts/governance/agent_merge.py:153`), so both paths of a rename are listed. The C4 check on later commits uses `--no-renames` too. Real-git probes: `scripts/hooks/pre_push.py` moved to `docs/` is listed under its old path, and `.claude/settings.json` moved to `docs/` gives exit 3 through `evaluate` |
+| F-1 to F-4, N-1 | STILL HOLD: the probes from the previous re-audit pass unchanged (101 files, a short diff fails closed, case variants, behind base, policy from the fetched base, File Exchange role checks) |
+| D-4 residual | RECORDED: the ticket has `## Accepted residuals (audit, D-4)`. It records that the SPEC `Architect session:` line and `--session` are self-declared. The ticket change comes after the review and is allowed by C4, because only the ticket file changes |
+| Attribution | PASS: `Ref: governance/tickets/T-IGX-145-A.md`, no tool attribution |
+| Tests | One run: `test_agent_merge_guard.py`, `test_claude_surface_unchanged.py` and 15 auditor probes: 78 passed. `ruff check` and `ruff format --check`: clean |
+
+Before the merge, the Operator applies the D-3 ruleset and the settings checklist from the PR body. The PR touches
+protected surfaces, so it stays Operator-merged.
