@@ -21,10 +21,14 @@ Runnable deliverable: runnable goal-to-verdict connectivity probe `tests/qualifi
 Plan digest: 60ec95ad2958b3af91d125bd135168d0a0ae5e49936efaeac816a3485f880a1a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-C.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 60ec95ad2958b3af91d125bd135168d0a0ae5e49936efaeac816a3485f880a1a; scope: plan approval only; does not open GATE-II-ENTRY)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-01 accepted (MP:570). Authorized viable environment for admitted runtime probes (MP:156). II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first (package sequencing, stricter than MP:570).
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-01 accepted (MP:570). Authorized viable environment for admitted runtime probes (MP:156). II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first (package sequencing, stricter than MP:570).
 
 ## Test contract
 
@@ -37,7 +41,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
 - Decided (orchestrator, 2026-12-05): caps as proposed: at most 20 live calls, 100000 total tokens and USD 5; live runs still need the separate Operator step.
 - Decided (orchestrator, 2026-12-05): a missing goal-to-verdict path (F-C-1) is reported as a measured finding feeding a W2 ticket; no product wiring.
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -45,4 +48,4 @@ Product code, existing tests, dependencies, environment, gate records, register 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved

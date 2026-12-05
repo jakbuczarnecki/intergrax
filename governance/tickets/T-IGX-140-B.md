@@ -20,10 +20,14 @@ Runnable deliverable: none runnable. Output is one findings table whose correcti
 Plan digest: cf0d2c0d0518ec6f793807268a4155245ccff00627a9e324af682a009a75b85d
 Plan: governance/tickets/plans/PLAN_T-IGX-140-B.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest cf0d2c0d0518ec6f793807268a4155245ccff00627a9e324af682a009a75b85d; scope: plan approval only; does not open GATE-II-ENTRY)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-01 accepted (MP:528).
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-01 accepted (MP:528).
 
 ## Test contract
 
@@ -34,7 +38,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
 - OPEN: Package acceptance record by the Operator after review and audit.
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -42,4 +45,4 @@ Product code, tests, dependencies, environment, gate records, register rows, oth
 
 ## Lifecycle state
 
-plan_pending
+plan_approved

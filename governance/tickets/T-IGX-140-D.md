@@ -20,10 +20,14 @@ Runnable deliverable: none runnable. Output is one owner table that W2 tickets u
 Plan digest: e3b2241bc73c75821a51a5485aa6c2b57eeaa72662e5fff6a4b63ba9f2b6ea6a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-D.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest e3b2241bc73c75821a51a5485aa6c2b57eeaa72662e5fff6a4b63ba9f2b6ea6a; scope: plan approval only; does not open GATE-II-ENTRY)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-01 accepted (MP:612). Input: W0-04 deferrals (register row 9, F-W0A-10).
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-01 accepted (MP:612). Input: W0-04 deferrals (register row 9, F-W0A-10).
 
 ## Test contract
 
@@ -35,7 +39,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
 - OPEN: Resolution of any concern with two competing owners that the matrix cannot settle.
 - OPEN: II-W0-04 row 23 / F-W0A-10 stays record-only until W0-05/06 adoption is decided.
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -43,4 +46,4 @@ Product code, tests, dependencies, environment, gate records, register rows, oth
 
 ## Lifecycle state
 
-plan_pending
+plan_approved

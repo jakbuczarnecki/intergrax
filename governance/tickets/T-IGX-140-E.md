@@ -23,10 +23,14 @@ Runnable deliverable: runnable reference task sets, oracle, contamination check 
 Plan digest: 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3
 Plan: governance/tickets/plans/PLAN_T-IGX-140-E.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3; scope: plan approval only; does not open GATE-II-ENTRY)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-01 accepted (MP:654). Custody party: the orchestrator session (DEC-10, DEC-18).
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-01 accepted (MP:654). Custody party: the orchestrator session (DEC-10, DEC-18).
 
 ## Test contract
 
@@ -40,7 +44,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Decided (orchestrator, 2026-12-05): blind baseline reveal authority is the Operator.
 - Decided (orchestrator, 2026-12-05): a protocol revision is signed by recording the SHA-256 manifest digest in the ticket; no new signing infrastructure.
 - Decided (orchestrator, 2026-12-05): load-profile numbers, sample rules and SLO/thresholds are not pre-locked at approval; they are set within II-W1-06/II-W1-07 from measured data, and II-W1-05 reports them as not yet set.
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -48,4 +51,4 @@ Product code, existing tests, dependencies, environment, gate records, register 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved

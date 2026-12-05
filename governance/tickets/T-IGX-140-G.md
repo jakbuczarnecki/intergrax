@@ -25,10 +25,14 @@ Runnable deliverable: runnable dependency-graph and disposition checker in `test
 Plan digest: 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790
 Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790; scope: plan approval only; does not open GATE-II-ENTRY)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 accepted (MP:738). II-W1-05 is consumed through II-W1-06. II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first.
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 accepted (MP:738). II-W1-05 is consumed through II-W1-06. II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first.
 
 ## Test contract
 
@@ -43,7 +47,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - OPEN: Authority approving refinement records and sequence amendments (DEC-13).
 - OPEN: Defaults for DEC-04, DEC-05, DEC-06, DEC-13, DEC-15, DEC-18.
 - OPEN: Environment trial thresholds and sample rules.
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -51,4 +54,4 @@ Product code, existing tests, dependencies, environment, gate records, register 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved

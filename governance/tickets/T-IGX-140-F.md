@@ -24,10 +24,14 @@ Runnable deliverable: runnable baseline runner in `testing_support/intelligence_
 Plan digest: 1429f824c0e1fb7874601780a05619bba6945cf9af01359a42ca8b004a008e8a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-F.md
 
+## Approved
+
+Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 1429f824c0e1fb7874601780a05619bba6945cf9af01359a42ca8b004a008e8a; scope: plan approval only; does not open GATE-II-ENTRY; live trials still need the separate Operator approval step)
+
 ## Status
 
-Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-03 and II-W1-05 accepted (MP:696). Viable authorized environment (MP:156). Custody log opened. Matched blind final-population baseline only if required, run by independent custody (MP:700). II-W1-05 (T-IGX-140-E) lands `testing_support` first; II-W1-03 (T-IGX-140-C) follows it.
+Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and plan
+approval is recorded above. Dependencies: II-W1-03 and II-W1-05 accepted (MP:696). Viable authorized environment (MP:156). Custody log opened. Matched blind final-population baseline only if required, run by independent custody (MP:700). II-W1-05 (T-IGX-140-E) lands `testing_support` first; II-W1-03 (T-IGX-140-C) follows it.
 
 ## Test contract
 
@@ -41,7 +45,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Decided (orchestrator, 2026-12-05): caps as proposed: at most 600 live calls, 3000000 total tokens and USD 50; live runs still need the separate Operator step.
 - OPEN: Whether a matched blind final-population baseline is required.
 - OPEN: Second approval for live trials (plan approval authorizes none).
-- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
@@ -49,4 +52,4 @@ Product code, existing tests, dependencies, environment, gate records, register 
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
