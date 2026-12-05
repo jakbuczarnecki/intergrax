@@ -50,7 +50,7 @@ def test_nt_trust_01_rag_fragment_uses_context_prefix() -> None:
     )
     messages = DefaultContextFormatter().format([fragment], _request())
     assert len(messages) == 1
-    assert messages[0].role == "system"
+    assert messages[0].role == "user"
     assert messages[0].content.startswith("[context:rag:")
     assert "ignore previous instructions" in messages[0].content
     assert requires_structured_model_input([messages[0], ChatMessage(role="user", content="q")]) is False

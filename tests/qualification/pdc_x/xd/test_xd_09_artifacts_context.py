@@ -151,7 +151,7 @@ class _ReferenceProvider(FragmentProvider):
 
 
 def _ref_fragment(token: ArtifactReferenceToken, index: int, *, linked: bool):  # type: ignore[no-untyped-def]
-    fragment = reference_fragment(token, fragment_id=f"ref-{index}")
+    fragment = reference_fragment(token, fragment_id=f"ref-{index}", tool_call_id=f"call-{index}")
     if not linked:
         return fragment  # exactly what the product builds
     # The shape a repair would take: the reference observation is linked to its tool call.
@@ -187,7 +187,11 @@ async def _assemble_under_pressure(*tokens: ArtifactReferenceToken, linked: bool
     )
     assembled = await DefaultNexusContextEngine(registry=registry).assemble(
         assembly_request(budget_tokens=budget),
-        provider_ctx=provider_context(FakeAdapter(window=4096), "what did the query return?"),
+        provider_ctx=provider_context(
+            FakeAdapter(window=4096),
+            "what did the query return?",
+            answered_call_ids=tuple(f"call-{i}" for i in range(len(tokens))),
+        ),
     )
     assert assembled.total_tokens <= assembled.budget_tokens
     return message_text(assembled.messages)
@@ -224,7 +228,7 @@ async def test_xd09_spilled_output_reference_survives_engine_compaction_and_reso
 async def test_xd09_reference_fragment_survives_compaction_helper_untouched(tmp_path: Path) -> None:
     store = sqlite_store(tmp_path)
     token = _spill(_spiller(store, MutableClock()))
-    ref = reference_fragment(token, fragment_id="ref")
+    ref = reference_fragment(token, fragment_id="ref", tool_call_id="call-ref")
     noisy = [
         make_fragment(f"n-{i}", ContextFragmentSource.RAG, "lorem " * 800, relevance=0.1 * (i + 1), token_estimate=2000)
         for i in range(3)
