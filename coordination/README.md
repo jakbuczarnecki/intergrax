@@ -59,5 +59,28 @@ The protocol governs transport, not product authorization. Functional scope and 
 
 The Architect publishes only its assigned coordination documents; the Executor publishes only its own REPORT.md plus separately authorized product work; an assigned Coordinator may push exactly one new SPEC in its roadmap. Keep product commits and reports separate. Report-only transport uses an owned clean worktree based on freshly fetched origin/development and commits exactly one new matching REPORT.md; if it is behind, copy that file into a new worktree rather than rebasing or stashing foreign work. Use the guarded publication route with canonical hooks and fast-forward only; verify the remote afterwards. Never reset, force push, bypass hooks or alter trust. If no eligible route exists, keep the local report and return `REPORT NOT PUBLISHED` with the blocker. Do not publish failed or unapproved product commits with a report. The report's own SHA is verified after publication, not embedded.
 
+## Acceptance reconciler rules (`file_exchange_accept.py`)
+
+- **P** is the REPORT publication commit on the target, resolved with `--first-parent`. A merge-merged PR therefore
+  resolves to the merge commit that carries the "File Exchange" push run, not to a PR-branch commit.
+- **E** (the CI evidence set) is the candidate plus every commit on `candidate..P` that touches no protected product
+  path. The protected set is `Product write paths` plus the optional single-valued SPEC field
+  `- Verified product paths: <comma list>` (repo-relative; a trailing `/` is a directory prefix; no `.`, `..`,
+  absolute, `*` or empty entry). Without that field, the candidate's own product diff against the `Product baseline`
+  is added. If the protected set is empty, only `coordination/`-only commits qualify (no widening). Renames are
+  compared with `--no-renames`. A foreign change to a protected path keeps
+  `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`; a malformed field is invalid input (exit 1).
+- The CI-defining paths `tests/`, `.github/`, `pyproject.toml`, `uv.lock`, any `conftest.py` and the script trees the
+  Regression gate runs (`scripts/` subtrees `ci`, `docs`, `gates`, `governance`, `maintenance`, `qualification`, `release`)
+  are always protected (when the protected set is non-empty). Entries containing `./` or `//` or ending in `/.` are
+  rejected; an entry without a trailing slash also covers everything below it. A missing `Product baseline`
+  commit is invalid input.
+- A failed, pending or cancelled latest Regression gate run on the candidate or on a coordination-only commit since it
+  (same product tree) is never hidden by a newer green run on a foreign evidence commit.
+- Unchanged: the candidate must be an ancestor of P; only `push` runs count unless `--allow-dispatch`; the
+  "File Exchange" push run must exist on P; Regression gate runs count on E.
+- Regression gate push runs use one concurrency group per commit, so a newer push to `development` no longer cancels
+  or replaces the run on an evidence commit.
+
 ## Legacy 1.4.2 artifacts
 Artifacts introduced before the activation commit keep their published protocol and are validated as legacy. The full 1.4.2 documents are at commit 7e422dd3974b7879dced381a7f72f488d40a2bf1 (`git show 7e422dd39:coordination/README.md`). Their rules remain as originally published: Template version 1.4.2 in the legacy templates; a mandatory separate read-only verifier in a fresh session (v1.3 and later) whose original receipt is embedded in REPORT.md; a COMPLETE receipt checked by `scripts/governance/check_file_exchange.py`; gates written without a phase. Never silently convert a legacy artifact to 1.5; a changed task gets a new ID.

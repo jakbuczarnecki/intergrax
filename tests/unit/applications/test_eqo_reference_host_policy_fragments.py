@@ -64,6 +64,18 @@ def test_product_defaults_without_harness_bundle_omits_harness_fragment() -> Non
     assert HARNESS_REFERENCE_POLICY_FRAGMENT_ID not in _runtime_fragments(profile)
 
 
+def test_product_defaults_with_legal_bundle_declares_legal_fragment() -> None:
+    profile = ApplicationEnvironmentProfile.product_defaults(skill_bundles=["legal"])
+    assert _runtime_fragments(profile)[LEGAL_REFERENCE_POLICY_FRAGMENT_ID] == (
+        reference_legal_contract_review_policy_fragment_payload()
+    )
+
+
+def test_product_defaults_without_legal_bundle_omits_legal_fragment() -> None:
+    profile = ApplicationEnvironmentProfile.product_defaults(skill_bundles=["rag"])
+    assert LEGAL_REFERENCE_POLICY_FRAGMENT_ID not in _runtime_fragments(profile)
+
+
 def test_product_defaults_preserves_caller_domain_fragments() -> None:
     caller = {"custom.domain.policy": {"marker": "caller"}}
     profile = ApplicationEnvironmentProfile.product_defaults(

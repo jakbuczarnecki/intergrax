@@ -166,3 +166,11 @@ def test_default_window_matches_project_profile(monkeypatch: pytest.MonkeyPatch)
     assert hook.window_tokens() == 200_000
     monkeypatch.setenv("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "180000")
     assert hook.window_tokens() == 180_000
+
+
+def test_team_settings_window_drives_the_budget_thresholds(monkeypatch: pytest.MonkeyPatch) -> None:
+    # T-IGX-142-A: the hook warns at 70%/90% of the team window, which is 200000 again.
+    team = json.loads((Path(__file__).resolve().parents[3] / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    monkeypatch.delenv("IGX_CONTEXT_WINDOW_TOKENS", raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_AUTO_COMPACT_WINDOW", team["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"])
+    assert hook.window_tokens() == 200_000 == hook.DEFAULT_WINDOW

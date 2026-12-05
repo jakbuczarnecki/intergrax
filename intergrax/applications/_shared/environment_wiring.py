@@ -141,6 +141,9 @@ from intergrax.core.security_bootstrap import (
 )
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory, LabSelectorOptIn
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
     create_default_embedding_manager,
@@ -329,6 +332,7 @@ def wire_application_environment(
     human_decision_store: HumanDecisionPersistence | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
     storage_audit_sink: StorageAccessAuditSink | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -463,10 +467,17 @@ def wire_application_environment(
             },
         )
 
+    # Platform-owned admission evidence (e.g. live gate qualification); never provider-declared.
+    memory_qualification_registry = (
+        memory_admission_evidence.qualification_registry if memory_admission_evidence else None
+    )
+    memory_durability_registry = memory_admission_evidence.durability_registry if memory_admission_evidence else None
     memory_wiring = resolve_memory_platform_wiring(
         env,
         integration_profile=resolved_integration,
         tenant_id=normalized_tenant_id,
+        qualification_evidence_registry=memory_qualification_registry,
+        durability_evidence_registry=memory_durability_registry,
     )
     assert_strict_memory_bootstrap_acceptable(env, memory_wiring)
     from intergrax.applications._shared.memory_wiring import (
@@ -485,6 +496,8 @@ def wire_application_environment(
             integration_profile=resolved_integration,
             memory_wiring=memory_wiring,
             rag_stack=rag_stack,
+            qualification_evidence_registry=memory_qualification_registry,
+            durability_evidence_registry=memory_durability_registry,
         )
         user_profile_manager = build_user_profile_manager(
             memory_wiring.user_profile_store,

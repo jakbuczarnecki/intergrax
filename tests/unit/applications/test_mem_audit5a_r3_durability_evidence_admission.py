@@ -272,6 +272,19 @@ async def test_sqlite_durable_harness_maps_to_trusted_durability_evidence(tmp_pa
     qual_registry.register(behavioral)
     dur_registry = InMemoryMemoryProviderDurabilityEvidenceRegistry()
     dur_registry.register(durability_evidence)
+    # STRICT persistent memory also admits session/org storage only with DURABLE evidence.
+    for store_provider_id in ("sqlite.session_storage", "sqlite.organization_profile"):
+        dur_registry.register(
+            durability_evidence_from_reopen_proof(
+                provider_id=store_provider_id,
+                capability=MemoryProviderCapabilityKind.SESSION_STORAGE,
+                qualification_run_id=durable.canonical.qualification_run_id,
+                reference_time_iso=durable.canonical.reference_time_iso,
+                reopen_passed=True,
+                delete_reopen_passed=True,
+                evidence_source="mem_ent13c_durable_harness",
+            ),
+        )
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.audit5ar3.sqlite.harness")
     env.memory_profile = _persistent_memory_profile()

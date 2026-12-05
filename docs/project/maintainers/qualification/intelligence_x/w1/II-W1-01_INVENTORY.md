@@ -47,7 +47,7 @@ Machine-readable copy with all columns: [II-W1-01_INVENTORY.csv](II-W1-01_INVENT
 - `VerificationResult` exists three times (contracts/decision_verification.py, contracts/execution_evidence/verification.py, runtime/adaptive/verification_models.py), so C07 is not absent.
 - `GoalProgressProjection` is a partial C05; `SelfHealingStrategyPerformanceExperience` is a partial C08; agent selection exists in `agent_distribution`; `HierarchicalToolSelectionStrategy` exists.
 - Same-named types for W1-04: `PlanStep` (also supervisor/supervisor.py), `ToolRegistry` (also tools/tools_base.py), `ProofReceipt` (two).
-- AHI approvals use `InMemoryPolicyLearningApprovalStore` in host wiring (applications/_shared/adaptive_wiring.py:82): they do not survive restart (M29).
+- AHI approvals use `InMemoryPolicyLearningApprovalStore` in host wiring (intergrax/applications/_shared/adaptive_wiring.py:82): they do not survive restart (M29).
 
 ## 2. Counts
 
@@ -130,9 +130,11 @@ Run from the worktree with the same interpreter.
 |---|---|
 | `scripts/governance/plan_digest.py` on the plan | `30e2b00f6b6222a87f925f9c180496c6aebf67ded32a60198515ac90ea5871ed`, recorded in the ticket |
 | `scripts/governance/verify_ticket_lifecycle.py` on the ticket (state only) | PASS (exit 0) |
-| `scripts/governance/verify_ticket_lifecycle.py` on the ticket with `--plan` | FAIL, exit 1, `ticket missing Approved: line`: with a recorded digest it delegates to approval verification; expected at plan_pending |
-| `scripts/governance/verify_plan_approval.py` on the ticket with `--plan` | FAIL, exit 1, `ticket missing Approved: line`; expected |
+| `scripts/governance/verify_ticket_lifecycle.py` on the ticket with `--plan` | PASS (exit 0) after the approval line was recorded (140c6c140); before it: FAIL, `ticket missing Approved: line` |
+| `scripts/governance/verify_plan_approval.py` on the ticket with `--plan` | PASS (exit 0) after the approval line was recorded (140c6c140); before it: FAIL, `ticket missing Approved: line` |
 | `scripts/docs/check_docs_domain_pairs.py` | PASS (23 domain pairs; 8 feature pairs) |
+The Operator approved the plan digest on 2026-12-04, before ENTRY-W1, which plan step 3 had named as the time of that decision.
+The approval covers this read-only candidate only: it opens no gate and is not package acceptance.
 
 ## 4. Pillar coverage
 
@@ -695,7 +697,7 @@ and one shortest chain per symbol are listed (non-demo application preferred).
 - Result: PASS (48 passed, 0 failed, 0 errors, 0 skipped).
 - Working status: **exists; selected tests pass, not qualified**.
 - Tickets mentioning a symbol: none. Qualification documents mentioning a symbol: 0.
-- Missing evidence: Approval store is in memory only (wired at applications/_shared/adaptive_wiring.py:82); approvals do not survive restart; no durable implementation identified.
+- Missing evidence: Approval store is in memory only (wired at intergrax/applications/_shared/adaptive_wiring.py:82); approvals do not survive restart; no durable implementation identified.
 
 ### M30 - Process pattern miner and self-healing strategy knowledge
 
