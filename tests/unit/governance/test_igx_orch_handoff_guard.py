@@ -42,7 +42,7 @@ def _payload(tmp_path: Path, tool: str, text: str | None, measured: int = 160_00
         target = tmp_path / REL
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
-    tool_input = {"title": "ARCH-FREEZE orchestrator (handoff 4)", "prompt": f"Resume from {REL}", **extra}
+    tool_input = {"title": "Orchestrator successor: ARCH-FREEZE (handoff 4)", "prompt": f"Resume from {REL}", **extra}
     return {
         "tool_name": tool,
         "tool_input": tool_input,
@@ -97,6 +97,40 @@ def test_valid_fresh_start_is_allowed_with_detach_reminder(tmp_path: Path) -> No
     assert "detach_session" in output["hookSpecificOutput"]["additionalContext"]
 
 
+ORDINARY_BRIEFS = (
+    ("Audit PR 925", "Audit the fix for roadmap orchestrator sessions. They handed off to successor orchestrators."),
+    ("Worker WP-3", "Implement WP-3, report DONE to the orchestrator; continue with the tests afterwards."),
+    ("Worker WP-4", "You were started by the roadmap orchestrator. Continue the work in scripts/x.py."),
+    ("Sign T-IGX-1-A", "You are the delegate signer. The orchestrator session relayed the Operator approval."),
+    ("Fix orchestrator handoff bug", "Fix the bug."),
+    ("New orchestrator API", "You are the new orchestrator API designer; continue from the draft."),
+)
+
+
+def test_worker_signer_and_auditor_briefs_are_not_touched() -> None:
+    for title, prompt in ORDINARY_BRIEFS:
+        for tool in (START, HANDOFF):
+            payload = {"tool_name": tool, "tool_input": {"title": title, "prompt": prompt, "context": "fresh"}}
+            assert guard.handle(payload) is None, title
+
+
+def test_handoff_path_without_title_marker_is_denied(tmp_path: Path) -> None:
+    payload = _payload(tmp_path, START, VALID, context="fresh")
+    payload["tool_input"]["title"] = "ARCH-FREEZE lead 5"
+    output = guard.handle(payload)
+    assert _decision(output) == "deny"
+    assert guard.MARKER in output["hookSpecificOutput"]["permissionDecisionReason"]  # type: ignore[index]
+
+
+def test_marked_hand_off_to_session_is_denied() -> None:
+    payload = {"tool_name": HANDOFF, "tool_input": {"title": "Orchestrator successor: EC", "remaining_plan": "x"}}
+    assert _decision(guard.handle(payload)) == "deny"
+
+
+def test_start_by_proposal_id_only_is_not_rechecked() -> None:
+    assert guard.handle({"tool_name": START, "tool_input": {"proposal_id": "p_123"}}) is None
+
+
 def test_ordinary_sessions_are_not_touched(tmp_path: Path) -> None:
     payload = {"tool_name": START, "tool_input": {"title": "Fix flaky test", "prompt": "Fix tests/unit/x.py"}}
     assert guard.handle(payload) is None
@@ -114,6 +148,6 @@ def test_hook_is_registered_for_both_tools() -> None:
 def test_rules_carry_the_same_limits() -> None:
     rule = (ROOT / "agent-env" / "rules" / "intergrax-orchestrator-handoff.md").read_text(encoding="utf-8")
     core = (ROOT / "agent-env" / "rules" / "intergrax-core.md").read_text(encoding="utf-8")
-    for text in (">= 150k", "two auto-compactions", ">= 120k", "150 assistant calls", "detach_session"):
+    for text in (">= 150k", "two auto-compactions", ">= 120k", "150 assistant calls", "detach_session", guard.MARKER):
         assert text in rule
-    assert "/intergrax-orchestrator-handoff" in core and "hand_off_to_session" in core
+    assert "/intergrax-orchestrator-handoff" in core

@@ -55,12 +55,16 @@ document or earlier handoff files.
 
 A successor orchestrator is never a linked sub-session, child or fork of the predecessor.
 
+- Mandatory marker: the successor's title starts with `Orchestrator successor:` and its prompt names the handoff
+  file. A session started without both is not a successor and must not take over the roadmap. Worker, signer and
+  auditor sessions never carry the marker.
+
 - Forbidden: `hand_off_to_session`, `start_session` with `context: "fork"`, and leaving a successor started with
   `start_session` linked.
 - `start_session` always creates a linked session. The only tool that removes the link is
   `detach_session` (app action "Detach to top level"). Route A, when the session is attended:
-  1. `start_session` (`initiation: "user_asked"` only on a turn the Operator started, `context: "fresh"`), with a
-     prompt that names the handoff file and nothing else of the roadmap;
+  1. `start_session` (`initiation: "user_asked"` only on a turn the Operator started, `context: "fresh"`), with the
+     marker title and a prompt that names the handoff file and nothing else of the roadmap;
   2. in the next call, `detach_session` with the new session id;
   3. `get_session` on that id must show `detached: true`. Otherwise stop with `ESCALATION: forbidden action needed`.
   The successor's first action is `get_session("self")`; if it shows a `parentSessionId` that is not detached, it
@@ -72,7 +76,10 @@ A successor orchestrator is never a linked sub-session, child or fork of the pre
 
 ## Enforcement
 
-`scripts/hooks/igx_orch_handoff_guard.py` (PreToolUse on `start_session` and `hand_off_to_session`) denies a
-successor-orchestrator start that is a fork or a `hand_off_to_session`, names no handoff file, names a file that misses
-the fields above or the limits 1-3, or is made while the measured context is below 150k. An allowed start gets a
-reminder to detach. `IGX_HOOKS=off` switches it off.
+`scripts/hooks/igx_orch_handoff_guard.py` (PreToolUse on `start_session` and `hand_off_to_session`) treats a call as
+a successor start only when it carries the marker title or a `.tmp/session/handoff/*.md` path; other briefs, even
+ones that mention an orchestrator, are not inspected. It denies a successor start that is a fork or a
+`hand_off_to_session`, lacks the marker title or the handoff file, names a file that misses the fields above or the
+limits 1-3, or is made while the measured context is below 150k. A `start_session` with only `proposal_id` is not
+re-checked: the call that created the proposal was. An allowed start gets a reminder to detach. The counted limits
+are self-reported in the handoff file; only the current context is measured. `IGX_HOOKS=off` switches it off.

@@ -1,14 +1,17 @@
 """PreToolUse guard for roadmap orchestrator handoffs (T-IGX-147-A).
 
-Matches ``start_session`` and ``hand_off_to_session`` (any MCP prefix). When the call starts a successor roadmap
-orchestrator it is denied if it
+Matches ``start_session`` and ``hand_off_to_session`` (any MCP prefix). A call starts a successor roadmap
+orchestrator only when it carries an explicit marker: the title prefix ``Orchestrator successor:`` or a
+``.tmp/session/handoff/*.md`` path in the prompt. The rule makes the marker mandatory; free text that mentions an
+orchestrator (worker, signer and auditor briefs) is never inspected. A successor call is denied if it
 
 * is ``hand_off_to_session`` or ``start_session`` with ``context: "fork"`` (always a linked child);
-* names no handoff file (``.tmp/session/handoff/*.md``), or the file is missing or fails the limits of
+* lacks the title prefix or names no handoff file, or the file is missing or fails the limits of
   ``agent-env/rules/intergrax-orchestrator-handoff.md``;
 * is made while the measured context of the calling session is below ``MIN_CONTEXT``.
 
-An allowed start gets a reminder to call ``detach_session`` on the new session. Any other call, malformed input or
+``start_session`` with only ``proposal_id`` is not re-checked: the call that created the proposal was. An
+allowed start gets a reminder to call ``detach_session`` on the new session. Any other call, malformed input or
 an internal error produces no output (the hook never blocks ordinary work). ``IGX_HOOKS=off`` switches it off.
 """
 
@@ -29,11 +32,7 @@ MIN_PROGRESS = 3
 MAX_LINES = 60
 TAIL_BYTES = 2 * 1024 * 1024
 
-_SUCCESSOR = re.compile(
-    r"(?is)orchestrat\w*.{0,80}(handoff|hand-off|hand off|successor|continu\w*|take over|takes over)"
-    r"|(handoff|hand-off|successor|continu\w*|fresh|new)\W{1,3}(\w+\W{1,3}){0,4}orchestrat"
-    r"|you are the .{0,80}orchestrator"
-)
+MARKER = "Orchestrator successor:"
 _HANDOFF_PATH = re.compile(r"\.tmp[\\/]session[\\/]handoff[\\/][\w.\-\\/]+\.md")
 _FIELD = re.compile(r"^(?P<key>[A-Za-z-]+):\s*(?P<value>.*)$")
 _NUMBER = re.compile(r"(\d+(?:\.\d+)?)\s*([kK]?)")
@@ -44,10 +43,16 @@ def tool_kind(name: str) -> str | None:
     return base if base in ("start_session", "hand_off_to_session") else None
 
 
+def has_marker(tool_input: dict[str, Any]) -> bool:
+    return str(tool_input.get("title") or "").strip().lower().startswith(MARKER.lower())
+
+
+def _brief(tool_input: dict[str, Any]) -> str:
+    return " ".join(str(tool_input.get(k) or "") for k in ("prompt", "remaining_plan"))
+
+
 def is_successor_orchestrator(tool_input: dict[str, Any]) -> bool:
-    title = str(tool_input.get("title") or "")
-    head = " ".join(str(tool_input.get(k) or "") for k in ("prompt", "remaining_plan"))[:1500]
-    return bool(_SUCCESSOR.search(title) or _SUCCESSOR.search(head))
+    return has_marker(tool_input) or bool(_HANDOFF_PATH.search(_brief(tool_input)))
 
 
 def _number(value: str) -> int | None:
@@ -145,8 +150,9 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
     rule = "See agent-env/rules/intergrax-orchestrator-handoff.md."
     if kind == "hand_off_to_session" or tool_input.get("context") == "fork":
         return _deny(f"A successor orchestrator must be a top-level session, not a fork or hand-off. {rule}")
-    prompt = str(tool_input.get("prompt") or "")
-    match = _HANDOFF_PATH.search(prompt)
+    if not has_marker(tool_input):
+        return _deny(f"A successor orchestrator title must start with '{MARKER}'. {rule}")
+    match = _HANDOFF_PATH.search(str(tool_input.get("prompt") or ""))
     if not match:
         return _deny(f"Successor orchestrator prompt names no .tmp/session/handoff/*.md file. {rule}")
     path = next((root / match.group(0) for root in _roots(payload) if (root / match.group(0)).is_file()), None)

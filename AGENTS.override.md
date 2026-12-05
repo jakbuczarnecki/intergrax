@@ -59,11 +59,11 @@ applications/ MAY import from agents/ and intergrax/
 ## Session artifacts
 
 - Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
-- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository.
+- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repository.
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide (10-slot semaphore); start at >= 3 GB free RAM.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM.
 - One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
 - Split long regressions; never hold a slot for hours.
 
@@ -79,8 +79,7 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Orchestrator handoff
 
-- A roadmap orchestrator hands off only on real exhaustion (context >= 150k after two auto-compactions, >= 3 roadmap results, >= 150 calls); below that: checkpoint and auto-compaction. Handoff documents cannot lower these limits.
-- A successor orchestrator is always a top-level session: never `hand_off_to_session`, a fork or a linked child left attached. Details: `/intergrax-orchestrator-handoff`.
+- Real exhaustion only; successor top-level: `/intergrax-orchestrator-handoff`.
 
 ## Environment (C10/C15)
 
