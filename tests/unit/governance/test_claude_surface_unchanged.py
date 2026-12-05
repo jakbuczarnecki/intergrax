@@ -33,24 +33,24 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
-    "governance/agent-control-plane": "b888eea22c03109586b73035c5aba03f3c9e503b",
+    "governance/agent-control-plane": "a953225127fb72105d48fe1920351f13fed392a7",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
-    "governance/TRUSTED_POLICY_PIN.yaml": "7e06094b3c85a94d0cf9b42b789b59a6c3219109",
+    "governance/TRUSTED_POLICY_PIN.yaml": "9c9ef99937d469e564d337cb9975d67d9176738b",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     "agent-env/skills/igx-run-plan": "f16eba1dca83906891627eea0fe02dd6ceea2a43",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
-    "agent-env/skills/igx-autonomy": "b50eed7f3b7a4a1daabb295faf43cfea77771b58",
+    "agent-env/skills/igx-autonomy": "2917eb72e346f6cab4fef90e3b9963f3488f5aef",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
     # T-IGX-147-A (intentional): core re-pinned on development, 2cb2d35a -> 07ba3057.
     # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
     # T-IGX-152-A (intentional): commit only as ticket Implementer session; protected paths human, 8bed326d -> ed8ad716.
-    "agent-env/rules/intergrax-core.md": "ed8ad716b8b8cfd41731e7708a1227ef4ab5f743",
+    "agent-env/rules/intergrax-core.md": "1e8caf4bad015c405d4e4176c5e5c9d3855bff55",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
@@ -150,7 +150,7 @@ def test_at_a02_commit_right_names_implementer_session() -> None:
     assert roles["implementer"]["may_commit"] is True
     assert "Implementer session" in roles["implementer"]["description"]
     assert roles["orchestrator"]["may_commit"] is False
-    assert "Commit only as ticket `Implementer session`; protected paths: human." in _read(
+    assert "Sub-agents commit only as ticket `Implementer session` (protected paths: human)" in _read(
         "agent-env/rules/intergrax-core.md"
     )
 
