@@ -134,6 +134,14 @@ def _merge_product_reference_policy_fragments(
             },
         )
         merged = merged.merge(harness_only)
+    if "legal" in skill_bundles and LEGAL_REFERENCE_POLICY_FRAGMENT_ID not in merged.fragments:
+        # Legal skills pin this fragment; STRICT wiring fails closed when the host omits it.
+        legal_only = DomainPolicyFragments.from_runtime_dict(
+            {
+                LEGAL_REFERENCE_POLICY_FRAGMENT_ID: reference_legal_contract_review_policy_fragment_payload(),
+            },
+        )
+        merged = merged.merge(legal_only)
     return merged
 
 
