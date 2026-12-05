@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from scripts.gates.check_pdc_partial_inventory import (
+    PDC_DEBT_REGISTER,
     TABLE_B_DOC,
     load_canonical_partial_row_identities,
     load_pdc_partial_debt_table_b,
@@ -108,3 +109,16 @@ def test_nt_debt_04_1_refuses_canonical_section_absent(tmp_path: Path) -> None:
     expected, parse_issues = load_canonical_partial_row_identities(dent)
     assert not expected
     assert any("section 13" in item for item in parse_issues)
+
+
+def test_nt_debt_04_3_undisposed_partial_declaration_fails(tmp_path: Path) -> None:
+    canonical = PDC_DEBT_REGISTER.read_text(encoding="utf-8")
+    declaration = "| INFO | synthetic finding | DEBT: synthetic; keeps row PDC-D1-R999 PARTIAL |"
+    changed = tmp_path / "register.md"
+    changed.write_text(canonical.replace("## 13.", declaration + "\n\n## 13.", 1), encoding="utf-8")
+    entries, parse_issues = load_pdc_partial_debt_table_b()
+
+    violations = validate_pdc_partial_inventory(entries, parse_issues, register_path=changed)
+
+    assert violations == ["undisposed PARTIAL declaration: PDC-D1-R999"]
+    assert validate_pdc_partial_inventory(entries, parse_issues) == []
