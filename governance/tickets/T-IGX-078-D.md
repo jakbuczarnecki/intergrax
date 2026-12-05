@@ -22,7 +22,7 @@ The candidate write set is listed under this ticket in `docs/project/maintainers
 
 Plan digest: 3b080450baa1fa9deab1da8ba2366fc2361c15b8954ebff99b535b95a8337345
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IGX-078-D.md) (DRAFT — no `Approved:` line).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IGX-078-D.md) (approved: see the Approved section).
 
 ## Out of scope
 
@@ -31,7 +31,9 @@ Every product or test edit until a plan is approved. The held-out nodes NT-04b, 
 
 ## Approved
 
-No signature covers the current plan digest. Amendment A1 (digest on the `Plan digest:` line) awaits a delegate approval under the standing signing delegation record.
+Approved: operator-delegate @ 2026-12-05T06:51:48+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_4f7aaf32-d37b-48e2-ba00-cca3f3ec0517
 
 Superseded approval (historical; plan digest `12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d`): operator @ 2026-11-29 | Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
 
@@ -41,4 +43,4 @@ Implementer session: local_a41adf00-0650-4bc1-8a82-c10b899a903d
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
