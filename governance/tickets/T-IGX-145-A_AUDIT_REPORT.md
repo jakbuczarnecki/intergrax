@@ -121,3 +121,41 @@ REPORT_ONLY direct publication.
 Fix F-1 on the PR branch (implementer) with a test, ideally with F-2 in the same commit. Then request a re-audit of
 the delta. Decide F-3 (implement or record) and F-4 (ruleset first, or a guard check) at the same time. N-1 to N-4
 do not block.
+
+## Re-audit at b7ffb0c30 (2026-12-05)
+
+Same auditor session and procedure. The delta `10aa15f80..b7ffb0c30` is one commit (`agent_merge.py`, its test file,
+the PR-workflow skill, `coordination/README.md`, DevOS README), read in a new detached worktree. The PR branch was not
+edited.
+
+**Verdict: FAIL (one new blocking finding, one-flag fix).** F-1 to F-4 and N-1 are fixed. But C8 still misses the
+old path of a rename (F-5). The first audit missed this too: the gh `files` list had the same gap.
+
+| Check | Result |
+|-------|--------|
+| Plan digest | PASS: `e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1`, plan file not in the delta; `verify_plan_approval.py`: OK |
+| F-1 | FIXED: `changed_paths` (`scripts/governance/agent_merge.py:145`) takes the union of `files` and `git diff --name-only origin/development...<head>`, fails closed (exit 125) when the head does not resolve or when `changedFiles` exceeds the resolved paths. Probes: protected path 101 only in the diff gives exit 3; 101 files with a short diff give exit 125; without `changedFiles` the diff still finds `.GITHUB/workflows/x.yml` |
+| F-2 | FIXED: `is_protected` (`:125`) compares `casefold()` forms; six case and backslash variants are protected (probes) |
+| F-3 | FIXED with a residual: `check_file_exchange_role` (`:161`). A REPORT must name the merging session as `executor_session`, and the verifier must differ (probe: another session is blocked). A SPEC needs `Architect session: <merging session>` in the PR body. That line is self-declared by whoever writes the body (probe), like `--session` (N-4) |
+| F-4 | FIXED: `git merge-base --is-ancestor origin/development <head>` after fetching the base (`:321`); behind with `CLEAN` gives exit 2 (probe); a git error fails closed |
+| N-1 | FIXED: the policy is read with `git show refs/remotes/origin/development:<policy>` after the fetch; a broken local copy is not read (probe) |
+| N-2 | ADDRESSED: the PR body checklist now has deny lines for `gh api *merge*` and `git push * *:development*` (Bash and PowerShell) |
+| Attribution | PASS: `Ref: governance/tickets/T-IGX-145-A.md`, no tool attribution |
+| Tests | One run: `test_agent_merge_guard.py`, `test_claude_surface_unchanged.py` and 14 auditor probes: 74 passed. `ruff check` and `ruff format --check`: clean |
+
+### F-5 (blocking, High) - a rename out of a protected path is not seen
+
+`changed_paths` runs `git diff --name-only` without `--no-renames`. Rename detection is on by default, so a moved
+file is listed only under its new path. GitHub's `files` list also gives only the new path. Probe `test_r9` (a real
+git repository): moving `scripts/hooks/pre_push.py` to `docs/pre_push.py` yields only `docs/pre_push.py`, so C8 finds
+no protected path. In the same way a PR can move `.claude/settings.json`, a hook or a rule file in
+`agent-env/rules/` out of place, and the guard merges it. Moving `.claude/settings.json` away removes the harness deny
+list, including the `gh pr merge` deny.
+
+Recommendation: add `--no-renames` to the `git diff` in `changed_paths` (both sides of a rename are then listed; a
+deletion is already listed), and add a test with a renamed protected file.
+
+### Remaining notes (non-blocking)
+
+- The SPEC `Architect session:` line and `--session` are self-declared; this cannot be closed while agents share the
+  Operator's token. Record it in the ticket as the D-4 residual.
