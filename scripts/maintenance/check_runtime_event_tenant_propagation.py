@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-import re
+import ast
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -15,23 +15,41 @@ EMITTER_FILES = (
     REPO_ROOT / "intergrax/runtime/middleware/trace_middleware.py",
 )
 
-# RuntimeEvent( ... ) must include tenant_id= on hot-path emitters.
-EVENT_CONSTRUCTOR = re.compile(r"RuntimeEvent\s*\(")
-TENANT_KWARG = re.compile(r"tenant_id\s*=")
+
+def _is_runtime_event_call(node: ast.AST) -> bool:
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    if isinstance(func, ast.Name):
+        return func.id == "RuntimeEvent"
+    return isinstance(func, ast.Attribute) and func.attr == "RuntimeEvent"
+
+
+def _binds_tenant(call: ast.Call) -> bool:
+    for keyword in call.keywords:
+        if keyword.arg != "tenant_id":
+            continue
+        value = keyword.value
+        if not isinstance(value, ast.Constant):
+            return True
+        return isinstance(value.value, str) and bool(value.value.strip())
+    return False
 
 
 def _check_file(path: Path) -> list[str]:
     if not path.is_file():
         return [f"missing emitter file: {path.relative_to(REPO_ROOT).as_posix()}"]
-    text = path.read_text(encoding="utf-8")
-    violations: list[str] = []
-    for match in EVENT_CONSTRUCTOR.finditer(text):
-        start = match.start()
-        line_no = text.count("\n", 0, start) + 1
-        snippet = text[start : start + 600]
-        if not TENANT_KWARG.search(snippet):
-            violations.append(f"{path.relative_to(REPO_ROOT).as_posix()}:{line_no}: RuntimeEvent missing tenant_id=")
-    return violations
+    relative = path.relative_to(REPO_ROOT).as_posix()
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative)
+    except SyntaxError as error:
+        return [f"{relative}:{error.lineno}: invalid Python syntax"]
+    lines = sorted(
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and _is_runtime_event_call(node) and not _binds_tenant(node)
+    )
+    return [f"{relative}:{line}: RuntimeEvent missing tenant_id=" for line in lines]
 
 
 def main() -> int:

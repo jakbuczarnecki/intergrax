@@ -89,7 +89,7 @@ R02/R04 witness: `test_otlp_transport_adapter.py` local HTTP+gRPC collectors; `L
 
 ## Lifecycle state
 
-validation_complete
+ready_for_audit
 
 ## Operator decision — OD-EC-R04-LIFECYCLE-REPAIR-01 (2026-12-02)
 
@@ -129,3 +129,29 @@ aise_primary_with_cleanup_errors preserves startup sentinel when secondary clean
 - **Scoped static:** 
 uff check (fixed import order) + pyright on production path → **0 errors** on strict_production_serving.py.
 - **Open:** CP01 RED commit artifact, fresh-session W4.3 verifier PASS, T13/prepublication gates, Operator D0-3 product publish, immutable REPORT.md — acceptance remains open.
+
+## Documented deviation - R04 CP01 chronological RED (EC D03)
+
+- **Requirement:** OD-EC-R04-LIFECYCLE-REPAIR-01 (above) requires RED before the production change.
+- **Fact:** no chronological pre-GREEN RED artifact exists. The EC-0007 REPORT records RED reproduced on baseline production in `ec0007-red-repro` @ `63014862` and states chronological RED `NOT_SATISFIED`.
+- **Compensating evidence:** EC-0009 CP01 replay on `6ccbef3afd911194a70c7c769299a6759b9dd867` with `strict_production_serving.py` restored from `80118c8c`: 2 failed on assertions, `pytest.main` return code 1; the same nodes pass on the untouched candidate; the distinct verifier session obtained the same result.
+- **Disposition:** accepted as a documented deviation (campaign decision D03, confirmed by the EC orchestrator under Operator delegation, 2026-12-04). No code change. No G6, IIAC, FRZ or Package A closure.
+- **EC-0009 acceptance state:** `file_exchange_accept.py` on `origin/development` @ `3f24b7bdbba173e84004735a81b23fd6ae892cbd` returned exit 2, `OPEN: CI_MISSING:File Exchange,POST_GATE_PENDING:file-exchange-report-publication-governance,PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`. EC-0009 is not recorded as accepted; R04 acceptance continues in successor File Exchange tasks.
+
+## Operator decision (delegated) - EC S4 Phase B (2026-12-04)
+
+Recorded by the S4 stream from the Enterprise Campaign orchestrator `local_cf58ff93-5d16-4a1a-a7f5-e05275945c7c` (operator delegated to EC orchestrator, Operator chat 2026-12-04; relayed, not verbatim): D-S4-2 scoped G6 audit commission, IIAC applicability judged by the auditor; D-S4-3 this ticket moves to `ready_for_audit`.
+
+## Independent audit commission - R02 and R03 (EC-P-16)
+
+- **Commissioned by:** EC orchestrator (commissioning only; no verdict is claimed here).
+- **Auditor:** a new chat started by the Operator, role `independent-quality-auditor` (`agent-env/rules/intergrax-independent-audit.md`, `docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md`). Not an implementer, tester, reviewer or verifier of the subject, not the S4 or orchestrator session, not a sub-agent of those.
+- **Exact SHA / tree:** `3f24b7bdbba173e84004735a81b23fd6ae892cbd` / `2e79c9ba4c8f0b11914236ec1f3202d91f1d53f2` (push Regression gate run 47370371311: success). If the audited paths drift, the auditor records it and re-runs on the new SHA.
+- **Method:** detached worktree at the exact SHA (`/igx-worktree`), no product edits, real exit codes, one pytest process at a time.
+- **Output:** verdict PASS / PASS-SCOPED / FAIL with findings, auditor-owned record under `docs/project/maintainers/qualification/`. The auditor states whether IIAC (`IIAC-2026-11-05.1`, IN_FORCE) requires a manifest for this scope.
+- **No promotion:** no ARCH-FREEZE, EQO, PROD-Q-R1 or global certification effect.
+- **Scope R02:** real OTLP SDK transport witness (HTTP and gRPC collectors, protobuf decode, forbidden-sentinel absence, fail-closed errors, bounded failure, gRPC endpoint passed without forced `insecure`).
+- **Scope R03:** P2C seven-node contract (`in_flight_count()==0` after response, occupancy during execution, deny and tenant mismatch).
+- **Paths:** `intergrax/runtime/observability/exporters/otlp/otlp_transport.py`; `tests/unit/runtime/observability/exporters/test_otlp_transport_adapter.py`; `tests/unit/runtime/observability/test_otlp_http_transport.py`; `tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`.
+- **Claims to replay:** OTLP pair 33 passed; P2C 7 passed; scoped ruff and pyright exit 0 (EC04-RESUME-05).
+- **Excluded:** R04 and Package A closure. Delivery pilot sessions above are not independent receipts.

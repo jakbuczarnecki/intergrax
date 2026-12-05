@@ -14,7 +14,7 @@ Execution register and implementation work breakdown remain in this document.
 |---|---|
 | Closed waves | 1 |
 | Formally closed packages | 3 |
-| W1 executable authorization | W1-B01-P only: effective after canonical authorization and successful preflight; all other W1 execution not authorized |
+| W1 executable authorization | W1-B01-P (OD-AHE-03) and the T-IGX-093-D scope for AHE-W1-02 – AHE-W1-05, LAB (OD-AHE-08), effective after canonical authorization and successful preflight; W2 and later not authorized by this entry; formal W1 acceptance **PENDING** |
 
 **Cross-program coordination:** Explicit. AHE roadmap dependencies do not themselves authorize changes to other programs.
 
@@ -136,7 +136,7 @@ No history rewrite authorized. Future commits, PR text, AI attribution, mandator
 |---|---|
 | Missing AHE reference from the AHI hub | Deferred — outside authorized write set for AHE-W0-SETTLEMENT-01 |
 | Reuse baseline versus current documentation SHA | Exact-SHA evidence discipline required |
-| Canonical ADAS publication reconciliation | W1-B01 exception approved under OD-AHE-03; other phases pending (**F-AHE-05**) |
+| Canonical ADAS publication reconciliation | W1-B01 exception approved under OD-AHE-03; scoped combined-candidate exception for PR #815 under OD-AHE-08; other phases pending (**F-AHE-05**) |
 
 ## ADAS traceability matrix
 
@@ -195,7 +195,7 @@ Constraints:
 | Gate | Requirement | Status |
 |---|---|---|
 | AHE-G0 | Architecture and roadmap acceptance; operator settlement; independent documentation qualification; historical publication waiver | ACCEPTED_WITH_HISTORICAL_WAIVER |
-| AHE-G1 | Exact W1 implementation contract, approved ticket and scope authorization | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT (W1-B01-P only) |
+| AHE-G1 | Exact W1 implementation contract, approved ticket and scope authorization | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT (W1-B01-P; OD-AHE-08 extension to T-IGX-093-D) — evidence closes only at formal W1 acceptance |
 | AHE-G2 | Executable bounded LAB adaptive loop | PLANNED |
 | AHE-G3 | Propose–Probe–Compose and selection qualification | PLANNED |
 | AHE-G4 | Trusted experience and resource optimization qualification | PLANNED |
@@ -217,7 +217,7 @@ These are AHE program milestone names, not substitutes for DevOS G0–G6, IIAC, 
 | External owner acceptance | OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02 |
 | Settlement publication | VERIFIED (AHE-W0-SETTLEMENT-01 @ `550b258bf8d524d907b7720da41ecac64a6bb1a5`) |
 
-### AHE-G1 outstanding requirements
+### AHE-G1 outstanding requirements (as recorded before OD-AHE-03)
 
 - Architect-issued exact W1-B01 executable contract.
 - Explicit canonical schema compatibility decisions.
@@ -238,10 +238,11 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 | AHE-W0-01 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01 | Commit: `a4ff0130dbaf054bfdaeb8522644c2f8b39d28ac` (historical publication compliance FAIL; not retroactively relabeled). |
 | AHE-W0-02 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01; Cross-program boundaries: OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02 | Commit: `ae93859a5e9574b8402f681cb322c1d86be8f772` (historical publication compliance FAIL; not retroactively relabeled). |
 | AHE-W0-03 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Corrective compatibility status: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01 | Commit: `8a4f962e25bd72ab0c183d0d25437f93a8c001d6`. Corrective operation **AHE-W0-03-C01** (not a new roadmap package): corrective publication SHA `1d0181051fa034b5f45101755002e48f5dc35715`; corrective commit metadata PASS. |
-| AHE-W1-01 (W1-B01) | PLAN_APPROVED / PENDING_PUBLICATION_RECORD_AND_PREFLIGHT | Canonical ticket: `governance/tickets/T-IGX-093-A.md`; canonical plan: `governance/tickets/plans/PLAN_T-IGX-093-A.md`; lifecycle: `plan_approved` | Roadmap package **AHE-W1-01**; W1-B01-P executable scope effective only after canonical authorization and preflight. |
-| W1–W8 (other) | PLANNED_SCOPE / EXECUTION_NOT_AUTHORIZED | W1 executable authorization: NOT_AUTHORIZED | — |
+| AHE-W1-01 (W1-B01) | PRODUCT_INTEGRATED / DOCUMENTATION_RECEIPT `AUTHORIZATION-RECOVERY-18` / **NOT_CLOSED** | Canonical ticket: `governance/tickets/T-IGX-093-A.md`; canonical plan: `governance/tickets/plans/PLAN_T-IGX-093-A.md` | Roadmap package **AHE-W1-01**; see roadmap W1-B01 implementation status. |
+| AHE-W1-02 – AHE-W1-05 | AUTHORIZED (OD-AHE-08) / PRODUCT_INTEGRATED / acceptance **PENDING** | Executable scope: T-IGX-093-D, LAB only | — |
+| W2–W8 | PLANNED_SCOPE / EXECUTION_NOT_AUTHORIZED | NOT_AUTHORIZED by this table | — |
 | AHE-G0 | ACCEPTED_WITH_HISTORICAL_WAIVER | W0 closed under OD-AHE-02 | — |
-| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT | OD-AHE-03 (W1-B01-P); OD-AHE-08 extends scoped execution to T-IGX-093-D W1-B02–B03 on integration candidate PR #815 | — |
+| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT | OD-AHE-03 (W1-B01-P); evidence closes only at formal W1 acceptance; OD-AHE-08 extends scoped execution to T-IGX-093-D W1-B02–B03 on integration candidate PR #815 | — |
 
 **Closed waves:** 1 (W0). **Formally closed packages:** 3 (AHE-W0-01, AHE-W0-02, AHE-W0-03). **W0:** CLOSED.
 
@@ -253,7 +254,7 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 | F-AHE-02 | W0-03 execution register reconciliation. | RESOLVED |
 | F-AHE-03 | Canonical ADAS contract compatibility. | RESOLVED_ARCHITECTURE_ONLY |
 | F-AHE-04 | Candidate lifecycle vocabulary compatibility. | RESOLVED |
-| F-AHE-05 | Canonical delivery and acceptance reconciliation. | W1-B01_EXCEPTION_APPROVED; OTHER_PHASES_PENDING |
+| F-AHE-05 | Canonical delivery and acceptance reconciliation. | W1-B01_EXCEPTION_APPROVED; SCOPED_COMBINED_CANDIDATE_EXCEPTION (PR #815, OD-AHE-08); global one-phase rule unchanged; OTHER_PHASES_PENDING |
 | F-AHE-06 | Configuration-only versus scaffold materialization boundary. | RESOLVED_ARCHITECTURE_ONLY |
 | F-AHE-07 | Restore historical W0-01 process finding. | RESOLVED |
 | F-AHE-08 | Mixed product and documentation candidate write set incompatible with existing single-kind candidate publisher (`scripts/cursor/igx_publish_candidate.py`, `scripts/cursor/igx_integrator.py`; reviewed base `e2b7a67a89bc9726c5bb1fa446cbc255a32ff74a`). | PAIRED_PUBLICATION_EXCEPTION_APPROVED (OD-AHE-03 / OD-AHE-08) / **W1-B01-D DOCUMENTATION_AUTHORIZATION_RECOVERED** (OD-AHE-W1-CLOSURE-01) / **FORMAL_RECONCILIATION NOT_CLOSED** |
@@ -289,7 +290,7 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 
 ## W1 implementation contract
 
-These batches define planned scope. W1-B01-P has Operator-approved scope under OD-AHE-03, effective only after canonical publication authorization and successful preflight. All other execution remains unauthorized until applicable gates and scope-specific authorizations are satisfied.
+These batches define planned scope. W1-B01-P has Operator-approved scope under OD-AHE-03, effective only after canonical publication authorization and successful preflight. Exception: **OD-AHE-08** authorizes the exact T-IGX-093-D scope (AHE-W1-02 through AHE-W1-05, LAB) once effective; planned write sets still grant no authority. All other execution remains unauthorized until applicable gates and scope-specific authorizations are satisfied.
 
 ### W1-B01 — Candidate contracts and archive
 
@@ -444,7 +445,16 @@ Run compilation, applicable lint, typing and mandatory governance gates.
 
 No modifications to existing runtime owners in this batch.
 
-**W1-B02/B03 runtime note:** Under **OD-AHE-08**, B02/B03 product paths are already integrated on `development` (combined candidate PR **#815**). This roadmap section describes **AHE-W1-02–W1-05 obligations and acceptance**; do **not** infer that B02/B03 capabilities are globally unimplemented in W1.
+**W1-B02/B03 runtime note:** Under **OD-AHE-08**, B02/B03 product paths are already integrated on `development` (combined candidate PR **#815**). Accounting detail: the PR **#815** head (`e8fac6e593`) held only four W1-B01 product files; `4cb2ce92d`, `eaa998906`, `db194a97a` and `de8a8f9e5` entered `development` through merge `d20a3eac1`. Gate-coverage accounting for those commits remains open. This roadmap section describes **AHE-W1-02–W1-05 obligations and acceptance**; do **not** infer that B02/B03 capabilities are globally unimplemented in W1.
+
+**Corrective operations register (File Exchange, `coordination/adaptive-harness-evolution/`):**
+
+| Operation | State |
+|-----------|-------|
+| AHE-0001 | Report published |
+| AHE-0002 | Report published: **PARTIAL** (REPORTED) |
+| AHE-0003 | No report; superseded by AHE-0004 |
+| AHE-0004 | Integrated via PR **#865** (fix `36b4b2f18`, merge `94096e270`); implementer Phase B 1573 passed, 7 skipped, 0 failed (REPORTED); no report in the operation directory at that merge; independent replay **IN PROGRESS** |
 
 ### W1-B02 — Integrated adaptive search
 
@@ -485,7 +495,7 @@ All located under:
 - Existing Evaluation unit and integration tests.
 - Existing execution budget enforcement tests.
 
-The exact executable batch contract will pin selected commands and applicable dependencies after W1-B01 acceptance.
+The exact executable batch contract will pin selected commands and applicable dependencies after W1-B01 acceptance. OD-AHE-08 item 4 removed that prerequisite for implementing the specifically authorized integration candidate; formal W1-B01 acceptance remains mandatory before W1 closure.
 
 ### W1-B03 — Behavioral qualification
 
@@ -519,11 +529,11 @@ W1 exit requires independently accepted behavioral evidence.
 
 The existing canonical ADAS plan prescribes one phase or narrowly scoped sub-phase per PR and corresponding canonical plan updates.
 
-**F-AHE-08:** `MIXED_PRODUCT_DOCUMENTATION_WRITE_SET_INCOMPATIBLE_WITH_EXISTING_CANDIDATE_PUBLISHER` — disposition **PAIRED_PUBLICATION_EXCEPTION_APPROVED / EXECUTION_AUTHORIZATION_PENDING** (see `governance/tickets/plans/PLAN_T-IGX-093-A.md`).
+**F-AHE-08:** `MIXED_PRODUCT_DOCUMENTATION_WRITE_SET_INCOMPATIBLE_WITH_EXISTING_CANDIDATE_PUBLISHER` — disposition **PAIRED_PUBLICATION_EXCEPTION_APPROVED / W1-B01-D DOCUMENTATION_AUTHORIZATION_RECOVERED / FORMAL_RECONCILIATION NOT_CLOSED** (see `governance/tickets/plans/PLAN_T-IGX-093-A.md`).
 
 AHE implementation batches represent engineering coordination units. They do not automatically override canonical ADAS publication units.
 
-The planned W1-B02 engineering batch spans obligations associated with AHI-ADAS-20, AHI-ADAS-30 and AHI-ADAS-40.
+Roadmap W1-B02 (integrated under OD-AHE-08) spans obligations associated with AHI-ADAS-20, AHI-ADAS-30 and AHI-ADAS-40.
 
 Its executable authorization must explicitly reconcile the engineering batch with applicable canonical publication and acceptance boundaries.
 
@@ -535,13 +545,13 @@ The exact executable write set must identify any authorized canonical ADAS regis
 
 Protected cross-program documents must not be modified without explicit authorization.
 
-`ADAS_DELIVERY_RECONCILIATION: W1_B01_EXCEPTION_APPROVED / OTHER_BATCHES_PENDING_AUTHORIZATION`
+`ADAS_DELIVERY_RECONCILIATION: W1_COMBINED_CANDIDATE_AUTHORIZED_UNDER_OD-AHE-08 / FORMAL_ACCEPTANCE_PENDING`
 
 
 
 ### W1 authorization boundary
 
-These planned write sets are not present execution authority.
+These planned write sets are not present execution authority. Exception: **OD-AHE-08** authorizes the exact T-IGX-093-D scope (AHE-W1-02 through AHE-W1-05, LAB) once effective; formal W1 acceptance remains **PENDING**.
 
 W1-B01, W1-B02 and W1-B03 each require an architect-issued executable contract and applicable repository approval.
 

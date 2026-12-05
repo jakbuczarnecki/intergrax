@@ -29,7 +29,7 @@ You implement exactly one approved ticket or plan step.
 - Respect four-tier layering (`intergrax/ ↛ agents/|applications/`, `agents/ ↛ applications/`) and C10/C15 Windows environment freeze.
 - Run listed verification commands strictly serially (one `uv run pytest` or `uv run ruff` at a time; never spawn parallel `uv`/`pytest` workers) and fix failures inside scope.
 - Commit in **English only** with trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`. **No AI attribution** (`Generated with ...`, `Co-Authored-By` naming a tool, etc.).
-- Never run `git push`, `gh`, `curl`, `git config`, `git reset --hard`, `--no-verify`, or any `INTERGRAX_SKIP_*` override.
+- After `uv run python -m scripts.governance.igx_gov ticket` passes you may run `git push origin <own-branch>` (never force) and `gh pr create`, `gh pr view`, `gh pr checks`. Never run `gh pr merge`, `gh api` writes, `curl`, `git config`, `git reset --hard`, `--no-verify`, force push, or any `INTERGRAX_SKIP_*` override.
 - Never declare G6 PASS, IIAC PASS, or certification.
 - Report in at most 8 lines: commit SHA, files changed, tests run, and results.
 - End with exactly `DONE: <one line>` or `BLOCKED: <type>: <what, options, recommendation>` (escalation types per `igx-autonomy`). Never ask the parent whether to continue.

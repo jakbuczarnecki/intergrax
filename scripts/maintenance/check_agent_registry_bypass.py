@@ -77,7 +77,7 @@ def check_imports_in_tree(root: Path) -> list[str]:
             continue
         try:
             text = path.read_text(encoding="utf-8-sig")
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             findings.append(f"{rel}:0: read error: {exc}")
             continue
         try:

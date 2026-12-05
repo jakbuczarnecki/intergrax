@@ -63,7 +63,9 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Test budget
 
-- One `uv run pytest` or `uv run ruff` per verification step; pass several paths to one command. No parallel `uv`/`python`/pytest workers or shells (Windows memory).
+- Max 10 concurrent `uv run pytest` machine-wide (10-slot semaphore); start at >= 3 GB free RAM.
+- One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
+- Split long regressions; never hold a slot for hours.
 
 ## Token use
 
@@ -84,7 +86,7 @@ applications/ MAY import from agents/ and intergrax/
 
 - Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from the plan, ADRs, repo rules or existing code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
-- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right. Implementer: its worktree branch and the `Ref:` trailer. Orchestrator: no commit. `git push`, PR creation, merge, branch integration and GitHub settings stay human (forbidden action: escalate, do not try).
+- `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` passes, `git push` own branch and `gh pr create`, unasked. Merge, force push, integration, GitHub settings: human (escalate).
 - Sub-agents end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).
 - Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook).
 <!-- igx:authority end -->

@@ -57,7 +57,7 @@ class TenantNamespaceKeyError(PermissionError):
     """The logical key addresses the tenant namespace root directly."""
 
 
-def _refuse_governed_content_key(key: str) -> None:
+def _governed_key_refusal(key: str) -> GovernedStorageKeyError | None:
     # Each segment is compared case-insensitively and without trailing dots and spaces: case-insensitive
     # and dot-stripping stores (Windows, macOS) address the same physical key through such spellings.
     segments: list[str] = []
@@ -65,21 +65,47 @@ def _refuse_governed_content_key(key: str) -> None:
         if part in ("", "."):
             continue
         if part == "..":
-            raise GovernedStorageKeyError("storage keys with '..' segments are refused")
+            return GovernedStorageKeyError("storage keys with '..' segments are refused")
         folded = part.rstrip(". ").casefold()
         if folded:
             segments.append(folded)
     joined = "/".join(segments)
     prefix = GOVERNED_CONTENT_KEY_PREFIX.casefold()
     if joined == prefix.rstrip("/") or joined.startswith(prefix):
-        raise GovernedStorageKeyError(
+        return GovernedStorageKeyError(
             "this key space holds governed artifact content: use the governed artifact read port"
         )
+    return None
 
 
-def refuse_governed_content_key(key: str) -> None:
+def _refuse_governed_content_key(
+    key: str,
+    ctx: ToolWiringContext | None = None,
+    tool_id: str | None = None,
+) -> None:
+    refusal = _governed_key_refusal(key)
+    if refusal is None:
+        return
+    # A tool call is always audited, so a context without a sink fails the call; a bare key check records nothing.
+    if ctx is not None and tool_id is not None:
+        record_storage_access(
+            ctx,
+            tool_id=tool_id,
+            tenant_id=(ctx.tenant_id or "").strip(),
+            outcome=StorageAccessOutcome.DENIED,
+            logical_key=key,
+            reason_code="governed_content_key",
+        )
+    raise refusal
+
+
+def refuse_governed_content_key(
+    key: str,
+    ctx: ToolWiringContext | None = None,
+    tool_id: str | None = None,
+) -> None:
     """Shared refusal for every agent-callable tool that takes a caller-chosen object storage key."""
-    _refuse_governed_content_key(key)
+    _refuse_governed_content_key(key, ctx, tool_id)
 
 
 def _logical_key_digest(logical_key: str) -> str:
@@ -93,7 +119,7 @@ def _require_audit_sink(ctx: ToolWiringContext):
     return sink
 
 
-def _record_storage_access(
+def record_storage_access(
     ctx: ToolWiringContext,
     *,
     tool_id: str,
@@ -138,22 +164,11 @@ def _resolve_scoped_storage_key(
 ) -> str:
     logical = logical_key.strip()
     tenant_for_audit = (ctx.tenant_id or "").strip()
-    try:
-        _refuse_governed_content_key(logical)
-    except GovernedStorageKeyError:
-        _record_storage_access(
-            ctx,
-            tool_id=tool_id,
-            tenant_id=tenant_for_audit,
-            outcome=StorageAccessOutcome.DENIED,
-            logical_key=logical,
-            reason_code="governed_content_key",
-        )
-        raise
+    _refuse_governed_content_key(logical, ctx, tool_id)
     try:
         physical_key = _scoped_key(ctx, logical)
     except TenantScopeRequiredError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -163,7 +178,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     except UnsafeTenantSegmentError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -173,7 +188,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     except TenantNamespaceKeyError:
-        _record_storage_access(
+        record_storage_access(
             ctx,
             tool_id=tool_id,
             tenant_id=tenant_for_audit,
@@ -183,7 +198,7 @@ def _resolve_scoped_storage_key(
         )
         raise
     tenant_for_audit = (ctx.tenant_id or "").strip()
-    _record_storage_access(
+    record_storage_access(
         ctx,
         tool_id=tool_id,
         tenant_id=tenant_for_audit,
@@ -202,7 +217,7 @@ def _require_storage(ctx: ToolWiringContext) -> ObjectStorage:
 
 
 def storage_get(ctx: ToolWiringContext, params: StorageGetInput) -> StorageGetOutput:
-    _refuse_governed_content_key(params.key)
+    _refuse_governed_content_key(params.key, ctx, STORAGE_GET_TOOL_ID)
     physical_key = _resolve_scoped_storage_key(ctx, tool_id=STORAGE_GET_TOOL_ID, logical_key=params.key)
     stored = _require_storage(ctx).get(physical_key)
     logical = params.key.strip()
@@ -218,7 +233,7 @@ def storage_get(ctx: ToolWiringContext, params: StorageGetInput) -> StorageGetOu
 
 
 def storage_put(ctx: ToolWiringContext, params: StoragePutInput) -> StoragePutOutput:
-    _refuse_governed_content_key(params.key)
+    _refuse_governed_content_key(params.key, ctx, STORAGE_PUT_TOOL_ID)
     physical_key = _resolve_scoped_storage_key(ctx, tool_id=STORAGE_PUT_TOOL_ID, logical_key=params.key)
     body = base64.b64decode(params.body_base64)
     _require_storage(ctx).put(
@@ -243,7 +258,7 @@ def storage_presigned_url(ctx: ToolWiringContext, params: StoragePresignedUrlInp
     """
     logical = params.key.strip()
     tenant_for_audit = (ctx.tenant_id or "").strip()
-    _record_storage_access(
+    record_storage_access(
         ctx,
         tool_id=STORAGE_PRESIGNED_URL_TOOL_ID,
         tenant_id=tenant_for_audit,
@@ -257,14 +272,14 @@ def storage_presigned_url(ctx: ToolWiringContext, params: StoragePresignedUrlInp
 
 
 def storage_delete(ctx: ToolWiringContext, params: StorageDeleteInput) -> StorageDeleteOutput:
-    _refuse_governed_content_key(params.key)
+    _refuse_governed_content_key(params.key, ctx, STORAGE_DELETE_TOOL_ID)
     physical_key = _resolve_scoped_storage_key(ctx, tool_id=STORAGE_DELETE_TOOL_ID, logical_key=params.key)
     _require_storage(ctx).delete(physical_key)
     return StorageDeleteOutput(key=params.key.strip(), deleted=True)
 
 
 def storage_exists(ctx: ToolWiringContext, params: StorageExistsInput) -> StorageExistsOutput:
-    _refuse_governed_content_key(params.key)
+    _refuse_governed_content_key(params.key, ctx, STORAGE_EXISTS_TOOL_ID)
     physical_key = _resolve_scoped_storage_key(ctx, tool_id=STORAGE_EXISTS_TOOL_ID, logical_key=params.key)
     stored = _require_storage(ctx).get(physical_key)
     logical = params.key.strip()

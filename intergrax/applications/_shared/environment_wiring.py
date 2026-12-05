@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
@@ -131,6 +131,7 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 from intergrax.core.plugin_env import discover_plugins_enabled
 from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
+from intergrax.core.plugins.installed_digest import installed_tree_digest
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
 )
@@ -140,6 +141,9 @@ from intergrax.core.security_bootstrap import (
 )
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationCategory, LabSelectorOptIn
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
 from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
     create_default_embedding_manager,
@@ -156,7 +160,7 @@ from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
 from intergrax.skills.resolver import SkillResolver
 from intergrax.tools.providers.websearch.executor_contract import WebSearchQueryExecutor
 from intergrax.tools.registry.runtime import ToolRegistry
-from intergrax.tools.registry.wiring import ListStorageAccessAuditSink, ToolWiringContext
+from intergrax.tools.registry.wiring import ListStorageAccessAuditSink, StorageAccessAuditSink, ToolWiringContext
 
 
 @dataclass(frozen=True)
@@ -199,6 +203,18 @@ def _security_plugin_bootstrap_errors(
     return tuple(errors)
 
 
+def _compose_plugin_provenance(
+    env: ApplicationEnvironmentProfile,
+    plugin_provenance: PluginProvenanceAdmission | None,
+) -> PluginProvenanceAdmission | None:
+    """Bind STRICT plugin admission to the installed files; an injected resolver is kept."""
+    if env.execution_mode is not ExecutionMode.STRICT or plugin_provenance is None:
+        return plugin_provenance
+    if plugin_provenance.installed_digest_resolver is not None:
+        return plugin_provenance
+    return replace(plugin_provenance, installed_digest_resolver=installed_tree_digest)
+
+
 def _bootstrap_application_security_providers(
     env: ApplicationEnvironmentProfile,
     plugin_provenance: PluginProvenanceAdmission | None,
@@ -228,6 +244,35 @@ def _normalize_host_tenant_id(tenant_id: str | None) -> str | None:
         return None
     stripped = tenant_id.strip()
     return stripped or None
+
+
+class InjectedSandboxTenantMismatchError(ValueError):
+    """An injected sandbox session is not bound to the host tenant."""
+
+
+@runtime_checkable
+class _TenantBoundSandboxSession(Protocol):
+    @property
+    def tenant_id(self) -> str: ...
+
+
+def _require_injected_sandbox_tenant(
+    session: object,
+    *,
+    host_tenant_id: str | None,
+    fail_closed: bool,
+) -> None:
+    from intergrax.runtime.sandbox.hosted_session import HostedSandboxTenantRequiredError
+
+    if host_tenant_id is None:
+        if fail_closed:
+            raise HostedSandboxTenantRequiredError("injected sandbox session requires a host tenant")
+        return
+    bound = session.tenant_id if isinstance(session, _TenantBoundSandboxSession) else None
+    if not isinstance(bound, str) or bound.strip() != host_tenant_id:
+        raise InjectedSandboxTenantMismatchError(
+            "injected_sandbox_tenant_mismatch: injected sandbox session must be bound to the host tenant"
+        )
 
 
 def _integration_sandbox_host_configured(integration_profile: Any) -> bool:
@@ -286,6 +331,8 @@ def wire_application_environment(
     agent_contract_authority: ContractAuthority | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
+    storage_audit_sink: StorageAccessAuditSink | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -294,6 +341,7 @@ def wire_application_environment(
     """
     normalized_tenant_id = _normalize_host_tenant_id(tenant_id)
     bootstrap_application_integration_catalog()
+    plugin_provenance = _compose_plugin_provenance(env, plugin_provenance)
     security_bootstrap = _bootstrap_application_security_providers(env, plugin_provenance)
     _assert_strict_security_bootstrap_acceptable(env, security_bootstrap)
     context_bootstrap = bootstrap_application_context_catalog()
@@ -314,7 +362,7 @@ def wire_application_environment(
             env,
             integration_profile=resolved_integration,
         )
-        if tenant_id is None:
+        if normalized_tenant_id is None:
             embedding_slug = (
                 resolved_integration.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER)
                 if resolved_integration is not None
@@ -335,13 +383,13 @@ def wire_application_environment(
                 integration_profile=resolved_integration,
                 lab_opt_in=lab_opt_in,
             )
-    if tenant_id is not None:
+    if normalized_tenant_id is not None:
         rag_llm_adapter = llm_adapter
         if rag_llm_adapter is None:
             rag_llm_adapter = resolve_optional_environment_llm_adapter(env)
         rag_stack = resolve_rag_stack_for_memory_wiring(
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             integration_profile=resolved_integration,
             llm_adapter=rag_llm_adapter,
         )
@@ -358,6 +406,8 @@ def wire_application_environment(
         register_shipped=True,
         skill_bundle_ids=skill_bundle_ids,
         discover_entry_points=discover_plugins_enabled(),
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
     )
     assert_strict_tool_bootstrap_acceptable(env, catalog_bootstrap.tool_plugin_load_report)
     assert_strict_skill_bootstrap_acceptable(env, catalog_bootstrap.skill_plugin_load_report)
@@ -417,17 +467,24 @@ def wire_application_environment(
             },
         )
 
+    # Platform-owned admission evidence (e.g. live gate qualification); never provider-declared.
+    memory_qualification_registry = (
+        memory_admission_evidence.qualification_registry if memory_admission_evidence else None
+    )
+    memory_durability_registry = memory_admission_evidence.durability_registry if memory_admission_evidence else None
     memory_wiring = resolve_memory_platform_wiring(
         env,
         integration_profile=resolved_integration,
         tenant_id=normalized_tenant_id,
+        qualification_evidence_registry=memory_qualification_registry,
+        durability_evidence_registry=memory_durability_registry,
     )
     assert_strict_memory_bootstrap_acceptable(env, memory_wiring)
     from intergrax.applications._shared.memory_wiring import (
         build_session_manager_from_environment,
     )
 
-    if tenant_id is None:
+    if normalized_tenant_id is None:
         from intergrax.runtime.execution.session_host_composition import SessionManager
 
         session_manager = SessionManager(memory_wiring.session_storage)
@@ -435,15 +492,17 @@ def wire_application_environment(
     else:
         session_manager = build_session_manager_from_environment(
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             integration_profile=resolved_integration,
             memory_wiring=memory_wiring,
             rag_stack=rag_stack,
+            qualification_evidence_registry=memory_qualification_registry,
+            durability_evidence_registry=memory_durability_registry,
         )
         user_profile_manager = build_user_profile_manager(
             memory_wiring.user_profile_store,
             env,
-            tenant_id=tenant_id,
+            tenant_id=normalized_tenant_id,
             rag_stack=rag_stack,
         )
     from dataclasses import replace
@@ -470,16 +529,16 @@ def wire_application_environment(
     wiring_context = wire_scheduled_notification_tool_binding(wiring_context)
     wiring_context = _merge_integration_read_allowlist_roots(wiring_context, resolved_integration)
 
-    from dataclasses import replace
-
-    wiring_context = replace(
-        wiring_context,
-        tenant_id=normalized_tenant_id,
-        storage_audit_sink=ListStorageAccessAuditSink(),
-    )
+    for injected_session in (wiring_context.sandbox_session, sandbox_session):
+        if injected_session is not None:
+            _require_injected_sandbox_tenant(
+                injected_session,
+                host_tenant_id=normalized_tenant_id,
+                fail_closed=wiring_fails_closed(env),
+            )
 
     hosted_session = None
-    if wiring_context.sandbox_session is None and resolved_integration is not None:
+    if sandbox_session is None and wiring_context.sandbox_session is None and resolved_integration is not None:
         from intergrax.applications._shared.sandbox_host_wiring import (
             resolve_hosted_sandbox_session,
         )
@@ -523,6 +582,14 @@ def wire_application_environment(
         websearch_executor=websearch_executor,
         security_profile=env.security_profile,
         human_decision_store=human_decision_store,
+    )
+    # The tool context builder copies the context field by field without these two, so they are set on the
+    # built context itself: it is the object the registered handlers hold.
+    if tool_wiring.wiring_context is None:
+        raise RuntimeError("tool_wiring_context_not_built")
+    tool_wiring.wiring_context.tenant_id = normalized_tenant_id
+    tool_wiring.wiring_context.storage_audit_sink = (
+        storage_audit_sink if storage_audit_sink is not None else ListStorageAccessAuditSink()
     )
     tool_wiring = apply_application_owned_tool_registry(
         manifest,

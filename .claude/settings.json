@@ -6,6 +6,14 @@
     "pr": ""
   },
   "permissions": {
+    "allow": [
+      "Bash(git push -u origin *)",
+      "Bash(git push origin *)",
+      "PowerShell(git push -u origin *)",
+      "PowerShell(git push origin *)",
+      "Bash(gh pr create *)",
+      "PowerShell(gh pr create *)"
+    ],
     "ask": [
       "Bash(git checkout -b *)",
       "Bash(git switch -c *)",
@@ -16,7 +24,21 @@
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.production)",
-      "Agent(general-purpose)"
+      "Agent(general-purpose)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push origin development*)",
+      "Bash(git push -u origin development*)",
+      "Bash(gh pr merge *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push origin development*)",
+      "PowerShell(git push -u origin development*)",
+      "PowerShell(gh pr merge *)"
     ]
   },
   "skillOverrides": {
@@ -110,6 +132,16 @@
           {
             "type": "command",
             "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_budget.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_test_log_hint.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
             "timeout": 10
           }
         ]

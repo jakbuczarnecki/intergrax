@@ -265,7 +265,18 @@ EVOL_X_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
 # schema are exercised by the FRZ coverage matrix test behind ``ENT-A-INV-02``.
 ENGINE_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json", ("ENT-A-INV-02",)),
-    ("intergrax/platform/enterprise_audit/digests.py", ("ENT-A-INV-02",)),
+    (
+        "intergrax/platform/enterprise_audit/digests.py",
+        (
+            "ENT-A-INV-02",
+            "ENT-A-AUD-01",
+            "ENT-A-CTL-01",
+            "ENT-A-DEBT-01",
+            "ENT-A-FRZ-01",
+            "ENT-A-HRN-01",
+            "ENT-A-TRC-01",
+        ),
+    ),
     ("intergrax/platform/enterprise_audit/manifest.py", ("ENT-A-INV-02",)),
 )
 

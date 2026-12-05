@@ -84,7 +84,10 @@ class AgentStaticGate:
                 rule_ids=("task_class_mismatch",),
                 rejection_evidence=None,
             )
-        if record.artifact_type is not ProfileArtifactType.ORCHESTRATION:
+        if (
+            record.artifact_type is not ProfileArtifactType.ORCHESTRATION
+            or baseline.artifact_type is not record.artifact_type
+        ):
             return StaticGateDecision(
                 passed=False,
                 reason="baseline artifact type mismatch",

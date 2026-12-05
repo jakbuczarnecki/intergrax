@@ -113,3 +113,9 @@ def test_development_tor_pdc_changed_since_is_fail_closed_clean() -> None:
     prefixes = load_default_impact_map()
     covered = frozenset(p for p in changed if any(_check_touched(c, frozenset({p})) for c in checks))
     assert unmapped_fail_closed_paths(changed, prefixes=prefixes, entrypoint_covered=covered) == frozenset()
+
+
+def test_digests_rule_selects_the_six_family_checks() -> None:
+    ids = check_ids_for_changed_path("intergrax/platform/enterprise_audit/digests.py", load_default_impact_map())
+    family_checks = {f"ENT-A-{family}-01" for family in ("AUD", "CTL", "DEBT", "FRZ", "HRN", "TRC")}
+    assert sorted((family_checks | {"ENT-A-INV-02"}) - ids) == []
