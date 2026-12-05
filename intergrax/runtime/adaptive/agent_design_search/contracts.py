@@ -13,9 +13,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Self
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_serializer, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes, stable_payload_hash
 from intergrax.contracts.evaluation_contracts import (
@@ -523,6 +534,93 @@ class AggregateResourceLimits(BaseModel):
         return self
 
 
+class AdasChangeScope(str, Enum):  # noqa: UP042 — canonical ADAS serialized enum values
+    INVARIANT = "invariant"
+    DOMAIN = "domain"
+
+
+# ADAS owns the scope classification of each admitted W2 surface; strategies never choose it.
+W2_SURFACE_CHANGE_SCOPE: Mapping[str, AdasChangeScope] = MappingProxyType(
+    {
+        "merge_strategy": AdasChangeScope.DOMAIN,
+        "max_parallel_nodes": AdasChangeScope.INVARIANT,
+    }
+)
+W2_ALLOWED_MAX_PARALLEL_NODES: tuple[int, ...] = (1, 2, 4)
+
+
+class AdasDomainBinding(BaseModel):
+    """Tenant, workspace and task class a domain-scoped delta is valid for."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    tenant_id: str
+    workspace_id: str
+    task_class: str
+
+    @field_validator("tenant_id", "workspace_id", "task_class")
+    @classmethod
+    def _ids(cls, value: str) -> str:
+        return _non_blank(value, field="field")
+
+
+class W2ConfigurationDelta(BaseModel):
+    """Scoped W2 delta. Values stay permissive so the static gate rejects them with rule ids."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    admitted_field: str
+    prior_value: StrictBool | StrictInt | StrictStr | None
+    replacement_value: StrictBool | StrictInt | StrictStr | None
+    change_scope: AdasChangeScope
+    domain_binding: AdasDomainBinding | None = None
+    # Persisted JSON types of prior and replacement: archives compare dumps, where True == 1.
+    value_kinds: tuple[str, str] = ("", "")
+
+    @field_validator("admitted_field")
+    @classmethod
+    def _field_name(cls, value: str) -> str:
+        return _non_blank(value, field="admitted_field")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_value_kinds(cls, data: object) -> object:
+        if not isinstance(data, Mapping) or "value_kinds" in data:
+            return data
+        kinds = tuple(type(data.get(name)).__name__ for name in ("prior_value", "replacement_value"))
+        return {**data, "value_kinds": kinds}
+
+    @model_validator(mode="after")
+    def _value_kinds_match(self) -> Self:
+        if self.value_kinds != (type(self.prior_value).__name__, type(self.replacement_value).__name__):
+            raise ValueError("value_kinds must match the prior and replacement value types")
+        return self
+
+
+class W2AggregateResourceLimits(BaseModel):
+    """Finite W2 caps: at most 3 candidates, 4 root executions, 1 iteration, width 2."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    max_candidates: int = Field(default=3, strict=True, ge=1, le=3)
+    max_search_iterations: int = Field(default=1, strict=True, ge=1, le=1)
+    max_root_executions: int = Field(default=4, strict=True, ge=2, le=4)
+    max_parallel_trials: int = Field(default=2, strict=True, ge=1, le=2)
+    aggregate_token_allowance: float
+    aggregate_monetary_allowance: float
+    deadline_at: datetime
+
+    @field_validator("aggregate_token_allowance", "aggregate_monetary_allowance", mode="before")
+    @classmethod
+    def _budgets(cls, value: object) -> float:
+        return _validate_measured_scalar(value, label="budget")
+
+    @field_validator("deadline_at")
+    @classmethod
+    def _deadline(cls, value: datetime) -> datetime:
+        return _aware_datetime(value)
+
+
 class BaselineConfigurationRef(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -786,6 +884,86 @@ class AgentDesignObjective(BaseModel):
         return self
 
 
+class W2AgentDesignObjective(BaseModel):
+    """W2 configuration-only LAB objective over the admitted PPC surfaces."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    profile: Literal["w2_ppc"] = "w2_ppc"
+    objective_id: str
+    tenant_id: str
+    workspace_id: str
+    application_id: str | None = None
+    task_class: str
+    target_capability: str
+    envelope: AdasOperationalEnvelope
+    baseline: BaselineConfigurationRef
+    min_utility_delta: float = Field(default=0.05, ge=0, allow_inf_nan=False)
+    goal_summary: str
+    success_metric: str
+    dataset_id: str
+    dataset_content_digest: str
+    acceptance_criteria_ref: str
+    admitted_configuration_surface: tuple[str, ...] = ("merge_strategy", "max_parallel_nodes")
+    allowed_merge_strategies: tuple[MergeStrategy, ...] = (
+        MergeStrategy.LAST_WINS,
+        MergeStrategy.CONCAT,
+    )
+    allowed_max_parallel_nodes: tuple[StrictInt, ...] = W2_ALLOWED_MAX_PARALLEL_NODES
+    aggregate_limits: W2AggregateResourceLimits
+    external_effects_prohibited: bool = True
+    require_human_approval: bool = True
+    created_by: str
+    created_at: datetime
+
+    @field_validator(
+        "objective_id",
+        "tenant_id",
+        "workspace_id",
+        "task_class",
+        "target_capability",
+        "goal_summary",
+        "success_metric",
+        "dataset_id",
+        "acceptance_criteria_ref",
+        "created_by",
+    )
+    @classmethod
+    def _ids(cls, value: str) -> str:
+        return _non_blank(value, field="field")
+
+    @field_validator("dataset_content_digest")
+    @classmethod
+    def _dataset_digest(cls, value: str) -> str:
+        return _validate_sha256_digest(value)
+
+    @field_validator("created_at")
+    @classmethod
+    def _created(cls, value: datetime) -> datetime:
+        return _aware_datetime(value)
+
+    @model_validator(mode="after")
+    def _scope_and_w2(self) -> Self:
+        if self.envelope.tenant_id != self.tenant_id:
+            raise ValueError("envelope tenant_id must match objective tenant_id")
+        if self.envelope.workspace_id != self.workspace_id:
+            raise ValueError("envelope workspace_id must match objective workspace_id")
+        if not self.external_effects_prohibited:
+            raise ValueError("W2 objectives must prohibit external effects")
+        if not self.require_human_approval:
+            raise ValueError("W2 objectives require human approval")
+        surfaces = self.admitted_configuration_surface
+        if not surfaces or len(surfaces) != len(set(surfaces)) or not set(surfaces) <= set(W2_SURFACE_CHANGE_SCOPE):
+            raise ValueError("W2 admitted configuration surface must be a distinct subset of the admitted table")
+        merges = self.allowed_merge_strategies
+        if len(merges) != len(set(merges)) or not set(merges) <= _W1_MERGE_STRATEGIES:
+            raise ValueError("W2 admits only distinct last_wins and concat merge strategies")
+        widths = self.allowed_max_parallel_nodes
+        if len(widths) != len(set(widths)) or not set(widths) <= set(W2_ALLOWED_MAX_PARALLEL_NODES):
+            raise ValueError("W2 admits only distinct max_parallel_nodes values from 1, 2 and 4")
+        return self
+
+
 class AgentDesignSearchRun(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -963,6 +1141,52 @@ class AgentCandidateDraft(BaseModel):
         return self
 
 
+class W2AgentCandidateDraft(BaseModel):
+    """W2 configuration-only draft; carries no executable fields."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    candidate_id: str
+    objective_id: str
+    search_run_id: str
+    tenant_id: str
+    workspace_id: str
+    parent_candidate_id: str | None = None
+    lineage_id: str
+    generated_by: str
+    generation_strategy: str
+    design_rationale: str
+    baseline: BaselineConfigurationRef
+    candidate_configuration_digest: str
+    configuration_delta: W2ConfigurationDelta
+    created_at: datetime
+
+    @field_validator(
+        "candidate_id",
+        "objective_id",
+        "search_run_id",
+        "tenant_id",
+        "workspace_id",
+        "lineage_id",
+        "generated_by",
+        "generation_strategy",
+        "design_rationale",
+    )
+    @classmethod
+    def _ids(cls, value: str) -> str:
+        return _non_blank(value, field="field")
+
+    @field_validator("candidate_configuration_digest")
+    @classmethod
+    def _digest(cls, value: str) -> str:
+        return _validate_sha256_digest(value)
+
+    @field_validator("created_at")
+    @classmethod
+    def _created(cls, value: datetime) -> datetime:
+        return _aware_datetime(value)
+
+
 class AgentCandidateRecord(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -979,7 +1203,7 @@ class AgentCandidateRecord(BaseModel):
     envelope: AdasOperationalEnvelope
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
-    configuration_delta: ConfigurationDelta
+    configuration_delta: ConfigurationDelta | W2ConfigurationDelta
     agent_contract_snapshot: Mapping[str, AdasJsonValue] = Field(default_factory=_empty_adas_json_object)
     scaffold_pattern: None = None
     source_artifact_ref: str | None = None

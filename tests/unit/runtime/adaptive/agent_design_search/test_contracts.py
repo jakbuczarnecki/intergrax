@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime, timedelta, timezone
+from types import ModuleType
 from typing import Any
 
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.eval.eval_comparison import compare_eval_runs
+from intergrax.runtime.adaptive.agent_design_search import contracts as adas_contracts
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
     AdasArmOutput,
     ComparativeEvaluation,
@@ -39,6 +42,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     compute_evidence_bundle_digest,
     verify_evidence_bundle_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_strategy_configuration_digest
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from pydantic import ValidationError
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import LAB_DATASET, LAB_DATASET_DIGEST, lab_evaluator
@@ -1535,3 +1539,138 @@ def test_q12_07_meaningful_payload_mutation_changes_digest() -> None:
     verify_evidence_bundle_digest(sealed)
     with pytest.raises(ValueError):
         verify_evidence_bundle_digest(sealed.model_copy(update={"bundle_digest": "d" * 64}))
+
+
+_PIN_TIME = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _pinned_w1_dumps() -> dict[str, str]:
+    envelope = sample_envelope(created_at=_PIN_TIME)
+    delta = ConfigurationDelta(prior_value=MergeStrategy.LAST_WINS, replacement_value=MergeStrategy.CONCAT)
+    limits = AggregateResourceLimits(
+        aggregate_token_allowance=10.0,
+        aggregate_monetary_allowance=1.0,
+        deadline_at=_PIN_TIME,
+    )
+    objective = AgentDesignObjective(
+        objective_id="obj-pin",
+        tenant_id="tenant-a",
+        workspace_id="ws-a",
+        task_class="merge-lab",
+        target_capability="orchestration.profile",
+        envelope=envelope,
+        baseline=sample_baseline(),
+        goal_summary="goal",
+        success_metric="utility",
+        dataset_id="ds-1",
+        dataset_content_digest=_DIGEST,
+        acceptance_criteria_ref="crit-1",
+        aggregate_limits=limits,
+        created_by="operator",
+        created_at=_PIN_TIME,
+    )
+    draft = AgentCandidateDraft(
+        candidate_id="cand-pin",
+        objective_id="obj-pin",
+        search_run_id="run-pin",
+        tenant_id="tenant-a",
+        workspace_id="ws-a",
+        lineage_id="lineage-pin",
+        generated_by="rule_based_variant",
+        generation_strategy="rule_based_w1_merge",
+        design_rationale="pin",
+        baseline=sample_baseline(),
+        candidate_configuration_digest=_DIGEST,
+        configuration_delta=delta,
+        created_at=_PIN_TIME,
+    )
+    record = AgentCandidateRecord(
+        snapshot_id="snap-pin",
+        sequence=0,
+        candidate_id="cand-pin",
+        objective_id="obj-pin",
+        search_run_id="run-pin",
+        tenant_id="tenant-a",
+        workspace_id="ws-a",
+        lineage_id="lineage-pin",
+        status=AgentCandidateStatus.DRAFT,
+        envelope=envelope,
+        baseline=sample_baseline(),
+        candidate_configuration_digest=_DIGEST,
+        configuration_delta=delta,
+        created_by="operator",
+        created_at=_PIN_TIME,
+    )
+    models = {"objective": objective, "draft": draft, "record": record}
+    dumps = {name: model.model_dump_json() for name, model in models.items()}
+    assert AgentCandidateRecord.model_validate_json(dumps["record"]).model_dump_json() == dumps["record"]
+    return {name: hashlib.sha256(text.encode("utf-8")).hexdigest() for name, text in dumps.items()}
+
+
+def test_w1_profile_records_validate_unchanged() -> None:
+    assert _pinned_w1_dumps() == {
+        "objective": "8c8cbd19a4c58adc4f6f80c5575bf673e6562f893c98af2652dbdd94c1e28202",
+        "draft": "4c1d1c4241b94ff7edf6e4cd52c3c479cd4fd81a6a7e79caa671653c76ecb658",
+        "record": "ee95357b7757fd5c138e2560aff82d6e299db10a79a957731ca91a48b537a22d",
+    }
+    assert (
+        merge_strategy_configuration_digest(MergeStrategy.CONCAT)
+        == "6a7094a3bb1db2c000682245062a177edc448e1da2b2a3eae89752b55e68e47d"
+    )
+    assert (
+        merge_strategy_configuration_digest(MergeStrategy.LAST_WINS)
+        == "57f6bb3723b966ade7c6943381ab16d61bd2a10919544f38f3fef20194d86831"
+    )
+
+
+def _w2(module: ModuleType, name: str) -> Any:
+    symbol = getattr(module, name, None)
+    assert symbol is not None, f"W2 interface missing: {module.__name__}.{name}"
+    return symbol
+
+
+def _w2_limit_values(**overrides: Any) -> dict[str, Any]:
+    return {
+        "max_candidates": 3,
+        "max_search_iterations": 1,
+        "max_root_executions": 4,
+        "max_parallel_trials": 2,
+        "aggregate_token_allowance": 1000.0,
+        "aggregate_monetary_allowance": 10.0,
+        "deadline_at": _NOW + timedelta(hours=1),
+        **overrides,
+    }
+
+
+def test_w2_delta_requires_declared_change_scope() -> None:
+    delta_type = _w2(adas_contracts, "W2ConfigurationDelta")
+    values = {"admitted_field": "max_parallel_nodes", "prior_value": None, "replacement_value": 2}
+    with pytest.raises(ValidationError, match="change_scope"):
+        delta_type.model_validate(values)
+    with pytest.raises(ValidationError, match="change_scope"):
+        delta_type.model_validate({**values, "change_scope": "global"})
+    delta = delta_type.model_validate({**values, "change_scope": "invariant"})
+    assert delta.change_scope.value == "invariant"
+
+
+def test_w2_unbounded_or_over_cap_limits_rejected() -> None:
+    limits_type = _w2(adas_contracts, "W2AggregateResourceLimits")
+    limits_type.model_validate(_w2_limit_values())
+    rejected: tuple[dict[str, Any], ...] = (
+        {"max_candidates": 4},
+        {"max_candidates": 0},
+        {"max_candidates": True},
+        {"max_search_iterations": 2},
+        {"max_root_executions": 5},
+        {"max_root_executions": 1},
+        {"max_parallel_trials": 3},
+        {"max_parallel_trials": 0},
+        {"aggregate_token_allowance": float("inf")},
+        {"aggregate_token_allowance": None},
+        {"aggregate_monetary_allowance": float("nan")},
+        {"deadline_at": None},
+        {"deadline_at": datetime(2026, 1, 1)},
+    )
+    for override in rejected:
+        with pytest.raises(ValidationError):
+            limits_type.model_validate(_w2_limit_values(**override))
