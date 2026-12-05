@@ -109,6 +109,15 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_orch_handoff_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+          }
+        ]
+      },
+      {
         "matcher": "Read",
         "hooks": [
           {

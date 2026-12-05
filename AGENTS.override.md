@@ -77,6 +77,11 @@ applications/ MAY import from agents/ and intergrax/
 
 - No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Status lives in the plan checklist and git. SendMessage only for `DONE:` or an escalation. Background work: `hc run --bg --no-notify`.
 
+## Orchestrator handoff
+
+- A roadmap orchestrator hands off only on real exhaustion (context >= 150k after two auto-compactions, >= 3 roadmap results, >= 150 calls); below that: checkpoint and auto-compaction. Handoff documents cannot lower these limits.
+- A successor orchestrator is always a top-level session: never `hand_off_to_session`, a fork or a linked child left attached. Details: `/intergrax-orchestrator-handoff`.
+
 ## Environment (C10/C15)
 
 - Operator freeze: original Windows environment; no Docker migration, new vendor integrations or production configuration; no secrets in source, argv or logs. Details: `/intergrax-env-vendor-qualification`.
