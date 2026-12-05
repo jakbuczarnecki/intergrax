@@ -178,3 +178,19 @@ new detached worktree. The PR branch was not edited.
 
 Before the merge, the Operator applies the D-3 ruleset and the settings checklist from the PR body. The PR touches
 protected surfaces, so it stays Operator-merged.
+
+## Delta check at merge commit 7aee4c0dc (2026-12-05)
+
+Merge of `development` (`03578eab0`, an ancestor of `origin/development`) into the audited head `1c5aedeac`.
+
+**Verdict: PASS.** The merge adds nothing beyond `development` and the audited delta.
+
+- The merge commit differs from its `development` parent in exactly the 19 files of the audited PR.
+- Only three paths differ from both parents. In `agent-env/rules/intergrax-core.md` and `AGENTS.override.md`, the
+  changed lines against `development` are identical to the audited change.
+- In `tests/unit/governance/test_claude_surface_unchanged.py`, the only conflict, the changes are the four
+  T-IGX-145-A pins plus one T-IGX-147-A history comment line.
+- The core pin `8bed326d95c9d9a149946e93ea43f7187d378f56` equals the blob of `intergrax-core.md` at the merge commit.
+- The core rule is 3831 bytes.
+- The plan digest is still `e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1`.
+- One run of `test_claude_surface_unchanged.py`, `test_agent_env_sync.py` and `test_agent_merge_guard.py`: 81 passed.
