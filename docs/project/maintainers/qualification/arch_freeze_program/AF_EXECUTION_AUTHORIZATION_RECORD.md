@@ -18,7 +18,7 @@ Authorized: T-IGX-043-A, T-IGX-043-B, T-IGX-043-C, T-IGX-043-D, T-IGX-043-E, T-I
 
 Excluded: 044-F stays excluded (its digests are an Operator item; DAG node PT-E05).
 
-Work on T-IGX-043-J follows decision E-8(a): before any work, amendment A2 is re-planned, independently reviewed PASS and delegate-signed; FRZ-BND-06 stays open until then. T-IGX-043-J is named here, but it is executable only per E-8(a): its stale plan digest makes `verify_plan_approval.py` refuse it until it is re-planned, independently reviewed PASS and delegate-signed. PR #927 is merged (`3e938fff3`) and is neither reverted nor accepted by this record.
+Work on 043-J follows decision E-8(a): before any work, amendment A2 is re-planned, independently reviewed PASS and delegate-signed; FRZ-BND-06 stays open until then. 043-J is named here, but it is executable only per E-8(a): its stale plan digest makes `verify_plan_approval.py` refuse it until it is re-planned, independently reviewed PASS and delegate-signed. PR #927 is merged (`3e938fff3`) and is neither reverted nor accepted by this record.
 
 ## Annex A
 
@@ -72,7 +72,7 @@ Every authorized ticket with its stage, predecessors and evidence pointer, deriv
 | T-IGX-078-E | W3 | 043-H, 051-F | RW_PLAN section 9; rw_plan merge order |
 | T-IGX-052-I | W3 | 043-H | rw_plan ticket 052-I (pre-G2, FRZ-FRZ-10); ACCOUNTING section 1 FRZ-10 |
 | T-IGX-052-J | W3 | 052-I | ledger T-B7-PFP-ACTIVATE (FRZ-FRZ-10); ACCOUNTING section 1 FRZ-10 |
-| T-IGX-115-B | W3 | 052-J | held-path freeze CI workflow (MEP Appendix V6.3, FRZ-FRZ-10) |
+| T-IGX-115-B | W3 | 115-A (Operator item), 052-I | held-path freeze CI workflow (MEP Appendix V6.3, FRZ-FRZ-10) |
 | T-IGX-065-A | W3 | SCOPE, PT-B01 | ledger PT-T01; DAG PT-T01 |
 | T-IGX-076-A | W3 | SCOPE | ACCOUNTING section 3; reconciliation AF-0002..0007 |
 | T-IGX-077-A | W3 | SCOPE | ACCOUNTING section 4 (EC tickets) |
@@ -93,7 +93,7 @@ Every authorized ticket with its stage, predecessors and evidence pointer, deriv
 | T-IGX-052-D | W5 | 050-I, 052-B | ledger T-AF2-ECAP-REVISION; DAG ECAP-REVISION |
 | T-IGX-052-E | W5 | - | ledger ECAP-EXEC (DP-54); DAG ECAP-EXEC |
 | T-IGX-053-A | W5 | FCS, DS-6 | ledger PT-Q04; DAG PT-Q04 (AR-34) |
-| T-IGX-053-C | W5 | FCS, DS-4, DS-6 | ledger PT-PB; DAG PT-PB; the gate-meaning decision stays with the Operator (rev. 3 E.3 list, DP-60) |
+| T-IGX-053-C | W5 | FCS, DS-4, DS-6 | ledger PT-PB; DAG PT-PB; the gate-meaning decision stays with the Operator (rev. 3 E.3 list; DP-60 per `WP12_AUTHORIZATION_REQUESTS.md` line 7 and WP12-Q15) |
 | T-IGX-053-D | W5 | FCS, DS-4, PT-D03, PT-D04 | ledger PT-D09; DAG PT-D09 (DB-A roadmap hunks) |
 | T-IGX-053-E | W5 | FCS, DS-4, PT-FRZ-RR | ledger PT-D10; DAG PT-D10 (DB-B FRZ checklist hunks) |
 | T-IGX-053-F | W5 | PT-D09, PT-D10 | ledger PT-AUD-DOC; DAG PT-AUD-DOC (review prep; the review itself is independent) |
@@ -156,9 +156,9 @@ ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor
 
 Inputs: `ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, `RW_PLAN.md` section 9, `agent-env/plans/ARCH_FREEZE_ACCOUNTING_2026-12-05.md` sections 1-4. Commands: `build_rw_plan.py` with an empty regeneration diff, `verify_rw_plan_phase_check3.py`. Every `rw_plan.v1.json` ticket and every RW_PLAN section 9 edge ticket is in Annex A, except 044-F (excluded) and 056-A (the non-train ticket in `rw_plan.v1.json`, outside this grant). Ledger rows owned by rungs, E-4 auditors or Operator items are covered by sections Rungs, Action classes and Operator items. Ledger rows whose tickets have landed (reconciliation table of the ledger) need no grant.
 
-Rows with no owning ticket return to the Operator as one list (no ticket is invented here): PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL), PT-V02, PT-V03, PT-V05, PT-V06, T-AF2-BND-CLOSURE, T-AF2-CI-HEAD-RUN, T-AF2-CLOSED-WORLD (remainder after the T-IGX-115-H diagnosis), T-AF2-EXPECTED-RED-PROBE, T-AF2-REQUAL-HIST-PASS, T-AF2-TYP-MEASURE, T-AF2-VALIDATOR-HARDEN, T-B8-ECAP-16, T-B8-ROADMAP, KR-07, KR-23, KR-27 (the KNOWN_RED_REGISTER owner column of KR-23 and KR-27 names a product path, no ticket).
+Rows with no owning ticket return to the Operator as one list (no ticket is invented here): PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL), PT-V02, PT-V03, PT-V05, PT-V06, T-AF2-BND-CLOSURE, T-AF2-CI-HEAD-RUN, T-AF2-CLOSED-WORLD (remainder after the 115-H diagnosis), T-AF2-EXPECTED-RED-PROBE, T-AF2-REQUAL-HIST-PASS, T-AF2-TYP-MEASURE, T-AF2-VALIDATOR-HARDEN, T-B8-ECAP-16, T-B8-ROADMAP, KR-07, KR-23, KR-27 (the KNOWN_RED_REGISTER owner column of KR-23 and KR-27 names a product path, no ticket).
 
-Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned by T-IGX-051-E Part G; T-B7-PFP-VERIFY belongs to the T-IGX-052-I family (`RW_PLAN.md` line 51); PT-Q04, PT-PB, PT-D09, PT-D10, PT-AUD-DOC, PT-D11, PT-S05, PT-AUD-ENFA, KR-15, KR-16, KR-17, KR-18, KR-19 and KR-24 are owned by their Annex A rows.
+Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned by 051-E Part G; T-B7-PFP-VERIFY belongs to the 052-I family (`RW_PLAN.md` line 51); PT-Q04, PT-PB, PT-D09, PT-D10, PT-AUD-DOC, PT-D11, PT-S05, PT-AUD-ENFA, KR-15, KR-16, KR-17, KR-18, KR-19 and KR-24 are owned by their Annex A rows.
 
 ## Signature (Operator)
 
