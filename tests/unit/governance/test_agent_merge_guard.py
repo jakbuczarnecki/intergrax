@@ -31,6 +31,7 @@ PLAN = (
     "- `governance/tickets/T-IGX-998-A.md`\n\n## Tests\n\n- none\n"
 )
 RUN_URL = "https://github.com/o/r/actions/runs/77/job/1"
+AUTH_RECORD = "# Delegation record\n\nAuthorized: T-IGX-999-A\n"
 BASE = "0" * 40
 MERGED = "9" * 40
 TREE = "7" * 40
@@ -114,7 +115,10 @@ class FakeRunner:
         base_ticket: str | None = None,
         head_policy: str | None = None,
         unreadable: frozenset[str] = frozenset(),
+        artifact: str | None = None,
+        base_listed: str = "",
     ) -> None:
+        self.artifact, self.base_listed = artifact, base_listed
         self.base_ticket, self.head_policy, self.unreadable = base_ticket, head_policy, unreadable
         self.err = ""
         self.junit, self.junit_sha = junit, junit_sha
@@ -123,7 +127,7 @@ class FakeRunner:
         self.base_diff = listed if base_diff is None else base_diff
         self.behind, self.resolves, self.report = behind, resolves, report or report_text()
         # "<rev>:<path>" -> text; an empty string means "missing at that rev" (exit 128).
-        self.shows = shows or {}
+        self.shows = {f"{'c' * 40}:{TICKET}": AUTH_RECORD, **(shows or {})}
         self.not_ancestor, self.blob_mismatch = not_ancestor, blob_mismatch
         self.merge_parents, self.merge_tree = merge_parents, merge_tree
         self.calls: list[list[str]] = []
@@ -145,7 +149,7 @@ class FakeRunner:
         if cmd[:3] == ["git", "cat-file", "-e"]:
             return (0, "", "") if cmd[3] in self.unreadable else (128, "", "missing")
         if cmd[:2] == ["gh", "api"]:
-            names = [f"governance-fast-{self.junit_sha}-77-1"] if self.junit is not None else []
+            names = [self.artifact or f"governance-fast-{self.junit_sha}-77-1"] if self.junit is not None else []
             return 0, json.dumps({"artifacts": [{"name": n} for n in names]}), ""
         if cmd[:3] == ["gh", "run", "download"]:
             Path(cmd[cmd.index("--dir") + 1], "junit.xml").write_text(self.junit or "", encoding="utf-8")
@@ -153,7 +157,7 @@ class FakeRunner:
         if cmd[:2] == ["git", "hash-object"]:
             return 0, BLOB + "\n", ""
         if cmd[:2] == ["git", "ls-tree"]:
-            return 0, "", ""
+            return 0, (self.base_listed if "--" in cmd else ""), ""
         if cmd[:2] == ["git", "rev-list"]:
             merged_with = next((c for c in reversed(self.calls) if c[:3] == ["gh", "pr", "merge"]), [])
             default = f"{MERGED} {BASE} {HEAD}" if "--merge" in merged_with else f"{MERGED} {BASE}"
@@ -819,25 +823,34 @@ def test_at_a13_expected_red_entry_only_in_the_pr_refused() -> None:
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls + edits.calls)
 
 
+def _rec(body: str) -> dict:
+    return {"shows": {DELEGATION_KEY: f"# Delegation\n\n{body}\n"}}
+
+
 @pytest.mark.parametrize(
-    "kw",
+    ("kw", "code"),
     [
-        {"not_ancestor": frozenset({"c" * 40})},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-998-A\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-B..C; 999-A (excluded)\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-B; T-IGX-999-A (excluded)\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nTickets T-IGX-999-A..C\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nTickets T-IGX-999-*\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nTicket T-IGX-999-AB\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A is not delegated\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nPredecessor: T-IGX-999-A\n"}},
-        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A reserved\n"}},
+        ({"not_ancestor": frozenset({"c" * 40})}, am.EXIT_FAIL),
+        (_rec("Authorized: T-IGX-998-A"), am.EXIT_FAIL),
+        (_rec("T-IGX-999-B..C; 999-A (excluded)"), am.EXIT_FAIL),
+        # the loose matcher reads -AB as a letter list, so this goes to the Operator (exit 3)
+        (_rec("Authorized: T-IGX-999-AB"), am.EXIT_HUMAN),
+        # G8: a record naming the ticket only by range, wildcard or prose -> Operator merge (exit 3)
+        (_rec("T-IGX-999-B; T-IGX-999-A (excluded)"), am.EXIT_HUMAN),
+        (_rec("Tickets T-IGX-999-A..C"), am.EXIT_HUMAN),
+        (_rec("Tickets T-IGX-999-*"), am.EXIT_HUMAN),
+        (_rec("T-IGX-999-A is not delegated"), am.EXIT_HUMAN),
+        (_rec("Predecessor: T-IGX-999-A"), am.EXIT_HUMAN),
+        (_rec("T-IGX-999-A reserved"), am.EXIT_HUMAN),
+        (_rec("The Operator delegates T-IGX-999-A to the delegate session."), am.EXIT_HUMAN),
     ],
 )
-def test_at_a14_delegation_record_refusals(kw: dict) -> None:
+def test_at_a14_delegation_record_refusals(kw: dict, code: int) -> None:
     verdict = evaluate(make_pr(), **kw)
-    assert verdict.code == am.EXIT_FAIL
+    assert verdict.code == code, verdict.errors
     assert any(e.startswith("C1: delegation record") for e in verdict.errors), verdict.errors
+    if code == am.EXIT_HUMAN:
+        assert any("Operator merge or exact-ID addendum" in e for e in verdict.errors), verdict.errors
 
 
 def test_at_a15_c7_record_ticket_gets_merge_commit_and_others_squash() -> None:
@@ -876,19 +889,33 @@ DELEGATE_BLOCK = (
 @pytest.mark.parametrize(
     ("record", "named"),
     [
-        ("T-IGX-999-A", True),
-        ("Tickets: T-IGX-998-A, T-IGX-999-A.", True),
-        ("- `governance/tickets/T-IGX-999-A.md`", True),
-        ("T-IGX-999-A (excluded)", False),
-        ("T-IGX-999-A..C", False),
-        ("T-IGX-999-*", False),
-        ("T-IGX-999-AB", False),
-        ("XT-IGX-999-A", False),
-        ("superseded by T-IGX-999-A", False),
+        ("Authorized: T-IGX-999-A", True),
+        ("- **Authorized:** T-IGX-998-A, `T-IGX-999-A`", True),
+        ("Authorised: governance/tickets/T-IGX-999-A.md", True),
+        ("## Annex A\n\n| Ticket | Scope |\n|---|---|\n| T-IGX-999-A | demo |", True),
+        ("## Authorized tickets\n\n| `T-IGX-999-A` | demo |", True),
+        ("T-IGX-999-A", False),  # prose
+        ("The Operator delegates T-IGX-999-A.", False),
+        ("Tickets: T-IGX-998-A, T-IGX-999-A.", False),
+        ("## Excluded\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex A (excluded)\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex B\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex A\n\n| T-IGX-999-A | except this one |", False),
+        ("Authorized: T-IGX-999-A (excluded)", False),
+        ("Authorized: all except T-IGX-999-A", False),
+        ("Authorized: T-IGX-999-A revoked", False),
+        ("Authorized: T-IGX-999-A withdrawn", False),
+        ("Authorized: T-IGX-999-A deferred", False),
+        ("Authorized: T-IGX-999-A is out of scope", False),
+        ("Authorized: T-IGX-999-A..C", False),
+        ("Authorized: T-IGX-999-*", False),
+        ("Authorized: T-IGX-999-AB", False),
+        ("Authorized: XT-IGX-999-A", False),
+        ("Authorized: superseded by T-IGX-999-A", False),
     ],
 )
-def test_m3_strict_matcher(record: str, named: bool) -> None:
-    assert am.names_ticket_exactly(f"# Delegation\n\n{record}\n", TICKET) is named
+def test_g2_record_authorizes_positive_grammar(record: str, named: bool) -> None:
+    assert am.record_authorizes(f"# Delegation\n\n{record}\n", TICKET) is named
 
 
 def test_b1_plan_digest_or_plan_path_changed_against_base_exit_3() -> None:
@@ -1012,3 +1039,79 @@ def test_other_ticket_absent_on_one_side_compares_fields() -> None:
         shows={f"{am.BASE_REF}:{OTHER}": "", f"{HEAD}:{OTHER}": "# T-IGX-998-A\n\nNo fields.\n"},
     )
     assert run(new) == am.EXIT_OK, new.err
+
+
+# --- T-IGX-152-A fix round 2 (G1-G8) ---
+
+
+def test_g1_implementer_session_rewritten_after_approval_exit_3() -> None:
+    base = ticket_text().replace(f"Implementer session: {IMPL}", f"Implementer session: {VERIFIER}")
+    runner = FakeRunner(make_pr(), base_ticket=base)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C1: 'Implementer session:' differs from the approved value" in runner.err
+    removed = FakeRunner(make_pr(), ticket=ticket_text().replace(f"Implementer session: {IMPL}\n", ""))
+    removed.base_ticket = ticket_text()
+    assert run(removed) == am.EXIT_HUMAN
+    assert "[FAIL] C1: 'Implementer session:' differs" in removed.err
+
+
+def test_g3_artifact_named_with_merge_commit_sha_matches_by_run_and_attempt() -> None:
+    merge_sha = "8" * 40
+    ok = FakeRunner(red_pr(), junit=junit_xml(NODE), artifact=f"governance-fast-{merge_sha}-77-1")
+    assert run(ok, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_OK, ok.err
+    wrong = FakeRunner(red_pr(), junit=junit_xml(NODE), artifact=f"governance-fast-{merge_sha}-78-1")
+    assert run(wrong, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_FAIL
+    assert "expected one governance-fast JUnit artifact" in wrong.err
+    attempt = FakeRunner(red_pr(), junit=junit_xml(NODE), artifact=f"governance-fast-{merge_sha}-77-2")
+    assert run(attempt, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_FAIL
+
+
+def test_g4_ticket_only_change_after_review_limited_to_review_and_state() -> None:
+    head_text = ticket_text(reviewed=REVIEWED, state="in_review")
+    reviewed_text = head_text.split("## Review")[0] + "## Lifecycle state\n\nplan_approved\n"
+    ok = evaluate(make_pr(), ticket=head_text, diff=f"{TICKET}\n", shows={f"{REVIEWED}:{TICKET}": reviewed_text})
+    assert not any(e.startswith("C4") for e in ok.errors), ok.errors
+    scope = reviewed_text.replace("# T-IGX-999-A | demo", "# T-IGX-999-A | other scope")
+    bad = evaluate(make_pr(), ticket=head_text, diff=f"{TICKET}\n", shows={f"{REVIEWED}:{TICKET}": scope})
+    assert any(e.startswith("C4: ticket edits after the reviewed") for e in bad.errors), bad.errors
+
+
+def test_g5_plan_path_must_be_own_plan() -> None:
+    text = ticket_text().replace(PLAN_PATH, "governance/tickets/plans/PLAN_T-IGX-998-A.md")
+    runner = FakeRunner(make_pr(), ticket=text)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C1: 'Plan:' must be governance/tickets/plans/PLAN_T-IGX-999-A.md" in runner.err
+
+
+def test_g5_write_set_takes_list_items_only() -> None:
+    plan = (
+        "# PLAN\n\n## Write set\n\nProse names `docs/prose.md` and `scripts/x.py`.\n\n"
+        "1. `docs/a.md`; 2. `docs/b/`\n    `docs/cont.md` (continuation)\n- `docs/c.md`\n\n"
+        "Trailing prose `docs/after.md`.\n\n## Tests\n\n- `docs/not.md`\n"
+    )
+    assert am.plan_write_set(plan) == ["docs/a.md", "docs/b/", "docs/cont.md", "docs/c.md"]
+    assert am.plan_write_set("# PLAN\n\n## Write set\n\nOnly prose `docs/a.md`.\n") is None
+
+
+def test_g5_write_set_of_this_ticket_parses() -> None:
+    items = am.plan_write_set((ROOT / "governance/tickets/plans/PLAN_T-IGX-152-A.md").read_text(encoding="utf-8"))
+    assert items and "scripts/governance/agent_merge.py" in items and ".claude/settings.json" in items
+
+
+@pytest.mark.parametrize(("kw", "needle"), [
+    ({"unreadable": frozenset({f"{am.BASE_REF}:{TICKET}"})}, "cannot read"),
+    ({"base_listed": f"{TICKET}\n"}, "cannot decide"),
+])  # fmt: skip
+def test_g6_own_ticket_base_read_failure_is_tool_error_not_new_approval(kw: dict, needle: str) -> None:
+    runner = FakeRunner(make_pr(), base_ticket="", **kw)
+    assert run(runner) == am.EXIT_TOOL
+    assert "[ERROR]" in runner.err and needle in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_g7_self_check_covers_lifecycle_validator_and_state_machine() -> None:
+    assert {
+        "scripts/governance/verify_ticket_lifecycle.py",
+        "governance/agent-control-plane/task_lifecycle.yaml",
+    } <= set(am.SELF_CHECK_FILES)
+    assert "verify_ticket_lifecycle" in am.__dict__

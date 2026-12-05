@@ -352,3 +352,59 @@ def test_round1_guard_fails_closed_on_internal_error(
     monkeypatch.setattr(guard.lib, "load_input", lambda: {"tool_name": "Bash", "tool_input": {"command": "ls"}})  # type: ignore[attr-defined]
     assert guard.main() == 2  # type: ignore[attr-defined]
     assert "denied" in capsys.readouterr().err
+
+
+# --- T-IGX-152-A fix round 2 (H1-H4) ---
+
+ROUND2_ALLOWED_BASH = [
+    "git commit -m \"$(cat <<'EOF'\nfix: guarded merge of the push path\n\n"
+    'Ref: governance/tickets/T-IGX-152-A.md\nEOF\n)"',
+    "gh pr create --draft --title t --body \"$(cat <<'EOF'\nWe push nothing here; merge stays human.\nEOF\n)\"",
+    "bash scripts/ci/merge_check.sh",
+]
+ROUND2_ALLOWED_ANY = [
+    'cmd /c "uv run pytest tests/unit/governance/test_agent_merge_guard.py"',
+    "git config --get alias.p",
+]
+ROUND2_DENIED_BASH = [
+    "echo $(git push origin development)",
+    "echo `git push origin development`",
+    'echo "x $(echo y; git push origin development)"',
+    'git config set alias.p "!git push origin development"',
+    "git config --file .git/config alias.p '!git push origin development'",
+    "git config -f .git/config alias.p '!git push origin development'",
+    "git config --global --add alias.p '!git push origin development'",
+    "git config --replace-all alias.p '!git push origin development'",
+    "git --config-env=alias.p=EVIL p",
+    "echo development | xargs git push origin",
+    "bash -c 'git push origin development'",
+    "bash <<'EOF'\ngit push origin development\nEOF",
+]
+ROUND2_DENIED_POWERSHELL = [
+    'iex "git push origin development"',
+    "Invoke-Expression 'git push origin development'",
+    "Start-Process git -ArgumentList 'push','origin','development'",
+    'pwsh -Command "git push origin development"',
+    "git config set alias.p '!git push origin development'",
+]
+
+
+@pytest.mark.parametrize("command", ROUND2_ALLOWED_BASH)
+def test_round2_substitution_heredoc_and_script_allowed(tmp_path: Path, command: str) -> None:
+    assert not _denied(_pub(command, tmp_path, tool="Bash"))
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("command", ROUND2_ALLOWED_ANY)
+def test_round2_nested_shell_parsed_not_keyword_scanned(tmp_path: Path, command: str, tool: str) -> None:
+    assert not _denied(_pub(command, tmp_path, tool=tool))
+
+
+@pytest.mark.parametrize("command", ROUND2_DENIED_BASH)
+def test_round2_bash_bypass_denied(tmp_path: Path, command: str) -> None:
+    assert _denied(_pub(command, tmp_path, tool="Bash", IGX_HOOKS="off"))
+
+
+@pytest.mark.parametrize("command", ROUND2_DENIED_POWERSHELL)
+def test_round2_powershell_bypass_denied(tmp_path: Path, command: str) -> None:
+    assert _denied(_pub(command, tmp_path, tool="PowerShell", IGX_HOOKS="off"))

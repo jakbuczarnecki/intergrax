@@ -6,14 +6,15 @@ must hold, otherwise nothing is merged:
 
 - C1 the ``Ref:`` ticket at the head SHA is approved: plan digest matches, valid approval block, state post-plan; a
   delegation is valid only when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the
-  record at that sha names the ticket (``record_names_ticket``);
+  record at that sha authorizes the ticket (exact full ID in an Annex A / authorized table row or an
+  ``Authorized:`` line; see ``record_authorizes``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
 - C3 every required check is green on that head SHA and no check is pending; a failed ``governance-fast`` passes only
   through an ``expected_red`` entry of the base policy that equals the failing JUnit node IDs of the exact head SHA
   and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
-  or for an ancestor whose later commits touch only the ticket file;
+  or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer;
 - C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date,
   else BLOCK_PUBLICATION: update the branch);
@@ -25,9 +26,10 @@ must hold, otherwise nothing is merged:
   ``git diff --name-only origin/development...<head>``; an unresolvable head, an incomplete list or an unreadable or
   invalid policy is exit 3. Every changed path (own ticket aside) must also be in the ``## Write set`` of the approved
   plan as read at ``origin/development``; a missing or unparseable section is exit 3.
-- Approval binding: ``Plan:`` / ``Plan digest:`` and the approval block of the own ticket must equal
-  ``origin/development``; a newly added approval is accepted only as a validating ``operator-delegate`` block (exit 3
-  otherwise). Delegation and C7 records name the ticket by exact full ID on a line without an exclusion word.
+- Approval binding: ``Plan:`` (must be ``governance/tickets/plans/PLAN_<id>.md``), ``Plan digest:``, the approval
+  block and ``Implementer session:`` of the own ticket must equal ``origin/development``; a newly added approval is
+  accepted only as a validating ``operator-delegate`` block (exit 3 otherwise). A record that names the ticket only
+  by range, wildcard or prose is exit 3 (Operator merge or exact-ID addendum). The same grammar decides C7.
 
 Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
 (exit 3 on any difference). After the merge the merge commit is verified: merge parents (base, head), squash parent
@@ -65,6 +67,7 @@ from scripts.governance.ticket_approval import (
     implementer_session,
     parse_approval_block,
     parse_state,
+    record_names_ticket,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -91,6 +94,7 @@ SELF_CHECK_FILES = (
     "governance/agent-control-plane/role_registry.yaml",
     "scripts/__init__.py",
     "scripts/governance/__init__.py",
+    "governance/agent-control-plane/task_lifecycle.yaml",
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 EXPECTED_RED_CHECK = "Regression gate / governance-fast"
@@ -104,9 +108,16 @@ RUN_ID_RE = re.compile(r"/actions/runs/([0-9]+)(?:/|$)")
 STAGE_RE = re.compile(r"^W[0-8]$")
 WRITE_SET_RE = re.compile(r"^##\s+Write set\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
-EXCLUSION_RE = re.compile(
-    r"\b(?:excluded|exclude|excludes|excluding|not|reserved|predecessor|superseded|supersedes)\b", re.IGNORECASE
+NEGATION_RE = re.compile(
+    r"\b(?:excluded|exclude|excludes|excluding|except|not|revoked|revokes|withdrawn|withdraws|deferred|defers|"
+    r"reserved|predecessor|superseded|supersedes|pending|draft)\b|out of scope",
+    re.IGNORECASE,
 )
+AUTHORIZED_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Authori[sz]ed(?:\*\*)?\s*:", re.IGNORECASE)
+AUTHORIZED_HEADING_RE = re.compile(r"\bannex\s+a\b|\bauthori[sz]ed\b", re.IGNORECASE)
+HEADING_RE = re.compile(r"^\s*#{1,6}\s+(.*)$")
+LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 REVIEW_ANY_RE = re.compile(r"^Review:.*$", re.MULTILINE)
 
 SESSION_RE = re.compile(r"^(?:local|cloud|remote)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -137,22 +148,54 @@ class HumanRequired(RuntimeError):
     """Fail closed to the Operator (exit 3): incomplete file list, unreadable or invalid policy."""
 
 
-def names_ticket_exactly(text: str, ticket: str) -> bool:
-    """Strict record match: exact full ID (no range, wildcard or longer ID) on a line without an exclusion word."""
-    tid = ticket_id(ticket)
-    pattern = re.compile(r"(?<![A-Za-z0-9-])" + re.escape(tid) + r"(?![A-Za-z0-9*]|\.\.|-\*)")
-    return any(
-        pattern.search(line) and not EXCLUSION_RE.search(line) for line in text.replace("\r\n", "\n").split("\n")
-    )
+def _exact_id(tid: str) -> re.Pattern[str]:
+    return re.compile(r"(?<![A-Za-z0-9-])" + re.escape(tid) + r"(?![A-Za-z0-9*]|\.\.|-\*)")
+
+
+def record_authorizes(text: str, ticket: str) -> bool:
+    """Positive grammar: the exact full ID in an ``Authorized:`` line, or in a table row under an Annex A /
+    authorized heading; the line must carry no negation (excluded, except, revoked, withdrawn, deferred, ...)."""
+    pattern, heading = _exact_id(ticket_id(ticket)), ""
+    for line in text.replace("\r\n", "\n").split("\n"):
+        head = HEADING_RE.match(line)
+        if head:
+            heading = head.group(1)
+            continue
+        if not pattern.search(line) or NEGATION_RE.search(line):
+            continue
+        if AUTHORIZED_LINE_RE.match(line):
+            return True
+        in_table = line.lstrip().startswith("|")
+        if in_table and AUTHORIZED_HEADING_RE.search(heading) and not NEGATION_RE.search(heading):
+            return True
+    return False
 
 
 def plan_write_set(text: str) -> list[str] | None:
-    """Backticked paths of the plan's ``## Write set`` section (trailing ``/`` = prefix); None when absent or empty."""
+    """Backticked paths in list items (and their indented continuation lines) of the plan's ``## Write set``;
+    a trailing ``/`` is a prefix. None when the section is absent or lists no path."""
     section = WRITE_SET_RE.search(text.replace("\r\n", "\n"))
     if not section:
         return None
-    items = [t for t in BACKTICK_RE.findall(section.group(1)) if " " not in t and ("/" in t or "." in t)]
+    items: list[str] = []
+    in_item = False
+    for line in section.group(1).split("\n"):
+        if LIST_ITEM_RE.match(line):
+            in_item = True
+        elif not line.strip() or not line[:1].isspace():
+            in_item = False
+            continue
+        if in_item:
+            items.extend(t for t in BACKTICK_RE.findall(line) if " " not in t and ("/" in t or "." in t))
     return items or None
+
+
+def strip_sections(text: str, names: Sequence[str]) -> str:
+    """Ticket text without the named ``## `` sections (heading included)."""
+    text = text.replace("\r\n", "\n")
+    parts = re.split(r"(?m)^(?=##\s)", text)
+    keep = [p for p in parts if not any(re.match(rf"##\s+{re.escape(n)}\s*$", p.split("\n", 1)[0]) for n in names)]
+    return "".join(keep).strip()
 
 
 def in_write_set(path: str, items: Sequence[str]) -> bool:
@@ -359,7 +402,8 @@ def junit_failures(xml_text: str) -> set[tuple[str, str]]:
 
 
 def fetch_head_junit(run: Runner, head: str, run_id: str) -> str:
-    """JUnit artifact of the run behind the failing rollup entry; that run must be for ``head``; ToolError otherwise."""
+    """JUnit artifact of the run behind the failing rollup entry (run headSha == head; the artifact is matched by
+    run id and attempt, since on ``pull_request`` its SHA is the test merge commit); ToolError otherwise."""
     view = json.loads(_call(run, "gh", "run", "view", run_id, "--json", "databaseId,headSha,attempt") or "{}")
     if str(view.get("databaseId")) != run_id or view.get("headSha") != head:
         raise ToolError(f"run {run_id} is not a run of head {head[:12]}")
@@ -368,9 +412,7 @@ def fetch_head_junit(run: Runner, head: str, run_id: str) -> str:
     names = [
         str(a.get("name"))
         for a in listing.get("artifacts") or ()
-        if (m := ARTIFACT_RE.match(str(a.get("name") or "")))
-        and m.groups() == (run_id, attempt)
-        and str(a.get("name")).startswith(f"governance-fast-{head}-")
+        if (m := ARTIFACT_RE.match(str(a.get("name") or ""))) and m.groups() == (run_id, attempt)
     ]
     if len(names) != 1:
         raise ToolError(f"run {run_id}: expected one governance-fast JUnit artifact of the head, found {names}")
@@ -449,8 +491,16 @@ def check_delegation(run: Runner, path: str, sha: str, ticket: str, verdict: Ver
         verdict.fail(f"C1: delegation record sha {sha[:12]} is not an ancestor of origin/{BASE_BRANCH}", code)
         return
     rc, text, _ = run(("git", "show", f"{sha}:{path}"))
-    if rc != 0 or not names_ticket_exactly(text, ticket):
-        verdict.fail(f"C1: delegation record {path}@{sha[:12]} does not name {ticket_id(ticket)} exactly", code)
+    if rc == 0 and record_authorizes(text, ticket):
+        return
+    if rc == 0 and record_names_ticket(text, ticket_id(ticket)):
+        verdict.fail(
+            f"C1: delegation record {path}@{sha[:12]} names {ticket_id(ticket)} only by range/wildcard or prose "
+            "(record names ticket by range/wildcard; Operator merge or exact-ID addendum)",
+            EXIT_HUMAN,
+        )
+        return
+    verdict.fail(f"C1: delegation record {path}@{sha[:12]} does not authorize {ticket_id(ticket)}", code)
 
 
 def ticket_protected_fields(text: str) -> tuple[list[str], str]:
@@ -493,7 +543,14 @@ def run_lifecycle_validator(ticket_text: str, plan_text: str) -> int:
 
 def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verdict: Verdict) -> bool:
     """B1/M2: approval, ``Plan:`` and ``Plan digest:`` equal origin/development; returns True for a new approval."""
-    code, base, _ = run(("git", "show", f"{BASE_REF}:{ticket}"))
+    code, base, err = run(("git", "show", f"{BASE_REF}:{ticket}"))
+    if code != 0:
+        # Absent on the base = new approval; present but unreadable, or undecidable = tool failure (never "new").
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/development: {err.strip()[:200]}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/development: {lerr.strip()[:200]}")
     base = base.replace("\r\n", "\n") if code == 0 else ""
     base_block, _ = parse_approval_block(base) if base else (None, [])
     if base_block is None:
@@ -505,6 +562,11 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
         return True
     if block is None or block.raw != base_block.raw:
         verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
+    for prefix in ("Implementer session:", "Delegation:", "Delegate session:", "Approved:"):
+        if [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)] != [
+            ln for ln in ticket_protected_fields(base)[0] if ln.startswith(prefix)
+        ]:
+            verdict.fail(f"C1: '{prefix}' differs from the approved value on origin/development", EXIT_HUMAN)
     for regex, name in ((PLAN_RE, "Plan:"), (DIGEST_RE, "Plan digest:")):
         if regex.findall(text) != regex.findall(base):
             verdict.fail(f"C1: '{name}' differs from the approved value on origin/development", EXIT_HUMAN)
@@ -534,6 +596,8 @@ def check_ticket(
     plan = PLAN_RE.search(text)
     if not digest or not plan:
         verdict.fail("C1: ticket has no 'Plan digest:' or 'Plan:' line")
+    elif plan.group(1) != f"governance/tickets/plans/PLAN_{ticket_id(ticket)}.md":
+        verdict.fail(f"C1: 'Plan:' must be governance/tickets/plans/PLAN_{ticket_id(ticket)}.md", EXIT_HUMAN)
     else:
         plan_text = _show(run, head, plan.group(1))
         actual = digest_text(plan_text)
@@ -588,6 +652,13 @@ def check_ticket(
         extra = [p for p in changed if p != ticket]
         if extra:
             verdict.fail(f"C4: commits after the reviewed {reviewed[:12]} change more than the ticket: {extra[:5]}")
+        elif ticket in changed:
+            code, before, _ = run(("git", "show", f"{reviewed}:{ticket}"))
+            sections = ("Review", "Lifecycle state")
+            if code != 0 or strip_sections(before, sections) != strip_sections(text, sections):
+                verdict.fail(
+                    f"C4: ticket edits after the reviewed {reviewed[:12]} go beyond ## Review / ## Lifecycle state"
+                )
 
 
 def evaluate(
@@ -671,7 +742,7 @@ def merge_method(run: Runner, ticket: str | None) -> str:
     if not ticket:
         return "squash"
     code, text, _ = run(("git", "show", f"{BASE_REF}:{AUTH_RECORD_REL}"))
-    return "merge" if code == 0 and names_ticket_exactly(text, ticket) else "squash"
+    return "merge" if code == 0 and record_authorizes(text, ticket) else "squash"
 
 
 def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") -> list[str]:
