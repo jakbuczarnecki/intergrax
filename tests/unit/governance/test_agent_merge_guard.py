@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import subprocess
 from collections.abc import Sequence
@@ -24,7 +26,11 @@ REVIEWER = "local_33333333-3333-4333-8333-333333333333"
 MERGER = "local_44444444-4444-4444-8444-444444444444"
 TICKET = "governance/tickets/T-IGX-999-A.md"
 PLAN_PATH = "governance/tickets/plans/PLAN_T-IGX-999-A.md"
-PLAN = "# PLAN T-IGX-999-A\n\nSteps.\n"
+PLAN = (
+    "# PLAN T-IGX-999-A\n\nSteps.\n\n## Write set\n\n- `docs/project/demo.md`\n- `docs/a.md`\n- `docs/bulk/`\n"
+    "- `governance/tickets/T-IGX-998-A.md`\n\n## Tests\n\n- none\n"
+)
+RUN_URL = "https://github.com/o/r/actions/runs/77/job/1"
 BASE = "0" * 40
 MERGED = "9" * 40
 TREE = "7" * 40
@@ -46,7 +52,15 @@ def checks(names: Sequence[str], conclusion: str = "SUCCESS") -> list[dict]:
     out = []
     for full in names:
         workflow, job = full.split(" / ", 1)
-        out.append({"workflowName": workflow, "name": job, "status": "COMPLETED", "conclusion": conclusion})
+        out.append(
+            {
+                "workflowName": workflow,
+                "name": job,
+                "status": "COMPLETED",
+                "conclusion": conclusion,
+                "detailsUrl": RUN_URL,
+            }
+        )
     return out
 
 
@@ -97,7 +111,12 @@ class FakeRunner:
         merge_tree: str = TREE,
         junit: str | None = None,
         junit_sha: str = HEAD,
+        base_ticket: str | None = None,
+        head_policy: str | None = None,
+        unreadable: frozenset[str] = frozenset(),
     ) -> None:
+        self.base_ticket, self.head_policy, self.unreadable = base_ticket, head_policy, unreadable
+        self.err = ""
         self.junit, self.junit_sha = junit, junit_sha
         self.pr, self.ticket, self.remote, self.diff = pr, ticket or ticket_text(), remote, diff
         listed = "".join(f"{f['path']}\n" for f in pr.get("files") or ())
@@ -121,6 +140,10 @@ class FakeRunner:
         if cmd[:3] == ["gh", "run", "list"]:
             runs = [{"databaseId": 77, "headSha": self.junit_sha, "attempt": 1, "createdAt": "2026-12-05T10:00:00Z"}]
             return 0, json.dumps(runs), ""
+        if cmd[:3] == ["gh", "run", "view"]:
+            return 0, json.dumps({"databaseId": 77, "headSha": self.junit_sha, "attempt": 1}), ""
+        if cmd[:3] == ["git", "cat-file", "-e"]:
+            return (0, "", "") if cmd[3] in self.unreadable else (128, "", "missing")
         if cmd[:2] == ["gh", "api"]:
             names = [f"governance-fast-{self.junit_sha}-77-1"] if self.junit is not None else []
             return 0, json.dumps({"artifacts": [{"name": n} for n in names]}), ""
@@ -151,7 +174,11 @@ class FakeRunner:
                 return (0, text, "") if text else (128, "", "missing")
             rev, path = cmd[2].split(":", 1)
             if path == am.POLICY_REL:
-                return (0, POLICY, "") if rev == am.BASE_REF else (128, "", "policy read from wrong rev")
+                if rev == am.BASE_REF:
+                    return 0, POLICY, ""
+                return (0, self.head_policy, "") if self.head_policy else (128, "", "policy read from wrong rev")
+            if path == TICKET and rev == am.BASE_REF and self.base_ticket is not None:
+                return (0, self.base_ticket, "") if self.base_ticket else (128, "", "missing")
             if path == am.AUTH_RECORD_REL:
                 return 128, "", "missing"
             if path.endswith("REPORT.md"):
@@ -173,12 +200,17 @@ def run(
     sha: str = HEAD,
     session: str = MERGER,
     dry: bool = False,
-    policy: str = POLICY,
+    policy: str | None = POLICY,
     today: date | None = None,
 ) -> int:
-    return am.run_guard(
-        action, 42, expect_sha=sha, session=session, dry_run=dry, run=runner, policy_text=policy, today=today
-    )
+    """Run the guard; its stderr (refusal reasons) is kept in ``runner.err``."""
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        code = am.run_guard(
+            action, 42, expect_sha=sha, session=session, dry_run=dry, run=runner, policy_text=policy, today=today
+        )
+    runner.err = buf.getvalue()
+    return code
 
 
 def evaluate(pr: dict, **kw: object) -> am.Verdict:
@@ -219,12 +251,13 @@ def test_c1_ticket_not_approved_blocks(ticket: str, needle: str) -> None:
 
 def test_c1_pr_body_needs_one_ref() -> None:
     verdict = evaluate(make_pr(body="no trailer"))
-    assert any("exactly one 'Ref:" in e for e in verdict.errors)
+    assert any(e.startswith("C1: PR body needs exactly one 'Ref:") for e in verdict.errors)
 
 
 def test_c2_head_must_equal_pushed_sha() -> None:
     runner = FakeRunner(make_pr())
     assert run(runner, sha="d" * 40) == am.EXIT_FAIL
+    assert "[FAIL] C2: PR head" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -243,13 +276,13 @@ def test_c3_red_check_blocks(conclusion: str) -> None:
 def test_c3_pending_check_blocks() -> None:
     pr = make_pr()
     pr["statusCheckRollup"][0]["status"] = "IN_PROGRESS"
-    assert any("PENDING" in e for e in evaluate(pr).errors)
+    assert any(e.startswith("C3: check") and "PENDING" in e for e in evaluate(pr).errors)
 
 
 def test_c3_missing_required_check_blocks() -> None:
     pr = make_pr()
     pr["statusCheckRollup"] = pr["statusCheckRollup"][1:]
-    assert any("has not run" in e for e in evaluate(pr).errors)
+    assert any(e.startswith("C3: required check") for e in evaluate(pr).errors)
 
 
 def test_c4_reviewer_equal_implementer_blocks() -> None:
@@ -269,17 +302,19 @@ def test_c4_review_of_ancestor_allowed_when_only_ticket_changed() -> None:
 
 def test_c4_review_of_ancestor_blocks_when_code_changed_after() -> None:
     verdict = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\nscripts/x.py\n")
-    assert any("change more than the ticket" in e for e in verdict.errors)
+    assert any(e.startswith("C4: commits after") for e in verdict.errors)
 
 
 def test_c5_merging_session_equal_implementer_blocks() -> None:
     runner = FakeRunner(make_pr())
     assert run(runner, session=IMPL) == am.EXIT_FAIL
+    assert "[FAIL] C5: merging session equals the implementer session" in runner.err
 
 
 def test_c5_merging_session_equal_reviewer_blocks() -> None:
     runner = FakeRunner(make_pr())
     assert run(runner, session=REVIEWER) == am.EXIT_FAIL
+    assert "[FAIL] C5: merging session equals the reviewer session" in runner.err
 
 
 @pytest.mark.parametrize(
@@ -313,6 +348,7 @@ def test_c6_not_mergeable_blocks(over: dict) -> None:
 def test_c8_protected_path_requires_human_merge(path: str) -> None:
     runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -331,7 +367,7 @@ def test_file_exchange_report_pr_is_agent_mergeable_without_ticket() -> None:
 
 def test_file_exchange_needs_its_check() -> None:
     pr = make_pr(body="x", files=[{"path": "coordination/x/SPEC.md"}], statusCheckRollup=[])
-    assert any("File Exchange" in e for e in evaluate(pr).errors)
+    assert any(e.startswith("C3: required check 'File Exchange") for e in evaluate(pr).errors)
 
 
 def test_pr_ready_marks_draft_ready_only_when_conditions_pass() -> None:
@@ -340,6 +376,7 @@ def test_pr_ready_marks_draft_ready_only_when_conditions_pass() -> None:
     assert runner.calls[-1] == ["gh", "pr", "ready", "42"]
     bad = FakeRunner(make_pr(isDraft=True, mergeStateStatus="DRAFT"), ticket=ticket_text(reviewer=IMPL))
     assert run(bad, "pr-ready") == am.EXIT_FAIL
+    assert "[FAIL] C4: reviewer session equals" in bad.err
     assert ["gh", "pr", "ready", "42"] not in bad.calls
 
 
@@ -384,19 +421,22 @@ def test_c8_sees_protected_path_beyond_the_100_file_cap() -> None:
     diff = "".join(f"{f['path']}\n" for f in listed) + f"{hidden}\n"
     runner = FakeRunner(make_pr(files=listed, changedFiles=101), base_diff=diff)
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
     assert ["git", "diff", "--name-only", "--no-renames", f"{am.BASE_REF}...{HEAD}"] in runner.calls
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 def test_c8_fails_closed_when_head_does_not_resolve() -> None:
     runner = FakeRunner(make_pr(), resolves=False)
-    assert run(runner) == am.EXIT_TOOL
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: PR head" in runner.err and "[HUMAN_MERGE_REQUIRED]" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 def test_c8_fails_closed_when_changed_file_count_is_not_covered() -> None:
     runner = FakeRunner(make_pr(changedFiles=5))
-    assert run(runner) == am.EXIT_TOOL
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: PR reports 5 changed files" in runner.err
 
 
 @pytest.mark.parametrize(
@@ -412,13 +452,16 @@ def test_c8_fails_closed_when_changed_file_count_is_not_covered() -> None:
 def test_c8_protected_paths_match_case_insensitively(path: str) -> None:
     """F-2: on a Windows checkout a case variant overwrites the protected file."""
     assert am.is_protected(path, am.load_policy(POLICY).protected)
-    assert run(FakeRunner(make_pr(files=[{"path": path}]))) == am.EXIT_HUMAN
+    runner = FakeRunner(make_pr(files=[{"path": path}]))
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
 
 
 def test_c6_head_behind_fetched_base_blocks_even_when_clean() -> None:
     """F-4: GitHub reports CLEAN for a stale branch unless the ruleset requires up to date."""
     runner = FakeRunner(make_pr(), behind=True)
     assert run(runner) == am.EXIT_FAIL
+    assert "[FAIL] C6: head is behind" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -452,7 +495,7 @@ def test_file_exchange_report_role_match(report: str, needle: str) -> None:
     """F-3: the Executor publishes its own REPORT; the verifier never merges it."""
     verdict = evaluate(fx_report_pr(), report=report)
     assert verdict.code == am.EXIT_FAIL
-    assert any(needle in e for e in verdict.errors), verdict.errors
+    assert any(e.startswith("FX: ") and needle in e for e in verdict.errors), verdict.errors
 
 
 def test_file_exchange_spec_needs_architect_session() -> None:
@@ -460,9 +503,10 @@ def test_file_exchange_spec_needs_architect_session() -> None:
     spec = {"files": [{"path": "coordination/x/0001-demo/SPEC.md"}]}
     rollup = checks(["File Exchange / validate-file-exchange"])
     missing = evaluate(make_pr(body="Publish spec.", statusCheckRollup=rollup, **spec))
-    assert any("Architect session" in e for e in missing.errors)
+    assert any(e.startswith("FX: SPEC PR body") for e in missing.errors)
     other = evaluate(make_pr(body=f"Architect session: {IMPL}\n", statusCheckRollup=rollup, **spec))
     assert other.code == am.EXIT_FAIL
+    assert any(e.startswith("FX: SPEC PR body") for e in other.errors)
     ok = evaluate(make_pr(body=f"Architect session: {MERGER}\n", statusCheckRollup=rollup, **spec))
     assert ok.code == am.EXIT_OK, ok.errors
 
@@ -556,15 +600,16 @@ def other_ticket(**repl: str) -> str:
 def test_at_a01_valid_delegation_accepted_and_unnamed_or_outside_write_set_refused() -> None:
     assert evaluate(make_pr()).code == am.EXIT_OK
     unnamed = evaluate(make_pr(), shows={DELEGATION_KEY: "# Delegation\n\nT-IGX-998-A\n"})
-    assert any("does not name T-IGX-999-A" in e for e in unnamed.errors), unnamed.errors
+    assert any(e.startswith("C1: delegation record") for e in unnamed.errors), unnamed.errors
     outside = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}]))
     assert run(outside) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in outside.err
 
 
 def test_at_a04_review_at_head_passes_and_stale_review_refused() -> None:
     assert evaluate(make_pr()).code == am.EXIT_OK
     stale = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\ndocs/project/demo.md\n")
-    assert any(e.startswith("C4:") for e in stale.errors)
+    assert any(e.startswith("C4: commits after") for e in stale.errors)
 
 
 def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
@@ -576,17 +621,20 @@ def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kw", "session", "over"),
+    ("kw", "session", "over", "prefix"),
     [
-        ({"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-001-A\n"}}, MERGER, {}),
-        ({}, IMPL, {}),
-        ({}, REVIEWER, {}),
-        ({}, MERGER, {"isDraft": True, "mergeStateStatus": "DRAFT"}),
+        ({"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-001-A\n"}}, MERGER, {}, "C1: delegation record"),
+        ({}, IMPL, {}, "C5: merging session equals the implementer"),
+        ({}, REVIEWER, {}, "C5: merging session equals the reviewer"),
+        ({}, MERGER, {"isDraft": True, "mergeStateStatus": "DRAFT"}, "C6: PR is a draft"),
     ],
 )
-def test_at_a06_unnamed_ticket_or_conflicted_merger_or_draft_refused(kw: dict, session: str, over: dict) -> None:
+def test_at_a06_unnamed_ticket_or_conflicted_merger_or_draft_refused(
+    kw: dict, session: str, over: dict, prefix: str
+) -> None:
     runner = FakeRunner(make_pr(**over), **kw)
     assert run(runner, session=session) == am.EXIT_FAIL
+    assert f"[FAIL] {prefix}" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -630,6 +678,7 @@ def test_at_a07_never_agent_mergeable_classes_exit_3(path: str) -> None:
     assert not am.is_agent_mergeable(path, am.load_policy(POLICY))
     runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -639,12 +688,14 @@ def test_at_a08_case_variant_delete_or_unlisted_root_path_exit_3(path: str) -> N
     paths = path.split("\n")
     runner = FakeRunner(make_pr(files=[{"path": p} for p in paths]), base_diff="".join(f"{p}\n" for p in paths))
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
 
 
 def test_at_a08_rename_into_protected_path_exit_3() -> None:
     diff = "docs/a.md\nscripts/hooks/new.py\n"  # --no-renames lists both sides of a rename
     runner = FakeRunner(make_pr(files=[{"path": "scripts/hooks/new.py"}]), base_diff=diff)
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
 
 
 @pytest.mark.parametrize(
@@ -656,6 +707,8 @@ def test_at_a08_rename_into_protected_path_exit_3() -> None:
         (f"Implementer session: {IMPL}", f"Implementer session: {MERGER}"),
         (f"Review: PASS @ {HEAD}", f"Review: PASS @ {REVIEWED}"),
         (f"Reviewer session: {REVIEWER}", f"Reviewer session: {MERGER}"),
+        ("Plan: governance/tickets/plans/PLAN_T-IGX-998-A.md", "Plan: governance/tickets/plans/PLAN_OTHER.md"),
+        (f"Plan digest: {digest_text(PLAN)}", f"Plan digest: {'1' * 64}"),
     ],
 )
 def test_at_a09_other_ticket_protected_field_change_exit_3(old: str, new: str) -> None:
@@ -664,6 +717,7 @@ def test_at_a09_other_ticket_protected_field_change_exit_3(old: str, new: str) -
     shows = {f"{am.BASE_REF}:{OTHER}": base, f"{HEAD}:{OTHER}": head}
     runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": OTHER}]), shows=shows)
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: approval or review fields of another ticket changed" in runner.err
 
 
 def test_at_a09_other_ticket_unchanged_fields_and_own_ticket() -> None:
@@ -673,17 +727,46 @@ def test_at_a09_other_ticket_unchanged_fields_and_own_ticket() -> None:
     assert evaluate(make_pr(files=files), shows=shows).code == am.EXIT_OK
     own_bad = evaluate(make_pr(files=[{"path": TICKET}]), ticket=ticket_text(reviewer=IMPL))
     assert own_bad.code == am.EXIT_FAIL
+    assert any(e.startswith("C4: reviewer session equals") for e in own_bad.errors), own_bad.errors
 
 
 def test_at_a11_junit_of_another_sha_refused() -> None:
     runner = FakeRunner(red_pr(), junit=junit_xml(NODE), junit_sha="d" * 40)
     assert run(runner, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_FAIL
+    assert "[FAIL] C3: check 'Regression gate / governance-fast'" in runner.err
+    assert "run 77 is not a run of head" in runner.err
 
 
-@pytest.mark.parametrize("path", am.SELF_CHECK_FILES)
+def test_at_a11_junit_of_another_run_refused() -> None:
+    """The JUnit comes from the run behind the failing rollup entry (run id from detailsUrl), never another run."""
+    pr = red_pr()
+    for entry in pr["statusCheckRollup"]:
+        entry["detailsUrl"] = "https://github.com/o/r/actions/runs/78/job/1"
+    runner = FakeRunner(pr, junit=junit_xml(NODE))
+    assert run(runner, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_FAIL
+    assert "run 78 is not a run of head" in runner.err
+    assert not any(c[:3] == ["gh", "run", "download"] for c in runner.calls)
+    for entry in pr["statusCheckRollup"]:
+        entry.pop("detailsUrl")
+    bare = FakeRunner(pr, junit=junit_xml(NODE))
+    assert run(bare, policy=policy_with_red(NODE), today=TODAY) == am.EXIT_FAIL
+    assert "the failing check has no run id (detailsUrl)" in bare.err
+
+
+SELF_CHECK_SET = am.self_check_paths(lambda cmd: (1, "", "no base listing"))
+
+
+def test_self_check_set_covers_package_inits_and_igx_gov_modules() -> None:
+    assert {"scripts/__init__.py", "scripts/governance/__init__.py"} <= set(SELF_CHECK_SET)
+    igx_gov = {p.relative_to(ROOT).as_posix() for p in (ROOT / am.SELF_CHECK_DIR).glob("*.py")}
+    assert igx_gov and igx_gov <= set(SELF_CHECK_SET)
+
+
+@pytest.mark.parametrize("path", SELF_CHECK_SET)
 def test_at_a11_self_check_blob_differs_refused(path: str) -> None:
     runner = FakeRunner(make_pr(), blob_mismatch=frozenset({path}))
     assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] self-check" in runner.err and path in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -694,16 +777,20 @@ def test_at_a12_live_expected_red_entry_passes() -> None:
 
 
 @pytest.mark.parametrize(
-    ("policy", "junit", "pr_fn"),
+    ("policy", "junit", "pr_fn", "reason"),
     [
-        (POLICY, junit_xml(NODE), red_pr),  # entry only in the PR, not at the base (empty list)
-        (policy_with_red(NODE), junit_xml(NODE, "tests/unit/x/test_y.py::test_extra"), red_pr),
-        (policy_with_red(NODE, expires="2026-12-04"), junit_xml(NODE), red_pr),
-        (policy_with_red(NODE), None, red_pr),  # no artifact
-        (policy_with_red(NODE, check="Regression gate / ci-smoke"), junit_xml(NODE), None),
+        (policy_with_red(NODE), junit_xml(NODE, "tests/unit/x/test_y.py::test_extra"), red_pr, "node IDs differ"),
+        (policy_with_red(NODE, expires="2026-12-04"), junit_xml(NODE), red_pr, "entry expired on 2026-12-04"),
+        (policy_with_red(NODE), None, red_pr, "expected one governance-fast JUnit artifact"),
+        (
+            policy_with_red(NODE, check="Regression gate / ci-smoke"),
+            junit_xml(NODE),
+            None,
+            "only governance-fast (JUnit) is eligible",
+        ),
     ],
 )
-def test_at_a13_expected_red_refusals(policy: str, junit: str | None, pr_fn: object) -> None:
+def test_at_a13_expected_red_refusals(policy: str, junit: str | None, pr_fn: object, reason: str) -> None:
     if pr_fn is None:
         pr = make_pr()
         for entry in pr["statusCheckRollup"]:
@@ -713,7 +800,23 @@ def test_at_a13_expected_red_refusals(policy: str, junit: str | None, pr_fn: obj
         pr = red_pr()
     runner = FakeRunner(pr, junit=junit)
     assert run(runner, policy=policy, today=TODAY) == am.EXIT_FAIL
+    assert "[FAIL] C3: check" in runner.err and reason in runner.err, runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_at_a13_expected_red_entry_only_in_the_pr_refused() -> None:
+    """The PR adds the entry to its own policy file; the guard reads the policy at origin/development only."""
+    runner = FakeRunner(red_pr(), junit=junit_xml(NODE), head_policy=policy_with_red(NODE))
+    assert run(runner, policy=None, today=TODAY) == am.EXIT_FAIL
+    assert "[FAIL] C3: check" in runner.err
+    assert "no expected_red entry for this check in origin/development" in runner.err
+    assert ["git", "show", f"{HEAD}:{am.POLICY_REL}"] not in runner.calls
+    pr = red_pr()
+    pr["files"] = [{"path": "docs/a.md"}, {"path": am.POLICY_REL}]
+    edits = FakeRunner(pr, junit=junit_xml(NODE), head_policy=policy_with_red(NODE))
+    assert run(edits, policy=None, today=TODAY) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside agent_mergeable" in edits.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls + edits.calls)
 
 
 @pytest.mark.parametrize(
@@ -722,6 +825,13 @@ def test_at_a13_expected_red_refusals(policy: str, junit: str | None, pr_fn: obj
         {"not_ancestor": frozenset({"c" * 40})},
         {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-998-A\n"}},
         {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-B..C; 999-A (excluded)\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-B; T-IGX-999-A (excluded)\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nTickets T-IGX-999-A..C\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nTickets T-IGX-999-*\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nTicket T-IGX-999-AB\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A is not delegated\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nPredecessor: T-IGX-999-A\n"}},
+        {"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A reserved\n"}},
     ],
 )
 def test_at_a14_delegation_record_refusals(kw: dict) -> None:
@@ -742,10 +852,163 @@ def test_at_a15_c7_record_ticket_gets_merge_commit_and_others_squash() -> None:
 
 
 @pytest.mark.parametrize("kw", [{"merge_parents": f"{MERGED} {'d' * 40}"}, {"merge_tree": "e" * 40}])
-def test_at_a15_post_merge_mismatch_is_stop_execution(kw: dict, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run(FakeRunner(make_pr(), **kw)) == am.EXIT_HUMAN
-    assert "[STOP_EXECUTION]" in capsys.readouterr().err
+def test_at_a15_post_merge_mismatch_is_stop_execution(kw: dict) -> None:
+    runner = FakeRunner(make_pr(), **kw)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[STOP_EXECUTION] merge commit" in runner.err
 
 
 def test_at_a15_branch_behind_base_refused() -> None:
-    assert run(FakeRunner(make_pr(), behind=True)) == am.EXIT_FAIL
+    runner = FakeRunner(make_pr(), behind=True)
+    assert run(runner) == am.EXIT_FAIL
+    assert "[FAIL] C6: head is behind" in runner.err
+
+
+# --- T-IGX-152-A qualification round 1 (B1, M2-M5, minors) ---
+
+PERSONAL = "Approved: operator @ 2026-12-05T10:00:00+01:00\n"
+DELEGATE_BLOCK = (
+    "Approved: operator-delegate @ 2026-12-05T10:00:00+01:00\n"
+    f"Delegation: {TICKET}@{'c' * 40}\nDelegate session: {DELEGATE}\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("record", "named"),
+    [
+        ("T-IGX-999-A", True),
+        ("Tickets: T-IGX-998-A, T-IGX-999-A.", True),
+        ("- `governance/tickets/T-IGX-999-A.md`", True),
+        ("T-IGX-999-A (excluded)", False),
+        ("T-IGX-999-A..C", False),
+        ("T-IGX-999-*", False),
+        ("T-IGX-999-AB", False),
+        ("XT-IGX-999-A", False),
+        ("superseded by T-IGX-999-A", False),
+    ],
+)
+def test_m3_strict_matcher(record: str, named: bool) -> None:
+    assert am.names_ticket_exactly(f"# Delegation\n\n{record}\n", TICKET) is named
+
+
+def test_b1_plan_digest_or_plan_path_changed_against_base_exit_3() -> None:
+    base = ticket_text().replace(digest_text(PLAN), "1" * 64)
+    runner = FakeRunner(make_pr(), base_ticket=base)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C1: 'Plan digest:' differs from the approved value" in runner.err
+    moved = FakeRunner(make_pr(), base_ticket=ticket_text().replace(PLAN_PATH, "governance/tickets/plans/OLD.md"))
+    assert run(moved) == am.EXIT_HUMAN
+    assert "[FAIL] C1: 'Plan:' differs from the approved value" in moved.err
+
+
+def test_b1_approval_block_changed_against_base_exit_3() -> None:
+    base = ticket_text().replace(f"Delegate session: {DELEGATE}", f"Delegate session: {VERIFIER}")
+    runner = FakeRunner(make_pr(), base_ticket=base)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C1: approval block differs from origin/development" in runner.err
+
+
+def test_b1_new_delegate_approval_in_this_pr_is_accepted_when_delegation_validates() -> None:
+    assert run(FakeRunner(make_pr(), base_ticket="")) == am.EXIT_OK
+    bad = FakeRunner(make_pr(), base_ticket="", shows={DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A..C\n"})
+    assert run(bad) == am.EXIT_HUMAN
+    assert "[FAIL] C1: delegation record" in bad.err
+
+
+def test_m2_new_personal_form_approval_exit_3_and_existing_one_accepted() -> None:
+    personal = ticket_text().replace(DELEGATE_BLOCK, PERSONAL)
+    assert personal != ticket_text()
+    new = FakeRunner(make_pr(), ticket=personal, base_ticket=ticket_text().replace(DELEGATE_BLOCK, ""))
+    assert run(new) == am.EXIT_HUMAN
+    assert "[FAIL] C1: personal-form approval is not on origin/development" in new.err
+    absent = FakeRunner(make_pr(), ticket=personal, base_ticket="")
+    assert run(absent) == am.EXIT_HUMAN
+    assert "[FAIL] C1: personal-form approval is not on origin/development" in absent.err
+    existing = FakeRunner(make_pr(), ticket=personal)  # identical line and digest at the base
+    assert run(existing) == am.EXIT_OK, existing.err
+
+
+def test_m4_allowlisted_path_outside_plan_write_set_exit_3() -> None:
+    path = "docs/project/other.md"
+    assert am.is_agent_mergeable(path, am.load_policy(POLICY))
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": path}]))
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C8: paths outside the plan write set" in runner.err and path in runner.err
+
+
+@pytest.mark.parametrize("plan", ["# PLAN\n\nSteps.\n", "# PLAN\n\n## Write set\n\nnothing listed\n", ""])
+def test_m4_missing_or_unparseable_write_set_exit_3(plan: str) -> None:
+    runner = FakeRunner(make_pr(), shows={f"{am.BASE_REF}:{PLAN_PATH}": plan})
+    assert run(runner) == am.EXIT_HUMAN
+    assert "has no parseable '## Write set' on origin/development" in runner.err
+
+
+def test_m4_write_set_prefix_and_own_ticket() -> None:
+    files = [{"path": "docs/bulk/x/y.md"}, {"path": TICKET}]
+    assert run(FakeRunner(make_pr(files=files))) == am.EXIT_OK
+    assert am.plan_write_set(PLAN) == [
+        "docs/project/demo.md", "docs/a.md", "docs/bulk/", "governance/tickets/T-IGX-998-A.md",
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        "expected_red: [\n",
+        POLICY.replace("base_branch: development", "base_branch: main"),
+        policy_with_red(NODE).replace("rung: R1", "rung: true"),
+        policy_with_red(NODE).replace("stage: W1", "stage: W9"),
+        policy_with_red(NODE).replace(f"      - {json.dumps(NODE)}\n", "      - 7\n"),
+        policy_with_red(NODE).replace("register_ref: KR-1", "register_ref: [1]"),
+    ],
+)
+def test_m5_invalid_policy_exit_3(policy: str) -> None:
+    assert policy != POLICY or "base_branch" in policy
+    runner = FakeRunner(make_pr())
+    assert run(runner, policy=policy) == am.EXIT_HUMAN
+    assert "[FAIL] C8: merge policy" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_m5_unreadable_policy_exit_3() -> None:
+    runner = FakeRunner(make_pr(), shows={f"{am.BASE_REF}:{am.POLICY_REL}": ""})
+    assert run(runner, policy=None) == am.EXIT_HUMAN
+    assert "[FAIL] C8: merge policy unreadable or invalid" in runner.err
+
+
+def test_last_review_line_must_be_pass_at_head() -> None:
+    text = ticket_text().replace(
+        f"Reviewer session: {REVIEWER}\n", f"Reviewer session: {REVIEWER}\nReview: FAIL @ {HEAD}\n"
+    )
+    verdict = evaluate(make_pr(), ticket=text)
+    assert verdict.code == am.EXIT_FAIL
+    assert any(e.startswith("C4: the last review line is not") for e in verdict.errors), verdict.errors
+
+
+def test_lifecycle_validator_is_called(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list = []
+    monkeypatch.setattr(am.verify_ticket_lifecycle, "main", lambda argv: seen.append(argv) or 1)
+    verdict = evaluate(make_pr())
+    assert seen and seen[0][1] == "--plan"
+    assert any(e.startswith("C1: verify_ticket_lifecycle rejected") for e in verdict.errors)
+
+
+@pytest.mark.parametrize(
+    ("shows", "unreadable", "prefix"),
+    [
+        ({f"{am.BASE_REF}:{OTHER}": ""}, frozenset({f"{am.BASE_REF}:{OTHER}"}), "C8: cannot read"),
+        ({f"{am.BASE_REF}:{OTHER}": "", f"{HEAD}:{OTHER}": ""}, frozenset(), "C8: governance/tickets/T-IGX-998-A.md"),
+    ],
+)
+def test_other_ticket_show_failure_exit_3(shows: dict, unreadable: frozenset[str], prefix: str) -> None:
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": OTHER}]), shows=shows, unreadable=unreadable)
+    assert run(runner) == am.EXIT_HUMAN
+    assert f"[FAIL] {prefix}" in runner.err
+
+
+def test_other_ticket_absent_on_one_side_compares_fields() -> None:
+    new = FakeRunner(
+        make_pr(files=[{"path": "docs/a.md"}, {"path": OTHER}]),
+        shows={f"{am.BASE_REF}:{OTHER}": "", f"{HEAD}:{OTHER}": "# T-IGX-998-A\n\nNo fields.\n"},
+    )
+    assert run(new) == am.EXIT_OK, new.err

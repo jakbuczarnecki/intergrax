@@ -128,7 +128,9 @@ def _clean_checkout(root: Path) -> Path:
     repo = root / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "igx/x")
-    for rel in [*_load_guard().SELF_CHECK_FILES, "scripts/governance/igx_gov/__init__.py"]:  # type: ignore[attr-defined]
+    files = [*_load_guard().SELF_CHECK_FILES, "scripts/governance/igx_gov/__init__.py"]  # type: ignore[attr-defined]
+    assert {"scripts/__init__.py", "scripts/governance/__init__.py"} <= set(files)
+    for rel in files:
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"x\n")
@@ -264,6 +266,50 @@ ALLOWED = [
     "gh api repos/o/r/pulls/1",
     "gh api graphql -f query='query{viewer{login}}'",
     "gh pr create --draft --title t --body b",
+    "git push -u origin igx/x",
+    "gh pr create --title t --body 'a; b & c'",
+    "gh pr view 943 --json isDraft,headRefOid",
+    "gh pr checks 943",
+    "gh api repos/o/r/actions/runs/1/artifacts",
+    "git fetch origin development && git log -1 origin/development",
+    "git status 2>&1 | tail -3",
+    "uv run python -m scripts.governance.igx_gov ticket",
+]
+# Qualification round 1 (H1, H2, M fields, M push, L module form): each bypass is denied via Bash and PowerShell.
+BYPASS = [
+    "echo x\ngit push origin development",
+    "true & git push origin development",
+    "& git push origin development",
+    "FOO=1 git push origin development",
+    "env A=1 git push origin HEAD:development",
+    "command git push origin development",
+    "time git push origin development",
+    "uv run git push origin development",
+    "uv run --frozen gh pr merge 1",
+    "bash -c 'git push origin development'",
+    "sh -c 'gh pr merge 1'",
+    'cmd /c "git push origin development"',
+    'pwsh -c "gh pr merge 1"',
+    'pwsh -Command "git push origin development"',
+    "echo $(gh pr merge 1)",
+    "echo `gh pr merge 1`",
+    "git push origin 'unbalanced",
+    'gh pr merge "1',
+    "gh api -fbody=x repos/o/r/issues/1/comments",
+    "gh api -Fquery=@f graphql",
+    "gh api graphql -Fquery=@mutation.graphql",
+    "gh api graphql --field=query=@f",
+    "gh api graphql --raw-field=query=@f",
+    "gh api graphql --input=body.json",
+    "gh api graphql --input body.json",
+    "gh api repos/o/r/pulls/1/merge --input=x.json",
+    "git push origin 'refs/heads/*:refs/heads/*'",
+    "git push origin '*:*'",
+    "git push origin @:development",
+    "git push origin +@:refs/heads/development",
+    "uv run -m scripts.governance.igx_gov merge --pr 1",
+    "uv run python --module=scripts.governance.igx_gov merge --pr 1",
+    "uv run --module scripts.governance.agent_merge --pr 1",
 ]
 
 
@@ -277,3 +323,32 @@ def test_at_a16_publication_denied(tmp_path: Path, command: str, tool: str) -> N
 @pytest.mark.parametrize("command", ALLOWED)
 def test_at_a16_publication_allowed(tmp_path: Path, command: str, tool: str) -> None:
     assert not _denied(_pub(command, tmp_path, tool=tool))
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("command", BYPASS)
+def test_round1_publication_bypass_denied(tmp_path: Path, command: str, tool: str) -> None:
+    """Hooks off does not matter: publication checks run first and never fail open."""
+    assert _denied(_pub(command, tmp_path, tool=tool, IGX_HOOKS="off"))
+
+
+def test_round1_push_of_at_on_development_denied(tmp_path: Path) -> None:
+    """``@`` resolves like ``HEAD``: pushing it from a development checkout targets development."""
+    _git(tmp_path, "init", "-q", "-b", "development")
+    for tool in ("Bash", "PowerShell"):
+        assert _denied(_pub("git push origin @", tmp_path, tool=tool))
+        assert _denied(_pub("git push origin HEAD", tmp_path, tool=tool))
+
+
+def test_round1_guard_fails_closed_on_internal_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    guard = _load_guard()
+
+    def boom(*_a: object, **_k: object) -> str:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(guard, "publication_reason", boom)
+    monkeypatch.setattr(guard.lib, "load_input", lambda: {"tool_name": "Bash", "tool_input": {"command": "ls"}})  # type: ignore[attr-defined]
+    assert guard.main() == 2  # type: ignore[attr-defined]
+    assert "denied" in capsys.readouterr().err

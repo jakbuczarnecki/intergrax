@@ -1,8 +1,9 @@
 # InterGRAX agent role registry (Delivery DevOS control plane)
 # Commit SSOT: may_commit on the role. implementer=true (own worktree branch, Ref: trailer only).
 # orchestrator=false: no commit, no branch integration; may push a sub-agent branch and open its PR.
-# T-IGX-145-A: may_merge guarded = squash merge into development only via `igx_gov merge` when C1-C8 pass;
-# PRs touching governance/merge_policy/protected_paths.yaml surfaces stay Operator-merged. Default may_merge false.
+# T-IGX-145-A: may_merge guarded = merge or squash into development only via `igx_gov merge` when C1-C8 pass;
+# only paths in the default-deny agent_mergeable list of governance/merge_policy/protected_paths.yaml are
+# agent-merged; every other PR stays Operator-merged. Default may_merge false.
 # A subagent may commit only when maps_to has may_commit true. Existing roles retain their rules.
 # OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.

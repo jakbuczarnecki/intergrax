@@ -9,6 +9,10 @@ denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov me
 with ``--session local_<uuid>`` whose single desktop record (``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``)
 has that ``sessionId`` and the payload ``session_id`` as ``cliSessionId`` (a consistency check, not identity proof),
 and when the merge-control files equal ``origin/development`` (self-check). These are local controls.
+Commands are split on ``;``, ``&&``, ``||``, ``|``, ``&`` and newlines (quote-aware); ``NAME=value``, ``env``,
+``command``, ``time``, ``exec``, ``nohup``, ``&`` and ``uv run`` prefixes are stripped. Nested shells (``bash -c``,
+``sh -c``, ``cmd /c``, ``pwsh -c``/``-Command``), ``$(...)`` and backticks are denied when their text names push, gh,
+merge or api.github.com; so is any text that cannot be tokenised. Any guard error denies (never fails open).
 
 Dump checks (``IGX_HOOKS=off`` disables only these): ``cat``/``type``/``Get-Content`` on files over 80 KB and
 ``sed -n 'A,Bp'`` ranges over 600 lines, also inside ``powershell`` / ``pwsh`` ``-Command`` strings.
@@ -114,6 +118,8 @@ SELF_CHECK_FILES = (
     "scripts/hooks/igx_hooklib.py",
     "governance/merge_policy/protected_paths.yaml",
     "governance/agent-control-plane/role_registry.yaml",
+    "scripts/__init__.py",
+    "scripts/governance/__init__.py",
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 _LOCAL_SESSION = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -124,6 +130,70 @@ _PUSH_DENY = {"--no-verify", "--all", "--mirror"}
 _CONFIG_READ = {"--get", "--get-all", "--get-regexp", "--list", "-l", "--show-origin", "--name-only"}
 _GH_FIELD = {"-f", "-F", "--field", "--raw-field"}
 _PYTHON = re.compile(r"^(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?$")
+_KEYWORDS = re.compile(r"\bpush\b|\bgh(?:\.exe)?\b|merge|api\.github\.com", re.IGNORECASE)
+_SEPARATOR = re.compile(r"^[;&|\n]+$")
+_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_WRAPPERS = {"env", "command", "time", "exec", "nohup", "&", "(", "{", "!"}
+_SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "cmd", "pwsh", "powershell", "wsl"}
+_SUBST = re.compile(r"\$\((.*?)\)|`([^`]*)`", re.DOTALL)
+
+
+def _strip_quotes(token: str) -> str:
+    return token[1:-1] if len(token) > 1 and token[0] == token[-1] and token[0] in "\"'" else token
+
+
+def _pub_segments(command: str, *, posix: bool) -> list[list[str]] | None:
+    """Quote-aware split on ``;`` ``&`` ``|`` (any run) and newlines; None when the text cannot be tokenised."""
+    lexer = shlex.shlex(command, posix=posix, punctuation_chars=";&|\n()")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    out: list[list[str]] = []
+    current: list[str] = []
+    try:
+        for token in lexer:
+            if _SEPARATOR.match(token):
+                if current:
+                    out.append(current)
+                current = []
+            else:
+                current.append(token if posix else _strip_quotes(token))
+    except ValueError:
+        return None
+    if current:
+        out.append(current)
+    return [seg for seg in (_unwrap(t) for t in out) if seg]
+
+
+def _unwrap(tokens: list[str]) -> list[str]:
+    """Drop ``NAME=value``, ``env``/``command``/``time``/``exec``/``nohup``/``&`` and ``uv run [opts]`` prefixes."""
+    i = 0
+    while i < len(tokens):
+        low = _base(tokens[i])
+        if tokens[i] in (")", "}"):
+            i += 1
+        elif _ASSIGN.match(tokens[i]) or low in _WRAPPERS:
+            i += 1
+            while low == "env" and i < len(tokens) and tokens[i].startswith("-"):
+                i += 1
+        elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
+            i += 2
+            while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
+                i += 1
+                if tokens[i - 1] in ("--with", "--project", "--directory", "--python", "--env-file", "--group"):
+                    i += 1
+        else:
+            break
+    return [t for t in tokens[i:] if t not in (")", "}")]
+
+
+def _nested_reason(tokens: list[str], command: str) -> str:
+    """Nested shell or command substitution whose text names push, gh, merge or api.github.com."""
+    if _base(tokens[0]).removesuffix(".exe") in _SHELLS and _KEYWORDS.search(" ".join(tokens[1:])):
+        return f"{tokens[0]} with a publication command inside is denied; run git/gh directly."
+    for match in _SUBST.finditer(command):
+        if _KEYWORDS.search(match.group(1) or match.group(2) or ""):
+            return "command substitution ($(...) or backticks) around a publication command is denied."
+    return ""
 
 
 def _base(token: str) -> str:
@@ -172,8 +242,10 @@ def _push_reason(args: list[str], cwd: str) -> str:
     if len(positional) < 2:
         return "git push needs an explicit remote and refspec (e.g. git push -u origin <own-branch>)."
     for spec in positional[1:]:
+        if "*" in spec:
+            return "git push with a wildcard refspec is denied; push one explicit branch."
         dest = spec.lstrip("+").split(":", 1)[-1]
-        if dest.casefold() == "head":
+        if dest.casefold() in ("head", "@"):
             dest = _current_branch(cwd)
             if not dest:
                 return "git push HEAD: the current branch cannot be resolved; name the branch explicitly."
@@ -238,11 +310,22 @@ def _gh_reason(tokens: list[str]) -> str:
             values.append("@input" if arg == "--input" else nxt)
             i += 2
             continue
+        elif arg.startswith("--input="):
+            has_field = True
+            values.append("@input")
+        elif arg.startswith(("--field=", "--raw-field=")):
+            has_field = True
+            values.append(arg.split("=", 1)[1])
+        elif len(arg) > 2 and arg[0] == "-" and arg[1] in "fF" and arg[1] != "-":
+            has_field = True
+            values.append(arg[2:])
         elif not arg.startswith("-"):
             positional.append(arg)
         i += 1
     if positional[:1] == ["graphql"]:
-        if any(v.startswith("@") or v == "@input" for v in values) or "--input" in rest:
+        if any(v.split("=", 1)[-1].startswith("@") or v.startswith("@") for v in values) or any(
+            a == "--input" or a.startswith("--input=") for a in rest
+        ):
             return "gh api graphql with a query from a file or --input is denied (cannot be inspected)."
         if any("mutation" in v.casefold() for v in values) or any("mutation" in a.casefold() for a in rest):
             return "gh api graphql mutations are denied."
@@ -254,22 +337,27 @@ def _gh_reason(tokens: list[str]) -> str:
 
 
 def _merge_invocation(tokens: list[str]) -> bool:
-    """``python [-opts] -m scripts.governance.igx_gov merge`` / ``... agent_merge`` or the script path form."""
-    py = next((i for i, t in enumerate(tokens) if _PYTHON.match(_base(t))), -1)
-    if py < 0:
-        return False
-    i = py + 1
-    while i < len(tokens) and tokens[i].startswith("-") and tokens[i] != "-m":
-        i += 2 if tokens[i] in ("-X", "-W") else 1
-    if i >= len(tokens):
-        return False
-    target = tokens[i + 1] if tokens[i] == "-m" and i + 1 < len(tokens) else tokens[i]
-    rest = tokens[i + 2 :] if tokens[i] == "-m" else tokens[i + 1 :]
-    norm = target.replace("\\", "/").replace(".", "/").casefold()
-    if norm.endswith(("agent_merge", "agent_merge/py")):
-        return True
-    if norm.endswith(("igx_gov", "igx_gov/__main__/py")):
-        return "merge" in rest
+    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge`` or ``agent_merge``, or their script paths."""
+    starts = [0] + [i + 1 for i, t in enumerate(tokens) if _PYTHON.match(_base(t))]
+    for i in starts:
+        while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
+            if tokens[i].startswith("--module="):
+                break
+            i += 2 if tokens[i] in ("-X", "-W") else 1
+        if i >= len(tokens):
+            continue
+        token = tokens[i]
+        if token in ("-m", "--module"):
+            target, rest = (tokens[i + 1] if i + 1 < len(tokens) else ""), tokens[i + 2 :]
+        elif token.startswith("--module="):
+            target, rest = token.split("=", 1)[1], tokens[i + 1 :]
+        else:
+            target, rest = token, tokens[i + 1 :]
+        norm = target.replace("\\", "/").replace(".", "/").casefold()
+        if norm.endswith(("agent_merge", "agent_merge/py")):
+            return True
+        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and "merge" in rest:
+            return True
     return False
 
 
@@ -328,16 +416,22 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
             inner = publication_reason(script, cwd, payload_session, posix=False)
             if inner:
                 return inner
-    for tokens in _segments(command, posix=posix):
+    segments = _pub_segments(command, posix=posix)
+    if segments is None:
+        if _KEYWORDS.search(command):
+            return "command could not be parsed and names push, gh, merge or api.github.com; denied."
+        return ""
+    for tokens in segments:
         first = _base(tokens[0])
+        reason = _nested_reason(tokens, command)
+        if reason:
+            return reason
         if "api.github.com" in " ".join(tokens).casefold() and first not in {"gh", "gh.exe"}:
             return "direct HTTP calls to api.github.com are denied; use gh (reads only)."
         if first in {"git", "git.exe"}:
             reason = _git_reason(tokens, cwd)
         elif first in {"gh", "gh.exe"}:
             reason = _gh_reason(tokens)
-        else:
-            reason = ""
         if reason:
             return reason
         if _merge_invocation(tokens):
@@ -351,14 +445,18 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
 
 
 def main() -> int:
-    data = lib.load_input()
-    tool = data.get("tool_name")
-    if tool not in ("Bash", "PowerShell"):
-        return 0
-    command = str((data.get("tool_input") or {}).get("command", ""))
-    cwd = str(data.get("cwd", ""))
-    posix = tool == "Bash"
-    reason = publication_reason(command, cwd, str(data.get("session_id") or ""), posix=posix)
+    try:
+        data = lib.load_input()
+        tool = data.get("tool_name")
+        if tool not in ("Bash", "PowerShell"):
+            return 0
+        command = str((data.get("tool_input") or {}).get("command", ""))
+        cwd = str(data.get("cwd", ""))
+        posix = tool == "Bash"
+        reason = publication_reason(command, cwd, str(data.get("session_id") or ""), posix=posix)
+    except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
+        print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
+        return 2
     if reason:
         return lib.deny(reason)
     if lib.disabled():

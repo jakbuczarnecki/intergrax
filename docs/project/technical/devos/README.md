@@ -36,7 +36,7 @@ Agents merge into `development` only through `uv run python -m scripts.governanc
 
 Roadmaps carry product scope, requirements, dependencies, acceptance criteria and quality targets only. Procedure lives in the canonical sources (`agent-env/`, `governance/agent-control-plane/`, `governance/merge_policy/`); authority lives in authorization records and ticket approvals. A roadmap that states a procedure or grants authority is corrected, not followed (see `governance/POLICY-HIERARCHY.md`, Policy source classes).
 
-Lessons: #925 was merged before its independent audit, which later returned FAIL; #927 was merged with an unsigned amendment (A2) and a stale approval digest. Hence: no merge without a review PASS at the head and a current approval digest at the head; governance surfaces stay Operator-merged.
+Lessons: #925 was merged at 11:55 although its first independent audit (T-IGX-147-A, 3d59d58ef, recorded via #935 at 11:24) had returned FAIL; the re-audit PASS at 13972905f (798c32b1d, #940, 12:02) came only after the merge. The audit of #924 (T-IGX-146-A, #937) returned FAIL; #927 was merged with an unsigned amendment (A2) and a stale approval digest. Hence: no merge without a review PASS at the head and a current approval digest at the head; governance surfaces stay Operator-merged.
 
 ## IGX-SDD v0.2 — native delivery pilot
 The optional Spec-Driven Delivery methodology is implemented as an extension of the existing [ticket-driven work skill](../../../../agent-env/skills/igx-devos-ticket-driven-work/SKILL.md). That skill is the sole normative methodology source.
