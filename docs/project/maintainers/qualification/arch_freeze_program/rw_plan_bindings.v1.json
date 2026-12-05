@@ -1918,6 +1918,24 @@
           {
             "heading": "## 3. Write set (exact)"
           }
+        ],
+        "extra_paths": [
+          {
+            "path": "scripts/governance/verify_rw_plan_phase_check3.py",
+            "reason": "plan amendment A2 section 8.5"
+          },
+          {
+            "path": "tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_modified_overlay.py",
+            "reason": "plan amendment A2 section 8.5"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_27f6eff4.log",
+            "reason": "plan amendment A2 section 8.5"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log",
+            "reason": "plan amendment A2 section 8.5"
+          }
         ]
       },
       "quality": "EXPLICIT",
