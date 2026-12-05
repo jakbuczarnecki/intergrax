@@ -17,7 +17,9 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import A
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateDraft,
     AgentCandidateEvidenceBundle,
+    AgentCandidateRecord,
     AgentDesignObjective,
+    AgentDesignSearchRun,
     BaselineConfigurationRef,
     SearchSelectionOutcome,
 )
@@ -28,7 +30,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
 )
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
-from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
+from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate, StaticGateDecision
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLedger
@@ -102,6 +104,7 @@ async def run_lab(
     workspace_id: str = "ws-a",
     tenant_id: str = "tenant-a",
     evaluator: AgentCandidateEvaluator | None = None,
+    gate_type: type[AgentStaticGate] = AgentStaticGate,
 ):
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
@@ -117,7 +120,7 @@ async def run_lab(
         port.policy = policy
     controller = AgentDesignSearchController(
         archive=archive,
-        static_gate=AgentStaticGate(store),
+        static_gate=gate_type(store),
         strategy=strategy or RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=evaluator or lab_evaluator(),
@@ -340,6 +343,123 @@ async def test_aud04_sealed_references_resolve_and_tampering_is_rejected() -> No
         target[path[-1]] = value
         with pytest.raises(ValidationError):
             AgentCandidateEvidenceBundle.model_validate(payload)
+
+
+class RaisingCandidateGate(AgentStaticGate):
+    def validate_candidate(
+        self,
+        draft: AgentCandidateDraft,
+        *,
+        objective: AgentDesignObjective,
+        search_run: AgentDesignSearchRun,
+        authoritative_tenant_id: str,
+        authoritative_workspace_id: str,
+    ) -> StaticGateDecision:
+        raise LookupError("gate detail that must not become evidence")
+
+
+class BadDigestStrategy(RuleBasedVariantStrategy):
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        draft = super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+        assert draft is not None
+        return draft.model_copy(update={"candidate_configuration_digest": "0" * 64})
+
+
+class ProposalRecordingStrategy(RuleBasedVariantStrategy):
+    def __init__(self) -> None:
+        super().__init__()
+        self.proposals = 0
+
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        self.proposals += 1
+        return super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+
+
+class SnapshotRecordingArchive(SealRecordingArchive):
+    def __init__(self, *, failing_sequence: int | None = None) -> None:
+        super().__init__()
+        self.failing_sequence = failing_sequence
+        self.snapshots: list[int] = []
+
+    def append_candidate_snapshot(
+        self,
+        record: AgentCandidateRecord,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> AgentCandidateRecord:
+        if record.sequence == self.failing_sequence:
+            raise OSError("snapshot detail that must not become evidence")
+        self.snapshots.append(record.sequence)
+        return super().append_candidate_snapshot(record, tenant_id=tenant_id, workspace_id=workspace_id)
+
+
+@pytest.mark.asyncio
+async def test_aud01_cancel_during_successful_baseline_proposes_and_stores_nothing() -> None:
+    strategy = ProposalRecordingStrategy()
+    archive = SnapshotRecordingArchive()
+    result, port, _ = await run_lab(port=CancelOnArmPort("baseline"), strategy=strategy, archive=archive)
+    assert result.status == "cancelled"
+    assert len(port.execution_ids) == 1
+    assert strategy.proposals == 0
+    assert archive.snapshots == []
+    assert result.generated_candidate_ids == ()
+    assert result.baseline_execution_ref == port.execution_ids[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sequence", [0, 1])
+async def test_aud05_snapshot_failure_is_explicit_non_success(sequence: int) -> None:
+    archive = SnapshotRecordingArchive(failing_sequence=sequence)
+    result, port, _ = await run_lab(archive=archive)
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == "OSError"
+    assert len(port.execution_ids) == 1
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_aud05_snapshot_failure_on_gate_rejection_is_explicit_non_success() -> None:
+    archive = SnapshotRecordingArchive(failing_sequence=1)
+    result, _, _ = await run_lab(archive=archive, strategy=BadDigestStrategy())
+    assert result.status == "failed"
+    assert result.stop_reason == "OSError"
+
+
+@pytest.mark.asyncio
+async def test_aud05_static_gate_failure_is_explicit_non_success() -> None:
+    result, port, archive = await run_lab(gate_type=RaisingCandidateGate)
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == "LookupError"
+    assert len(port.execution_ids) == 1
+    assert archive.sealed == []
 
 
 @pytest.mark.asyncio
