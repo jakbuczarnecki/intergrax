@@ -28,7 +28,7 @@ TOLERATED = [
     "pyproject.toml",
     "uv.lock",
     "sub/conftest.py",
-    "scripts/ci/run_regression_gate_ci.py",
+    "scripts/ci/other_ci_helper.py",
     "scripts/docs/d.py",
     "scripts/gates/g.py",
     "scripts/governance/x.py",
@@ -43,6 +43,8 @@ TRUST_ANCHORS = [
     "tests/unit/governance/test_file_exchange_accept.py",
     "tests/unit/governance/fixtures/file_exchange_accept/runs_success.json",
     ".github/workflows/file-exchange.yml",
+    ".github/workflows/unit-tests.yml",  # Regression gate workflow (D-2 stricter)
+    "scripts/ci/run_regression_gate_ci.py",  # Regression gate runner (D-2 stricter)
 ]
 
 

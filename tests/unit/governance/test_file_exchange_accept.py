@@ -672,10 +672,15 @@ def test_unfinished_candidate_run_cannot_be_hidden_by_foreign_success(
     "path", ["scripts/ci/run_regression_gate_ci.py", "scripts/governance/x.py", "scripts/gates/g.py"]
 )
 def test_ci_script_paths_are_protected(tmp_path, capsys, monkeypatch, path):
-    # T-IGX-146-A: see test_ci_defining_paths_are_always_protected.
+    # T-IGX-146-A: see test_ci_defining_paths_are_always_protected; the Regression gate runner is a trust anchor
+    # (D-2 stricter variant), so a foreign change to it still voids as before.
     env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file(path), spec_edit=_verified("lib/"))
     code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
-    assert code == 2 and "FOREIGN_CI_CHANGE_GATE_NOT_GREEN:Regression gate" in detail(out)["reasons"]
+    anchor = path == "scripts/ci/run_regression_gate_ci.py"
+    reason = (
+        "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" if anchor else "FOREIGN_CI_CHANGE_GATE_NOT_GREEN:Regression gate"
+    )
+    assert code == 2 and reason in detail(out)["reasons"]
     assert env.publication not in detail(out)["evidence_commits"]
 
 

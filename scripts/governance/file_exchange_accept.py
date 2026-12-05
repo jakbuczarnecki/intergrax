@@ -218,9 +218,16 @@ def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     return paths | set(CI_DEFINING_PATHS) if paths else set()
 
 
+# Regression gate definition (T-IGX-146-A D-2, stricter variant): a foreign change here voids acceptance.
+REGRESSION_GATE_ANCHORS = frozenset({".github/workflows/unit-tests.yml", "scripts/ci/run_regression_gate_ci.py"})
+
+
 def is_trust_anchor(name: str) -> bool:
     """File Exchange trust anchor: a path component naming file_exchange / file-exchange (checker, reconciler,
-    contract and admission modules, their tests and fixtures, the File Exchange workflow)."""
+    contract and admission modules, their tests and fixtures, the File Exchange workflow), or the Regression gate
+    workflow and its runner script."""
+    if name in REGRESSION_GATE_ANCHORS:
+        return True
     return any("file_exchange" in part or "file-exchange" in part for part in name.lower().split("/"))
 
 
