@@ -34,7 +34,6 @@ FROZEN_SCOPE: tuple[str, ...] = ("intergrax/",)
 _OWNER_T_IGX_051_H = "T-IGX-051-H"
 
 SEAM_INVENTORY: dict[str, str] = {
-    "intergrax/rw_debt03_seed/adapter.py::rw_debt03_seed_compat": _OWNER_T_IGX_051_H,
     "intergrax/applications/_shared/roster_agent_contract_authority.py::materialize_manifest_contract_authority_lab_compat": _OWNER_T_IGX_051_H,
     "intergrax/applications/_shared/wiring.py::invoke_legacy_compatible_agent_factory": _OWNER_T_IGX_051_H,
     "intergrax/compat/__init__.py": _OWNER_T_IGX_051_H,
