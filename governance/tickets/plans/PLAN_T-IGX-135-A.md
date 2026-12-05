@@ -31,6 +31,16 @@ Design decisions:
 Recorded limitation: canonical `EvalScenarioTelemetry` defaults cost, latency and tokens to zero; ADAS does not copy
 them into its own evaluation result, and the utility formula receives no cost, latency or HITL penalty.
 
+Implementation variances (fail-closed, recorded during GREEN):
+
+- AUD-01: a cancellation raised during a successful baseline arm is honoured at the next static-gate rejection,
+  candidate admission or proposal failure, so the generated candidate id stays in the evidence; no candidate arm is
+  dispatched after it.
+- AUD-02 and AUD-07: the run detail names the rule id for `scope_mismatch` and `baseline_dispatch_mismatch`; other
+  baseline rejection details are unchanged.
+- AUD-03 witness: `InMemoryExecutionBudgetLedger` is passed unadapted; the test states its type with `cast` because
+  its decision and grant types are declared outside the contracts port (outside the write set).
+
 ## Test contract
 
 RED witnesses are committed before the fixes. GREEN:

@@ -19,7 +19,6 @@ from intergrax.contracts.execution_identity import ExecutionId, mint_execution_i
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
-from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentCandidateDraft,
@@ -46,6 +45,12 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedV
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.nexus.response.final_response_composer import FinalResponseComposer
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
+    LAB_DATASET,
+    LAB_DATASET_DIGEST,
+    lab_admission,
+    lab_evaluator,
+)
 
 
 class AdasLabBudgetLedger:
@@ -236,8 +241,8 @@ def sample_w1_objective(
         baseline=baseline,
         goal_summary="W1 merge_strategy LAB",
         success_metric="utility",
-        dataset_id="ds-1",
-        dataset_content_digest="b" * 64,
+        dataset_id=LAB_DATASET.dataset_id,
+        dataset_content_digest=LAB_DATASET_DIGEST,
         acceptance_criteria_ref="crit-1",
         aggregate_limits=limits,
         created_by="operator",
@@ -257,10 +262,11 @@ def _controller(port: FinalResponseLabRootPort) -> tuple[AgentDesignSearchContro
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=policy,
         task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
     )
     return controller, archive
 
@@ -322,10 +328,11 @@ def _search_controller(
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=policy,
         task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
     )
 
 
@@ -385,7 +392,9 @@ async def test_incomplete_baseline_accounting_blocks_candidate(
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
     assert result.structured_stop_reason is not None
     assert result.structured_stop_reason.reason_code == "accounting_incomplete"
-    assert "baseline" in result.structured_stop_reason.detail
+    detail = result.structured_stop_reason.detail
+    assert detail is not None
+    assert "baseline" in detail
     assert result.baseline_execution_ref == port.execution_ids[0]
     assert result.candidate_execution_ref is None
     assert result.generated_candidate_ids == ()
@@ -487,10 +496,11 @@ def _lab_search(
         static_gate=AgentStaticGate(store),
         strategy=strategy or RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=policy,
         task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
     )
     return controller, objective, policy, archive
 
@@ -706,9 +716,11 @@ async def test_ledger_failure_cause_is_kept_in_evidence() -> None:
     result = await controller.run(objective)
     assert result.structured_stop_reason is not None
     assert result.structured_stop_reason.reason_code == "accounting_incomplete"
-    assert "baseline" in result.structured_stop_reason.detail
-    assert "RuntimeError" in result.structured_stop_reason.detail
-    assert "ledger consume failed" not in result.structured_stop_reason.detail
+    detail = result.structured_stop_reason.detail
+    assert detail is not None
+    assert "baseline" in detail
+    assert "RuntimeError" in detail
+    assert "ledger consume failed" not in detail
 
 
 @pytest.mark.asyncio

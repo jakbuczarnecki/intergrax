@@ -16,8 +16,10 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_serializer, field_validator, model_validator
 
-from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
+from intergrax.contracts.canonical_payload_hash import canonical_json_bytes, stable_payload_hash
+from intergrax.contracts.evaluation_contracts import EvalComparison, EvalRevisionRef, EvalRun
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 
 ADAS_CONTRACT_SCHEMA_VERSION = "1.0"
@@ -1114,6 +1116,16 @@ class AgentCandidateRecord(BaseModel):
         return _finite_non_negative(value, field="resource cost")
 
 
+def adas_eval_profile_ref(execution_id: str, configuration_digest: str) -> EvalRevisionRef:
+    """Bind an eval run to the execution and configuration of the arm it evaluated."""
+    return EvalRevisionRef(ref_id=f"adas_execution:{execution_id}", revision=configuration_digest)
+
+
+def adas_eval_comparison_id(comparison: EvalComparison) -> str:
+    """Content identity of a canonical comparison; recomputable from its two runs."""
+    return f"evalcmp:{stable_payload_hash(comparison.model_dump(mode='json'))}"
+
+
 class AgentCandidateEvaluationResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1194,13 +1206,8 @@ class AgentCandidateEvaluationResult(BaseModel):
         if self.passed:
             required = (
                 self.quality_score,
-                self.cost_normalized,
-                self.latency_ms,
-                self.total_tokens,
                 self.utility_score,
                 self.golden_pass_rate,
-                self.negative_pass_rate,
-                self.adversarial_pass_rate,
                 self.execution_ref,
                 self.evaluation_ref,
                 self.baseline_execution_ref,
@@ -1589,6 +1596,52 @@ class AgentCandidateEvidenceBundle(BaseModel):
     rollback_pointer: str | None = None
     assembled_at: datetime
     sealed: bool = False
+    objective_digest: str | None = None
+    dataset_content_digest: str | None = None
+    baseline_eval_run: EvalRun | None = None
+    candidate_eval_run: EvalRun | None = None
+
+    @model_validator(mode="after")
+    def _evaluation_refs_resolve_to_embedded_runs(self) -> Self:
+        binding = (self.objective_digest, self.dataset_content_digest, self.baseline_eval_run, self.candidate_eval_run)
+        if all(item is None for item in binding):
+            return self
+        baseline_run, candidate_run = self.baseline_eval_run, self.candidate_eval_run
+        baseline, candidate = self.baseline_evaluation_result, self.evaluation_result
+        if (
+            self.objective_digest is None
+            or self.dataset_content_digest is None
+            or baseline_run is None
+            or candidate_run is None
+            or baseline is None
+            or candidate is None
+        ):
+            raise ValueError("embedded evaluation evidence requires digests, both eval runs and both results")
+        comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline_run, candidate_run))
+        for result, run, configuration_digest in (
+            (baseline, baseline_run, self.baseline_configuration_digest),
+            (candidate, candidate_run, self.candidate_configuration_digest),
+        ):
+            if run.tenant_id != self.tenant_id or run.dataset_digest != f"sha256:{self.dataset_content_digest}":
+                raise ValueError("eval run scope or dataset digest does not match the bundle")
+            if result.execution_ref is None or run.profile != adas_eval_profile_ref(
+                result.execution_ref, configuration_digest
+            ):
+                raise ValueError("eval run does not belong to the evaluated execution and configuration")
+            if (
+                result.eval_run_ref is None
+                or result.eval_run_ref.eval_run_id != run.run_id
+                or result.evaluation_ref != run.result_digest
+                or result.eval_comparison_ref is None
+                or result.eval_comparison_ref.comparison_id != comparison_id
+            ):
+                raise ValueError("evaluation references do not resolve to the embedded eval runs")
+        return self
+
+    @field_validator("objective_digest", "dataset_content_digest")
+    @classmethod
+    def _binding_digests(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_sha256_digest(value)
 
     @field_validator("bundle_id", "candidate_id", "objective_id", "tenant_id", "workspace_id", "created_by")
     @classmethod
@@ -1776,6 +1829,8 @@ def validate_sealed_terminal_evidence_bundle(bundle: AgentCandidateEvidenceBundl
             raise ValueError("SELECT_CANDIDATE requires successful static gate evidence")
         if not has_eval or bundle.evaluation_result is None or not bundle.evaluation_result.passed:
             raise ValueError("SELECT_CANDIDATE requires successful evaluation evidence")
+        if bundle.candidate_eval_run is None:
+            raise ValueError("SELECT_CANDIDATE requires embedded evaluation runs")
         if bundle.cost_report is None:
             raise ValueError("SELECT_CANDIDATE requires accounting evidence")
         validate_w1_selection_cost_report(
@@ -1804,6 +1859,10 @@ def canonical_record_json(model: BaseModel) -> dict[str, Any]:
 def compute_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> str:
     payload = bundle.model_dump(mode="json")
     payload.pop("bundle_digest", None)
+    # Absent evaluation binding keeps the digest of bundles that never carried it.
+    for key in ("objective_digest", "dataset_content_digest", "baseline_eval_run", "candidate_eval_run"):
+        if payload.get(key) is None:
+            payload.pop(key, None)
     return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
 
 

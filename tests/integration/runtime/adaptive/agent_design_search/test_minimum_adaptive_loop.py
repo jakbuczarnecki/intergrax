@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -30,7 +31,6 @@ from intergrax.contracts.execution_lineage import build_execution_lineage_attemp
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
-from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentCandidateDraft,
@@ -49,7 +49,10 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
-from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
+from intergrax.runtime.adaptive.agent_design_search.search_controller import (
+    AdasAdmissionContext,
+    AgentDesignSearchController,
+)
 from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
@@ -76,6 +79,12 @@ from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
 from testing_support.admitted_root_governance_identity import lab_admitted_root_governance_identity
 from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
+    LAB_DATASET,
+    LAB_DATASET_DIGEST,
+    lab_admission,
+    lab_evaluator,
+)
 
 W1_LAB_PER_ROOT_TOKEN_CEILING = 5_000
 
@@ -462,8 +471,8 @@ def sample_w1_objective(
         baseline=baseline,
         goal_summary="W1 merge_strategy LAB",
         success_metric="utility",
-        dataset_id="ds-1",
-        dataset_content_digest="b" * 64,
+        dataset_id=LAB_DATASET.dataset_id,
+        dataset_content_digest=LAB_DATASET_DIGEST,
         acceptance_criteria_ref="crit-1",
         aggregate_limits=limits,
         created_by="operator",
@@ -493,10 +502,11 @@ def _build_controller(
             static_gate=AgentStaticGate(store),
             strategy=RuleBasedVariantStrategy(),
             experiment_bridge=AdasExperimentBridge(port),
-            evaluator=AgentCandidateEvaluator(),
+            evaluator=lab_evaluator(),
             policy=policy,
             task_input="lab-input",
             baseline_merge_strategy=MergeStrategy.LAST_WINS,
+            admission_context=lab_admission(),
         ),
         objective,
         port,
@@ -688,10 +698,11 @@ async def test_retain_baseline_no_improvement() -> None:
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=policy,
         task_input="lab-input",
         baseline_merge_strategy=MergeStrategy.CONCAT,
+        admission_context=lab_admission(),
     )
     result = await controller.run(objective)
     assert result.selection_outcome in {
@@ -768,10 +779,11 @@ async def test_r14_cancellation_prevents_controller_dispatch() -> None:
         static_gate=AgentStaticGate(store),
         strategy=RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(FinalResponseLabRootPort()),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=policy,
         task_input="lab-input",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
     )
     result = await controller.run(objective)
     assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
@@ -940,7 +952,7 @@ class FailOnNthConsumeLedger:
 )
 @pytest.mark.asyncio
 async def test_incomplete_candidate_accounting_prevents_selection(
-    port_factory,
+    port_factory: Callable[[], PartialCandidateTelemetryPort],
     ledger_factory,
 ) -> None:
     archive = SealedAppendRecordingArchive()
@@ -949,7 +961,7 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     objective = sample_w1_objective(baseline=baseline)
     port = port_factory()
     aggregate = ledger_factory(objective)
-    controller, objective, port, _, _ = _build_controller(
+    controller, objective, _, _, _ = _build_controller(
         archive,
         port=port,
         objective=objective,
@@ -962,7 +974,9 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
     assert result.structured_stop_reason is not None
     assert result.structured_stop_reason.reason_code == "accounting_incomplete"
-    assert "candidate" in result.structured_stop_reason.detail
+    detail = result.structured_stop_reason.detail
+    assert detail is not None
+    assert "candidate" in detail
     assert result.baseline_execution_ref == port.execution_ids[0]
     assert result.candidate_execution_ref == port.execution_ids[1]
     assert len(result.generated_candidate_ids) == 1
@@ -1043,10 +1057,11 @@ async def test_foreign_tenant_rejected_with_zero_dispatch() -> None:
         static_gate=gate,
         strategy=RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
         task_input="lab-input",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=AdasAdmissionContext(tenant_id=objective.tenant_id, workspace_id=objective.workspace_id),
     )
     result = await controller.run(objective)
     assert port.admitted_dispatch_budgets == []
@@ -1107,13 +1122,14 @@ async def _run_tampered_draft(
         static_gate=gate,
         strategy=_TamperedDraftStrategy(update),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=lab_evaluator(),
         policy=AgentDesignSearchPolicy(
             objective=objective,
             ledger=AdasAggregateCanonicalLedger.for_objective(objective),
         ),
         task_input="lab-input",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
     )
     try:
         result = await controller.run(objective)

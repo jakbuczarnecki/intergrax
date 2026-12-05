@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from intergrax.contracts.orchestration_enums import MergeStrategy
-from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
+from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
+    AdasArmOutput,
+    AgentCandidateEvaluator,
+    ComparativeSelection,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentDesignObjective,
@@ -16,6 +20,12 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_strategy_configuration_digest
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
+    LAB_DATASET,
+    LAB_DATASET_DIGEST,
+    SilentOnSecondScenarioEvaluator,
+    lab_evaluator,
+)
 
 
 def _envelope(tenant_id: str = "tenant-a", workspace_id: str = "ws-a") -> AdasOperationalEnvelope:
@@ -85,8 +95,8 @@ def sample_w1_objective(
         baseline=baseline,
         goal_summary="W1 merge_strategy LAB",
         success_metric="utility",
-        dataset_id="ds-1",
-        dataset_content_digest="b" * 64,
+        dataset_id=LAB_DATASET.dataset_id,
+        dataset_content_digest=LAB_DATASET_DIGEST,
         acceptance_criteria_ref="crit-1",
         aggregate_limits=limits,
         created_by="operator",
@@ -95,62 +105,57 @@ def sample_w1_objective(
     )
 
 
-def test_select_candidate_when_improvement() -> None:
-    ev = AgentCandidateEvaluator()
-    baseline = ev.build_eval_result(
+def _select(
+    baseline_response: str,
+    candidate_response: str,
+    evaluator: AgentCandidateEvaluator | None = None,
+) -> ComparativeSelection:
+    ev = evaluator or lab_evaluator()
+    evaluation = ev.evaluate(
+        tenant_id="tenant-a",
         candidate_id="cand-1",
-        execution_id="exec_base",
-        final_response="ADAS_MARKER_B",
-        baseline=True,
-    )
-    candidate = ev.build_eval_result(
-        candidate_id="cand-1",
-        execution_id="exec_cand",
-        final_response="ADAS_MARKER_A ADAS_MARKER_B",
-        baseline=False,
-        baseline_execution_id="exec_base",
+        baseline=AdasArmOutput(
+            execution_id="exec_base",
+            final_response=baseline_response,
+            configuration_digest=merge_strategy_configuration_digest(MergeStrategy.LAST_WINS),
+            tokens_consumed=1.0,
+        ),
+        candidate=AdasArmOutput(
+            execution_id="exec_cand",
+            final_response=candidate_response,
+            configuration_digest=merge_strategy_configuration_digest(MergeStrategy.CONCAT),
+            tokens_consumed=None,
+        ),
     )
     store = InMemoryProfileVersionStore()
     objective = sample_w1_objective(baseline=seed_baseline_profile(store))
-    sel = ev.select(objective=objective, baseline=baseline, candidate=candidate)
+    return ev.select(objective=objective, evaluation=evaluation)
+
+
+def test_select_candidate_when_improvement() -> None:
+    sel = _select("ADAS_MARKER_B", "ADAS_MARKER_A ADAS_MARKER_B")
     assert sel.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert sel.candidate_result.total_tokens is None
+    assert sel.candidate_result.latency_ms is None
 
 
 def test_abstain_when_both_fail() -> None:
-    ev = AgentCandidateEvaluator()
-    baseline = ev.build_eval_result(
-        candidate_id="cand-1",
-        execution_id="exec_base",
-        final_response="",
-        baseline=True,
-    )
-    candidate = ev.build_eval_result(
-        candidate_id="cand-1",
-        execution_id="exec_cand",
-        final_response="",
-        baseline=False,
-    )
-    store = InMemoryProfileVersionStore()
-    objective = sample_w1_objective(baseline=seed_baseline_profile(store))
-    sel = ev.select(objective=objective, baseline=baseline, candidate=candidate)
+    sel = _select("", "")
     assert sel.outcome is SearchSelectionOutcome.ABSTAIN
 
 
 def test_retain_baseline_without_improvement() -> None:
-    ev = AgentCandidateEvaluator()
-    baseline = ev.build_eval_result(
-        candidate_id="cand-1",
-        execution_id="exec_base",
-        final_response="ADAS_MARKER_A ADAS_MARKER_B",
-        baseline=True,
-    )
-    candidate = ev.build_eval_result(
-        candidate_id="cand-1",
-        execution_id="exec_cand",
-        final_response="ADAS_MARKER_B",
-        baseline=False,
-    )
-    store = InMemoryProfileVersionStore()
-    objective = sample_w1_objective(baseline=seed_baseline_profile(store))
-    sel = ev.select(objective=objective, baseline=baseline, candidate=candidate)
+    sel = _select("ADAS_MARKER_A ADAS_MARKER_B", "ADAS_MARKER_B")
     assert sel.outcome is SearchSelectionOutcome.RETAIN_BASELINE
+
+
+def test_missing_mandatory_evaluation_evidence_prevents_selection() -> None:
+    sel = _select(
+        "ADAS_MARKER_B",
+        "ADAS_MARKER_A ADAS_MARKER_B",
+        lab_evaluator(rule=SilentOnSecondScenarioEvaluator()),
+    )
+    assert sel.outcome is SearchSelectionOutcome.ABSTAIN
+    assert sel.candidate_result.passed is False
+    assert sel.candidate_result.evidence_complete is False
+    assert sel.candidate_result.quality_score is None

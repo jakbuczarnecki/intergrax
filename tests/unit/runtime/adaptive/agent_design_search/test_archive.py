@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -37,6 +38,7 @@ from tests.unit.runtime.adaptive.agent_design_search.test_contracts import (
     sample_envelope,
     sample_evaluation_mapping,
     sample_record,
+    sample_selection_binding,
     sample_w1_baseline_retention_provenance,
     sample_w1_cost_report,
     sample_w1_execution_stop_gate,
@@ -220,6 +222,7 @@ def test_ia01_rejected_candidate_cannot_have_selected_sealed_evidence(
             candidate_record=gate_failed,
             static_gate_result={"passed": True},
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+            **sample_selection_binding(),
             terminal_evidence_outcome=W1TerminalEvidenceOutcome.STATIC_PRE_EXECUTION_REJECTION,
             assembled_at=datetime.now(UTC),
             sealed=True,
@@ -512,7 +515,7 @@ def test_ia04_nonselecting_outcomes_on_static_gate_failed(
         rejection_reason="static gate rejected",
     )
     archive.append_candidate_snapshot(gate_failed, tenant_id=_TENANT, workspace_id=_WORKSPACE)
-    base_bundle = dict(
+    base_bundle: dict[str, Any] = dict(
         bundle_id="bundle-ia04",
         candidate_id=gate_failed.candidate_id,
         objective_id=gate_failed.objective_id,
@@ -572,6 +575,7 @@ def test_ia04_nonselecting_outcomes_on_static_gate_failed(
         select_bundle = AgentCandidateEvidenceBundle(
             **base_bundle,
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+            **sample_selection_binding(),
         )
         digest = compute_evidence_bundle_digest(select_bundle)
         archive.append_sealed_evidence_bundle(
@@ -674,6 +678,7 @@ def test_ia06_incomplete_accounting_rejects_selection(
             cost_report=cost,
             terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+            **sample_selection_binding(),
             assembled_at=datetime.now(UTC),
             sealed=True,
         )
@@ -716,6 +721,7 @@ def test_ia06_complete_accounting_allows_zero_monetary(
         cost_report=sample_w1_cost_report(monetary_consumed=0.0),
         terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
         selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+        **sample_selection_binding(),
         assembled_at=datetime.now(UTC),
         sealed=True,
     )
@@ -744,7 +750,7 @@ def test_ia07_failed_or_cancelled_execution(
     stop = AdasW1LabStopEvidence.model_validate(
         sample_w1_execution_stop_gate(gate_passed, kind=kind)["w1_lab_stop_evidence"]  # type: ignore[index]
     )
-    base = dict(
+    base: dict[str, Any] = dict(
         bundle_id=f"bundle-ia07-{kind}",
         candidate_id=rejected.candidate_id,
         objective_id=rejected.objective_id,
@@ -915,7 +921,7 @@ def _ia_eval_record(archive):  # noqa: ANN001
 
 
 def _ia_bundle(record, **kw):  # noqa: ANN001
-    data = dict(
+    data: dict[str, Any] = dict(
         bundle_id="audit-bundle",
         candidate_id=record.candidate_id,
         objective_id=record.objective_id,
@@ -946,6 +952,7 @@ def _ia_select(archive, record, cost):  # noqa: ANN001
         evaluation_result=ev,
         terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
         selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+        **sample_selection_binding(),
         cost_report=cost,
     )
     digest = compute_evidence_bundle_digest(bundle)
@@ -1085,6 +1092,7 @@ def test_ia13_archived_must_not_gain_new_selection(audit_archive):
             evaluation_result=ev,
             terminal_evidence_outcome=W1TerminalEvidenceOutcome.STATIC_PRE_EXECUTION_REJECTION,
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+            **sample_selection_binding(),
             cost_report=sample_w1_cost_report(tokens_consumed=100, root_executions_consumed=2),
         )
         _ia_persist(audit_archive, b.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(b)}))
@@ -1626,6 +1634,7 @@ def test_ia20_completed_negative_evaluation(audit_archive) -> None:
             evaluation_result=ev_model,
             terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+            **sample_selection_binding(),
             cost_report=sample_w1_cost_report(tokens_consumed=100, root_executions_consumed=2),
         )
         _ia_persist(
@@ -1888,7 +1897,7 @@ def test_ia27_foreign_bundle_collision(
     archive = audit_archive
 
     def scoped_record(cid: str, tenant: str, seq: int, status: AgentCandidateStatus) -> AgentCandidateRecord:
-        kwargs: dict[str, object] = (
+        kwargs: dict[str, Any] = (
             {}
             if seq == 0
             else {
@@ -2334,10 +2343,9 @@ def test_q08_05_distinct_snapshot_same_sequence_rejected(
     with pytest.raises(AgentDesignArchiveError):
         archive.append_candidate_snapshot(conflicting, tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert archive.get_candidate_history("cand-1", tenant_id=_TENANT, workspace_id=_WORKSPACE) == history_before
-    assert (
-        archive.get_latest_candidate_snapshot("cand-1", tenant_id=_TENANT, workspace_id=_WORKSPACE).snapshot_id
-        == latest_before.snapshot_id
-    )
+    latest_after = archive.get_latest_candidate_snapshot("cand-1", tenant_id=_TENANT, workspace_id=_WORKSPACE)
+    assert latest_after is not None
+    assert latest_after.snapshot_id == latest_before.snapshot_id
     archive.append_candidate_snapshot(
         sample_record(
             sequence=2,

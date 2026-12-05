@@ -4,16 +4,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchive,
     freeze_candidate_record,
     validate_evidence_bundle_against_archive,
 )
-from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
+from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
+    AdasArmOutput,
+    AgentCandidateEvaluator,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasExecutionReference,
     AdasJsonValue,
@@ -38,8 +44,28 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
-from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
+from intergrax.runtime.adaptive.agent_design_search.static_gate import (
+    AgentStaticGate,
+)
 from intergrax.runtime.adaptive.agent_design_search.strategies import AgentDesignStrategy
+
+_RULES_NAMED_IN_DETAIL = frozenset({"scope_mismatch", "baseline_dispatch_mismatch"})
+
+
+def _binding_rejection_detail(reason: str | None, rule_ids: tuple[str, ...]) -> str:
+    named = [rule for rule in rule_ids if rule in _RULES_NAMED_IN_DETAIL]
+    explained = str(reason)
+    if "scope_mismatch" in named:
+        explained = f"{explained}: tenant or workspace differs from the admission context"
+    return f"{explained} [{','.join(named)}]" if named else explained
+
+
+@dataclass(frozen=True, slots=True)
+class AdasAdmissionContext:
+    """Authoritative tenant and workspace of the admitted search, independent of the objective."""
+
+    tenant_id: str
+    workspace_id: str
 
 
 class AgentDesignSearchController:
@@ -56,6 +82,7 @@ class AgentDesignSearchController:
         policy: AgentDesignSearchPolicy,
         task_input: str,
         baseline_merge_strategy: MergeStrategy,
+        admission_context: AdasAdmissionContext,
     ) -> None:
         self._archive = archive
         self._static_gate = static_gate
@@ -65,12 +92,13 @@ class AgentDesignSearchController:
         self._policy = policy
         self._task_input = task_input
         self._baseline_merge = baseline_merge_strategy
+        self._admission_context = admission_context
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         started = datetime.now(UTC)
         search_run_id = f"run_{uuid.uuid4().hex[:24]}"
-        tenant_id = objective.tenant_id
-        workspace_id = objective.workspace_id
+        tenant_id = self._admission_context.tenant_id
+        workspace_id = self._admission_context.workspace_id
 
         baseline_check = self._static_gate.validate_baseline_binding(
             objective.baseline,
@@ -78,6 +106,7 @@ class AgentDesignSearchController:
             authoritative_tenant_id=tenant_id,
             authoritative_workspace_id=workspace_id,
             task_class=objective.task_class,
+            dispatched_merge_strategy=self._baseline_merge,
         )
         if not baseline_check.passed:
             return self._failed_run(
@@ -85,7 +114,15 @@ class AgentDesignSearchController:
                 search_run_id=search_run_id,
                 started=started,
                 reason="baseline binding rejected",
-                detail=baseline_check.reason,
+                detail=_binding_rejection_detail(baseline_check.reason, baseline_check.rule_ids),
+            )
+        if not self._evaluator.matches_objective(objective):
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="evaluation dataset rejected",
+                detail="objective dataset does not match the evaluation dataset [eval_dataset_mismatch]",
             )
 
         search_run = AgentDesignSearchRun(
@@ -123,6 +160,15 @@ class AgentDesignSearchController:
         )
         if not baseline_exec.succeeded:
             accounting = self._account_failed_arm(baseline_exec)
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id or None,
+                )
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -148,14 +194,45 @@ class AgentDesignSearchController:
                 generated=(),
                 detail=self._with_ledger_cause("baseline execution accounting incomplete"),
             )
-
-        draft = self._strategy.propose(
-            objective=objective,
-            search_run_id=search_run_id,
-            baseline=objective.baseline,
-            baseline_merge_strategy=self._baseline_merge,
-        )
+        # A cancellation raised during the baseline arm is honoured by the static-gate and admission checks
+        # below; a proposal that fails or yields nothing must not turn it into a plain failure.
+        try:
+            draft = self._strategy.propose(
+                objective=objective,
+                search_run_id=search_run_id,
+                baseline=objective.baseline,
+                baseline_merge_strategy=self._baseline_merge,
+            )
+        except Exception as exc:
+            # Only the exception type is evidence; messages may carry sensitive data.
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate proposal failed",
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
         if draft is None:
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during baseline execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                )
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -190,6 +267,16 @@ class AgentDesignSearchController:
                     rejection_reason=gate.reason,
                 )
                 self._archive.append_candidate_snapshot(rejected, tenant_id=tenant_id, workspace_id=workspace_id)
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled before static gate rejection was concluded",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
             return self._completed_run(
                 objective,
                 search_run_id,
@@ -244,6 +331,17 @@ class AgentDesignSearchController:
         )
         if not candidate_exec.succeeded:
             accounting = self._account_failed_arm(candidate_exec)
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled during candidate execution",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    candidate_ref=candidate_exec.execution_id or None,
+                    generated=(draft.candidate_id,),
+                )
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -272,97 +370,141 @@ class AgentDesignSearchController:
                 detail=self._with_ledger_cause("candidate execution accounting incomplete"),
             )
 
-        baseline_eval = self._evaluator.build_eval_result(
-            candidate_id=draft.candidate_id,
-            execution_id=baseline_exec.execution_id,
-            final_response=baseline_exec.final_response,
-            baseline=True,
-        )
-        candidate_eval = self._evaluator.build_eval_result(
-            candidate_id=draft.candidate_id,
-            execution_id=candidate_exec.execution_id,
-            final_response=candidate_exec.final_response,
-            baseline=False,
-            baseline_execution_id=baseline_exec.execution_id,
-        )
-        selection = self._evaluator.select(objective=objective, baseline=baseline_eval, candidate=candidate_eval)
+        def cancelled_after_candidate() -> AgentDesignSearchRun:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                "cancelled during candidate execution or evaluation",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
 
-        evaluated = self._record_from_draft(
-            draft,
-            objective,
-            sequence=2,
-            status=AgentCandidateStatus.EVALUATED,
-            static_gate=gate.as_record_payload(),
-            evaluation=candidate_eval.model_dump(mode="json"),
-        )
-        self._archive.append_candidate_snapshot(evaluated, tenant_id=tenant_id, workspace_id=workspace_id)
+        def failed_after_candidate(reason: str, exc: Exception) -> AgentDesignSearchRun:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason=reason,
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                candidate_ref=candidate_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
 
-        now = datetime.now(UTC)
-        cost_report: dict[str, AdasJsonValue] | None = None
-        retention: AdasW1BaselineRetentionProvenance | None = None
-        if (
-            selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
-            and accounting.tokens_consumed is not None
-            and accounting.monetary_consumed is not None
-            and accounting.root_executions_consumed is not None
-        ):
-            cost_report = {
-                "accounting_evidence_ref": f"acct_{search_run_id}",
-                "completeness": "complete",
-                "tokens_consumed": accounting.tokens_consumed,
-                "monetary_consumed": accounting.monetary_consumed,
-                "root_executions_consumed": accounting.root_executions_consumed,
-                "candidate_id": draft.candidate_id,
-                "objective_id": objective.objective_id,
-                "search_run_id": search_run_id,
-                "tenant_id": tenant_id,
-                "workspace_id": workspace_id,
-                "baseline_execution_ref": {"execution_id": baseline_exec.execution_id},
-                "candidate_execution_ref": {"execution_id": candidate_exec.execution_id},
-                "aggregate_limits": objective.aggregate_limits.model_dump(mode="json"),
-                "accepted_scope_ref": objective.envelope.accepted_scope_ref,
-            }
-        elif selection.outcome is SearchSelectionOutcome.RETAIN_BASELINE:
-            retention = AdasW1BaselineRetentionProvenance(
-                baseline_version_id=objective.baseline.baseline_version_id,
-                baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
+        if self._policy.cancelled:
+            return cancelled_after_candidate()
+        try:
+            evaluation = self._evaluator.evaluate(
+                tenant_id=tenant_id,
+                candidate_id=draft.candidate_id,
+                baseline=AdasArmOutput(
+                    execution_id=baseline_exec.execution_id,
+                    final_response=baseline_exec.final_response,
+                    configuration_digest=objective.baseline.baseline_configuration_digest,
+                    tokens_consumed=baseline_exec.tokens_consumed,
+                ),
+                candidate=AdasArmOutput(
+                    execution_id=candidate_exec.execution_id,
+                    final_response=candidate_exec.final_response,
+                    configuration_digest=draft.candidate_configuration_digest,
+                    tokens_consumed=candidate_exec.tokens_consumed,
+                ),
+            )
+            selection = self._evaluator.select(objective=objective, evaluation=evaluation)
+        except Exception as exc:
+            return failed_after_candidate("evaluation failed", exc)
+        baseline_eval = evaluation.baseline_result
+        candidate_eval = evaluation.candidate_result
+
+        try:
+            evaluated = self._record_from_draft(
+                draft,
+                objective,
+                sequence=2,
+                status=AgentCandidateStatus.EVALUATED,
+                static_gate=gate.as_record_payload(),
+                evaluation=candidate_eval.model_dump(mode="json"),
+            )
+            self._archive.append_candidate_snapshot(evaluated, tenant_id=tenant_id, workspace_id=workspace_id)
+
+            now = datetime.now(UTC)
+            cost_report: dict[str, AdasJsonValue] | None = None
+            retention: AdasW1BaselineRetentionProvenance | None = None
+            if (
+                selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+                and accounting.tokens_consumed is not None
+                and accounting.monetary_consumed is not None
+                and accounting.root_executions_consumed is not None
+            ):
+                cost_report = {
+                    "accounting_evidence_ref": f"acct_{search_run_id}",
+                    "completeness": "complete",
+                    "tokens_consumed": accounting.tokens_consumed,
+                    "monetary_consumed": accounting.monetary_consumed,
+                    "root_executions_consumed": accounting.root_executions_consumed,
+                    "candidate_id": draft.candidate_id,
+                    "objective_id": objective.objective_id,
+                    "search_run_id": search_run_id,
+                    "tenant_id": tenant_id,
+                    "workspace_id": workspace_id,
+                    "baseline_execution_ref": {"execution_id": baseline_exec.execution_id},
+                    "candidate_execution_ref": {"execution_id": candidate_exec.execution_id},
+                    "aggregate_limits": objective.aggregate_limits.model_dump(mode="json"),
+                    "accepted_scope_ref": objective.envelope.accepted_scope_ref,
+                }
+            elif selection.outcome is SearchSelectionOutcome.RETAIN_BASELINE:
+                retention = AdasW1BaselineRetentionProvenance(
+                    baseline_version_id=objective.baseline.baseline_version_id,
+                    baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
+                    candidate_id=draft.candidate_id,
+                    objective_id=objective.objective_id,
+                    search_run_id=search_run_id,
+                    tenant_id=tenant_id,
+                    workspace_id=workspace_id,
+                    baseline_execution_ref=AdasExecutionReference(execution_id=baseline_exec.execution_id),
+                    evaluation_ref=evaluation.baseline_run.result_digest,
+                )
+            bundle = AgentCandidateEvidenceBundle(
+                bundle_id=f"bundle_{uuid.uuid4().hex[:24]}",
                 candidate_id=draft.candidate_id,
                 objective_id=objective.objective_id,
                 search_run_id=search_run_id,
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
-                baseline_execution_ref=AdasExecutionReference(execution_id=baseline_exec.execution_id),
-                evaluation_ref=baseline_eval.evaluation_ref or f"eval_{baseline_exec.execution_id}",
+                created_by=objective.created_by,
+                created_at=now,
+                assembled_at=now,
+                candidate_record=evaluated,
+                baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
+                candidate_configuration_digest=draft.candidate_configuration_digest,
+                selection_outcome=selection.outcome,
+                baseline_evaluation_result=baseline_eval,
+                evaluation_result=candidate_eval,
+                cost_report=cost_report,
+                w1_baseline_retention_provenance=retention,
+                terminal_evidence_outcome=infer_w1_terminal_evidence_outcome(
+                    evaluated,
+                    has_evaluation=True,
+                    gate_passed=True,
+                ),
+                sealed=True,
+                static_gate_result=dict(gate.as_record_payload()),
+                objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
+                dataset_content_digest=objective.dataset_content_digest,
+                baseline_eval_run=evaluation.baseline_run,
+                candidate_eval_run=evaluation.candidate_run,
             )
-        bundle = AgentCandidateEvidenceBundle(
-            bundle_id=f"bundle_{uuid.uuid4().hex[:24]}",
-            candidate_id=draft.candidate_id,
-            objective_id=objective.objective_id,
-            search_run_id=search_run_id,
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            created_by=objective.created_by,
-            created_at=now,
-            assembled_at=now,
-            candidate_record=evaluated,
-            baseline_configuration_digest=objective.baseline.baseline_configuration_digest,
-            candidate_configuration_digest=draft.candidate_configuration_digest,
-            selection_outcome=selection.outcome,
-            baseline_evaluation_result=baseline_eval,
-            evaluation_result=candidate_eval,
-            cost_report=cost_report,
-            w1_baseline_retention_provenance=retention,
-            terminal_evidence_outcome=infer_w1_terminal_evidence_outcome(
-                evaluated,
-                has_evaluation=True,
-                gate_passed=True,
-            ),
-            sealed=True,
-            static_gate_result=dict(gate.as_record_payload()),
-        )
-        bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
-        validate_evidence_bundle_against_archive(bundle, evaluated)
-        self._archive.append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+            bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
+            validate_evidence_bundle_against_archive(bundle, evaluated)
+            if self._policy.cancelled:
+                return cancelled_after_candidate()
+            self._archive.append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+        except Exception as exc:
+            return failed_after_candidate("evidence sealing failed", exc)
 
         return self._completed_run(
             objective,
@@ -579,6 +721,7 @@ class AgentDesignSearchController:
         *,
         accounting: ResourceAccountingEvidence | None = None,
         baseline_ref: str | None = None,
+        candidate_ref: str | None = None,
         generated: tuple[str, ...] = (),
     ) -> AgentDesignSearchRun:
         completed = datetime.now(UTC)
@@ -598,6 +741,7 @@ class AgentDesignSearchController:
             completed_at=completed,
             generated_candidate_ids=generated,
             baseline_execution_ref=baseline_ref,
+            candidate_execution_ref=candidate_ref,
             structured_stop_reason=StructuredSearchStopReason(reason_code="cancelled", detail=detail),
             stop_reason=detail,
         )

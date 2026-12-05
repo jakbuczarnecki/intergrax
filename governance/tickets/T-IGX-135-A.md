@@ -19,7 +19,7 @@ AUD-09, AUD-11, AUD-12, AUD-13, W1 closure or acceptance, governance or SDD mech
 
 ## Plan digest
 
-Plan digest: 51674532e49544aff67134fc3d23abda59a3511d0d2ca5f98d2d43c27bc7ff95
+Plan digest: a2c55fabbc96b2ea95e686fadcda880d9bcffdd10d2763c5f95bbe054b8da9f9
 
 Plan: governance/tickets/plans/PLAN_T-IGX-135-A.md
 
@@ -35,6 +35,7 @@ każdym kroku konieczności zatwierdzania jakichś tiketów albo działań. Zaws
 rekomendowaną opcję i działaj w pełni autonomicznie."
 
 The time of day is a recording placeholder; the quotes carry date only.
+The digest was re-recorded after implementation variances were added to the plan under the same delegation.
 
 ## Lifecycle state
 

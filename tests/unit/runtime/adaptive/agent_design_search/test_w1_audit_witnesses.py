@@ -4,7 +4,12 @@
 
 from __future__ import annotations
 
+import asyncio
+from typing import cast
+
 import pytest
+from intergrax.contracts.evaluation_contracts import EvalDataset, EvalSubject, EvaluatorOutcome
+from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
@@ -27,6 +32,14 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStat
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLedger
+from pydantic import ValidationError
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
+    LAB_DATASET,
+    MarkerEvaluator,
+    SilentOnSecondScenarioEvaluator,
+    lab_admission,
+    lab_evaluator,
+)
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
     FinalResponseLabRootPort,
@@ -46,9 +59,10 @@ class SealRecordingArchive(InMemoryAgentDesignArchive):
         *,
         tenant_id: str,
         workspace_id: str,
-    ) -> None:
-        super().append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+    ) -> AgentCandidateEvidenceBundle:
+        stored = super().append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
         self.sealed.append(bundle)
+        return stored
 
 
 class CancelOnArmPort(FinalResponseLabRootPort):
@@ -86,14 +100,19 @@ async def run_lab(
     strategy: RuleBasedVariantStrategy | None = None,
     archive: SealRecordingArchive | None = None,
     workspace_id: str = "ws-a",
+    tenant_id: str = "tenant-a",
+    evaluator: AgentCandidateEvaluator | None = None,
 ):
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
-    objective = sample_w1_objective(baseline=baseline, workspace_id=workspace_id)
+    objective = sample_w1_objective(baseline=baseline, workspace_id=workspace_id, tenant_id=tenant_id)
     objective = objective.model_copy(update={"min_utility_delta": min_utility_delta})
     port = port or FinalResponseLabRootPort()
     archive = archive or SealRecordingArchive()
-    policy = AgentDesignSearchPolicy(objective=objective, ledger=canonical_ledger or AdasLabBudgetLedger())
+    # The in-memory ledger is passed through unadapted. Its decision/grant types are declared in the runtime
+    # budget package, not in the contracts port, so only the static type needs stating here.
+    ledger = AdasLabBudgetLedger() if canonical_ledger is None else cast(ExecutionBudgetLedgerPort, canonical_ledger)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
     if isinstance(port, CancelOnArmPort):
         port.policy = policy
     controller = AgentDesignSearchController(
@@ -101,10 +120,11 @@ async def run_lab(
         static_gate=AgentStaticGate(store),
         strategy=strategy or RuleBasedVariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
-        evaluator=AgentCandidateEvaluator(),
+        evaluator=evaluator or lab_evaluator(),
         policy=policy,
         task_input="lab-task",
         baseline_merge_strategy=baseline_merge,
+        admission_context=lab_admission(),
     )
     return await controller.run(objective), port, archive
 
@@ -159,7 +179,7 @@ class RaisingSealArchive(SealRecordingArchive):
         *,
         tenant_id: str,
         workspace_id: str,
-    ) -> None:
+    ) -> AgentCandidateEvidenceBundle:
         raise OSError("archive detail that must not become evidence")
 
 
@@ -207,8 +227,119 @@ async def test_aud07_foreign_workspace_objective_dispatches_nothing() -> None:
     assert result.status == "failed"
     assert result.stop_reason is not None
     assert "workspace" in result.stop_reason
+    assert "[scope_mismatch]" in result.stop_reason
     assert port.execution_ids == []
     assert archive.sealed == []
+
+
+class CancellingStrategy(RuleBasedVariantStrategy):
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        raise asyncio.CancelledError
+
+
+class ForeignScopeStrategy(RuleBasedVariantStrategy):
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        draft = super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+        assert draft is not None
+        return draft.model_copy(update={"tenant_id": "tenant-foreign"})
+
+
+class RaisingMarkerEvaluator(MarkerEvaluator):
+    def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
+        raise RuntimeError("evaluator detail that must not become evidence")
+
+
+@pytest.mark.asyncio
+async def test_aud01_cancel_with_static_gate_rejection_is_cancelled() -> None:
+    result, port, archive = await run_lab(port=CancelOnArmPort("baseline"), strategy=ForeignScopeStrategy())
+    assert result.status == "cancelled"
+    assert len(port.execution_ids) == 1
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_aud05_evaluation_failure_is_explicit_non_success() -> None:
+    result, _, archive = await run_lab(evaluator=lab_evaluator(rule=RaisingMarkerEvaluator()))
+    assert result.status == "failed"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == "RuntimeError"
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_aud05_cancelled_error_propagates() -> None:
+    with pytest.raises(asyncio.CancelledError):
+        await run_lab(strategy=CancellingStrategy())
+
+
+@pytest.mark.asyncio
+async def test_aud07_foreign_tenant_objective_dispatches_nothing() -> None:
+    result, port, archive = await run_lab(tenant_id="tenant-foreign")
+    assert result.status == "failed"
+    assert port.execution_ids == []
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_aud04_foreign_dataset_dispatches_nothing() -> None:
+    other = EvalDataset(dataset_id="ds-other", version="1", scenarios=LAB_DATASET.scenarios)
+    result, port, archive = await run_lab(evaluator=lab_evaluator(dataset=other))
+    assert result.status == "failed"
+    assert result.stop_reason is not None
+    assert "[eval_dataset_mismatch]" in result.stop_reason
+    assert port.execution_ids == []
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_missing_mandatory_evaluation_evidence_prevents_selection() -> None:
+    result, _, archive = await run_lab(evaluator=lab_evaluator(rule=SilentOnSecondScenarioEvaluator()))
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert archive.sealed[0].selection_outcome is SearchSelectionOutcome.ABSTAIN
+
+
+@pytest.mark.asyncio
+async def test_aud04_sealed_references_resolve_and_tampering_is_rejected() -> None:
+    _, _, archive = await run_lab()
+    bundle = archive.sealed[0]
+    assert bundle.candidate_eval_run is not None
+    assert bundle.evaluation_result is not None
+    assert bundle.evaluation_result.eval_run_ref is not None
+    assert bundle.evaluation_result.eval_run_ref.eval_run_id == bundle.candidate_eval_run.run_id
+    assert bundle.evaluation_result.evaluation_ref == bundle.candidate_eval_run.result_digest
+    AgentCandidateEvidenceBundle.model_validate(bundle.model_dump(mode="json"))
+    for path, value in (
+        (("evaluation_result", "eval_run_ref", "eval_run_id"), "evalrun:invented"),
+        (("evaluation_result", "eval_comparison_ref", "comparison_id"), "evalcmp:invented"),
+        (("evaluation_result", "evaluation_ref"), "eval_invented"),
+        (("candidate_eval_run",), None),
+    ):
+        payload = bundle.model_dump(mode="json")
+        target = payload
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] = value
+        with pytest.raises(ValidationError):
+            AgentCandidateEvidenceBundle.model_validate(payload)
 
 
 @pytest.mark.asyncio
