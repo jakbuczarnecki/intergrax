@@ -128,6 +128,38 @@ Commits referencing this ticket changed paths that section 3 does not list. Sign
 | `ff2948256` | `tests/unit/architecture/test_rw_gates_runtime_event_schema.py` |
 | other commits of this ticket | `intergrax/applications/_shared/environment_wiring.py`, files under `tests/unit/agents/`, `tests/unit/runtime/architecture/test_diag_foundation_5_destructive_proof.py` |
 
+## 9. Amendment A1 - FRZ-DEBT-04 red-first (unread PARTIAL declarations)
+
+Supersedes the `FRZ-DEBT-04` line of section 6 only. Everything else in this plan is unchanged. Not implemented before a new approval of this digest.
+
+### 9.1 Gap at base `93d1efd89d47b684571c366ba8c37e3e9dc16a83`
+
+`NT-DEBT-04-1` requires that no new PARTIAL row appears. `validate_pdc_partial_inventory` (inside `tests/unit/architecture/test_rw_gates_partial_inventory.py`) compares Table B only with section 13 of `PDC_DEBT_REGISTER.md`. A row declared PARTIAL in a domain section of the register, with no section 13 entry and no exception, is never read and passes.
+
+### 9.2 Repair
+
+1. The gate moves unchanged from the test module into `scripts/gates/check_pdc_partial_inventory.py`; it accepts the register, exception register and Table B paths as arguments.
+2. The gate also reads every register line outside section 13 that declares a requirement row PARTIAL ("keeps row(s) ... PARTIAL", "row(s) ... stay(s) PARTIAL"). Each declared row must be a section 13 identity or be named by an `EX-` row of `PDC_EXCEPTION_REGISTER.md`; otherwise the violation is `undisposed PARTIAL declaration: <row>`. A register with no such declaration at all is a violation (the reader cannot go silently blind). No existing check is relaxed. No row status, register text or exception is edited.
+3. If the current register holds a declaration with no disposition, the implementer stops and escalates; no disposition is invented.
+
+### 9.3 Red-first
+
+Three commits in order: (E) behaviour-preserving extraction, existing nodes green; (R) new node `NT-DEBT-04-3` `test_nt_debt_04_3_undisposed_partial_declaration_fails`: a copy of the register with one added domain-section declaration for an undisposed row must yield that violation, and the unmodified register must yield none. It fails at R with `AssertionError` on the first assertion; (G) repair, all nodes green. The test blob is identical at prefix R and pin G; no overlay.
+
+### 9.4 Exact write set
+
+- `scripts/gates/check_pdc_partial_inventory.py` (new)
+- `tests/unit/architecture/test_rw_gates_partial_inventory.py`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_prefix_<sha8>.log` (new)
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_<sha8>.log` (new)
+- `governance/tickets/T-IGX-051-F.md`, `governance/tickets/plans/PLAN_T-IGX-051-F.md`
+
+Settlement of the row in the ledger files (`RW_PLAN.md`, `rw_plan.v1.json`, `SOURCES.sha256`, `RED_FIRST_GA2R_RESULT.json`) is owned by T-IGX-073-E and is not in this write set.
+
+### 9.5 Verification
+
+`uv run pytest tests/unit/architecture/test_rw_gates_partial_inventory.py -q`; `uv run ruff check` on the two Python files; `uv run python -m scripts.governance.igx_gov ticket`.
+
 ## Plan digest
 
 Computed with `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-051-F.md`. The value is recorded outside this file, because a plan cannot contain its own digest.
