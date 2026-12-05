@@ -18,7 +18,7 @@ Authorized: T-IGX-043-A, T-IGX-043-B, T-IGX-043-C, T-IGX-043-D, T-IGX-043-E, T-I
 
 Excluded: 044-F stays excluded (its digests are an Operator item; DAG node PT-E05).
 
-Work on T-IGX-043-J follows decision E-8(a): before any work, amendment A2 is re-planned, independently reviewed PASS and delegate-signed; FRZ-BND-06 stays open until then. PR #927 is merged (`3e938fff3`) and is neither reverted nor accepted by this record.
+Work on T-IGX-043-J follows decision E-8(a): before any work, amendment A2 is re-planned, independently reviewed PASS and delegate-signed; FRZ-BND-06 stays open until then. T-IGX-043-J is named here, but it is executable only per E-8(a): its stale plan digest makes `verify_plan_approval.py` refuse it until it is re-planned, independently reviewed PASS and delegate-signed. PR #927 is merged (`3e938fff3`) and is neither reverted nor accepted by this record.
 
 ## Annex A
 
@@ -41,6 +41,9 @@ Every authorized ticket with its stage, predecessors and evidence pointer, deriv
 | T-IGX-050-G | W2 | DS-EXC | ledger T-AF2-MANIFESTS; ACCOUNTING section 4 EX-D4-05, EX-D4-03 |
 | T-IGX-050-I | W2 | 050-G | ledger T-AF2-ECAP-REVISION |
 | T-IGX-050-H | W2 | DS-5 | ledger T-AF2-VBN-DOSSIER; ACCOUNTING section 4 EX-G-01 |
+| T-IGX-115-H | W2 | - | ledger T-AF2-CLOSED-WORLD (RESIDUAL): diagnosis run and ownership report; the remainder returns to the Operator (section Completeness) |
+| T-IGX-115-I | W2 | DS-2, 046-H | ledger PT-G01 (RESIDUAL): remainder beyond 046-H, gate gap diagnosis |
+| T-IGX-115-K | W2 | PT-R01 | ledger PT-R02 (RESIDUAL); DAG PT-R02 (EDER batch C) |
 | T-IGX-043-G | W3 | SCOPE | ledger PT-WA; RW_PLAN section 9; rw_plan merge order |
 | T-IGX-043-H | W3 | 043-G | ledger PT-WB; RW_PLAN section 9; ACCOUNTING section 1 OWN-03, OWN-05, PRD-05 |
 | T-IGX-043-B | W3 | 043-H | ledger PT-FC2; RW_PLAN section 9 |
@@ -77,12 +80,26 @@ Every authorized ticket with its stage, predecessors and evidence pointer, deriv
 | T-IGX-077-C | W3 | SCOPE | ACCOUNTING section 4 (EC tickets) |
 | T-IGX-080-A | W3 | SCOPE | ACCOUNTING section 3 and section 4 (EC tickets) |
 | T-IGX-039-A | W3 | SCOPE | ACCOUNTING section 4 KR-24 |
+| T-IGX-115-M | W3 | SCOPE | KNOWN_RED_REGISTER KR-15 (polluter hunt) |
+| T-IGX-115-C | W3 | SCOPE | KNOWN_RED_REGISTER KR-16 |
+| T-IGX-115-D | W3 | SCOPE | KNOWN_RED_REGISTER KR-17; ACCOUNTING section 4 KR-17 |
+| T-IGX-115-E | W3 | SCOPE | KNOWN_RED_REGISTER KR-18; ACCOUNTING section 4 KR-18 |
+| T-IGX-115-F | W3 | SCOPE | KNOWN_RED_REGISTER KR-19 (diagnosis); ACCOUNTING section 4 KR-19 |
+| T-IGX-115-G | W3 | SCOPE | KNOWN_RED_REGISTER KR-24 (diagnosis); ACCOUNTING section 4 KR-24 |
 | T-IGX-053-I | W5 | 046-H, PT-S04 | DAG PT-S06 (part A CI gate; part B required checks = Operator settings); ledger PT-S04 |
 | T-IGX-052-A | W5 | PT-S06, 050-J, 053-I | ledger T-AF2-ENT-BASELINE-PREFREEZE; DAG ENT-BASELINE-PREFREEZE |
 | T-IGX-052-B | W5 | 050-G | ledger T-AF2-MANIFESTS; DAG MANIFESTS |
 | T-IGX-052-C | W5 | 050-H | ledger T-AF2-VBN-DOSSIER; ACCOUNTING section 4 EX-G-01 (PT-Q09) |
 | T-IGX-052-D | W5 | 050-I, 052-B | ledger T-AF2-ECAP-REVISION; DAG ECAP-REVISION |
 | T-IGX-052-E | W5 | - | ledger ECAP-EXEC (DP-54); DAG ECAP-EXEC |
+| T-IGX-053-A | W5 | FCS, DS-6 | ledger PT-Q04; DAG PT-Q04 (AR-34) |
+| T-IGX-053-C | W5 | FCS, DS-4, DS-6 | ledger PT-PB; DAG PT-PB; the gate-meaning decision stays with the Operator (rev. 3 E.3 list, DP-60) |
+| T-IGX-053-D | W5 | FCS, DS-4, PT-D03, PT-D04 | ledger PT-D09; DAG PT-D09 (DB-A roadmap hunks) |
+| T-IGX-053-E | W5 | FCS, DS-4, PT-FRZ-RR | ledger PT-D10; DAG PT-D10 (DB-B FRZ checklist hunks) |
+| T-IGX-053-F | W5 | PT-D09, PT-D10 | ledger PT-AUD-DOC; DAG PT-AUD-DOC (review prep; the review itself is independent) |
+| T-IGX-053-G | W5 | PT-D09, PT-D10, PT-AUD-DOC | ledger PT-D11; DAG PT-D11 (generated F10 render) |
+| T-IGX-053-H | W5 | PT-S04, PT-E02 | ledger PT-S05; DAG PT-S05; Part A CI workflow and contract test; Part B ruleset settings stay with the Operator (GitHub settings, rev. 3 E.3 list) |
+| T-IGX-053-J | W5 | PT-S03, PT-S04, PT-S05, PT-S06, PT-AUD-ENF12 | ledger PT-AUD-ENFA; DAG PT-AUD-ENFA (audit prep; the audit itself is independent) |
 | T-IGX-052-F | W6 | FCS, PT-B01, PT-B02, 065-A | ledger PT-B1W, PT-B2W, PT-BA, PT-D13, PT-Q08, PT-Q09 |
 | T-IGX-052-G | W6 | FCS, PT-Q04, PT-PB | ledger PT-C01, PT-Q05, PT-Q06, PT-Q07, PT-Q12 |
 | T-IGX-052-H | W6 | PT-Q04, PT-Q05, PT-D01, PT-D05, PT-D07, PT-D09, PT-D10, PT-D11 | ledger PT-Q11; DAG PT-Q11 |
@@ -128,6 +145,7 @@ These stay with the Operator; none is reduced to a predicate:
 - OD-ARCH-FREEZE-01: ARCH-FREEZE admission (section 15), decided inside DS-ADM.
 - OD-AF-15: closure text and acceptance of the FRZ promotions (the `T-B7-PROMOTE-*` nodes).
 - OD-AF-16b: post-freeze baseline promotion and the section 16 handoff (`T-AF2-POST-BASELINE`).
+- Held-path set 115-A: it defines the V6.3 held-path list (a protected path change); the list and its activation at G2 stay with the Operator (section Rungs).
 - Further Operator items of rev. 3 E.2 and H: OD-AF-23 / Q-SEAM-05 (DEBT-03, 051-H); WP12 Q15 (DP-60); the digests of 044-F (excluded; PT-E05); rulesets PT-S01..PT-S04, the 115-B held-path required check and the E-5 ruleset (GitHub settings).
 
 ## Scope limit
@@ -136,9 +154,11 @@ ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor
 
 ## Completeness (AT-C2)
 
-Inputs: `ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, `RW_PLAN.md` section 9, `agent-env/plans/ARCH_FREEZE_ACCOUNTING_2026-12-05.md` sections 1-4. Commands: `build_rw_plan.py` with an empty regeneration diff, `verify_rw_plan_phase_check3.py`. Every `rw_plan.v1.json` ticket and every RW_PLAN section 9 edge ticket is in Annex A, except 044-F (excluded). Ledger rows owned by rungs, E-4 auditors or Operator items are covered by sections Rungs, Action classes and Operator items. Ledger rows whose tickets have landed (reconciliation table of the ledger) need no grant.
+Inputs: `ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, `RW_PLAN.md` section 9, `agent-env/plans/ARCH_FREEZE_ACCOUNTING_2026-12-05.md` sections 1-4. Commands: `build_rw_plan.py` with an empty regeneration diff, `verify_rw_plan_phase_check3.py`. Every `rw_plan.v1.json` ticket and every RW_PLAN section 9 edge ticket is in Annex A, except 044-F (excluded) and 056-A (the non-train ticket in `rw_plan.v1.json`, outside this grant). Ledger rows owned by rungs, E-4 auditors or Operator items are covered by sections Rungs, Action classes and Operator items. Ledger rows whose tickets have landed (reconciliation table of the ledger) need no grant.
 
-Rows with no owning ticket return to the Operator (no ticket is invented here): ledger PT-AUD-DOC, PT-AUD-ENFA, PT-D09, PT-D10, PT-D11, PT-PB, PT-Q04, PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL), PT-S05, PT-S07, PT-V02, PT-V03, PT-V05, PT-V06, T-AF2-BND-CLOSURE, T-AF2-CI-HEAD-RUN, T-AF2-CLOSED-WORLD (ticket 050-E absent), T-AF2-EXPECTED-RED-PROBE, T-AF2-REQUAL-HIST-PASS, T-AF2-TYP-MEASURE, T-AF2-VALIDATOR-HARDEN, T-B7-PFP-VERIFY, T-B8-ECAP-16, T-B8-ROADMAP; ACCOUNTING section 4 EX-D7-03, KR-07, KR-17, KR-18, KR-19, KR-23, KR-27.
+Rows with no owning ticket return to the Operator as one list (no ticket is invented here): PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL), PT-V02, PT-V03, PT-V05, PT-V06, T-AF2-BND-CLOSURE, T-AF2-CI-HEAD-RUN, T-AF2-CLOSED-WORLD (remainder after the T-IGX-115-H diagnosis), T-AF2-EXPECTED-RED-PROBE, T-AF2-REQUAL-HIST-PASS, T-AF2-TYP-MEASURE, T-AF2-VALIDATOR-HARDEN, T-B8-ECAP-16, T-B8-ROADMAP, KR-07, KR-23, KR-27 (the KNOWN_RED_REGISTER owner column of KR-23 and KR-27 names a product path, no ticket).
+
+Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned by T-IGX-051-E Part G; T-B7-PFP-VERIFY belongs to the T-IGX-052-I family (`RW_PLAN.md` line 51); PT-Q04, PT-PB, PT-D09, PT-D10, PT-AUD-DOC, PT-D11, PT-S05, PT-AUD-ENFA, KR-15, KR-16, KR-17, KR-18, KR-19 and KR-24 are owned by their Annex A rows.
 
 ## Signature (Operator)
 
