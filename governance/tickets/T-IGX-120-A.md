@@ -6,7 +6,7 @@ See [`plans/PLAN_T-IGX-120-A.md`](plans/PLAN_T-IGX-120-A.md).
 
 ## Plan digest
 
-Plan digest: 721ef044a4359c8c224ade3c7831a8293f7a6ad5eeb1bee30e22b9877af2353d
+Plan digest: e4324327e882c175f7d04be455f9c296009f630ed8aa14bbbb79007613a04f21
 
 Plan: governance/tickets/plans/PLAN_T-IGX-120-A.md
 
@@ -15,13 +15,14 @@ Plan: governance/tickets/plans/PLAN_T-IGX-120-A.md
 ```text
 intergrax/runtime/governance/sqlite_execution_metrics_store.py
 tests/unit/runtime/governance/test_sqlite_execution_metrics_store.py
+tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py
 governance/tickets/T-IGX-120-A.md
 governance/tickets/plans/PLAN_T-IGX-120-A.md
 ```
 
 ## Test contract
 
-- Plan tests, `uv run ruff check` on changed paths, `git diff --check`
+- Plan tests including the STATE-X closed-world gate, `uv run ruff check` on changed paths, `git diff --check`
 - `uv run python -m scripts.governance.igx_gov ticket`
 
 ## Out of scope
