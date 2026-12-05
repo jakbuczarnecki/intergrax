@@ -15,6 +15,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-PLG-05 recorded as RED_AT_PREFIX from the tracked T-IGX-043-A A4 logs, witness rebound per Q-A4-03; recorded rows now 15 RED_AT_PREFIX, 5 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TEN-02 (T-IGX-078-D) and FRZ-DEBT-03 (T-IGX-051-H) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 17 RED_AT_PREFIX, 3 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-BND-06 (T-IGX-043-J), FRZ-DEBT-04 (T-IGX-051-F) and FRZ-TYP-05 (T-IGX-051-G) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 20 RED_AT_PREFIX, 0 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -22,13 +23,13 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 |---|---|---|---|
 | FRZ-BND-04 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-BND-05 | RED_AT_PREFIX | 13b3789c60910ccd3882bfd39641fb5f8d3530fc | T-IGX-043-H |
-| FRZ-BND-06 | EVIDENCE_MISSING | - | T-IGX-043-J |
+| FRZ-BND-06 | RED_AT_PREFIX | 0e499ade2199 | T-IGX-043-J |
 | FRZ-CFG-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-DEBT-02 | RED_AT_PREFIX | f45b6464ced5 | T-IGX-051-H |
 | FRZ-DEBT-03 | RED_AT_PREFIX | 7e7bb3d7d7af | T-IGX-051-H |
-| FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
+| FRZ-DEBT-04 | RED_AT_PREFIX | b6d675f55a9f | T-IGX-051-F |
 | FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-PLG-05 | RED_AT_PREFIX | 157e1dc975ca | T-IGX-043-A |
@@ -39,7 +40,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
 | FRZ-TYP-03 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
-| FRZ-TYP-05 | EVIDENCE_MISSING | - | T-IGX-051-G |
+| FRZ-TYP-05 | RED_AT_PREFIX | 27f6eff4c870 | T-IGX-051-G |
 | FRZ-RPL-04 | RED_FIRST_OUT (unchanged) | - | - |
 
 ## Rows
@@ -81,31 +82,14 @@ Mechanism-aligned prefix FAILED on four unauthorized Tier-2 `RuntimeContext.buil
 Historical non-counted nodes retained below.
 
 <a id="frz-bnd-06"></a>
-### FRZ-BND-06 - EVIDENCE_MISSING
+### FRZ-BND-06 - RED_AT_PREFIX
 
-Mechanism: transport adapters do not own runtime semantics (NT-BND-06-1).
+- Witness: `tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics`, blob `0e31c70c0830a7f4d1dfc24948b8c3e3f39892e6`.
+- Prefix `0e499ade21999cec3b1998705347b162e2b017f8`: FAILED (1 failed, 11 passed in 1.55s). Fix and pin `c02f3944ca0e25678f2105d903477940eb345ad1`: PASSED (12 passed in 0.58s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-BND-06_prefix_0e499ade.log`, `RED_FIRST_EXECUTION_FRZ-BND-06_pin_c02f3944.log`.
+- Mechanism-aligned prefix FAILED: the document-store task queue adapter built and typed runtime lifecycle events itself. The repair moved that behaviour to intergrax/runtime/events/queue_lifecycle.py; the identical test PASSED at the pin (T-IGX-043-J amendment A1).
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-The W5 nodes fail on OTLP export payload typing. None shows a gate turning red because a transport adapter constructs or interprets a RuntimeEvent or envelope (NT-BND-06-1).
-
-- `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g1_otlp_transport_port_export_parameter` - not counted; prefix `307a871c059f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `50d9dab5bca0fe954c73a6b7328af968392658e2` from `5a87046ba6b5`; log sha256 `b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772`
-
-  ```text
-  E       AssertionError: assert 'object' == 'ObservabilityExportPayload'
-  E         - ObservabilityExportPayload
-  E         + object
-  ```
-
-- `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g4_transport_export_bodies_no_dynamic_probing` - not counted; prefix `307a871c059f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `50d9dab5bca0fe954c73a6b7328af968392658e2` from `5a87046ba6b5`; log sha256 `b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772`
-
-  ```text
-  E       AssertionError: assert ['OtlpTranspo...s isinstance'] == []
-  E         Left contains one more item: 'OtlpTransport.export uses isinstance'
-  E         Full diff:
-  E         - []
-  ```
-
-
-<a id="frz-cfg-06"></a>
 ### FRZ-CFG-06 - RED_AT_PREFIX
 
 Mechanism: an unconfigured vendor cannot be reached around the factory: no vendor SDK import outside the provider boundary (NT-CFG-06-1, as FRZ-CTR-02).
@@ -226,20 +210,14 @@ Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and n
 - Seeded red-first (T-IGX-051-H amendment A1): the seed commit admits a synthetic seam into the inventory and NT-DEBT-03-1c FAILED; the revert PASSED at identical test_blob_sha. The seed is manufactured on purpose. No existing seam is removed. Not FRZ closure.
 - Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-### FRZ-DEBT-04 - EVIDENCE_MISSING
+### FRZ-DEBT-04 - RED_AT_PREFIX
 
-Mechanism: PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1).
+- Witness: `tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails`, blob `c556286ab4200e0b9db32f3f29dcbd6358070d0a`.
+- Prefix `b6d675f55a9fa311dcf957ba4d3d6a7caac031be`: FAILED (1 failed, 11 passed in 0.94s). Fix and pin `98d3b52b24b8fde54f920f5336e0db03acef6a3c`: PASSED (12 passed in 0.53s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-DEBT-04_prefix_b6d675f5.log`, `RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_98d3b52b.log`.
+- Mechanism-aligned prefix FAILED: the inventory gate accepted a register that declares an undisposed PARTIAL row. The identical test PASSED once the gate checks declarations against Table B and the exception register (T-IGX-051-F amendment A1).
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-The cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.
-
-- `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` - not counted; prefix `8bdb0038d7a8` COLLECTION_ERROR (run exit 1), pin PASSED (run exit 1); test blob `f38ed9330481c1ca1a3063d912576ade549f1122` from `866025070547`; log sha256 `847eef1e2e05dd486c21096817a05f8d1bc8e4f797e144557a03c49d6cdd5c55`
-
-  ```text
-  E   ImportError: cannot import name 'enforce_eval_run_digests' from 'intergrax.contracts.evaluation_contracts' (<replay-worktree>\intergrax\contracts\evaluation_contracts.py)
-  ```
-
-
-<a id="frz-exe-02"></a>
 ### FRZ-EXE-02 - RED_AT_PREFIX
 
 Mechanism: all meaningful executable work enters the canonical boundary: construction outside the registry fails (NT-EXE-02-1).
@@ -512,3 +490,11 @@ Historical non-counted ratchet probe nodes retained below.
   E       assert 2 == 0
   E        +  where 2 = CompletedProcess(args=['<replay-worktree>\\.venv\\Scripts\\python.exe', '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py'], returncode=2, stdout='', stderr="<user-home>\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe: can't open file '<replay-worktree>\\\\scripts\\\\maintenance\\\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory\n").returncode
   ```
+
+### FRZ-TYP-05 - RED_AT_PREFIX
+
+- Witness: `tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails`, blob `0952fae34d4db8859e49ee16c4c95dc24324b053`.
+- Prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` (only the amended test file overlaid from the fix commit): FAILED (2 failed, 6 passed in 6.43s). Fix and pin `00c9832a67da464095238d7998ba831fea68f680`: PASSED (8 passed in 2.63s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_27f6eff4.log`, `RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log`.
+- Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.

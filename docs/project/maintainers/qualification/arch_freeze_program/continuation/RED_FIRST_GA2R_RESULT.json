@@ -288,6 +288,32 @@
       "summary": "2 failed, 2 passed in 80.28s (0:01:20)",
       "log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
       "overlay": {}
+    },
+    {
+      "prefix_sha": "0e499ade21999cec3b1998705347b162e2b017f8",
+      "exit": 1,
+      "summary": "1 failed, 11 passed in 1.55s",
+      "log_sha256": "8d825c19a8f3a4ebc3d6bdee6f66b699b24002ec731a01b19fa88b0f9c7956dc",
+      "overlay": {}
+    },
+    {
+      "prefix_sha": "b6d675f55a9fa311dcf957ba4d3d6a7caac031be",
+      "exit": 1,
+      "summary": "1 failed, 11 passed in 0.94s",
+      "log_sha256": "1dd525509de20feffc9badbe03fa57596d39a5f6dbd6d3235967818b359c6bb3",
+      "overlay": {}
+    },
+    {
+      "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
+      "exit": 1,
+      "summary": "2 failed, 6 passed in 6.43s",
+      "log_sha256": "6c9c1aa58d3317fa27799cd3c17439ef67ed8e9a2b9ba816d7c1f8dd832d6110",
+      "overlay": {
+        "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py": {
+          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
+          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053"
+        }
+      }
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -296,8 +322,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 17,
-    "EVIDENCE_MISSING": 3
+    "RED_AT_PREFIX": 20,
+    "EVIDENCE_MISSING": 0
   },
   "rows": [
     {
@@ -395,11 +421,32 @@
     },
     {
       "frz_id": "FRZ-BND-06",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "transport adapters do not own runtime semantics (NT-BND-06-1)",
-      "reason": "The W5 nodes fail on OTLP export payload typing. None shows a gate turning red because a transport adapter constructs or interprets a RuntimeEvent or envelope (NT-BND-06-1).",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "transport adapters do not own runtime semantics (NT-BND-06-1): A queue transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red (NT-BND-06-1).",
+      "reason": "Mechanism-aligned prefix FAILED: the document-store task queue adapter built and typed runtime lifecycle events itself. The repair moved that behaviour to intergrax/runtime/events/queue_lifecycle.py; the identical test PASSED at the pin (T-IGX-043-J amendment A1).",
       "due_ticket": "T-IGX-043-J",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics",
+          "counted": true,
+          "prefix_sha": "0e499ade21999cec3b1998705347b162e2b017f8",
+          "fix_commit": "c02f3944ca0e25678f2105d903477940eb345ad1",
+          "pin_sha": "c02f3944ca0e25678f2105d903477940eb345ad1",
+          "test_blob_sha": "0e31c70c0830a7f4d1dfc24948b8c3e3f39892e6",
+          "pin_blob_sha": "0e31c70c0830a7f4d1dfc24948b8c3e3f39892e6",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert ['intergrax/q...RuntimeEvent'] == []",
+            "E         Left contains 3 more items, first extra item: 'intergrax/queueing/providers/document_store/document_store_task_queue.py: line 71: imports runtime payload TaskLifecyclePayloadV1'",
+            "E         Use -v to get more diff",
+            "tests\\unit\\architecture\\test_rw_gates_transport_semantics.py:98: AssertionError"
+          ],
+          "prefix_log_sha256": "8d825c19a8f3a4ebc3d6bdee6f66b699b24002ec731a01b19fa88b0f9c7956dc",
+          "pin_log_sha256": "72e1f1a8719725dcd818445f4ef4a161fdeefd06684ea7441aff204d12e441a7"
+        },
         {
           "node": "tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g1_otlp_transport_port_export_parameter",
           "counted": false,
@@ -437,7 +484,8 @@
           ],
           "prefix_log_sha256": "b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "0e499ade21999cec3b1998705347b162e2b017f8"
     },
     {
       "frz_id": "FRZ-CFG-06",
@@ -772,11 +820,32 @@
     },
     {
       "frz_id": "FRZ-DEBT-04",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1)",
-      "reason": "The cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "PARTIAL inside frozen scope = 0: A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3).",
+      "reason": "Mechanism-aligned prefix FAILED: the inventory gate accepted a register that declares an undisposed PARTIAL row. The identical test PASSED once the gate checks declarations against Table B and the exception register (T-IGX-051-F amendment A1).",
       "due_ticket": "T-IGX-051-F",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails",
+          "counted": true,
+          "prefix_sha": "b6d675f55a9fa311dcf957ba4d3d6a7caac031be",
+          "fix_commit": "98d3b52b24b8fde54f920f5336e0db03acef6a3c",
+          "pin_sha": "98d3b52b24b8fde54f920f5336e0db03acef6a3c",
+          "test_blob_sha": "c556286ab4200e0b9db32f3f29dcbd6358070d0a",
+          "pin_blob_sha": "c556286ab4200e0b9db32f3f29dcbd6358070d0a",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert [] == ['undisposed ... PDC-D1-R999']",
+            "E         Right contains one more item: 'undisposed PARTIAL declaration: PDC-D1-R999'",
+            "E         Use -v to get more diff",
+            "tests\\unit\\architecture\\test_rw_gates_partial_inventory.py:123: AssertionError"
+          ],
+          "prefix_log_sha256": "1dd525509de20feffc9badbe03fa57596d39a5f6dbd6d3235967818b359c6bb3",
+          "pin_log_sha256": "a75638068eae3246675776cf20d572d6473d6ffe4a9c2b34e8f802216d5ea78f"
+        },
         {
           "node": "tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard",
           "counted": false,
@@ -793,7 +862,8 @@
           ],
           "prefix_log_sha256": "847eef1e2e05dd486c21096817a05f8d1bc8e4f797e144557a03c49d6cdd5c55"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "b6d675f55a9fa311dcf957ba4d3d6a7caac031be"
     },
     {
       "frz_id": "FRZ-EXE-02",
@@ -1482,11 +1552,30 @@
     },
     {
       "frz_id": "FRZ-TYP-05",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "string-dispatch substitute for typed contract = 0: ratchet on new string-keyed dispatch (NT-TYP-05-1)",
-      "reason": "The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "string-dispatch substitute for typed contract = 0: A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3).",
+      "reason": "Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.",
       "due_ticket": "T-IGX-051-G",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
+          "counted": true,
+          "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
+          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
+          "pin_sha": "00c9832a67da464095238d7998ba831fea68f680",
+          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
+          "pin_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       assert 0 == 1",
+            "tests\\unit\\architecture\\test_rw_typ05_string_dispatch_reduction.py:181: AssertionError"
+          ],
+          "prefix_log_sha256": "6c9c1aa58d3317fa27799cd3c17439ef67ed8e9a2b9ba816d7c1f8dd832d6110",
+          "pin_log_sha256": "a46299529f3ed9bd9bee02ba6199025de8e48658a27dbf47bdca05f8fb1292ec"
+        },
         {
           "node": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails",
           "counted": false,
@@ -1537,7 +1626,8 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595"
     }
   ],
   "unchanged_operator_dispositions": [
