@@ -14,10 +14,6 @@ from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.execution_interrupt import ExecutionInterrupt
 from intergrax.contracts.meaningful_side_effect import MeaningfulSideEffectRequest
 from intergrax.contracts.meaningful_side_effect_policy import MeaningfulSideEffectPolicyRule
-from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
-from intergrax.contracts.runtime_execution_policy_admission import (
-    RootExecutionAdmissionPolicyRule,
-)
 from intergrax.contracts.multi_agent_coordination_governance import (
     MultiAgentCoordinationGovernancePolicyRule,
     MultiAgentCoordinationGovernanceRequest,
@@ -26,6 +22,11 @@ from intergrax.contracts.physical_delegation_governance import (
     PhysicalDelegationGovernancePolicyRule,
     PhysicalDelegationGovernanceRequest,
 )
+from intergrax.contracts.runtime_execution_policy_admission import (
+    RootExecutionAdmissionPolicyRule,
+)
+from intergrax.contracts.runtime_policy import EnforcementLevel, PolicyAction, PolicyDecision
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.contracts.runtime_policy_context import (
     AgentDecisionPolicyContext,
     PreModelPhase,
@@ -75,16 +76,10 @@ def _root_execution_admission_controlling_rule(
     candidates: list[tuple[RootExecutionAdmissionPolicyRule, PolicyAction]],
 ) -> tuple[RootExecutionAdmissionPolicyRule, PolicyAction]:
     best_rank = min(_meaningful_side_effect_action_rank(action) for _, action in candidates)
-    rank_candidates = [
-        pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank
-    ]
-    best_specificity = min(
-        _root_execution_admission_rule_specificity(rule) for rule, _ in rank_candidates
-    )
+    rank_candidates = [pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank]
+    best_specificity = min(_root_execution_admission_rule_specificity(rule) for rule, _ in rank_candidates)
     specific_candidates = [
-        pair
-        for pair in rank_candidates
-        if _root_execution_admission_rule_specificity(pair[0]) == best_specificity
+        pair for pair in rank_candidates if _root_execution_admission_rule_specificity(pair[0]) == best_specificity
     ]
     return min(
         specific_candidates,
@@ -99,16 +94,10 @@ def _meaningful_side_effect_controlling_rule(
     candidates: list[tuple[MeaningfulSideEffectPolicyRule, PolicyAction]],
 ) -> tuple[MeaningfulSideEffectPolicyRule, PolicyAction]:
     best_rank = min(_meaningful_side_effect_action_rank(action) for _, action in candidates)
-    rank_candidates = [
-        pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank
-    ]
-    best_specificity = min(
-        _meaningful_side_effect_rule_specificity(rule) for rule, _ in rank_candidates
-    )
+    rank_candidates = [pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank]
+    best_specificity = min(_meaningful_side_effect_rule_specificity(rule) for rule, _ in rank_candidates)
     specific_candidates = [
-        pair
-        for pair in rank_candidates
-        if _meaningful_side_effect_rule_specificity(pair[0]) == best_specificity
+        pair for pair in rank_candidates if _meaningful_side_effect_rule_specificity(pair[0]) == best_specificity
     ]
     return min(
         specific_candidates,
@@ -151,16 +140,10 @@ def _physical_delegation_controlling_rule(
     candidates: list[tuple[PhysicalDelegationGovernancePolicyRule, PolicyAction]],
 ) -> tuple[PhysicalDelegationGovernancePolicyRule, PolicyAction]:
     best_rank = min(_meaningful_side_effect_action_rank(action) for _, action in candidates)
-    rank_candidates = [
-        pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank
-    ]
-    best_specificity = min(
-        _physical_delegation_rule_specificity(rule) for rule, _ in rank_candidates
-    )
+    rank_candidates = [pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank]
+    best_specificity = min(_physical_delegation_rule_specificity(rule) for rule, _ in rank_candidates)
     specific_candidates = [
-        pair
-        for pair in rank_candidates
-        if _physical_delegation_rule_specificity(pair[0]) == best_specificity
+        pair for pair in rank_candidates if _physical_delegation_rule_specificity(pair[0]) == best_specificity
     ]
     return min(
         specific_candidates,
@@ -175,16 +158,10 @@ def _multi_agent_coordination_controlling_rule(
     candidates: list[tuple[MultiAgentCoordinationGovernancePolicyRule, PolicyAction]],
 ) -> tuple[MultiAgentCoordinationGovernancePolicyRule, PolicyAction]:
     best_rank = min(_meaningful_side_effect_action_rank(action) for _, action in candidates)
-    rank_candidates = [
-        pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank
-    ]
-    best_specificity = min(
-        _multi_agent_coordination_rule_specificity(rule) for rule, _ in rank_candidates
-    )
+    rank_candidates = [pair for pair in candidates if _meaningful_side_effect_action_rank(pair[1]) == best_rank]
+    best_specificity = min(_multi_agent_coordination_rule_specificity(rule) for rule, _ in rank_candidates)
     specific_candidates = [
-        pair
-        for pair in rank_candidates
-        if _multi_agent_coordination_rule_specificity(pair[0]) == best_specificity
+        pair for pair in rank_candidates if _multi_agent_coordination_rule_specificity(pair[0]) == best_specificity
     ]
     return min(
         specific_candidates,
@@ -193,6 +170,19 @@ def _multi_agent_coordination_controlling_rule(
             pair[0].rule_id,
         ),
     )
+
+
+def _admit_policy_bundle(bundle: ImmutableRuntimePolicyBundle) -> ImmutableRuntimePolicyBundle:
+    """Fail closed on a bundle whose identity cannot be recorded or whose digest does not match."""
+    if not bundle.bundle_id.strip():
+        raise ValueError("bundle_id_must_be_non_empty")
+    if not bundle.version.strip():
+        raise ValueError("bundle_version_must_be_non_empty")
+    if not bundle.canonical_digest:
+        return bundle.with_canonical_digest()
+    if bundle.canonical_digest != bundle.compute_digest():
+        raise ValueError("bundle_canonical_digest_mismatch")
+    return bundle
 
 
 class RuntimePolicyEngine:
@@ -211,7 +201,11 @@ class RuntimePolicyEngine:
             PhysicalDelegationGovernancePolicyRule,
             ...,
         ] = (),
+        admitted_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     ) -> None:
+        self._admitted_policy_bundle = (
+            None if admitted_policy_bundle is None else _admit_policy_bundle(admitted_policy_bundle)
+        )
         self._meaningful_side_effect_rules = meaningful_side_effect_rules
         self._root_execution_admission_rules = root_execution_admission_rules
         self._multi_agent_coordination_rules = multi_agent_coordination_rules
@@ -254,10 +248,7 @@ class RuntimePolicyEngine:
 
         applicable: list[tuple[RootExecutionAdmissionPolicyRule, PolicyAction]] = []
         for rule in self._root_execution_admission_rules:
-            if (
-                rule.execution_operation is not None
-                and rule.execution_operation != execution_operation
-            ):
+            if rule.execution_operation is not None and rule.execution_operation != execution_operation:
                 continue
             applicable.append(
                 (rule, _normalize_root_execution_admission_rule_action(rule)),
@@ -278,16 +269,10 @@ class RuntimePolicyEngine:
         controlling_rule, controlling_action = _root_execution_admission_controlling_rule(
             applicable,
         )
-        if (
-            controlling_action is PolicyAction.DENY
-            and controlling_rule.decision is PolicyAction.MODIFY
-        ):
+        if controlling_action is PolicyAction.DENY and controlling_rule.decision is PolicyAction.MODIFY:
             reason = "root_execution_admission_unsupported_decision"
         else:
-            reason = (
-                controlling_rule.reason
-                or f"root_execution_admission:{controlling_action.value}"
-            )
+            reason = controlling_rule.reason or f"root_execution_admission:{controlling_action.value}"
 
         approved_scopes: tuple[str, ...] | None = None
         if controlling_action is PolicyAction.ALLOW:
@@ -333,10 +318,7 @@ class RuntimePolicyEngine:
 
         applicable: list[tuple[MultiAgentCoordinationGovernancePolicyRule, PolicyAction]] = []
         for rule in self._multi_agent_coordination_rules:
-            if (
-                rule.execution_mode is not None
-                and rule.execution_mode.value != request.execution_mode.value
-            ):
+            if rule.execution_mode is not None and rule.execution_mode.value != request.execution_mode.value:
                 continue
             applicable.append(
                 (rule, _normalize_multi_agent_coordination_rule_action(rule)),
@@ -357,16 +339,10 @@ class RuntimePolicyEngine:
         controlling_rule, controlling_action = _multi_agent_coordination_controlling_rule(
             applicable,
         )
-        if (
-            controlling_action is PolicyAction.DENY
-            and controlling_rule.decision is PolicyAction.MODIFY
-        ):
+        if controlling_action is PolicyAction.DENY and controlling_rule.decision is PolicyAction.MODIFY:
             reason = "multi_agent_coordination_unsupported_decision"
         else:
-            reason = (
-                controlling_rule.reason
-                or f"multi_agent_coordination:{controlling_action.value}"
-            )
+            reason = controlling_rule.reason or f"multi_agent_coordination:{controlling_action.value}"
 
         return PolicyDecision(
             action=controlling_action,
@@ -426,16 +402,10 @@ class RuntimePolicyEngine:
         controlling_rule, controlling_action = _physical_delegation_controlling_rule(
             applicable,
         )
-        if (
-            controlling_action is PolicyAction.DENY
-            and controlling_rule.decision is PolicyAction.MODIFY
-        ):
+        if controlling_action is PolicyAction.DENY and controlling_rule.decision is PolicyAction.MODIFY:
             reason = "physical_delegation_unsupported_decision"
         else:
-            reason = (
-                controlling_rule.reason
-                or f"physical_delegation:{controlling_action.value}"
-            )
+            reason = controlling_rule.reason or f"physical_delegation:{controlling_action.value}"
 
         return PolicyDecision(
             action=controlling_action,
@@ -504,10 +474,7 @@ class RuntimePolicyEngine:
             applicable,
         )
         matched_rule_ids = [rule.rule_id for rule, _ in applicable]
-        if (
-            controlling_action is PolicyAction.DENY
-            and controlling_rule.decision is PolicyAction.MODIFY
-        ):
+        if controlling_action is PolicyAction.DENY and controlling_rule.decision is PolicyAction.MODIFY:
             reason = "meaningful_side_effect_unsupported_decision"
         else:
             reason = controlling_rule.reason or f"meaningful_side_effect:{controlling_action.value}"
@@ -567,7 +534,36 @@ class RuntimePolicyEngine:
 
         ``principal_id`` is the governance permission subject (required, non-empty).
         ``agent_id`` is an optional agent roster / definition identity — not a principal.
+        A bound engine records the admitted bundle the decision was evaluated under;
+        it does not claim that a bundle rule matched.
         """
+        decision = self._evaluate_pre_llm_rules(
+            tenant_id=tenant_id,
+            principal_id=principal_id,
+            agent_id=agent_id,
+            message_count=message_count,
+            context=context,
+        )
+        bundle = self._admitted_policy_bundle
+        if bundle is None:
+            return decision
+        return decision.model_copy(
+            update={
+                "policy_bundle_id": bundle.bundle_id,
+                "policy_bundle_version": bundle.version,
+                "policy_bundle_digest": bundle.canonical_digest,
+            },
+        )
+
+    def _evaluate_pre_llm_rules(
+        self,
+        *,
+        tenant_id: str,
+        principal_id: str,
+        agent_id: str | None,
+        message_count: int,
+        context: PreModelPolicyContext | None,
+    ) -> PolicyDecision:
         ctx = context or PreModelPolicyContext()
         if not tenant_id.strip():
             return PolicyDecision(

@@ -18,6 +18,8 @@ def _load(path: Path) -> dict[str, Any]:
 
 TEAM = _load(ROOT / ".claude" / "settings.json")
 BASE = _load(FIXTURE)
+# Pre-existing keys whose value changes. Empty since T-IGX-142-A restored the 200000 window (T-IGX-103-C OD-1 reverted).
+DOCUMENTED_CHANGES: set[str] = set()
 
 
 def test_untouched_keys_are_identical_to_the_frozen_base() -> None:
@@ -30,10 +32,19 @@ def test_untouched_keys_are_identical_to_the_frozen_base() -> None:
 
 def test_existing_env_and_hooks_are_preserved_and_extended() -> None:
     for key, value in BASE["env"].items():
+        if key in DOCUMENTED_CHANGES:
+            continue
         assert TEAM["env"][key] == value
+    assert set(TEAM["env"]) >= set(BASE["env"])
     for event, groups in BASE["hooks"].items():
         for group in groups:
             assert group in TEAM["hooks"][event], event
+
+
+def test_auto_compact_window_is_restored_to_200k() -> None:
+    # T-IGX-142-A: 120000 made sessions re-compact within a few turns (thrashing); 200000 is the team value again.
+    assert BASE["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
+    assert TEAM["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
 
 
 def test_env_values_follow_od2() -> None:
@@ -62,3 +73,10 @@ def test_every_hook_command_references_an_existing_script() -> None:
                 match = re.search(r"n='([^']+\.py)'", hook["command"])
                 assert match, hook["command"]
                 assert (ROOT / "scripts" / "hooks" / match.group(1)).is_file()
+
+
+def test_test_log_hint_hook_is_wired_additively_on_bash() -> None:
+    groups = [
+        g for g in TEAM["hooks"]["PreToolUse"] if g.get("matcher") == "Bash" and "igx_test_log_hint.py" in json.dumps(g)
+    ]
+    assert len(groups) == 1 and groups[0]["hooks"][0]["timeout"] == 10

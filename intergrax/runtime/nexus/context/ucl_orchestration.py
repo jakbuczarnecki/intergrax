@@ -26,6 +26,7 @@ from intergrax.context.planning import (
     artifact_lookup_key_kwargs_from_context_inputs,
 )
 from intergrax.context.session_history import SessionHistoryMessage, SessionHistorySnapshot
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.context_lifecycle.contracts import (
     ArtifactCreationCoordinationStatus,
@@ -883,8 +884,8 @@ def _materialize_artifact_messages(
         replacement_metadata["artifact_id"] = artifact_id
 
     replacement_message = ChatMessage(
-        role="system",
-        content=summary,
+        role="user",
+        content=f"[context:{ContextFragmentSource.SESSION_HISTORY.value}:{artifact_id or lookup_hash}] {summary}",
         entry_id=f"ucl-artifact-{lookup_hash}",
         metadata=replacement_metadata,
     )
@@ -918,6 +919,7 @@ def _materialize_artifact_messages(
         confidence_score=0.0,
         mandatory=False,
         metadata=synthetic_metadata,
+        sensitivity=DataClassification.INTERNAL,
     )
     fragments_included = (*prepared.fragments_included, synthetic_fragment)
 

@@ -104,6 +104,20 @@ Owner-ticket record of the OP-B settlement (decision OD-AF-CLOSE-B2). It changes
 - FRZ-DEBT-03: stays `EVIDENCE_MISSING` (`ESCALATION: architecture`; options in `T-IGX-073-E`, recommended: a compatibility-seam inventory gate node through a new ticket or an amendment of this one).
 - No closure of A4-005, FRZ-DEBT-02 or FRZ-DEBT-03 and no FRZ, G2 or G6 PASS is claimed; the independent audit `PT-Q02` is still required.
 
+## Evidence record — amendment A1, FRZ-DEBT-03 (2026-12-05)
+
+Branch `af/impl-051h`, base `8cc514cbb66a83b5c314ad9f2a201ccc1816f747`. It changes no scope text, plan, plan digest or approval above.
+
+- Gate `scripts/maintenance/check_compatibility_seam_inventory.py`, test `tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py`. 169 seams measured under `intergrax/`, each listed with owner `T-IGX-051-H` (the ticket that introduced the inventory and keeps the entries); no removal ticket is assigned yet and none is removed. Besides the two finding kinds of section 17.2, the gate reports `SEAM_OWNER_MISSING` for an entry without a ticket id (asserted in 1a).
+- Commits: G `dd319203344cf1501eb46a59f0f30bf024cb7a14`, seed S `7e7bb3d7d7af02a7881e4df8882a3e4993b22af7`, revert and pin R `3bbb3381cfb4224268434f408dc132c84db1bc2f`; test blob `4130a5a4b18071f980e825dbf3f5d647c9fd4582` at all three; net change G to R is zero. The seed is manufactured on purpose.
+- Prefix (S): 1b and 1c fail, 1a and 1d pass; `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_7e7bb3d7.log`. Pin (R): 4 passed; `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_pin_3bbb3381.log`.
+- Deviation: the planned `-p no:cacheprovider` flag was dropped; under `--strict-config` it stops the run with `Unknown config option: cache_dir` and no test executes.
+- Regression at R: 49 passed (new file, dependency-ownership file, `test_dependency_governance.py`, EBH-3); both gate scripts exit 0; `uv lock --check --offline` exit 0.
+- FRZ-DEBT-02 (recorded above, PR #827): `NT-RW-DEP-01c` re-run on 2026-12-05 fails at `f45b6464` and passes at `7c53ce65`; Part A is already on the base, so the ownership gate reports no `CORE_OWNERSHIP_VIOLATION`.
+- Branch condition Q-SEAM-05: the OD-AF-23 record file is on `development`, but its status line still reads "Operator signature: pending". Integration of this branch stays a human decision.
+- Settlement note for the serialized ledger writer: rebind FRZ-DEBT-03 to `NT-DEBT-03-1c` and record `RED_AT_PREFIX` (prefix S, pin R, logs above) in `RED_FIRST_GA2R_RESULT`, `rw_plan_bindings.v1.json` and the generated plan files. Until then `--pre-g2` still lists FRZ-DEBT-03 as `EVIDENCE_MISSING`.
+- No closure of A4-005, FRZ-DEBT-02 or FRZ-DEBT-03 and no FRZ, G2 or G6 PASS is claimed; the independent audit `PT-Q02` is still required.
+
 ## RW traceability (GA.2R)
 
 Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section grants no write authority and changes no scope, plan, plan digest, approval or lifecycle state.

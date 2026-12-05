@@ -15,6 +15,7 @@ from intergrax.context.contracts import (
 )
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.providers.workspace_index import WorkspaceIndexResult, build_workspace_index
+from intergrax.contracts.data_classification import DataClassification
 
 
 class WorkspaceContextProvider:
@@ -44,9 +45,7 @@ class WorkspaceContextProvider:
         files = ctx.handles.get("workspace_files")
         if not isinstance(files, dict) or not files:
             return []
-        index: WorkspaceIndexResult = build_workspace_index(
-            {str(k): str(v) for k, v in files.items()}
-        )
+        index: WorkspaceIndexResult = build_workspace_index({str(k): str(v) for k, v in files.items()})
         max_chunks = int(ctx.handles.get("workspace_max_chunks") or 32)
         fragments: list[ContextFragment] = []
         for chunk in index.chunks[:max_chunks]:
@@ -69,6 +68,7 @@ class WorkspaceContextProvider:
                         "content_hash": chunk.content_hash,
                     },
                     content_hash=content_hash_for_text(text),
+                    sensitivity=DataClassification.INTERNAL,
                 )
             )
         return fragments

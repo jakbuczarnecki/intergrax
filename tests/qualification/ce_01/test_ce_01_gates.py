@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.context.assembly_runtime import ContextAssemblyRuntime
 from intergrax.context.contracts import (
     ASSEMBLED_CONTEXT_SCHEMA,
@@ -29,20 +28,21 @@ from intergrax.context.contracts import (
 )
 from intergrax.context.policy.exact_dedup import exact_dedup_fragments
 from intergrax.context.policy.scope_isolation import isolate_assembly_scope
-from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.protocols import ContextEngine, ContextSourceProvider
+from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.context.registry import ContextPluginRegistry
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.assembly_runtime_deps import (
     ContextAssemblyRuntimeDependencies,
     build_context_assembly_runtime_dependencies,
 )
+from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.iterative_tool_context_assembly import (
     assemble_iterative_tool_planner_messages,
 )
@@ -231,6 +231,7 @@ def test_ce_q3_foreign_tenant_fragment_rejected() -> None:
         confidence_score=0.8,
         mandatory=False,
         scope_ref=ContextFragmentScopeRef(tenant_id="tenant-b"),
+        sensitivity=DataClassification.INTERNAL,
     )
     kept, excluded = isolate_assembly_scope([foreign], request=request)
     assert kept == []
@@ -251,6 +252,7 @@ def test_ce_q8_authority_precedence_under_ranking() -> None:
         mandatory=False,
         authority_class=ContextAuthorityClass.RAG_EVIDENCE,
         content_hash=shared_hash,
+        sensitivity=DataClassification.INTERNAL,
     )
     low = ContextFragment(
         fragment_id="low",
@@ -264,6 +266,7 @@ def test_ce_q8_authority_precedence_under_ranking() -> None:
         mandatory=False,
         authority_class=ContextAuthorityClass.UNASSIGNED,
         content_hash=shared_hash,
+        sensitivity=DataClassification.INTERNAL,
     )
     kept, _, _ = exact_dedup_fragments([low, high])
     assert len(kept) == 1
@@ -302,6 +305,7 @@ class _Ce01CustomProvider:
                 freshness_score=0.85,
                 confidence_score=0.85,
                 mandatory=False,
+                sensitivity=DataClassification.INTERNAL,
             )
         ]
 
