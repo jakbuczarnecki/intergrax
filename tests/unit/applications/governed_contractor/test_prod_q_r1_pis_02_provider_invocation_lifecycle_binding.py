@@ -5,28 +5,14 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from starlette.testclient import TestClient
-
 from applications.governed_contractor_application.host.provider_invocation_lifecycle import (
     GovernedProviderInvocationDispatchGate,
 )
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.main import create_governed_contractor_process_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
 from intergrax.applications._shared.harness_host_orchestration_topology_wiring import (
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
@@ -59,7 +45,7 @@ from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store i
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
 )
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from starlette.testclient import TestClient
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
@@ -67,10 +53,47 @@ from testing_support.host_fixture_wiring import (
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
+from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.main import create_governed_contractor_process_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit]
 
-_T0 = datetime(2026, 10, 13, 12, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 10, 13, 12, 0, 0, tzinfo=UTC)
+
+
+def _with_loopback_otlp(settings: GovernedContractorBackendSettings):
+    """Strict wiring refuses OTLP export without an endpoint; a loopback one is enough here."""
+    env = build_governed_contractor_environment_profile(settings)
+    env.observability_profile = env.observability_profile.model_copy(
+        update={"otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
+    )
+    return env
+
+
+@pytest.fixture(autouse=True)
+def _admissible_strict_host_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Guarded sandbox composition requires an explicit root; the host factory needs OTLP."""
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    monkeypatch.setattr(
+        "governed_contractor_application.host.factory.build_governed_contractor_environment_profile",
+        _with_loopback_otlp,
+    )
+    # Strict inbound posture must be explicit; synthetic values, nothing is contacted.
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-pis02-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
 
 
 def _invocation(invocation_id: str = "inv-pis-02") -> ProviderInvocation:
@@ -134,11 +157,12 @@ def _host_runtime_for_startup(
     full strict sanctioned-external-work composition (policy bundle, serving handoff,
     host store bundle) and is out of scope for these unit gates.
     """
+    from intergrax.contracts.execution_identity import mint_task_id
+    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
     from governed_contractor_application.host.collaborative_work_local_fixture import (
         build_in_memory_collaborative_work_repositories,
     )
-    from intergrax.contracts.execution_identity import mint_task_id
-    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
     cw = build_in_memory_collaborative_work_repositories()
     resolved_settings = replace(
@@ -169,9 +193,7 @@ def _install_reference_host_lab_contract_authority(
     def _build_with_lab_contract_authority(*args, **kwargs):
         if kwargs.get("agent_contract_authority") is None:
             manifest = args[0] if args else kwargs["manifest"]
-            kwargs["agent_contract_authority"] = (
-                materialize_manifest_contract_authority_lab_compat(manifest)
-            )
+            kwargs["agent_contract_authority"] = materialize_manifest_contract_authority_lab_compat(manifest)
         return _real_build(*args, **kwargs)
 
     monkeypatch.setattr(
@@ -195,7 +217,7 @@ def _build_serving_app(
     if monkeypatch is not None:
         _install_reference_host_lab_contract_authority(monkeypatch)
     manifest = build_governed_contractor_manifest()
-    env = build_governed_contractor_environment_profile(settings)
+    env = _with_loopback_otlp(settings)
     projection = build_test_registry_projection(
         manifest,
         env,
