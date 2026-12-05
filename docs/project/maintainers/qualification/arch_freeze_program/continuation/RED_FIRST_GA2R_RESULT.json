@@ -262,6 +262,18 @@
       "summary": "1 failed in 40.87s",
       "log_sha256": "67327ba32de540b1f4763e0ddb4e8644e29088812722c0f5559532c4747c2ed2",
       "overlay": {}
+    },
+    {
+      "prefix_sha": "157e1dc975ca488c643b1e3f0e27aa0c570ec414",
+      "exit": 1,
+      "summary": "3 failed, 2 passed in 18.33s",
+      "log_sha256": "2dfb20d581bcec99ad25152e0efdff7973d61dc8af311111841799e4d8f7ef4d",
+      "overlay": {
+        "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py": {
+          "fix_commit": "e083aa45fbe569cda9b1677c953a4e2f7ef2275b",
+          "test_blob_sha": "64426465db28e2032d6310dd42b0254cfba33e16"
+        }
+      }
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -270,8 +282,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 14,
-    "EVIDENCE_MISSING": 6
+    "RED_AT_PREFIX": 15,
+    "EVIDENCE_MISSING": 5
   },
   "rows": [
     {
@@ -858,11 +870,31 @@
     },
     {
       "frz_id": "FRZ-PLG-05",
-      "status": "EVIDENCE_MISSING",
+      "status": "RED_AT_PREFIX",
       "mechanism": "activation/admission explicit: an unsigned or digest-mismatched plugin entry point is refused at admission (NT-PLG-05-1)",
-      "reason": "The nodes that fail at the prefix fail on a missing digest function, attribute or parameter. The unsigned and tampered-digest rejection nodes already pass at the prefix.",
+      "reason": "Prefix FAILED on behaviour: the STRICT host at the parent of the fix loaded a plugin whose installed files were altered (NT-PLG-05-2); pin PASSED at identical test_blob_sha. The witness is new in the fix commit and was overlaid alone on the prefix. The RED_AT_PREFIX claim rests on NT-PLG-05-2 only (NT-PLG-05-6 is a structural TypeError). Scope: security-defense, tool and skill plugins; integration and context plugins are still discovered without provenance. Witness rebound from test_sup_06a_altered_installed_file_refused per Q-A4-03.",
+      "red_first_prefix_sha": "157e1dc975ca488c643b1e3f0e27aa0c570ec414",
       "due_ticket": "T-IGX-043-A",
       "nodes": [
+        {
+          "node": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file",
+          "counted": true,
+          "prefix_sha": "157e1dc975ca488c643b1e3f0e27aa0c570ec414",
+          "fix_commit": "e083aa45fbe569cda9b1677c953a4e2f7ef2275b",
+          "pin_sha": "e083aa45fbe569cda9b1677c953a4e2f7ef2275b",
+          "test_blob_sha": "64426465db28e2032d6310dd42b0254cfba33e16",
+          "pin_blob_sha": "64426465db28e2032d6310dd42b0254cfba33e16",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: strict host loaded a plugin whose installed files were altered (FRZ-PLG-05)",
+            "E       assert ['intergrax.s...ity_defenses'] == []"
+          ],
+          "prefix_log_sha256": "2dfb20d581bcec99ad25152e0efdff7973d61dc8af311111841799e4d8f7ef4d",
+          "pin_log_sha256": "9c81a1fbbf27bb2cf020c1bdb94fe5c3f0d9fc57412da6a27d2081c020472588"
+        },
         {
           "node": "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py::test_sup_06a_altered_installed_file_refused",
           "counted": false,

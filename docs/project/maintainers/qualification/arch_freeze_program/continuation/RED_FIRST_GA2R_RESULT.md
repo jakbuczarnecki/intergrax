@@ -13,6 +13,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-04 (AF-A2, evidence ticket T-IGX-073-E): FRZ-DEBT-02 recorded as seeded red-first with tracked logs; recorded rows now 12 RED_AT_PREFIX, 8 EVIDENCE_MISSING.
 - Update 2026-12-04 (AF-A1, ticket T-IGX-043-A; integrated in AF batch 1): FRZ-EXE-02 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 13 RED_AT_PREFIX, 7 EVIDENCE_MISSING.
 - Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-PLG-05 recorded as RED_AT_PREFIX from the tracked T-IGX-043-A A4 logs, witness rebound per Q-A4-03; recorded rows now 15 RED_AT_PREFIX, 5 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -29,7 +30,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
 | FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
-| FRZ-PLG-05 | EVIDENCE_MISSING | - | T-IGX-043-A |
+| FRZ-PLG-05 | RED_AT_PREFIX | 157e1dc975ca | T-IGX-043-A |
 | FRZ-PRD-05 | RED_AT_PREFIX | 754ee000675d | - |
 | FRZ-SEC-04 | RED_AT_PREFIX | ccc7287c4067 | - |
 | FRZ-SEC-06 | RED_AT_PREFIX | 14fdf861f022 | T-IGX-051-B |
@@ -320,27 +321,13 @@ Behavioural failure on two host LLM resolver modules at the prefix; passes at th
 
 
 <a id="frz-plg-05"></a>
-### FRZ-PLG-05 - EVIDENCE_MISSING
+### FRZ-PLG-05 - RED_AT_PREFIX
 
-Mechanism: activation/admission explicit: an unsigned or digest-mismatched plugin entry point is refused at admission (NT-PLG-05-1).
-
-The nodes that fail at the prefix fail on a missing digest function, attribute or parameter. The unsigned and tampered-digest rejection nodes already pass at the prefix.
-
-- `tests/unit/core/plugins/test_rw_supply_installed_file_digest.py::test_sup_06a_altered_installed_file_refused` - not counted; prefix `459dfebc712f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `45f49aef1f6c4b52a5f78674ffd36930d29e823e` from `2cd836a0c4a7`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
-
-  ```text
-  E       AssertionError: no installed-tree digest function exists (EX-D6-03)
-  E       assert None is not None
-  ```
-
-- `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py::test_d6_r016_bootstrap_rejects_unsigned_plugin_before_it_is_imported` - not counted; prefix `459dfebc712f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `5a8148d245c9996a2b07caded6e90bd29a59376c` from `adaaa374e465`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
-
-  ```text
-  E       AttributeError: <module 'intergrax.core.catalog_bootstrap' from '<replay-worktree>\\intergrax\\core\\catalog_bootstrap.py'> has no attribute 'iter_entry_point_specs'
-  ```
-
-- `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py::test_d6_r016_unsigned_plugin_is_rejected_in_strict_profile` - not counted; prefix `459dfebc712f` PASSED (run exit 1), pin PASSED (run exit 1); test blob `5a8148d245c9996a2b07caded6e90bd29a59376c` from `adaaa374e465`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
-- `tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py::test_d6_r016_tampered_digest_is_rejected` - not counted; prefix `459dfebc712f` PASSED (run exit 1), pin PASSED (run exit 1); test blob `5a8148d245c9996a2b07caded6e90bd29a59376c` from `adaaa374e465`; log sha256 `5a8b4986ad835da87b665fcc5a1087b03987d147182ebab6940a0b8bbd62e23c`
+- Witness (NT-PLG-05-2, rebound per Q-A4-03): `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file`, blob `64426465db28e2032d6310dd42b0254cfba33e16`.
+- Prefix `157e1dc975ca488c643b1e3f0e27aa0c570ec414` (only the new test file overlaid): FAILED, `assert loaded == []`. Fix and pin `e083aa45fbe569cda9b1677c953a4e2f7ef2275b`: PASSED.
+- Logs: `RED_FIRST_EXECUTION_FRZ-PLG-05_prefix_157e1dc9.log`, `RED_FIRST_EXECUTION_FRZ-PLG-05_pin_e083aa45.log`.
+- Limit: security-defense, tool and skill plugins only; integration and context plugins are still discovered without provenance. Not FRZ closure.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
 <a id="frz-prd-05"></a>
 ### FRZ-PRD-05 - RED_AT_PREFIX
