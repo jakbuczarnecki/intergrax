@@ -274,6 +274,20 @@
           "test_blob_sha": "64426465db28e2032d6310dd42b0254cfba33e16"
         }
       }
+    },
+    {
+      "prefix_sha": "b4bae128f714827004b951598b3a8c2855471038",
+      "exit": 1,
+      "summary": "1 failed in 1.20s",
+      "log_sha256": "e2f5449b90bc202e56e98d41a94cb43a4461617433519119ad62150199e41e56",
+      "overlay": {}
+    },
+    {
+      "prefix_sha": "7e7bb3d7d7af02a7881e4df8882a3e4993b22af7",
+      "exit": 1,
+      "summary": "2 failed, 2 passed in 80.28s (0:01:20)",
+      "log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
+      "overlay": {}
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -282,8 +296,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 15,
-    "EVIDENCE_MISSING": 5
+    "RED_AT_PREFIX": 17,
+    "EVIDENCE_MISSING": 3
   },
   "rows": [
     {
@@ -658,11 +672,29 @@
     },
     {
       "frz_id": "FRZ-DEBT-03",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "temporary compatibility seam in frozen scope = 0 (NT-DEBT-03-1, as FRZ-DEBT-02)",
-      "reason": "01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: \"a gate already red\" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists. No node inventories compatibility seams.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "temporary compatibility seam in frozen scope = 0: The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c).",
+      "reason": "Seeded red-first (T-IGX-051-H amendment A1): the seed commit admits a synthetic seam into the inventory and NT-DEBT-03-1c FAILED; the revert PASSED at identical test_blob_sha. The seed is manufactured on purpose. No existing seam is removed.",
       "due_ticket": "T-IGX-051-H",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+          "counted": true,
+          "prefix_sha": "7e7bb3d7d7af02a7881e4df8882a3e4993b22af7",
+          "fix_commit": "3bbb3381cfb4224268434f408dc132c84db1bc2f",
+          "pin_sha": "3bbb3381cfb4224268434f408dc132c84db1bc2f",
+          "test_blob_sha": "4130a5a4b18071f980e825dbf3f5d647c9fd4582",
+          "pin_blob_sha": "4130a5a4b18071f980e825dbf3f5d647c9fd4582",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert 'SEAM_NOT_INVENTORIED: intergrax/rw_debt03_seed/adapter.py::rw_debt03_seed_compat' in ['SEAM_INVENTORY_STALE: intergrax/applications/_shared/roster_agent_contract_authority.py::materialize_manifest_contract_au"
+          ],
+          "prefix_log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
+          "pin_log_sha256": "a190898a647e3cd25eb707996861ff55f1e944709fc407047b4bf6e913b8e9bc"
+        },
         {
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[jsonschema]",
           "counted": false,
@@ -728,7 +760,12 @@
           "assertion_lines": [],
           "prefix_log_sha256": "ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b"
         }
-      ]
+      ],
+      "superseded_record": {
+        "status": "EVIDENCE_MISSING",
+        "reason": "01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: \"a gate already red\" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists. No node inventories compatibility seams."
+      },
+      "red_first_prefix_sha": "7e7bb3d7d7af02a7881e4df8882a3e4993b22af7"
     },
     {
       "frz_id": "FRZ-DEBT-04",
@@ -1190,11 +1227,30 @@
     },
     {
       "frz_id": "FRZ-TEN-02",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "end-to-end tenant propagation across semantic and runtime boundaries",
-      "reason": "The failing node asserts the production_mode posture of a strict host, not tenant propagation. No end-to-end tenant propagation node exists.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "Every emitter path listed by check_runtime_event_tenant_propagation.py exists, and a seeded emitter that publishes a RuntimeEvent without a tenant is reported (NT-T01-A4-006).",
+      "reason": "Mechanism-aligned prefix FAILED: the 600-character window accepted a RuntimeEvent without tenant_id; pin PASSED at identical test_blob_sha. Scope is the static emitter gate over the two listed emitter files; end-to-end runtime tenant propagation is not shown and a runtime None is not rejected.",
       "due_ticket": "T-IGX-078-D",
       "nodes": [
+        {
+          "node": "tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported",
+          "counted": true,
+          "prefix_sha": "b4bae128f714827004b951598b3a8c2855471038",
+          "fix_commit": "88a9b095a07fae357614d14e2d3624c8eaad433a",
+          "pin_sha": "88a9b095a07fae357614d14e2d3624c8eaad433a",
+          "test_blob_sha": "370871c963718bbb12319d81d5bdccc53490ee4e",
+          "pin_blob_sha": "370871c963718bbb12319d81d5bdccc53490ee4e",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: seeded RuntimeEvent without tenant was not reported (A4-006)",
+            "E       assert [] == ['.tmp/sessio...g tenant_id=']"
+          ],
+          "prefix_log_sha256": "e2f5449b90bc202e56e98d41a94cb43a4461617433519119ad62150199e41e56",
+          "pin_log_sha256": "77ca2edd16ab80a4e6c9fc6124cb0ccd6dca4f06fdddf9921aa25ca68f015da3"
+        },
         {
           "node": "tests/unit/campaign_b/test_pt_t01_nt02_posture_contract.py::test_nt02_strict_host_injection_sets_production_mode",
           "counted": false,
@@ -1213,7 +1269,12 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ]
+      ],
+      "superseded_record": {
+        "status": "EVIDENCE_MISSING",
+        "reason": "The failing node asserts the production_mode posture of a strict host, not tenant propagation. No end-to-end tenant propagation node exists."
+      },
+      "red_first_prefix_sha": "b4bae128f714827004b951598b3a8c2855471038"
     },
     {
       "frz_id": "FRZ-TEN-07",

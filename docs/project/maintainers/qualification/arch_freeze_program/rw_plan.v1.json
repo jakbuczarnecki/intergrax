@@ -1,9 +1,9 @@
 {
   "schema": "rw_plan.v1",
-  "generated_at": "2026-12-05T05:36:03.222287+00:00",
-  "execution_sha": "938d71c6699650856ff75f0e1e940e2ec4b38a63",
+  "generated_at": "2026-12-05T05:59:55.040433+00:00",
+  "execution_sha": "a51cc220e9722fc7f2aabba5b85ac92faac444c9",
   "read_pin": "aabd3925c48bce40bfa5357f39e81bdc7858f8cc",
-  "bindings_sha256": "ced8f75feceb268cc83cde0eb0744a1f7c6e341849a348fba6a1ede5610498b5",
+  "bindings_sha256": "6cea25f9462de46ea796d9b5957a9c7201e4489c51bc27fbbd829ce0415f0f7d",
   "node": "T-AF2-RW-PLAN",
   "notes": [
     "**Authority:** this file is the live RW plan. Older versioned RW plans cited by tickets are kept verbatim in `rw_plan_binding_record/` as historical binding authority; MEP-AF2 Appendix V6 supersedes their train rules.",
@@ -668,18 +668,18 @@
       "negative_test_id": "NT-DEBT-03",
       "negative_tests": [
         {
-          "nt_id": "NT-DEBT-03-1",
-          "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-          "mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2).",
+          "nt_id": "NT-DEBT-03-1c",
+          "node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+          "mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c).",
           "owner_ticket": "T-IGX-051-H",
-          "file_state_at_pin": "exists",
-          "function_state_at_pin": "exists"
+          "file_state_at_pin": "absent",
+          "function_state_at_pin": "absent"
         }
       ],
-      "red_first_prefix_sha": null,
-      "red_first_status": "EVIDENCE_MISSING",
+      "red_first_prefix_sha": "7e7bb3d7d7af02a7881e4df8882a3e4993b22af7",
+      "red_first_status": "RED_AT_PREFIX",
       "red_first_evidence_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-DEBT-03",
-      "red_first_reason": "01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: \"a gate already red\" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists. No node inventories compatibility seams.",
+      "red_first_reason": "Seeded red-first (T-IGX-051-H amendment A1): the seed commit admits a synthetic seam into the inventory and NT-DEBT-03-1c FAILED; the revert PASSED at identical test_blob_sha. The seed is manufactured on purpose. No existing seam is removed.",
       "red_first_superseded_ref": ".tmp/session/arch-freeze/red-first/FRZ-DEBT-03.log",
       "red_first_due_ticket": "T-IGX-051-H",
       "regression_scope": "ENT-A / stage pytest",
@@ -706,8 +706,8 @@
       },
       "operator_decision_id": "OD-AF-CLOSE-B2",
       "operator_decision_ref": "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B2",
-      "evidence_negative_test": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-      "evidence_mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2).",
+      "evidence_negative_test": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+      "evidence_mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c).",
       "evidence_certification_obligation": "The owner ticket must record the negative node red at its pre-fix SHA and green after the fix before certification.",
       "evidence_seeded_red_required": true
     },
@@ -1881,10 +1881,10 @@
         }
       ],
       "matrix_negative_test_marker": "NEG-0",
-      "red_first_prefix_sha": null,
-      "red_first_status": "EVIDENCE_MISSING",
+      "red_first_prefix_sha": "b4bae128f714827004b951598b3a8c2855471038",
+      "red_first_status": "RED_AT_PREFIX",
       "red_first_evidence_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json#FRZ-TEN-02",
-      "red_first_reason": "The failing node asserts the production_mode posture of a strict host, not tenant propagation. No end-to-end tenant propagation node exists.",
+      "red_first_reason": "Mechanism-aligned prefix FAILED: the 600-character window accepted a RuntimeEvent without tenant_id; pin PASSED at identical test_blob_sha. Scope is the static emitter gate over the two listed emitter files; end-to-end runtime tenant propagation is not shown and a runtime None is not rejected.",
       "red_first_superseded_ref": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_V5_RESULT.json#FRZ-TEN-02",
       "red_first_due_ticket": "T-IGX-078-D",
       "regression_scope": "ENT-A-TEN-01; ENT-A-TEN-02",

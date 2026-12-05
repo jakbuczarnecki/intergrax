@@ -14,6 +14,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-04 (AF-A1, ticket T-IGX-043-A; integrated in AF batch 1): FRZ-EXE-02 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 13 RED_AT_PREFIX, 7 EVIDENCE_MISSING.
 - Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-PLG-05 recorded as RED_AT_PREFIX from the tracked T-IGX-043-A A4 logs, witness rebound per Q-A4-03; recorded rows now 15 RED_AT_PREFIX, 5 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TEN-02 (T-IGX-078-D) and FRZ-DEBT-03 (T-IGX-051-H) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 17 RED_AT_PREFIX, 3 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -26,7 +27,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-DEBT-02 | RED_AT_PREFIX | f45b6464ced5 | T-IGX-051-H |
-| FRZ-DEBT-03 | EVIDENCE_MISSING | - | T-IGX-051-H |
+| FRZ-DEBT-03 | RED_AT_PREFIX | 7e7bb3d7d7af | T-IGX-051-H |
 | FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
 | FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
@@ -34,7 +35,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-PRD-05 | RED_AT_PREFIX | 754ee000675d | - |
 | FRZ-SEC-04 | RED_AT_PREFIX | ccc7287c4067 | - |
 | FRZ-SEC-06 | RED_AT_PREFIX | 14fdf861f022 | T-IGX-051-B |
-| FRZ-TEN-02 | EVIDENCE_MISSING | - | T-IGX-078-D |
+| FRZ-TEN-02 | RED_AT_PREFIX | b4bae128f714 | T-IGX-078-D |
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
 | FRZ-TYP-03 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
@@ -217,36 +218,14 @@ Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and n
   ```
 
 <a id="frz-debt-03"></a>
-### FRZ-DEBT-03 - EVIDENCE_MISSING
+### FRZ-DEBT-03 - RED_AT_PREFIX
 
-Mechanism: temporary compatibility seam in frozen scope = 0 (NT-DEBT-03-1, as FRZ-DEBT-02).
+- Witness: `tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam`, blob `4130a5a4b18071f980e825dbf3f5d647c9fd4582`.
+- Prefix `7e7bb3d7d7af02a7881e4df8882a3e4993b22af7`: FAILED (2 failed, 2 passed in 80.28s (0:01:20)). Fix and pin `3bbb3381cfb4224268434f408dc132c84db1bc2f`: PASSED (4 passed in 14.36s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_7e7bb3d7.log`, `RED_FIRST_EXECUTION_FRZ-DEBT-03_pin_3bbb3381.log`.
+- Seeded red-first (T-IGX-051-H amendment A1): the seed commit admits a synthetic seam into the inventory and NT-DEBT-03-1c FAILED; the revert PASSED at identical test_blob_sha. The seed is manufactured on purpose. No existing seam is removed. Not FRZ closure.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-01a[jsonschema], 01a[tzdata] and 01b fail at the prefix with CORE_OWNERSHIP_VIOLATION and pass at the pin, but the dependency-ownership gate was already red at that baseline (EQOA-A4-005) and the prefix commit only adds the test; MEP red-first rule: "a gate already red" does not count. The seeded negative case NT-RW-DEP-01c passes at the prefix, so no seeded red exists. No node inventories compatibility seams.
-
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[jsonschema]` - not counted; prefix `6c9c8155da62` FAILED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
-
-  ```text
-  E       AssertionError: assert 'CORE_OWNERSHIP_VIOLATION: jsonschema' not in ['CORE_OWNERSHIP_VIOLATION: jsonschema', 'CORE_OWNERSHIP_VIOLATION: tzdata']
-  ```
-
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[tzdata]` - not counted; prefix `6c9c8155da62` FAILED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
-
-  ```text
-  E       AssertionError: assert 'CORE_OWNERSHIP_VIOLATION: tzdata' not in ['CORE_OWNERSHIP_VIOLATION: jsonschema', 'CORE_OWNERSHIP_VIOLATION: tzdata']
-  ```
-
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01b_project_reports_no_core_ownership_violation` - not counted; prefix `6c9c8155da62` FAILED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
-
-  ```text
-  E       AssertionError: assert ['CORE_OWNERS...TION: tzdata'] == []
-  E         Left contains 2 more items, first extra item: 'CORE_OWNERSHIP_VIOLATION: jsonschema'
-  E         Full diff:
-  E         - []
-  ```
-
-- `tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01c_gate_reports_seeded_undeclared_core_requirement` - not counted; prefix `6c9c8155da62` PASSED (run exit 1), pin PASSED (run exit 1); test blob `79d975b93716f4ba3f669cb6be16ed9963923290` from `6c9c8155da62`; log sha256 `ecd370df75e2bbd512501997fea8816f37341c46e8e0c7274482ee6314b9aa5b`
-
-<a id="frz-debt-04"></a>
 ### FRZ-DEBT-04 - EVIDENCE_MISSING
 
 Mechanism: PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1).
@@ -432,22 +411,14 @@ Superseded record (EVIDENCE_MISSING): The node fails at the prefix because the r
 
 
 <a id="frz-ten-02"></a>
-### FRZ-TEN-02 - EVIDENCE_MISSING
+### FRZ-TEN-02 - RED_AT_PREFIX
 
-Mechanism: end-to-end tenant propagation across semantic and runtime boundaries.
+- Witness: `tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported`, blob `370871c963718bbb12319d81d5bdccc53490ee4e`.
+- Prefix `b4bae128f714827004b951598b3a8c2855471038`: FAILED (1 failed in 1.20s). Fix and pin `88a9b095a07fae357614d14e2d3624c8eaad433a`: PASSED (1 passed in 0.28s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-TEN-02_prefix_b4bae128.log`, `RED_FIRST_EXECUTION_FRZ-TEN-02_pin_88a9b095.log`.
+- Mechanism-aligned prefix FAILED: the 600-character window accepted a RuntimeEvent without tenant_id; pin PASSED at identical test_blob_sha. Scope is the static emitter gate over the two listed emitter files; end-to-end runtime tenant propagation is not shown and a runtime None is not rejected. Not FRZ closure.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-The failing node asserts the production_mode posture of a strict host, not tenant propagation. No end-to-end tenant propagation node exists.
-
-- `tests/unit/campaign_b/test_pt_t01_nt02_posture_contract.py::test_nt02_strict_host_injection_sets_production_mode` - not counted; prefix `0cee41a88274` FAILED (run exit 1), pin NOT_PRESENT_UNDER_THIS_NAME (run exit 1); test blob `ca647a4091646db0e970dc6c7687c82ac3313b3e` from `6fdc2b5c22b8`; log sha256 `aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65`
-
-  ```text
-  E       AssertionError: assert False is True
-  E        +  where False = RuntimeConfig(llm_adapter=<external_contractor_adapter.external_contractor_adapter_agent._ExternalContractorAdapterStubLLM object at 0x00000239B8376ED0>, embedding_manager=None, vectorstore_manager=None, retriever_manager=None, reranker_manager=None, rag_profile=None, retrieval_service=None, enable_rag=False, enable_websearch=True, tenant_id='t1', workspace_id=None, llm_routing_context=None, llm_routing_snapshot=None, max_docs_per_query=8, max_rag_tokens=4096, rag_score_threshold=None, max_longterm_entries_per_query=8, max_longterm_tokens=4096, longterm_score_threshold=None, websearch_executor=None, websearch_config=None, tool_planner=None, tools_mode='auto', tool_planner_prompt_id='tools_agent_planner', engine_planner_prompt_id='planner_default', tool_selection_mode=<ToolSelectionMode.STATIC: 'static'>, tool_selection_top_k=20, tool_selection_max_hierarchy_passes=2, tool_selection_hierarchical_llm_pass=False, tool_selection_strategy=None, tool_selection_strategy_id=None, execution_authority_policy=None, execution_authority_policy_id=None, execution_budget_allocation_policy=None, execution_budget_allocation_policy_id=None, tools_context_scope=<ToolsContextScope.CURRENT_MESSAGE_ON...text_budget_policy=None, task_context_assembly_options=None, context_decision_profile=None, metadata={}, execution_boundary_export=None, boundary_event_buffer=None, enable_llm_usage_collection=True, llm_usage_tracker=None, runtime_timeout_ms=None, max_run_retries=0, retry_run_on=frozenset({<RuntimeErrorCode.LLM_ERROR: 'llm_error'>, <RuntimeErrorCode.TOOL_ERROR: 'tool_error'>}), runtime_policies=RuntimePolicies(timeout=TimeoutPolicy(llm_seconds=30.0, tool_seconds=30.0, retrieval_seconds=10.0, storage_seconds=5.0), retry=RetryPolicy(max_attempts=3, backoff_seconds=0.0), fallback=FallbackPolicy(escalate_to_hitl=True), hitl=HitlPolicy(enabled=True, stop_reason='needs_user_input'), data_compliance=DataCompliancePolicy(api_trace_export='redacted', redact_tool_calls_in_api=True)), execution_slot_warn_threshold_ms=None, hitl_default_message=None, run_budget=None, budget_policy=None, trace_db_path=None, integration_profile=None, runtime_event_bus=None, context_engine=None, policy_bundle=None, production_mode=False, security_profile=None, evaluation_profile=None, evaluation_registry=None, signal_collector=None, adaptive_profile=None, resolved_profile_versions=None, prompt_catalog_path=None).production_mode
-  E        +    where RuntimeConfig(llm_adapter=<external_contractor_adapter.external_contractor_adapter_agent._ExternalContractorAdapterStubLLM object at 0x00000239B8376ED0>, embedding_manager=None, vectorstore_manager=None, retriever_manager=None, reranker_manager=None, rag_profile=None, retrieval_service=None, enable_rag=False, enable_websearch=True, tenant_id='t1', workspace_id=None, llm_routing_context=None, llm_routing_snapshot=None, max_docs_per_query=8, max_rag_tokens=4096, rag_score_threshold=None, max_longterm_entries_per_query=8, max_longterm_tokens=4096, longterm_score_threshold=None, websearch_executor=None, websearch_config=None, tool_planner=None, tools_mode='auto', tool_planner_prompt_id='tools_agent_planner', engine_planner_prompt_id='planner_default', tool_selection_mode=<ToolSelectionMode.STATIC: 'static'>, tool_selection_top_k=20, tool_selection_max_hierarchy_passes=2, tool_selection_hierarchical_llm_pass=False, tool_selection_strategy=None, tool_selection_strategy_id=None, execution_authority_policy=None, execution_authority_policy_id=None, execution_budget_allocation_policy=None, execution_budget_allocation_policy_id=None, tools_context_scope=<ToolsContextScope.CURRENT_MESSAGE_ON...text_budget_policy=None, task_context_assembly_options=None, context_decision_profile=None, metadata={}, execution_boundary_export=None, boundary_event_buffer=None, enable_llm_usage_collection=True, llm_usage_tracker=None, runtime_timeout_ms=None, max_run_retries=0, retry_run_on=frozenset({<RuntimeErrorCode.LLM_ERROR: 'llm_error'>, <RuntimeErrorCode.TOOL_ERROR: 'tool_error'>}), runtime_policies=RuntimePolicies(timeout=TimeoutPolicy(llm_seconds=30.0, tool_seconds=30.0, retrieval_seconds=10.0, storage_seconds=5.0), retry=RetryPolicy(max_attempts=3, backoff_seconds=0.0), fallback=FallbackPolicy(escalate_to_hitl=True), hitl=HitlPolicy(enabled=True, stop_reason='needs_user_input'), data_compliance=DataCompliancePolicy(api_trace_export='redacted', redact_tool_calls_in_api=True)), execution_slot_warn_threshold_ms=None, hitl_default_message=None, run_budget=None, budget_policy=None, trace_db_path=None, integration_profile=None, runtime_event_bus=None, context_engine=None, policy_bundle=None, production_mode=False, security_profile=None, evaluation_profile=None, evaluation_registry=None, signal_collector=None, adaptive_profile=None, resolved_profile_versions=None, prompt_catalog_path=None) = RuntimeContext(config=RuntimeConfig(llm_adapter=<external_contractor_adapter.external_contractor_adapter_agent._ExternalContractorAdapterStubLLM object at 0x00000239B8376ED0>, embedding_manager=None, vectorstore_manager=None, retriever_manager=None, reranker_manager=None, rag_profile=None, retrieval_service=None, enable_rag=False, enable_websearch=True, tenant_id='t1', workspace_id=None, llm_routing_context=None, llm_routing_snapshot=None, max_docs_per_query=8, max_rag_tokens=4096, rag_score_threshold=None, max_longterm_entries_per_query=8, max_longterm_tokens=4096, longterm_score_threshold=None, websearch_executor=None, websearch_config=None, tool_planner=None, tools_mode='auto', tool_planner_prompt_id='tools_agent_planner', engine_planner_prompt_id='planner_default', tool_selection_mode=<ToolSelectionMode.STATIC: 'static'>, tool_selection_top_k=20, tool_selection_max_hierarchy_passes=2, tool_selection_hierarchical_llm_pass=False, tool_selection_strategy=None, tool_selection_strategy_id=None, execution_authority_policy=None, execution_authority_policy_id=None, execution_budget_allocation_policy=None, execution_budget_allocation_policy_id=None, tools_context_scope=<ToolsContextSc...sion_manager=<intergrax.runtime.nexus.session.session_manager.SessionManager object at 0x00000239B67F9F40>, replay_service=None, ingestion_service=None, context_builder=None, rag_prompt_builder=<intergrax.runtime.nexus.prompts.rag_prompt_builder.DefaultRagPromptBuilder object at 0x00000239B32B9370>, user_longterm_memory_prompt_builder=<intergrax.runtime.nexus.prompts.user_longterm_memory_prompt_builder.DefaultUserLongTermMemoryPromptBuilder object at 0x00000239B32138F0>, websearch_executor=None, websearch_prompt_builder=<intergrax.runtime.nexus.prompts.websearch_prompt_builder.DefaultWebSearchPromptBuilder object at 0x00000239B83CD220>, history_layer=<intergrax.runtime.nexus.context.engine_history_layer.HistoryLayer object at 0x00000239B83CC3B0>, llm_usage_run_seq=0, llm_usage_runs=[], llm_usage_lock=<asyncio.locks.Lock object at 0x00000239B32917F0 [unlocked]>, trace_writer=None, governance_service=None, governance_evidence_recorder=None, prompt_registry=<intergrax.prompts.registry.yaml_registry.YamlPromptRegistry object at 0x00000239B32915B0>, artifact_store=None, execution_semaphore=None, policy_bundle=None, max_parallel_per_tenant=None, tool_invoker_close_on_context_close=True).config
-  ```
-
-
-<a id="frz-ten-07"></a>
 ### FRZ-TEN-07 - RED_AT_PREFIX
 
 Mechanism: evidence and diagnostics preserve tenant identity and cannot establish truth for another tenant: MCP client-asserted tenant fails closed.

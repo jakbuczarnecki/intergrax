@@ -351,9 +351,9 @@
     "FRZ-DEBT-03": {
       "negative_tests": [
         {
-          "nt_id": "NT-DEBT-03-1",
-          "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-          "mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2).",
+          "nt_id": "NT-DEBT-03-1c",
+          "node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+          "mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c).",
           "owner_ticket": "T-IGX-051-H"
         }
       ],
@@ -2529,8 +2529,8 @@
       "FRZ-DEBT-03": {
         "owner_ticket": "T-IGX-051-H",
         "seeded_red_required": true,
-        "negative_test_node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-        "mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2)."
+        "negative_test_node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+        "mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c)."
       },
       "FRZ-DEBT-04": {
         "owner_ticket": "T-IGX-051-F",
