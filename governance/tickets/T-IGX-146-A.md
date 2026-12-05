@@ -47,6 +47,29 @@ Regression gate workflow, GitHub settings, merge rights, `intergrax/`, `agents/`
 
 ## Approved
 
+Approved: operator-delegate @ 2026-12-05T10:54:28+01:00
+Delegation: governance/tickets/T-IGX-146-A.md@35561905e566daa66586f1cee6aae680567c0e2d
+Delegate session: local_69776bbd-74c4-42fc-b343-480ff019d33e
+
+Implementer session: local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7
+
+## Operator signing delegation
+
+Commission date: 2026-12-05 (Europe/Warsaw), relayed by the orchestrator session
+`local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7`.
+
+Designated session: an independent signing session started by the orchestrator. Scope: record the granted approval of
+the exact plan digest above in the `Approved` section. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
+Operator decision (given 2026-12-05 to the orchestrator `local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7`, asked "Do you approve all three plans and decisions per the recommendations?", the question covering T-IGX-145-A (digest e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1), T-IGX-146-A (digest 3cfdfb43fc9f2ac542260d4dd1fae991c5d3828a46fb904765b6978bb6c89083) and T-IGX-147-A (digest 5816f2b50562d17981d5ba580ae1cbbe78ed5ced18cc8bad43b64ffd58808b33); the Operator answered (labelled English rendering: "Yes, I approve."). The designated session recomputed the plan digest of T-IGX-146-A (3cfdfb43fc9f2ac542260d4dd1fae991c5d3828a46fb904765b6978bb6c89083) at ticket@35561905e (PR 924) and it matches the approved digest.
+
+Decisions approved: D-1 yes (tolerance rule (a)-(d) and the gate-witness proof of (d)); D-2 = the stricter variant: the Regression gate workflow and scripts/ci/run_regression_gate_ci.py are also File Exchange trust anchors.
+
+R-2 attestation supplied by the designated session (`local_69776bbd-74c4-42fc-b343-480ff019d33e`):
+
+> I am a newly started agent session, `local_69776bbd-74c4-42fc-b343-480ff019d33e`, dedicated solely to recording the Operator's granted approval of the T-IGX-146-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved
