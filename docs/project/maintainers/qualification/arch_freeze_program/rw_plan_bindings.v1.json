@@ -1663,6 +1663,14 @@
           {
             "path": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
             "reason": "AF-W2-CLOSURE-03 FRZ-BND-06 NT-BND-06-1 owner test declared in PLAN_T-IGX-043-J"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_prefix_4bb21af5.log",
+            "reason": "plan amendment A1 section 11.5"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_pin_4fad6fe9.log",
+            "reason": "plan amendment A1 section 11.5"
           }
         ]
       },
