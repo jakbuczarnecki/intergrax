@@ -52,7 +52,7 @@ GCA STRICT re-implementation (Package B); OTLP transport (Package A); COMPAT/REP
 
 ## Lifecycle state
 
-in_progress
+quality_gate
 
 ## Checkpoint
 
@@ -76,3 +76,11 @@ in_progress
 - **Static check:** `memory_provider_admission.py` has no `runtime.nexus` reference; the five Package 0 GCA files show no diff between `4c522ac1d` and `3f24b7bdb`.
 - **Pending:** pytest/ruff/`igx_gov ticket` replay on an exact SHA and a distinct-session verifier before `quality_gate`.
 - **R19:** defined above; independent exact-SHA audit not run. No G6/IIAC/FRZ claim.
+
+## EC checkpoint — verification replay for quality_gate (executor run; not independent acceptance)
+
+- **Subject:** commit `9d45d98946a4c8c4ed69c0eed12dc3828c553f8c`, tree `912d8dcfec2d028cc89572719191ffbd28b0b352` (merge of `development` @ `938d71c66`, including the `T-IGX-097-B` change to `strict_external_work_authoritative_factory_injection.py`).
+- **Pytest (one run):** 122 passed, exit 0: Nexus encapsulation gate 8, plugin ABI gate 6, D4 strict GCA launcher 26, session/memory admission set 69, `test_strict_host_dependency_injection.py` 13. This supersedes the 1 failure recorded in `EC04-RESUME-06`; that RED state was not replayed in this session.
+- **Static:** `ruff check` on `memory_provider_admission.py` and the five GCA files passed; `git grep` for the four rejected mechanisms in `intergrax/`, `agents/`, `applications/` returned no match; `git diff --check` of this ticket's change is clean.
+- **R19 (a):** `T-IGX-097-B` and `098-B..E` each carry at least one `Approved:` line.
+- **Open:** distinct-session verifier replay, R19 independent exact-SHA audit. No G6/IIAC/FRZ or Package 0 close claim.
