@@ -14,7 +14,7 @@ This scaffold records scope only. No PASS, FRZ promotion, or independent-verific
 
 ## Plan digest
 
-Plan digest: a090ddd27cdb89434f49bb9f1b8bde8220a2ea14cfb45bc10dc8256ceaab4254
+Plan digest: cd6f4d97c329553b6272d750483be0f2733c1749233cc8bc9195c71ec506e438
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-J.md`](plans/PLAN_T-IGX-043-J.md).
 
@@ -44,9 +44,11 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-12-04T19:27:29+01:00
+Approved: operator-delegate @ 2026-12-05T08:41:18+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
-Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
+Delegate session: local_ddcf54c3-0c4e-4547-8126-cd958d716ebf
+
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `a090ddd27cdb89434f49bb9f1b8bde8220a2ea14cfb45bc10dc8256ceaab4254`): operator-delegate @ 2026-12-04T19:27:29+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556 | Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
 
 Superseded approval (historical; ticket `Plan digest:` line before this signature was `3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d`): operator @ 2026-11-21T12:00:00+01:00 | Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 

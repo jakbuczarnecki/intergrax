@@ -10,6 +10,7 @@ from enum import Enum
 
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
+from intergrax.contracts.execution_identity import validate_execution_id
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasW1LabStopEvidence,
@@ -18,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ResourceAccountingEvidence,
     StructuredSearchStopReason,
 )
+from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
 
 
 class SearchAdmissionOutcome(str, Enum):  # noqa: UP042
@@ -181,7 +183,10 @@ class AgentDesignSearchPolicy:
             return self._unreconciled_evidence()
         amounts = BudgetUsageTotals(total_tokens=int(tokens))
         try:
-            self.ledger.consume_budget(execution_id, amounts)  # type: ignore[arg-type]
+            # The search policy owns the root execution: register it in the Run pool before consuming.
+            participant = validate_execution_id(execution_id)
+            self.ledger.ensure_shared_participant(participant, parent_execution_id=ROOT_BUDGET_POOL_PARENT)
+            self.ledger.consume_budget(participant, amounts)
         except Exception as exc:
             self._ledger_error = type(exc).__name__
             return self._unreconciled_evidence()

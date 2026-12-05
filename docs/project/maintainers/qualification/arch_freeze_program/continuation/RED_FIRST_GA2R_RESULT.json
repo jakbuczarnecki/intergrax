@@ -288,6 +288,25 @@
       "summary": "2 failed, 2 passed in 80.28s (0:01:20)",
       "log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
       "overlay": {}
+    },
+    {
+      "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
+      "exit": 1,
+      "summary": "2 failed, 6 passed in 10.68s",
+      "log_sha256": "0d6fa5b28e9429ade0a23d1b949adc05d17b1fd2515b4bd6e9f6f44eb9c118f1",
+      "overlay": {
+        "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py": {
+          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
+          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053"
+        }
+      }
+    },
+    {
+      "prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073",
+      "exit": 1,
+      "summary": "7 failed, 12 passed in 1.43s",
+      "log_sha256": "73ee5babf7912c6447f27e0c573f8cbfa65f32f347088fef24025a5d71d08e33",
+      "overlay": {}
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -296,8 +315,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 17,
-    "EVIDENCE_MISSING": 3
+    "RED_AT_PREFIX": 19,
+    "EVIDENCE_MISSING": 1
   },
   "rows": [
     {
@@ -772,11 +791,30 @@
     },
     {
       "frz_id": "FRZ-DEBT-04",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1)",
-      "reason": "The cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "PARTIAL inside frozen scope = 0: A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3).",
+      "reason": "Mechanism-aligned prefix FAILED: the inventory gate accepted a register that declares an undisposed PARTIAL row. The identical test PASSED once the gate checks declarations against Table B and the exception register (T-IGX-051-F amendment A1).",
       "due_ticket": "T-IGX-051-F",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails",
+          "counted": true,
+          "prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073",
+          "fix_commit": "489a1313b6df0ad9778a6663fdb33ae88ff9cd28",
+          "pin_sha": "489a1313b6df0ad9778a6663fdb33ae88ff9cd28",
+          "test_blob_sha": "babc47a6a1b79126cb54834d527a28650382564c",
+          "pin_blob_sha": "babc47a6a1b79126cb54834d527a28650382564c",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R999' in []",
+            "tests\\unit\\architecture\\test_rw_gates_partial_inventory.py:127: AssertionError"
+          ],
+          "prefix_log_sha256": "73ee5babf7912c6447f27e0c573f8cbfa65f32f347088fef24025a5d71d08e33",
+          "pin_log_sha256": "1603934616735b7d3331b52aa364f47032347362b03a46201bf413d05af71b69"
+        },
         {
           "node": "tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard",
           "counted": false,
@@ -793,7 +831,8 @@
           ],
           "prefix_log_sha256": "847eef1e2e05dd486c21096817a05f8d1bc8e4f797e144557a03c49d6cdd5c55"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "cfba6798fb530b0808c518b5493c9194c7f22073"
     },
     {
       "frz_id": "FRZ-EXE-02",
@@ -1482,11 +1521,30 @@
     },
     {
       "frz_id": "FRZ-TYP-05",
-      "status": "EVIDENCE_MISSING",
-      "mechanism": "string-dispatch substitute for typed contract = 0: ratchet on new string-keyed dispatch (NT-TYP-05-1)",
-      "reason": "The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism.",
+      "status": "RED_AT_PREFIX",
+      "mechanism": "string-dispatch substitute for typed contract = 0: A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3).",
+      "reason": "Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.",
       "due_ticket": "T-IGX-051-G",
       "nodes": [
+        {
+          "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
+          "counted": true,
+          "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
+          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
+          "pin_sha": "00c9832a67da464095238d7998ba831fea68f680",
+          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
+          "pin_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
+          "prefix_result": "FAILED",
+          "prefix_run_exit": 1,
+          "pin_result": "PASSED",
+          "pin_run_exit": 0,
+          "assertion_lines": [
+            "E       assert 0 == 1",
+            "tests\\unit\\architecture\\test_rw_typ05_string_dispatch_reduction.py:181: AssertionError"
+          ],
+          "prefix_log_sha256": "0d6fa5b28e9429ade0a23d1b949adc05d17b1fd2515b4bd6e9f6f44eb9c118f1",
+          "pin_log_sha256": "ab14e621e3fe5891022376ec9fa820456fe856582721be12e94b7580f63d19e7"
+        },
         {
           "node": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails",
           "counted": false,
@@ -1537,7 +1595,8 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ]
+      ],
+      "red_first_prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595"
     }
   ],
   "unchanged_operator_dispositions": [

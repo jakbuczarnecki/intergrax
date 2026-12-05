@@ -16,7 +16,7 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-051-G.md`.
 
 ## Plan digest
 
-Plan digest: d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26
+Plan digest: f1f620d5063ea45e8d7e041b08084c941a6e66ff6b5b27eda21329d2166fadad
 
 ## Operator signing delegation (batch of 2026-12-04)
 
@@ -38,6 +38,8 @@ The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (ame
 
 Plan digest covered: 4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa
 
+Annotation (2026-12-05): the digest above is the batch reference; it is superseded by the signed plan digest `d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26` (see the approval section).
+
 The canonical plan file carries amendment A1. The counts measured at the implementation pin still return to the Operator (P-1b, Q-TYP05-02).
 
 Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-051-G, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
@@ -46,9 +48,11 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator-delegate @ 2026-12-04T19:27:29+01:00
+Approved: operator-delegate @ 2026-12-05T08:41:18+01:00
 Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
-Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
+Delegate session: local_ddcf54c3-0c4e-4547-8126-cd958d716ebf
+
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26`): operator-delegate @ 2026-12-04T19:27:29+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556 | Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
 
 Superseded approval (historical; ticket `Plan digest:` line before this signature was `d4e9005e793e3c429839580bc305400fc2d8dd299c46d2e9336b0ef37c7b7e3d`): operator-delegate @ 2026-11-24T18:15:00+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/continuation/OPERATOR_DECISIONS_AUTONOMY.md@0889a64bf93003548b73e3e282b09e3bc0be20b8 | Delegate session: package-c-publication
 
@@ -81,6 +85,8 @@ Commands and paths are only in the promoted plan §7; this ticket does not run p
 Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C3. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa`.
 
 This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A1 (section 7, FRZ-TYP-05 OP-B red-first); the approval block above does not cover it. The counts measured at the implementation pin come back to the Operator (row P-1b, Q-TYP05-02).
+
+Annotation (2026-12-05): the statements of this note that the digest is unsigned and that amendment A1 is not covered are superseded by the signed plan digest `d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26` (see the approval section).
 
 ## Lifecycle state
 

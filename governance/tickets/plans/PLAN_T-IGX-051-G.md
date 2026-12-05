@@ -199,6 +199,51 @@ The repository pytest plugin isolates cache and basetemp per invocation, so no c
 | Q-TYP05-01 | TYP-05 reduction target | closed by P-1b: ratchet, `new_tables_allowed: 0` | decided (2026-12-04) |
 | Q-TYP05-02 | The `string_keyed_dispatch_tables` count and the other baseline counts measured at the pin | recorded as measured, frozen only after confirmation | Operator |
 
+## 8. Amendment A2 - FRZ-TYP-05 overlay validation and red-first log binding
+
+Supersedes, for the paths of 8.5 only: the exclusion "every other script" and "every other `docs/` path" of 7.6; its exclusion of `rw_plan_bindings.v1.json`, `rw_plan.v1.json`, `RW_PLAN.md` and `SOURCES.sha256` for the binding commit of 8.3 only; and section 3c as far as it covers the two files of 8.2. It also supersedes, for the paths of 8.5 only, these sentences: "No other `docs/` path is in the write set" in the "Amended by A1" paragraph of section 3c; "`RW_PLAN.md` is not in this write set" in section 4; and "No other `docs/` path is added" in 7.6. For the ledger files (`rw_plan_bindings.v1.json`, `rw_plan.v1.json`, `RW_PLAN.md`, `SOURCES.sha256`) each of these supersessions holds for the binding commit of 8.3 step 1 only. Everything else is unchanged. Not implemented before a recorded approval of this digest.
+
+### 8.1 Gap at base `93d1efd89d47b684571c366ba8c37e3e9dc16a83`
+
+The prefix of 7.7 is a commit where `tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py` already exists with an older version, and only the amended file is overlaid from the fix commit. `_validate_op_b_test_version_integrity` in `scripts/governance/verify_rw_plan_phase_check3.py` reads a declared overlay only when the test file is missing at the prefix, so it refuses this evidence with "test_blob_sha does not match test file at prefix_sha".
+
+### 8.2 Change
+
+1. `scripts/governance/verify_rw_plan_phase_check3.py`, `_validate_op_b_test_version_integrity` only: a declared overlay is also read when the prefix holds another version of the test file. It is accepted only if the overlay blob equals the node test blob, the overlay `fix_commit` holds that blob, and, for a file present at the prefix, `fix_commit` differs from the prefix, the prefix is its ancestor and it is the pin or an ancestor of the pin. The last condition fails with "overlay fix_commit must lie between prefix_sha and pin_sha". Without a declared overlay the refusal is unchanged. The behaviour for a file missing at the prefix is unchanged. No other check is relaxed.
+2. `tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_modified_overlay.py` (new). Cases: a declared overlay of a modified file is accepted; the same without an overlay is refused; an overlay blob other than the executed test is refused with "overlay test_blob_sha mismatch"; a `fix_commit` without that blob is refused with "overlay blob does not match test_blob_sha"; a `fix_commit` that holds the blob but is not the pin or its ancestor is refused; a prefix that holds an older blob and is not an ancestor of `fix_commit`, while `fix_commit` is the pin, is refused. The last two assert the text "must lie between"; the last is built by replacing the module's git readers, so it needs no particular repository history.
+
+### 8.3 Order
+
+1. Binding commit, before any prefix run: add to `tickets.T-IGX-051-G.write_set.extra_paths` in `rw_plan_bindings.v1.json` the two paths of 8.2 and the two log paths of 8.5; regenerate `rw_plan.v1.json` and `RW_PLAN.md` with `uv run python scripts/governance/build_rw_plan.py`; update the changed digests in `SOURCES.sha256`. No other binding, row status or text is edited by hand.
+2. (R) test commit: five of the six cases fail with `AssertionError`, because the current validator ignores the overlay of a file present at the prefix: the accepting case, "overlay test_blob_sha mismatch", "overlay blob does not match test_blob_sha" and the two "must lie between" cases. Only the refusal without an overlay passes.
+3. (G) validator commit: all cases pass.
+4. New FRZ-TYP-05 runs per 7.7 steps 1 and 2: prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` with only the amended test file overlaid from `00c9832a67da464095238d7998ba831fea68f680`, then the pin, each in a worktree made per `/igx-worktree`; the two logs are overwritten and committed.
+
+Settlement of the row stays with the `T-IGX-073-E` settlement note (7.6) and starts only after step 4.
+
+### 8.4 Earlier deviations
+
+- Commits `6b4aa2ba3` (test) and `6838a1f2c` (validator) were made outside every signed write set. They are reverted by `51ea70d12`. The ledger settlements that relied on them (`7096d1784`, `1cf56127a`) are reverted by `b36d78b60` and `bf6cb04da`. History is not rewritten, nothing is ratified after the fact, and the change is made again only after a recorded approval.
+- The two FRZ-TYP-05 logs of commit `261a1e195` were produced before their paths were bound in `rw_plan_bindings.v1.json`. They are not counted as OP-B evidence; the runs of 8.3 step 4 replace them.
+
+### 8.5 Exact write set of this amendment
+
+- `scripts/governance/verify_rw_plan_phase_check3.py`
+- `tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_modified_overlay.py` (new)
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json` (the entry of 8.3 step 1 only)
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json` (regenerated)
+- `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md` (regenerated)
+- `docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256` (digests of the three files above)
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_27f6eff4.log`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log`
+- `governance/tickets/T-IGX-051-G.md`, `governance/tickets/plans/PLAN_T-IGX-051-G.md`
+
+If the binding commit makes the builder or a governance test require an edit outside this list, the implementer stops and escalates.
+
+### 8.6 Verification
+
+`uv run pytest tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_modified_overlay.py tests/unit/governance/test_verify_rw_plan_phase_check3.py tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py tests/unit/governance/test_verify_rw_plan_phase_check3_pre_g2_gate.py tests/unit/governance/test_build_rw_plan.py -q`; `uv run ruff check` on the two Python files; `uv run python scripts/governance/verify_rw_plan_phase_check3.py`; `uv run python -m scripts.governance.igx_gov ticket`.
+
 ## Plan digest
 
 Computed with `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-051-G.md`. The value is recorded outside this file, because a plan cannot contain its own digest.

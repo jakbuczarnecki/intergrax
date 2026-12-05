@@ -148,6 +148,32 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - FRZ-DEBT-03 (T-IGX-051-H): GA2R `RED_AT_PREFIX` from the merged seeded run; prefix `7e7bb3d7d7af02a7881e4df8882a3e4993b22af7`, fix and pin `3bbb3381cfb4224268434f408dc132c84db1bc2f`; binding moved to NT-DEBT-03-1c.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
+## OP-B binding note: FRZ-BND-06 red-first logs (2026-12-05)
+
+- Settlement note under T-IGX-043-J amendment A1 section 11.4: both log paths are bound before the prefix run (prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`, pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`).
+- This record claims no PASS, closure or verification.
+
+## OP-B settlement: FRZ-TYP-05 (2026-12-05)
+
+- FRZ-TYP-05 (T-IGX-051-G amendment A1): GA2R `RED_AT_PREFIX`; prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` with the test file overlaid from `00c9832a67da464095238d7998ba831fea68f680` (fix and pin); witness NT-TYP-05-3.
+- Validator corrective: a declared test overlay is also honoured when the prefix holds an older version of the test file, only if the overlay commit holds the witnessed blob and lies between prefix and pin. RED `454be0611fb7914d5c33443a0f6094fc5a5be91f`, GREEN `6127b4814c78a71299dd970519494e63dbfe3553`.
+- FRZ-BND-06 is not settled and stays EVIDENCE_MISSING. The tracked runs (prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`, pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`) witness only the queue adapter offender. The requirement covers hosting, queue, MCP and HTTP transport adapters; the gate scope signed in T-IGX-043-J 11.3 does not read HTTP adapters such as `intergrax/debug/router.py`, `intergrax/debug/app.py` or `applications/local_workspace_application/serving/fastapi_router.py`, which import `RuntimeEventPersistence` from a governed namespace.
+- FRZ-DEBT-04 stays EVIDENCE_MISSING: T-IGX-051-F section 9.3 disposition is not recorded.
+- Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
+## OP-B binding note: FRZ-DEBT-04 red-first logs (2026-12-05)
+
+- Settlement note under T-IGX-051-F amendment A1 sections 9.4 and 9.5: both log paths are bound before the prefix run (prefix `cfba6798fb530b0808c518b5493c9194c7f22073`, pin `489a1313b6df0ad9778a6663fdb33ae88ff9cd28`).
+- This record claims no PASS, closure or verification.
+
+## OP-B settlement: FRZ-DEBT-04 (2026-12-05)
+
+- FRZ-DEBT-04 (T-IGX-051-F amendment A1): GA2R `RED_AT_PREFIX`; prefix `cfba6798fb530b0808c518b5493c9194c7f22073`, fix and pin `489a1313b6df0ad9778a6663fdb33ae88ff9cd28`; witness NT-DEBT-04-3; identical test blob, no overlay.
+- Owner plan authority: `PLAN_T-IGX-051-F.md` section 9.5 assigns the settlement of this row in the ledger files to T-IGX-073-E (section 9.4 covers the log path binding). The FRZ-TYP-05 settlement above rests on `PLAN_T-IGX-051-G.md` amendment A2.
+- Section 9.3 precondition: Operator decision of 2026-12-05, variant A, relayed by the ARCH-FREEZE orchestrator session, recorded as exception EX-D6-05 in `PDC_EXCEPTION_REGISTER.md` (owner T-IGX-051-B). PDC-D6-R024 stays PARTIAL and the F-D6-10 gap stays open; no rating is accepted and no PASS is recorded.
+- This supersedes the earlier statements that FRZ-DEBT-04 stays EVIDENCE_MISSING. FRZ-BND-06 stays EVIDENCE_MISSING for the reason recorded above.
+- Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

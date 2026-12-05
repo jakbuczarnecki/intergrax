@@ -75,6 +75,7 @@ class AgentStaticGate:
         authoritative_tenant_id: str,
         authoritative_workspace_id: str,
         task_class: str,
+        dispatched_merge_strategy: MergeStrategy | None = None,
     ) -> StaticGateDecision:
         record = self._profile_store.get(baseline.baseline_version_id)
         if record is None:
@@ -132,6 +133,18 @@ class AgentStaticGate:
                 reason="objective scope mismatch",
                 rule_ids=("scope_mismatch",),
                 rejection_evidence=None,
+            )
+        if (
+            dispatched_merge_strategy is not None
+            and merge_strategy_configuration_digest(dispatched_merge_strategy) != baseline.baseline_configuration_digest
+        ):
+            return StaticGateDecision(
+                passed=False,
+                reason="dispatched baseline strategy differs from the validated baseline",
+                rule_ids=("baseline_dispatch_mismatch",),
+                rejection_evidence=freeze_adas_json_object(
+                    {"dispatched_merge_strategy": dispatched_merge_strategy.value}
+                ),
             )
         return StaticGateDecision(passed=True, reason="baseline verified", rule_ids=(), rejection_evidence=None)
 

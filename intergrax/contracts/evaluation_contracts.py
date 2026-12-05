@@ -208,9 +208,9 @@ class EvalSubjectOutput(BaseModel):
     output_text: str = ""
     tool_calls: tuple[str, ...] = ()
     cited_ids: tuple[str, ...] = ()
-    cost: float = Field(default=0.0, ge=0.0)
-    latency_ms: float = Field(default=0.0, ge=0.0)
-    tokens: int = Field(default=0, ge=0)
+    cost: float | None = Field(default=0.0, ge=0.0)
+    latency_ms: float | None = Field(default=0.0, ge=0.0)
+    tokens: int | None = Field(default=0, ge=0)
     error: str | None = None
 
 
@@ -260,9 +260,9 @@ class EvalScenarioTelemetry(BaseModel):
 
     scenario_id: str
     output_digest: str
-    cost: float = Field(default=0.0, ge=0.0)
-    latency_ms: float = Field(default=0.0, ge=0.0)
-    tokens: int = Field(default=0, ge=0)
+    cost: float | None = Field(default=0.0, ge=0.0)
+    latency_ms: float | None = Field(default=0.0, ge=0.0)
+    tokens: int | None = Field(default=0, ge=0)
     error: str | None = None
 
 
@@ -278,7 +278,7 @@ class EvalRunMetrics(BaseModel):
     human_pass_rate: float | None
     human_pending: int
     successes: int
-    total_cost: float
+    total_cost: float | None
     cost_to_success: float | None
     mean_latency_ms: float | None
     p95_latency_ms: float | None
@@ -422,8 +422,11 @@ class EvalRun(BaseModel):
 
         humans = of(EvaluatorKind.HUMAN)
         successes = sum(1 for ok in self.scenario_successes().values() if ok)
-        total_cost = sum(item.cost for item in self.telemetry)
-        latencies = [item.latency_ms for item in self.telemetry]
+        # One unknown (None) measurement makes the aggregate unknown; it is never counted as zero.
+        costs = [item.cost for item in self.telemetry if item.cost is not None]
+        total_cost = sum(costs) if len(costs) == len(self.telemetry) else None
+        measured = [item.latency_ms for item in self.telemetry if item.latency_ms is not None]
+        latencies = measured if len(measured) == len(self.telemetry) else []
         return EvalRunMetrics(
             scenario_count=len({item.scenario_id for item in self.telemetry}),
             deterministic_pass_rate=_rate(of(EvaluatorKind.DETERMINISTIC)),
@@ -433,7 +436,7 @@ class EvalRun(BaseModel):
             human_pending=sum(1 for item in humans if item.status is EvaluatorOutcomeStatus.PENDING),
             successes=successes,
             total_cost=total_cost,
-            cost_to_success=(total_cost / successes) if successes else None,
+            cost_to_success=(total_cost / successes) if successes and total_cost is not None else None,
             mean_latency_ms=(sum(latencies) / len(latencies)) if latencies else None,
             p95_latency_ms=_percentile(latencies, 0.95) if latencies else None,
         )

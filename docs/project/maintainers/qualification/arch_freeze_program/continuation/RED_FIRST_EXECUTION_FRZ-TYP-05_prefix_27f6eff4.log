@@ -2,18 +2,10 @@ $ git rev-parse HEAD (prefix; only the amended test file overlaid from 00c9832a6
 27f6eff4c87078df1b3cf720e8fbf944d5f8f595
  M tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py
 $ uv run --frozen pytest tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py
-Using CPython 3.12.11
-Creating virtual environment at: .venv
-   Building intergrax-ai @ file:///D:/Projekty/_wt/intergrax/af-typ-prefix
-      Built intergrax-ai @ file:///D:/Projekty/_wt/intergrax/af-typ-prefix
-warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
-         If the cache and target directories are on different filesystems, hardlinking may not be supported.
-         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
-Installed 69 packages in 14.08s
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
-cachedir: build\pytest\53176-c966f617\pytest-cache
-rootdir: D:\Projekty\_wt\intergrax\af-typ-prefix
+cachedir: build\pytest\44188-10f75458\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\t5-pre
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
@@ -25,7 +17,7 @@ tests\unit\architecture\test_rw_typ05_string_dispatch_reduction.py ....F [ 62%]
 ================================== FAILURES ===================================
 ____________ test_nt_typ05_3_new_string_keyed_dispatch_table_fails ____________
 
-tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-typ-prefix/build/pytest/53176-c966f617/test_nt_typ05_3_new_string_key0')
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/t5-pre/build/pytest/44188-10f75458/test_nt_typ05_3_new_string_key0')
 
     def test_nt_typ05_3_new_string_keyed_dispatch_table_fails(tmp_path: Path) -> None:
         """NT-TYP-05-3: a new string-keyed table of callables looked up by variable key fails the gate."""
@@ -50,7 +42,7 @@ E       assert 0 == 1
 tests\unit\architecture\test_rw_typ05_string_dispatch_reduction.py:181: AssertionError
 ____________ test_nt_typ05_3m_baseline_missing_required_key_fails _____________
 
-tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/af-typ-prefix/build/pytest/53176-c966f617/test_nt_typ05_3m_baseline_miss0')
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/t5-pre/build/pytest/44188-10f75458/test_nt_typ05_3m_baseline_miss0')
 
     def test_nt_typ05_3m_baseline_missing_required_key_fails(tmp_path: Path) -> None:
         """NT-TYP-05-3m: a baseline without a required typ05 total is rejected."""
@@ -69,5 +61,5 @@ tests\unit\architecture\test_rw_typ05_string_dispatch_reduction.py:211: Assertio
 =========================== short test summary info ===========================
 FAILED tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails
 FAILED tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3m_baseline_missing_required_key_fails
-========================= 2 failed, 6 passed in 6.43s =========================
+======================== 2 failed, 6 passed in 10.68s =========================
 exit=1
