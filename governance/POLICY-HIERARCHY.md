@@ -23,3 +23,11 @@ FRZ-* and qualification statuses live under `docs/project/maintainers/qualificat
 
 - **TECHNICAL:** exit-code gates (`verify_commit_ticket_refs.py`, push gate, CI jobs, governance pytest).
 - **PROCEDURAL:** Cursor rules, skills, ticket lifecycle fields — honored by agents and operators; verified by consistency scripts where noted.
+
+## Policy source classes
+
+- **Product:** what is built and accepted (roadmaps, architecture, requirements, acceptance criteria).
+- **Authorization:** who may do what and when (Operator decisions, delegation and authorization records, ticket approvals).
+- **Procedure:** how work is executed (rules, skills, hooks, verifiers, merge policy).
+
+Layer A (`agent-env/`, `governance/agent-control-plane/`, `governance/merge_policy/`, `.claude/` and `.cursor/` settings, hooks) is above layer B (tickets, plans, SPEC). Layer B may narrow a layer A rule for one task, never widen it.

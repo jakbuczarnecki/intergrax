@@ -1,27 +1,45 @@
 # © Artur Czarnecki. All rights reserved.
-"""Guarded agent merge of a PR into ``development`` (T-IGX-145-A).
+"""Guarded agent merge of a PR into ``development`` (T-IGX-145-A, T-IGX-152-A).
 
 An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in the harness. Every condition below
 must hold, otherwise nothing is merged:
 
-- C1 the ``Ref:`` ticket at the head SHA is approved: plan digest matches, valid approval block, state post-plan;
+- C1 the ``Ref:`` ticket at the head SHA is approved: plan digest matches, valid approval block, state post-plan; a
+  delegation is valid only when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the
+  record at that sha authorizes the ticket (exact full ID in an Annex A / authorized table row or an
+  ``Authorized:`` line; see ``record_authorizes``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
-- C3 every required check is green on that head SHA and no check is pending or failed;
+- C3 every required check is green on that head SHA and no check is pending; a failed ``governance-fast`` passes only
+  through an ``expected_red`` entry of the base policy that equals the failing JUnit node IDs of the exact head SHA
+  and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
-  or for an ancestor whose later commits touch only the ticket file;
+  or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer;
-- C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date);
-- C7 squash only, with the ``Ref:`` trailer in the squash body; never ``--admin`` or ``--auto``;
-- C8 no protected path (``governance/merge_policy/protected_paths.yaml``, compared case-insensitively) is touched,
+- C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date,
+  else BLOCK_PUBLICATION: update the branch);
+- C7 ``--merge`` when the ticket is named in ``AF_EXECUTION_AUTHORIZATION_RECORD.md`` at ``origin/development``,
+  ``--squash`` otherwise; both bodies end with the ``Ref:`` trailer; never ``--admin`` or ``--auto``;
+- C8 default deny: every changed path (old and new side of a rename, case-folded) must match ``agent_mergeable`` and
+  no ``never_agent_mergeable`` / ``protected_paths`` entry, and no other ticket's approval or review fields change;
   else exit 3 (human merge). The changed paths are the union of ``gh pr view`` files (capped at 100) and
-  ``git diff --name-only origin/development...<head>``; an unresolvable head fails closed.
+  ``git diff --name-only origin/development...<head>``; an unresolvable head, an incomplete list or an unreadable or
+  invalid policy is exit 3. Every changed path (own ticket aside) must also be in the ``## Write set`` of the approved
+  plan as read at ``origin/development``; a missing or unparseable section is exit 3.
+- Approval binding: ``Plan:`` (must be ``governance/tickets/plans/PLAN_<id>.md``), ``Plan digest:``, the approval
+  block and ``Implementer session:`` of the own ticket must equal ``origin/development``; a newly added approval is
+  accepted only as a validating ``operator-delegate`` block (exit 3 otherwise). A record that names the ticket only
+  by range, wildcard or prose is exit 3 (Operator merge or exact-ID addendum). The same grammar decides C7.
+
+Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
+(exit 3 on any difference). After the merge the merge commit is verified: merge parents (base, head), squash parent
+base, tree equal to the head tree; a mismatch is STOP_EXECUTION (exit 3, escalate). These are local controls.
 
 The policy is read from the freshly fetched ``origin/development``, never from the working tree. File Exchange PRs
 (one SPEC.md or REPORT.md under ``coordination/``, D-4) skip C1/C4/C5 and need the File Exchange check plus the role
 match: a SPEC PR body names ``Architect session: <merging session>``; a REPORT receipt names the merging session as
 ``executor_session`` and a different ``verifier.session_id``. Exit codes: 0 ok, 2 condition failed, 3 human merge
-required, 125 tool failure.
+required or STOP_EXECUTION, 125 tool failure.
 """
 
 from __future__ import annotations
@@ -32,19 +50,24 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
 
+from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
     POST_PLAN_STATES,
     implementer_session,
     parse_approval_block,
     parse_state,
+    record_names_ticket,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -56,6 +79,56 @@ EXIT_OK = 0
 EXIT_FAIL = 2
 EXIT_HUMAN = 3
 EXIT_TOOL = 125
+
+AUTH_RECORD_REL = "docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md"
+# Merge-control files whose working-copy blob must equal origin/development (self-check; same list in the bash guard).
+SELF_CHECK_FILES = (
+    "scripts/governance/agent_merge.py",
+    "scripts/governance/ticket_approval.py",
+    "scripts/governance/plan_digest.py",
+    "scripts/governance/verify_plan_approval.py",
+    "scripts/governance/verify_ticket_lifecycle.py",
+    "scripts/hooks/igx_bash_guard.py",
+    "scripts/hooks/igx_hooklib.py",
+    "governance/merge_policy/protected_paths.yaml",
+    "governance/agent-control-plane/role_registry.yaml",
+    "scripts/__init__.py",
+    "scripts/governance/__init__.py",
+    "governance/agent-control-plane/task_lifecycle.yaml",
+)
+SELF_CHECK_DIR = "scripts/governance/igx_gov"
+EXPECTED_RED_CHECK = "Regression gate / governance-fast"
+EXPECTED_RED_WORKFLOW = "unit-tests.yml"
+ARTIFACT_RE = re.compile(r"^governance-fast-[0-9a-f]{40}-([0-9]+)-([0-9]+)$")
+TICKET_PATH_RE = re.compile(r"^governance/tickets/t-igx-[0-9]{3}-[a-z]\.md$")
+TICKET_FIELD_PREFIXES = (
+    "Approved:", "Delegation:", "Delegate session:", "Implementer session:", "Plan:", "Plan digest:",
+)  # fmt: skip
+RUN_ID_RE = re.compile(r"/actions/runs/([0-9]+)(?:/|$)")
+STAGE_RE = re.compile(r"^W[0-8]$")
+WRITE_SET_RE = re.compile(r"^##\s+Write set\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
+BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+# Negation and condition words: a table row carrying any of them never authorizes.
+NEGATION_RE = re.compile(
+    r"\b(?:excluded|exclude|excludes|excluding|except|not|no|revoked|revokes|withdrawn|withdraws|deferred|defers|"
+    r"reserved|predecessor|superseded|supersedes|pending|draft|rejected|denied|cancell?ed|blocked|removed|"
+    r"expired|suspended|conditional|conditionally|if|unless|until|provided|subject to|only after)\b|out of scope",
+    re.IGNORECASE,
+)
+# ``Authorized:`` line: label, then only exact full ticket IDs separated by commas or spaces.
+AUTHORIZED_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s+)?(?:\*\*)?Authori[sz]ed(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$", re.IGNORECASE
+)
+FULL_ID_RE = re.compile(r"^T-IGX-[0-9]{3,4}-[A-Z]$")
+AUTHORIZED_HEADING_RE = re.compile(r"^##[ \t]+(?:Annex A|Authori[sz]ed tickets)[ \t]*$")
+HEADING_RE = re.compile(r"^\s{0,3}#{1,6}(?:\s|$)")
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+HTML_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+# Delegation records live only under the qualification record tree (AF, PDC, EQO, MCP, ... records).
+DELEGATION_RECORD_DIRS = ("docs/project/maintainers/qualification/",)
+LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
+REVIEW_ANY_RE = re.compile(r"^Review:.*$", re.MULTILINE)
 
 SESSION_RE = re.compile(r"^(?:local|cloud|remote)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -81,6 +154,99 @@ class ToolError(RuntimeError):
     """A git or gh call failed; the guard cannot decide."""
 
 
+class HumanRequired(RuntimeError):
+    """Fail closed to the Operator (exit 3): incomplete file list, unreadable or invalid policy."""
+
+
+def _record_lines(text: str) -> list[str]:
+    """Record lines without HTML comments (multi-line included) and fenced code blocks."""
+    text = HTML_COMMENT_RE.sub("", text.replace("\r\n", "\n"))
+    out: list[str] = []
+    fence = ""
+    for line in text.split("\n"):
+        match = FENCE_RE.match(line)
+        if fence:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence):
+                fence = ""
+            continue
+        if match:
+            fence = match.group(1)
+            continue
+        out.append(line)
+    return out
+
+
+def record_authorizes(text: str, ticket: str) -> bool:
+    """Strict positive grammar. A record authorizes the ticket only by
+    - an ``Authorized:`` line holding nothing but exact full IDs (commas/spaces) that include the ticket, or
+    - a table row under a heading that is exactly ``## Annex A`` or ``## Authorized tickets`` (until the next
+      heading of any level) whose first cell is the exact ID and no cell carries a negation or condition word.
+    Fenced code blocks and HTML comments are ignored."""
+    tid, in_annex = ticket_id(ticket), False
+    for line in _record_lines(text):
+        if HEADING_RE.match(line):
+            in_annex = bool(AUTHORIZED_HEADING_RE.match(line.rstrip()))
+            continue
+        label = AUTHORIZED_LINE_RE.match(line)
+        if label:
+            ids = [t.strip("`") for t in re.split(r"[,\s]+", label.group(1).strip()) if t]
+            if ids and all(FULL_ID_RE.match(t) for t in ids) and tid in ids:
+                return True
+            continue
+        stripped = line.strip()
+        if not in_annex or not stripped.startswith("|"):
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if cells and cells[0].strip("`") == tid and not any(NEGATION_RE.search(c) for c in cells):
+            return True
+    return False
+
+
+def delegation_path_allowed(path: str) -> bool:
+    """Record path is a plain relative ``.md`` path under an allowlisted record directory."""
+    parts = path.split("/")
+    return (
+        path.endswith(".md")
+        and "\\" not in path
+        and not path.startswith("/")
+        and ".." not in parts
+        and "." not in parts
+        and "" not in parts
+        and any(path.startswith(d) for d in DELEGATION_RECORD_DIRS)
+    )
+
+
+def plan_write_set(text: str) -> list[str] | None:
+    """Backticked paths in list items (and their indented continuation lines) of the plan's ``## Write set``;
+    a trailing ``/`` is a prefix. None when the section is absent or lists no path."""
+    section = WRITE_SET_RE.search(text.replace("\r\n", "\n"))
+    if not section:
+        return None
+    items: list[str] = []
+    in_item = False
+    for line in section.group(1).split("\n"):
+        if LIST_ITEM_RE.match(line):
+            in_item = True
+        elif not line.strip() or not line[:1].isspace():
+            in_item = False
+            continue
+        if in_item:
+            items.extend(t for t in BACKTICK_RE.findall(line) if " " not in t and ("/" in t or "." in t))
+    return items or None
+
+
+def strip_sections(text: str, names: Sequence[str]) -> str:
+    """Ticket text without the named ``## `` sections (heading included)."""
+    text = text.replace("\r\n", "\n")
+    parts = re.split(r"(?m)^(?=##\s)", text)
+    keep = [p for p in parts if not any(re.match(rf"##\s+{re.escape(n)}\s*$", p.split("\n", 1)[0]) for n in names)]
+    return "".join(keep).strip()
+
+
+def in_write_set(path: str, items: Sequence[str]) -> bool:
+    return is_protected(path, items)
+
+
 def default_runner(cmd: Sequence[str]) -> tuple[int, str, str]:
     done = subprocess.run(  # noqa: S603
         list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", check=False
@@ -102,6 +268,9 @@ class Policy:
     required_checks: tuple[str, ...]
     fx_prefix: str
     fx_required_checks: tuple[str, ...]
+    mergeable: tuple[str, ...] = ()
+    never: tuple[str, ...] = ()
+    expected_red: tuple[dict[str, Any], ...] = ()
 
 
 def load_policy(text: str) -> Policy:
@@ -111,15 +280,44 @@ def load_policy(text: str) -> Policy:
     fx = data.get("file_exchange") or {}
     protected = tuple(str(p) for p in data.get("protected_paths") or ())
     required = tuple(str(c) for c in data.get("required_checks") or ())
-    if not protected or not required:
-        raise ValueError("merge policy needs protected_paths and required_checks")
+    mergeable = tuple(str(p) for p in data.get("agent_mergeable") or ())
+    never = tuple(str(p) for p in data.get("never_agent_mergeable") or ())
+    if not protected or not required or not mergeable:
+        raise ValueError("merge policy needs protected_paths, required_checks and agent_mergeable")
+    expected = data.get("expected_red") or []
+    if not isinstance(expected, list) or not all(isinstance(e, dict) for e in expected):
+        raise ValueError("merge policy expected_red must be a list of mappings")
+    for entry in expected:
+        validate_expected_red(entry)
     return Policy(
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
         required_checks=required,
         fx_prefix=str(fx.get("path_prefix") or "coordination/"),
         fx_required_checks=tuple(str(c) for c in fx.get("required_checks") or ()),
+        mergeable=mergeable,
+        never=never,
+        expected_red=tuple(expected),
     )
+
+
+def validate_expected_red(entry: dict[str, Any]) -> None:
+    """Typed expected_red entry: check str, node_ids non-empty list of str, stage W0..W8, rung str/int, expires date."""
+    nodes = entry.get("node_ids")
+    rung = entry.get("rung")
+    problems = [
+        not isinstance(entry.get("check"), str),
+        not isinstance(nodes, list) or not nodes or not all(isinstance(n, str) and n for n in nodes),
+        not isinstance(entry.get("stage"), str) or not STAGE_RE.match(str(entry.get("stage"))),
+        isinstance(rung, bool) or not isinstance(rung, str | int) or rung == "",
+        not isinstance(entry.get("register_ref"), str),
+    ]
+    try:
+        date.fromisoformat(str(entry.get("expires")))
+    except ValueError:
+        problems.append(True)
+    if any(problems):
+        raise ValueError(f"merge policy expected_red entry has invalid fields: {sorted(entry)}")
 
 
 def is_protected(path: str, patterns: Sequence[str]) -> bool:
@@ -135,6 +333,15 @@ def is_protected(path: str, patterns: Sequence[str]) -> bool:
     return False
 
 
+def is_agent_mergeable(path: str, policy: Policy) -> bool:
+    """Default deny: allowlisted and hit by no ``never_agent_mergeable`` or ``protected_paths`` entry."""
+    return (
+        is_protected(path, policy.mergeable)
+        and not is_protected(path, policy.never)
+        and not is_protected(path, policy.protected)
+    )
+
+
 def is_file_exchange(files: Sequence[str], policy: Policy) -> bool:
     if len(files) != 1:
         return False
@@ -148,13 +355,16 @@ def changed_paths(run: Runner, pr: dict[str, Any], head: str) -> list[str]:
         raise ToolError(f"PR head {head!r} is not a 40-hex SHA")
     code, _, err = run(("git", "rev-parse", "--verify", "--quiet", f"{head}^{{commit}}"))
     if code != 0:
-        raise ToolError(f"PR head {head[:12]} does not resolve after the fetch: {err.strip()[:200]}")
+        raise HumanRequired(f"PR head {head[:12]} does not resolve after the fetch: {err.strip()[:200]}")
     listed = [str(f.get("path")) for f in pr.get("files") or ()]
-    diffed = _call(run, "git", "diff", "--name-only", "--no-renames", f"{BASE_REF}...{head}").splitlines()
+    code, out, err = run(("git", "diff", "--name-only", "--no-renames", f"{BASE_REF}...{head}"))
+    if code != 0:
+        raise HumanRequired(f"changed-file list unavailable ({code}): {err.strip()[:200]}")
+    diffed = out.splitlines()
     paths = sorted({p.replace("\\", "/") for p in [*listed, *diffed] if p})
     expected = pr.get("changedFiles")
     if isinstance(expected, int) and expected > len(paths):
-        raise ToolError(f"PR reports {expected} changed files but only {len(paths)} were resolved")
+        raise HumanRequired(f"PR reports {expected} changed files but only {len(paths)} were resolved")
     return paths
 
 
@@ -196,18 +406,103 @@ def check_state(entry: dict[str, Any]) -> str:
     return str(entry.get("conclusion") or "").upper()
 
 
-def check_rollup(rollup: Sequence[dict[str, Any]], required: Sequence[str]) -> list[str]:
+def check_rollup(
+    rollup: Sequence[dict[str, Any]],
+    required: Sequence[str],
+    red_ok: Callable[[dict[str, Any]], str | None] | None = None,
+) -> list[str]:
+    """``red_ok(entry)``: None when a FAILURE of that rollup entry is an accepted expected-red, else the reason."""
     errors: list[str] = []
     seen: dict[str, str] = {}
     for entry in rollup:
         name, state = check_name(entry), check_state(entry)
         seen[name] = state
-        if state not in GREEN:
-            errors.append(f"C3: check '{name}' is {state or 'UNKNOWN'} on the head")
+        if state in GREEN:
+            continue
+        reason = red_ok(entry) if state == "FAILURE" and red_ok is not None else ""
+        if reason is None:
+            continue
+        suffix = f" and not expected-red: {reason}" if reason else ""
+        errors.append(f"C3: check '{name}' is {state or 'UNKNOWN'} on the head{suffix}")
     for name in required:
         if name not in seen:
             errors.append(f"C3: required check '{name}' has not run on the head")
     return errors
+
+
+def node_id_to_junit(node_id: str) -> tuple[str, str]:
+    """``tests/a/test_b.py::TestC::test_d[x]`` -> (``tests.a.test_b.TestC``, ``test_d[x]``) as pytest writes JUnit."""
+    parts = node_id.split("::")
+    module = parts[0].replace("\\", "/").removesuffix(".py").replace("/", ".")
+    return ".".join([module, *parts[1:-1]]), parts[-1]
+
+
+def junit_failures(xml_text: str) -> set[tuple[str, str]]:
+    root = ET.fromstring(xml_text)  # noqa: S314
+    failed: set[tuple[str, str]] = set()
+    for case in root.iter("testcase"):
+        if case.find("failure") is not None or case.find("error") is not None:
+            failed.add((str(case.get("classname") or ""), str(case.get("name") or "")))
+    return failed
+
+
+def fetch_head_junit(run: Runner, head: str, run_id: str) -> str:
+    """JUnit artifact of the run behind the failing rollup entry (run headSha == head; the artifact is matched by
+    run id and attempt, since on ``pull_request`` its SHA is the test merge commit); ToolError otherwise."""
+    view = json.loads(_call(run, "gh", "run", "view", run_id, "--json", "databaseId,headSha,attempt") or "{}")
+    if str(view.get("databaseId")) != run_id or view.get("headSha") != head:
+        raise ToolError(f"run {run_id} is not a run of head {head[:12]}")
+    attempt = str(view.get("attempt") or 1)
+    listing = json.loads(_call(run, "gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/artifacts") or "{}")
+    names = [
+        str(a.get("name"))
+        for a in listing.get("artifacts") or ()
+        if (m := ARTIFACT_RE.match(str(a.get("name") or ""))) and m.groups() == (run_id, attempt)
+    ]
+    if len(names) != 1:
+        raise ToolError(f"run {run_id}: expected one governance-fast JUnit artifact of the head, found {names}")
+    with tempfile.TemporaryDirectory(prefix="igx-expected-red-") as tmp:
+        _call(run, "gh", "run", "download", run_id, "--name", names[0], "--dir", tmp)
+        junit = Path(tmp) / "junit.xml"
+        if not junit.is_file():
+            raise ToolError(f"artifact {names[0]} has no junit.xml")
+        return junit.read_text(encoding="utf-8")
+
+
+def expected_red_reason(
+    run: Runner, policy: Policy, rollup_entry: dict[str, Any], head: str, *, today: date | None = None
+) -> str | None:
+    """None when the red rollup entry equals one live base-policy entry for the JUnit of its run, else the reason."""
+    check = check_name(rollup_entry)
+    if check != EXPECTED_RED_CHECK:
+        return "only governance-fast (JUnit) is eligible for expected-red"
+    entries = [e for e in policy.expected_red if str(e.get("check")) == check]
+    if not entries:
+        return "no expected_red entry for this check in origin/development"
+    run_id = RUN_ID_RE.search(str(rollup_entry.get("detailsUrl") or ""))
+    if not run_id:
+        return "the failing check has no run id (detailsUrl)"
+    try:
+        failing = junit_failures(fetch_head_junit(run, head, run_id.group(1)))
+    except (ToolError, ET.ParseError, json.JSONDecodeError) as exc:
+        return f"JUnit of the head is unavailable ({exc})"
+    if not failing:
+        return "JUnit of the head reports no failing node"
+    now = today or datetime.now(UTC).date()
+    reasons = []
+    for entry in entries:
+        try:
+            expires = date.fromisoformat(str(entry.get("expires")))
+        except ValueError:
+            reasons.append("entry has no valid 'expires' date")
+            continue
+        if now > expires:
+            reasons.append(f"entry expired on {expires.isoformat()}")
+            continue
+        if {node_id_to_junit(str(n)) for n in entry.get("node_ids") or ()} == failing:
+            return None
+        reasons.append("failing node IDs differ from the entry")
+    return "; ".join(reasons)
 
 
 @dataclass
@@ -227,7 +522,129 @@ def _show(run: Runner, sha: str, path: str) -> str:
     return _call(run, "git", "show", f"{sha}:{path}")
 
 
-def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Verdict) -> None:
+def ticket_id(ticket: str) -> str:
+    return PurePosixPath(ticket).stem
+
+
+def check_delegation(run: Runner, path: str, sha: str, ticket: str, verdict: Verdict, code: int = EXIT_FAIL) -> None:
+    """The record ``@sha`` is an ancestor of the fetched base and the record at that sha names the ticket exactly."""
+    if not path or not SHA_RE.match(sha):
+        verdict.fail("C1: delegation reference is not '<path>@<sha40>'", code)
+        return
+    if not delegation_path_allowed(path):
+        verdict.fail(
+            f"C1: delegation record {path} is outside the allowlisted record directories "
+            f"{list(DELEGATION_RECORD_DIRS)} (Operator merge or a record under that tree)",
+            EXIT_HUMAN,
+        )
+        return
+    rc, _, _ = run(("git", "merge-base", "--is-ancestor", sha, BASE_REF))
+    if rc != 0:
+        verdict.fail(f"C1: delegation record sha {sha[:12]} is not an ancestor of origin/{BASE_BRANCH}", code)
+        return
+    rc, text, _ = run(("git", "show", f"{sha}:{path}"))
+    if rc == 0 and record_authorizes(text, ticket):
+        return
+    if rc == 0 and record_names_ticket(text, ticket_id(ticket)):
+        verdict.fail(
+            f"C1: delegation record {path}@{sha[:12]} names {ticket_id(ticket)} only by range/wildcard or prose "
+            "(record names ticket by range/wildcard; Operator merge or exact-ID addendum)",
+            EXIT_HUMAN,
+        )
+        return
+    # R9: a ticket the record does not authorize (excluded, unnamed, malformed) always goes to the Operator.
+    verdict.fail(
+        f"C1: delegation record {path}@{sha[:12]} does not authorize {ticket_id(ticket)} "
+        "(Operator merge or exact-ID addendum)",
+        EXIT_HUMAN,
+    )
+
+
+def ticket_protected_fields(text: str) -> tuple[list[str], str]:
+    """Approval/session lines and the whole ``## Review`` section of a ticket text."""
+    text = text.replace("\r\n", "\n")
+    lines = [ln.rstrip() for ln in text.split("\n") if ln.startswith(TICKET_FIELD_PREFIXES)]
+    section = REVIEW_SECTION_RE.search(text)
+    return lines, (section.group(1).strip() if section else "")
+
+
+def check_other_tickets(run: Runner, files: Sequence[str], head: str, own: str | None, verdict: Verdict) -> None:
+    """Approval-block rule: no PR changes another ticket's approval, session or review fields (exit 3)."""
+    for path in files:
+        norm = path.replace("\\", "/")
+        if not TICKET_PATH_RE.match(norm.casefold()) or (own and norm.casefold() == own.casefold()):
+            continue
+        texts, absent = [], 0
+        for rev in (BASE_REF, head):
+            code, out, _ = run(("git", "show", f"{rev}:{norm}"))
+            if code != 0:
+                if run(("git", "cat-file", "-e", f"{rev}:{norm}"))[0] == 0:
+                    verdict.fail(f"C8: cannot read {norm} at {rev[:12]}", EXIT_HUMAN)
+                    return
+                absent += 1
+            texts.append(ticket_protected_fields(out if code == 0 else ""))
+        if absent == 2:
+            verdict.fail(f"C8: {norm} is listed as changed but exists on neither side", EXIT_HUMAN)
+        elif texts[0] != texts[1]:
+            verdict.fail(f"C8: approval or review fields of another ticket changed: {norm}", EXIT_HUMAN)
+
+
+def run_lifecycle_validator(ticket_text: str, plan_text: str) -> int:
+    """``verify_ticket_lifecycle`` (and through it ``verify_plan_approval``) on the head texts of ticket and plan."""
+    with tempfile.TemporaryDirectory(prefix="igx-merge-lifecycle-") as tmp:
+        ticket_file, plan_file = Path(tmp) / "ticket.md", Path(tmp) / "plan.md"
+        ticket_file.write_text(ticket_text, encoding="utf-8", newline="\n")
+        plan_file.write_text(plan_text, encoding="utf-8", newline="\n")
+        return verify_ticket_lifecycle.main([str(ticket_file), "--plan", str(plan_file)])
+
+
+def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verdict: Verdict) -> bool:
+    """B1/M2: approval, ``Plan:`` and ``Plan digest:`` equal origin/development; returns True for a new approval."""
+    code, base, err = run(("git", "show", f"{BASE_REF}:{ticket}"))
+    if code != 0:
+        # Absent on the base = new approval; present but unreadable, or undecidable = tool failure (never "new").
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/development: {err.strip()[:200]}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/development: {lerr.strip()[:200]}")
+    base = base.replace("\r\n", "\n") if code == 0 else ""
+    base_block, _ = parse_approval_block(base) if base else (None, [])
+    if base_block is None:
+        if block is not None and block.kind != "delegate":
+            verdict.fail(
+                "C1: personal-form approval is not on origin/development (a new approval must be operator-delegate)",
+                EXIT_HUMAN,
+            )
+        return True
+    if block is None or block.raw != base_block.raw:
+        verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
+    for prefix in ("Implementer session:", "Delegation:", "Delegate session:", "Approved:"):
+        if [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)] != [
+            ln for ln in ticket_protected_fields(base)[0] if ln.startswith(prefix)
+        ]:
+            verdict.fail(f"C1: '{prefix}' differs from the approved value on origin/development", EXIT_HUMAN)
+    for regex, name in ((PLAN_RE, "Plan:"), (DIGEST_RE, "Plan digest:")):
+        if regex.findall(text) != regex.findall(base):
+            verdict.fail(f"C1: '{name}' differs from the approved value on origin/development", EXIT_HUMAN)
+    return False
+
+
+def check_write_set(run: Runner, plan: str, ticket: str, files: Sequence[str], verdict: Verdict) -> None:
+    """M4: every changed path except the own ticket is in the approved plan's ``## Write set`` (base text)."""
+    code, text, _ = run(("git", "show", f"{BASE_REF}:{plan}"))
+    items = plan_write_set(text) if code == 0 else None
+    if items is None:
+        verdict.fail(f"C8: approved plan {plan} has no parseable '## Write set' on origin/development", EXIT_HUMAN)
+        return
+    outside = [p for p in files if p.casefold() != ticket.casefold() and not in_write_set(p, items)]
+    if outside:
+        verdict.fail(f"C8: paths outside the plan write set: {outside[:8]}", EXIT_HUMAN)
+
+
+def check_ticket(
+    run: Runner, head: str, ticket: str, session: str, verdict: Verdict, files: Sequence[str] = ()
+) -> None:
     text = _show(run, head, ticket).replace("\r\n", "\n")
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
@@ -236,10 +653,16 @@ def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Ver
     plan = PLAN_RE.search(text)
     if not digest or not plan:
         verdict.fail("C1: ticket has no 'Plan digest:' or 'Plan:' line")
+    elif plan.group(1) != f"governance/tickets/plans/PLAN_{ticket_id(ticket)}.md":
+        verdict.fail(f"C1: 'Plan:' must be governance/tickets/plans/PLAN_{ticket_id(ticket)}.md", EXIT_HUMAN)
     else:
-        actual = digest_text(_show(run, head, plan.group(1)))
+        plan_text = _show(run, head, plan.group(1))
+        actual = digest_text(plan_text)
         if actual != digest.group(1).lower():
             verdict.fail(f"C1: plan digest mismatch ({actual} != {digest.group(1)})")
+        elif run_lifecycle_validator(text, plan_text) != 0:
+            verdict.fail("C1: verify_ticket_lifecycle rejected the ticket at the head")
+        check_write_set(run, plan.group(1), ticket, files, verdict)
     block, errors = parse_approval_block(text)
     for err in errors:
         verdict.fail(f"C1: {err}")
@@ -250,6 +673,10 @@ def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Ver
         verdict.fail(f"C1: {impl_err}")
     if block is not None and block.kind == "delegate" and impl == block.delegate_session:
         verdict.fail("C1: delegate session equals the implementer session")
+    new_approval = check_approval_binding(run, ticket, text, block, verdict)
+    if block is not None and block.kind == "delegate":
+        code = EXIT_HUMAN if new_approval else EXIT_FAIL
+        check_delegation(run, block.delegation_path or "", block.delegation_sha or "", ticket, verdict, code)
 
     section = REVIEW_SECTION_RE.search(text)
     body = section.group(1) if section else ""
@@ -257,6 +684,10 @@ def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Ver
     reviewers = REVIEWER_RE.findall(body)
     if not reviews or not reviewers:
         verdict.fail("C4: ticket '## Review' has no 'Review: PASS @ <sha>' with 'Reviewer session:'")
+        return
+    last = REVIEW_ANY_RE.findall(body)[-1]
+    if not REVIEW_RE.match(last):
+        verdict.fail(f"C4: the last review line is not 'Review: PASS @ <sha>': {last.strip()[:80]}")
         return
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not SESSION_RE.match(reviewer):
@@ -278,6 +709,13 @@ def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Ver
         extra = [p for p in changed if p != ticket]
         if extra:
             verdict.fail(f"C4: commits after the reviewed {reviewed[:12]} change more than the ticket: {extra[:5]}")
+        elif ticket in changed:
+            code, before, _ = run(("git", "show", f"{reviewed}:{ticket}"))
+            sections = ("Review", "Lifecycle state")
+            if code != 0 or strip_sections(before, sections) != strip_sections(text, sections):
+                verdict.fail(
+                    f"C4: ticket edits after the reviewed {reviewed[:12]} go beyond ## Review / ## Lifecycle state"
+                )
 
 
 def evaluate(
@@ -288,15 +726,16 @@ def evaluate(
     expect_sha: str,
     session: str,
     allow_draft: bool = False,
+    today: date | None = None,
 ) -> Verdict:
     verdict = Verdict(head=str(pr.get("headRefOid") or ""))
     head = verdict.head or ""
     files = changed_paths(run, pr, head)
 
-    # C8 first: protected surfaces are never agent-merged, whatever else holds.
-    hits = [p for p in files if is_protected(p, policy.protected)]
+    # C8 first, default deny: only allowlisted paths outside never_agent_mergeable are agent-merged.
+    hits = [p for p in files if not is_agent_mergeable(p, policy)]
     if hits:
-        verdict.fail(f"C8: protected paths touched, Operator merge required: {hits[:8]}", EXIT_HUMAN)
+        verdict.fail(f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}", EXIT_HUMAN)
         return verdict
 
     if not SESSION_RE.match(session):
@@ -322,7 +761,9 @@ def evaluate(
     # Up to date in code, not only by the ruleset: the head must contain the fetched base tip.
     code, _, err = run(("git", "merge-base", "--is-ancestor", BASE_REF, head))
     if code == 1:
-        verdict.fail(f"C6: head is behind origin/{policy.base_branch}; update the branch and rerun the checks")
+        verdict.fail(
+            f"C6: head is behind origin/{policy.base_branch}; BLOCK_PUBLICATION: update the branch and rerun the checks"
+        )
     elif code != 0:
         raise ToolError(f"git merge-base --is-ancestor {BASE_REF} failed ({code}): {err.strip()[:200]}")
 
@@ -336,29 +777,83 @@ def evaluate(
         check_file_exchange_role(run, head, files[0], pr, session, verdict)
         return verdict
 
-    for err in check_rollup(rollup, policy.required_checks):
+    def red_ok(entry: dict[str, Any]) -> str | None:
+        return expected_red_reason(run, policy, entry, head, today=today)
+
+    for err in check_rollup(rollup, policy.required_checks, red_ok):
         verdict.fail(err)
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
+    check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
     if len(refs) != 1:
         verdict.fail(f"C1: PR body needs exactly one 'Ref: governance/tickets/T-IGX-<NNN>-<L>.md' line, found {refs}")
         return verdict
     verdict.ticket = refs[0]
     if verdict.errors and any(e.startswith("C2") for e in verdict.errors):
         return verdict
-    check_ticket(run, head, refs[0], session, verdict)
+    check_ticket(run, head, refs[0], session, verdict, files)
     return verdict
 
 
-def merge_command(pr: dict[str, Any], verdict: Verdict) -> list[str]:
+def merge_method(run: Runner, ticket: str | None) -> str:
+    """C7: ``merge`` when the ticket is named in the authorization record at the fetched base, else ``squash``."""
+    if not ticket:
+        return "squash"
+    code, text, _ = run(("git", "show", f"{BASE_REF}:{AUTH_RECORD_REL}"))
+    return "merge" if code == 0 and record_authorizes(text, ticket) else "squash"
+
+
+def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") -> list[str]:
     number = str(pr["number"])
     subject = f"{pr.get('title') or 'PR'} (#{number})"
-    body = "Squash-merged through igx_gov merge (T-IGX-145-A guard)."
+    if method == "merge":
+        body = "Merged through igx_gov merge (T-IGX-152-A guard, authorization-record ticket)."
+    else:
+        body = "Squash-merged through igx_gov merge (T-IGX-145-A guard)."
     if verdict.ticket:
         body += f"\n\nRef: {verdict.ticket}"
     return [
-        "gh", "pr", "merge", number, "--squash", "--match-head-commit", str(verdict.head),
+        "gh", "pr", "merge", number, f"--{method}", "--match-head-commit", str(verdict.head),
         "--subject", subject, "--body", body,
     ]  # fmt: skip
+
+
+def self_check_paths(run: Runner, root: Path = REPO) -> list[str]:
+    """SELF_CHECK_FILES plus every ``igx_gov/*.py`` in the working copy or on ``origin/development``."""
+    paths: set[str] = set(SELF_CHECK_FILES)
+    paths.update(p.relative_to(root).as_posix() for p in (root / SELF_CHECK_DIR).glob("*.py"))
+    code, listed, _ = run(("git", "ls-tree", "--name-only", f"{BASE_REF}:{SELF_CHECK_DIR}"))
+    if code == 0:
+        paths.update(f"{SELF_CHECK_DIR}/{n}" for n in listed.split() if n.endswith(".py"))
+    return sorted(paths)
+
+
+def self_check(run: Runner, root: Path = REPO) -> list[str]:
+    """Merge-control files whose working-copy blob differs from (or is missing on) ``origin/development``."""
+    differs = []
+    for path in self_check_paths(run, root):
+        local = run(("git", "hash-object", "--", path))
+        base = run(("git", "rev-parse", "--verify", "--quiet", f"{BASE_REF}:{path}"))
+        if local[0] != 0 or base[0] != 0 or local[1].strip() != base[1].strip():
+            differs.append(path)
+    return differs
+
+
+def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: str) -> list[str]:
+    """Post-merge: parents (base, head) for a merge, (base) for a squash; tree equals the head tree."""
+    _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
+    data = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", "mergeCommit") or "{}")
+    target = str((data.get("mergeCommit") or {}).get("oid") or "")
+    if not SHA_RE.match(target):
+        return [f"no merge commit recorded for PR {number}"]
+    parents = _call(run, "git", "rev-list", "--parents", "-n", "1", target).split()[1:]
+    expected = [base, head] if method == "merge" else [base]
+    errors = []
+    if parents != expected:
+        errors.append(f"merge commit {target} parents {parents} != expected {expected}")
+    trees = [_call(run, "git", "rev-parse", f"{sha}^{{tree}}").strip() for sha in (target, head)]
+    if trees[0] != trees[1]:
+        errors.append(f"merge commit {target} tree {trees[0][:12]} != head tree {trees[1][:12]}")
+    return errors
 
 
 def run_guard(
@@ -370,16 +865,33 @@ def run_guard(
     dry_run: bool,
     run: Runner = default_runner,
     policy_text: str | None = None,
+    today: date | None = None,
 ) -> int:
     try:
         pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
         branch = str(pr.get("headRefName") or "")
         _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}", f"refs/heads/{branch}")
+        differs = self_check(run)
+        if differs:
+            print(f"[FAIL] self-check: working copy differs from origin/{BASE_BRANCH}: {differs[:8]}", file=sys.stderr)
+            print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (modified merge controls)", file=sys.stderr)
+            return EXIT_HUMAN
+        base_sha = _call(run, "git", "rev-parse", "--verify", BASE_REF).strip()
         # The policy comes from the fetched base, never from a (possibly edited) working tree.
-        policy = load_policy(policy_text if policy_text is not None else _show(run, BASE_REF, POLICY_REL))
+        try:
+            policy = load_policy(policy_text if policy_text is not None else _show(run, BASE_REF, POLICY_REL))
+        except (ToolError, ValueError, yaml.YAMLError) as exc:
+            raise HumanRequired(f"merge policy unreadable or invalid: {exc}") from exc
         if policy.base_branch != BASE_BRANCH:
-            raise ValueError(f"merge policy base_branch must be {BASE_BRANCH!r}")
-        verdict = evaluate(run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready")
+            raise HumanRequired(f"merge policy base_branch must be {BASE_BRANCH!r}")
+        verdict = evaluate(
+            run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
+        )
+        method = merge_method(run, verdict.ticket) if verdict.kind == "ticket" else "squash"
+    except HumanRequired as exc:
+        print(f"[FAIL] C8: {exc}", file=sys.stderr)
+        print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (fail closed)", file=sys.stderr)
+        return EXIT_HUMAN
     except (ToolError, ValueError, KeyError, json.JSONDecodeError) as exc:
         print(f"[ERROR] igx_gov {action}: {exc}", file=sys.stderr)
         return EXIT_TOOL
@@ -392,7 +904,7 @@ def run_guard(
     if action == "pr-ready":
         cmd = ["gh", "pr", "ready", str(number)] if pr.get("isDraft") else []
     else:
-        cmd = merge_command(pr, verdict)
+        cmd = merge_command(pr, verdict, method)
     print(f"[OK] PR {number} ({verdict.kind}) passes C1-C8 at {verdict.head}")
     if dry_run or not cmd:
         print(f"[DRY-RUN] would run: {cmd}" if cmd else "[INFO] PR is already ready for review")
@@ -402,11 +914,19 @@ def run_guard(
     if code != 0:
         print(f"[ERROR] {' '.join(cmd[:4])} failed ({code}): {err.strip()[:300]}", file=sys.stderr)
         return EXIT_TOOL
-    return EXIT_OK
+    if action != "merge":
+        return EXIT_OK
+    try:
+        problems = verify_merge_commit(run, number, method, base_sha, str(verdict.head))
+    except (ToolError, json.JSONDecodeError) as exc:
+        problems = [f"post-merge check failed: {exc}"]
+    for problem in problems:
+        print(f"[STOP_EXECUTION] {problem}", file=sys.stderr)
+    return EXIT_HUMAN if problems else EXIT_OK
 
 
 def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
-    parser = argparse.ArgumentParser(prog=f"igx_gov {action}", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog=f"igx_gov {action}", description=(__doc__ or "igx_gov merge").splitlines()[0])
     parser.add_argument("--pr", type=int, required=True, help="PR number")
     parser.add_argument("--expect-sha", required=True, help="the 40-hex SHA you pushed (git rev-parse HEAD)")
     parser.add_argument("--session", required=True, help="host session id of the merging session")
