@@ -162,6 +162,8 @@ def test_package_gate_integration_profile_lab_strict_uses_stable_qdrant() -> Non
     assert profile.vector_store.resolved_slug() == QDRANT.slug
     qdrant_options = (profile.options or {}).get(QDRANT.slug) or {}
     assert qdrant_options.get("tenant_id") == PACKAGE_GATE_TENANT_ID
+    assert profile.embedding_provider is not None
+    assert profile.embedding_provider.resolved_slug() == "ollama"
 
 
 def test_package_gate_metadata_strict_integration_profile_uses_stable_vector_store() -> None:

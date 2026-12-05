@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import (
     BindAgentRequest,
     BuildApplicationRevisionRequest,
     InstallAgentRequest,
     SetAgentEnablementRequest,
     UpdateAgentBindingRequest,
+    UpgradeAgentRequest,
 )
 from intergrax.agent_distribution.agent_project_metadata import AgentProjectMetadata
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
@@ -59,17 +59,17 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.core.qualification import QualificationStatus
-from tests.unit.agent_distribution.test_agent_platform_admin_service import (
-    AdminStack,
-    _ENV,
-    _META_REF,
-    admin_test_principal,
-    build_admin_stack,
-)
 from testing_support.agent_distribution.install_contract_authority_fixtures import (
     binding_agent_contract,
     declared_contract_for,
     package_contract_authority_record,
+)
+from tests.unit.agent_distribution.test_agent_platform_admin_service import (
+    _ENV,
+    _META_REF,
+    AdminStack,
+    admin_test_principal,
+    build_admin_stack,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -84,7 +84,6 @@ _BINDING_ID = "bind-search"
 _DIGEST_A = "sha256:" + ("a" * 64)
 _DIGEST_B = "sha256:" + ("b" * 64)
 _PACKAGE_ID_A = "package-a"
-_PACKAGE_ID_B = "package-b"
 _INSTALL_A = "inst-a"
 _INSTALL_B = "inst-b"
 
@@ -122,7 +121,8 @@ _SCENARIO_A = _HistoricalScenario(
 _SCENARIO_B = _HistoricalScenario(
     installation_id=_INSTALL_B,
     package_digest=_DIGEST_B,
-    distribution_package_id=_PACKAGE_ID_B,
+    # N+1 upgrades the occupied slot, so it stays on the same package line.
+    distribution_package_id=_PACKAGE_ID_A,
     factory_reference=_FACTORY_REF_B,
     merged_config=_CONFIG_B,
 )
@@ -136,9 +136,7 @@ class _Phase4eVenvBundleMaterializer:
     def __init__(self, artifact_root_base: Path) -> None:
         self._artifact_root_base = artifact_root_base
 
-    def materialize(
-        self, materialization_input: MaterializationInput
-    ) -> MaterializationOutput:
+    def materialize(self, materialization_input: MaterializationInput) -> MaterializationOutput:
         revision_id = materialization_input.runtime_revision.runtime_revision_id
         artifact_root = self._artifact_root_base / revision_id
         site_packages = artifact_root / "site-packages"
@@ -177,9 +175,7 @@ class _Phase4eVenvBundleMaterializer:
             encoding="utf-8",
             newline="\n",
         )
-        (artifact_root / ".intergrax-runtime-graph.json").write_text(
-            "{}\n", encoding="utf-8"
-        )
+        (artifact_root / ".intergrax-runtime-graph.json").write_text("{}\n", encoding="utf-8")
         digest = directory_content_digest(artifact_root)
         return MaterializationOutput(
             materialization_artifact_digest=digest,
@@ -208,7 +204,7 @@ def _trust_record(package_digest: str) -> AgentInstallationTrustRecord:
 def _package_identity(scenario: _HistoricalScenario) -> AgentPackageIdentity:
     return AgentPackageIdentity(
         distribution_package_id=scenario.distribution_package_id,
-        package_version="1.0.0",
+        package_version="1.0.0" if scenario.package_digest == _DIGEST_A else "1.1.0",
         package_digest=scenario.package_digest,
     )
 
@@ -227,9 +223,7 @@ def _manifest() -> ApplicationManifest:
     )
 
 
-def _build_request(
-    revision_id: str, *, mutation_id: str
-) -> BuildApplicationRevisionRequest:
+def _build_request(revision_id: str, *, mutation_id: str) -> BuildApplicationRevisionRequest:
     return BuildApplicationRevisionRequest(
         mutation_id=mutation_id,
         runtime_revision_id=revision_id,
@@ -250,7 +244,7 @@ def _build_request(
 
 
 def _contract_for_scenario(scenario: _HistoricalScenario):
-    version = "1.0.0" if scenario.package_digest == _DIGEST_A else "2.0.0"
+    version = "1.0.0" if scenario.package_digest == _DIGEST_A else "1.1.0"
     description = (
         "phase4e historical proof package A"
         if scenario.package_digest == _DIGEST_A
@@ -274,12 +268,8 @@ def _metadata_for_scenario(scenario: _HistoricalScenario) -> AgentProjectMetadat
 
 def _build_phase4e_stack(tmp_path: Path) -> AdminStack:
     stack = build_admin_stack()
-    stack.service._metadata_provider._records[_META_REF] = _metadata_for_scenario(
-        _SCENARIO_A
-    )
-    stack.service._metadata_provider._records["meta://package-b"] = _metadata_for_scenario(
-        _SCENARIO_B
-    )
+    stack.service._metadata_provider._records[_META_REF] = _metadata_for_scenario(_SCENARIO_A)
+    stack.service._metadata_provider._records["meta://package-b"] = _metadata_for_scenario(_SCENARIO_B)
     stack.service._materialization_service = RuntimeMaterializationService(
         {MaterializationTopology.VENV_BUNDLE: _Phase4eVenvBundleMaterializer(tmp_path)}
     )
@@ -292,6 +282,7 @@ def _install_agent(
     *,
     mutation_id: str,
     metadata_ref: str = _META_REF,
+    replaces_installation_id: str | None = None,
 ) -> None:
     artifact_store_ref = f"store://artifacts/{scenario.installation_id}"
     contract = _contract_for_scenario(scenario)
@@ -302,10 +293,19 @@ def _install_agent(
         artifact_store_ref=artifact_store_ref,
         agent_project_metadata_ref=metadata_ref,
     )
-    stack.service.install_agent(
+    admit = stack.service.install_agent
+    request_type: type[InstallAgentRequest] = InstallAgentRequest
+    slot_args: dict[str, str] = {}
+    if replaces_installation_id is not None:
+        # An occupied slot refuses install; replacing its active release is a governed upgrade.
+        admit = stack.service.upgrade_agent
+        request_type = UpgradeAgentRequest
+        slot_args = {"expected_active_installation_id": replaces_installation_id}
+    admit(
         application_id=_APP,
         application_environment_id=_ENV,
-        request=InstallAgentRequest(
+        request=request_type(
+            **slot_args,
             mutation_id=mutation_id,
             installation_id=scenario.installation_id,
             installation_slot_id=_SLOT_ID,
@@ -319,9 +319,7 @@ def _install_agent(
     )
 
 
-def _bind_agent(
-    stack: AdminStack, scenario: _HistoricalScenario, *, mutation_id: str
-) -> None:
+def _bind_agent(stack: AdminStack, scenario: _HistoricalScenario, *, mutation_id: str) -> None:
     stack.service.bind_agent(
         application_id=_APP,
         application_environment_id=_ENV,
@@ -358,6 +356,7 @@ def _mutate_to_state_b(stack: AdminStack) -> None:
         _SCENARIO_B,
         mutation_id="mut-phase4e-install-b",
         metadata_ref="meta://package-b",
+        replaces_installation_id=_SCENARIO_A.installation_id,
     )
     binding = stack.service._binding_store.get_binding(_BINDING_ID)
     assert binding is not None
@@ -423,9 +422,7 @@ def _project_bundle(
 
 
 def _enabled_entry(bundle: RegistryProjectionInputBundle) -> EffectiveRosterEntry:
-    enabled = [
-        entry for entry in bundle.effective_roster.entries if entry.effective_enablement
-    ]
+    enabled = [entry for entry in bundle.effective_roster.entries if entry.effective_enablement]
     assert len(enabled) == 1
     return enabled[0]
 
@@ -457,7 +454,6 @@ def _assert_projection_matches_scenario(
 
     assert entry.active_installation_id != other.installation_id
     assert entry.package_digest != other.package_digest
-    assert entry.distribution_package_id != other.distribution_package_id
     assert entry.merged_config != other.merged_config
     assert entry.factory_reference != other.factory_reference
 
@@ -479,31 +475,13 @@ def _assert_lock_and_materialization(
     other_revision = stack.service._revision_store.get_revision(other_revision_id)
     assert other_revision is not None
 
-    assert (
-        resolved.materialized_runtime_lock.lock_id
-        == revision.materialized_runtime_lock_id
-    )
-    assert (
-        resolved.materialized_runtime_lock.lock_digest
-        == revision.materialized_runtime_lock_digest
-    )
+    assert resolved.materialized_runtime_lock.lock_id == revision.materialized_runtime_lock_id
+    assert resolved.materialized_runtime_lock.lock_digest == revision.materialized_runtime_lock_digest
     assert resolved.runtime_materialization.runtime_revision_id == expected_revision_id
-    assert (
-        resolved.runtime_materialization.materialization_artifact_digest
-        == revision.materialization_artifact_digest
-    )
-    assert (
-        bundle.materialization_artifact_digest
-        == revision.materialization_artifact_digest
-    )
-    assert (
-        resolved.materialized_runtime_lock.lock_id
-        != other_revision.materialized_runtime_lock_id
-    )
-    assert (
-        resolved.runtime_materialization.runtime_revision_id
-        != other_revision.runtime_revision_id
-    )
+    assert resolved.runtime_materialization.materialization_artifact_digest == revision.materialization_artifact_digest
+    assert bundle.materialization_artifact_digest == revision.materialization_artifact_digest
+    assert resolved.materialized_runtime_lock.lock_id != other_revision.materialized_runtime_lock_id
+    assert resolved.runtime_materialization.runtime_revision_id != other_revision.runtime_revision_id
 
 
 @pytest.fixture
@@ -512,13 +490,9 @@ def phase4e_stack(tmp_path: Path) -> AdminStack:
 
 
 def test_public_projection_api_has_no_effective_roster_param() -> None:
-    signature = inspect.signature(
-        build_production_registry_projection_input_bundle_for_revision
-    )
+    signature = inspect.signature(build_production_registry_projection_input_bundle_for_revision)
     assert "effective_roster" not in signature.parameters
-    projection_signature = inspect.signature(
-        build_production_registry_projection_for_revision
-    )
+    projection_signature = inspect.signature(build_production_registry_projection_for_revision)
     assert "effective_roster" not in projection_signature.parameters
 
 
@@ -528,9 +502,7 @@ def test_historical_projection_isolation_across_n_and_n_plus_one(
     stack = phase4e_stack
     _setup_state_a(stack)
     built_n = _build_revision(stack, _REVISION_N, mutation_id="mut-phase4e-build-n")
-    snapshot_a = stack.effective_roster_snapshot_store.get_by_revision(
-        built_n.effective_roster_revision_id
-    )
+    snapshot_a = stack.effective_roster_snapshot_store.get_by_revision(built_n.effective_roster_revision_id)
     assert snapshot_a is not None
     snapshot_a_copy = snapshot_a.model_copy(deep=True)
 
@@ -540,31 +512,16 @@ def test_historical_projection_isolation_across_n_and_n_plus_one(
         _REVISION_N_PLUS_1,
         mutation_id="mut-phase4e-build-n-plus-1",
     )
-    snapshot_b = stack.effective_roster_snapshot_store.get_by_revision(
-        built_n_plus_1.effective_roster_revision_id
-    )
+    snapshot_b = stack.effective_roster_snapshot_store.get_by_revision(built_n_plus_1.effective_roster_revision_id)
     assert snapshot_b is not None
 
+    assert built_n.effective_roster_revision_id != built_n_plus_1.effective_roster_revision_id
+    assert stack.effective_roster_snapshot_store.get_by_revision(built_n.effective_roster_revision_id) is not None
     assert (
-        built_n.effective_roster_revision_id
-        != built_n_plus_1.effective_roster_revision_id
-    )
-    assert (
-        stack.effective_roster_snapshot_store.get_by_revision(
-            built_n.effective_roster_revision_id
-        )
-        is not None
-    )
-    assert (
-        stack.effective_roster_snapshot_store.get_by_revision(
-            built_n_plus_1.effective_roster_revision_id
-        )
-        is not None
+        stack.effective_roster_snapshot_store.get_by_revision(built_n_plus_1.effective_roster_revision_id) is not None
     )
 
-    reloaded_a = stack.effective_roster_snapshot_store.get_by_revision(
-        built_n.effective_roster_revision_id
-    )
+    reloaded_a = stack.effective_roster_snapshot_store.get_by_revision(built_n.effective_roster_revision_id)
     assert reloaded_a == snapshot_a_copy
 
     bundle_n_plus_1 = _project_bundle(stack, runtime_revision_id=_REVISION_N_PLUS_1)
@@ -661,9 +618,7 @@ def test_missing_historical_snapshot_fails_closed_after_n_plus_one(
     _setup_state_a(stack)
     built_n = _build_revision(stack, _REVISION_N, mutation_id="mut-phase4e-negative-n")
     _mutate_to_state_b(stack)
-    _build_revision(
-        stack, _REVISION_N_PLUS_1, mutation_id="mut-phase4e-negative-n-plus-1"
-    )
+    _build_revision(stack, _REVISION_N_PLUS_1, mutation_id="mut-phase4e-negative-n-plus-1")
 
     roster_revision_id = built_n.effective_roster_revision_id
     del stack.state.effective_roster_snapshots[roster_revision_id]
