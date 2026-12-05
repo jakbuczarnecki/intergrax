@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from intergrax.contracts.host_profile_slices import ContextDecisionProfile
-from intergrax.llm.messages import ChatMessage
+from intergrax.llm.messages import ChatMessage, validate_tool_call_correlation
 from intergrax.runtime.nexus.context.context_budget import estimate_tokens, resolve_input_budget_tokens
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ from intergrax.context.budget.mandatory_base_messages import (
     mandatory_protected_message_indices,
 )
 from intergrax.context.budget.message_token_cost import message_token_cost
-from intergrax.context.contracts import ProviderFragmentIdentityMap
+from intergrax.context.contracts import ContextFragmentSource, ProviderFragmentIdentityMap
 from intergrax.runtime.nexus.context.context_compiler_models import (
     ContextCandidate,
     ContextCandidateSource,
@@ -104,6 +104,45 @@ def classify_candidates(
     return candidates
 
 
+def _exclude_session_history(
+    messages: Sequence[ChatMessage],
+    provider_fragment_identity: ProviderFragmentIdentityMap | None,
+) -> list[ChatMessage]:
+    """Drop history only: keep system, the last user turn, injected context and tool exchanges.
+
+    The decision uses typed provider identity and tool-call ids, never message text.
+    """
+    last_user = last_user_message_index(messages)
+    kept: set[int] = set()
+    announced_at: dict[str, int] = {}
+    answers: dict[int, list[int]] = {}
+    announcer_of: dict[int, int] = {}
+    for index, message in enumerate(messages):
+        if message.role == "assistant":
+            for tool_call in message.tool_calls or ():
+                call_id = tool_call.get("id") if isinstance(tool_call, dict) else None
+                if isinstance(call_id, str) and call_id.strip():
+                    announced_at[call_id.strip()] = index
+        elif message.role == "tool" and message.tool_call_id is not None:
+            announcer = announced_at.get(message.tool_call_id.strip())
+            if announcer is not None:
+                announcer_of[index] = announcer
+                answers.setdefault(announcer, []).append(index)
+        identity = (
+            provider_fragment_identity.lookup(message.entry_id) if provider_fragment_identity is not None else None
+        )
+        injected = identity is not None and identity.source != ContextFragmentSource.SESSION_HISTORY
+        if message.role == "system" or index == last_user or injected:
+            kept.add(index)
+    for index in tuple(kept):
+        if messages[index].role == "tool" and index in announcer_of:
+            announcer = announcer_of[index]
+            kept.update((announcer, *answers[announcer]))
+    preserved = [message for index, message in enumerate(messages) if index in kept]
+    validate_tool_call_correlation(preserved)
+    return preserved
+
+
 class ContextCompiler:
     """Collect, rank, budget, and degrade context before LLM invocation."""
 
@@ -160,16 +199,7 @@ class ContextCompiler:
 
         working = list(messages)
         if not decision.include_session_history:
-            last_user = last_user_message_index(working)
-            preserved: list[ChatMessage] = []
-            for index, message in enumerate(working):
-                if index == 0 and message.role == "system":
-                    preserved.append(message)
-                elif index == last_user:
-                    preserved.append(message)
-                elif message.role == "system":
-                    preserved.append(message)
-            working = preserved
+            working = _exclude_session_history(working, provider_fragment_identity)
 
         if input_budget_tokens is not None:
             budget_tokens = input_budget_tokens

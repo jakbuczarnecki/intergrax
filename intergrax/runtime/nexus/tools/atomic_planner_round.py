@@ -13,18 +13,19 @@ import copy
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from intergrax.llm_adapters.contracts.tool_call import (
-    LLMToolCall,
-    finalize_accepted_tool_call_identities,
-)
 from intergrax.llm_adapters.contracts.strict_tool_arguments import (
     CanonicalFunctionToolDefinition,
     CanonicalFunctionToolWireSchema,
     StrictWireProjectionKind,
     ToolArgumentConformance,
     ToolDispatchRequirements,
+)
+from intergrax.llm_adapters.contracts.tool_call import (
+    LLMToolCall,
+    finalize_accepted_tool_call_identities,
 )
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
     NativePlannerActionContext,
@@ -111,24 +112,16 @@ def extract_business_tool_schema_entries(
     seen: set[str] = set()
     for index, raw_entry in enumerate(business_schemas):
         if raw_entry.get("type") != "function":
-            raise AtomicPlannerRoundError(
-                f"business schema entry {index} is not a function tool"
-            )
+            raise AtomicPlannerRoundError(f"business schema entry {index} is not a function tool")
         function = raw_entry.get("function")
         if not isinstance(function, Mapping):
-            raise AtomicPlannerRoundError(
-                f"business schema entry {index} missing function object"
-            )
+            raise AtomicPlannerRoundError(f"business schema entry {index} missing function object")
         name = function.get("name")
         if not isinstance(name, str) or not name.strip():
-            raise AtomicPlannerRoundError(
-                f"business schema entry {index} missing function.name"
-            )
+            raise AtomicPlannerRoundError(f"business schema entry {index} missing function.name")
         parameters = function.get("parameters")
         if not isinstance(parameters, Mapping):
-            raise AtomicPlannerRoundError(
-                f"business schema entry {index} missing function.parameters"
-            )
+            raise AtomicPlannerRoundError(f"business schema entry {index} missing function.parameters")
         if name in seen:
             raise AtomicPlannerRoundError(f"duplicate business tool id in schemas: {name}")
         seen.add(name)
@@ -160,9 +153,7 @@ def _build_discriminated_actions_schema(
     entries: Sequence[_BusinessToolSchemaEntry],
 ) -> dict[str, object]:
     if not entries:
-        raise AtomicPlannerRoundError(
-            "discriminated atomic round requires at least one admitted business tool"
-        )
+        raise AtomicPlannerRoundError("discriminated atomic round requires at least one admitted business tool")
     one_of: list[dict[str, object]] = []
     for entry in entries:
         one_of.append(
@@ -191,30 +182,20 @@ def extract_admitted_tool_ids_from_discriminated_actions_schema(
         raise AtomicPlannerRoundProjectionError("actions.items must be an object")
     one_of = items.get("oneOf")
     if not isinstance(one_of, list) or not one_of:
-        raise AtomicPlannerRoundProjectionError(
-            "actions.items.oneOf must be a non-empty discriminated union"
-        )
+        raise AtomicPlannerRoundProjectionError("actions.items.oneOf must be a non-empty discriminated union")
     tool_ids: list[str] = []
     for branch_index, branch in enumerate(one_of):
         if not isinstance(branch, Mapping):
-            raise AtomicPlannerRoundProjectionError(
-                f"actions.items.oneOf[{branch_index}] must be an object"
-            )
+            raise AtomicPlannerRoundProjectionError(f"actions.items.oneOf[{branch_index}] must be an object")
         properties = branch.get("properties")
         if not isinstance(properties, Mapping):
-            raise AtomicPlannerRoundProjectionError(
-                f"actions.items.oneOf[{branch_index}] missing properties"
-            )
+            raise AtomicPlannerRoundProjectionError(f"actions.items.oneOf[{branch_index}] missing properties")
         tool_id_prop = properties.get("tool_id")
         if not isinstance(tool_id_prop, Mapping):
-            raise AtomicPlannerRoundProjectionError(
-                f"actions.items.oneOf[{branch_index}] missing tool_id property"
-            )
+            raise AtomicPlannerRoundProjectionError(f"actions.items.oneOf[{branch_index}] missing tool_id property")
         const = tool_id_prop.get("const")
         if not isinstance(const, str) or not const.strip():
-            raise AtomicPlannerRoundProjectionError(
-                f"actions.items.oneOf[{branch_index}] missing tool_id const"
-            )
+            raise AtomicPlannerRoundProjectionError(f"actions.items.oneOf[{branch_index}] missing tool_id const")
         tool_ids.append(const)
     return tuple(sorted(tool_ids))
 
@@ -273,31 +254,19 @@ def decode_atomic_planner_round_arguments_json_envelope(
         if "arguments" in action and "arguments_json" not in action:
             arguments = action.get("arguments")
             if not isinstance(arguments, Mapping):
-                raise AtomicPlannerRoundError(
-                    f"action {index} arguments must be a JSON object"
-                )
-            canonical_actions.append(
-                {"tool_id": tool_id, "arguments": dict(arguments)}
-            )
+                raise AtomicPlannerRoundError(f"action {index} arguments must be a JSON object")
+            canonical_actions.append({"tool_id": tool_id, "arguments": dict(arguments)})
             continue
         arguments_json = action.get("arguments_json")
         if not isinstance(arguments_json, str):
-            raise AtomicPlannerRoundError(
-                f"action {index} missing arguments_json transport payload"
-            )
+            raise AtomicPlannerRoundError(f"action {index} missing arguments_json transport payload")
         try:
             parsed_arguments = json.loads(arguments_json)
         except json.JSONDecodeError as exc:
-            raise AtomicPlannerRoundError(
-                f"action {index} arguments_json is malformed"
-            ) from exc
+            raise AtomicPlannerRoundError(f"action {index} arguments_json is malformed") from exc
         if not isinstance(parsed_arguments, dict):
-            raise AtomicPlannerRoundError(
-                f"action {index} arguments_json must decode to a JSON object"
-            )
-        canonical_actions.append(
-            {"tool_id": tool_id, "arguments": parsed_arguments}
-        )
+            raise AtomicPlannerRoundError(f"action {index} arguments_json must decode to a JSON object")
+        canonical_actions.append({"tool_id": tool_id, "arguments": parsed_arguments})
     normalized["actions"] = canonical_actions
     return normalized
 
@@ -326,9 +295,7 @@ def build_atomic_planner_argument_guidance_text(
     entries = extract_business_tool_schema_entries(business_schemas)
     guidance = build_atomic_planner_argument_guidance(
         tool_ids=tuple(entry.tool_id for entry in entries),
-        parameters_by_tool_id={
-            entry.tool_id: entry.parameters for entry in entries
-        },
+        parameters_by_tool_id={entry.tool_id: entry.parameters for entry in entries},
     )
     return render_atomic_planner_argument_guidance(guidance)
 
@@ -380,9 +347,7 @@ def parse_atomic_planner_round_payload(payload: Mapping[str, object]) -> AtomicP
     try:
         validated = _AtomicRoundInput.model_validate(dict(payload))
     except Exception as exc:
-        raise AtomicPlannerRoundError(
-            f"atomic planner round schema validation failed: {exc}"
-        ) from exc
+        raise AtomicPlannerRoundError(f"atomic planner round schema validation failed: {exc}") from exc
     actions: list[AtomicPlannerAction] = []
     for action in validated.actions:
         actions.append(
@@ -396,9 +361,7 @@ def parse_atomic_planner_round_payload(payload: Mapping[str, object]) -> AtomicP
         action_context = None
     else:
         try:
-            action_context = parse_optional_planner_action_context_payload(
-                action_context_payload
-            )
+            action_context = parse_optional_planner_action_context_payload(action_context_payload)
         except NativePlannerActionContextError as exc:
             raise AtomicPlannerRoundError(str(exc)) from exc
     return AtomicPlannerRoundDecision(
@@ -429,16 +392,12 @@ def validate_atomic_action_context_requirement(
     if not protocol_config.protocol_active:
         return
     if not decision.actions:
-        raise AtomicPlannerRoundError(
-            "atomic planner round with empty actions is not executable"
-        )
+        raise AtomicPlannerRoundError("atomic planner round with empty actions is not executable")
     reference_index = protocol_config.reference_index()
     available = frozenset(protocol_config.available_evidence_references)
     if protocol_config.action_context_required:
         if decision.action_context is None:
-            raise AtomicPlannerRoundError(
-                "follow-up tool round requires action_context in atomic planner round"
-            )
+            raise AtomicPlannerRoundError("follow-up tool round requires action_context in atomic planner round")
     if decision.action_context is None:
         return
     validate_typed_planner_action_context(
@@ -464,17 +423,11 @@ def resolve_atomic_planner_round_calls(
         other_calls.append(call)
     if other_calls:
         names = ", ".join(sorted({call.name for call in other_calls}))
-        raise AtomicPlannerRoundError(
-            f"atomic mode rejects sibling business provider calls: {names}"
-        )
+        raise AtomicPlannerRoundError(f"atomic mode rejects sibling business provider calls: {names}")
     if not round_calls:
-        raise AtomicPlannerRoundError(
-            "atomic mode requires exactly one intergrax.planner.round call"
-        )
+        raise AtomicPlannerRoundError("atomic mode requires exactly one intergrax.planner.round call")
     if len(round_calls) > 1:
-        raise AtomicPlannerRoundError(
-            "atomic mode cardinality violation: expected exactly one intergrax.planner.round"
-        )
+        raise AtomicPlannerRoundError("atomic mode cardinality violation: expected exactly one intergrax.planner.round")
     decision = parse_atomic_planner_round_call(round_calls[0])
     validate_atomic_action_context_requirement(
         decision,
@@ -503,13 +456,9 @@ def materialize_atomic_round_to_tool_plan(
         try:
             args = json.loads(action.arguments_json or "{}")
         except json.JSONDecodeError as exc:
-            raise AtomicPlannerRoundError(
-                f"business action arguments JSON is malformed for {action.tool_id}"
-            ) from exc
+            raise AtomicPlannerRoundError(f"business action arguments JSON is malformed for {action.tool_id}") from exc
         if not isinstance(args, dict):
-            raise AtomicPlannerRoundError(
-                f"business action arguments must be a JSON object for {action.tool_id}"
-            )
+            raise AtomicPlannerRoundError(f"business action arguments must be a JSON object for {action.tool_id}")
         registered = registry.get(action.tool_id)
         validated = registered.contract.input_schema.model_validate(args)
         calls.append(
@@ -543,8 +492,4 @@ def mint_materialized_tool_calls_from_plan(
 
 def atomic_round_schema_byte_size(schema: Mapping[str, object]) -> int:
     """Deterministic serialized schema size diagnostic."""
-    return len(
-        json.dumps(schema, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    )
+    return len(json.dumps(schema, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))

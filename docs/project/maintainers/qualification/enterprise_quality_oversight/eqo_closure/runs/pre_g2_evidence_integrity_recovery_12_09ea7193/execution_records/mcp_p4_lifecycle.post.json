@@ -1,0 +1,15 @@
+{
+  "schema": "eqo.execution_record.v1",
+  "phase": "post",
+  "batch_id": "mcp_p4_lifecycle",
+  "process_returncode": 0,
+  "finished_at_utc": "2026-11-28T07:23:31Z",
+  "monotonic_elapsed_seconds": 37.735000000015134,
+  "stdout_stderr_path": "logs/mcp_p4_lifecycle.log",
+  "stdout_stderr_sha256": "23ce9b18aaf2e2d99cc7add477a5318a2bb5f0fe5f89ed33d9078faa859e4520",
+  "junit_path": "junit/mcp_p4_lifecycle.xml",
+  "junit_sha256": "7ae250d855c45364930dda08fe464855aeb63ed23930376044394456ab005a62",
+  "source_commit_sha_after": "947eb1c64cd729ca0c07ad9568ad88fe194a3c84",
+  "source_tree_sha_after": "97d0e236af19edf1763bae509c1cceecd8b43de7",
+  "source_changed_during_batch": true
+}

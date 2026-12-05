@@ -44,4 +44,29 @@ One process at a time, under the shared pytest lock (`D:/Projekty/_wt/_locks/pyt
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
+
+## RW traceability (GA.2R)
+
+Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section grants no write authority and changes no scope, plan, plan digest, approval or lifecycle state.
+
+This ticket owns no row of the RW CODE_FIX inventory.
+
+Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## AF-W3-BATCH-15-19 — PT-D08 qualification (2026-11-28)
+
+**ALREADY_IMPLEMENTED_VERIFIED**: all four approved hunks exist. No document was edited again; write set is this ticket only. Actual executor: Codex under the Operator's batch-only commit/push exception; delivery target is development-as-train under the current mandate/live RW plan.
+
+| Approved hunk | Current source verification |
+|---|---|
+| DB-H-H01 | Five rows present: BoundaryDemoAgent, ExternalContractorAdapterAgent, ModelRoutingQualifierAgent, ToolSelectionQualifierAgent, WebSearchQualifierAgent; their hosts/capabilities match the named manifests/contracts |
+| DB-H-H03 | SignoffProbeAgent development; OrganizationWorkerAgent staging; Lab mock agents development. The roster's lifecycle values were compared with current contract declarations, including the two research contracts and the organization worker's get_contract |
+| DB-H-H04 | Exact contract-state label is present under the roster; it makes no certification/readiness claim |
+| DB-H-H02 | Neo4j usage names IntegrationProfile / IntegrationBinding.from_slug("neo4j"), create_default_rag_stack, resolve_from_profile / GRAPH_STORE and RagProfile.graph_rag_enabled; the removed graph_store_backend/env-selector authority is not restored |
+
+`uv run python scripts/docs/check_docs_domain_pairs.py`: **exit 0**, 23 domain pairs / 8 feature pairs, execution SHA `b1768eaddb01627f84f09592449e39cec386b717`. Log `.tmp/session/codex/af-w3-15-19/gates/docs.log`, SHA256 `1c690cec493a899963152da2476d5ace4d6d1921062e9e52995cc5900c62085c`. No broad Python regression was added for this documentation-only qualification.
+
+ACT-N11 consequence: both documents remain product-prefix paths, so a future post-audit change would stale activation until RB2. This batch changes neither document and contributes **zero new ACT-N11 paths**. In the measured canonical gate failure, roster-path lines=0, Neo4j-path lines=0; existing activation failures elsewhere are retained. No RB2 was performed.
+
+Plan digest `f0dc7bdcda2a1d6df3342eb1881b89e799edd44bb626231f4ebd730e593e1dc2` and approval are unchanged. Lifecycle **quality_gate** means the scoped documentation qualification is ready for review; it is not independent PASS, ticket closure or FRZ promotion.

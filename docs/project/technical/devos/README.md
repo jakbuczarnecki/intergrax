@@ -11,6 +11,7 @@ Delivery Quality / DevOS (DCP) layers:
 | [INDEPENDENT-REVIEW-HANDOFF.md](./INDEPENDENT-REVIEW-HANDOFF.md) | G6 handoff |
 | [EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md) | SHA ladder, manifest flags |
 | [OPERATIONS-AND-RECOVERY.md](./OPERATIONS-AND-RECOVERY.md) | Locks, bypass, recovery |
+| [TOKEN_ECONOMY.md](./TOKEN_ECONOMY.md) | Claude Code token economy: analyser, monitor, advisory hooks, launcher profiles (runtime-specific) |
 | [CURSOR_SOFTWARE_FACTORY.md](./CURSOR_SOFTWARE_FACTORY.md) | Cursor autonomous software factory runbook |
 | [DCP closure backlog](../../../../governance/DCP-CLOSURE-BACKLOG.md) | W1–W8 closure program, agent protocol |
 
@@ -23,4 +24,27 @@ SSOT paths:
 - Skills: **11** `igx-devos-*` entries in `skill_routing_registry.yaml` (parity with `agent-env/skills/`; reference DevOS skill count is higher — GitHub Issues and other packs intentionally omitted)
 - `igx_gov sync-adapters` — Cursor-only; runs `generate_control_plane_matrix.py` (see manifest GOV-02 note)
 
+## Simplified DevOS delivery (default)
+
+Ticket-first delivery with mandatory gates and guarded publication is the default for authorized roadmap work. It is separate from optional IGX-SDD below and does not add FSC/EXC/EVC/RCC/Delta/DMC unless `DELIVERY_METHOD: IGX-SDD v0.2` is present. Cursor execution and publication modes are defined in `agent-env/rules/igx-cursor-direct-execution.md`.
+
+## Guarded agent merge (T-IGX-145-A)
+
+Agents merge into `development` only through `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <pushed sha> --session <own id>` (`pr-ready` marks a draft ready under the same checks). It squash-merges with `--match-head-commit` only when the ticket is approved, the head equals the pushed SHA, required checks are green on it, an independent review PASS from another session is recorded in the ticket, the merging session is not the implementer, the PR is mergeable, not a draft and contains the fetched `origin/development` tip, and no path from `governance/merge_policy/protected_paths.yaml` is touched (paths compared case-insensitively over the PR files plus `git diff origin/development...<head>`; those PRs stay Operator-merged, exit 3). The policy is read from the fetched `origin/development`. `gh pr merge` stays denied outside the guard.
+
+## IGX-SDD v0.2 — native delivery pilot
+The optional Spec-Driven Delivery methodology is implemented as an extension of the existing [ticket-driven work skill](../../../../agent-env/skills/igx-devos-ticket-driven-work/SKILL.md). That skill is the sole normative methodology source.
+To activate it, include `DELIVERY_METHOD: IGX-SDD v0.2` in an authorized implementation task. The architect provides the feature specification and execution contract; the executor returns requirement-level evidence and delivery measurements; the architect or authorized reviewer reconciles acceptance and remaining scope.
+Cursor, Claude Code and Codex use their existing ticket-driven work adapters. Reload the current project instructions in a new session after synchronizing the repository; harness-specific plugin/setup prerequisites and execution authority remain unchanged.
+Tasks without the activation marker continue using the existing DevOS workflow. The candidate engine supports digest-bound executable contracts with domain-native IDs; see the canonical skill for the schema, source navigation and start procedure. A legacy plan without approved bindings is not automatically enrolled. IGX-SDD creates no authorization, mandatory gate exemption or certification. Host integration, durable telemetry and performance benefit remain subject to qualification. Live SDD rollout requires GO. OD-SDD-CONTROLLED-FALLBACK-01, OD-DEVOS-DELIVERY-SIMPLIFICATION-01, and OD-DEVOS-DELIVERY-RESUME-01 in T-IGX-099-A govern the scoped direct delivery profile. Resume-01 lifts only the R02/R03-only pause on the four named roadmaps; historical pilot and simplification records remain on file. Simplification removes additional SDD contract/reporting obligations, not existing controls. See the canonical skill for the procedure.
 Certification flags in the manifest remain **false** until external G6 audit.
+
+
+## Cursor publication modes
+
+| Mode | Mechanism | Terminal states |
+|------|-----------|-------------------|
+| `DIRECT_DEVELOPMENT` | `git push origin development` from branch `development`; Cursor pre-push uses `scripts/hooks/cursor_development_push.py` and mandatory governance gates | push succeeds after gates, or hook diagnostic |
+| `AUTHORIZED_INTEGRATION` | `scripts/cursor/igx_publish_candidate.py` with remote `.cursor/publication/<wave>.json` on `development` | `PREFLIGHT_OK` / `PREFLIGHT_FAILED`; `PUBLISHED_DRAFT` / `PUBLICATION_FAILED` |
+
+Schema **1** (`CHATGPT_DIRECT_IMPLEMENTATION`) creates or reuses a scoped draft PR. Schema **2** (`AUTHORIZED_INTEGRATION`) continues an existing draft PR (`integrate/` branch, mandatory `pr_number`); it never creates a PR, merges, or implies certification. Run publisher `--preflight` before implementation. Windows: `uv` must resolve on PATH or user `.local/bin`, and child gate processes inherit that directory on `PATH`.

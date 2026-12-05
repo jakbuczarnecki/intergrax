@@ -265,7 +265,18 @@ EVOL_X_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
 # schema are exercised by the FRZ coverage matrix test behind ``ENT-A-INV-02``.
 ENGINE_TREE_IMPACT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("intergrax/platform/enterprise_audit/data/schemas/frz_coverage.v1.schema.json", ("ENT-A-INV-02",)),
-    ("intergrax/platform/enterprise_audit/digests.py", ("ENT-A-INV-02",)),
+    (
+        "intergrax/platform/enterprise_audit/digests.py",
+        (
+            "ENT-A-INV-02",
+            "ENT-A-AUD-01",
+            "ENT-A-CTL-01",
+            "ENT-A-DEBT-01",
+            "ENT-A-FRZ-01",
+            "ENT-A-HRN-01",
+            "ENT-A-TRC-01",
+        ),
+    ),
     ("intergrax/platform/enterprise_audit/manifest.py", ("ENT-A-INV-02",)),
 )
 
@@ -309,6 +320,16 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/compat",
     # Slice 5 (Part E / T-IGX-043-M): intergrax/globals touched on development (Wave 06 AUTH-03 / T-IGX-066-B).
     "intergrax/globals",
+    # Slice 6 (T-IGX-043-M Part E / EC-W3-09): exact paths — FULL manifest check escalation.
+    "intergrax/prompts/registry/pin_config.py",
+    "intergrax/prompts/registry/yaml_registry.py",
+    "intergrax/runtime/enterprise_reliability/default_provider_invocation_recovery_policy.py",
+    # PDC wave-diff residual — exact file (EQOA / T-IGX-097-A lifecycle); no fastapi_core package prefix.
+    "intergrax/fastapi_core/app_factory.py",
+    # PDC wave-diff residual — exact file (T-IGX-078-C); no intergrax/runtime package prefix.
+    "intergrax/runtime/decision_exposure_mapping.py",
+    # Slice 7 (T-IGX-093-C / AHE-ACC-01-PDC-IMPACT-01): integration wave residuals — FULL per prefix.
+    "intergrax/runtime/adaptive/agent_design_search",
 )
 
 

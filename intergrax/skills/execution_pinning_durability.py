@@ -22,6 +22,7 @@ class DurableSkillPinningCapability(Protocol):
         The value is derived from the backing store's capability, not declared by the pin store.
         The production guard accepts only ``True`` (leaf default is deny).
         """
+        ...
 
 
 def validate_skill_execution_pinning_durability_for_composition(

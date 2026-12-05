@@ -53,8 +53,64 @@ Everything outside the write set above: the check manifest, `manifest.py`, `evid
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
 
 ## Implementer session
 
 Implementer session: local_fef955be-cd5d-4896-b9be-84b6f38971bf
+
+## RW traceability (GA.2R)
+
+Traceability only (RW-PLAN-AUDIT finding M7, ticket T-IGX-078-B). This section grants no write authority and changes no scope, plan, plan digest, approval or lifecycle state.
+
+This ticket owns no row of the RW CODE_FIX inventory.
+
+| Audit row | Campaign A finding | Negative test named in the RW plan |
+|---|---|---|
+| NT-ROW-008 | A6-007 | WD A01..A16 |
+| NT-ROW-014 | A6-005 | WD C01..C03 |
+| NT-ROW-017 | A6-003 | WD B01,B02 |
+| NT-ROW-018 | A6-008 | WD D01..D06 |
+
+Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`. Lane, hard predecessors, merge position and mandatory tests of this ticket are in the live plan `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`.
+
+## AF-W3-PT-WD-01 — consolidated implementation qualification (2026-11-28)
+
+Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-WD | AF-W3-PT-WD-01` (Cursor `rename_chat`). Authorization: DP-66, DP-11, DP-58, Q-RW-04, SCOPE=CLOSED; read-only qualification of Parts A–D plus preservation of Part E (`T-IGX-043-M`). Write set: this checkpoint only (`PRODUCT_CODE_CHANGES: NONE`).
+
+**Preflight (TASK-01):** `SCOPE=CLOSED`; baseline ancestor verified; execution SHA `e7a28baecf5bfdba58fbd7bfbdab799c816658e7`. Plan digest verified `4ec30bbd721583c546186c03035dcfb3ed3cd84e397bd6567ebf075b552e2721`. PT-WA/WB predecessors on train; PT-E03 acceptance present (`e0f64ed7f`). M1: operator-confirmed per wave transcription.
+
+| Task | Status |
+|------|--------|
+| Part A–D | ALREADY_IMPLEMENTED_VERIFIED (Q1 WD 45/45 pass) |
+| Wave-diff PDC | ALREADY_IMPLEMENTED_VERIFIED (4 canonical nodes pass; 2× legacy 85-manifest guards fail — owner T-IGX-043-M) |
+| Q2 Tier-1 98 nodes | PARTIAL (`regression_nodes_split2.txt` absent) |
+| Q3 static / TASK-10 gov | DONE (ruff/pyright 0; phase3 0; pre-g2 1; traceability pass; igx_gov pass) |
+| TASK-08 RED-first | record-only (plan + PR #669; no baseline re-run) |
+| TASK-09 preservation | DONE (91 checks; no package delta) |
+
+Pytest log sha256 `B0418231824C91C5B843975C9B9825FCE4131CF28ED283887AB7ABD3A59B3FEA` (115 collected, 113 passed, 2 failed). Residuals unchanged; no independent PASS.
+
+## AF-W3-BATCH-12-14 — Q2 overlap & 043-M stale guard settlement (2026-11-28)
+
+Sibling batch `T-IGX-043-M` corrected the two legacy **85-check** PDC manifest guards (now **91**); those failures are **resolved** on current `development`. Shared ENT unit regression: **304/305** pass @ execution SHA `2f8ec5dd5328908295bbcb7a82ae31033d6a0ebb` (log sha256 `44eaf05b5a6cf8d79f05072b07501c593215ce265413f89fa431f368be6024fe`). **Q2 Tier-1 98-node inventory:** `regression_nodes_split2.txt` still **absent** — overlap via `tests/qualification/ent_audit_x/unit` only; do not claim historical 98/98. Remaining failure: `test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` (environment: `uv` missing from subprocess PATH on Windows). No change to plan digest, approval, or prior evidence records.
+
+## AF-W3-BATCH-15-19 — ENT environment residual (2026-11-28)
+
+The exact residual `tests/qualification/ent_audit_x/unit/test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` is **PASSED** at execution SHA `69815bdcf6382b9a1111125b19cbf9534a95dcda` (unchanged at the end of the run). `uv 0.13.4` resolves from `C:/Users/XPS/.local/bin/uv.exe` in PowerShell and in Python subprocess; the explicit child `uv --version` exits 0. The runner prepends that directory for every invocation, without global environment, dependency or product changes.
+
+Evidence: `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`; JUnit `residuals/results.xml`. This mixed residual batch exits **1** because FC1/queue nodes fail; that is not an ENT node failure. The other 304 green ENT nodes were not rerun.
+
+Additive inventory correction: `.tmp/session/arch-freeze/w3-packet-2/043-I/regression_nodes_split2.txt` is present and describes historical Tier-1/Tier-2 selections. Its discovery is not execution evidence; no 98/98 claim is made. Plan digest, approval and lifecycle are unchanged. Actual executor: Codex; the Operator granted a batch-only commit/push exception in the current chat.
+
+New cross-batch coverage residual found by the authorized SUPPLY regression: `tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py::test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check` **FAILED**: expected no unmapped module, observed `['intergrax/fastapi_core/app_factory.py']`. Execution SHA `57e8bf769a53c2858b49a48702103c0855625f67`, end SHA `b1768eaddb01627f84f09592449e39cec386b717`; SUPPLY log SHA256 `963937b39a30fcd454339049f7f1e5284ac2087590bab83bd25b987f0830571a`. This is separate from the resolved ENT subprocess-PATH node. No impact-map fixer is authorized by this checkpoint-only residual settlement, so the coverage obligation remains open with the existing ENT impact-map owner; no accepted baseline or plan/approval change.
+
+## EVOL-X-IMPACT-COVERAGE-01 — X-A6-003 fail-closed qualification (2026-12-01)
+
+**Session start (local):** 2026-12-01T08:35+01:00 · **end:** 2026-12-01T08:50+01:00 (~15 min) · Operator interventions: 0.
+
+**Scope delivered:** `unmapped_evol_changed_paths` no longer treats `EVOL_X_TREE_IMPACT_RULES` prefix hits as coverage without manifest entrypoint or effective-map ids intersecting the active manifest. Five behavioral tests (A6-003); B01–B04 unchanged.
+
+**RED → GREEN:** 3/3 new negatives failed pre-fix (static-table false mapped); mandatory trio + full `test_wd_evol_x_tree_mapping.py` **9/9** pass post-fix. Ruff/pyright changed files: 0 issues.
+
+**Tier 1 (`regression_nodes_split2.txt`):** 95/98 nodes collectible; 3 legacy `*_exactly_85_checks` ids absent (manifest 91, owner **T-IGX-043-M**). Runnable batch **139 passed, 3 failed** — PDC wave-diff / `fastapi_core` coverage residuals (out of write-set; owner prior SUPPLY note). No Tier 2 run.

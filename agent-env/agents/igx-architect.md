@@ -1,7 +1,7 @@
 ---
 name: igx-architect
 description: Planner. Reads the scoped files and writes a plan or ticket scope; may write plan files only.
-model: opus
+model: inherit
 effort: high
 tools: Read, Grep, Glob, Write
 maxTurns: 40

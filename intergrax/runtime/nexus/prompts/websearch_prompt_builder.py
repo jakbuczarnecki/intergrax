@@ -5,16 +5,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Protocol, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from intergrax.llm.messages import ChatMessage
+
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.websearch.schemas.web_search_result import WebSearchResult
 from intergrax.websearch.service.websearch_config import WebSearchConfig
 from intergrax.websearch.service.websearch_context_generator import create_websearch_context_generator
-
-
 
 
 @dataclass
@@ -24,7 +23,8 @@ class WebSearchPromptBundle:
 
     - context_messages: system-level messages injecting web search results.
     """
-    context_messages: List[ChatMessage]
+
+    context_messages: list[ChatMessage]
     no_evidence: bool
     sources_count: int
 
@@ -43,12 +43,11 @@ class WebSearchPromptBuilder(Protocol):
 
     async def build_websearch_prompt(
         self,
-        web_results: List[WebSearchResult],
+        web_results: list[WebSearchResult],
         *,
-        user_query: Optional[str] = None,
-        run_id: Optional[str] = None,
-    ) -> WebSearchPromptBundle:
-        ...
+        user_query: str | None = None,
+        run_id: str | None = None,
+    ) -> WebSearchPromptBundle: ...
 
 
 class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
@@ -67,10 +66,10 @@ class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
 
     async def build_websearch_prompt(
         self,
-        web_results: List[WebSearchResult],
+        web_results: list[WebSearchResult],
         *,
-        user_query: Optional[str] = None,
-        run_id: Optional[str] = None,
+        user_query: str | None = None,
+        run_id: str | None = None,
     ) -> WebSearchPromptBundle:
         if not web_results:
             return WebSearchPromptBundle(
@@ -80,7 +79,7 @@ class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
             )
 
         # Use dedicated websearch configuration if present; otherwise fallback.
-        cfg: Optional[WebSearchConfig] = self._config.websearch_config
+        cfg: WebSearchConfig | None = self._config.websearch_config
         if cfg is None:
             # Fallback to previous behavior limits, but with safe defaults.
             # Prefer an explicit WebSearchConfig default rather than re-implementing logic here.
@@ -93,18 +92,20 @@ class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
 
         context_text = (result.context_text or "").strip()
 
-        context_messages = [
-            ChatMessage(
-                role="system",
-                content=context_text,
-            )
-        ] if context_text else []
+        context_messages = (
+            [
+                ChatMessage(
+                    role="system",
+                    content=context_text,
+                )
+            ]
+            if context_text
+            else []
+        )
 
         no_evidence = not bool(context_text)
         sources_count = sum(1 for r in web_results if (r.url or "").strip())
 
         return WebSearchPromptBundle(
-            context_messages=context_messages,
-            no_evidence=no_evidence,
-            sources_count=sources_count
+            context_messages=context_messages, no_evidence=no_evidence, sources_count=sources_count
         )

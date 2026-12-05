@@ -14,7 +14,7 @@
   "summary": {
     "CONSUMER": {
       "INSPECTED": 0,
-      "INDEX_ONLY": 30,
+      "INDEX_ONLY": 31,
       "UNINSPECTED": 0
     },
     "PDC-D1": {
@@ -59,7 +59,7 @@
     },
     "PLATFORM-FOUNDATION": {
       "INSPECTED": 2,
-      "INDEX_ONLY": 198,
+      "INDEX_ONLY": 201,
       "UNINSPECTED": 0
     }
   },
@@ -454,6 +454,12 @@
     {
       "kind": "consumer",
       "path": "applications/lab_application",
+      "category": "CONSUMER",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "consumer",
+      "path": "applications/legal_agent",
       "category": "CONSUMER",
       "status": "INDEX_ONLY"
     },
@@ -957,6 +963,12 @@
     },
     {
       "kind": "document",
+      "path": "docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
       "path": "docs/project/capabilities/architecture/LANGCHAIN_INDEPENDENCE.md",
       "category": "PDC-D3",
       "status": "UNINSPECTED"
@@ -1096,6 +1108,12 @@
     {
       "kind": "document",
       "path": "docs/project/capabilities/plan/EVOL_X_CHANGE_SAFETY.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
     },
@@ -1492,6 +1510,12 @@
     {
       "kind": "document",
       "path": "docs/project/maintainers/plans/SCENARIO_RUNTIME_BASELINE.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/maintainers/plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md",
       "category": "PLATFORM-FOUNDATION",
       "status": "INDEX_ONLY"
     },

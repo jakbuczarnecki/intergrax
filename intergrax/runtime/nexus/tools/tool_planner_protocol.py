@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Optional, Protocol, Union, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
@@ -23,13 +23,12 @@ class ToolPlannerProtocol(Protocol):
 
     def plan_tools(
         self,
-        input_data: Union[str, list[ChatMessage]],
-        context: Optional[Any] = None,
+        input_data: str | list[ChatMessage],
+        context: Any | None = None,
         *,
         run_id: str,
         allowed_tool_ids: Sequence[str] | None = None,
-    ) -> ToolPlanDecision:
-        ...
+    ) -> ToolPlanDecision: ...
 
 
 @runtime_checkable
@@ -44,5 +43,4 @@ class IterativeToolPlannerProtocol(ToolPlannerProtocol, Protocol):
         run_id: str,
         tool_choice: NativeToolChoice | None = None,
         protocol_config: NativePlannerProtocolConfig | None = None,
-    ) -> NativePlannerRound:
-        ...
+    ) -> NativePlannerRound: ...

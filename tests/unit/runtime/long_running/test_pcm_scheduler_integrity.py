@@ -4,31 +4,44 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
 from intergrax.contracts.agent_decision import AgentDecisionType, HumanRequest
+from intergrax.contracts.execution_identity import (
+    TaskId,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+)
 from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
+from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.notification import NotificationAdapter
-from intergrax.runtime.notifications.models import NotificationMessage
 from intergrax.runtime.long_running.persistence_contract import SchedulerLedger
+from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
+from intergrax.runtime.long_running.scheduled_resume import (
+    ScheduledResume,
+    ScheduledResumePersistence,
+    ScheduledResumeStatus,
+)
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.scheduler_claim import ScheduledResumeCancellationError
-from intergrax.runtime.long_running.scheduled_resume import ScheduledResume, ScheduledResumeStatus
-from intergrax.runtime.long_running.scheduled_resume import ScheduledResumePersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.notifications.models import NotificationMessage
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
-from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from intergrax.utils.time_provider import SystemTimeProvider
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
+
+_TASK_ID = mint_task_id()
 
 
 class _CountingResumeExecutor:
@@ -48,14 +61,28 @@ class _CountingNotificationAdapter(NotificationAdapter):
         self.count += 1
 
 
-def _ok_result(task_id: str = "task-1") -> TaskResult:
+def _ok_result(task_id: TaskId = _TASK_ID) -> TaskResult:
     return TaskResult(
-        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task_id, state=TaskState.FAILED, success=True)
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        task_id=task_id,
+        state=TaskState.FAILED,
+        success=True,
+    )
 
 
-def _scheduled_pause_checkpoint(task_id: str = "task-1") -> TaskCheckpoint:
+def _runtime_checkpoint(task_id: TaskId) -> RuntimeCheckpoint:
+    return minimal_runtime_checkpoint(
+        task_id=task_id,
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        root_execution_id=mint_execution_id(),
+    )
+
+
+def _scheduled_pause_checkpoint(task_id: TaskId = _TASK_ID) -> TaskCheckpoint:
     """Paused task without expired human timeout (for scheduled-resume races)."""
     task = Task(
+        task_id=task_id,
         tenant_id="t1",
         user_id="u1",
         message="paused for schedule",
@@ -70,13 +97,15 @@ def _scheduled_pause_checkpoint(task_id: str = "task-1") -> TaskCheckpoint:
         resume_token="token-1",
         task_state=TaskState.WAITING_FOR_RESOURCES,
         task_snapshot=task.model_dump(mode="json"),
+        runtime=_runtime_checkpoint(task_id),
         progress_message="awaiting resources",
         created_at_utc=SystemTimeProvider.utc_now().isoformat(),
     )
 
 
-def _paused_checkpoint(task_id: str = "task-1") -> TaskCheckpoint:
+def _paused_checkpoint(task_id: TaskId = _TASK_ID) -> TaskCheckpoint:
     task = Task(
+        task_id=task_id,
         tenant_id="t1",
         user_id="u1",
         message="paused",
@@ -96,9 +125,7 @@ def _paused_checkpoint(task_id: str = "task-1") -> TaskCheckpoint:
             default_on_timeout=AgentDecisionType.FAIL,
         ),
     )
-    task.runtime.governance.human_request_expires_at = (
-        datetime.now(timezone.utc) - timedelta(seconds=60)
-    ).isoformat()
+    task.runtime.governance.human_request_expires_at = (datetime.now(UTC) - timedelta(seconds=60)).isoformat()
     task.sync_metadata()
     return TaskCheckpoint(
         task_id=task_id,
@@ -106,6 +133,7 @@ def _paused_checkpoint(task_id: str = "task-1") -> TaskCheckpoint:
         resume_token="token-1",
         task_state=TaskState.WAITING_FOR_HUMAN,
         task_snapshot=task.model_dump(mode="json"),
+        runtime=_runtime_checkpoint(task_id),
         progress_message="awaiting",
         created_at_utc=SystemTimeProvider.utc_now().isoformat(),
     )
@@ -117,7 +145,9 @@ def _build_scheduler(
     notification: _CountingNotificationAdapter | None = None,
     owner_id: str = "scheduler-a",
     lease_seconds: int = 300,
-) -> tuple[LongRunningScheduler, SQLiteTaskCheckpointStore, _CountingResumeExecutor | AsyncMock, _CountingNotificationAdapter]:
+) -> tuple[
+    LongRunningScheduler, SQLiteTaskCheckpointStore, _CountingResumeExecutor | AsyncMock, _CountingNotificationAdapter
+]:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "sched.db")
     executor = resume_executor or _CountingResumeExecutor()
     notifier = notification or _CountingNotificationAdapter()
@@ -136,16 +166,16 @@ def _build_scheduler(
 @pytest.mark.asyncio
 async def test_atomic_due_claim_exactly_one_winner(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "claim.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     entry = store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
-    before = datetime.now(timezone.utc).isoformat()
+    before = datetime.now(UTC).isoformat()
     claims_a = store.claim_due(
         before_utc_iso=before,
         owner_id="worker-a",
@@ -173,14 +203,14 @@ async def test_two_schedulers_single_resume_call(tmp_path) -> None:
     )
     checkpoint = _scheduled_pause_checkpoint()
     store.save(checkpoint)
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
     scheduler_a.schedule_resume(
         task_id=checkpoint.task_id,
         tenant_id=checkpoint.tenant_id,
         resume_token=checkpoint.resume_token,
         run_at_utc=run_at,
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     processed_a = await scheduler_a.tick(now=now)
     processed_b = await scheduler_b.tick(now=now)
     assert processed_a == 1
@@ -207,14 +237,14 @@ async def test_losing_worker_does_not_notify(tmp_path) -> None:
     )
     checkpoint = _scheduled_pause_checkpoint()
     store.save(checkpoint)
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
     scheduler_a.schedule_resume(
         task_id=checkpoint.task_id,
         tenant_id=checkpoint.tenant_id,
         resume_token=checkpoint.resume_token,
         run_at_utc=run_at,
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     await scheduler_a.tick(now=now)
     await scheduler_b.tick(now=now)
     assert notifier_a.count == 1
@@ -224,16 +254,16 @@ async def test_losing_worker_does_not_notify(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_active_claim_blocks_second_owner(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "block.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
-    before = datetime.now(timezone.utc).isoformat()
+    before = datetime.now(UTC).isoformat()
     claims = store.claim_due(
         before_utc_iso=before,
         owner_id="worker-a",
@@ -251,22 +281,22 @@ async def test_active_claim_blocks_second_owner(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_fenced_completion_rejected(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "fence.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
-    before = datetime.now(timezone.utc).isoformat()
+    before = datetime.now(UTC).isoformat()
     claim_a = store.claim_due(
         before_utc_iso=before,
         owner_id="worker-a",
         lease_seconds=1,
     )[0]
-    with patch.object(SystemTimeProvider, "utc_now", return_value=datetime.now(timezone.utc)):
+    with patch.object(SystemTimeProvider, "utc_now", return_value=datetime.now(UTC)):
         store.complete_claim(claim_a)
     # Simulate superseded fence by direct status reset is not allowed — use stale claim object
     stale = claim_a
@@ -277,22 +307,22 @@ async def test_fenced_completion_rejected(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_current_owner_completes(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "complete.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     entry = store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
     claim = store.claim_due(
-        before_utc_iso=datetime.now(timezone.utc).isoformat(),
+        before_utc_iso=datetime.now(UTC).isoformat(),
         owner_id="worker-a",
         lease_seconds=300,
     )[0]
     store.complete_claim(claim)
-    row = store.list_due(before_utc_iso=datetime.now(timezone.utc).isoformat())
+    row = store.list_due(before_utc_iso=datetime.now(UTC).isoformat())
     assert row == []
     with store._connection() as conn:
         status = conn.execute(
@@ -305,17 +335,17 @@ async def test_current_owner_completes(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_expired_running_becomes_uncertain_no_second_resume(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "uncertain.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     entry = store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
     claim = store.claim_due(
-        before_utc_iso=datetime.now(timezone.utc).isoformat(),
+        before_utc_iso=datetime.now(UTC).isoformat(),
         owner_id="worker-a",
         lease_seconds=1,
     )[0]
@@ -329,11 +359,11 @@ async def test_expired_running_becomes_uncertain_no_second_resume(tmp_path) -> N
             WHERE schedule_id = ?
             """,
             (
-                (datetime.now(timezone.utc) - timedelta(seconds=10)).isoformat(),
+                (datetime.now(UTC) - timedelta(seconds=10)).isoformat(),
                 entry.schedule_id,
             ),
         )
-    after = datetime.now(timezone.utc)
+    after = datetime.now(UTC)
     blocked = store.claim_due(
         before_utc_iso=after.isoformat(),
         owner_id="worker-b",
@@ -351,17 +381,17 @@ async def test_expired_running_becomes_uncertain_no_second_resume(tmp_path) -> N
 @pytest.mark.asyncio
 async def test_cancel_active_running_rejected(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "cancel.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     entry = store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
     claim = store.claim_due(
-        before_utc_iso=datetime.now(timezone.utc).isoformat(),
+        before_utc_iso=datetime.now(UTC).isoformat(),
         owner_id="worker-a",
         lease_seconds=300,
     )[0]
@@ -392,7 +422,7 @@ async def test_timeout_without_ledger_no_side_effects(tmp_path) -> None:
     )
     checkpoint = _paused_checkpoint()
     store.save(checkpoint)
-    expired = datetime.now(timezone.utc)
+    expired = datetime.now(UTC)
     processed = await scheduler.tick(now=expired)
     assert processed == 0
     assert executor.calls == 0
@@ -437,7 +467,7 @@ async def test_timeout_claim_precedes_notify_and_resume(tmp_path) -> None:
     checkpoint = _paused_checkpoint()
     store.save(checkpoint)
     with patch.object(store, "claim_action", side_effect=tracking_claim):
-        expired = datetime.now(timezone.utc)
+        expired = datetime.now(UTC)
         assert await scheduler.tick(now=expired) == 1
     assert call_order == ["claim", "notify", "resume"]
 
@@ -485,17 +515,17 @@ async def test_valid_ledger_claim_completes(tmp_path) -> None:
 @pytest.mark.asyncio
 async def test_active_running_claim_cannot_complete_without_claim(tmp_path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "no_unfenced.db")
-    run_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    run_at = (datetime.now(UTC) - timedelta(seconds=5)).isoformat()
     entry = store.schedule(
         ScheduledResume(
-            task_id="task-1",
+            task_id=_TASK_ID,
             tenant_id="t1",
             resume_token="token-1",
             run_at_utc=run_at,
         ),
     )
     claim = store.claim_due(
-        before_utc_iso=datetime.now(timezone.utc).isoformat(),
+        before_utc_iso=datetime.now(UTC).isoformat(),
         owner_id="worker-a",
         lease_seconds=300,
     )[0]
@@ -513,7 +543,7 @@ async def test_two_schedulers_one_timeout_resume(tmp_path) -> None:
     scheduler_b, _, _, _ = _build_scheduler(tmp_path, resume_executor=executor, owner_id="b")
     checkpoint = _paused_checkpoint()
     store.save(checkpoint)
-    expired = datetime.now(timezone.utc)
+    expired = datetime.now(UTC)
     with patch.object(SystemTimeProvider, "utc_now", return_value=expired):
         assert await scheduler_a.tick(now=expired) == 1
         assert await scheduler_b.tick(now=expired) == 0
@@ -540,7 +570,7 @@ async def test_timeout_claim_before_notify(tmp_path) -> None:
     )
     checkpoint = _paused_checkpoint()
     store.save(checkpoint)
-    expired = datetime.now(timezone.utc)
+    expired = datetime.now(UTC)
     with patch.object(SystemTimeProvider, "utc_now", return_value=expired):
         await scheduler_a.tick(now=expired)
         await scheduler_b.tick(now=expired)
@@ -582,7 +612,7 @@ async def test_timeout_crash_uncertainty_no_second_resume(tmp_path) -> None:
             WHERE ledger_key = ?
             """,
             (
-                (datetime.now(timezone.utc) - timedelta(seconds=10)).isoformat(),
+                (datetime.now(UTC) - timedelta(seconds=10)).isoformat(),
                 "timeout:ckpt-crash",
             ),
         )

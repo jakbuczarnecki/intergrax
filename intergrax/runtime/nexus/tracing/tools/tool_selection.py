@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 
@@ -13,10 +13,10 @@ from intergrax.runtime.nexus.tracing.trace_models import DiagnosticPayload
 @dataclass(frozen=True)
 class ToolSelectionCandidateDiagV1:
     tool_id: str
-    score: Optional[float] = None
+    score: float | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
-        payload: Dict[str, Any] = {"tool_id": self.tool_id}
+    def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {"tool_id": self.tool_id}
         if self.score is not None:
             payload["score"] = self.score
         return payload
@@ -26,8 +26,8 @@ class ToolSelectionCandidateDiagV1:
 class ToolSelectionDiagV1(DiagnosticPayload):
     strategy_id: str
     selection_mode: str
-    candidate_tool_ids: List[str]
-    candidates: List[ToolSelectionCandidateDiagV1]
+    candidate_tool_ids: list[str]
+    candidates: list[ToolSelectionCandidateDiagV1]
     ops: str = "tool_selection"
 
     def redact(self) -> ToolSelectionDiagV1:
@@ -37,7 +37,7 @@ class ToolSelectionDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.selection"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "strategy_id": self.strategy_id,
             "selection_mode": self.selection_mode,

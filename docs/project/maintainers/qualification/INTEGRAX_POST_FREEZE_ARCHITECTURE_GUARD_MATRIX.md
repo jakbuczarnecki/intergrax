@@ -253,6 +253,19 @@ No **Critical** or **Major** architecture defects identified in production code 
 
 ---
 
+## ARCH-FREEZE held-path phases and exceptions
+
+From `G2` the held paths of [`scripts/governance/held_paths.py`](../../../../scripts/governance/held_paths.py) are frozen in two phases:
+
+- `FREEZE_HOLD`: no exception exists; a needed held change is an escalation and a new `G2`.
+- `POST_FREEZE`: a held change needs an exception record in the format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md).
+
+The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze. They do not mean the held-path guard is active, and FRZ-FRZ-10 stays OPEN.
+
+This section activates nothing, sets no SHA and changes no existing change class or gate.
+
+---
+
 ## Final Verdict
 
 ```text

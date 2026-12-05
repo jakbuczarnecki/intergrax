@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
@@ -27,9 +27,9 @@ class BoundToolGateway:
         self,
         exec_ctx: RuntimeExecutionContext,
         *,
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "UAEPToolGateway",
-        middleware: Optional[MiddlewarePipeline] = None,
+        middleware: MiddlewarePipeline | None = None,
     ) -> None:
         self._exec_ctx = exec_ctx
         self._allowed_tools = allowed_tools

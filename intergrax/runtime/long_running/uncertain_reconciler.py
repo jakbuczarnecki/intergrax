@@ -205,6 +205,8 @@ class UncertainReconciler:
 def _double_execution_check(attempts: int | None) -> DoubleExecutionCheck:
     if attempts is None:
         return DoubleExecutionCheck.NOT_OBSERVABLE
+    if isinstance(attempts, bool) or not isinstance(attempts, int) or attempts < 0:
+        return DoubleExecutionCheck.NOT_OBSERVABLE
     if attempts > 1:
         return DoubleExecutionCheck.VIOLATED
     return DoubleExecutionCheck.AT_MOST_ONCE

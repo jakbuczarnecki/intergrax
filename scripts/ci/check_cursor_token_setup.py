@@ -16,6 +16,7 @@ H2_IGNORE_DIRS = (
     "docs/project/maintainers/plans/satellites/",
 )
 H2_INDEXING_IGNORE_DIRS = (
+    "coordination/",
     "docs/audit_results/legacy/",
     "docs/audit_results/20??-??-??/",
     "docs/audit_results/20??-??-??_run-*/",
@@ -159,6 +160,17 @@ def _check_retired_token_budget(errors: list[str]) -> None:
         errors.append(".cursor/rules/intergrax-token-budget.mdc must not exist (retired rule has no adapter)")
 
 
+def _ignores_coordination(ignore_text: str) -> bool:
+    """True when an ignore file excludes coordination/ (variants: coordination, /coordination/, coordination/**)."""
+    for raw in ignore_text.splitlines():
+        line = raw.strip()
+        if line.startswith(("#", "!")):
+            continue
+        if line.rstrip("*").strip("/") == "coordination":
+            return True
+    return False
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -187,6 +199,8 @@ def main() -> int:
         for path in H2_IGNORE_PATHS:
             if path not in ignore:
                 errors.append(f".cursorignore must exclude bulky guide {path} (H2)")
+        if _ignores_coordination(ignore):
+            errors.append(".cursorignore must not exclude coordination/ (agents read SPEC/REPORT files)")
         if "docs/audit_results/" in ignore:
             errors.append(
                 ".cursorignore must not broadly exclude docs/audit_results/ "

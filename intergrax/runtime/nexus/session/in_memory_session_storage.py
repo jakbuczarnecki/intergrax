@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import replace
-from typing import Dict, List, Optional, Tuple
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.memory.conversational_memory import ConversationalMemory
@@ -37,13 +36,13 @@ class InMemorySessionStorage(SessionStorage):
     def __init__(
         self,
         *,
-        max_history_messages: Optional[int] = None,
+        max_history_messages: int | None = None,
     ) -> None:
         # Metadata storage (chat sessions registry).
-        self._sessions: Dict[Tuple[str, str], ChatSession] = {}
+        self._sessions: dict[tuple[str, str], ChatSession] = {}
 
         # Internal conversational memory storage (one per session).
-        self._conv_memory: Dict[Tuple[str, str], ConversationalMemory] = {}
+        self._conv_memory: dict[tuple[str, str], ConversationalMemory] = {}
 
         # Maximum number of messages to keep before trimming FIFO-style.
         self._max_history_messages = max_history_messages
@@ -57,7 +56,7 @@ class InMemorySessionStorage(SessionStorage):
         *,
         tenant_id: str,
         session_id: str,
-    ) -> Optional[ChatSession]:
+    ) -> ChatSession | None:
         """
         Return the session metadata if it exists for the given tenant,
         else None.
@@ -68,15 +67,14 @@ class InMemorySessionStorage(SessionStorage):
             return None
         return replace(session)
 
-
     async def create_session(
         self,
-        session_id: Optional[str] = None,
+        session_id: str | None = None,
         *,
-        user_id: Optional[str] = None,
-        tenant_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
-        metadata: Optional[dict] = None,
+        user_id: str | None = None,
+        tenant_id: str | None = None,
+        workspace_id: str | None = None,
+        metadata: dict | None = None,
     ) -> ChatSession:
         """
         Create and persist a new ChatSession.
@@ -115,13 +113,12 @@ class InMemorySessionStorage(SessionStorage):
         key = (session.tenant_id, session.id)
         self._sessions[key] = session
 
-
     async def list_sessions_for_user(
         self,
         user_id: str,
         *,
-        limit: Optional[int] = None,
-    ) -> List[ChatSession]:
+        limit: int | None = None,
+    ) -> list[ChatSession]:
         """
         List recent sessions for a given user, ordered by recency.
         """
@@ -153,9 +150,7 @@ class InMemorySessionStorage(SessionStorage):
 
         session = self._sessions.get(key)
         if session is None:
-            raise KeyError(
-                f"Session '{session_id}' does not exist for tenant '{tenant_id}'"
-            )
+            raise KeyError(f"Session '{session_id}' does not exist for tenant '{tenant_id}'")
 
         memory = self._conv_memory.get(key)
 
@@ -179,7 +174,7 @@ class InMemorySessionStorage(SessionStorage):
         tenant_id: str,
         session_id: str,
         native_tools: bool = False,
-    ) -> List[ChatMessage]:
+    ) -> list[ChatMessage]:
         """
         Return the ordered conversation history for a given session id
         scoped to a tenant.

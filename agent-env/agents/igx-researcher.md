@@ -1,7 +1,7 @@
 ---
 name: igx-researcher
 description: Read-only researcher. Locates code, docs and facts and returns a short cited answer. Never edits, never runs commands.
-model: haiku
+model: inherit
 effort: low
 tools: Read, Grep, Glob
 maxTurns: 15

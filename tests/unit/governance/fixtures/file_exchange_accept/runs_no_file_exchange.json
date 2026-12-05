@@ -1,0 +1,13 @@
+[
+  {
+    "databaseId": 11,
+    "headSha": "{CAND}",
+    "status": "completed",
+    "conclusion": "success",
+    "workflowName": "Regression gate",
+    "event": "push",
+    "attempt": 1,
+    "updatedAt": "2026-12-01T10:11:00Z",
+    "url": "https://example.invalid/runs/11"
+  }
+]

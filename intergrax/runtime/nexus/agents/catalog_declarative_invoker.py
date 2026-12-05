@@ -6,21 +6,21 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Optional, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.declarative_tool_invoke_result import DeclarativeToolInvokeResult
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
-from intergrax.knowledge.contracts.validation import JsonObject
-from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
+from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import (
     build_adapter_response,
 )
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
@@ -47,9 +47,9 @@ class _CatalogDispatchLLMStub(BaseLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         _ = messages, temperature, max_tokens, run_id
         return build_adapter_response(content="")
@@ -68,9 +68,7 @@ class CatalogDeclarativeToolInvoker:
     """Invoke declarative actions through the Tier-1 catalog tool gateway."""
 
     tool_invoker: RuntimeToolInvoker
-    binding: CatalogDeclarativeRunBinding = field(
-        default_factory=CatalogDeclarativeRunBinding
-    )
+    binding: CatalogDeclarativeRunBinding = field(default_factory=CatalogDeclarativeRunBinding)
     production_mode: bool = False
 
     def bind_run(

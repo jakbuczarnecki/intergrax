@@ -23,15 +23,34 @@ CLAUDE = ROOT / ".claude"
 FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "igx_test_lock", "igx-factory.mdc")
 
 # git object ids (blob for a file, tree for a directory) recorded at the factory base c98d9ac0b, verified equal there.
+# T-IGX-100-A W1.1 (intentional): intergrax-core.md moved to LF and trimmed to fit the L0 budget. Both pins were
+# already stale before W1; deliberate governance edits since the factory base c98d9ac0b, none a Cursor-factory leak:
+#  - agent-env/agents (igx-implementer.md): 72ebc39bc, canonical _wt worktree layout wording (T-IGX-058-E), intended.
+#  - intergrax-core.md: 4fee5920c (coordination/ search exclusion, EOL churn), 9004a3016 (SDD File Exchange v1.4),
+#    72ebc39bc (_wt layout), all intended governance changes.
 CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
-    "governance/agent-control-plane": "e2719a9ad39e7c76fa220a66fda9f8ea4a109cfc",
-    "governance/TRUSTED_POLICY_PIN.yaml": "e8d5614fa24b7166a63c05d48da3da2ea6ca266c",
+    # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
+    # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
+    "governance/agent-control-plane": "e0b424bcf9e9f24a98297cde97f3105ccc53baf1",
+    # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
+    # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
+    "governance/TRUSTED_POLICY_PIN.yaml": "6a509b97af9b80e9f585655df86cca730a27d614",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
-    "agent-env/skills/igx-autonomy": "c0950b5155eb8953fd5bf7b10403029acfb15678",
-    "agent-env/rules/intergrax-core.md": "78ecc6862d6ea4f15959fb1530b510f1d272bcb6",
-    "agent-env/agents": "6b53d890d3506b5326bcc071708cfafe1f8f76b3",
-    ".claude/settings.json": "77cac1626ad88f85095a91e5a8abab19f5292641",
+    # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
+    # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
+    "agent-env/skills/igx-autonomy": "dced25d8a05b92714a74c4a59ea7bf40094b4529",
+    # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
+    # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
+    # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
+    # T-IGX-147-A (intentional): core re-pinned on development, 2cb2d35a -> 07ba3057.
+    # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
+    "agent-env/rules/intergrax-core.md": "8bed326d95c9d9a149946e93ea43f7187d378f56",
+    # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
+    "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
+    # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
+    # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
+    ".claude/settings.json": "372de51a61dd70662003a000bb88e6a3bb12d495",
 }
 
 
@@ -87,7 +106,9 @@ def test_generated_claude_targets_equal_committed_files() -> None:
 
 def test_cursor_stop_hook_is_not_the_claude_guard() -> None:
     hooks = json.loads((ROOT / ".cursor" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    assert "stop" not in hooks
+    (stop,) = hooks.get("stop", [])
+    assert stop["command"] == "scripts/hooks/igx_sdd_cursor_stop.cmd"
+    assert "igx_stop_guard.py" not in stop["command"]
     assert "beforeShellExecution" in hooks
 
 

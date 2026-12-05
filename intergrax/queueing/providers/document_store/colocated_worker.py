@@ -9,19 +9,28 @@ import os
 import threading
 from collections.abc import Callable
 
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskHandle, TaskRequest
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
+    TaskDeliveryMismatchError,
+    TaskRowClaimContext,
 )
+from intergrax.queueing.providers.document_store.task_row_lease import invocation_claim_from_row
 from intergrax.queueing.worker.execution import (
     IdempotencyLockConflictError,
     RetryableHandlerError,
     execute_logical_task,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.result_codec import encode_logical_task_result
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
+)
+from intergrax.runtime.background_execution.identity_types import (
+    PersistedBackgroundExecutionIdentity,
 )
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentryDisposition,
@@ -65,6 +74,7 @@ class DocumentStoreTaskWorker:
         attempt_lifecycle: AttemptLifecycleService,
         execution_terminal: ExecutionTerminalService,
         retry_policy: RetryPolicy | None = None,
+        idempotency_store: IdempotencyStore | None = None,
     ) -> None:
         if retry_policy is not None:
             retry_policy.validate()
@@ -78,6 +88,7 @@ class DocumentStoreTaskWorker:
         self._causal_evidence_persistence = causal_evidence_persistence
         self._attempt_lifecycle = attempt_lifecycle
         self._execution_terminal = execution_terminal
+        self._idempotency_store = idempotency_store
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._in_flight = 0
@@ -152,7 +163,16 @@ class DocumentStoreTaskWorker:
             return self._idle.wait_for(lambda: self._in_flight == 0, timeout=timeout_seconds)
 
     def drain_once(self) -> int:
-        claimed = self._queue.claim_pending(limit=self._claim_limit)
+        owner_id = f"document-worker-{os.getpid()}"
+        claimed = self._queue.claim_pending(
+            limit=self._claim_limit,
+            claim_context=TaskRowClaimContext(
+                owner_id=owner_id,
+                lease_seconds=300,
+            )
+            if self._queue._idempotency_store is not None
+            else None,
+        )
         if claimed:
             with self._idle:
                 self._in_flight += len(claimed)
@@ -161,22 +181,64 @@ class DocumentStoreTaskWorker:
             for handle, request in claimed:
                 try:
                     try:
+                        presented: LeaseOwnership | None = None
                         transport_ref = BackgroundTransportExecutionRef(
                             tenant_id=request.tenant_id,
                             provider=handle.provider,
                             transport_task_id=handle.task_id,
                         )
-                        self._seed_carried_identity(transport_ref, request)
+                        row = self._queue._load(handle)
+                        row_claim = (
+                            invocation_claim_from_row(row, tenant_id=request.tenant_id) if row is not None else None
+                        )
+                        if row_claim is not None:
+                            presented = LeaseOwnership(
+                                owner_id=row_claim.owner_id,
+                                lease_expires_at=row_claim.lease_expires_at,
+                                fence=row_claim.fence,
+                            )
+                        try:
+                            self._queue.assert_authoritative_claimed_request(
+                                handle,
+                                request,
+                                presented_claim=presented,
+                            )
+                        except TaskDeliveryMismatchError:
+                            continue
+                        carried = request.identity
+                        if carried is not None and carried.has_canonical_execution_ids():
+                            try:
+                                self._bind_carried_bootstrap_identity(transport_ref, carried)
+                            except TaskDeliveryMismatchError:
+                                continue
                         reentry = admit_background_execution_reentry(
                             transport_ref=transport_ref,
                             identity_persistence=self._identity_persistence,
                             attempt_lifecycle=self._attempt_lifecycle,
                             execution_terminal=self._execution_terminal,
                         )
-                        if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
-                            self._queue.mark_succeeded(handle, output=None)
-                            continue
                         execution_identity = reentry.identity
+                        if carried is not None and carried.has_canonical_execution_ids():
+                            if not self._reentry_matches_carried_row(
+                                carried=carried,
+                                tenant_id=request.tenant_id,
+                                execution_identity=execution_identity,
+                            ):
+                                continue
+                        if reentry.disposition is BackgroundExecutionReentryDisposition.TERMINAL_ALREADY_RECORDED:
+                            try:
+                                self._queue.settle_running_row_for_recorded_terminal(
+                                    handle,
+                                    execution_terminal=self._execution_terminal,
+                                    tenant_id=request.tenant_id,
+                                    task_id=str(execution_identity.task_id),
+                                    run_id=str(execution_identity.run_id),
+                                    presented_claim=presented,
+                                )
+                            except TaskDeliveryMismatchError:
+                                continue
+                            continue
+                        idem_store = self._idempotency_store or self._queue._idempotency_store
                         result = admit_background_execution_handler(
                             transport_ref=transport_ref,
                             execution_identity=execution_identity,
@@ -188,25 +250,34 @@ class DocumentStoreTaskWorker:
                                 run_id=str(execution_identity.run_id),
                                 payload=request.payload,
                                 idempotency_key=request.idempotency_key,
-                                idempotency_store=None,
+                                idempotency_store=idem_store,
                                 execution_identity=execution_identity,
+                                existing_claim=row_claim,
                             ),
                         )
                         if result.success:
-                            output = None
-                            if result.output is not None:
-                                output = result.output.model_dump_json().encode("utf-8")
-                            self._queue.mark_succeeded(handle, output=output)
+                            output = encode_logical_task_result(result)
+                            self._queue.mark_succeeded(
+                                handle,
+                                output=output,
+                                presented_claim=presented,
+                            )
                         else:
                             message = result.error.error_message if result.error is not None else "handler_failed"
-                            self._queue.mark_failed(handle, error_message=message)
+                            self._queue.mark_failed(
+                                handle,
+                                error_message=message,
+                                presented_claim=presented,
+                            )
+                    except StaleClaimError:
+                        continue
                     except Exception as exc:  # noqa: BLE001 - worker plane normalizes failures
                         logger.exception(
                             "document_store_task_worker_failed task_id=%s task_name=%s",
                             handle.task_id,
                             request.task_name,
                         )
-                        self._settle_exception(handle, exc)
+                        self._settle_exception(handle, exc, presented_claim=presented)
                 finally:
                     remaining -= 1
                     self._settle_in_flight(1)
@@ -233,20 +304,25 @@ class DocumentStoreTaskWorker:
             if self._in_flight == 0:
                 self._idle.notify_all()
 
-    def _seed_carried_identity(
+    @staticmethod
+    def _carried_bootstrap_quadruple_matches(
+        persisted: PersistedBackgroundExecutionIdentity,
+        carried: TaskExecutionIdentity,
+    ) -> bool:
+        return (
+            str(persisted.task_id) == carried.task_id
+            and str(persisted.run_id) == carried.run_id
+            and str(persisted.attempt_id) == carried.attempt_id
+            and str(persisted.execution_id) == carried.execution_id
+        )
+
+    def _bind_carried_bootstrap_identity(
         self,
         transport_ref: BackgroundTransportExecutionRef,
-        request: TaskRequest,
+        carried: TaskExecutionIdentity,
     ) -> None:
-        """Adopt canonical identity carried on the envelope (PDC-D7-R016).
-
-        ``store_if_absent`` keeps the first mapping, so redeliveries and retries of the
-        same transport task never re-seed or fork identity. The worker does not mint.
-        """
-        carried = request.identity
-        if carried is None or not carried.has_canonical_execution_ids():
-            return
-        self._identity_persistence.store_if_absent(
+        """Adopt canonical identity carried on the envelope (PDC-D7-R016)."""
+        persisted = self._identity_persistence.store_if_absent(
             transport_ref,
             BackgroundTransportIdentity(
                 task_id=carried.task_id,
@@ -255,8 +331,33 @@ class DocumentStoreTaskWorker:
                 execution_id=carried.execution_id,
             ),
         )
+        if not self._carried_bootstrap_quadruple_matches(persisted, carried):
+            raise TaskDeliveryMismatchError(
+                "document worker refused: carried identity conflicts with existing bootstrap mapping",
+            )
 
-    def _settle_exception(self, handle: TaskHandle, exc: Exception) -> None:
+    @staticmethod
+    def _reentry_matches_carried_row(
+        *,
+        carried: TaskExecutionIdentity,
+        tenant_id: str,
+        execution_identity,
+    ) -> bool:
+        if execution_identity.tenant_id != tenant_id:
+            return False
+        return (
+            str(execution_identity.task_id) == carried.task_id
+            and str(execution_identity.run_id) == carried.run_id
+            and str(execution_identity.execution_id) == carried.execution_id
+        )
+
+    def _settle_exception(
+        self,
+        handle: TaskHandle,
+        exc: Exception,
+        *,
+        presented_claim: LeaseOwnership | None = None,
+    ) -> None:
         """Retryable errors consume the retry budget; exhaustion dead-letters."""
         policy = self._retry_policy
         if policy is not None and _is_retryable(policy, exc):
@@ -264,9 +365,10 @@ class DocumentStoreTaskWorker:
                 handle,
                 error_message=str(exc),
                 retry_policy=policy,
+                presented_claim=presented_claim,
             )
             return
-        self._queue.mark_failed(handle, error_message=str(exc))
+        self._queue.mark_failed(handle, error_message=str(exc), presented_claim=presented_claim)
 
     def _run_loop(self, stop_event: threading.Event) -> None:
         delay_raw = (os.environ.get("INTERGRAX_DOCUMENT_STORE_TASK_WORKER_START_DELAY_SECONDS") or "").strip()

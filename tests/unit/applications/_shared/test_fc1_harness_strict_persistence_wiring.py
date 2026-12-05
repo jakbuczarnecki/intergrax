@@ -8,11 +8,15 @@ decision record through materialization, and Tier-2 agents take the runtime post
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from intergrax.agents.authoring.acp_stub_reflex import build_agent_runtime_context
+from intergrax.applications._shared.application_composition_context import (
+    composition_for_factory_context,
+)
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
@@ -25,7 +29,8 @@ from intergrax.applications._shared.roster_agent_contract_authority import (
     materialize_manifest_contract_authority_lab_compat,
 )
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile, SandboxProfile
 from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAuthorityDelegationRepository,
     InMemoryCollaborativeOperationPolicyProfileRepository,
@@ -36,6 +41,12 @@ from intergrax.collaborative_work.in_memory_repository import (
 from intergrax.collaborative_work.persistence import CollaborativeWorkRepositories
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.runtime_policy_bundle import (
+    ImmutableRuntimePolicyBundle,
+    PolicyBundleRule,
+    build_immutable_runtime_policy_bundle,
+)
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 from intergrax.integrations.providers.relational_store.sqlite.paths import ENV_TASK_MEMORY_DB
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
@@ -60,6 +71,9 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.policy.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationBoundary,
+)
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     ToolDependencyAttemptBoundaryMaterializationError,
@@ -84,6 +98,10 @@ from testing_support.nexus_host_task_execution import (
 from testing_support.nexus_lab_task_execution import run_lab_nexus_task
 
 from external_contractor_adapter.external_contractor_adapter_agent import ExternalContractorAdapterAgent
+from external_contractor_adapter.strict_host_dependency_injection import (
+    StrictExternalWorkHostAgentInjectionError,
+    validate_strict_external_work_host_runtime_authority,
+)
 from governed_contractor_application.host.environment_profile import (
     build_governed_contractor_environment_profile,
 )
@@ -91,6 +109,10 @@ from governed_contractor_application.host.orchestration_decision_requirement_pol
     default_governed_contractor_harness_orchestration_decision_requirement_policy,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
+    StrictExternalWorkHostAgentInjection,
+    _build_strict_host_runtime_materialization,
+)
 from governed_contractor_application.manifest import build_governed_contractor_manifest
 from governed_contractor_application.tests.governed_contractor_ac3_projection import (
     build_governed_contractor_test_registry_projection,
@@ -117,6 +139,20 @@ def _strict_harness(
     manifest = build_governed_contractor_manifest()
     base_env = manifest.environment or build_governed_contractor_environment_profile(settings)
     env = resolve_reference_production_strict_host_environment(base_env)
+    env = env.model_copy(
+        update={
+            "observability_profile": env.observability_profile.model_copy(
+                update={"bounded_event_delivery_enabled": False},
+            ),
+        },
+    )
+    sandbox_root = tmp_path / "sandbox"
+    if env.sandbox is None:
+        env = env.model_copy(update={"sandbox": SandboxProfile(root=sandbox_root)})
+    else:
+        env = env.model_copy(
+            update={"sandbox": env.sandbox.model_copy(update={"root": sandbox_root})},
+        )
     if env.reliability_profile.dependency_concurrency_admission is None:
         env = env.model_copy(
             update={
@@ -230,6 +266,51 @@ def test_injected_human_decision_store_reaches_tool_wiring_context(tmp_path: Pat
     assert ctx_store is store
 
 
+def _policy_bundle() -> ImmutableRuntimePolicyBundle:
+    return build_immutable_runtime_policy_bundle(
+        bundle_id="fc1-tier2-posture",
+        version="1.0.0",
+        rules=(PolicyBundleRule(rule_id="allow", effect="allow"),),
+        issued_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+
+def _strict_contractor_with_host_binding() -> ExternalContractorAdapterAgent:
+    """STRICT contractor bound the way the governed-contractor host binds it (T-IGX-097-B)."""
+    settings = GovernedContractorBackendSettings.from_env()
+    manifest = build_governed_contractor_manifest()
+    env = resolve_reference_production_strict_host_environment(
+        manifest.environment or build_governed_contractor_environment_profile(settings),
+    )
+    env = env.model_copy(
+        update={
+            "reliability_profile": env.reliability_profile.model_copy(
+                update={
+                    "dependency_concurrency_admission": tool_dependency_concurrency_admission_configuration(
+                        "fc1-tier2-tool",
+                    ),
+                },
+            ),
+        },
+    )
+    build_context = ApplicationBuildContext(manifest=manifest, settings=settings, environment=env)
+    materialization = _build_strict_host_runtime_materialization(
+        build_context,
+        injection=StrictExternalWorkHostAgentInjection(
+            external_work=MagicMock(spec=ExternalWorkIntegration),
+            authorization_boundary=MagicMock(spec=MeaningfulSideEffectAuthorizationBoundary),
+            sanctioned_operation_port=MagicMock(),
+            immutable_policy_bundle=_policy_bundle(),
+        ),
+        composition=composition_for_factory_context(
+            build_context,
+            agent_registry=build_governed_contractor_test_registry_projection().agent_registry,
+        ),
+    )
+    agent = ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True)
+    return agent.inject_strict_external_work_host_runtime_materialization(materialization)
+
+
 def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.MonkeyPatch) -> None:
     """NT-FC1-24 (Part C1): the three Tier-2 sites report production_mode from the composing host.
 
@@ -253,7 +334,7 @@ def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.Mon
         run_id=mint_run_id(),
         tenant_id="t1",
     )
-    ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True).build_context(request)
+    _strict_contractor_with_host_binding().build_context(request)
     ExternalContractorAdapterAgent().build_context(request)
     OrganizationWorkerAgent(production_mode=True).build_context(request)
     OrganizationWorkerAgent().build_context(request)
@@ -263,7 +344,7 @@ def test_tier2_build_context_takes_posture_from_the_host(monkeypatch: pytest.Mon
 
 
 def test_strict_tier2_context_without_host_admission_configuration_fails_closed() -> None:
-    """The production runtime context needs the host's dependency admission configuration."""
+    """A STRICT contractor needs the host binding, and the binding needs dependency admission."""
     request = RuntimeRequest(
         agent_id="a",
         user_id="u",
@@ -274,8 +355,15 @@ def test_strict_tier2_context_without_host_admission_configuration_fails_closed(
         tenant_id="t1",
     )
     strict_contractor = ExternalContractorAdapterAgent(require_sanctioned_external_work_mutations=True)
-    with pytest.raises(ToolDependencyAttemptBoundaryMaterializationError):
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="runtime materialization binding"):
         strict_contractor.build_context(request)
+    with pytest.raises(StrictExternalWorkHostAgentInjectionError, match="dependency_concurrency_admission"):
+        validate_strict_external_work_host_runtime_authority(
+            dependency_concurrency_admission=None,
+            immutable_policy_bundle=_policy_bundle(),
+        )
+    with pytest.raises(ToolDependencyAttemptBoundaryMaterializationError):
+        OrganizationWorkerAgent(production_mode=True).build_context(request)
 
 
 class _RecordingHumanDecisionStore(InMemoryHumanDecisionPersistence):
@@ -309,7 +397,9 @@ async def test_reject_and_escalate_verdicts_are_recorded_through_materialization
             message="sensitive action",
             context=TaskContext(capability="hitl.basic"),
             task_id=task_id,
-            options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
+            options=TaskExecutionOptions(
+                long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"),
+            ),
         ),
         run_id=run_id,
     )
@@ -326,7 +416,11 @@ async def test_reject_and_escalate_verdicts_are_recorded_through_materialization
         context=TaskContext(capability="hitl.basic"),
         task_id=task_id,
         options=TaskExecutionOptions(
-            long_running=TaskLongRunningOptions(enabled=True, resume_token=resume_token),
+            long_running=TaskLongRunningOptions(
+                enabled=True,
+                resume_token=resume_token,
+                notify_channel="log",
+            ),
             human=TaskHumanInput(response_text=word, verdict=verdict),
         ),
         metadata={"human_response": word, "resume_token": resume_token},

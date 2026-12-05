@@ -10,6 +10,7 @@ import sys
 
 from intergrax.applications._shared.deploy_activate_pipeline import (
     DeployActivatePipelineContext,
+    RevisionTrustAdmissionNotComposedError,
     RevisionTrustAdmissionState,
     _resolve_revision_trust_admission,
     assert_composed_revision_trust_admission,
@@ -47,9 +48,15 @@ def main() -> int:
         return 1
     try:
         _probe_not_composed_raises()
-    except Exception as exc:  # noqa: BLE001
+    except RevisionTrustAdmissionNotComposedError as exc:
         print(f"OK: NOT_COMPOSED reachability refuses pass-through ({type(exc).__name__})")
         return 0
+    except Exception as exc:
+        print(
+            f"DENIED: unexpected exception during NOT_COMPOSED probe ({type(exc).__name__}: {exc})",
+            file=sys.stderr,
+        )
+        return 1
     print("DENIED: NOT_COMPOSED path passed through without raising", file=sys.stderr)
     return 1
 

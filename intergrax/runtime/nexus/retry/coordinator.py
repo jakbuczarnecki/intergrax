@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import FrozenSet, Optional
 
 from intergrax.contracts.execution_identity import AttemptId, RunId
 from intergrax.contracts.execution_phase import ExecutionPhase
@@ -22,7 +21,7 @@ class RetryCoordinator:
     """Unifies run retry policy checks and ``RETRY_SCHEDULED`` runtime events."""
 
     max_run_retries: int
-    retry_run_on: FrozenSet[RuntimeErrorCode]
+    retry_run_on: frozenset[RuntimeErrorCode]
 
     def should_retry_run(
         self,
@@ -42,7 +41,7 @@ class RetryCoordinator:
         max_retries: int,
         reason: str,
         scope: str,
-        alternate_agent_id: Optional[str] = None,
+        alternate_agent_id: str | None = None,
     ) -> RuntimeEvent:
         return runtime_event_from_task_state(
             task,

@@ -62,6 +62,18 @@ def cmd_inventory(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sdd(args: argparse.Namespace) -> int:
+    from scripts.governance.igx_gov import sdd as sdd_mod
+
+    return sdd_mod.main(getattr(args, "sdd_argv", None))
+
+
+def cmd_merge(args: argparse.Namespace) -> int:
+    from scripts.governance import agent_merge
+
+    return agent_merge.main(args.merge_argv, action=args.command)
+
+
 def cmd_sync_adapters(_: argparse.Namespace) -> int:
     print("[INFO] sync-adapters: agent-env adapters + Cursor MATRIX + advisory Claude/Codex fragments")
     code = _run("scripts/governance/sync_agent_env.py")
@@ -93,5 +105,21 @@ def main(argv: list[str] | None = None) -> int:
         help="Regenerate agent-env adapters (.cursor/.claude), Cursor MATRIX + advisory Claude/Codex fragments",
     ).set_defaults(func=cmd_sync_adapters)
 
-    args = parser.parse_args(argv)
+    sdd_p = sub.add_parser("sdd", help="IGX-SDD v0.2 opt-in delivery controls")
+    sdd_p.add_argument("sdd_argv", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
+    sdd_p.set_defaults(func=cmd_sdd)
+
+    for name, text in (
+        ("merge", "Guarded squash merge into development when C1-C8 pass (T-IGX-145-A)"),
+        ("pr-ready", "Mark a draft PR ready when C1-C6 pass (T-IGX-145-A)"),
+    ):
+        sub.add_parser(name, help=text, add_help=False).set_defaults(func=cmd_merge)
+
+    args, rest = parser.parse_known_args(argv)
+    if args.command in {"merge", "pr-ready"}:
+        args.merge_argv = rest
+    elif rest:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    if args.command == "sdd":
+        args.sdd_argv = getattr(args, "sdd_argv", None) or []
     return int(args.func(args))

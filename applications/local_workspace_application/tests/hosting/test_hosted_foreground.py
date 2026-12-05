@@ -10,6 +10,7 @@ import json
 from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from intergrax.applications._shared.production_process_composition import (
@@ -22,6 +23,8 @@ from intergrax.hosting import (
     HostedApplicationSupervisorResult,
 )
 from intergrax.hosting.supervisor import HostedApplicationSupervisorAttemptRecord
+from intergrax.integrations.providers.vector_store.qdrant import opens as qdrant_opens
+from intergrax.rag.vectorstore.contracts.vector_store import VectorStore
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.hosting import foreground as foreground_module
@@ -156,7 +159,33 @@ def test_hosting_main_requires_activated_composition() -> None:
     assert code == 1
 
 
-def test_hosted_process_launcher_emits_safe_json(monkeypatch: pytest.MonkeyPatch) -> None:
+def _use_strict_admissible_host_settings(monkeypatch: pytest.MonkeyPatch, sandbox_root: Path) -> None:
+    """Admissible strict settings: STABLE ``qdrant`` row (client doubled, no server) and a loopback OTLP endpoint."""
+    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "qdrant")
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:0/v1/logs")
+    monkeypatch.setattr(qdrant_opens, "_open_rag_store", lambda *_a, **_k: MagicMock(spec=VectorStore))
+
+
+def test_hosted_process_launcher_emits_safe_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", "lkw-hosted-process-launcher-test-tenant")
+    from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
+    from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
+        apply_strict_product_memory_test_patches,
+    )
+
+    apply_strict_product_memory_test_patches(monkeypatch)
+
+    stub_llm = PrefixStubLLMAdapter(prefix="lkw-hosted-launcher")
+    monkeypatch.setattr(
+        "intergrax.applications._shared.environment_wiring.resolve_optional_environment_llm_adapter",
+        lambda _env: stub_llm,
+    )
+    monkeypatch.setattr(
+        "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
+        lambda *_a, **_k: stub_llm,
+    )
+    _use_strict_admissible_host_settings(monkeypatch, tmp_path / "sandbox")
     expected = _supervisor_result(HostedApplicationExitKind.CLEAN_STOP)
 
     def _fake_run(

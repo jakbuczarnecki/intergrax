@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.decision_authoritative_exposure import (
     AuthoritativeDecisionExposure,
     DecisionEvaluationScope,
@@ -41,7 +42,7 @@ from intergrax.runtime.execution.decision_exposure_selection_validation import (
 from intergrax.runtime.task.task_state import TaskState, task_state_requires_authoritative_exposure
 
 
-class NexusDecisionExposureFailureCode(str, Enum):
+class NexusDecisionExposureFailureCode(StrEnum):
     """Internal authoritative exposure resolution failure (not public Unevaluated reason)."""
 
     UNSUPPORTED_TASK_STATE = "unsupported_task_state"
@@ -97,7 +98,7 @@ def graph_host_publication_class_for_flow_scope(
 class NexusDecisionExposureRunSession:
     """Per-run collector and selection context (not checkpoint-durable)."""
 
-    collector: DecisionExposureCandidateCollector[object]
+    collector: DecisionExposureCandidateCollector[AgentExecutionResult]
     selection: DecisionExposureSelectionHostBinding
     graph_final_gate_enabled: bool
     policy: DecisionExposurePublicationPolicy = GRAPH_HOST_DECISION_EXPOSURE_PUBLICATION_POLICY
@@ -107,7 +108,7 @@ class NexusDecisionExposureRunSession:
 def append_graph_decision_flow_exposure_candidate(
     session: NexusDecisionExposureRunSession,
     *,
-    flow_result: DecisionFlowResult[object],
+    flow_result: DecisionFlowResult[AgentExecutionResult],
     identity_seed: DecisionFlowIdentitySeed,
 ) -> None:
     if type(session) is not NexusDecisionExposureRunSession:
@@ -140,7 +141,7 @@ def resolve_authoritative_decision_exposure_for_task(
     run_id: RunId | str,
     attempt_lifecycle: AttemptLifecycleService,
     session: NexusDecisionExposureRunSession | None,
-) -> AuthoritativeDecisionExposure[object] | None:
+) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
     if type(task_state) is not TaskState:
         raise TypeError("task_state must be TaskState")
     if task_state in _NON_TERMINAL_EXPOSURE_STATES:
@@ -191,9 +192,7 @@ def resolve_authoritative_decision_exposure_for_task(
     )
     if type(outcome) is DecisionExposureSelectionFailure:
         raise NexusDecisionExposureError(
-            f"authoritative decision exposure selection failed: "
-            f"{outcome.reason_code.value}: {outcome.detail}",
+            f"authoritative decision exposure selection failed: {outcome.reason_code.value}: {outcome.detail}",
             failure_code=NexusDecisionExposureFailureCode.SELECTION_FAILED,
         )
     return outcome.selected
-

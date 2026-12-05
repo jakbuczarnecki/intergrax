@@ -22,12 +22,12 @@ a clean, runtime-oriented API that operates on AttachmentRef.
 from __future__ import annotations
 
 import inspect
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any
 
 from intergrax.knowledge.contracts import KnowledgeDocument
-
 from intergrax.llm.messages import AttachmentRef
 from intergrax.rag.document_loaders.compat.legacy_runtime_document import (
     to_legacy_rag_document,
@@ -47,11 +47,10 @@ from intergrax.runtime.nexus.context.context_builder import RetrievedChunk
 from intergrax.runtime.nexus.ingestion.attachments import AttachmentResolver
 from intergrax.runtime.nexus.tracing.persistence_models import RunTraceWriter
 
-
-
 # ---------------------------------------------------------------------------
 # Ingestion result model
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class IngestionResult:
@@ -62,13 +61,14 @@ class IngestionResult:
     attachment_id: str
     attachment_type: str
     num_chunks: int
-    vector_ids: List[str] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    vector_ids: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
 # Attachment ingestion service (Intergrax-native)
 # ---------------------------------------------------------------------------
+
 
 class AttachmentIngestionService:
     """
@@ -96,10 +96,10 @@ class AttachmentIngestionService:
         resolver: AttachmentResolver,
         embedding_manager: BaseEmbeddingManager,
         vectorstore_manager: BaseVectorstoreManager,
-        loader: Optional[BaseDocumentsLoader] = None,
-        splitter: Optional[BaseDocumentsSplitter] = None,
-        trace_writer: Optional[RunTraceWriter] = None,
-        event_bus: Optional[RuntimeEventBus] = None,
+        loader: BaseDocumentsLoader | None = None,
+        splitter: BaseDocumentsSplitter | None = None,
+        trace_writer: RunTraceWriter | None = None,
+        event_bus: RuntimeEventBus | None = None,
     ) -> None:
         """
         Args:
@@ -150,10 +150,10 @@ class AttachmentIngestionService:
         *,
         session_id: str,
         user_id: str,
-        tenant_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
-        run_id: Optional[str] = None,
-    ) -> List[IngestionResult]:
+        tenant_id: str | None = None,
+        workspace_id: str | None = None,
+        run_id: str | None = None,
+    ) -> list[IngestionResult]:
         """
         Ingest all provided attachments in the context of a specific session.
 
@@ -167,7 +167,7 @@ class AttachmentIngestionService:
                 "Provide them in RuntimeConfig or pass a custom ingestion_service."
             )
 
-        results: List[IngestionResult] = []
+        results: list[IngestionResult] = []
 
         for attachment in attachments:
             try:
@@ -204,18 +204,17 @@ class AttachmentIngestionService:
 
         return results
 
-    
     async def search_session_attachments(
         self,
         *,
         query: str,
         session_id: str,
         user_id: str,
-        tenant_id: Optional[str] = None,
-        workspace_id: Optional[str] = None,
+        tenant_id: str | None = None,
+        workspace_id: str | None = None,
         top_k: int = 6,
-        score_threshold: Optional[float] = None,
-    ) -> Dict[str, Any]:
+        score_threshold: float | None = None,
+    ) -> dict[str, Any]:
         """
         Retrieval over session attachments indexed by this ingestion service.
 
@@ -248,7 +247,7 @@ class AttachmentIngestionService:
                 "debug": {"reason": "embedding_manager_not_configured"},
             }
 
-        where: Dict[str, Any] = {
+        where: dict[str, Any] = {
             "session_id": session_id,
             "user_id": user_id,
         }
@@ -262,7 +261,7 @@ class AttachmentIngestionService:
         # 1) Embed the query using ingestion embedder.
         # Expected EmbeddingManager API in Intergrax: embed_one / embed_query / embed
         # Use the same call you use in ingestion indexing for chunks, but for single query string.
-        query_emb = self._embedding_manager.embed_one(q)        
+        query_emb = self._embedding_manager.embed_one(q)
         if inspect.iscoroutine(query_emb):
             query_emb = await query_emb
 
@@ -273,9 +272,9 @@ class AttachmentIngestionService:
             metadata_filter=metadata_filter,
             include_embeddings=False,
         )
-        
-        hits: List[RetrievedChunk] = []
-        scores: List[float] = []
+
+        hits: list[RetrievedChunk] = []
+        scores: list[float] = []
 
         for i, raw_hit in enumerate(raw):
             if not isinstance(raw_hit, VectorStoreHit):
@@ -302,8 +301,8 @@ class AttachmentIngestionService:
         # Optional threshold filtering.
         if score_threshold is not None and hits:
             thr = float(score_threshold)
-            filt_hits: List[RetrievedChunk] = []
-            filt_scores: List[float] = []
+            filt_hits: list[RetrievedChunk] = []
+            filt_scores: list[float] = []
             for h, sc in zip(hits, scores):
                 if sc >= thr:
                     filt_hits.append(h)
@@ -327,7 +326,6 @@ class AttachmentIngestionService:
             },
         }
 
-
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
@@ -338,9 +336,9 @@ class AttachmentIngestionService:
         *,
         session_id: str,
         user_id: str,
-        tenant_id: Optional[str],
-        workspace_id: Optional[str],
-        run_id: Optional[str] = None,
+        tenant_id: str | None,
+        workspace_id: str | None,
+        run_id: str | None = None,
     ) -> IngestionResult:
         """
         End-to-end ingestion pipeline for a single AttachmentRef.
@@ -352,12 +350,8 @@ class AttachmentIngestionService:
             raise ValueError("tenant_id is required for attachment ingestion")
 
         # 2) Build base metadata that we want on every chunk
-        attachment_metadata = (
-            filter_native_metadata(attachment.metadata)
-            if attachment.metadata
-            else {}
-        )
-        base_metadata: Dict[str, Any] = {
+        attachment_metadata = filter_native_metadata(attachment.metadata) if attachment.metadata else {}
+        base_metadata: dict[str, Any] = {
             **attachment_metadata,
             "attachment_id": attachment.id,
             "attachment_type": attachment.type,
@@ -367,7 +361,7 @@ class AttachmentIngestionService:
         }
 
         # 3) Use IntergraxDocumentsLoader.load_document(...) for a single file
-        def _metadata_callback(doc: KnowledgeDocument, p: str) -> Dict[str, Any]:
+        def _metadata_callback(doc: KnowledgeDocument, p: str) -> dict[str, Any]:
             """
             Custom metadata callback for the IntergraxDocumentsLoader.
 
@@ -417,9 +411,7 @@ class AttachmentIngestionService:
 
         # 4) Split into chunks via IntergraxDocumentsSplitter
         native_chunks = self._splitter.split_documents(native_docs)
-        native_chunks = [
-            add_native_metadata(chunk, base_metadata) for chunk in native_chunks
-        ]
+        native_chunks = [add_native_metadata(chunk, base_metadata) for chunk in native_chunks]
 
         if not native_chunks:
             return IngestionResult(
@@ -445,17 +437,13 @@ class AttachmentIngestionService:
         #   else: use it directly
 
         # 5a) Embeddings
-        embed_result = self._embedding_manager.embed_texts(
-            [chunk.content for chunk in native_chunks]
-        )
+        embed_result = self._embedding_manager.embed_texts([chunk.content for chunk in native_chunks])
         if inspect.iscoroutine(embed_result):
             embeddings = await embed_result
         else:
             embeddings = embed_result
 
-        aligned_docs = [
-            to_legacy_rag_document(chunk) for chunk in native_chunks
-        ]
+        aligned_docs = [to_legacy_rag_document(chunk) for chunk in native_chunks]
 
         # 5b) Generate stable IDs for each stored chunk
         ids = [f"{attachment.id}-{i}" for i in range(len(native_chunks))]
@@ -488,7 +476,7 @@ class AttachmentIngestionService:
         else:
             vector_ids = list(stored_ids)
 
-        parser_trace: Dict[str, Any] = {}
+        parser_trace: dict[str, Any] = {}
         parser_id: str | None = None
         if aligned_docs:
             first_meta = aligned_docs[0].metadata or {}

@@ -57,6 +57,8 @@ agents/**/tests/**/snapshots/
 # LLM crawler maps (hub docs suffice)
 llms-full.txt
 
+# Coordination stays in .cursorindexingignore only; explicit SPEC/REPORT reads must work.
+
 # Architecture / plan satellites  —  hub read-scope + explicit Read/@ only (F4 / G1)
 docs/project/architecture/satellites/
 docs/project/maintainers/plans/satellites/

@@ -19,14 +19,20 @@ name: Regression gate
 on:
   push:
     branches: [main, development]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      # Preserve ordinary docs-only exclusions; qualify SDD authority changes.
+      - 'governance/tickets/T-IGX-099-A.md'
+      - 'governance/tickets/plans/PLAN_T-IGX-099-A.md'
+      # T-IGX-117-A: ticket and plan files are authority changes; they must get a push run too.
+      - 'governance/tickets/**'
   pull_request:
   workflow_dispatch:
     inputs:
       profile:
-        description: "smoke (PR default), enterprise (smoke+governance), full (nightly parity), diagnostics_full, ebh7_p3_l3, or evol_x_p3_l3"
+        description: "smoke, enterprise, full, diagnostics_full, ebh7_p3_l3, evol_x_p3_l3, or sdd_correction"
         type: choice
         options:
           - smoke
@@ -35,9 +41,14 @@ on:
           - diagnostics_full
           - ebh7_p3_l3
           - evol_x_p3_l3
+          - sdd_correction
         default: smoke
       qualification_sha:
-        description: "40-char Git commit SHA (required when profile is diagnostics_full)"
+        description: "40-char candidate SHA (required for diagnostics_full or sdd_correction)"
+        type: string
+        required: false
+      sdd_base_sha:
+        description: "Exact approved 40-char correction comparison base (required for sdd_correction)"
         type: string
         required: false
       ebh7_test_execution_sha:
@@ -59,7 +70,7 @@ concurrency:
         && format('diagnostics-full-qualification-{0}', github.event.inputs.qualification_sha)
         || (github.event.inputs.profile == 'ebh7_p3_l3'
         && format('ebh7-p03-l3-{0}-{1}', github.event.inputs.ebh7_test_execution_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e', github.event.inputs.ebh7_evidence_publication_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e'))
-        || format('regression-gate-{0}-{1}-{2}', github.event_name, github.ref, github.event.inputs.profile || 'smoke') }}
+        || format('regression-gate-{0}-{1}-{2}-{3}', github.event_name, github.ref, github.event.inputs.profile || 'smoke', github.event_name == 'push' && github.sha || 'all') }}
   cancel-in-progress: >-
     ${{ github.event_name == 'pull_request'
         && github.event.inputs.profile != 'diagnostics_full'
@@ -74,6 +85,44 @@ permissions:
   contents: read
 
 jobs:
+  sdd-correction-qualification:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'sdd_correction'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Preserve canonical LF blobs on this isolated runner. The existing L0
+      # budget mixes normalized text and physical always-on rule byte counts.
+      # Explicit .gitattributes rules (including byte-bound CRLF) still apply.
+      - name: Configure canonical checkout line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - name: Checkout dispatched ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install CI dependencies
+        run: uv sync --extra dev-ci --frozen
+      - name: Execute exact correction contract
+        id: sdd_contract
+        env:
+          SDD_CANDIDATE: ${{ inputs.qualification_sha }}
+          SDD_BASE: ${{ inputs.sdd_base_sha }}
+        run: uv run --no-sync python -m scripts.governance.igx_gov sdd ci-qualify --candidate "$env:SDD_CANDIDATE" --base "$env:SDD_BASE" --output .tmp/ci/sdd-correction
+      - name: Upload exact correction evidence
+        if: always() && (steps.sdd_contract.outcome == 'success' || steps.sdd_contract.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: igx-sdd-correction-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/sdd-correction/
+          if-no-files-found: error
+          retention-days: 30
+
   ci-smoke:
     if: >-
       github.event_name == 'pull_request' ||
@@ -94,7 +143,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -123,8 +172,11 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      - name: AF2 workflow source probe
+        run: echo AF2_WORKFLOW_SOURCE_PROBE
+
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # IIAC activation / G0 inventory checks need ancestry (HF-03, T-IGX-018-A).
           fetch-depth: 0
@@ -142,7 +194,26 @@ jobs:
         run: uv run --frozen python scripts/governance/validate_policy_registry.py
 
       - name: Governance unit suite (DCP)
-        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line
+        id: governance_suite
+        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line --junitxml=.tmp/ci/governance-fast/junit.xml
+
+      - name: Upload governance test evidence
+        if: always() && (steps.governance_suite.outcome == 'success' || steps.governance_suite.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: governance-fast-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/governance-fast/junit.xml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload optional IGX-SDD session reports (not qualification)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: igx-sdd-session-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/session/sdd/**/report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   evol-x-b4-preflight:
     # T-IGX-019-A: the EVOL-X two-gate closure preflight (anchor, exact scope, blocker lifecycle, operator records,
@@ -162,7 +233,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # first-publication / blocker-history derivation needs full ancestry
           fetch-depth: 0
@@ -198,7 +269,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -221,7 +292,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -244,7 +315,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -271,7 +342,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -328,7 +399,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -380,7 +451,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -428,7 +499,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -472,7 +543,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -524,7 +595,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -612,7 +683,7 @@ jobs:
           fi
 
       - name: Checkout exact qualification SHA
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.inputs.qualification_sha }}
           fetch-depth: 0
@@ -767,7 +838,7 @@ jobs:
 
       - name: Upload qualification artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: diagnostics-full-qualification-${{ github.event.inputs.qualification_sha }}
           path: build/qualification/
@@ -829,7 +900,7 @@ jobs:
           echo "evidence_publication_sha=${EVIDENCE_PUBLICATION_SHA}"
 
       - name: Fetch full repository history
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: development
           fetch-depth: 0
@@ -1037,7 +1108,7 @@ jobs:
 
       - name: Upload EBH-7 L3 qualification artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ebh7-p03-l3-${{ env.TEST_EXECUTION_SHA }}
           path: build/qualification/ebh7-l3/
@@ -1078,7 +1149,7 @@ jobs:
       TEST_EXECUTION_SHA: >-
         ${{ github.event.inputs.evol_test_execution_sha }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: development
           fetch-depth: 0
@@ -1102,9 +1173,68 @@ jobs:
           set -euo pipefail
           mkdir -p build/qualification/evol-x-l3
           uv run pytest tests/qualification/evol_x -q --junitxml=build/qualification/evol-x-l3/junit.xml
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: evol-x-p3-l3-${{ env.TEST_EXECUTION_SHA }}
           path: build/qualification/evol-x-l3/
           retention-days: 90
+
+  # AHE W1-B04 (T-IGX-122-A): push and pull_request CI collect every ADAS unit and integration test; a skip fails.
+  adas-tests:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (
+        github.event_name == 'push' &&
+        (
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/development'
+        )
+      ) ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        github.event.inputs.profile == 'smoke'
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal)
+        run: uv sync --extra dev-ci --frozen
+
+      - name: ADAS unit and integration tests
+        id: adas_suite
+        run: >-
+          uv run --frozen pytest
+          tests/unit/runtime/adaptive/agent_design_search
+          tests/integration/runtime/adaptive/agent_design_search
+          -v -rs --tb=short
+          --junitxml=.tmp/ci/adas-tests/junit.xml
+
+      - name: Assert ADAS proof executed (no skip, both tiers)
+        run: >-
+          uv run --frozen python -c "import sys, xml.etree.ElementTree as ET;
+          root = ET.parse('.tmp/ci/adas-tests/junit.xml').getroot();
+          skipped = sum(int(ts.get('skipped', 0)) for ts in root.iter('testsuite'));
+          names = [tc.get('classname', '') for tc in root.iter('testcase')];
+          tiers = ('tests.unit.runtime.adaptive.agent_design_search.', 'tests.integration.runtime.adaptive.agent_design_search.');
+          missing = [t for t in tiers if not any(n.startswith(t) for n in names)];
+          sys.exit(f'ADAS proof incomplete: skipped={skipped}, missing tiers={missing}' if skipped or missing else 0)"
+
+      - name: Upload ADAS test evidence
+        if: always() && (steps.adas_suite.outcome == 'success' || steps.adas_suite.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: adas-tests-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .tmp/ci/adas-tests/junit.xml
+          if-no-files-found: error
+          retention-days: 14

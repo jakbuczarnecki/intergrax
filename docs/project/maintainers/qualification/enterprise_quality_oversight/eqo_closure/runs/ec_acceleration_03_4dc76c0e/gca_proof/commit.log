@@ -1,0 +1,13 @@
+[INFO] pre-commit ruff: 2 file(s)
+All checks passed!
+2 files already formatted
+[INFO] diff-scoped gates: 3 changed path(s)
+[INFO] scope hit (harness getattr/setattr AST gate (smoke scan))
+[INFO] diff-scoped gate: scripts/maintenance/check_harness_no_getattr.py
+getattr/setattr audit: OK (smoke scan, bridge modules only)
+[INFO] scope hit (application workspace cleanup)
+[INFO] diff-scoped gate: scripts/ci/check_workspace_cleanup.py
+workspace cleanup gate: OK
+[OK] diff-scoped gates passed.
+[codex/ec03-gca 4dc76c0ea] Qualify the real GCA revision-bound host fixture
+ 3 files changed, 447 insertions(+), 146 deletions(-)

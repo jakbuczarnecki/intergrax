@@ -130,6 +130,10 @@ Explicit `@` / `Read` only (reduces accidental index/search noise):
 - `docs/audit_results/AUDIT_REMEDIATION_PROTOCOL.md` - load only when remediating accepted findings
 - `docs/audit_results/` campaign directories - load only when operator cites a campaign path
 
+**Coordination SDD exchange:**
+
+- `coordination/` — task `SPEC.md` / `REPORT.md` trees; no repo search; explicit `@` / `Read` on the cited task path only (`coordination/README.md` for protocol)
+
 **Satellite directories (F4 / G1 / multi-layer features):**
 
 - `docs/project/architecture/satellites`

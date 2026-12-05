@@ -53,6 +53,44 @@ def test_wd_b03_unknown_new_evol_x_directory_still_raises(monkeypatch: pytest.Mo
         cs.select_checks_for_changed_since(_MANIFEST, repo_root=_ROOT, since_sha="0" * 40)
 
 
+_KNOWN_EVOL_SUPPORT = "tests/qualification/evol_x/_constants.py"
+_GATE_ENTRYPOINT = "tests/qualification/evol_x/gates/test_evol_x_closed_world_gates.py"
+
+
+def test_wd_a6_003_known_path_unmapped_without_manifest_or_map_coverage() -> None:
+    checks = tuple(c for c in _MANIFEST if not c.check_id.startswith("ENT-A-EVOL"))
+    unmapped = cs.unmapped_evol_changed_paths(checks, frozenset({_KNOWN_EVOL_SUPPORT}), prefixes={})
+    assert _KNOWN_EVOL_SUPPORT in unmapped
+
+
+def test_wd_a6_003_bogus_ids_in_explicit_map_do_not_cover_statically_known_path() -> None:
+    bogus_only = {_KNOWN_EVOL_SUPPORT: frozenset({"ENT-A-NOT-IN-MANIFEST"})}
+    unmapped = cs.unmapped_evol_changed_paths(_MANIFEST, frozenset({_KNOWN_EVOL_SUPPORT}), prefixes=bogus_only)
+    assert _KNOWN_EVOL_SUPPORT in unmapped
+
+
+def test_wd_a6_003_planner_rejects_bogus_evol_map(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _bogus_map() -> dict[str, frozenset[str]]:
+        return {_KNOWN_EVOL_SUPPORT: frozenset({"ENT-A-NOT-IN-MANIFEST"})}
+
+    monkeypatch.setattr(cs, "git_changed_files", lambda _root, _sha: frozenset({_KNOWN_EVOL_SUPPORT}))
+    monkeypatch.setattr(cs, "assert_git_ancestor", lambda *_a, **_k: None)
+    monkeypatch.setattr("intergrax.platform.enterprise_audit.changed_since.load_default_impact_map", _bogus_map)
+    with pytest.raises(ValueError, match="unmapped evol_x paths"):
+        cs.plan_changed_since_selection(_MANIFEST, repo_root=_ROOT, since_sha="0" * 40)
+
+
+def test_wd_a6_003_valid_manifest_id_in_effective_map_covers_path() -> None:
+    effective = {_KNOWN_EVOL_SUPPORT: frozenset({"ENT-A-EVOL-01"})}
+    unmapped = cs.unmapped_evol_changed_paths(_MANIFEST, frozenset({_KNOWN_EVOL_SUPPORT}), prefixes=effective)
+    assert _KNOWN_EVOL_SUPPORT not in unmapped
+
+
+def test_wd_a6_003_manifest_entrypoint_covers_despite_empty_explicit_map() -> None:
+    unmapped = cs.unmapped_evol_changed_paths(_MANIFEST, frozenset({_GATE_ENTRYPOINT}), prefixes={})
+    assert _GATE_ENTRYPOINT not in unmapped
+
+
 def test_wd_b04_shipped_map_still_equals_generator() -> None:
     generated = build_impact_map_from_manifest(_MANIFEST)
     assert load_default_impact_map() == generated

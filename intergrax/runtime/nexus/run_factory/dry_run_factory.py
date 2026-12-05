@@ -5,12 +5,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from intergrax.logging import IntergraxLogging
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-
 from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.run_factory.contracts import (
     RuntimeRunFactory,
@@ -38,7 +36,7 @@ class _DryRunHandle(RuntimeRunHandle):
         step: str,
         message: str,
         level: TraceLevel = TraceLevel.INFO,
-        payload: Optional[DiagnosticPayload] = None,
+        payload: DiagnosticPayload | None = None,
     ) -> None:
         IntergraxLogging.set_state(self._state)
 
@@ -65,7 +63,7 @@ class DryRunRuntimeRunFactory(RuntimeRunFactory):
         self,
         *,
         runtime_context: RuntimeContext,
-        agent_id:str = "__api__",
+        agent_id: str = "__api__",
         system_user_id: str = "__api__",
         system_session_id: str = "__api__",
     ) -> None:
@@ -78,7 +76,7 @@ class DryRunRuntimeRunFactory(RuntimeRunFactory):
         # Synthetic, explicit API-originated request
         request = RuntimeRequest(
             tenant_id=self._context.config.tenant_id,
-            agent_id=self._agent_id, 
+            agent_id=self._agent_id,
             user_id=self._system_user_id,
             session_id=self._system_session_id,
             message="[API dry-run]",

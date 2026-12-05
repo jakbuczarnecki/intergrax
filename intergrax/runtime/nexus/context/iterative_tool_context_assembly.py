@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -15,15 +14,19 @@ from intergrax.context.contracts import (
     ContextProviderContext,
 )
 from intergrax.context.protocols import ContextEngine
-from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.context.source_inputs import ContextProviderSourceInputs
+from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
 from intergrax.llm.messages import ChatMessage
-from intergrax.runtime.nexus.context.assembly_runtime_deps import (
-    build_context_assembly_runtime_dependencies,
-)
 from intergrax.runtime.nexus.budget.budget_ticks import (
     enforce_wall_time_budget,
     record_planner_iteration_and_enforce,
+)
+from intergrax.runtime.nexus.context.assembly_runtime_deps import (
+    build_context_assembly_runtime_dependencies,
+)
+from intergrax.runtime.nexus.context.iterative_bounded_tool_loop_policy import (
+    ContextEngineRequiredForIterativeToolLoopError,
 )
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tools.investigation_proof import (
@@ -50,13 +53,10 @@ from intergrax.runtime.nexus.tools.tool_loop import (
     tool_output_blocks_from_native_round,
     validate_identical_tool_call_repeats,
 )
+from intergrax.runtime.nexus.tools.tool_planner_protocol import IterativeToolPlannerProtocol
 from intergrax.runtime.nexus.tools.tool_planning_policy import (
     native_tool_choice_for_investigation_round,
 )
-from intergrax.runtime.nexus.context.iterative_bounded_tool_loop_policy import (
-    ContextEngineRequiredForIterativeToolLoopError,
-)
-from intergrax.runtime.nexus.tools.tool_planner_protocol import IterativeToolPlannerProtocol
 
 
 async def assemble_iterative_tool_planner_messages(
@@ -111,9 +111,7 @@ async def run_ce_bounded_tool_loop(
     max_iters = max(1, int(max_iterations))
     engine = state.context.config.context_engine
     if engine is None:
-        raise ContextEngineRequiredForIterativeToolLoopError(
-            "context_engine is required for CE bounded tool loop"
-        )
+        raise ContextEngineRequiredForIterativeToolLoopError("context_engine is required for CE bounded tool loop")
 
     messages = _coerce_messages(planner_input)
     initial_len = len(messages)
@@ -131,9 +129,7 @@ async def run_ce_bounded_tool_loop(
         record_planner_iteration_and_enforce(state)
         iterations += 1
 
-        planner_messages = list(
-            await assemble_iterative_tool_planner_messages(state, engine, messages)
-        )
+        planner_messages = list(await assemble_iterative_tool_planner_messages(state, engine, messages))
         planning_messages = prepare_native_planner_messages_with_follow_up_context(
             planner_messages,
             round_index=iterations,
@@ -210,9 +206,7 @@ async def run_ce_bounded_tool_loop(
     if proof_steps:
         final_available_evidence_ids: tuple[str, ...] = ()
         if stop_reason == "planner_final_answer":
-            evidence_messages = list(
-                await assemble_iterative_tool_planner_messages(state, engine, messages)
-            )
+            evidence_messages = list(await assemble_iterative_tool_planner_messages(state, engine, messages))
             final_available_evidence_ids = collect_available_evidence_ids(
                 evidence_messages,
                 prior_model_visible_references,

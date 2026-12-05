@@ -25,9 +25,9 @@ from intergrax.skills.execution_binding import (
     SkillExecutionPinningStore,
     resolve_bound_skill_pack,
 )
-from intergrax.skills.skill_execution_recovery import resolve_skill_execution_recovery_required
 from intergrax.skills.registry import SkillProfile, build_registry_from_profile
 from intergrax.skills.registry.runtime import SkillRegistry
+from intergrax.skills.skill_execution_recovery import resolve_skill_execution_recovery_required
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.search.keyword_ranking import (
@@ -102,9 +102,7 @@ class SkillPackSelectionStrategy:
         )
         if not pack.resolved_skills:
             return ()
-        present = tuple(
-            sorted(tool_id for tool_id in pack.tool_ids if ctx.registry.has(tool_id))
-        )
+        present = tuple(sorted(tool_id for tool_id in pack.tool_ids if ctx.registry.has(tool_id)))
         if ctx.plan_allowed_tool_ids is not None:
             plan_ids = frozenset(catalog_tool_ids(ctx.plan_allowed_tool_ids))
             present = tuple(tool_id for tool_id in present if tool_id in plan_ids)

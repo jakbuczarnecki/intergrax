@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.tracing.trace_models import DEFAULT_REDACTED_TEXT, DiagnosticPayload
@@ -16,7 +16,7 @@ class ToolInvocationStartDiagV1(DiagnosticPayload):
     tool_id: str
     step_id: str
     side_effects: bool
-    input_payload: Dict[str, Any]
+    input_payload: dict[str, Any]
     risk_level: str = "low"
     injects_context: bool = False
     category: str = ""
@@ -45,7 +45,7 @@ class ToolInvocationStartDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.invocation.start"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "tool_id": self.tool_id,
             "step_id": self.step_id,
@@ -63,9 +63,9 @@ class ToolInvocationEndDiagV1(DiagnosticPayload):
     tool_id: str
     step_id: str
     success: bool
-    output_preview: Optional[str]
-    duration_ms: Optional[int]
-    modality_metrics: Optional[Dict[str, Any]] = None
+    output_preview: str | None
+    duration_ms: int | None
+    modality_metrics: dict[str, Any] | None = None
 
     def redact(self) -> ToolInvocationEndDiagV1:
         """
@@ -86,8 +86,8 @@ class ToolInvocationEndDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.invocation.end"
 
-    def to_dict(self) -> Dict[str, Any]:
-        payload: Dict[str, Any] = {
+    def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
             "tool_id": self.tool_id,
             "step_id": self.step_id,
             "success": self.success,
@@ -123,7 +123,7 @@ class ToolInvocationErrorDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.invocation.error"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "tool_id": self.tool_id,
             "step_id": self.step_id,
@@ -145,7 +145,7 @@ class ToolVerifyRequiredDiagV1(DiagnosticPayload):
     def schema_id(cls) -> str:
         return "intergrax.diag.tools.verify_required"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "tool_id": self.tool_id,
             "risk_level": self.risk_level,

@@ -31,7 +31,7 @@ Only for these types, in ONE message that starts `ESCALATION: <type>` and batche
 1. unplanned architectural problem
 2. decision that changes scope or cost, or is hard to reverse
 3. contradiction between plan and code or rules
-4. forbidden action needed (push, PR, merge, settings, secrets, protected paths)
+4. forbidden action needed (merge outside `igx_gov merge`, merge of a PR on protected surfaces, force push, settings, secrets, protected paths)
 5. missing access
 
 Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
@@ -42,11 +42,9 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 - Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
 - One `uv run pytest` at a time; the parent verifies a sub-agent's `DONE` against git before ticking the step.
 
-## Cursor — parent and workers
+## Model selection
 
-- The parent orchestrator in Cursor may be Grok.
-- The default worker is Composer 2.5. Pass Task `model` `composer-2.5` or `composer-2.5-fast` on every worker. Do not omit `model` (that inherits the parent).
-- Claude, GPT, Gemini, DeepSeek, or a Grok worker needs an Operator override in that chat. IIAC and G6 independence are unchanged: a reviewer still does not declare G6 PASS.
+Roles are independent of model identity. Use the model selected by the Operator or the authorized runtime configuration. Delegated workers are optional and must satisfy the assigned role's capabilities and permissions; do not hardcode a model, silently switch providers, or infer independence from a different model. IIAC and G6 independence remain unchanged.
 
 ## Cursor — background task lifecycle
 
@@ -65,5 +63,6 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 SSOT: `may_commit` in `governance/agent-control-plane/role_registry.yaml`.
 
 - `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution.
-- `orchestrator` may not commit, merge, push, or open a pull request. Integrating a worker branch into the operator branch is a human action: escalate.
+- `orchestrator` may not commit. When a sub-agent committed the work and `igx_gov ticket` passes, the orchestrator pushes that branch (never force) and opens its pull request without asking. Integrating a worker branch into the operator branch is a human action: escalate.
+- Merge (T-IGX-145-A, `may_merge: guarded`): the orchestrator closes the loop itself: independent review PASS recorded in the ticket `## Review` (`Review: PASS @ <sha>`, `Reviewer session:` of another session) -> `uv run python -m scripts.governance.igx_gov pr-ready --pr <n> --expect-sha <sha> --session <own id>` -> green required checks -> `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`. Never `gh pr merge` directly, never `--admin`/`--auto`, never as the implementer. Exit 3 (`HUMAN_MERGE_REQUIRED`, protected surface) or exit 2: leave the PR as is and report it; do not reshape the PR to pass the guard.
 - A subagent commits only when its `maps_to` role has `may_commit: true`. Read-only roles never commit. No subagent closes a batch or declares G6 PASS.

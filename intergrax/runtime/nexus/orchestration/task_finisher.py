@@ -5,20 +5,23 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.decision_authoritative_exposure import (
+    AuthoritativeDecisionExposure,
+)
+from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.human.request_contract import human_request_event_payload
-from intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder import (
-    build_run_artifact_bundle,
-)
-from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 from intergrax.runtime.nexus.orchestration.application_run_summary_builder import (
     build_application_run_summary,
+)
+from intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder import (
+    build_run_artifact_bundle,
 )
 from intergrax.runtime.nexus.orchestration.workspace_cleanup import (
     cleanup_sandbox_for_task,
@@ -32,9 +35,6 @@ from intergrax.runtime.nexus.response.final_response_composer import (
 from intergrax.runtime.nexus.retry.retry_engine import RetryRecord
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
-from intergrax.contracts.decision_authoritative_exposure import (
-    AuthoritativeDecisionExposure,
-)
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import (
     TaskExecutionMetrics,
@@ -62,18 +62,17 @@ def build_nexus_task_result(
     trace_emitter: TaskTraceEmitter,
     *,
     answer: str,
-    executions: List[AgentExecutionResult],
+    executions: list[AgentExecutionResult],
     validation: ValidationResult,
-    plan: Optional[NexusPlan],
-    retry_records: List[RetryRecord],
+    plan: NexusPlan | None,
+    retry_records: list[RetryRecord],
     graph_id: str,
     composer: FinalResponseComposer,
     event_bus: RuntimeEventBus,
     shadow_manager: ShadowWorkspaceManager,
     sandbox_manager: SandboxSessionManager,
-    run_id: Optional["RunId"] = None,
-    authoritative_decision_exposure: AuthoritativeDecisionExposure[object]
-    | None = None,
+    run_id: RunId | None = None,
+    authoritative_decision_exposure: AuthoritativeDecisionExposure[AgentExecutionResult] | None = None,
     runtime_events_count: int | None = None,
 ) -> TaskResult:
     primary = executions[-1] if executions else None
@@ -101,24 +100,18 @@ def build_nexus_task_result(
 
     isolation = TaskIsolationSummary()
     if primary and primary.structured_data.get(SHADOW_WORKSPACE_ID_KEY):
-        isolation.shadow_workspace_id = str(
-            primary.structured_data[SHADOW_WORKSPACE_ID_KEY]
-        )
+        isolation.shadow_workspace_id = str(primary.structured_data[SHADOW_WORKSPACE_ID_KEY])
         artifact_count = primary.structured_data.get("shadow_artifact_count")
         if artifact_count is not None:
             isolation.shadow_artifact_count = int(artifact_count)
 
     if primary and primary.structured_data.get(SANDBOX_SESSION_ID_KEY):
-        isolation.sandbox_session_id = str(
-            primary.structured_data[SANDBOX_SESSION_ID_KEY]
-        )
+        isolation.sandbox_session_id = str(primary.structured_data[SANDBOX_SESSION_ID_KEY])
         operation_count = primary.structured_data.get("sandbox_operation_count")
         if operation_count is not None:
             isolation.sandbox_operation_count = int(operation_count)
 
-    resolved_runtime_events = (
-        runtime_events_count if runtime_events_count is not None else 0
-    )
+    resolved_runtime_events = runtime_events_count if runtime_events_count is not None else 0
     summary = TaskResultSummary(
         validation=TaskValidationSummary(
             valid=validation.valid,
@@ -199,9 +192,7 @@ def build_nexus_task_result(
         executions=executions,
     )
     app_summary.metadata[RUN_ARTIFACT_BUNDLE_METADATA_KEY] = bundle_payload
-    result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = (
-        app_summary.model_dump(mode="json")
-    )
+    result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = app_summary.model_dump(mode="json")
     result.metadata[TaskResultMetadataKey.RUN_ARTIFACT_BUNDLE] = bundle_payload
     result.sync_metadata()
     return result

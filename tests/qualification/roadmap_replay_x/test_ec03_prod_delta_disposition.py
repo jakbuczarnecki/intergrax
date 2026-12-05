@@ -1,0 +1,195 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""EC04-DELTA-02: id-exact EC03 replay disposition registration (OD-EC-02-02 A)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Final
+
+import pytest
+import tests.qualification.roadmap_replay_x._prod_delta_disposition as disp
+from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
+    EC03_LKW_POLICY_WIRING_PATH,
+    EC03_LKW_REPLAY_QUALIFICATION_HEAD,
+    EC03_PROD_DELTA_BATCHES,
+    EC03_REPLAY_QUALIFICATION_HEAD,
+    ec03_accepted_scoped_paths,
+    ec03_accounting_paths,
+    ec03_batch_witness,
+    ec03_residual_scoped_paths,
+)
+from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
+    REPLAY_X_L2_SCOPED_PROD_DELTA,
+    REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
+)
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_EC03_RUN = (
+    "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e"
+)
+_JSONL = _REPO_ROOT / _EC03_RUN / "REPLAY_UNSCOPED_PATHS.jsonl"
+
+_UNAUTHORIZED_EXTRA_PATH = "intergrax/runtime/otlp_transport.py"
+
+_EC04_REJECTED_SUPPLEMENTAL_PATHS: Final[frozenset[str]] = frozenset(
+    {
+        "agents/external_contractor_adapter/strict_host_dependency_injection.py",
+        "intergrax/runtime/nexus/tracing/tools/tools_summary.py",
+        "intergrax/runtime/observability/exporters/otlp/otlp_transport.py",
+    }
+)
+
+
+def _ec03_authoritative_paths() -> frozenset[str]:
+    records = [json.loads(line) for line in _JSONL.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return frozenset(record["path"] for record in records)
+
+
+def _ec03_l2_wired_paths() -> frozenset[str]:
+    accounting = ec03_accounting_paths()
+    return frozenset(row.path for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in accounting)
+
+
+def test_ec03_accounting_exact_set_matches_authoritative_jsonl() -> None:
+    authoritative = _ec03_authoritative_paths()
+    accounting = ec03_accounting_paths()
+    assert accounting == authoritative
+    assert len(accounting) == 26
+
+
+def test_ec03_accepted_and_residual_subsets_partition_accounting() -> None:
+    accounting = ec03_accounting_paths()
+    accepted = ec03_accepted_scoped_paths()
+    residual = ec03_residual_scoped_paths()
+    assert accepted | residual == accounting
+    assert accepted & residual == frozenset()
+    assert len(accepted) == 21
+    assert len(residual) == 5
+
+
+def test_ec03_l2_scoped_prod_delta_wires_only_accepted_subset() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    wired = _ec03_l2_wired_paths()
+    assert wired == accepted
+    assert accepted <= REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS
+    rows = {row.path: row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path in accepted}
+    assert rows.keys() == accepted
+    for _path, row in rows.items():
+        assert ec03_batch_witness(row.disposition) == "PASS"
+        assert "EC04-DELTA-02" in row.disposition
+        assert row.regression_evidence
+        assert "witness=RED" not in row.disposition
+        assert "witness=MISSING" not in row.disposition
+
+
+def test_ec03_residual_paths_are_not_in_l2_scoped_prod_delta() -> None:
+    residual = ec03_residual_scoped_paths()
+    assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+    for batch in EC03_PROD_DELTA_BATCHES:
+        *batch_paths, disposition, _ = batch
+        witness = ec03_batch_witness(disposition)
+        if witness in {"RED", "MISSING"}:
+            for path in batch_paths:
+                assert path in residual
+                assert witness in {"RED", "MISSING"}
+
+
+def test_ec03_rejects_unauthorized_additional_path_in_accepted_set() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    assert _UNAUTHORIZED_EXTRA_PATH not in accepted
+    assert _UNAUTHORIZED_EXTRA_PATH not in ec03_accounting_paths()
+    assert _UNAUTHORIZED_EXTRA_PATH not in REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS
+
+
+def test_ec04_rejects_unauthorized_supplemental_paths_from_ec03_membership() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    accounting = ec03_accounting_paths()
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(accepted)
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(accounting)
+    assert _EC04_REJECTED_SUPPLEMENTAL_PATHS.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def test_ec03_red_residual_witnesses_remain_unqualified_production_deltas() -> None:
+    residual = ec03_residual_scoped_paths()
+    red_paths = {
+        path for batch in EC03_PROD_DELTA_BATCHES for path in batch[:-2] if ec03_batch_witness(batch[-2]) == "RED"
+    }
+    assert red_paths <= residual
+    assert red_paths.isdisjoint(ec03_accepted_scoped_paths())
+    assert red_paths.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+
+
+def _synthetic_delta_repo(tmp_path: Path, path: str) -> tuple[Path, str]:
+    """Throwaway repo with one post-pin change of ``path``; returns the repo and its pin."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    git += ["-c", "commit.gpgsign=false"]
+    subprocess.check_call([*git, "init", "-q"])
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pin = ""
+    for content, message in (("x = 1\n", "pin"), ("x = 2\n", "delta")):
+        target.write_text(content, encoding="utf-8", newline="\n")
+        subprocess.check_call([*git, "add", "-A"])
+        subprocess.check_call([*git, "commit", "-q", "-m", message])
+        pin = pin or subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    return repo, pin
+
+
+@pytest.mark.parametrize("residual_path", sorted(ec03_residual_scoped_paths()))
+def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate(
+    residual_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    # No accepted rows to re-check in the synthetic repo; the scoped path set stays the real one.
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", ())
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    root = residual_path.split("/", 1)[0]
+    assert disp.historical_evidence_invalidation_violations(repo) == (f"unscoped_prod_delta:{root}:{residual_path}",)
+
+
+def test_ec04_r11_lkw_exact_red_to_pass_transition() -> None:
+    accepted = ec03_accepted_scoped_paths()
+    residual = ec03_residual_scoped_paths()
+    assert EC03_LKW_POLICY_WIRING_PATH in accepted
+    assert EC03_LKW_POLICY_WIRING_PATH not in residual
+    lkw_batch = next(batch for batch in EC03_PROD_DELTA_BATCHES if EC03_LKW_POLICY_WIRING_PATH in batch[:-2])
+    assert ec03_batch_witness(lkw_batch[-2]) == "PASS"
+    assert "T-IGX-075-D.md" in lkw_batch[-2]
+    assert EC03_LKW_POLICY_WIRING_PATH in _ec03_authoritative_paths()
+
+
+def test_ec04_r11_lkw_path_specific_qualification_head() -> None:
+    rows = {row.path: row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.path == EC03_LKW_POLICY_WIRING_PATH}
+    assert rows.keys() == {EC03_LKW_POLICY_WIRING_PATH}
+    lkw_row = rows[EC03_LKW_POLICY_WIRING_PATH]
+    assert lkw_row.qualification_head_sha == EC03_LKW_REPLAY_QUALIFICATION_HEAD
+    assert lkw_row.qualification_head_sha != EC03_REPLAY_QUALIFICATION_HEAD
+    other_ec03 = [
+        row for row in REPLAY_X_L2_SCOPED_PROD_DELTA if row.qualification_head_sha == EC03_REPLAY_QUALIFICATION_HEAD
+    ]
+    assert all(row.path != EC03_LKW_POLICY_WIRING_PATH for row in other_ec03)
+
+
+def test_ec04_r11_lkw_rejects_stale_ec03_head_for_path_in_prod_diff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, pin = _synthetic_delta_repo(tmp_path, EC03_LKW_POLICY_WIRING_PATH)
+    stale_row = disp.ProdDeltaDisposition(
+        path=EC03_LKW_POLICY_WIRING_PATH,
+        disposition="EC04-DELTA-02 OD-EC-02-02 A; witness=PASS",
+        regression_evidence=EC03_LKW_POLICY_WIRING_PATH,
+        qualification_head_sha=EC03_REPLAY_QUALIFICATION_HEAD,
+    )
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (stale_row,))
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({EC03_LKW_POLICY_WIRING_PATH}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    assert disp.scoped_prod_delta_disposition_violations(repo) == (
+        f"wrong_qualification_head:{EC03_LKW_POLICY_WIRING_PATH}",
+    )

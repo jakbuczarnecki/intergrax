@@ -15,7 +15,20 @@ CLAUDE = ROOT / ".claude"
 
 def test_cursor_has_no_mandatory_factory_stop_hook() -> None:
     hooks = json.loads((CURSOR / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    assert "stop" not in hooks
+    stop = hooks.get("stop", [])
+    assert len(stop) == 1
+    launcher = stop[0]["command"]
+    assert "igx_sdd_cursor_stop.cmd" in launcher
+    assert stop[0].get("loop_limit") == 5
+    assert "igx_stop_guard.py" not in launcher
+    cmd_launcher = ROOT / "scripts/hooks/igx_sdd_cursor_stop.cmd"
+    assert cmd_launcher.is_file()
+    cmd_body = cmd_launcher.read_text(encoding="utf-8")
+    assert "igx_sdd_cursor_stop.py" in cmd_body
+    assert "beforeSubmitPrompt" in hooks
+    prompt = hooks["beforeSubmitPrompt"][0]["command"]
+    assert "igx_sdd_cursor_stop.cmd" in prompt
+    assert "--prompt" in prompt
     assert "subagentStart" in hooks
     assert "beforeShellExecution" in hooks
     assert hooks["beforeShellExecution"][0]["failClosed"] is True
@@ -60,8 +73,9 @@ def test_integration_role_is_still_cursor_only() -> None:
 
 def test_cursor_core_allows_direct_commits_on_checkout() -> None:
     core = (CURSOR / "rules/intergrax-core.mdc").read_text(encoding="utf-8")
+    direct = (CURSOR / "rules/igx-cursor-direct-execution.mdc").read_text(encoding="utf-8")
     assert "igx-cursor-direct-execution.mdc" in core
-    assert "current checkout" in core
+    assert "actual authorized checkout" in direct
     assert "push origin development" in core
     assert "factory/<plan-id>/int" not in core
     assert "igx_factory.py park" not in core

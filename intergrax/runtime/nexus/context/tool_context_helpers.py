@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Optional, Protocol, runtime_checkable
+from collections.abc import Iterable
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
@@ -43,14 +44,14 @@ class ChunkWithMetadata(Protocol):
 
 def insert_context_before_last_user(
     state: RuntimeState,
-    context_messages: List[ChatMessage],
+    context_messages: list[ChatMessage],
 ) -> None:
     """Insert context messages right before the last user message (or append)."""
     if not context_messages:
         return
 
     msgs = state.messages_for_llm
-    last_user_idx: Optional[int] = None
+    last_user_idx: int | None = None
 
     for i in range(len(msgs) - 1, -1, -1):
         if msgs[i].role == "user":
@@ -65,14 +66,14 @@ def insert_context_before_last_user(
 
 def format_rag_context(chunks: Iterable[Any], *, max_chars: int = 4000) -> str:
     """Best-effort compact formatter resilient to different chunk shapes."""
-    lines: List[str] = []
+    lines: list[str] = []
     total = 0
 
     for idx, ch in enumerate(chunks, start=1):
         text = _chunk_text(ch)
         meta = _chunk_meta(ch)
 
-        header_parts: List[str] = [f"[{idx}]"]
+        header_parts: list[str] = [f"[{idx}]"]
         src = meta.get("source") or meta.get("url") or meta.get("doc_id") or meta.get("file")
         if src:
             header_parts.append(str(src))

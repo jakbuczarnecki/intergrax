@@ -15,10 +15,10 @@ from intergrax.runtime.nexus.tracing.graph_node_diag import (
     GraphNodeDiagV1,
 )
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
-from intergrax.runtime.task.task import Task
 from intergrax.runtime.observability.qualification_runtime_trace import (
     TaskTraceRuntimeDiagnosticPort,
 )
+from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 
 
@@ -38,10 +38,7 @@ class GraphTraceCallbacks:
     def on_retry(self, record: RetryRecord) -> None:
         self.trace_emitter.emit(
             self.task,
-            message=(
-                f"retry attempt {record.attempt}: {record.reason} "
-                f"-> {record.alternate_agent_id}"
-            ),
+            message=(f"retry attempt {record.attempt}: {record.reason} -> {record.alternate_agent_id}"),
         )
 
     def on_node_start(self, node: ExecutionNode) -> None:

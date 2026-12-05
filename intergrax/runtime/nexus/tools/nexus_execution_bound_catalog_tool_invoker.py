@@ -15,10 +15,13 @@ from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.execution_identity import validate_run_id, validate_task_id
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.prompts.registry.prompt_registry_resolver import (
     resolve_yaml_prompt_registry,
 )
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.governance.active_governed_execution_task import (
+    peek_governed_execution_task,
+)
 from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
     CatalogDeclarativeRunBinding,
     _CatalogDispatchLLMStub,
@@ -39,9 +42,6 @@ from intergrax.runtime.nexus.tools.continuation_aware_catalog_tool_host import (
     ContinuationAwareCatalogToolHostDependencies,
 )
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.governance.active_governed_execution_task import (
-    peek_governed_execution_task,
-)
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.invocation_wiring import ToolInvocationContext
@@ -58,9 +58,7 @@ class NexusExecutionBoundCatalogToolInvoker:
         default_factory=CatalogDeclarativeRunBinding,
     )
     production_mode: bool = False
-    continuation_aware_dependencies: ContinuationAwareCatalogToolHostDependencies | None = (
-        None
-    )
+    continuation_aware_dependencies: ContinuationAwareCatalogToolHostDependencies | None = None
     _last_trace_steps: tuple[str, ...] = field(default=(), init=False, repr=False)
     _continuation_host: ContinuationAwareCatalogToolHost | None = field(
         default=None,
@@ -140,14 +138,10 @@ class NexusExecutionBoundCatalogToolInvoker:
             )
         return self._continuation_host
 
-    def build_runtime_state(
-        self, request: ExecutionBoundCatalogToolInvokeRequest
-    ) -> RuntimeState:
+    def build_runtime_state(self, request: ExecutionBoundCatalogToolInvokeRequest) -> RuntimeState:
         return self._runtime_state(request)
 
-    def _runtime_state(
-        self, request: ExecutionBoundCatalogToolInvokeRequest
-    ) -> RuntimeState:
+    def _runtime_state(self, request: ExecutionBoundCatalogToolInvokeRequest) -> RuntimeState:
         agent_id = _require_request_identity_field(request.agent_id, "agent_id")
         tenant_id = _require_request_identity_field(request.tenant_id, "tenant_id")
         config = RuntimeConfig(

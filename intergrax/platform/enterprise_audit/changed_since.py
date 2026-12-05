@@ -10,6 +10,7 @@ from pathlib import Path
 
 from intergrax.platform.enterprise_audit.contracts import AuditMode, ManifestCheck
 from intergrax.platform.enterprise_audit.impact_map import (
+    EVOL_X_TREE_IMPACT_RULES,
     check_ids_for_changed_path,
     is_product_path,
     load_default_impact_map,
@@ -77,7 +78,10 @@ def _evol_entrypoint_paths(check: ManifestCheck) -> tuple[str, ...]:
     return tuple(paths)
 
 
-def evol_checks_by_path(checks: tuple[ManifestCheck, ...]) -> dict[str, frozenset[str]]:
+def _evol_manifest_entrypoint_checks_by_path(
+    checks: tuple[ManifestCheck, ...],
+) -> dict[str, frozenset[str]]:
+    """Manifest entrypoints under evol_x only (no static EVOL_X_TREE_IMPACT_RULES)."""
     mapping: dict[str, set[str]] = {}
     for check in checks:
         for ep in _evol_entrypoint_paths(check):
@@ -88,6 +92,19 @@ def evol_checks_by_path(checks: tuple[ManifestCheck, ...]) -> dict[str, frozense
     return {k: frozenset(v) for k, v in mapping.items()}
 
 
+def evol_checks_by_path(checks: tuple[ManifestCheck, ...]) -> dict[str, frozenset[str]]:
+    mapping: dict[str, set[str]] = {
+        path: set(ids) for path, ids in _evol_manifest_entrypoint_checks_by_path(checks).items()
+    }
+    for prefix, ids in EVOL_X_TREE_IMPACT_RULES:
+        mapping.setdefault(prefix, set()).update(ids)
+    return {k: frozenset(v) for k, v in mapping.items()}
+
+
+def _path_covers_evol_entrypoint(path: str, entrypoint: str) -> bool:
+    return path == entrypoint or path.startswith(entrypoint.rstrip("/") + "/")
+
+
 def unmapped_evol_changed_paths(
     checks: tuple[ManifestCheck, ...],
     changed: frozenset[str],
@@ -96,21 +113,24 @@ def unmapped_evol_changed_paths(
 ) -> frozenset[str]:
     """Paths under evol_x/ changed but not mapped to any manifest check (fail-closed).
 
-    Without ``prefixes`` only entrypoint files count as mapped (legacy behaviour). With ``prefixes`` a path is also
-    mapped when its longest impact-map prefix names at least one manifest check id.
+    When ``prefixes`` is omitted the shipped default impact map is loaded. A path is mapped only when a manifest
+    entrypoint covers it or the effective map assigns at least one check id present in ``checks``; static rule tables
+    alone never qualify a path when the passed map does not.
     """
-    mapping = evol_checks_by_path(checks)
+    if prefixes is None:
+        from intergrax.platform.enterprise_audit.impact_map import load_default_impact_map
+
+        prefixes = load_default_impact_map()
+    entrypoint_mapping = _evol_manifest_entrypoint_checks_by_path(checks)
     manifest_ids = frozenset(c.check_id for c in checks)
     unmapped: set[str] = set()
     for path in changed:
         if not path.startswith(_EVOL_PREFIX):
             continue
-        matched = False
-        for ep, _ids in mapping.items():
-            if path == ep or path.startswith(ep.rstrip("/") + "/"):
-                matched = True
-                break
-        if not matched and prefixes is not None:
+        matched = any(
+            _path_covers_evol_entrypoint(path, ep) and (ids & manifest_ids) for ep, ids in entrypoint_mapping.items()
+        )
+        if not matched:
             matched = bool(check_ids_for_changed_path(path, prefixes) & manifest_ids)
         if not matched:
             unmapped.add(path)

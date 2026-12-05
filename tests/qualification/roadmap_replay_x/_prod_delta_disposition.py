@@ -9,6 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
+    EC03_LKW_POLICY_WIRING_PATH,
+    EC03_LKW_REPLAY_QUALIFICATION_HEAD,
+    EC03_REPLAY_QUALIFICATION_HEAD,
+    ec03_accepted_prod_delta_batches,
+)
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
     PRE_ENT_REPLAY_L3_QUALIFICATION_HEAD,
@@ -29,6 +35,8 @@ _ALLOWED_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         REPLAY_X_L2_QUALIFICATION_HEAD,
         _REPLAY_X_L2_CTRL_X_QUALIFICATION_HEAD,
         W06_EQO_REPLAY_QUALIFICATION_HEAD,
+        EC03_REPLAY_QUALIFICATION_HEAD,
+        EC03_LKW_REPLAY_QUALIFICATION_HEAD,
     }
 )
 _DUP_X_PIN = "a7d83925b375b5f08eb0f175ced2c17fa026bba9"
@@ -78,10 +86,29 @@ for batch in W06_EQO_PROD_DELTA_BATCHES:
             )
         )
 
+_EC03_ROWS: list[ProdDeltaDisposition] = []
+for batch in ec03_accepted_prod_delta_batches():
+    *batch_paths, disposition, regression_evidence = batch
+    for path in batch_paths:
+        qual_head = (
+            EC03_LKW_REPLAY_QUALIFICATION_HEAD
+            if path == EC03_LKW_POLICY_WIRING_PATH
+            else EC03_REPLAY_QUALIFICATION_HEAD
+        )
+        _EC03_ROWS.append(
+            ProdDeltaDisposition(
+                path=path,
+                disposition=disposition,
+                regression_evidence=regression_evidence,
+                qualification_head_sha=qual_head,
+            )
+        )
+
 REPLAY_X_L2_SCOPED_PROD_DELTA: Final[tuple[ProdDeltaDisposition, ...]] = (
     _CTRL_X_L2,
     *_PRE_ENT_ROWS,
     *_W06_ROWS,
+    *_EC03_ROWS,
 )
 
 REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS: Final[frozenset[str]] = frozenset(
@@ -117,7 +144,12 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
     prod_diff = _prod_diff_paths(repo, "intergrax", "agents", "applications")
     for row in REPLAY_X_L2_SCOPED_PROD_DELTA:
         if row.path in prod_diff:
-            if row.qualification_head_sha not in _ALLOWED_QUALIFICATION_HEADS:
+            if row.path == EC03_LKW_POLICY_WIRING_PATH:
+                if row.qualification_head_sha != EC03_LKW_REPLAY_QUALIFICATION_HEAD:
+                    violations.append(f"wrong_qualification_head:{row.path}")
+            elif row.qualification_head_sha == EC03_LKW_REPLAY_QUALIFICATION_HEAD:
+                violations.append(f"wrong_qualification_head:{row.path}")
+            elif row.qualification_head_sha not in _ALLOWED_QUALIFICATION_HEADS:
                 violations.append(f"wrong_qualification_head:{row.path}")
             if not row.disposition.strip():
                 violations.append(f"missing_disposition:{row.path}")

@@ -15,18 +15,18 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
     validate_task_id,
 )
-from intergrax.runtime.governance.active_execution_governance_identity import (
-    require_active_execution_governance_identity,
-)
-from intergrax.runtime.governance.governance_identity_projection import (
-    validate_governance_identity_projection,
-)
 from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectKind,
     MeaningfulSideEffectRequest,
 )
 from intergrax.contracts.orchestration_tool_invocation_mse_operation import (
     CANONICAL_ORCHESTRATION_TOOL_MSE_OPERATION_ID,
+)
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    require_active_execution_governance_identity,
+)
+from intergrax.runtime.governance.governance_identity_projection import (
+    validate_governance_identity_projection,
 )
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -54,11 +54,7 @@ def build_tool_invocation_inner_governance_request(
     active_run_id, active_attempt_id = require_active_execution_identity()
     active_execution_id = require_active_execution_id()
     task_id = validate_task_id(state.task_id)
-    kinds = (
-        (MeaningfulSideEffectKind.MUTATION,)
-        if contract.side_effects
-        else (MeaningfulSideEffectKind.ACCESS,)
-    )
+    kinds = (MeaningfulSideEffectKind.MUTATION,) if contract.side_effects else (MeaningfulSideEffectKind.ACCESS,)
     return MeaningfulSideEffectRequest(
         action=f"{TOOL_INVOCATION_INNER_ACTION_PREFIX}:{request.tool_id}",
         kinds=kinds,
