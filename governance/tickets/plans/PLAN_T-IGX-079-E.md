@@ -525,6 +525,84 @@ Record actual selected check IDs, executed results, deferred controls and blocki
 
 Do not require candidate-bound tests before the candidate exists. No transition to `ready_for_audit` before implementation and qualification. No implementer self-certification. Maintain current lifecycle at `plan_pending` throughout preparation settlement. Preserve W0 formal closure counts (`4/6`) and total roadmap closures (`4/69`) until proper authority closes II-W0-05.
 
+## Amendment 01 - new candidate after prerequisites (2026-12-05)
+
+Effective only after the Operator approves the new plan digest. Where it conflicts with earlier sections on candidate
+identity, range, longpaths, environment or order, this section governs; all other contracts, stop conditions and
+authority boundaries stay. No earlier verdict is changed or transferred.
+
+### A1.1 Status of the earlier candidates
+
+Candidate `6ae8b58b6` is not pursued: its A5 run was 352 passed, 2 failed
+(`test_evol_x_p03_integrity.py::test_mode_a_automation_first_scoped_final_passes` and
+`test_tenant_x_final_current_head.py::test_tx_final_head_q01_final_ready_for_audit`; ticket checkpoint
+`II-W0-05-PHASE-B-A5-02`, commit `312aa49f9`;
+long-path cause: `T-IGX-150-A`). Its accepted manifest, EVOL-X stages,
+Q01-Q07, smoke, ENT-AUDIT-X verdicts and passes observed at other commits are historical only. Annex R2 binds
+`3e79c9e85` / `a57ca1ede`; it is not used for the new candidate and grants it nothing.
+
+### A1.2 Preconditions
+
+`T-IGX-150-A` is merged into `development`. Let `T` be the `development` tip chosen at freeze time; it contains
+that merge and the TENANT-X fix of pull request 900.
+
+### A1.3 Range base and candidate (two commits on a dedicated candidate branch from `T`)
+
+- Pre-adoption reference `P` = `4aae44a76`, the parent of the first adoption commit `8c6ebf4a4`.
+- Package paths `W` = the enumerated write set above without `governance/tickets/T-IGX-079-E.md` (governance
+  record, not package content).
+- Base commit `R`: parent `T`; every path of `W` is set to its content at `P` (removed if absent at `P`).
+- Candidate commit `C`: parent `R`; every path of `W` is set back to its content at `T`.
+- Required proof, any miss stops the batch: `git rev-parse C^{tree}` equals `git rev-parse T^{tree}`;
+  `git diff --name-only R C` is a subset of `W`; each path of `W` missing from that list is recorded with its
+  reason; `T` is an ancestor of `development`.
+
+Why this base is defensible: the range `R..C` is the whole adoption package as it exists now (not a near-empty
+tail such as `65061b820..6ae8b58b6`, four paths), and the tree under test is exactly a real `development` tree.
+The real range `P..T` also covers the package but carried 1300 changed paths of unrelated work at `7b31cddc0`, so
+its stage results would not be a verdict about II-W0-05.
+
+Disclosed limits: `R` is a constructed commit; current content of `W` includes later edits by other tickets
+(`T-IGX-079-F`, `T-IGX-131-A` by commit trailer at `7b31cddc0`), which the review and G6 must list and assess. The
+adoption history `P..T` restricted to `W` is attached as evidence. `R` and `C` are pushed on the candidate branch
+and are not merged: the package content is already in `development`. If the independent reviewer or G6 auditor
+rejects a constructed base, the batch stops and returns to the Operator; no other base is substituted silently.
+
+### A1.4 A6 handling
+
+A6 is run unchanged on `R..C` and must PASS. Disclosure: in `assess_isolation` an escape requires a changed
+application path and `W` contains documentation only, so the isolation part cannot fail on this range. A6 PASS is
+therefore **not isolation evidence** for the package; its other assessments (extension safety) still apply. No `--declared-shared`, no
+`--authorize-surface`, no waiver. Any A6 FAIL stops the batch. The wide-range diagnostic
+`6ae8b58b6..938d71c66` (`isolation escapes=85`, local proof
+`.tmp/proof/II-ORCH-20261205/W0-05/evolx_workflow.log`) concerned later drift and is neither reused nor dismissed as a
+candidate verdict. A6 PASS on `R..C` says nothing about drift outside `W`.
+
+### A1.5 Order and reruns (all bound to `C`, base `R`)
+
+The execution integration base for pre-candidate validators is `R`. Before step 1 the environment is synced with
+`uv sync --extra dev-ci --extra vector-qdrant --frozen` and stays so for all steps. `R` and `C` carry the trailer
+`Ref: governance/tickets/T-IGX-079-E.md` and are committed without hook bypass (a hook rejection stops the batch).
+Checkpoints and records are committed on a separate records branch from `T` and merged by a human; `closed` rests on
+those records. A validator or hook failure at `R`, including one caused only by the reverted package, stops the
+batch and returns to the Operator; no expected-failure baseline is assumed. This list sets candidate-specific order only: every Q08 step and authority stays, including the
+independent pre-publication review, the Operator-authorized `ready_for_audit` and final register reconciliation.
+
+1. Validators and Q01-Q07; `git diff --check R C`. Q01 compares the write set over `R..C`.
+2. EVOL-X without `--baseline` (diagnostic; A8 FAIL expected). A4 SKIPPED only with evidence of no contract change.
+3. Execute the whole A5 selected population; required result: zero failures.
+4. ENT-AUDIT-X affected-change (dry run and certifying run, changed since `R`); ENT-A-PRD-01, TEN-IDENTITY and TEN-FINAL must pass at `C`.
+5. One governance smoke.
+6. Phase B steps 1-8 with a new NOT_ACCEPTED manifest for `C`, independent review of it, new competent acceptance
+   naming its digest and `C`, materialization, rerun, A8 PASS. No global baseline, no `--write-baseline`.
+7. `quality_gate` checkpoint, independent pre-publication review, push, remote SHA verification, then the
+   Operator-authorized `ready_for_audit` transition.
+8. Formal independent G6 in a separate session, then Operator closure, final register reconciliation, roadmap
+   record, then II-W0-06 eligibility.
+
+Python-level or environment workarounds for long paths are not used: `T-IGX-150-A` is the remedy. Any failure
+stays blocking until fixed under its own ticket and a new candidate is frozen; no annex disposition is assumed.
+
 ## Rollback
 
 Revert only the authorized II-W0-05 documentation delta on an authorized branch; never force-push shared `development`. Retain protected D1/D2 blobs and W0-A closure artifacts unchanged.
