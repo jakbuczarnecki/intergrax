@@ -32,6 +32,19 @@ Approved: operator @ 2026-12-05T06:01:24Z (Operator chat reply verbatim "Zatwier
 Product code, classifiers and AST rules, test assertions, ENT-A-PRD-01, EVOL-X, dependencies, environment, gate records,
 register rows, TENANT-X or II-W0-05 acceptance.
 
+## Checkpoint
+
+Implementation commit `52451bee9`, base `b800d72c684097ecb7ae8259395b0e8efc7d158f`, 2026-12-05:
+
+- four plan nodes in one pytest process: 4 passed;
+- `uv run pytest tests/qualification/tenant_x`: 213 passed;
+- `ruff check` and `ruff format --check` on the changed file: clean;
+- `uv run python -m scripts.governance.igx_gov ticket`: exit 0, `PASS push-fast`, `igx_gov ticket: OK`.
+
+Notes: the approved plan names one commit; the branch carries the ticket opening, the repair and this checkpoint
+separately. Code check for plan step 3: without a configured sandbox host `resolve_hosted_sandbox_session` returns no
+session, so a lab-only session opens only when wiring does not fail closed. Not G6, not II-W0-05 acceptance.
+
 ## Lifecycle state
 
-plan_approved
+quality_gate
