@@ -201,7 +201,7 @@ Commits referencing this ticket changed paths that §3A does not list. Signing t
 
 ## 11. Amendment A1 - FRZ-BND-06 transport-semantics gate and queue adapter repair
 
-Supersedes section 4.2 for `tests/unit/architecture/test_rw_gates_transport_semantics.py` (`NT-BND-06-1`) only. Everything else is unchanged. Not implemented before a new approval of this digest.
+Supersedes, for `FRZ-BND-06` (`NT-BND-06-1`) and the write set of 11.5 only: the `FRZ-BND-06` row of section 4.2 and the closing sentence of 4.2 as far as it concerns that row; the sentence "No other path" of section 3A, which gains the paths of 11.5; and the exclusion "Everything of §4.2" of section 5 as far as it covers those paths, including `intergrax/runtime/events/` and `intergrax/queueing/`. Everything else is unchanged. Not implemented before a recorded approval of this digest.
 
 ### 11.1 Gap at base `93d1efd89d47b684571c366ba8c37e3e9dc16a83`
 
@@ -213,11 +213,20 @@ A new runtime-owned module `intergrax/runtime/events/queue_lifecycle.py` builds 
 
 ### 11.3 Gate
 
-`NT-BND-06-1` parses (AST) every module under `intergrax/queueing/`, `intergrax/hosting/`, `intergrax/integrations/providers/message_bus/` and `applications/*/mcp/`, and the transport modules of `intergrax/applications/_shared/` (`mcp_*.py`, `fastapi_*.py`, `*_http_*.py`), and fails when one constructs `RuntimeEvent` (direct name, import alias or module attribute, including `RuntimeEvent.model_validate` / `model_construct`) or imports a runtime payload class from `intergrax.runtime.events.payloads`. A missing scan root is a failure. There is no allowlist. Synthetic negative inputs cover each detected form. Passing identity or a `RuntimeEventType` value to a runtime-owned emitter is permitted. If the gate finds a further offender, the implementer stops and escalates.
+`NT-BND-06-1` parses (AST) every module under `intergrax/queueing/`, `intergrax/hosting/`, `intergrax/integrations/providers/message_bus/` and `applications/*/mcp/`, and the transport modules of `intergrax/applications/_shared/` (`mcp_*.py`, `fastapi_*.py`, `*_http_*.py`). A missing scan root or pattern is a failure. No module is exempt. It covers both construction and interpretation of `RuntimeEvent` and its envelopes (`rw_plan.v1.json`, row `FRZ-BND-06`).
+
+Governed namespaces are `intergrax.runtime.events` (package and every submodule) and `intergrax.contracts.runtime_event`. A transport module may bind from them only these three names, in the `from <module> import <name>` form: `RuntimeEventType` from `intergrax.runtime.events.runtime_event`, `RuntimeEventBus` from `intergrax.runtime.events.event_bus`, `record_queue_lifecycle_event` from `intergrax.runtime.events.queue_lifecycle`. Violations:
+
+1. any other imported name, whether a class, function, constant or module: `RuntimeEvent`, envelope, codec and payload classes; interpretation, coercion and parsing functions; `import intergrax.runtime.events.payloads` and any other `import` of a governed module, with or without `as`; `from intergrax.runtime import events`; `from intergrax.runtime.events import payloads`; `from intergrax.contracts import runtime_event`; star imports; the same targets written as relative imports;
+2. a string literal naming a governed module passed to `import_module` or `__import__`;
+3. an annotation naming `RuntimeEvent`, also as a string, on a parameter, return value or variable (a transport function that accepts or returns the event);
+4. a call that constructs `RuntimeEvent` (direct name, alias or module attribute, including `model_validate`, `model_validate_json` and `model_construct`).
+
+Synthetic negative inputs cover each form of items 1 to 4, among them an imported payload function, `import intergrax.runtime.events.payloads`, an imported interpretation function and a function parameter annotated `RuntimeEvent`; positive inputs cover the three permitted bindings. Limit, stated and not claimed: attribute reads on an unannotated value that never names the type are not detected statically, because hosting events carry attributes of the same names. If the gate finds an offender other than the queue adapter, the implementer stops and escalates.
 
 ### 11.4 Red-first
 
-(R) commit adds the gate test; the repository-scan node fails at R with `AssertionError` naming the queue adapter. (G) commit adds the runtime module and repairs the adapter; all nodes pass. The test blob is identical at R and G; no overlay.
+(R) commit adds the gate test; the repository-scan node `test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics` fails at R with `AssertionError` naming the queue adapter. (G) commit adds the runtime module and repairs the adapter; all nodes pass. The test blob is identical at R and G; no overlay. Both red-first log paths are bound in `write_set.extra_paths` of `rw_plan_bindings.v1.json` by the `T-IGX-073-E` settlement note before the prefix run.
 
 ### 11.5 Exact write set
 
@@ -230,9 +239,13 @@ A new runtime-owned module `intergrax/runtime/events/queue_lifecycle.py` builds 
 
 Settlement of the row in the ledger files is owned by T-IGX-073-E and is not in this write set. If a gate over runtime modules or the impact map rejects the new module, the implementer escalates instead of editing outside this set.
 
-### 11.6 Verification
+### 11.6 Disposition of the earlier implementation
 
-`uv run pytest tests/unit/architecture/test_rw_gates_transport_semantics.py tests/qualification/pdc_x/d7/test_d7_enqueue_identity.py tests/qualification/pdc_x/d7_repair/test_q2_head_of_line.py tests/qualification/pdc_x/d7_repair/test_q3_conditional_claims.py tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py -q`, plus the unit tests that import the queue adapter; `uv run ruff check` on the changed Python files; `uv run python -m scripts.governance.igx_gov ticket`.
+Commits `0e499ade2` (R), `c02f3944c` (G) and `2a6185740` (logs) were made after a chat go-ahead on the first text of this amendment, before an approval was recorded on the ticket, and their gate did not meet 11.3. They are withdrawn by a normal revert commit, and the ledger settlement by `b36d78b60`; history is not rewritten. Their SHAs and logs are not red-first evidence. The work is redone as new R and G commits only after a recorded approval.
+
+### 11.7 Verification
+
+`uv run pytest tests/unit/architecture/test_rw_gates_transport_semantics.py tests/qualification/pdc_x/d7/test_d7_enqueue_identity.py tests/qualification/pdc_x/d7_repair/test_q2_head_of_line.py tests/qualification/pdc_x/d7_repair/test_q3_conditional_claims.py tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py -q`, plus the unit tests that import the queue adapter; `uv run ruff check` on the changed Python files; `uv run python -m scripts.governance.igx_gov ticket`. Nine failures of this set exist unchanged at the base (impact map entry for `intergrax/llm/messages.py`; eight vendor knowledge sync tests); the set must show no other failure.
 
 ## Plan digest
 
