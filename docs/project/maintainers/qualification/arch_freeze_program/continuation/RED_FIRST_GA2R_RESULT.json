@@ -693,7 +693,10 @@
             "E       AssertionError: assert 'SEAM_NOT_INVENTORIED: intergrax/rw_debt03_seed/adapter.py::rw_debt03_seed_compat' in ['SEAM_INVENTORY_STALE: intergrax/applications/_shared/roster_agent_contract_authority.py::materialize_manifest_contract_au"
           ],
           "prefix_log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
-          "pin_log_sha256": "a190898a647e3cd25eb707996861ff55f1e944709fc407047b4bf6e913b8e9bc"
+          "pin_log_sha256": "a190898a647e3cd25eb707996861ff55f1e944709fc407047b4bf6e913b8e9bc",
+          "seeded_red": true,
+          "seeded_negative_node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+          "seeded_violation_description": "temporary compatibility seam rw_debt03_seed_compat (intergrax/rw_debt03_seed/adapter.py) seeded in commit 7e7bb3d7; the gate reports it as not inventoried"
         },
         {
           "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner[jsonschema]",
