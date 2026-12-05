@@ -58,6 +58,18 @@ Implementer session: local_bcdb9770-f1ae-4829-bcc8-e8e242c63963
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch B1 fix: plan finalised, digest awaiting the Operator; no work under this digest has started.
+State note: workflow and contract test implemented on branch `af-impl-115b` (commits `bc685646c` red, `bf558ba79` green) from `origin/development` `8cc514cbb`; independent review is open. The freeze record is `INACTIVE`, so the guard passes until G2. Making the check required is an Operator settings action. FRZ-FRZ-10 stays OPEN.
+
+- Implementer: the work was done by session `local_3c9765aa-e0c4-4fa3-8b30-c834320b4815`; the `Implementer session` field above names an earlier session that did not implement it and is left unchanged.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/T-IGX-115-B/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/T-IGX-115-B/red.txt` | `uv run pytest tests/unit/governance/test_k3_held_path_freeze_workflow.py -q` (at `bc685646c`) | exit 1: 11 failed, workflow missing | `b48a3b0b6fc226ce5a19dad69d82d61bf10dd6b68c11429ff0cf0841ebae5e2e` |
+| `.tmp/proof/T-IGX-115-B/green.txt` | same command (content of `bf558ba79`) | exit 0: 11 passed | `45d6bbbb53d8635cd91a5dc7ee2815d2d94c18229a7722bfacc20ea15044834f` |
+| `.tmp/proof/T-IGX-115-B/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `bf558ba79`) | exit 0 | `5796f63f83a3cb26e922ba5384a741428d950d28056f53321f978d8fea85b73c` |

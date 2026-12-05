@@ -16,14 +16,15 @@ def test_docx_ingestion():
 
     loader = create_default_documents_loader()
 
-    docs = loader.load_documents(str(DATASET))
+    docs = loader.load_documents(str(DATASET), tenant_id="tenant.test")
 
     assert docs is not None
     assert len(docs) > 0
 
     for doc in docs:
-        assert doc.page_content
-        assert "source" in doc.metadata
+        assert doc.content
+        assert doc.provenance.source_id
+        assert doc.provenance.source_uri
 
 
 def test_html_ingestion():
@@ -33,14 +34,15 @@ def test_html_ingestion():
 
     loader = create_default_documents_loader()
 
-    docs = loader.load_documents(str(DATASET))
+    docs = loader.load_documents(str(DATASET), tenant_id="tenant.test")
 
     assert docs
     assert len(docs) > 0
 
     for doc in docs:
-        assert doc.page_content
-        assert "source" in doc.metadata
+        assert doc.content
+        assert doc.provenance.source_id
+        assert doc.provenance.source_uri
 
 
 def test_xlsx_ingestion():
@@ -50,14 +52,15 @@ def test_xlsx_ingestion():
 
     loader = create_default_documents_loader()
 
-    docs = loader.load_documents(str(DATASET))
+    docs = loader.load_documents(str(DATASET), tenant_id="tenant.test")
 
     assert docs
     assert len(docs) > 0
 
     for doc in docs:
-        assert doc.page_content
-        assert "source" in doc.metadata
+        assert doc.content
+        assert doc.provenance.source_id
+        assert doc.provenance.source_uri
 
 
 def test_txt_ingestion():
@@ -66,11 +69,12 @@ def test_txt_ingestion():
 
     loader = create_default_documents_loader()
 
-    docs = loader.load_documents(str(DATASET))
+    docs = loader.load_documents(str(DATASET), tenant_id="tenant.test")
 
     assert docs
     assert len(docs) > 0
 
     for doc in docs:
-        assert doc.page_content
-        assert "source" in doc.metadata
+        assert doc.content
+        assert doc.provenance.source_id
+        assert doc.provenance.source_uri

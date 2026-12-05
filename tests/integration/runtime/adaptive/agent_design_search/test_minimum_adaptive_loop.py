@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -34,6 +34,8 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import A
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     AgentCandidateDraft,
+    AgentCandidateEvidenceBundle,
+    AgentCandidateStatus,
     AgentDesignObjective,
     AgentDesignSearchRun,
     AggregateResourceLimits,
@@ -816,11 +818,16 @@ class PartialCandidateTelemetryPort(FinalResponseLabRootPort):
         super().__init__()
         self._candidate_tokens = candidate_tokens
         self._candidate_monetary = candidate_monetary
+        self.outcomes: list[AdasRootExecutionOutcome] = []
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         outcome = await super().execute_root(request)
-        if request.label != "candidate" or not outcome.succeeded:
-            return outcome
+        if request.label == "candidate" and outcome.succeeded:
+            outcome = self._override_candidate_telemetry(outcome)
+        self.outcomes.append(outcome)
+        return outcome
+
+    def _override_candidate_telemetry(self, outcome: AdasRootExecutionOutcome) -> AdasRootExecutionOutcome:
         tokens = outcome.tokens_consumed if self._candidate_tokens is ... else self._candidate_tokens
         monetary = outcome.monetary_consumed if self._candidate_monetary is ... else self._candidate_monetary
         return AdasRootExecutionOutcome(
@@ -831,6 +838,30 @@ class PartialCandidateTelemetryPort(FinalResponseLabRootPort):
             monetary_consumed=monetary,  # type: ignore[arg-type]
             succeeded=True,
         )
+
+
+class SealedAppendRecordingArchive(InMemoryAgentDesignArchive):
+    """Record sealed evidence appends without changing archive behaviour."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sealed_appends: list[AgentCandidateEvidenceBundle] = []
+
+    def append_sealed_evidence_bundle(
+        self,
+        bundle: AgentCandidateEvidenceBundle,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> AgentCandidateEvidenceBundle:
+        self.sealed_appends.append(bundle)
+        return super().append_sealed_evidence_bundle(bundle, tenant_id=tenant_id, workspace_id=workspace_id)
+
+
+def _observed_total(values: list[float | None]) -> float | None:
+    """A search-wide total exists only when every executed arm measured the metric."""
+    measured = [value for value in values if value is not None]
+    return sum(measured) if len(measured) == len(values) else None
 
 
 class FailOnNthConsumeLedger:
@@ -895,7 +926,7 @@ class FailOnNthConsumeLedger:
             id="candidate-partial-monetary",
         ),
         pytest.param(
-            lambda: FinalResponseLabRootPort(),
+            lambda: PartialCandidateTelemetryPort(),
             lambda objective: FailOnNthConsumeLedger(
                 AdasAggregateCanonicalLedger.for_objective(
                     objective,
@@ -912,7 +943,7 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     port_factory,
     ledger_factory,
 ) -> None:
-    archive = InMemoryAgentDesignArchive()
+    archive = SealedAppendRecordingArchive()
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline)
@@ -926,6 +957,291 @@ async def test_incomplete_candidate_accounting_prevents_selection(
     )
     result = await controller.run(objective)
     assert len(port.execution_ids) == 2
+    assert port.execution_ids[0] != port.execution_ids[1]
+    assert result.status == "failed"
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.reason_code == "accounting_incomplete"
+    assert "candidate" in result.structured_stop_reason.detail
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref == port.execution_ids[1]
+    assert len(result.generated_candidate_ids) == 1
+    assert result.resource_accounting == ResourceAccountingEvidence(
+        tokens_consumed=_observed_total([item.tokens_consumed for item in port.outcomes]),
+        monetary_consumed=_observed_total([item.monetary_consumed for item in port.outcomes]),
+        root_executions_consumed=2,
+    )
+
+    candidate_id = result.generated_candidate_ids[0]
+    scope = {"tenant_id": objective.tenant_id, "workspace_id": objective.workspace_id}
+    history = archive.get_candidate_history(candidate_id, **scope)
+    assert [record.status for record in history] == [
+        AgentCandidateStatus.DRAFT,
+        AgentCandidateStatus.STATIC_GATE_PASSED,
+    ]
+    latest = archive.get_latest_candidate_snapshot(candidate_id, **scope)
+    assert latest is not None
+    assert latest.status is AgentCandidateStatus.STATIC_GATE_PASSED
+    # The public archive contract lists no bundles, so every recorded append is looked up by id.
+    sealed = [archive.get_sealed_evidence_bundle(item.bundle_id, **scope) for item in archive.sealed_appends]
+    assert sealed == []
+
+
+class _CancelAfterBaselinePort(FinalResponseLabRootPort):
+    """Request search cancellation once the canonical baseline root has completed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.policy: AgentDesignSearchPolicy | None = None
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        if request.label == "baseline" and self.policy is not None:
+            self.policy.request_cancel()
+        return outcome
+
+
+@pytest.mark.asyncio
+async def test_cancel_between_arms_prevents_candidate_dispatch() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasAggregateCanonicalLedger.for_objective(objective))
+    port = _CancelAfterBaselinePort()
+    port.policy = policy
+    archive = SealedAppendRecordingArchive()
+    controller, objective, _, _, _ = _build_controller(archive, port=port, objective=objective, policy=policy)
+    result = await controller.run(objective)
+    assert len(port.execution_ids) == 1
+    assert result.status == "cancelled"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.baseline_execution_ref == port.execution_ids[0]
+    assert result.candidate_execution_ref is None
+    assert result.resource_accounting.root_executions_consumed == 1
+    assert result.resource_accounting.tokens_consumed is not None
+    assert result.resource_accounting.monetary_consumed == 0.0
+    assert archive.sealed_appends == []
+
+
+@pytest.mark.asyncio
+async def test_foreign_tenant_rejected_with_zero_dispatch() -> None:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store)
+    objective = sample_w1_objective(baseline=baseline, tenant_id="tenant-foreign")
+    gate = AgentStaticGate(store)
+    decision = gate.validate_baseline_binding(
+        baseline,
+        objective=objective,
+        authoritative_tenant_id=objective.tenant_id,
+        authoritative_workspace_id=objective.workspace_id,
+        task_class=objective.task_class,
+    )
+    assert decision.rule_ids == ("foreign_tenant",)
+    port = FinalResponseLabRootPort()
+    controller = AgentDesignSearchController(
+        archive=InMemoryAgentDesignArchive(),
+        static_gate=gate,
+        strategy=RuleBasedVariantStrategy(),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=AgentCandidateEvaluator(),
+        policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
+        task_input="lab-input",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+    )
+    result = await controller.run(objective)
+    assert port.admitted_dispatch_budgets == []
+    assert result.status == "failed"
+    assert result.structured_stop_reason is not None
+    assert result.structured_stop_reason.detail == decision.reason
+
+
+class _TamperedDraftStrategy(RuleBasedVariantStrategy):
+    """Return the rule-based draft with selected fields replaced."""
+
+    def __init__(self, update: dict[str, object]) -> None:
+        super().__init__()
+        self._update = update
+
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        draft = super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+        assert draft is not None
+        return draft.model_copy(update=self._update)
+
+
+class _DecisionRecordingGate(AgentStaticGate):
+    """Record candidate gate decisions without changing them."""
+
+    def __init__(self, store: InMemoryProfileVersionStore) -> None:
+        super().__init__(store)
+        self.rule_ids: list[tuple[str, ...]] = []
+
+    def validate_candidate(self, draft: AgentCandidateDraft, **scope):
+        decision = super().validate_candidate(draft, **scope)
+        self.rule_ids.append(decision.rule_ids)
+        return decision
+
+
+async def _run_tampered_draft(
+    update: dict[str, object],
+    archive: InMemoryAgentDesignArchive,
+) -> tuple[AgentDesignSearchRun, AgentDesignObjective, int, list[tuple[str, ...]]]:
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    port = FinalResponseLabRootPort()
+    gate = _DecisionRecordingGate(store)
+    controller = AgentDesignSearchController(
+        archive=archive,
+        static_gate=gate,
+        strategy=_TamperedDraftStrategy(update),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=AgentCandidateEvaluator(),
+        policy=AgentDesignSearchPolicy(
+            objective=objective,
+            ledger=AdasAggregateCanonicalLedger.for_objective(objective),
+        ),
+        task_input="lab-input",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+    )
+    try:
+        result = await controller.run(objective)
+    except ValueError:
+        pytest.fail("rejected candidate escaped run() instead of ending the search")
+    return result, objective, len(port.execution_ids), gate.rule_ids
+
+
+@pytest.mark.asyncio
+async def test_foreign_workspace_candidate_blocks_candidate_dispatch() -> None:
+    archive = InMemoryAgentDesignArchive()
+    result, objective, roots, rule_ids = await _run_tampered_draft({"workspace_id": "ws-foreign"}, archive)
+    assert roots == 1
+    assert rule_ids == [("foreign_workspace",)]
     assert result.status == "completed"
-    assert result.candidate_execution_ref is not None
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.stop_reason == "foreign workspace"
+    assert result.candidate_execution_ref is None
+    for workspace_id in (objective.workspace_id, "ws-foreign"):
+        latest = archive.get_latest_candidate_snapshot(
+            result.generated_candidate_ids[0], tenant_id=objective.tenant_id, workspace_id=workspace_id
+        )
+        assert latest is None
+
+
+@pytest.mark.asyncio
+async def test_invalid_configuration_dispatches_baseline_only() -> None:
+    archive = InMemoryAgentDesignArchive()
+    result, objective, roots, rule_ids = await _run_tampered_draft(
+        {"candidate_configuration_digest": "f" * 64}, archive
+    )
+    assert roots == 1
+    assert rule_ids == [("invalid_configuration",)]
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.candidate_execution_ref is None
+    latest = archive.get_latest_candidate_snapshot(
+        result.generated_candidate_ids[0], tenant_id=objective.tenant_id, workspace_id=objective.workspace_id
+    )
+    assert latest is not None
+    assert latest.status is AgentCandidateStatus.STATIC_GATE_FAILED
+
+
+class _BothArmsAcceptablePort(FinalResponseLabRootPort):
+    """Canonical roots whose answers carry both markers on either arm."""
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        return replace(outcome, final_response="ADAS_MARKER_A ADAS_MARKER_B")
+
+
+@pytest.mark.asyncio
+async def test_insufficient_improvement_retains_baseline_strictly() -> None:
+    archive = InMemoryAgentDesignArchive()
+    controller, objective, port, _, _ = _build_controller(archive, port=_BothArmsAcceptablePort())
+    result = await controller.run(objective)
+    assert len(port.execution_ids) == 2
+    assert result.status == "completed"
+    assert result.selection_outcome is SearchSelectionOutcome.RETAIN_BASELINE
+    latest = archive.get_latest_candidate_snapshot(
+        result.generated_candidate_ids[0],
+        tenant_id=objective.tenant_id,
+        workspace_id=objective.workspace_id,
+    )
+    assert latest is not None
+    assert latest.evaluation_result is not None
+    assert latest.evaluation_result["passed"] is True
+    assert objective.min_utility_delta > 0.0
+
+
+class _OutcomeRecordingPort(FinalResponseLabRootPort):
+    def __init__(self) -> None:
+        super().__init__()
+        self.outcomes: list[AdasRootExecutionOutcome] = []
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        self.outcomes.append(outcome)
+        return outcome
+
+
+@pytest.mark.asyncio
+async def test_positive_witness_arm_markers_ids_reload_and_no_promotion(tmp_path: Path) -> None:
+    db_path = tmp_path / "adas-w1-witness.sqlite3"
+    port = _OutcomeRecordingPort()
+    controller, objective, _, store, _ = _build_controller(SQLiteAgentDesignArchive(db_path), port=port)
+    versions_before = store.list_versions()
+    result = await controller.run(objective)
+    assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    baseline_answer, candidate_answer = (item.final_response for item in port.outcomes)
+    assert not ("ADAS_MARKER_A" in baseline_answer and "ADAS_MARKER_B" in baseline_answer)
+    assert "ADAS_MARKER_A" in candidate_answer and "ADAS_MARKER_B" in candidate_answer
+    assert [result.baseline_execution_ref, result.candidate_execution_ref] == port.execution_ids
+    assert port.execution_ids[0] != port.execution_ids[1]
+    with sqlite3.connect(db_path) as conn:
+        bundle_ids = [row[0] for row in conn.execute("SELECT bundle_id FROM adas_evidence_bundles")]
+    assert len(bundle_ids) == 1
+    reloaded = SQLiteAgentDesignArchive(db_path).get_sealed_evidence_bundle(
+        bundle_ids[0], tenant_id=objective.tenant_id, workspace_id=objective.workspace_id
+    )
+    assert reloaded is not None
+    assert reloaded.sealed is True
+    assert reloaded.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert store.list_versions() == versions_before
+
+
+@pytest.mark.asyncio
+async def test_both_arms_use_same_registry_and_authority(monkeypatch: pytest.MonkeyPatch) -> None:
+    registries: list[AgentRegistry] = []
+    identities: list[AdmittedRootGovernanceIdentity] = []
+    build_registry = _adas_lab_registry
+    resolve_identity = _governance_identity
+
+    def recording_registry(*, empty_markers: bool = False) -> AgentRegistry:
+        registries.append(build_registry(empty_markers=empty_markers))
+        return registries[-1]
+
+    def recording_identity(task: Task) -> AdmittedRootGovernanceIdentity:
+        identities.append(resolve_identity(task))
+        return identities[-1]
+
+    monkeypatch.setitem(globals(), "_adas_lab_registry", recording_registry)
+    monkeypatch.setitem(globals(), "_governance_identity", recording_identity)
+    controller, objective, port, _, _ = _build_controller(InMemoryAgentDesignArchive())
+    await controller.run(objective)
+    assert len(port.execution_ids) == 2
+    assert len(registries) == 2
+    assert sorted(registries[0].list_agent_ids()) == sorted(registries[1].list_agent_ids())
+    assert registries[0].list_contracts() == registries[1].list_contracts()
+    assert identities
+    assert all(identity == identities[0] for identity in identities)
+    assert (identities[0].tenant_id, identities[0].workspace_id) == (objective.tenant_id, objective.workspace_id)

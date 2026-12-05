@@ -52,6 +52,7 @@ from intergrax.contracts.host_orchestration_wiring_port import (
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.run_trace_store import RunTraceWriter
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
@@ -142,6 +143,7 @@ def build_host_orchestration_loop_init_spec_from_environment(
     execution_lineage_persistence: ExecutionLineagePersistence | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+    runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
     disable_human_decision_persistence: bool = False,
@@ -212,6 +214,7 @@ def build_host_orchestration_loop_init_spec_from_environment(
         execution_lineage_persistence=execution_lineage_persistence,
         execution_continuation_state_store=execution_continuation_state_store,
         governance_evidence_recorder=governance_evidence_recorder,
+        runtime_policy_bundle=runtime_policy_bundle,
         child_context_inheritance=child_context_inheritance,
         human_decision_store=human_decision_store,
         disable_human_decision_persistence=disable_human_decision_persistence,

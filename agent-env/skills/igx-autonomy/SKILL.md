@@ -31,7 +31,7 @@ Only for these types, in ONE message that starts `ESCALATION: <type>` and batche
 1. unplanned architectural problem
 2. decision that changes scope or cost, or is hard to reverse
 3. contradiction between plan and code or rules
-4. forbidden action needed (push, PR, merge, settings, secrets, protected paths)
+4. forbidden action needed (merge, force push, settings, secrets, protected paths)
 5. missing access
 
 Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
@@ -63,5 +63,5 @@ Roles are independent of model identity. Use the model selected by the Operator 
 SSOT: `may_commit` in `governance/agent-control-plane/role_registry.yaml`.
 
 - `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution.
-- `orchestrator` may not commit, merge, push, or open a pull request. Integrating a worker branch into the operator branch is a human action: escalate.
+- `orchestrator` may not commit or merge. When a sub-agent committed the work and `igx_gov ticket` passes, the orchestrator pushes that branch (never force) and opens its pull request without asking. Integrating a worker branch into the operator branch and merge are human actions: escalate.
 - A subagent commits only when its `maps_to` role has `may_commit: true`. Read-only roles never commit. No subagent closes a batch or declares G6 PASS.

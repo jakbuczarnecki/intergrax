@@ -39,6 +39,7 @@ def check_strict_product_capability_graph(
     from intergrax.applications._shared.environment_wiring import wire_application_environment
     from intergrax.applications._shared.package_wiring import (
         PACKAGE_GATE_TENANT_ID,
+        package_gate_memory_admission_evidence,
         package_gate_qualification,
     )
 
@@ -55,6 +56,7 @@ def check_strict_product_capability_graph(
                 run.composition_env,
                 conformance_check=False,
                 tenant_id=PACKAGE_GATE_TENANT_ID,
+                memory_admission_evidence=package_gate_memory_admission_evidence(),
             )
         except Exception as exc:  # noqa: BLE001 — gate surfaces wiring failures
             return [f"{product_id}: wire_application_environment failed: {exc}"]

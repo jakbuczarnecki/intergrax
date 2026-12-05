@@ -1,15 +1,17 @@
 {
-  "generated_at": "2026-12-01T11:42:00+00:00",
-  "tested_sha": "63a7f148549a39e1e83af9d16bc1824704eca43f",
+  "generated_at": "2026-12-04T12:00:00+00:00",
+  "tested_sha": "29b9438b2462a9ae4db86e35a80e60ee51f46c2d",
   "moa_count": 57,
   "dispositions": {
-    "ALREADY_CORRECTED_VERIFIED": 4,
-    "BLOCKED_EXACT_AUTHORITY": 13,
+    "ALREADY_CORRECTED_VERIFIED": 5,
+    "BLOCKED_EXACT_AUTHORITY": 12,
     "BLOCKED_FORMAL_ACCEPTANCE": 1,
     "OWNER_PATCH_DELIVERED": 26,
     "PARTIAL_OWNER_PATCH": 13
   },
-  "session": "INTEGRAX | ENTERPRISE CAMPAIGN | W4 | EC04-R13-EXISTING-CLOSURE-01",
-  "session_start_utc": "2026-12-01T11:41:00+00:00",
-  "residuals_closed_this_session": ["EQOA-A4-029", "EQOA-A8-016"]
+  "session": "EC | S6 | T-IGX-098-D-B1",
+  "session_start_utc": "2026-12-04T00:00:00+00:00",
+  "residuals_closed_this_session": [
+    "EQOA-A4-021"
+  ]
 }

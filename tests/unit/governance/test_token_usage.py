@@ -362,3 +362,37 @@ def test_cli_uses_desktop_profile_by_default(
     assert "desktop:p" in json.loads(capsys.readouterr().out)["sessions_by_root"]
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "none"))
     assert tu.main([]) == 2  # no root exists
+
+
+def test_weighted_tokens_use_standard_weights(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    _write(root / "intergrax-p" / "s.jsonl", [_assistant("m", inp=100, cc_5m=100, cc_1h=100, cr=1000, out=10)])
+    report = tu.aggregate(tu.collect(root, include="intergrax"))
+    expected = 100 + 1000 * 0.1 + 200 * 1.25 + 10 * 5
+    assert report["totals_tokens"]["weighted"] == round(expected)
+    assert report["weights"] == tu.WEIGHTS
+    assert report["weighted_by_root"] == {"default": round(expected)}
+    assert report["top_sessions"][0]["weighted_mtok"] == round(expected / tu.MTOK, 2)
+    assert "Standard weighted tokens" in tu.render_markdown(report)
+    assert "by_hour" not in report
+
+
+def test_by_hour_table_is_aggregates_only(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = tmp_path / "r"
+    records = [
+        _assistant("m1", inp=10, cr=90, out=2, ts="2026-11-10T10:05:00Z"),
+        _assistant("m2", inp=30, cr=70, out=4, ts="2026-11-10T10:08:00Z"),
+        _assistant("m3", inp=50, cr=50, out=6, ts="2026-11-10T12:10:00Z"),
+    ]
+    _write(root / "intergrax-p" / "s.jsonl", records)
+    rows = tu.by_hour(tu.collect(root, include="intergrax"))
+    assert [r["calls"] for r in rows] == [2, 1]
+    assert rows[0]["avg_context"] == 100 and rows[0]["tokens"] == 100 + 2 + 100 + 4
+    assert rows[0]["weighted_tokens"] == round(10 + 9 + 10 + 30 + 7 + 20)
+    assert tu.main(["--projects-dir", str(root), "--by-hour"]) == 0
+    out = capsys.readouterr().out
+    assert "| Hour |" in out and "SECRET PROMPT TEXT" not in out
+    assert tu.main(["--projects-dir", str(root), "--by-hour", "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)["by_hour"]) == 2
+    assert tu.main(["--projects-dir", str(root)]) == 0
+    assert "| Hour |" not in capsys.readouterr().out
