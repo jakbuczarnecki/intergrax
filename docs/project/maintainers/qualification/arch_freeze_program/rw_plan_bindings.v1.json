@@ -882,12 +882,6 @@
     "FRZ-TYP-05": {
       "negative_tests": [
         {
-          "nt_id": "NT-TYP-05-3",
-          "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
-          "mechanism": "A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3).",
-          "owner_ticket": "T-IGX-051-G"
-        },
-        {
           "nt_id": "NT-TYP-05-2",
           "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
           "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it.",
@@ -2575,8 +2569,8 @@
       },
       "FRZ-TYP-05": {
         "owner_ticket": "T-IGX-051-G",
-        "negative_test_node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
-        "mechanism": "A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3)."
+        "negative_test_node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
+        "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it."
       }
     }
   },

@@ -148,12 +148,6 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - FRZ-DEBT-03 (T-IGX-051-H): GA2R `RED_AT_PREFIX` from the merged seeded run; prefix `7e7bb3d7d7af02a7881e4df8882a3e4993b22af7`, fix and pin `3bbb3381cfb4224268434f408dc132c84db1bc2f`; binding moved to NT-DEBT-03-1c.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
-## OP-B settlement: FRZ-TYP-05 (2026-12-05)
-
-- FRZ-TYP-05 (T-IGX-051-G amendment A1): GA2R `RED_AT_PREFIX`; prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` with the test file overlaid from `00c9832a67da464095238d7998ba831fea68f680` (fix and pin); witness NT-TYP-05-3.
-- Validator corrective: a declared test overlay is also honoured when the prefix holds an older version of the test file, only if the overlay commit holds the witnessed blob and lies between prefix and pin. RED `6b4aa2ba38900f65ed9b86f4341dacbef5b05bf8`.
-- Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
-
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

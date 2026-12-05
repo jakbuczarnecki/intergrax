@@ -288,18 +288,6 @@
       "summary": "2 failed, 2 passed in 80.28s (0:01:20)",
       "log_sha256": "543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b",
       "overlay": {}
-    },
-    {
-      "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
-      "exit": 1,
-      "summary": "2 failed, 6 passed in 6.43s",
-      "log_sha256": "6c9c1aa58d3317fa27799cd3c17439ef67ed8e9a2b9ba816d7c1f8dd832d6110",
-      "overlay": {
-        "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py": {
-          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
-          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053"
-        }
-      }
     }
   ],
   "log_note": "Logs are session artifacts (.tmp/session/ga2r/red/) and are not tracked; the assertion lines below are copied from them, with the replay worktree path shown as `<replay-worktree>` and the account home as `<user-home>`.",
@@ -308,8 +296,8 @@
     "red_at_prefix": 8,
     "evidence_missing": 12,
     "operator_disposition_unchanged": 1,
-    "RED_AT_PREFIX": 18,
-    "EVIDENCE_MISSING": 2
+    "RED_AT_PREFIX": 17,
+    "EVIDENCE_MISSING": 3
   },
   "rows": [
     {
@@ -1494,30 +1482,11 @@
     },
     {
       "frz_id": "FRZ-TYP-05",
-      "status": "RED_AT_PREFIX",
-      "mechanism": "string-dispatch substitute for typed contract = 0: A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3).",
-      "reason": "Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.",
+      "status": "EVIDENCE_MISSING",
+      "mechanism": "string-dispatch substitute for typed contract = 0: ratchet on new string-keyed dispatch (NT-TYP-05-1)",
+      "reason": "The typed-ratchet nodes fail at the prefix because the baseline file or the checker script does not exist (FileNotFoundError, missing script). That is not a behavioural failure on the declared mechanism.",
       "due_ticket": "T-IGX-051-G",
       "nodes": [
-        {
-          "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
-          "counted": true,
-          "prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595",
-          "fix_commit": "00c9832a67da464095238d7998ba831fea68f680",
-          "pin_sha": "00c9832a67da464095238d7998ba831fea68f680",
-          "test_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
-          "pin_blob_sha": "0952fae34d4db8859e49ee16c4c95dc24324b053",
-          "prefix_result": "FAILED",
-          "prefix_run_exit": 1,
-          "pin_result": "PASSED",
-          "pin_run_exit": 0,
-          "assertion_lines": [
-            "E       assert 0 == 1",
-            "tests\\unit\\architecture\\test_rw_typ05_string_dispatch_reduction.py:181: AssertionError"
-          ],
-          "prefix_log_sha256": "6c9c1aa58d3317fa27799cd3c17439ef67ed8e9a2b9ba816d7c1f8dd832d6110",
-          "pin_log_sha256": "a46299529f3ed9bd9bee02ba6199025de8e48658a27dbf47bdca05f8fb1292ec"
-        },
         {
           "node": "tests/unit/architecture/test_rw_typ_ratchet_new_any_fails.py::test_rw_typ_ratchet_new_any_fails",
           "counted": false,
@@ -1568,8 +1537,7 @@
           ],
           "prefix_log_sha256": "aa48380e8a550661cc3b986b4a3298879bf3513aacf344229f0431a7edf83a65"
         }
-      ],
-      "red_first_prefix_sha": "27f6eff4c87078df1b3cf720e8fbf944d5f8f595"
+      ]
     }
   ],
   "unchanged_operator_dispositions": [
