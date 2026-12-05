@@ -57,7 +57,14 @@ Error classes seen: missing `skill_profile` for skill-bearing agents (`Applicati
 | Fallback census | `git diff a73d15ab3..HEAD -- intergrax/ agents/ applications/`: 557 paths (`product_paths_changed_between`: 555) | accounted, table below (`11_census.log`) |
 | `verify_iiac_policy_activation.py` | audited SHA | exit 0: IN_FORCE @ IIAC-2026-11-05.1, IN_FORCE_PRODUCT_NOT_CERTIFIED, 321 product paths since `6d88e7e381` (`10_act_n11.log`) |
 | `validate_policy_registry.py` | audited SHA | exit 0 |
-| governance-fast | `tests/unit/governance/` | GOVERNANCE_RESULT |
+| governance-fast | `tests/unit/governance/` | exit 1: 1984 passed, 1 failed, 1 skipped, 15 errors in 2376 s (`07_governance_head.log`); breakdown below |
+
+governance-fast breakdown:
+
+- 1 failure: `test_pfp_post_freeze_policy_gate.py::test_git_failure_is_an_error` (section 5).
+- 15 errors: all `test_evol_x_real_repo_fresh_clone.py`, `git` `Filename too long` while cloning into the default Windows temp path.
+- Rerun of that file with a short `--basetemp` (`21_fresh_clone_full.log`): 7 passed, 8 failed in 1469 s; all 8 failures are again Windows path-length errors during clone, reset or checkout. These 8 are **not verified** on this machine. A first, shorter rerun hit its timeout (`20_fresh_clone_short_tmp.log`).
+- The ACT-N11 failures reported in the previous result did not occur in the other files.
 
 | Census pattern | All patch lines | Added lines |
 |---|---|---|
@@ -77,7 +84,7 @@ The census is a pattern count; hits were not mapped to ticket residuals.
 
 | Check | Touches PT-Q02 | Without PR 909 | At the audited SHA |
 |---|---|---|---|
-| `governance-fast`: `test_pfp_post_freeze_policy_gate.py::test_git_failure_is_an_error` (CI: 1 failed, 1998 passed, 2 skipped, `13_ci909_govfast.log`) | Only as part of the observational governance suite (check 4). PR 909 changed no governance file. | Reproduces at `93d1efd89` (first parent of the PR 909 merge): `INACTIVE: the held-path freeze is not active` (`14_pfp_ent_93d1efd89.log`) | see governance-fast above |
+| `governance-fast`: `test_pfp_post_freeze_policy_gate.py::test_git_failure_is_an_error` (CI: 1 failed, 1998 passed, 2 skipped, `13_ci909_govfast.log`) | Only as part of the observational governance suite (check 4). PR 909 changed no governance file. | Reproduces at `93d1efd89` (first parent of the PR 909 merge): `INACTIVE: the held-path freeze is not active` (`14_pfp_ent_93d1efd89.log`) | still red (`07_governance_head.log`) |
 | `ent-audit-fast`: `ENT-A-PRD-01` (`12_ci909_entaudit.log`) | Not one of the four PT-Q02 checks; it runs `scripts/gates/check_application_production_gates.py`. | Reproduces at `93d1efd89` with `ENT_AUDIT_X_SEMANTIC=1`: 1 failed (`15_prd01_93d1efd89.log`) | **green**: 1 passed (`16_prd01_head.log`), gate script exit 0 |
 
 Neither failure is caused by PR 909. The `TRACKED_DEBT` findings in the same CI run (`ENT-A-PRD-02`, `REG-03`, `TEN-01`, `TEN-02`) were not examined.
