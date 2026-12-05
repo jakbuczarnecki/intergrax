@@ -14,7 +14,7 @@ Product commits of this ticket go only to the branch `arch-freeze/rw-train`. The
 
 ## Plan digest
 
-Plan digest: 646fdfb58226876a55fc643f6cc90a977a6b4d1485d109e2f532c96025e33c70
+Plan digest: 15ae46662673fec5a9b5537704f718300c453fdb636e4d9956bb576cad982c46
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-I.md`](plans/PLAN_T-IGX-051-I.md) (drafted at `.tmp/session/arch-freeze/w3-drafts/a4007-callers/PLAN_T-IGX-051-I.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
 

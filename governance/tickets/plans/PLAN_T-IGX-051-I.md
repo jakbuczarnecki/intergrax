@@ -227,3 +227,24 @@ Revert the product commit(s) on `arch-freeze/rw-train`; the loaders and `import_
 1. Wave-packet approval of this plan's digest under OD-AF-22 (Operator), then the delegate approval block and the delegation record; the drafter writes neither.
 2. Rulings on Q-A7C-01..08 before the digest is approved; any change of the plan text voids the digest and needs a recompute.
 3. No PROD-Q node runs, no Docker, no vendor integration, no production configuration (C10/C15 freeze).
+
+## 18. Amendment A1 (2026-12-05): PT-Q02 audit fix of the V2 regression (stale test fixtures)
+
+The PT-Q02 audit of 2026-12-04 recorded V2 as not green, with later failures after the feature. A1 adds exactly the three test paths below to the test write set. No product file changes and no guard is weakened.
+
+```
+tests/unit/architecture/test_ebh_2e_ar1_a_r1_r1_r1_install_to_rollback_contract_authority.py
+tests/unit/applications/test_historical_projection_isolation_phase4e.py
+tests/unit/applications/governed_contractor/test_prod_q_r1_pis_02_provider_invocation_lifecycle_binding.py
+```
+
+| Path | Rationale (stale fixture vs. later guard) |
+|---|---|
+| `tests/unit/architecture/test_ebh_2e_ar1_a_r1_r1_r1_install_to_rollback_contract_authority.py` | `test_canonical_install_to_rollback_contract_authority` raises `InstallationSlotConflict`: since `3cd1e8921` (T-IGX-051-A) an occupied installation slot refuses a second install. The candidate contract version becomes `1.1.0`, compatible for a governed upgrade. |
+| `tests/unit/applications/test_historical_projection_isolation_phase4e.py` | Owns the scenario helpers the rollback test imports; its own tests fail for the same reason. Stale since `3cd1e8921` (T-IGX-051-A, slot refusal). N+1 is installed through `upgrade_agent`, so scenario B stays on package line A with version `1.1.0`. The assertion that N and N+1 differ in `distribution_package_id` is removed: one installation slot holds one package line, so that state is unreachable (guard covered by `tests/qualification/pdc_x/d1/test_d1_upgrade_retire.py`, `PACKAGE_LINE_MISMATCH`). Each projection must still equal its own scenario's `distribution_package_id`, and N and N+1 isolation is still asserted on installation id, package digest, merged config and factory reference. |
+| `tests/unit/applications/governed_contractor/test_prod_q_r1_pis_02_provider_invocation_lifecycle_binding.py` | Stale since `b7205da6d` (guarded OTLP and sandbox configuration). `test_prod_q_r1_pis_02` tests `_b`, `_d` and `_f` fail on strict guards in turn (`_b` and `_d` were already red at `1941a42c1` for another reason, the removed FastAPI `add_event_handler`, replaced by `b58ee1380`): empty OTLP endpoint, unset sandbox root, unset inbound verifier mode. Fixtures set a loopback OTLP endpoint (profile and host factory), a temporary sandbox root and a synthetic inbound verifier posture. |
+
+Ruff import ordering and formatting of the three files are applied because the changed-path gate requires it. Not covered: the four `test_strict_product_capability_graph_deploy_gate` failures (no embedding provider selected, and `qdrant-client` is not installed); whether the test or the CI gate should select a provider needs an Operator disposition.
+
+Verification: the three files in one run. Commits of this amendment go to the branch `af-ptq02-051i` (pull request to `development`), not to `arch-freeze/rw-train`.
+
