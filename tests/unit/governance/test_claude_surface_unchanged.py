@@ -32,25 +32,31 @@ CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
-    "governance/agent-control-plane": "e0b424bcf9e9f24a98297cde97f3105ccc53baf1",
+    # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
+    "governance/agent-control-plane": "b888eea22c03109586b73035c5aba03f3c9e503b",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
-    "governance/TRUSTED_POLICY_PIN.yaml": "6a509b97af9b80e9f585655df86cca730a27d614",
-    "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
+    # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
+    "governance/TRUSTED_POLICY_PIN.yaml": "7e06094b3c85a94d0cf9b42b789b59a6c3219109",
+    # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
+    "agent-env/skills/igx-run-plan": "f16eba1dca83906891627eea0fe02dd6ceea2a43",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
-    "agent-env/skills/igx-autonomy": "dced25d8a05b92714a74c4a59ea7bf40094b4529",
+    # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
+    "agent-env/skills/igx-autonomy": "b50eed7f3b7a4a1daabb295faf43cfea77771b58",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
     # T-IGX-147-A (intentional): core re-pinned on development, 2cb2d35a -> 07ba3057.
     # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
-    "agent-env/rules/intergrax-core.md": "8bed326d95c9d9a149946e93ea43f7187d378f56",
+    # T-IGX-152-A (intentional): commit only as ticket Implementer session; protected paths human, 8bed326d -> ed8ad716.
+    "agent-env/rules/intergrax-core.md": "ed8ad716b8b8cfd41731e7708a1227ef4ab5f743",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
-    ".claude/settings.json": "372de51a61dd70662003a000bb88e6a3bb12d495",
+    # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
+    ".claude/settings.json": "eeade0721c8cc4f573aec1cc2a0bb45d5de03722",
 }
 
 
@@ -128,3 +134,49 @@ def test_pins_cover_every_claude_autonomy_entry_point() -> None:
     assert any(path.startswith("governance/agent-control-plane") for path in CLAUDE_SURFACE_PINS)
     assert ".claude/settings.json" in CLAUDE_SURFACE_PINS
     assert all(len(pin) == 40 for pin in CLAUDE_SURFACE_PINS.values())
+
+
+# --- T-IGX-152-A grep assertions (AT-A02, AT-A18(a)) and guard/merge self-check parity ---
+
+
+def _read(rel: str) -> str:
+    return _norm((ROOT / rel).read_text(encoding="utf-8"))
+
+
+def test_at_a02_commit_right_names_implementer_session() -> None:
+    import yaml
+
+    roles = yaml.safe_load(_read("governance/agent-control-plane/role_registry.yaml"))["roles"]
+    assert roles["implementer"]["may_commit"] is True
+    assert "Implementer session" in roles["implementer"]["description"]
+    assert roles["orchestrator"]["may_commit"] is False
+    assert "Commit only as ticket `Implementer session`; protected paths: human." in _read(
+        "agent-env/rules/intergrax-core.md"
+    )
+
+
+def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:
+    skill = _read("agent-env/skills/igx-run-plan/SKILL.md")
+    assert "igx_sdd_cursor_stop.cmd" in skill and "loop_limit: 5" in skill
+    stop = json.loads(_read(".cursor/hooks.json"))["hooks"]["stop"]
+    assert {"command": "scripts/hooks/igx_sdd_cursor_stop.cmd", "loop_limit": 5} in stop
+
+
+def test_at_a18a_policy_hierarchy_has_source_classes() -> None:
+    text = _read("governance/POLICY-HIERARCHY.md")
+    section = text.split("## Policy source classes", 1)[1]
+    for name in ("**Product:**", "**Authorization:**", "**Procedure:**"):
+        assert name in section
+    assert "never widen" in section
+
+
+def test_merge_self_check_lists_are_equal_in_guard_and_agent_merge() -> None:
+    from scripts.governance import agent_merge
+
+    spec = importlib.util.spec_from_file_location("igx_bash_guard_iso", ROOT / "scripts/hooks/igx_bash_guard.py")
+    assert spec and spec.loader
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    assert tuple(guard.SELF_CHECK_FILES) == tuple(agent_merge.SELF_CHECK_FILES)
+    assert guard.SELF_CHECK_DIR == agent_merge.SELF_CHECK_DIR
+    assert guard.BASE_REF == agent_merge.BASE_REF

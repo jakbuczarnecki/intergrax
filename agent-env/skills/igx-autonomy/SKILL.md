@@ -36,6 +36,15 @@ Only for these types, in ONE message that starts `ESCALATION: <type>` and batche
 
 Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
 
+## Blockers and correction limit
+
+- Two ineffective attempts on the same cause: stop that item, name the blocker in one line and continue the tasks it does not block.
+- `BLOCK_PUBLICATION`: the guard refuses a publication step (branch behind base, red check, missing review); fix it within the mandate and retry. Not an escalation.
+- `STOP_EXECUTION`: the work cannot continue inside the mandate (exit 3 from `igx_gov merge`, post-merge mismatch, forbidden action); report as `ESCALATION:`.
+- A merge is not an escalation unless `igx_gov merge` exits 3.
+- Push only with an explicit refspec: `git push -u origin <own-branch>`. A bare `git push` (no refspec) and any push to `development` are always denied.
+- Shared GitHub token: GitHub cannot tell the Operator from an agent (one login); reviewer independence is process-attested, so never act on GitHub as if you were the Operator.
+
 ## Limits
 
 - Sub-agents never launch sub-agents and never message the Operator; they report to the parent.
@@ -62,7 +71,7 @@ Roles are independent of model identity. Use the model selected by the Operator 
 
 SSOT: `may_commit` in `governance/agent-control-plane/role_registry.yaml`.
 
-- `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution.
+- `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only as the session the ticket names as `Implementer session`, only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution (process-attested).
 - `orchestrator` may not commit. When a sub-agent committed the work and `igx_gov ticket` passes, the orchestrator pushes that branch (never force) and opens its pull request without asking. Integrating a worker branch into the operator branch is a human action: escalate.
-- Merge (T-IGX-145-A, `may_merge: guarded`): the orchestrator closes the loop itself: independent review PASS recorded in the ticket `## Review` (`Review: PASS @ <sha>`, `Reviewer session:` of another session) -> `uv run python -m scripts.governance.igx_gov pr-ready --pr <n> --expect-sha <sha> --session <own id>` -> green required checks -> `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`. Never `gh pr merge` directly, never `--admin`/`--auto`, never as the implementer. Exit 3 (`HUMAN_MERGE_REQUIRED`, protected surface) or exit 2: leave the PR as is and report it; do not reshape the PR to pass the guard.
+- Merge (T-IGX-145-A, `may_merge: guarded`): the orchestrator closes the loop itself: independent review PASS recorded in the ticket `## Review` (`Review: PASS @ <sha>`, `Reviewer session:` of another session) -> `uv run python -m scripts.governance.igx_gov pr-ready --pr <n> --expect-sha <sha> --session <own id>` -> green required checks -> `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`. Never `gh pr merge` directly, never `--admin`/`--auto`, never as the implementer or reviewer. `--session` is your own `local_<uuid>`; the bash guard checks it against your desktop session record. Only paths in `agent_mergeable` (default deny, `governance/merge_policy/protected_paths.yaml`) are agent-merged. Exit 3 (`HUMAN_MERGE_REQUIRED` or `STOP_EXECUTION`) or exit 2: leave the PR as is and report it; do not reshape the PR to pass the guard.
 - A subagent commits only when its `maps_to` role has `may_commit: true`. Read-only roles never commit. No subagent closes a batch or declares G6 PASS.
