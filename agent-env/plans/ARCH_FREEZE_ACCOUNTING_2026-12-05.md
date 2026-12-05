@@ -88,7 +88,7 @@ Rule: every product change lands before FCS fixes the freeze SHA; verification a
 5. One consolidated independent verification of sections 1-4 on one SHA; fix only what fails.
 6. Documentation and test nodes, then G2, W4 (PT-Q02, RB-2, R, FCS), W5-W8 (M3, ENTRY, CLOSED). 052-J / FRZ-10 activates after G2.
 
-Two implementers at most while the token budget is WARNING.
+Concurrency (T-IGX-152-B, MEP-AF2 Appendix V7 N12): the lanes above are content order only; execution limits (one implementer, one active pytest) are set by [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](../../docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md); content dependencies are RW_PLAN §9 edges.
 Whether G2 may precede lanes 2-4 is set by the canonical wave order and was not re-derived here; FCS may not.
 
 ## Correction (delta review of b2358bc0e)

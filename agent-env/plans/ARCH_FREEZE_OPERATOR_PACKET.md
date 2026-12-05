@@ -1,4 +1,6 @@
-# ARCH-FREEZE Operator launch packet (sign-ready)
+# ARCH-FREEZE Operator launch packet (sign-ready) - historical
+
+> **Historical (T-IGX-152-B, MEP-AF2 Appendix V7 N11):** not a signing surface. Open items are tracked in the [decision register](../../docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md) (section "ARCH-FREEZE execution contract (E-1..E-15, 2026-12-05)") and in [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](../../docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md) (Operator items).
 
 Companion to [`ARCH_FREEZE_ROADMAP_PLAN.md`](ARCH_FREEZE_ROADMAP_PLAN.md) section 3. Prepared 2026-12-04 by the ARCH-FREEZE orchestrator at `development` @ `3334f1706`. Every digest below was recomputed with `scripts/governance/plan_digest.py` and checked with `scripts/governance/verify_plan_approval.py` in the read-only worktree `D:\Projekty\_wt\intergrax\integrate-af-batch-1`.
 
