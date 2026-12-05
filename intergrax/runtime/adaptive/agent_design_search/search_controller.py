@@ -194,8 +194,16 @@ class AgentDesignSearchController:
                 generated=(),
                 detail=self._with_ledger_cause("baseline execution accounting incomplete"),
             )
-        # A cancellation raised during the baseline arm is honoured by the static-gate and admission checks
-        # below; a proposal that fails or yields nothing must not turn it into a plain failure.
+        # A cancelled search proposes and stores nothing; incomplete accounting above still wins.
+        if self._policy.cancelled:
+            return self._cancelled_run(
+                objective,
+                search_run,
+                started,
+                "cancelled during baseline execution",
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
         try:
             draft = self._strategy.propose(
                 objective=objective,
@@ -243,30 +251,58 @@ class AgentDesignSearchController:
                 baseline_ref=baseline_exec.execution_id,
             )
 
+        def stopped_at_static_gate(exc: Exception) -> AgentDesignSearchRun:
+            if self._policy.cancelled:
+                return self._cancelled_run(
+                    objective,
+                    search_run,
+                    started,
+                    "cancelled before static gate was concluded",
+                    accounting=accounting,
+                    baseline_ref=baseline_exec.execution_id,
+                    generated=(draft.candidate_id,),
+                )
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="candidate static gate stage failed",
+                detail=type(exc).__name__,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
+
         # A foreign-scope draft is rejected by the gate and never written under the authoritative scope.
         in_scope = draft.tenant_id == tenant_id and draft.workspace_id == workspace_id
-        if in_scope:
-            draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
-            self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
-
-        gate = self._static_gate.validate_candidate(
-            draft,
-            objective=objective,
-            search_run=search_run,
-            authoritative_tenant_id=tenant_id,
-            authoritative_workspace_id=workspace_id,
-        )
-        if not gate.passed:
+        try:
             if in_scope:
-                rejected = self._record_from_draft(
+                draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
+                self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
+            gate = self._static_gate.validate_candidate(
+                draft,
+                objective=objective,
+                search_run=search_run,
+                authoritative_tenant_id=tenant_id,
+                authoritative_workspace_id=workspace_id,
+            )
+            if gate.passed or in_scope:
+                gated_record = self._record_from_draft(
                     draft,
                     objective,
                     sequence=1,
-                    status=AgentCandidateStatus.STATIC_GATE_FAILED,
+                    status=(
+                        AgentCandidateStatus.STATIC_GATE_PASSED
+                        if gate.passed
+                        else AgentCandidateStatus.STATIC_GATE_FAILED
+                    ),
                     static_gate=gate.as_record_payload(),
-                    rejection_reason=gate.reason,
+                    rejection_reason=None if gate.passed else gate.reason,
                 )
-                self._archive.append_candidate_snapshot(rejected, tenant_id=tenant_id, workspace_id=workspace_id)
+                self._archive.append_candidate_snapshot(gated_record, tenant_id=tenant_id, workspace_id=workspace_id)
+        except Exception as exc:
+            return stopped_at_static_gate(exc)
+        if not gate.passed:
             if self._policy.cancelled:
                 return self._cancelled_run(
                     objective,
@@ -288,15 +324,6 @@ class AgentDesignSearchController:
                 generated=(draft.candidate_id,),
                 stop_reason=gate.reason,
             )
-
-        passed_record = self._record_from_draft(
-            draft,
-            objective,
-            sequence=1,
-            status=AgentCandidateStatus.STATIC_GATE_PASSED,
-            static_gate=gate.as_record_payload(),
-        )
-        self._archive.append_candidate_snapshot(passed_record, tenant_id=tenant_id, workspace_id=workspace_id)
 
         admission, stop = self._policy.admit_root_execution(
             search_run_id=search_run_id,

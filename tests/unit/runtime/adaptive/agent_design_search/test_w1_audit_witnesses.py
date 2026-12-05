@@ -266,6 +266,39 @@ class ForeignScopeStrategy(RuleBasedVariantStrategy):
         return draft.model_copy(update={"tenant_id": "tenant-foreign"})
 
 
+class CancelInProposeForeignStrategy(ForeignScopeStrategy):
+    def __init__(self, port: CancelOnArmPort) -> None:
+        super().__init__()
+        self.port = port
+
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        assert self.port.policy is not None
+        self.port.policy.request_cancel()
+        return super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+
+
+@pytest.mark.asyncio
+async def test_aud01_cancel_during_propose_with_gate_rejection_is_cancelled() -> None:
+    port = CancelOnArmPort("never")
+    result, _, archive = await run_lab(port=port, strategy=CancelInProposeForeignStrategy(port))
+    assert result.status == "cancelled"
+    assert len(result.generated_candidate_ids) == 1
+    assert len(port.execution_ids) == 1
+    assert archive.sealed == []
+
+
 class RaisingMarkerEvaluator(MarkerEvaluator):
     def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
         raise RuntimeError("evaluator detail that must not become evidence")

@@ -529,7 +529,7 @@ async def test_cancel_after_baseline_keeps_baseline_ref_and_accounting() -> None
         monetary_consumed=0.01,
         root_executions_consumed=1,
     )
-    assert len(result.generated_candidate_ids) == 1
+    assert result.generated_candidate_ids == ()
     assert archive.sealed_appends == []
 
 
