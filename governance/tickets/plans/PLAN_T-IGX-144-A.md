@@ -1,4 +1,4 @@
-# PLAN T-IGX-143-A - Make the held-path freeze git-failure test location-independent
+# PLAN T-IGX-144-A - Make the held-path freeze git-failure test location-independent
 
 Base: `development` @ 93d1efd89. Branch: `igx/t-igx-143-a-freeze-test-hotfix`.
 CI hotfix for the push Regression gate run 47490452874 (job `governance-fast`).
