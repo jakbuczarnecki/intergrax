@@ -28,8 +28,8 @@ settings, merge.
 
 ## Approved
 
-Approved: operator-delegate ＠ 2026-12-05T07:08:00+01:00
-Delegation: governance/tickets/T-IGX-103-C.md＠471c67b8697ef551e00d1ac3994d86d4957d8eca
+Approved: operator-delegate @ 2026-12-05T07:08:00+01:00
+Delegation: governance/tickets/T-IGX-103-C.md@471c67b8697ef551e00d1ac3994d86d4957d8eca
 Delegate session: local_b133e659-158f-4448-b7ce-684f4b12348e
 Decisions: OD-1 CLAUDE_CODE_AUTO_COMPACT_WINDOW=120000; OD-2 guidance in the DevOS guide, not agent-env.
 
