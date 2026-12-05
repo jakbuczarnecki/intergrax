@@ -18,7 +18,10 @@ allowlist and expected-red rule). Baseline facts: `PLAN_T-IGX-152-A.md` section 
 3. `docs/project/maintainers/qualification/arch_freeze_program/MEP-AF2_v2.1.md`
 4. `docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256` (re-pin of file 3; new pin line for
    file 1, as the folder pins `DELEGATION_RECORD_*` and `RW_TRAIN_*` records (not
-   `AF_STANDING_SIGNING_DELEGATION_RECORD.md`); computed on the signed text at the final head)
+   `AF_STANDING_SIGNING_DELEGATION_RECORD.md`); computed on the signed text at the final head. Order: the Operator
+   commits the signature; then the T-IGX-152-B Implementer session adds the file-1 pin line in one follow-up commit
+   on the same PR and runs B03; then the Operator merges. If the Operator prefers to sign last, the Operator adds the
+   pin line in the signing commit instead)
 5. `agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`
 6. `agent-env/plans/ARCH_FREEZE_ORCHESTRATOR_HANDOFF.md`
 7. `agent-env/plans/ARCH_FREEZE_OPERATOR_PACKET.md`
@@ -59,7 +62,12 @@ delegate-approved plan digest governs its write set. Further: action classes; se
 expected-red note (E-15; entries live only in the merge policy); one implementer and one active pytest; budget (E-9);
 reserved list (rev. 3 E.3); Operator signature. No self-signing, no self-granting, not extendable by agents.
 A ticket counts as named when the record's commit is an ancestor of `origin/development` and the record file at that
-commit names it (`record_names_ticket`).
+commit names it (`record_names_ticket`). That function matches any `T-IGX-NNN-X` token anywhere in the file (no word
+boundary), plus `T-IGX-NNN-X..Y` and `T-IGX-NNN-*`. Therefore the record writes the full `T-IGX-` form only for
+authorized tickets. Every other ticket (excluded, predecessor, reserved, this package's own tickets unless authorized)
+is written in the short form without the prefix, e.g. `044-F (excluded)`, which the regex does not match (verified at
+`0dfd6bb37`: `044-F`, `IGX-044-F`, `t-igx-044-f` do not match); no ticket file paths of unauthorized tickets. No new
+grammar. B03 checks this by a grep: every `T-IGX-` token in the record is in the authorized list.
 
 Scope limit: ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor or provider
 integrations stay under their own admission (C10/C15 freeze, `/intergrax-env-vendor-qualification`,
@@ -137,7 +145,7 @@ each ticket's predecessors are landed or named. A row without an owning ticket r
 |---|---|
 | B01 | MEP V7 and pointer lines replace N1-N12 procedure only; Q1-Q6 and 225 FRZ rows unchanged (diff review) |
 | B02 | AT-C2 commands exit 0; annex A lists exact IDs, each with stage, predecessors and evidence pointer; ledger rows covered |
-| B03 | record validates with `verify_plan_approval.py` for one named ticket and refuses an unnamed one; `sha256sum -c SOURCES.sha256` passes with the file-1 line; record and MEP V7 carry the scope limit |
+| B03 | record validates with `verify_plan_approval.py` for one named ticket and refuses an unnamed one and an excluded one (044-F, written short form); every `T-IGX-` token in the record is an authorized ID; `sha256sum -c SOURCES.sha256` passes with the file-1 line; record and MEP V7 carry the scope limit |
 | B04 | register rows E-1..E-15 match the table above, E-12/E-13 withdrawn, E-8(a) as stated, D-3 override SUPERSEDED |
 | B05 | Operator signs the record and merges the PR |
 

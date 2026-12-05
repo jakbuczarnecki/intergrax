@@ -9,12 +9,10 @@ a dependency; K6/K7 are not activated; no new enrollment. The Cursor Direct Exec
 
 ## Baseline (verified 2026-12-05)
 
-- `origin/development` = `0dfd6bb374faab5e19d30c70e404588081e59c74` (tree `15a3d2f5f`); #922 `6f7c48db6`, #927
-  `3e938fff3`, #896 `0dfd6bb37` are ancestors. Open PRs: only #866 (`development` -> `main` sync).
+- `origin/development` = `0dfd6bb374faab5e19d30c70e404588081e59c74`; #922, #927, #896 are ancestors.
 - GitHub: ruleset "Protect development" (26771061): `deletion` + `non_fast_forward`, `bypass_actors: []`, no
   required checks, no PR rule. No classic branch protection. Repo merge methods: merge, squash and rebase enabled.
-- CI on `0dfd6bb37`: all push/PR checks green except `ticket-governance`, which is run 47514169118 of PR #866
-  (base `main`, range `main..development`, 54 legacy tickets). Not a `development` defect; no CI hotfix needed.
+- CI on `0dfd6bb37`: green except `ticket-governance` run 47514169118 of PR #866 (base `main`); no hotfix needed.
 - #922 as merged already: reads the policy from fetched `origin/development`; C8 case-insensitive; rename counts
   both paths (`--no-renames`); `changedFiles` cap fail-closed; merge body already carries `Ref: <ticket>`.
 - Still open: denylist (C-09 b); self-declared `--session` (C-09 c); script-only required checks (C-09 d); C3 refuses
@@ -28,8 +26,6 @@ a dependency; K6/K7 are not activated; no new enrollment. The Cursor Direct Exec
   `cliSessionId: <uuid>` (checked on this machine); the two uuids are not equal.
 - `role_registry.yaml`: `may_merge: guarded` + `merge_route: igx_gov merge` on roles `orchestrator` and
   `delivery-closure`; no other role has `may_merge`.
-- `agent_merge.py` imports `scripts.governance.plan_digest`, `scripts.governance.ticket_approval`; `igx_gov/cli.py`
-  imports `agent_merge`; the new ticket rule adds `verify_plan_approval.py`, `verify_ticket_lifecycle.py`.
 - L0 always-on (`sync_agent_env.py` `L0_MAX_BYTES` 8192): CLAUDE.md 1046 + AGENTS.md 2925 + core 3831 +
   english-only 380 = 8182 B. Any core edit is net <= 0 bytes.
 - `unit-tests.yml` (`name: Regression gate`): push trigger ignores `docs/**` and `**/*.md`, so a docs-only merge gets
@@ -38,15 +34,10 @@ a dependency; K6/K7 are not activated; no new enrollment. The Cursor Direct Exec
 
 ## Findings closed
 
-C-03 (guarded merge; merge escalates only on exit 3), C-05 (section Guard), C-09 a (C4 head-bound, AT-A04), C-09 b
-(default-deny allowlist, ticket rule), C-09 c (session binding, section Guard), C-09 d (section GitHub settings), C-09 e
-(C2/C3 refuse pending or missing checks on the head SHA), rev. 3 F02 (expected-red), rev. 3 F03 (self-check), audit
-F3 (push to `development` denied; commit right = named Implementer session), F4 (POLICY-HIERARCHY source classes;
-layer A over B; B narrows only), F7 (two ineffective attempts per cause, then name the blocker), F8 (`igx-run-plan`
-matches `.cursor/hooks.json`).
-
-Not adopted: audit F5 (`Approved-by-roadmap` grammar; Operator A04); audit F6 (review verdict in a PR comment);
-audit RETIRE of the Cursor direct route (Operator A07, rev. 3 F04); audit D6 "IIAC optional" (A08). No squash ban.
+C-03, C-05, C-09 a-e, rev. 3 F02 (expected-red) and F03 (self-check), audit F3 (push to `development` denied;
+commit right = named Implementer session, process-attested), F4 (policy source classes), F7 (two attempts per cause),
+F8 (`igx-run-plan` matches `.cursor/hooks.json`). Not adopted: audit F5 (Operator A04), F6, RETIRE of the Cursor
+direct route (Operator A07, rev. 3 F04), D6 "IIAC optional" (A08). No squash ban.
 
 ## Write set (exact; all exist at `0dfd6bb37`)
 
@@ -71,11 +62,20 @@ audit RETIRE of the Cursor direct route (Operator A07, rev. 3 F04); audit D6 "II
     `docs/*delegation*`, `docs/*decision_register*`, `docs/*/operator_decisions/*`, `docs/*authorization_record*`,
     `docs/project/technical/devos/`, `docs/project/technical/guides/agent_*.md`,
     `docs/project/technical/guides/cursor_token_setup.md`, `docs/project/technical/guides/enterprise_quality_workflow.md`,
-    `docs/project/maintainers/bootstrap/`, `governance/POLICY-HIERARCHY.md`. Everything outside `agent_mergeable`
-    (`AGENTS.md`, `CLAUDE.md`, `.cursor/`, `.claude/`, `.codex/`, `.githooks/`, `.github/`, `scripts/`,
-    `agent-env/`, `pyproject.toml`, `uv.lock`, `governance/` other than tickets) is denied by default.
-    Delegation globs verified to cover every tracked record at `0dfd6bb37` (`DELEGATION_RECORD_*`,
-    `*SIGNING_DELEGATION*`, `IIAC_OD_DELEGATION_*`, `operator_decisions/DELEGATION-*`, `delegations.jsonl`).
+    `docs/project/maintainers/bootstrap/`, `governance/POLICY-HIERARCHY.md`; Operator/certification state that a CI
+    gate or verifier loads (string literals under `docs/` in `scripts/governance|maintenance|ci` at `0dfd6bb37`; the
+    PR re-runs that grep and adds new hits), with `Q = docs/project/maintainers/qualification/`: `Q/iiac_*` (activation
+    record, impact matrix, session records, `iiac_evidence/`), `Q/integrax_internal_independent_agent_certification_*`,
+    `Q/schemas/`, `Q/examples/`, `Q/arch_freeze_sha_ladder.md`, `Q/arch_freeze_frz_acceptance_matrix.md`,
+    `Q/arch_freeze_b1_mandatory_dispositions.json`, `Q/pdc_to_arch_freeze_residual_qualification.md`,
+    `Q/enterprise_debt_register/`, `Q/ent_audit_x/od_ent_02_*`, and in `Q/arch_freeze_program/`:
+    `held_path_freeze.v1.json`, `rw_plan.v1.json`, `rw_plan_bindings.v1.json`, `known_red_register.v1.json`,
+    `sources.sha256`, `mep-af2_v2.1.md`, `operator_*`, `manifests/`, `continuation/red_first_*_result.json`,
+    `continuation/red_first_v5_red_classes_packet.md`. Everything outside `agent_mergeable` (`AGENTS.md`,
+    `CLAUDE.md`, `.cursor/`, `.claude/`, `.codex/`, `.githooks/`, `.github/`, `scripts/`, `agent-env/`,
+    `pyproject.toml`, `uv.lock`, `governance/` other than tickets) is denied by default. Delegation globs cover every
+    tracked record at `0dfd6bb37` (`DELEGATION_RECORD_*`, `*SIGNING_DELEGATION*`, `IIAC_OD_DELEGATION_*`,
+    `operator_decisions/DELEGATION-*`, `delegations.jsonl`).
   - `protected_paths:` kept; `required_checks` unchanged (policy names); new `expected_red: []`, entry fields:
     `check`, `node_ids` (exact pytest node IDs), `stage` (W0..W8), `rung`, `expires` (ISO date, UTC),
     `register_ref` (`known_red_register.v1.json` row id, cited reference only, not read for the decision).
@@ -90,41 +90,45 @@ audit RETIRE of the Cursor direct route (Operator A07, rev. 3 F04); audit D6 "II
     `origin/development` and the record file at that sha names the ticket (`record_names_ticket`).
   - C3 expected-red: a non-green required check passes only when check name and the exact set of failing node IDs
     equal one `expected_red` entry read from `origin/development`, `today(UTC) <= expires`, and the node IDs come
-    from the CI JUnit artifact of the exact head SHA. Refuse on: no entry, entry only in the PR, missing artifact,
-    SHA mismatch, extra failing node, expired entry, non-JUnit check (`ticket-governance`, `ci-smoke`).
+    from the JUnit of the exact head SHA. Only `governance-fast` is eligible: workflow `Regression gate`
+    (`.github/workflows/unit-tests.yml`), artifact `governance-fast-<github.sha>-<run_id>-<attempt>` with
+    `junit.xml`; the run is chosen by `head_sha` == PR head (on `pull_request`, `github.sha` in the name is the test
+    merge commit). No other required check uploads JUnit, so any other `check` is refused. Refuse also on: no
+    entry, entry only in the PR, missing artifact, SHA mismatch, extra failing node, expired entry.
   - Up-to-date: before merging, `origin/development` (fetched) must be an ancestor of the head SHA; else refuse
     (exit 2, BLOCK_PUBLICATION: update the branch).
   - C7: `gh pr merge --merge --match-head-commit <head> --subject ... --body ...` when the PR's `Ref:` ticket is named
     in `AF_EXECUTION_AUTHORIZATION_RECORD.md` at `origin/development`; `--squash` otherwise. Both bodies end with
     `Ref: <ticket>` (same body builder as today).
   - Post-merge: fetch; T = `gh pr view --json mergeCommit` oid; B = pre-merge `origin/development`; H = head.
-    Merge commit: parents of T == (B, H) and tree(T) == tree(H). Squash: parent of T == B and tree(T) == tree(H).
-    Up-to-date gives integrated tree == tested head tree, so the PR-head checks are the evidence for T (a docs-only
-    merge has no push run). Any mismatch -> STOP_EXECUTION (ESCALATION), report T.
+    Merge: parents(T) == (B, H); squash: parent(T) == B; both tree(T) == tree(H), so the PR-head checks are the
+    evidence for T (a docs-only merge has no push run). Mismatch -> STOP_EXECUTION (ESCALATION), report T.
   - Self-check (both here and in the guard): refuse with exit 3 when the working-copy blob of any of
     `scripts/governance/agent_merge.py`, `scripts/governance/igx_gov/*.py`, `ticket_approval.py`, `plan_digest.py`,
     `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `scripts/hooks/igx_bash_guard.py`,
     `scripts/hooks/igx_hooklib.py`, `governance/merge_policy/protected_paths.yaml`,
     `governance/agent-control-plane/role_registry.yaml` differs from `origin/development` (`git hash-object` vs
     `git rev-parse origin/development:<path>`). A modified copy can skip its own check; the guard-side check covers a
-    modified `agent_merge.py`, not a modified guard. Authoritative controls are the server ruleset and the fact that
-    all these files are never agent-mergeable (Operator-merged only).
+    modified `agent_merge.py`, not a modified guard. These are local controls (section Residual risks).
 - **igx_bash_guard.py** (section Guard).
 - **.claude/settings.json**: guard matcher `Bash|PowerShell`; inline runner: guard file missing -> read payload, exit 2
   (block) when the command contains `igx_gov` with `merge`, or `agent_merge`; other commands unchanged. Allow only
-  `Bash(uv run python -m scripts.governance.igx_gov merge *)`; deny `PowerShell(*igx_gov merge*)`,
-  `PowerShell(*agent_merge*)`, and globs `*:development*`, `*:refs/heads/development*`, `*refs/heads/development*`,
-  `--no-verify`, `gh api *-X PUT*`, `-XPUT`, `--method PUT`, `--method=PUT`, `*mergePullRequest*` for Bash and
-  PowerShell. All existing denials kept.
+  `Bash(uv run python -m scripts.governance.igx_gov merge *)`. New deny strings, each once as `Bash(...)` and once as
+  `PowerShell(...)` (first layer only; the guard parses the rest): `git push *:development`, `git push *:development *`,
+  `git push *:refs/heads/development*`, `git push *--no-verify*`, `gh api *-X PUT*`, `gh api *-XPUT*`,
+  `gh api *--method PUT*`, `gh api *--method=PUT*`, `gh api *-X PATCH*`, `gh api *-X POST*`, `gh api */git/refs*`,
+  `gh api */merges*`, `gh api graphql *mutation*`, `curl *api.github.com*`, `wget *api.github.com*`; PowerShell
+  only: `Invoke-RestMethod *api.github.com*`, `Invoke-WebRequest *api.github.com*`, `irm *api.github.com*`,
+  `iwr *api.github.com*`, `*igx_gov merge*`, `*agent_merge*`. All are scoped to push / `gh api` / HTTP, so
+  `git fetch`, `git log development` and grep stay allowed. Existing denials kept.
 - **role_registry.yaml**: `implementer` description states the commit right holds only for the session the ticket
-  names as `Implementer session`; orchestrator keeps `may_commit: false`, gets no self-certification. No new field. Merge-eligible = roles with `may_merge: guarded`
-  (`orchestrator`, `delivery-closure`); the merging session must differ from the ticket's Implementer and Reviewer
-  sessions (C5). The hook cannot see the role; role eligibility is a registry rule plus C5, not a hook check.
+  names as `Implementer session`; orchestrator keeps `may_commit: false`, gets no self-certification. No new field.
+  Merge-eligible = roles with `may_merge: guarded` (`orchestrator`, `delivery-closure`); the merging session must
+  differ from the ticket's Implementer and Reviewer sessions (C5). Role eligibility is a registry rule, not a hook check.
 - **igx-autonomy SKILL**: two ineffective attempts per cause, then name the blocker and continue unblocked tasks;
   BLOCK_PUBLICATION (guard refuses; fix within mandate) vs STOP_EXECUTION (ESCALATION); merge is not an escalation
   unless exit 3; shared GitHub token note (below).
-- **igx-run-plan SKILL**: Cursor stop hook = `scripts/hooks/igx_sdd_cursor_stop.cmd` with `loop_limit: 5` (today the
-  text says `loop_limit: null`).
+- **igx-run-plan SKILL**: Cursor stop hook = `igx_sdd_cursor_stop.cmd`, `loop_limit: 5` (text says `null` today).
 - **intergrax-core.md**: Autonomy merge/commit line replaced in place (named-implementer commit, guarded merge,
   protected = human); net byte change <= 0.
 - **POLICY-HIERARCHY.md**: section `## Policy source classes`: product / authorization / procedure; layer A
@@ -137,21 +141,30 @@ audit RETIRE of the Cursor direct route (Operator A07, rev. 3 F04); audit D6 "II
 
 Runs for `tool_name` `Bash` and `PowerShell`. The checks below run before `lib.disabled()`; `IGX_HOOKS=off` disables
 only the dump checks. Commands are split on `;`, `&&`, `||`, `|` and parsed with `shlex`.
-- Merge binding: a command invoking `igx_gov merge` or `agent_merge` (module or path) is allowed only when `--session`
-  is `local_<uuid>`, the file `%APPDATA%/Claude/claude-code-sessions/*/*/<--session>.json` exists and its
-  `cliSessionId` equals the payload `session_id`, and the self-check passes. `cloud_`/`remote_` ids, no record, an
-  unreadable record or a mismatch -> deny (the merge goes to the Operator). The desktop record layout is not a stable
-  API; a format change fails closed.
-- Push: deny `--no-verify`, `--all`, `--mirror`, and any refspec whose destination (text after `:`, else the whole
-  refspec; leading `+` and `refs/heads/` stripped, case-folded) is `development`; with no refspec, deny when the
-  current branch in `cwd` is `development`.
-- `gh pr merge` -> deny. `gh api`: deny when the method is PUT (`-X PUT`, `-XPUT`, `--method PUT`, `--method=PUT`)
-  and the path matches `pulls/<n>/merge`, or the call is `graphql` and the query text contains `mergePullRequest`
-  or `enablePullRequestAutoMerge`.
+- Merge consistency check (not identity proof): a command invoking `igx_gov merge` or `agent_merge` (module or path)
+  is allowed only when `--session` is `local_<uuid>`, the glob `%APPDATA%/Claude/claude-code-sessions/*/*/<--session>.json`
+  matches exactly one file, its `sessionId` equals `--session` and its `cliSessionId` equals the payload `session_id`,
+  and the self-check passes. Zero or several files, `cloud_`/`remote_` ids, an unreadable record or any mismatch ->
+  deny (the merge goes to the Operator). Any local process, an agent included, can write its own `local_<x>.json`;
+  the check only stops a session from quoting another existing session's id by mistake. Layout change fails closed.
+- Git: global options before the subcommand are parsed (`-C <dir>`, `-c <k=v>`, `--git-dir`, `--work-tree`,
+  `--no-pager`); `-c alias.*`, `-c remote.*.push`, `-c core.hooksPath*` and `git config` writes of `alias.*`,
+  `remote.*.push`, `core.hooksPath` -> deny. `git push`: an explicit refspec is required (no refspec -> deny, so
+  configured push refspecs never apply); deny `--no-verify`, `--all`, `--mirror`, and any refspec whose destination
+  (text after `:`, else the whole refspec; `HEAD` resolved to the current branch in `cwd`; leading `+` and
+  `refs/heads/` stripped, case-folded) is `development`. Aliases already in a git config are not parsed; there the
+  guard relies on the server (`non_fast_forward`, required checks).
+- `gh pr merge` -> deny. `gh api`: deny every write, i.e. method other than GET (`-X`, `-X<M>`, `--method <M>`,
+  `--method=<M>`) or any `-f`/`-F`/`--field`/`--raw-field`/`--input` without explicit `-X GET`, and every
+  `graphql` call whose query contains `mutation`. This covers `PUT pulls/<n>/merge`, `PATCH git/refs/heads/development`,
+  `POST merges` and `mergePullRequest`.
+- HTTP: any command whose text contains `api.github.com` (case-folded) and whose first token is not `gh` -> deny
+  (`curl`, `wget`, `Invoke-RestMethod`, `Invoke-WebRequest`, `irm`, `iwr`, `python -c`, ...).
 
-Commit right: AT-A02 is a registry/document assertion, not a hook check. A hook binding of every `git commit` would
-need the desktop record on each commit and would block subagent commits; the merge-time C1/C4/C5 checks already bind
-the merged result to the named Implementer, Reviewer and merging sessions.
+Commit right: AT-A02 is a registry/document assertion, not a hook check. The commit right is process-attested and
+not enforced: nothing stops a session from committing to its own branch; a hook on every `git commit` would need the
+desktop record each time and would block subagent commits. The merge-time checks C1/C4/C5 only compare the session
+ids written in the ticket and on the command line; they are consistency checks, not identity.
 
 Shared token: GitHub cannot tell the Operator from an agent (one login). Reviewer identity is process-attested.
 
@@ -165,16 +178,16 @@ Shared token: GitHub cannot tell the Operator from an agent (one login). Reviewe
 | AT-A04 | review PASS at head S / review at older SHA after a new commit | C4 pass / refuse |
 | AT-A05 | allowlisted PR, green checks, up to date, independent merger, head S | merge, exit 0 |
 | AT-A06 | ticket not in record / merger = implementer or reviewer / draft | refuse |
-| AT-A07 | each class: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/x`, `.githooks/x`, `scripts/ci/x`, `pyproject.toml`, `ticket_approval.py`, POLICY-HIERARCHY, `DELEGATION_RECORD_T-IGX-120-A.md`, `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, `AF_EXECUTION_AUTHORIZATION_RECORD.md`, `operator_decisions/DELEGATION-T-IGX-071-A-INT.md`, `tests/conftest.py`, `tests/unit/x/conftest.py`, `devos/PARALLEL-EXECUTION.md`, `devos/INDEPENDENT-REVIEW-HANDOFF.md`, `devos/README.md`, `guides/AGENT_INSTRUCTIONS.md`, `bootstrap/hep_step.txt`, `tests/unit/governance/x.py` | exit 3 |
+| AT-A07 | each class: `Q/IIAC_POLICY_ACTIVATION_RECORD.json`, `Q/iiac_evidence/x.json`, `Q/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md`, `Q/ARCH_FREEZE_SHA_LADDER.md`, `Q/arch_freeze_program/` `held_path_freeze.v1.json`, `SOURCES.sha256`, `rw_plan.v1.json`, `known_red_register.v1.json`, `manifests/layer_manifest.draft.json`; `Q/enterprise_debt_register/exclusions.jsonl`, `Q/ent_audit_x/od_ent_02_compensating.v1.json`, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/x`, `.githooks/x`, `scripts/ci/x`, `pyproject.toml`, `ticket_approval.py`, POLICY-HIERARCHY, `DELEGATION_RECORD_T-IGX-120-A.md`, `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, `AF_EXECUTION_AUTHORIZATION_RECORD.md`, `operator_decisions/DELEGATION-T-IGX-071-A-INT.md`, `tests/conftest.py`, `tests/unit/x/conftest.py`, `devos/PARALLEL-EXECUTION.md`, `devos/INDEPENDENT-REVIEW-HANDOFF.md`, `devos/README.md`, `guides/AGENT_INSTRUCTIONS.md`, `bootstrap/hep_step.txt`, `tests/unit/governance/x.py` | exit 3 |
 | AT-A08 | rename out of / into protected path; delete; case variant (`Agents.md`); file list capped or incomplete | exit 3 |
 | AT-A09 | other ticket's `Approved:` / `Delegation:` / `Delegate session:` / `Implementer session:` / `Review:` / `Reviewer session:` changed; own ticket with reviewer = implementer; own ticket valid | exit 3 x6 / refuse / pass |
-| AT-A10 | `--session` with matching record / mismatching `cliSessionId` / no record / `cloud_` id / guard file missing / `IGX_HOOKS=off` / same command via PowerShell / `python -m scripts.governance.agent_merge` | allow / deny x7 |
+| AT-A10 | `--session` with one matching record / mismatching `cliSessionId` / record `sessionId` != `--session` / two matching files / no record / `cloud_` id / guard file missing / `IGX_HOOKS=off` / same command via PowerShell / `python -m scripts.governance.agent_merge` | allow / deny x9 |
 | AT-A11 | `--expect-sha` != head; JUnit artifact of another SHA; any self-check file blob != `origin/development` (one case per file) | refuse |
 | AT-A12 | entry at base, exact node IDs, `expires` >= today, JUnit of head | pass |
 | AT-A13 | entry only in PR; extra failing node; expired; missing artifact; non-JUnit check; empty list with red check | refuse each |
-| AT-A14 | delegation `@sha` not an ancestor of `origin/development` / record at sha does not name ticket | refuse |
+| AT-A14 | delegation `@sha` not an ancestor of `origin/development` / record at sha does not name ticket / record names it only as `044-F (excluded)` | refuse each |
 | AT-A15 | C7 record ticket -> `--merge`, other -> `--squash`, both bodies end with `Ref:`; post-merge parents+tree match / tree or parent mismatch; branch behind base | exit 0 / STOP_EXECUTION / refuse |
-| AT-A16 | deny: `git push origin HEAD:development`, `HEAD:refs/heads/development`, `+HEAD:development`, `refs/heads/development`, `development` (and `-u`), no refspec on `development`, `--no-verify`, `--all`, `--mirror`, `gh pr merge 1`, `gh api -X PUT .../pulls/1/merge`, `-XPUT`, `--method PUT`, `--method=PUT`, `gh api graphql` with `mergePullRequest`; allow: `git push origin igx/x`, `git push -u origin igx/x:igx/x`; each via Bash and PowerShell | as stated |
+| AT-A16 | deny: `git push origin HEAD:development`, `HEAD:refs/heads/development`, `+HEAD:development`, `refs/heads/development`, `development` (and `-u`), `git push` / `git push origin` with no refspec (any branch), `--no-verify`, `--all`, `--mirror`, `git -C ../x push origin HEAD:development`, `git -c remote.origin.push=x push`, `git -c alias.p=push p`, `gh pr merge 1`, `gh api -X PUT .../pulls/1/merge`, `-XPUT`, `--method PUT`, `--method=PUT`, `gh api -X PATCH repos/o/r/git/refs/heads/development -f sha=..`, `gh api repos/o/r/merges -f base=development -f head=x`, `gh api graphql -f query='mutation{...}'`, `curl -X PATCH https://api.github.com/...`, `Invoke-RestMethod -Method Patch https://api.github.com/...`, `iwr https://api.github.com/...`; allow: `git push origin igx/x`, `git push -u origin igx/x:igx/x`, `git fetch origin development`, `git log origin/development`, `gh api repos/o/r/pulls/1`, `gh pr create`; each via Bash and PowerShell | as stated |
 | AT-A17 | `sync_agent_env.py --check` clean, L0 <= 8192 and core net <= 0 B, policy pin verified | pass |
 | AT-A18 | (a) `igx-run-plan` SKILL contains `igx_sdd_cursor_stop.cmd` and `loop_limit: 5`, `.cursor/hooks.json` agrees; POLICY-HIERARCHY has `## Policy source classes` with the three classes and "never widen" (grep test in `test_claude_surface_unchanged.py`); (b) after merge, target `T-IGX-152-B`: `verify_ticket_lifecycle.py` passes and `igx_worktree_layout.py suggest-add --slug t-igx-152-b` prints a path under `_wt/intergrax/` (manual, recorded in the PR) | pass / startable |
 
@@ -186,38 +199,37 @@ Shared token: GitHub cannot tell the Operator from an agent (one login). Reviewe
 
 ## GitHub settings for the Operator (after this PR merges)
 
-Server contexts are check-run names (verified with `gh api .../commits/0dfd6bb37.../check-runs`; app `github-actions`,
-id 15368). Policy name -> server context: `ticket-governance / ticket-governance` -> `ticket-governance`;
-`Regression gate / governance-fast` -> `governance-fast`; `Regression gate / governance-policy-pin` ->
-`governance-policy-pin`; `Regression gate / ci-smoke` -> `ci-smoke`; `boundary-gates / boundary-gates` ->
-`boundary-gates`; `held-path-freeze / held-path-freeze` -> `held-path-freeze`;
-`arch-freeze-manifest-drift / arch-freeze-manifest-drift` -> `arch-freeze-manifest-drift`;
-`enterprise-debt-register / enterprise-debt-register` -> `enterprise-debt-register`;
-`Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate` -> `ent-audit-pr-gate`.
+Server contexts = job part of each policy name (check-runs on `0dfd6bb37`, app id 15368): `ticket-governance`, `governance-fast`,
+`governance-policy-pin`, `ci-smoke`, `boundary-gates`, `held-path-freeze`, `arch-freeze-manifest-drift`,
+`enterprise-debt-register`, `ent-audit-pr-gate` (policy `Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate`).
 
 Ruleset 26771061 on `refs/heads/development`, enforcement active, `bypass_actors: []`, rules: `deletion`;
 `non_fast_forward`; `required_status_checks` with the nine contexts above (`integration_id` 15368),
 `strict_required_status_checks_policy: true` (needed for integrated tree == head tree), `do_not_enforce_on_create:
-false`. `pull_request` rule: no (it would block the kept Cursor fast-forward push, `cursor_development_push.py`); if
-the Operator adds it later: 0 approvals (shared login), `allowed_merge_methods: [merge, squash]`. Repo setting:
+false`. `pull_request` rule: no. Reconsidered: with 0 approvals (shared login) it would add one thing, refusing every
+change to `development` that does not come through a PR merge (direct push, ref PATCH, `/merges`). That is
+incompatible with the kept Cursor Direct Execution route, which fast-forwards `development` by `git push origin
+development` (`cursor_development_push.py`); the mandate keeps that route, so the rule stays off. Trade-off: the server
+does not stop a non-PR update of `development`; only the local guard does. If the Operator later retires the Cursor
+route, the rule is: 0 approvals, `allowed_merge_methods: [merge, squash]`. Repo setting:
 `allow_rebase_merge: false` (merge + squash stay). Consequence: a direct push to `development` (Cursor route) must be
 a SHA that already has the nine checks green (PR run), since `ticket-governance` runs on `pull_request` only.
 
-Activation order: (1) Operator merges this PR; (2) Operator confirms the nine contexts are green on the latest PR head;
-(3) repo setting rebase off; (4) ruleset update; (5) the first guarded merge after activation is the live check.
+Activation order: (1) Operator merges this PR; (2) confirms the nine contexts are green on the latest PR head;
+(3) rebase off; (4) ruleset update; (5) the first guarded merge after activation is the live check.
 
-Expected-red and the ruleset: adding an entry = one Operator change of both. Order: (1) Operator removes that context
-from the ruleset, (2) Operator merges the policy PR with the entry (stage, rung, `expires`). At expiry the guard
-refuses by itself; (3) Operator removes the entry and re-adds the context. A context is never required while an entry
-for it is live. `held-path-freeze` is required from activation; the T-IGX-115-B held-path list at G2 stays an
+Expected-red (Operator): (1) remove the context from the ruleset, (2) merge the policy PR with the entry; at expiry the
+guard refuses by itself; (3) remove the entry and re-add the context. Never required while an entry is live. `held-path-freeze` is required from activation; the T-IGX-115-B held-path list at G2 stays an
 Operator item.
 
 ## Residual risks
 
-Local hooks and settings live in an editable checkout; the self-check is defence in depth. Authoritative: the server
-ruleset and Operator-only merge of every governance file above. Shared token: merges are not attributable; the desktop
-session record is writable by any local process; reviewer independence is process-attested. Strict up-to-date
-serialises merges.
+The server enforces only: required checks green (strict) on the merged or pushed SHA, no force push, no deletion.
+Everything else in this plan (allowlist, `never_agent_mergeable`, approval block, review, session check, Operator-only
+merge of governance files, the guard itself) is a local, process-attested control in an editable checkout. A
+determined agent holding the shared token can bypass it (for example with a tool the guard does not parse, or by
+editing the hook). No control here is authoritative against that; the defence is the Operator's review of merged
+history. Merges are not attributable; reviewer independence is process-attested. Strict up-to-date serialises merges.
 
 ## Rollback
 
