@@ -9,7 +9,7 @@ commit right, correction limit, policy source classes. Exact write set, tests an
 
 ## Plan digest
 
-Plan digest: 64b970bc5a33632bbac9517a5725fac337bcabed9cf1ef899b8c6187f20d5de9
+Plan digest: 0e79c654d07bf6fdd67461b35f4e1806db9b820a90c3b201423c152fe6cb1769
 Plan: governance/tickets/plans/PLAN_T-IGX-152-A.md
 
 ## Approved
