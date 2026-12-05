@@ -8,7 +8,7 @@ import asyncio
 from typing import cast
 
 import pytest
-from intergrax.contracts.evaluation_contracts import EvalDataset, EvalSubject, EvaluatorOutcome
+from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario, EvalSubject, EvaluatorOutcome
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
@@ -16,6 +16,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgent
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateDraft,
+    AgentCandidateEvaluationResult,
     AgentCandidateEvidenceBundle,
     AgentCandidateRecord,
     AgentDesignObjective,
@@ -37,6 +38,7 @@ from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLed
 from pydantic import ValidationError
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
     LAB_DATASET,
+    LAB_GOLDEN_SCENARIOS,
     MarkerEvaluator,
     SilentOnSecondScenarioEvaluator,
     lab_admission,
@@ -105,11 +107,17 @@ async def run_lab(
     tenant_id: str = "tenant-a",
     evaluator: AgentCandidateEvaluator | None = None,
     gate_type: type[AgentStaticGate] = AgentStaticGate,
+    dataset: EvalDataset = LAB_DATASET,
 ):
     store = InMemoryProfileVersionStore()
     baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
     objective = sample_w1_objective(baseline=baseline, workspace_id=workspace_id, tenant_id=tenant_id)
-    objective = objective.model_copy(update={"min_utility_delta": min_utility_delta})
+    objective = objective.model_copy(
+        update={
+            "min_utility_delta": min_utility_delta,
+            "dataset_content_digest": dataset.content_digest.removeprefix("sha256:"),
+        }
+    )
     port = port or FinalResponseLabRootPort()
     archive = archive or SealRecordingArchive()
     # The in-memory ledger is passed through unadapted. Its decision/grant types are declared in the runtime
@@ -210,10 +218,66 @@ async def test_aud04_unmeasured_values_are_unknown_and_runs_are_embedded() -> No
     assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     dumped = archive.sealed[0].model_dump(mode="json")
     evaluation = dumped["evaluation_result"]
-    for key in ("latency_ms", "cost_normalized", "negative_pass_rate", "adversarial_pass_rate"):
+    for key in ("latency_ms", "cost_normalized"):
         assert evaluation[key] is None, key
+    assert evaluation["negative_pass_rate"] == 1.0
+    assert evaluation["adversarial_pass_rate"] == 1.0
+    assert evaluation["total_tokens"] == 10
     assert dumped["candidate_eval_run"] is not None
     assert dumped["baseline_eval_run"] is not None
+
+
+@pytest.mark.asyncio
+async def test_aud04_sealed_eval_runs_record_unmeasured_telemetry_as_unknown() -> None:
+    _, _, archive = await run_lab()
+    for run in (archive.sealed[0].baseline_eval_run, archive.sealed[0].candidate_eval_run):
+        assert run is not None
+        assert [(item.cost, item.latency_ms, item.tokens) for item in run.telemetry] == [(None, None, None)] * len(
+            LAB_DATASET.scenarios
+        )
+        metrics = run.metrics()
+        assert (metrics.total_cost, metrics.cost_to_success) == (None, None)
+        assert (metrics.mean_latency_ms, metrics.p95_latency_ms) == (None, None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [{"task_input": "another question"}, {}, {"task_input": "lab-task", "extra": "context"}],
+)
+async def test_aud04_scenario_input_that_is_not_dispatched_blocks_dispatch(payload: dict[str, str]) -> None:
+    unbound = EvalScenario(scenario_id="unbound", input_payload=payload, expected={"marker": "ADAS_MARKER_A"})
+    dataset = EvalDataset(dataset_id="ds-1", version="1", scenarios=(*LAB_DATASET.scenarios, unbound))
+    result, port, archive = await run_lab(evaluator=lab_evaluator(dataset=dataset), dataset=dataset)
+    assert result.status == "failed"
+    assert result.stop_reason is not None
+    assert "[eval_scenario_input_unbound]" in result.stop_reason
+    assert port.execution_ids == []
+    assert archive.sealed == []
+
+
+@pytest.mark.asyncio
+async def test_aud04_missing_negative_and_adversarial_coverage_blocks_selection() -> None:
+    dataset = EvalDataset(dataset_id="ds-1", version="1", scenarios=LAB_GOLDEN_SCENARIOS)
+    result, _, archive = await run_lab(evaluator=lab_evaluator(dataset=dataset), dataset=dataset)
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    evaluation = archive.sealed[0].evaluation_result
+    assert evaluation is not None
+    assert evaluation.negative_pass_rate is None
+    assert evaluation.adversarial_pass_rate is None
+    assert evaluation.passed is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("metric", ["negative_pass_rate", "adversarial_pass_rate", "total_tokens"])
+async def test_aud04_passed_verdict_cannot_drop_a_mandatory_metric(metric: str) -> None:
+    _, _, archive = await run_lab()
+    evaluation = archive.sealed[0].evaluation_result
+    assert evaluation is not None
+    payload = evaluation.model_dump(mode="json")
+    payload[metric] = None
+    with pytest.raises(ValidationError, match=metric):
+        AgentCandidateEvaluationResult.model_validate(payload)
 
 
 @pytest.mark.asyncio

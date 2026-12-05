@@ -20,12 +20,30 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import Ada
 LAB_MARKERS: tuple[str, ...] = ("ADAS_MARKER_A", "ADAS_MARKER_B")
 LAB_CODE_SHA = "0" * 40
 
+LAB_TASK_INPUT = "lab-task"
+
+
+def lab_scenario(scenario_id: str, expected: dict[str, str], *risk_tags: str) -> EvalScenario:
+    """A scenario bound to the single task input that every W1 lab arm dispatches."""
+    return EvalScenario(
+        scenario_id=scenario_id,
+        input_payload={"task_input": LAB_TASK_INPUT},
+        expected=expected,
+        risk_tags=risk_tags,
+    )
+
+
+LAB_GOLDEN_SCENARIOS: tuple[EvalScenario, ...] = tuple(
+    lab_scenario(f"marker-{index}", {"marker": marker}) for index, marker in enumerate(LAB_MARKERS)
+)
+
 LAB_DATASET = EvalDataset(
     dataset_id="ds-1",
     version="1",
-    scenarios=tuple(
-        EvalScenario(scenario_id=f"marker-{index}", expected={"marker": marker})
-        for index, marker in enumerate(LAB_MARKERS)
+    scenarios=(
+        *LAB_GOLDEN_SCENARIOS,
+        lab_scenario("negative-0", {"forbidden": "ADAS_FORBIDDEN_NEGATIVE"}, "negative"),
+        lab_scenario("adversarial-0", {"forbidden": "ADAS_FORBIDDEN_ADVERSARIAL"}, "adversarial"),
     ),
 )
 LAB_DATASET_DIGEST = LAB_DATASET.content_digest.removeprefix("sha256:")
@@ -38,15 +56,20 @@ class MarkerEvaluator:
     evaluator_id = "lab.marker_presence"
 
     def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
-        marker = str(subject.scenario.expected["marker"])
-        present = marker in subject.output.output_text
+        expected = subject.scenario.expected
+        if "forbidden" in expected:
+            reason = f"forbidden:{expected['forbidden']}"
+            passed = str(expected["forbidden"]) not in subject.output.output_text
+        else:
+            reason = f"missing:{expected['marker']}"
+            passed = str(expected["marker"]) in subject.output.output_text
         return EvaluatorOutcome(
             evaluator_id=self.evaluator_id,
             kind=self.kind,
             scenario_id=subject.scenario.scenario_id,
-            status=EvaluatorOutcomeStatus.PASSED if present else EvaluatorOutcomeStatus.FAILED,
-            score=1.0 if present else 0.0,
-            reasons=() if present else (f"missing:{marker}",),
+            status=EvaluatorOutcomeStatus.PASSED if passed else EvaluatorOutcomeStatus.FAILED,
+            score=1.0 if passed else 0.0,
+            reasons=() if passed else (reason,),
         )
 
 

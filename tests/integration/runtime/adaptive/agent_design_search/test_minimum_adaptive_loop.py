@@ -504,7 +504,7 @@ def _build_controller(
             experiment_bridge=AdasExperimentBridge(port),
             evaluator=lab_evaluator(),
             policy=policy,
-            task_input="lab-input",
+            task_input="lab-task",
             baseline_merge_strategy=MergeStrategy.LAST_WINS,
             admission_context=lab_admission(),
         ),
@@ -700,7 +700,7 @@ async def test_retain_baseline_no_improvement() -> None:
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=lab_evaluator(),
         policy=policy,
-        task_input="lab-input",
+        task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.CONCAT,
         admission_context=lab_admission(),
     )
@@ -781,7 +781,7 @@ async def test_r14_cancellation_prevents_controller_dispatch() -> None:
         experiment_bridge=AdasExperimentBridge(FinalResponseLabRootPort()),
         evaluator=lab_evaluator(),
         policy=policy,
-        task_input="lab-input",
+        task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
         admission_context=lab_admission(),
     )
@@ -1059,7 +1059,7 @@ async def test_foreign_tenant_rejected_with_zero_dispatch() -> None:
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=lab_evaluator(),
         policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
-        task_input="lab-input",
+        task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
         admission_context=AdasAdmissionContext(tenant_id=objective.tenant_id, workspace_id=objective.workspace_id),
     )
@@ -1127,7 +1127,7 @@ async def _run_tampered_draft(
             objective=objective,
             ledger=AdasAggregateCanonicalLedger.for_objective(objective),
         ),
-        task_input="lab-input",
+        task_input="lab-task",
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
         admission_context=lab_admission(),
     )
