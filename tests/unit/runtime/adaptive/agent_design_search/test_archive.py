@@ -15,7 +15,6 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     InMemoryAgentDesignArchive,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
-    AdasW1BaselineRetentionProvenance,
     AdasW1LabStopEvidence,
     AgentCandidateEvaluationResult,
     AgentCandidateEvidenceBundle,
@@ -34,12 +33,14 @@ from pydantic import ValidationError
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import (
     _DIGEST,
     _NOW,
+    sample_arm_evaluation,
     sample_baseline,
+    sample_baseline_retention,
     sample_envelope,
     sample_evaluation_mapping,
     sample_record,
+    sample_result_mapping,
     sample_selection_binding,
-    sample_w1_baseline_retention_provenance,
     sample_w1_cost_report,
     sample_w1_execution_stop_gate,
     sample_w1_lab_stop_pre_execution,
@@ -313,6 +314,7 @@ def test_q11_evidence_binds_exact_historical_snapshot(
         terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
         assembled_at=datetime.now(UTC),
         sealed=True,
+        **sample_selection_binding(),
     )
     digest = compute_evidence_bundle_digest(bundle)
     sealed = bundle.model_copy(update={"bundle_digest": digest})
@@ -536,34 +538,7 @@ def test_ia04_nonselecting_outcomes_on_static_gate_failed(
         kwargs["bundle_id"] = f"bundle-ia04-{outcome.value}"
         kwargs["selection_outcome"] = outcome
         if outcome is SearchSelectionOutcome.RETAIN_BASELINE:
-            kwargs["baseline_evaluation_result"] = AgentCandidateEvaluationResult.model_validate(
-                {
-                    "candidate_id": gate_failed.candidate_id,
-                    "baseline_agent_id": "baseline-1",
-                    "passed": True,
-                    "quality_score": 1.0,
-                    "cost_normalized": 0.0,
-                    "latency_ms": 1,
-                    "total_tokens": 1,
-                    "utility_score": 1.0,
-                    "golden_pass_rate": 1.0,
-                    "negative_pass_rate": 1.0,
-                    "adversarial_pass_rate": 1.0,
-                    "execution_ref": "base-exec",
-                    "evaluation_ref": "base-eval",
-                    "baseline_execution_ref": {"execution_id": "base-exec"},
-                    "eval_run_ref": {"eval_run_id": "base-run"},
-                    "eval_comparison_ref": {"comparison_id": "base-cmp"},
-                    "evidence_complete": True,
-                }
-            )
-            kwargs["w1_baseline_retention_provenance"] = AdasW1BaselineRetentionProvenance.model_validate(
-                sample_w1_baseline_retention_provenance(
-                    candidate_id=gate_failed.candidate_id,
-                    evaluation_ref="base-eval",
-                    baseline_execution_ref={"execution_id": "base-exec"},
-                )
-            )
+            kwargs.update(sample_baseline_retention())
         bundle = AgentCandidateEvidenceBundle(**kwargs)
         digest = compute_evidence_bundle_digest(bundle)
         archive.append_sealed_evidence_bundle(
@@ -772,34 +747,7 @@ def test_ia07_failed_or_cancelled_execution(
         kwargs["bundle_id"] = f"bundle-ia07-{kind}-{outcome.value}"
         kwargs["selection_outcome"] = outcome
         if outcome is SearchSelectionOutcome.RETAIN_BASELINE:
-            kwargs["baseline_evaluation_result"] = AgentCandidateEvaluationResult.model_validate(
-                {
-                    "candidate_id": rejected.candidate_id,
-                    "baseline_agent_id": "baseline-1",
-                    "passed": True,
-                    "quality_score": 1.0,
-                    "cost_normalized": 0.0,
-                    "latency_ms": 1,
-                    "total_tokens": 1,
-                    "utility_score": 1.0,
-                    "golden_pass_rate": 1.0,
-                    "negative_pass_rate": 1.0,
-                    "adversarial_pass_rate": 1.0,
-                    "execution_ref": "base-exec",
-                    "evaluation_ref": "base-eval",
-                    "baseline_execution_ref": {"execution_id": "base-exec"},
-                    "eval_run_ref": {"eval_run_id": "base-run"},
-                    "eval_comparison_ref": {"comparison_id": "base-cmp"},
-                    "evidence_complete": True,
-                }
-            )
-            kwargs["w1_baseline_retention_provenance"] = AdasW1BaselineRetentionProvenance.model_validate(
-                sample_w1_baseline_retention_provenance(
-                    candidate_id=rejected.candidate_id,
-                    evaluation_ref="base-eval",
-                    baseline_execution_ref={"execution_id": "base-exec"},
-                )
-            )
+            kwargs.update(sample_baseline_retention())
         bundle = AgentCandidateEvidenceBundle(**kwargs)
         digest = compute_evidence_bundle_digest(bundle)
         archive.append_sealed_evidence_bundle(
@@ -989,14 +937,8 @@ def test_ia09_retain_baseline_requires_passed_baseline(audit_archive):
             rejection_reason="static rejected",
         ),
     )
-    baseline = AgentCandidateEvaluationResult(
-        candidate_id=r.candidate_id,
-        baseline_agent_id="baseline-1",
-        passed=False,
-        execution_ref="base-exec",
-        evaluation_ref="base-eval",
-        failure_reasons=("baseline rejected",),
-    )
+    retention = sample_baseline_retention(baseline_response="ADAS_MARKER_B")
+    assert retention["baseline_evaluation_result"].passed is False
     with pytest.raises(_IA_ERR):
         _ia_persist(
             audit_archive,
@@ -1005,7 +947,7 @@ def test_ia09_retain_baseline_requires_passed_baseline(audit_archive):
                 static_gate_result={"passed": False},
                 terminal_evidence_outcome=W1TerminalEvidenceOutcome.STATIC_PRE_EXECUTION_REJECTION,
                 selection_outcome=SearchSelectionOutcome.RETAIN_BASELINE,
-                baseline_evaluation_result=baseline,
+                **retention,
             ),
         )
     assert audit_archive.get_sealed_evidence_bundle("audit-bundle", **_IA_S) is None
@@ -1606,12 +1548,9 @@ def test_c08_w1_forbidden_lifecycle_transitions_rejected(
 
 def test_ia20_completed_negative_evaluation(audit_archive) -> None:
     _ia_passgate(audit_archive)
-    neg_eval = {
-        "passed": False,
-        "execution_ref": "exec-1",
-        "evaluation_ref": "eval-1",
-        "failure_reasons": ["policy"],
-    }
+    evaluation = sample_arm_evaluation(candidate_response="ADAS_MARKER_A")
+    neg_eval = sample_result_mapping(evaluation.candidate_result)
+    binding = sample_selection_binding(evaluation)
     eval_rec = _ia_append(
         audit_archive,
         sample_record(
@@ -1624,7 +1563,7 @@ def test_ia20_completed_negative_evaluation(audit_archive) -> None:
     assert eval_rec.status is AgentCandidateStatus.EVALUATED
     assert eval_rec.evaluation_result is not None
     assert eval_rec.evaluation_result["passed"] is False
-    assert list(eval_rec.evaluation_result["failure_reasons"]) == ["policy"]
+    assert list(eval_rec.evaluation_result["failure_reasons"]) == ["missing:ADAS_MARKER_B"]
 
     ev_model = AgentCandidateEvaluationResult(candidate_id=eval_rec.candidate_id, **neg_eval)
     with pytest.raises(_IA_ERR):
@@ -1634,7 +1573,7 @@ def test_ia20_completed_negative_evaluation(audit_archive) -> None:
             evaluation_result=ev_model,
             terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
             selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
-            **sample_selection_binding(),
+            **binding,
             cost_report=sample_w1_cost_report(tokens_consumed=100, root_executions_consumed=2),
         )
         _ia_persist(
@@ -1649,6 +1588,7 @@ def test_ia20_completed_negative_evaluation(audit_archive) -> None:
         evaluation_result=ev_model,
         terminal_evidence_outcome=W1TerminalEvidenceOutcome.EVALUATION_COMPLETE,
         selection_outcome=SearchSelectionOutcome.ABSTAIN,
+        **binding,
     )
     persisted = _ia_persist(
         audit_archive,
@@ -1670,7 +1610,7 @@ def test_ia20_completed_negative_evaluation(audit_archive) -> None:
     assert rejected.status is AgentCandidateStatus.REJECTED
     assert rejected.evaluation_result is not None
     assert rejected.evaluation_result["passed"] is False
-    assert list(rejected.evaluation_result["failure_reasons"]) == ["policy"]
+    assert list(rejected.evaluation_result["failure_reasons"]) == ["missing:ADAS_MARKER_B"]
 
 
 @pytest.mark.parametrize(

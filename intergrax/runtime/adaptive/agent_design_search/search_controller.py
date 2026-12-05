@@ -531,6 +531,7 @@ class AgentDesignSearchController:
                 static_gate_result=dict(gate.as_record_payload()),
                 objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
                 dataset_content_digest=objective.dataset_content_digest,
+                eval_dataset=evaluation.dataset,
                 baseline_eval_run=evaluation.baseline_run,
                 candidate_eval_run=evaluation.candidate_run,
             )

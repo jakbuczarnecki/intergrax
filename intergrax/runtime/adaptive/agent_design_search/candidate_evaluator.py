@@ -26,11 +26,8 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     adas_eval_comparison_id,
     adas_eval_profile_ref,
+    derive_adas_evaluation,
 )
-from intergrax.runtime.adaptive.utility import compute_utility
-
-_NEGATIVE_TAG = "negative"
-_ADVERSARIAL_TAG = "adversarial"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +44,7 @@ class AdasArmOutput:
 class ComparativeEvaluation:
     baseline_result: AgentCandidateEvaluationResult
     candidate_result: AgentCandidateEvaluationResult
+    dataset: EvalDataset
     baseline_run: EvalRun
     candidate_run: EvalRun
     comparison: EvalComparison
@@ -122,6 +120,7 @@ class AgentCandidateEvaluator:
                 baseline_execution_id=baseline.execution_id,
                 baseline_agent_id=None,
             ),
+            dataset=self._dataset,
             baseline_run=baseline_run,
             candidate_run=candidate_run,
             comparison=comparison,
@@ -157,65 +156,24 @@ class AgentCandidateEvaluator:
         baseline_execution_id: str,
         baseline_agent_id: str | None,
     ) -> AgentCandidateEvaluationResult:
-        successes = run.scenario_successes()
-        pending = run.metrics().human_pending
-        errored = any(item.error for item in run.telemetry)
-        uncovered = tuple(s.scenario_id for s in self._dataset.scenarios if s.scenario_id not in successes)
-        observed = not uncovered and not pending and not errored
-
-        def rate(scenarios: tuple[EvalScenario, ...]) -> float | None:
-            if not observed or not scenarios:
-                return None
-            return sum(1 for s in scenarios if successes[s.scenario_id]) / len(scenarios)
-
-        def tagged(tag: str) -> tuple[EvalScenario, ...]:
-            return tuple(s for s in self._dataset.scenarios if tag in s.risk_tags)
-
-        golden = tuple(
-            s for s in self._dataset.scenarios if not {_NEGATIVE_TAG, _ADVERSARIAL_TAG}.intersection(s.risk_tags)
-        )
-        mandatory = {"golden": golden, _NEGATIVE_TAG: tagged(_NEGATIVE_TAG), _ADVERSARIAL_TAG: tagged(_ADVERSARIAL_TAG)}
-        unmeasured = tuple(name for name, scenarios in mandatory.items() if not scenarios)
-        complete = observed and not unmeasured and arm.tokens_consumed is not None
-        quality = rate(self._dataset.scenarios)
-        golden_rate = rate(golden)
-        passed = complete and quality == 1.0
-        reasons = [reason for outcome in run.outcomes if not outcome.passed for reason in outcome.reasons]
-        reasons.extend(f"no_rule_outcome:{scenario_id}" for scenario_id in uncovered)
-        if pending:
-            reasons.append("human_review_pending")
-        if errored:
-            reasons.append("evaluation_execution_error")
-        reasons.extend(f"missing_mandatory_coverage:{name}" for name in unmeasured)
-        # Unmeasured cost, latency and HITL add no utility penalty and are never recorded as measured values.
-        utility = (
-            None
-            if quality is None
-            else compute_utility(
-                quality_score=quality,
-                cost_normalized=0.0,
-                latency_ms=0,
-                hitl_interventions=0,
-                regression_flags=reasons,
-            )
-        )
+        derived = derive_adas_evaluation(self._dataset, run, tokens_measured=arm.tokens_consumed is not None)
         return AgentCandidateEvaluationResult(
             candidate_id=candidate_id,
             baseline_agent_id=baseline_agent_id,
-            passed=passed,
-            quality_score=quality,
+            passed=derived.passed,
+            quality_score=derived.quality_score,
             total_tokens=None if arm.tokens_consumed is None else int(arm.tokens_consumed),
-            utility_score=utility,
-            golden_pass_rate=golden_rate,
-            negative_pass_rate=rate(tagged(_NEGATIVE_TAG)),
-            adversarial_pass_rate=rate(tagged(_ADVERSARIAL_TAG)),
-            failure_reasons=tuple(reasons),
+            utility_score=derived.utility_score,
+            golden_pass_rate=derived.golden_pass_rate,
+            negative_pass_rate=derived.negative_pass_rate,
+            adversarial_pass_rate=derived.adversarial_pass_rate,
+            failure_reasons=derived.failure_reasons,
             execution_ref=arm.execution_id,
             evaluation_ref=run.result_digest,
             baseline_execution_ref=AdasExecutionReference(execution_id=baseline_execution_id),
             eval_run_ref=AdasEvalRunReference(eval_run_id=run.run_id),
             eval_comparison_ref=AdasEvalComparisonReference(comparison_id=comparison_id),
-            evidence_complete=complete,
+            evidence_complete=derived.evidence_complete,
         )
 
     def select(

@@ -9,6 +9,7 @@ import json
 import math
 import re
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from types import MappingProxyType
@@ -17,10 +18,17 @@ from typing import Any, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_serializer, field_validator, model_validator
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes, stable_payload_hash
-from intergrax.contracts.evaluation_contracts import EvalComparison, EvalRevisionRef, EvalRun
+from intergrax.contracts.evaluation_contracts import (
+    EvalComparison,
+    EvalDataset,
+    EvalRevisionRef,
+    EvalRun,
+    EvalScenario,
+)
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
+from intergrax.runtime.adaptive.utility import compute_utility
 
 ADAS_CONTRACT_SCHEMA_VERSION = "1.0"
 _SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
@@ -1126,6 +1134,80 @@ def adas_eval_comparison_id(comparison: EvalComparison) -> str:
     return f"evalcmp:{stable_payload_hash(comparison.model_dump(mode='json'))}"
 
 
+_ADAS_NEGATIVE_TAG = "negative"
+_ADAS_ADVERSARIAL_TAG = "adversarial"
+
+
+@dataclass(frozen=True, slots=True)
+class AdasDerivedEvaluation:
+    """Verdict values that follow from one eval run over its dataset."""
+
+    passed: bool
+    quality_score: float | None
+    golden_pass_rate: float | None
+    negative_pass_rate: float | None
+    adversarial_pass_rate: float | None
+    utility_score: float | None
+    failure_reasons: tuple[str, ...]
+    evidence_complete: bool
+
+
+def derive_adas_evaluation(dataset: EvalDataset, run: EvalRun, *, tokens_measured: bool) -> AdasDerivedEvaluation:
+    """Single derivation shared by the evaluator and the sealed-bundle validator."""
+    successes = run.scenario_successes()
+    pending = run.metrics().human_pending
+    errored = any(item.error for item in run.telemetry)
+    uncovered = tuple(s.scenario_id for s in dataset.scenarios if s.scenario_id not in successes)
+    observed = not uncovered and not pending and not errored
+
+    def rate(scenarios: tuple[EvalScenario, ...]) -> float | None:
+        if not observed or not scenarios:
+            return None
+        return sum(1 for s in scenarios if successes[s.scenario_id]) / len(scenarios)
+
+    def tagged(tag: str) -> tuple[EvalScenario, ...]:
+        return tuple(s for s in dataset.scenarios if tag in s.risk_tags)
+
+    special = {_ADAS_NEGATIVE_TAG, _ADAS_ADVERSARIAL_TAG}
+    mandatory = {
+        "golden": tuple(s for s in dataset.scenarios if not special.intersection(s.risk_tags)),
+        _ADAS_NEGATIVE_TAG: tagged(_ADAS_NEGATIVE_TAG),
+        _ADAS_ADVERSARIAL_TAG: tagged(_ADAS_ADVERSARIAL_TAG),
+    }
+    unmeasured = tuple(name for name, scenarios in mandatory.items() if not scenarios)
+    complete = observed and not unmeasured and tokens_measured
+    quality = rate(dataset.scenarios)
+    reasons = [reason for outcome in run.outcomes if not outcome.passed for reason in outcome.reasons]
+    reasons.extend(f"no_rule_outcome:{scenario_id}" for scenario_id in uncovered)
+    if pending:
+        reasons.append("human_review_pending")
+    if errored:
+        reasons.append("evaluation_execution_error")
+    reasons.extend(f"missing_mandatory_coverage:{name}" for name in unmeasured)
+    # Unmeasured cost, latency and HITL add no utility penalty and are never recorded as measured values.
+    utility = (
+        None
+        if quality is None
+        else compute_utility(
+            quality_score=quality,
+            cost_normalized=0.0,
+            latency_ms=0,
+            hitl_interventions=0,
+            regression_flags=reasons,
+        )
+    )
+    return AdasDerivedEvaluation(
+        passed=complete and quality == 1.0,
+        quality_score=quality,
+        golden_pass_rate=rate(mandatory["golden"]),
+        negative_pass_rate=rate(mandatory[_ADAS_NEGATIVE_TAG]),
+        adversarial_pass_rate=rate(mandatory[_ADAS_ADVERSARIAL_TAG]),
+        utility_score=utility,
+        failure_reasons=tuple(reasons),
+        evidence_complete=complete,
+    )
+
+
 class AgentCandidateEvaluationResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1224,6 +1306,32 @@ class AgentCandidateEvaluationResult(BaseModel):
             if not self.evidence_complete:
                 raise ValueError("passed evaluation requires evidence_complete")
         return self
+
+
+def _require_values_follow_run(result: AgentCandidateEvaluationResult, dataset: EvalDataset, run: EvalRun) -> None:
+    derived = derive_adas_evaluation(dataset, run, tokens_measured=result.total_tokens is not None)
+    recorded = AdasDerivedEvaluation(
+        passed=result.passed,
+        quality_score=result.quality_score,
+        golden_pass_rate=result.golden_pass_rate,
+        negative_pass_rate=result.negative_pass_rate,
+        adversarial_pass_rate=result.adversarial_pass_rate,
+        utility_score=result.utility_score,
+        failure_reasons=result.failure_reasons,
+        evidence_complete=result.evidence_complete,
+    )
+    underivable = (
+        result.cost_normalized,
+        result.latency_ms,
+        result.step_count,
+        result.tool_calls,
+        result.llm_calls,
+        result.hitl_interventions,
+        result.baseline_utility_score,
+        result.utility_delta,
+    )
+    if recorded != derived or result.regression_flags or any(item is not None for item in underivable):
+        raise ValueError("evaluation result contradicts the embedded eval run")
 
 
 def _evidence_values_compatible(prior: AdasJsonValue, incoming: AdasJsonValue) -> bool:
@@ -1603,30 +1711,56 @@ class AgentCandidateEvidenceBundle(BaseModel):
     sealed: bool = False
     objective_digest: str | None = None
     dataset_content_digest: str | None = None
+    eval_dataset: EvalDataset | None = None
     baseline_eval_run: EvalRun | None = None
     candidate_eval_run: EvalRun | None = None
 
     @model_validator(mode="after")
     def _evaluation_refs_resolve_to_embedded_runs(self) -> Self:
-        binding = (self.objective_digest, self.dataset_content_digest, self.baseline_eval_run, self.candidate_eval_run)
-        if all(item is None for item in binding):
+        binding = (
+            self.objective_digest,
+            self.dataset_content_digest,
+            self.eval_dataset,
+            self.baseline_eval_run,
+            self.candidate_eval_run,
+        )
+        carries_evaluation = self.baseline_evaluation_result is not None or self.evaluation_result is not None
+        if all(item is None for item in binding) and not (self.sealed and carries_evaluation):
             return self
+        dataset = self.eval_dataset
         baseline_run, candidate_run = self.baseline_eval_run, self.candidate_eval_run
         baseline, candidate = self.baseline_evaluation_result, self.evaluation_result
+        # A retention without any evaluated candidate binds the baseline pair only.
+        baseline_only = candidate is None and candidate_run is None and self.candidate_record.evaluation_result is None
         if (
             self.objective_digest is None
             or self.dataset_content_digest is None
+            or dataset is None
             or baseline_run is None
-            or candidate_run is None
             or baseline is None
-            or candidate is None
+            or (not baseline_only and (candidate_run is None or candidate is None))
         ):
-            raise ValueError("embedded evaluation evidence requires digests, both eval runs and both results")
-        comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline_run, candidate_run))
-        for result, run, configuration_digest in (
-            (baseline, baseline_run, self.baseline_configuration_digest),
-            (candidate, candidate_run, self.candidate_configuration_digest),
-        ):
+            raise ValueError(
+                "sealed evaluation evidence requires digests, the dataset, both eval runs and both results, "
+                "or only the baseline pair when no candidate was evaluated"
+            )
+        if dataset.content_digest != f"sha256:{self.dataset_content_digest}":
+            raise ValueError("embedded dataset does not match the bundle dataset digest")
+        scenario_ids = sorted(scenario.scenario_id for scenario in dataset.scenarios)
+        evaluated = [(baseline, baseline_run, self.baseline_configuration_digest)]
+        if candidate is not None and candidate_run is not None:
+            evaluated.append((candidate, candidate_run, self.candidate_configuration_digest))
+        for _, run, _ in evaluated:
+            if (
+                run.dataset_id != dataset.dataset_id
+                or run.dataset_version != dataset.version
+                or sorted(item.scenario_id for item in run.telemetry) != scenario_ids
+                or any(item.scenario_id not in scenario_ids for item in run.outcomes)
+            ):
+                raise ValueError("eval run does not cover exactly the embedded dataset scenarios")
+        compared_run = baseline_run if candidate_run is None else candidate_run
+        comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline_run, compared_run))
+        for result, run, configuration_digest in evaluated:
             if run.tenant_id != self.tenant_id or run.dataset_digest != f"sha256:{self.dataset_content_digest}":
                 raise ValueError("eval run scope or dataset digest does not match the bundle")
             if result.execution_ref is None or run.profile != adas_eval_profile_ref(
@@ -1641,6 +1775,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
                 or result.eval_comparison_ref.comparison_id != comparison_id
             ):
                 raise ValueError("evaluation references do not resolve to the embedded eval runs")
+            _require_values_follow_run(result, dataset, run)
         return self
 
     @field_validator("objective_digest", "dataset_content_digest")
@@ -1865,7 +2000,14 @@ def compute_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> str:
     payload = bundle.model_dump(mode="json")
     payload.pop("bundle_digest", None)
     # Absent evaluation binding keeps the digest of bundles that never carried it.
-    for key in ("objective_digest", "dataset_content_digest", "baseline_eval_run", "candidate_eval_run"):
+    binding_keys = (
+        "objective_digest",
+        "dataset_content_digest",
+        "eval_dataset",
+        "baseline_eval_run",
+        "candidate_eval_run",
+    )
+    for key in binding_keys:
         if payload.get(key) is None:
             payload.pop(key, None)
     return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()

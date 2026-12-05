@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
     AdasArmOutput,
     ComparativeEvaluation,
@@ -33,13 +34,14 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     W1TerminalEvidenceOutcome,
     _FrozenAdasJsonObject,
+    adas_eval_comparison_id,
     canonical_record_json,
     compute_evidence_bundle_digest,
     verify_evidence_bundle_digest,
 )
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from pydantic import ValidationError
-from tests.unit.runtime.adaptive.agent_design_search.lab_eval import LAB_DATASET_DIGEST, lab_evaluator
+from tests.unit.runtime.adaptive.agent_design_search.lab_eval import LAB_DATASET, LAB_DATASET_DIGEST, lab_evaluator
 
 _DIGEST = "a" * 64
 _NOW = datetime.now(UTC)
@@ -168,35 +170,70 @@ def sample_w1_execution_stop_gate(
     }
 
 
-def sample_arm_evaluation() -> ComparativeEvaluation:
+def sample_arm_evaluation(
+    *,
+    baseline_response: str = "ADAS_MARKER_B",
+    candidate_response: str = "ADAS_MARKER_A ADAS_MARKER_B",
+    baseline_tokens: float | None = None,
+) -> ComparativeEvaluation:
     """Real canonical runs for the execution ids and configuration digests of the sample record."""
     return lab_evaluator().evaluate(
         tenant_id="tenant-a",
         candidate_id="cand-1",
         baseline=AdasArmOutput(
             execution_id="base-exec-1",
-            final_response="ADAS_MARKER_B",
+            final_response=baseline_response,
             configuration_digest=_DIGEST,
-            tokens_consumed=None,
+            tokens_consumed=baseline_tokens,
         ),
         candidate=AdasArmOutput(
             execution_id="exec-1",
-            final_response="ADAS_MARKER_A ADAS_MARKER_B",
+            final_response=candidate_response,
             configuration_digest="b" * 64,
-            tokens_consumed=None,
+            tokens_consumed=100.0,
         ),
     )
 
 
-def sample_selection_binding() -> dict[str, Any]:
-    evaluation = sample_arm_evaluation()
+def _binding(evaluation: ComparativeEvaluation) -> dict[str, Any]:
     return {
-        "baseline_evaluation_result": evaluation.baseline_result,
         "objective_digest": "c" * 64,
         "dataset_content_digest": LAB_DATASET_DIGEST,
+        "eval_dataset": LAB_DATASET,
         "baseline_eval_run": evaluation.baseline_run,
+    }
+
+
+def sample_selection_binding(evaluation: ComparativeEvaluation | None = None) -> dict[str, Any]:
+    evaluation = evaluation or sample_arm_evaluation()
+    return {
+        **_binding(evaluation),
+        "baseline_evaluation_result": evaluation.baseline_result,
         "candidate_eval_run": evaluation.candidate_run,
     }
+
+
+def sample_baseline_retention(*, baseline_response: str = "ADAS_MARKER_A ADAS_MARKER_B") -> dict[str, Any]:
+    """Retention without an evaluated candidate: the real baseline run compared with itself."""
+    evaluation = sample_arm_evaluation(baseline_response=baseline_response, baseline_tokens=1.0)
+    run = evaluation.baseline_run
+    result = AgentCandidateEvaluationResult.model_validate(
+        {
+            **evaluation.baseline_result.model_dump(mode="json"),
+            "eval_comparison_ref": {"comparison_id": adas_eval_comparison_id(compare_eval_runs(run, run))},
+        }
+    )
+    return {
+        **_binding(evaluation),
+        "baseline_evaluation_result": result,
+        "w1_baseline_retention_provenance": sample_w1_baseline_retention_provenance(
+            evaluation_ref=str(result.evaluation_ref),
+        ),
+    }
+
+
+def sample_result_mapping(result: AgentCandidateEvaluationResult) -> dict[str, Any]:
+    return result.model_dump(mode="json", exclude={"candidate_id"})
 
 
 def sample_evaluation_mapping(
@@ -210,26 +247,7 @@ def sample_evaluation_mapping(
             "evaluation_ref": "eval-1",
             "failure_reasons": ["policy"],
         }
-    real = sample_arm_evaluation().candidate_result
-    assert real.eval_run_ref is not None
-    assert real.eval_comparison_ref is not None
-    return {
-        "passed": True,
-        "quality_score": 0.9,
-        "cost_normalized": 0.1,
-        "latency_ms": 10,
-        "total_tokens": 100,
-        "utility_score": 0.8,
-        "golden_pass_rate": 1.0,
-        "negative_pass_rate": 1.0,
-        "adversarial_pass_rate": 1.0,
-        "execution_ref": "exec-1",
-        "evaluation_ref": str(real.evaluation_ref),
-        "evidence_complete": True,
-        "baseline_execution_ref": {"execution_id": "base-exec-1"},
-        "eval_run_ref": {"eval_run_id": real.eval_run_ref.eval_run_id},
-        "eval_comparison_ref": {"comparison_id": real.eval_comparison_ref.comparison_id},
-    }
+    return sample_result_mapping(sample_arm_evaluation().candidate_result)
 
 
 def sample_record(
@@ -1041,6 +1059,7 @@ def test_c06_eight_adas_contract_field_inventories() -> None:
             "assembled_at",
             "objective_digest",
             "dataset_content_digest",
+            "eval_dataset",
             "baseline_eval_run",
             "candidate_eval_run",
             "sealed",
