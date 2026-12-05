@@ -17,7 +17,7 @@ def build_local_workspace_mcp_server(
     route_prefix: str,
     tool_registry: object | None = None,
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND,
-    fails_closed: bool = False,
+    fails_closed: bool,
 ) -> FastMCP:
     """MCP tools mirror the local workspace HTTP API (canonical host task execution)."""
     _ = route_prefix
