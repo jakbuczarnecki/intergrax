@@ -57,6 +57,14 @@ R-2 attestation supplied by the designated session (`local_69776bbd-74c4-42fc-b3
 
 > I am a newly started agent session, `local_69776bbd-74c4-42fc-b343-480ff019d33e`, dedicated solely to recording the Operator's granted approval of the T-IGX-147-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
 
+## Operator scope extension
+
+2026-12-05: the Operator extended the write set by `tests/unit/governance/test_claude_surface_unchanged.py`, only to
+update the `agent-env/rules/intergrax-core.md` pin after the intended core change of this ticket. Operator's words,
+relayed by the orchestrator `local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7` (labelled English rendering): "Yes, I allow
+it", answering "Do you allow adding the pinned-hash update to the T-IGX-147-A scope?". The plan text and its digest
+are unchanged.
+
 ## Checkpoint
 
 2026-12-05: targeted pytest (3 files) 36 passed.

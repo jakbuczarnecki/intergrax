@@ -40,7 +40,7 @@ CLAUDE_SURFACE_PINS = {
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
-    "agent-env/rules/intergrax-core.md": "2cb2d35a6e6fef5c34d4f4eaa302f608afd58ac3",
+    "agent-env/rules/intergrax-core.md": "07ba3057b421fe1673170abbed10b70803f4a2e7",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
