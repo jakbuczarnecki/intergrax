@@ -6,8 +6,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.evaluation_contracts import (
+    EvalComparison,
+    EvalDataset,
+    EvalRevisionRef,
+    EvalRun,
+    EvalScenario,
+    EvalSubjectOutput,
+)
 from intergrax.eval.eval_comparison import compare_eval_runs
-from intergrax.eval.typed_run import EvalRun
+from intergrax.eval.evaluators import EvaluatorRegistry
+from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasEvalComparisonReference,
     AdasEvalRunReference,
@@ -15,8 +24,30 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     AgentDesignObjective,
     SearchSelectionOutcome,
+    adas_eval_comparison_id,
+    adas_eval_profile_ref,
+    derive_adas_evaluation,
 )
-from intergrax.runtime.adaptive.utility import compute_utility
+
+
+@dataclass(frozen=True, slots=True)
+class AdasArmOutput:
+    """Observed output of one executed arm."""
+
+    execution_id: str
+    final_response: str
+    configuration_digest: str
+    tokens_consumed: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class ComparativeEvaluation:
+    baseline_result: AgentCandidateEvaluationResult
+    candidate_result: AgentCandidateEvaluationResult
+    dataset: EvalDataset
+    baseline_run: EvalRun
+    candidate_run: EvalRun
+    comparison: EvalComparison
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,144 +59,151 @@ class ComparativeSelection:
 
 
 class AgentCandidateEvaluator:
-    """Integrate existing eval comparison and utility without a second framework."""
+    """Evaluate both arms through the canonical eval path and compare the two runs."""
 
-    def __init__(self, *, required_markers: tuple[str, ...] = ("ADAS_MARKER_A", "ADAS_MARKER_B")) -> None:
-        self._markers = required_markers
+    def __init__(
+        self,
+        *,
+        dataset: EvalDataset,
+        registry: EvaluatorRegistry,
+        agent: EvalRevisionRef,
+        model: EvalRevisionRef,
+        prompt: EvalRevisionRef,
+        code_sha: str,
+        seed: int = 0,
+    ) -> None:
+        self._dataset = dataset
+        self._registry = registry
+        self._agent = agent
+        self._model = model
+        self._prompt = prompt
+        self._code_sha = code_sha
+        self._seed = seed
 
-    def _marker_score(self, final_response: str) -> tuple[float, tuple[str, ...]]:
-        missing: list[str] = []
-        present = 0
-        for marker in self._markers:
-            if marker in final_response:
-                present += 1
-            else:
-                missing.append(marker)
-        return present / 2.0, tuple(missing)
+    def matches_objective(self, objective: AgentDesignObjective) -> bool:
+        return (
+            objective.dataset_id == self._dataset.dataset_id
+            and f"sha256:{objective.dataset_content_digest}" == self._dataset.content_digest
+        )
 
-    def build_eval_result(
+    def dispatches_every_scenario_input(self, task_input: str) -> bool:
+        """True only when each scenario input is exactly the task input an arm dispatches."""
+        dispatched = {"task_input": task_input}
+        return all(scenario.input_payload == dispatched for scenario in self._dataset.scenarios)
+
+    def evaluate(
+        self,
+        *,
+        tenant_id: str,
+        candidate_id: str,
+        baseline: AdasArmOutput,
+        candidate: AdasArmOutput,
+    ) -> ComparativeEvaluation:
+        baseline_run = self._run(tenant_id, baseline)
+        candidate_run = self._run(tenant_id, candidate)
+        comparison = compare_eval_runs(baseline_run, candidate_run)
+        comparison_id = adas_eval_comparison_id(comparison)
+        return ComparativeEvaluation(
+            baseline_result=self._result(
+                candidate_id=candidate_id,
+                arm=baseline,
+                run=baseline_run,
+                comparison_id=comparison_id,
+                baseline_execution_id=baseline.execution_id,
+                baseline_agent_id=self._agent.ref_id,
+            ),
+            candidate_result=self._result(
+                candidate_id=candidate_id,
+                arm=candidate,
+                run=candidate_run,
+                comparison_id=comparison_id,
+                baseline_execution_id=baseline.execution_id,
+                baseline_agent_id=None,
+            ),
+            dataset=self._dataset,
+            baseline_run=baseline_run,
+            candidate_run=candidate_run,
+            comparison=comparison,
+        )
+
+    def _run(self, tenant_id: str, arm: AdasArmOutput) -> EvalRun:
+        def observed_output(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
+            # Nothing is measured per scenario: unknown, not zero. Arm totals are accounted by the ledger.
+            return EvalSubjectOutput(output_text=arm.final_response, cost=None, latency_ms=None, tokens=None)
+
+        return execute_eval_run(
+            dataset=self._dataset,
+            executor=observed_output,
+            registry=self._registry,
+            provenance=EvalRunProvenance(
+                tenant_id=tenant_id,
+                agent=self._agent,
+                model=self._model,
+                prompt=self._prompt,
+                profile=adas_eval_profile_ref(arm.execution_id, arm.configuration_digest),
+                code_sha=self._code_sha,
+                seed=self._seed,
+            ),
+        )
+
+    def _result(
         self,
         *,
         candidate_id: str,
-        execution_id: str,
-        final_response: str,
-        baseline: bool,
-        baseline_execution_id: str | None = None,
+        arm: AdasArmOutput,
+        run: EvalRun,
+        comparison_id: str,
+        baseline_execution_id: str,
+        baseline_agent_id: str | None,
     ) -> AgentCandidateEvaluationResult:
-        quality, missing = self._marker_score(final_response)
-        passed = quality >= 1.0
-        reasons = () if passed else tuple(f"missing:{m}" for m in missing)
-        utility = compute_utility(
-            quality_score=quality,
-            cost_normalized=0.0,
-            latency_ms=0,
-            hitl_interventions=0,
-            regression_flags=list(reasons),
+        derived = derive_adas_evaluation(self._dataset, run, tokens_measured=arm.tokens_consumed is not None)
+        return AgentCandidateEvaluationResult(
+            candidate_id=candidate_id,
+            baseline_agent_id=baseline_agent_id,
+            passed=derived.passed,
+            quality_score=derived.quality_score,
+            total_tokens=None if arm.tokens_consumed is None else int(arm.tokens_consumed),
+            utility_score=derived.utility_score,
+            golden_pass_rate=derived.golden_pass_rate,
+            negative_pass_rate=derived.negative_pass_rate,
+            adversarial_pass_rate=derived.adversarial_pass_rate,
+            failure_reasons=derived.failure_reasons,
+            execution_ref=arm.execution_id,
+            evaluation_ref=run.result_digest,
+            baseline_execution_ref=AdasExecutionReference(execution_id=baseline_execution_id),
+            eval_run_ref=AdasEvalRunReference(eval_run_id=run.run_id),
+            eval_comparison_ref=AdasEvalComparisonReference(comparison_id=comparison_id),
+            evidence_complete=derived.evidence_complete,
         )
-        payload: dict[str, object] = {
-            "candidate_id": candidate_id,
-            "baseline_agent_id": "adas_lab_baseline_agent" if baseline else None,
-            "passed": passed,
-            "quality_score": quality,
-            "cost_normalized": 0.0,
-            "latency_ms": 0,
-            "total_tokens": 0,
-            "utility_score": utility,
-            "failure_reasons": reasons,
-            "execution_ref": execution_id,
-            "evaluation_ref": f"eval_{execution_id}",
-            "evidence_complete": passed,
-        }
-        baseline_ref = baseline_execution_id if baseline_execution_id else execution_id
-        if baseline:
-            payload["baseline_execution_ref"] = AdasExecutionReference(execution_id=execution_id)
-        elif baseline_execution_id:
-            payload["baseline_execution_ref"] = AdasExecutionReference(execution_id=baseline_execution_id)
-        if passed:
-            payload.update(
-                {
-                    "golden_pass_rate": quality,
-                    "negative_pass_rate": 1.0,
-                    "adversarial_pass_rate": 1.0,
-                    "eval_run_ref": AdasEvalRunReference(eval_run_id=f"evalrun_{execution_id}"),
-                    "eval_comparison_ref": AdasEvalComparisonReference(comparison_id=f"cmp_{baseline_ref}"),
-                }
-            )
-        return AgentCandidateEvaluationResult.model_validate(payload)
 
     def select(
         self,
         *,
         objective: AgentDesignObjective,
-        baseline: AgentCandidateEvaluationResult,
-        candidate: AgentCandidateEvaluationResult,
-        baseline_eval_run: EvalRun | None = None,
-        candidate_eval_run: EvalRun | None = None,
+        evaluation: ComparativeEvaluation,
     ) -> ComparativeSelection:
-        if baseline.passed and not candidate.passed:
+        baseline = evaluation.baseline_result
+        candidate = evaluation.candidate_result
+
+        def decide(outcome: SearchSelectionOutcome, delta: float | None = None) -> ComparativeSelection:
             return ComparativeSelection(
-                outcome=SearchSelectionOutcome.RETAIN_BASELINE,
-                baseline_result=baseline,
-                candidate_result=candidate,
-                utility_delta=None,
-            )
-        if candidate.passed and not candidate.evidence_complete:
-            return ComparativeSelection(
-                outcome=SearchSelectionOutcome.ABSTAIN,
-                baseline_result=baseline,
-                candidate_result=candidate,
-                utility_delta=None,
-            )
-        if baseline_eval_run is not None and candidate_eval_run is not None:
-            comparison = compare_eval_runs(baseline_eval_run, candidate_eval_run)
-            if not comparison.clean:
-                if baseline.passed and not candidate.passed:
-                    return ComparativeSelection(
-                        outcome=SearchSelectionOutcome.RETAIN_BASELINE,
-                        baseline_result=baseline,
-                        candidate_result=candidate,
-                        utility_delta=None,
-                    )
-                return ComparativeSelection(
-                    outcome=SearchSelectionOutcome.ABSTAIN,
-                    baseline_result=baseline,
-                    candidate_result=candidate,
-                    utility_delta=None,
-                )
-        if not baseline.passed and not candidate.passed:
-            return ComparativeSelection(
-                outcome=SearchSelectionOutcome.ABSTAIN,
-                baseline_result=baseline,
-                candidate_result=candidate,
-                utility_delta=None,
-            )
-        if baseline.passed and not candidate.passed:
-            return ComparativeSelection(
-                outcome=SearchSelectionOutcome.RETAIN_BASELINE,
-                baseline_result=baseline,
-                candidate_result=candidate,
-                utility_delta=None,
-            )
-        baseline_u = baseline.utility_score or 0.0
-        candidate_u = candidate.utility_score or 0.0
-        delta = candidate_u - baseline_u
-        if candidate.passed and delta >= objective.min_utility_delta:
-            return ComparativeSelection(
-                outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
+                outcome=outcome,
                 baseline_result=baseline,
                 candidate_result=candidate,
                 utility_delta=delta,
             )
-        if baseline.passed:
-            return ComparativeSelection(
-                outcome=SearchSelectionOutcome.RETAIN_BASELINE,
-                baseline_result=baseline,
-                candidate_result=candidate,
-                utility_delta=delta,
-            )
-        return ComparativeSelection(
-            outcome=SearchSelectionOutcome.ABSTAIN,
-            baseline_result=baseline,
-            candidate_result=candidate,
-            utility_delta=delta,
+
+        # Missing mandatory evidence on either arm decides nothing.
+        if not baseline.evidence_complete or not candidate.evidence_complete:
+            return decide(SearchSelectionOutcome.ABSTAIN)
+        if not candidate.passed:
+            return decide(SearchSelectionOutcome.RETAIN_BASELINE if baseline.passed else SearchSelectionOutcome.ABSTAIN)
+        if not evaluation.comparison.clean or baseline.utility_score is None or candidate.utility_score is None:
+            return decide(SearchSelectionOutcome.ABSTAIN)
+        delta = candidate.utility_score - baseline.utility_score
+        if delta > 0 and delta >= objective.min_utility_delta:
+            return decide(SearchSelectionOutcome.SELECT_CANDIDATE, delta)
+        return decide(
+            SearchSelectionOutcome.RETAIN_BASELINE if baseline.passed else SearchSelectionOutcome.ABSTAIN,
+            delta,
         )
