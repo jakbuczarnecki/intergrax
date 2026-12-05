@@ -38,6 +38,8 @@ The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (ame
 
 Plan digest covered: 4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa
 
+Annotation (2026-12-05): the digest above is the batch reference; it is superseded by the signed plan digest `d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26` (see the approval section).
+
 The canonical plan file carries amendment A1. The counts measured at the implementation pin still return to the Operator (P-1b, Q-TYP05-02).
 
 Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-051-G, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
@@ -81,6 +83,8 @@ Commands and paths are only in the promoted plan §7; this ticket does not run p
 Operator words (verbatim): "Tak, wg rekomendacji" (2026-12-04T10:34:31+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2, row C3. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `4c27504959663521468b52eb91a13c5821c70c26620014a8ecf9028c7aa62dfa`.
 
 This note signs nothing. The digest is unsigned until a signing delegate signs it in the strict grammar. The canonical plan file carries amendment A1 (section 7, FRZ-TYP-05 OP-B red-first); the approval block above does not cover it. The counts measured at the implementation pin come back to the Operator (row P-1b, Q-TYP05-02).
+
+Annotation (2026-12-05): the statements of this note that the digest is unsigned and that amendment A1 is not covered are superseded by the signed plan digest `d6c4e14ef1b598f12612c7172c1cd69ef21334596e70396dc1de54e08fdf5e26` (see the approval section).
 
 ## Lifecycle state
 
