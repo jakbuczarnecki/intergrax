@@ -36,7 +36,7 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Provider budget authority: DEC-29 (`agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:340`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
 - OPEN: Provider-call cap: at most 20 live calls, 100000 total tokens and USD 5.
-- OPEN: No existing test proves a positive path from goal admission through planner and validator to a verification verdict (plan finding F-C-1): accept it as a required finding, or authorize a separate ticket for a probe.
+- OPEN: No existing test proves a positive path from goal admission through planner and validator to a verification verdict (plan finding F-C-1): accept it as a required finding, or require a positive result from the probe in this write-set before acceptance.
 - OPEN: authorize new test-tooling code against "No unapproved code changes" (MP:576).
 - OPEN: Priority places this package after II-W1-06, which depends on it (MP:696): run the probes before any baseline measurement.
 - OPEN: plan approval itself (not recorded).

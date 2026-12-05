@@ -71,6 +71,8 @@ Inputs: manifest, task id, seed, profile, remaining cap. Algorithm: verify the t
 
 Report: `uv run python -m testing_support.intelligence_x.baseline report --receipts .tmp/proof/T-IGX-140-F/<run> --out docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv` (one row per attempt, per-family statistics and uncertainty on stdout). Disclosure record lives in the custody log.
 
+Sealed populations (wave and final): their `run` commands are executed only by the custody party, with `--out` outside the repository and outside every agent context; the commands above with a repository or worktree `--out` apply to non-sealed populations only. `report` refuses per-attempt rows for a sealed population and releases only the allowed aggregates to the repository (MP:708, MP:710). This refusal is a negative case in `tests/qualification/intelligence_x/baseline` (to be built).
+
 Oracle invocation (tool to be built by II-W1-05):
 `uv run python -m testing_support.intelligence_x.workloads oracle --task <task.json> --receipt <receipt.json>`
 

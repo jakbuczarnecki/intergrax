@@ -22,7 +22,7 @@ Runnable deliverable: runnable dependency-graph and disposition checker in `test
 
 ## Plan digest
 
-Plan digest: eee3dc60a6e7b59061804134e29f0f5e4f7fed1fdc038076ac0d8e699bcb3295
+Plan digest: c67f6b1312a314435c7f3776b710d2428026a1915371abf2e13585431e6588c4
 Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
 ## Status

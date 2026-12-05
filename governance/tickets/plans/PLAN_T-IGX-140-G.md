@@ -74,11 +74,11 @@ uv run python scripts/docs/check_docs_domain_pairs.py
 
 ## Graph check
 
-Script to be built by this package: `testing_support/intelligence_x/gap/graph_check.py` (stdlib), tested by `uv run pytest tests/qualification/intelligence_x/gap -q -rfE` including a cycle, an unresolved reference and a missing package.
+Script to be built by this package: `testing_support/intelligence_x/gap/graph_check.py` (stdlib), tested by `uv run pytest tests/qualification/intelligence_x/gap -q -rfE` including a cycle, an unresolved reference, a missing package and a missing mandatory package edge.
 Inputs: `II-W1-07_DEPENDENCY_EDGES.csv` with header `from,to,kind,source` (`from` is the prerequisite, `to` the dependent; `kind` is `package` or `procedural`; `source` is an MP line) ; `II-W1-07_DISPOSITIONS.csv` with column `package_id`; the master plan.
-Algorithm: (1) read the 69 package ids from the `### II-Wn-nn` headings; dispositions must hold exactly these, once each; (2) parse the section 12 table (MP:3421-3456) into procedural edges; the CSV `procedural` edges must equal that set; every node there without a producer (external authorized input) is a root; (3) every `from` and `to` is a package id or a section 12 node; (4) topological sort over all edges.
+Algorithm: (1) read the 69 package ids from the `### II-Wn-nn` headings; dispositions must hold exactly these, once each; (2) parse the section 12 table (MP:3421-3456) into procedural edges; the CSV `procedural` edges must equal that set; every node there without a producer (external authorized input) is a root; (3) derive the expected `package` edges from the "Explicit dependencies" field of every `### II-Wn-nn` block, plus `ENTRY-Wn` -> each package of wave n (MP:3419) and `AC-14-RECORD` -> `II-W9-08` (MP:3458); the CSV `package` edges must equal that set; (4) every `from` and `to` is a package id or a section 12 node; (5) topological sort over all edges.
 Invocation: `uv run python -m testing_support.intelligence_x.gap docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DEPENDENCY_EDGES.csv docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DISPOSITIONS.csv governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`
-Expected output: `packages=69 nodes=<n> edges=<m> unresolved=0 procedural_mismatch=0 cycles=0`, exit 0; any nonzero counter exits 1.
+Expected output: `packages=69 nodes=<n> edges=<m> unresolved=0 procedural_mismatch=0 package_mismatch=0 cycles=0`, exit 0; any nonzero counter exits 1.
 
 ## Test contract
 

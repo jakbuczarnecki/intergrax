@@ -21,7 +21,7 @@ Runnable deliverable: runnable baseline runner in `testing_support/intelligence_
 
 ## Plan digest
 
-Plan digest: 9cff300d696ebdfa5fc9a95ce8151c755a20a40bd869d9ad7a32e4a1a4f8f7e5
+Plan digest: acab9dc397d70c1b1c4b6b4a2890847c440d75ace3373d7fbe56e0081165698f
 Plan: governance/tickets/plans/PLAN_T-IGX-140-F.md
 
 ## Status
