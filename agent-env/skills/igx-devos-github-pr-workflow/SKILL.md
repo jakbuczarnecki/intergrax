@@ -16,9 +16,9 @@ When the ticket is ready and publication is pre-authorized (otherwise escalate: 
    - C3 every required check is green on that SHA, none pending;
    - C4 `## Review` in the ticket records `Review: PASS @ <sha>` from another session;
    - C5 the merging session is neither implementer nor reviewer;
-   - C6 not a draft (`igx_gov pr-ready` marks it ready), mergeable, clean, base `development`;
+   - C6 not a draft (`igx_gov pr-ready` marks it ready), mergeable, clean, base `development`, up to date with `origin/development`;
    - C7 squash with the `Ref:` trailer;
    - C8 no path from `governance/merge_policy/protected_paths.yaml`; otherwise the Operator merges.
-   File Exchange PRs with one `coordination/**/SPEC.md` or `REPORT.md` need C2, C3 (File Exchange check), C6 and C7.
+   File Exchange PRs with one `coordination/**/SPEC.md` or `REPORT.md` need C2, C3 (File Exchange check), C6, C7 and the role match (SPEC: `Architect session:` line; REPORT: merged by its `executor_session`, not its verifier).
 
 No GitHub Issues integration — tickets live in `governance/tickets/`.

@@ -11,12 +11,17 @@ must hold, otherwise nothing is merged:
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ticket file;
 - C5 the merging session is neither the implementer nor the reviewer;
-- C6 not a draft, mergeable, clean merge state, base ``development``;
+- C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date);
 - C7 squash only, with the ``Ref:`` trailer in the squash body; never ``--admin`` or ``--auto``;
-- C8 no protected path (``governance/merge_policy/protected_paths.yaml``) is touched, else exit 3 (human merge).
+- C8 no protected path (``governance/merge_policy/protected_paths.yaml``, compared case-insensitively) is touched,
+  else exit 3 (human merge). The changed paths are the union of ``gh pr view`` files (capped at 100) and
+  ``git diff --name-only origin/development...<head>``; an unresolvable head fails closed.
 
-File Exchange PRs (one SPEC.md or REPORT.md under ``coordination/``, D-4) skip C1/C4/C5 and need the File Exchange
-check instead. Exit codes: 0 ok, 2 condition failed, 3 human merge required, 125 tool failure.
+The policy is read from the freshly fetched ``origin/development``, never from the working tree. File Exchange PRs
+(one SPEC.md or REPORT.md under ``coordination/``, D-4) skip C1/C4/C5 and need the File Exchange check plus the role
+match: a SPEC PR body names ``Architect session: <merging session>``; a REPORT receipt names the merging session as
+``executor_session`` and a different ``verifier.session_id``. Exit codes: 0 ok, 2 condition failed, 3 human merge
+required, 125 tool failure.
 """
 
 from __future__ import annotations
@@ -44,6 +49,8 @@ from scripts.governance.ticket_approval import (
 
 REPO = Path(__file__).resolve().parents[2]
 POLICY_REL = "governance/merge_policy/protected_paths.yaml"
+BASE_BRANCH = "development"
+BASE_REF = f"refs/remotes/origin/{BASE_BRANCH}"
 
 EXIT_OK = 0
 EXIT_FAIL = 2
@@ -58,10 +65,13 @@ DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.
 REVIEW_RE = re.compile(r"^Review:\s*PASS\s*@\s*([0-9a-f]{40})\s*$", re.MULTILINE)
 REVIEWER_RE = re.compile(r"^Reviewer session:\s*(\S+)\s*$", re.MULTILINE)
 REVIEW_SECTION_RE = re.compile(r"^##\s+Review\s*$(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
+ARCHITECT_RE = re.compile(r"^Architect session:\s*(\S+)\s*$", re.MULTILINE)
+RECEIPT_RE = re.compile(r"<!-- FILE_EXCHANGE_RECEIPT -->\s*```json\s*(.*?)\s*```", re.DOTALL)
 
 GREEN = frozenset({"SUCCESS", "SKIPPED", "NEUTRAL"})
 PR_FIELDS = (
-    "number,headRefOid,headRefName,baseRefName,isDraft,mergeable,mergeStateStatus,title,body,files,statusCheckRollup"
+    "number,headRefOid,headRefName,baseRefName,isDraft,mergeable,mergeStateStatus,title,body,files,changedFiles,"
+    "statusCheckRollup"
 )
 
 Runner = Callable[[Sequence[str]], "tuple[int, str, str]"]
@@ -113,8 +123,10 @@ def load_policy(text: str) -> Policy:
 
 
 def is_protected(path: str, patterns: Sequence[str]) -> bool:
-    path = path.replace("\\", "/")
-    for pattern in patterns:
+    # Case-insensitive: on a Windows checkout (core.ignorecase) `.Claude/settings.json` overwrites the real file.
+    path = path.replace("\\", "/").casefold()
+    for raw in patterns:
+        pattern = raw.casefold()
         if pattern.endswith("/"):
             if path.startswith(pattern):
                 return True
@@ -128,6 +140,46 @@ def is_file_exchange(files: Sequence[str], policy: Policy) -> bool:
         return False
     only = files[0].replace("\\", "/")
     return only.startswith(policy.fx_prefix) and PurePosixPath(only).name in {"SPEC.md", "REPORT.md"}
+
+
+def changed_paths(run: Runner, pr: dict[str, Any], head: str) -> list[str]:
+    """Union of the (capped) PR file list and the git diff against the fetched base; fail closed."""
+    if not SHA_RE.match(head):
+        raise ToolError(f"PR head {head!r} is not a 40-hex SHA")
+    code, _, err = run(("git", "rev-parse", "--verify", "--quiet", f"{head}^{{commit}}"))
+    if code != 0:
+        raise ToolError(f"PR head {head[:12]} does not resolve after the fetch: {err.strip()[:200]}")
+    listed = [str(f.get("path")) for f in pr.get("files") or ()]
+    diffed = _call(run, "git", "diff", "--name-only", f"{BASE_REF}...{head}").splitlines()
+    paths = sorted({p.replace("\\", "/") for p in [*listed, *diffed] if p})
+    expected = pr.get("changedFiles")
+    if isinstance(expected, int) and expected > len(paths):
+        raise ToolError(f"PR reports {expected} changed files but only {len(paths)} were resolved")
+    return paths
+
+
+def check_file_exchange_role(
+    run: Runner, head: str, path: str, pr: dict[str, Any], session: str, verdict: Verdict
+) -> None:
+    """D-4 role match: Architect publishes a SPEC, the Executor its own REPORT; the verifier never merges it."""
+    if PurePosixPath(path).name == "SPEC.md":
+        named = ARCHITECT_RE.findall(str(pr.get("body") or ""))
+        if named != [session]:
+            verdict.fail("FX: SPEC PR body needs exactly one 'Architect session: <merging session>' line")
+        return
+    blocks = RECEIPT_RE.findall(_show(run, head, path))
+    try:
+        receipt = json.loads(blocks[-1]) if len(blocks) == 1 else None
+    except json.JSONDecodeError:
+        receipt = None
+    if not isinstance(receipt, dict):
+        verdict.fail("FX: REPORT has no single parseable FILE_EXCHANGE_RECEIPT JSON block")
+        return
+    if receipt.get("executor_session") != session:
+        verdict.fail("FX: merging session is not the REPORT executor_session (Executor publishes its own REPORT)")
+    verifier = receipt.get("verifier")
+    if isinstance(verifier, dict) and verifier.get("session_id") == session:
+        verdict.fail("FX: merging session equals the REPORT verifier session")
 
 
 def check_name(entry: dict[str, Any]) -> str:
@@ -237,7 +289,7 @@ def evaluate(
 ) -> Verdict:
     verdict = Verdict(head=str(pr.get("headRefOid") or ""))
     head = verdict.head or ""
-    files = [str(f.get("path")) for f in pr.get("files") or ()]
+    files = changed_paths(run, pr, head)
 
     # C8 first: protected surfaces are never agent-merged, whatever else holds.
     hits = [p for p in files if is_protected(p, policy.protected)]
@@ -265,12 +317,21 @@ def evaluate(
     merge_state = str(pr.get("mergeStateStatus") or "")
     if merge_state not in {"CLEAN", "HAS_HOOKS"} and not (allow_draft and merge_state == "DRAFT"):
         verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN")
+    # Up to date in code, not only by the ruleset: the head must contain the fetched base tip.
+    code, _, err = run(("git", "merge-base", "--is-ancestor", BASE_REF, head))
+    if code == 1:
+        verdict.fail(f"C6: head is behind origin/{policy.base_branch}; update the branch and rerun the checks")
+    elif code != 0:
+        raise ToolError(f"git merge-base --is-ancestor {BASE_REF} failed ({code}): {err.strip()[:200]}")
 
     rollup = pr.get("statusCheckRollup") or []
     if is_file_exchange(files, policy):
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, policy.fx_required_checks):
             verdict.fail(err)
+        if not SESSION_RE.match(session):
+            return verdict
+        check_file_exchange_role(run, head, files[0], pr, session, verdict)
         return verdict
 
     for err in check_rollup(rollup, policy.required_checks):
@@ -309,10 +370,13 @@ def run_guard(
     policy_text: str | None = None,
 ) -> int:
     try:
-        policy = load_policy(policy_text if policy_text is not None else (REPO / POLICY_REL).read_text("utf-8"))
         pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
         branch = str(pr.get("headRefName") or "")
-        _call(run, "git", "fetch", "--quiet", "origin", f"refs/heads/{branch}")
+        _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}", f"refs/heads/{branch}")
+        # The policy comes from the fetched base, never from a (possibly edited) working tree.
+        policy = load_policy(policy_text if policy_text is not None else _show(run, BASE_REF, POLICY_REL))
+        if policy.base_branch != BASE_BRANCH:
+            raise ValueError(f"merge policy base_branch must be {BASE_BRANCH!r}")
         verdict = evaluate(run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready")
     except (ToolError, ValueError, KeyError, json.JSONDecodeError) as exc:
         print(f"[ERROR] igx_gov {action}: {exc}", file=sys.stderr)

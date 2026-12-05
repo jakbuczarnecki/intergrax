@@ -64,9 +64,32 @@ def make_pr(**over: object) -> dict:
     return pr
 
 
+VERIFIER = "local_55555555-5555-4555-8555-555555555555"
+REPORT_PATH = "coordination/enterprise-campaign/0001-demo/REPORT.md"
+
+
+def report_text(executor: str = MERGER, verifier: str = VERIFIER) -> str:
+    receipt = {"executor_session": executor, "verifier": {"session_id": verifier}}
+    return f"# REPORT\n\n<!-- FILE_EXCHANGE_RECEIPT -->\n```json\n{json.dumps(receipt)}\n```\n"
+
+
 class FakeRunner:
-    def __init__(self, pr: dict, *, ticket: str | None = None, remote: str = HEAD, diff: str = "") -> None:
+    def __init__(
+        self,
+        pr: dict,
+        *,
+        ticket: str | None = None,
+        remote: str = HEAD,
+        diff: str = "",
+        base_diff: str | None = None,
+        behind: bool = False,
+        resolves: bool = True,
+        report: str | None = None,
+    ) -> None:
         self.pr, self.ticket, self.remote, self.diff = pr, ticket or ticket_text(), remote, diff
+        listed = "".join(f"{f['path']}\n" for f in pr.get("files") or ())
+        self.base_diff = listed if base_diff is None else base_diff
+        self.behind, self.resolves, self.report = behind, resolves, report or report_text()
         self.calls: list[list[str]] = []
 
     def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
@@ -76,13 +99,19 @@ class FakeRunner:
             return 0, json.dumps(self.pr), ""
         if cmd[:2] == ["git", "ls-remote"]:
             return 0, f"{self.remote}\trefs/heads/igx/demo\n", ""
+        if cmd[:2] == ["git", "rev-parse"]:
+            return (0, HEAD, "") if self.resolves else (1, "", "unknown revision")
         if cmd[:2] == ["git", "show"]:
-            path = cmd[2].split(":", 1)[1]
+            rev, path = cmd[2].split(":", 1)
+            if path == am.POLICY_REL:
+                return (0, POLICY, "") if rev == am.BASE_REF else (128, "", "policy read from wrong rev")
+            if path.endswith("REPORT.md"):
+                return 0, self.report, ""
             return (0, self.ticket, "") if path == TICKET else (0, PLAN, "")
         if cmd[:2] == ["git", "merge-base"]:
-            return 0, "", ""
+            return (1, "", "") if self.behind and cmd[3] == am.BASE_REF else (0, "", "")
         if cmd[:2] == ["git", "diff"]:
-            return 0, self.diff, ""
+            return 0, self.base_diff if "..." in cmd[-1] else self.diff, ""
         return 0, "merged", ""  # git fetch, gh pr merge, gh pr ready
 
 
@@ -228,7 +257,7 @@ def test_c8_protected_path_requires_human_merge(path: str) -> None:
 def test_file_exchange_report_pr_is_agent_mergeable_without_ticket() -> None:
     pr = make_pr(
         body="Publish report.",
-        files=[{"path": "coordination/enterprise-campaign/0001-demo/REPORT.md"}],
+        files=[{"path": REPORT_PATH}],
         statusCheckRollup=checks(["File Exchange / validate-file-exchange"]),
     )
     runner = FakeRunner(pr)
@@ -284,3 +313,93 @@ def test_squash_commit_resolves_as_file_exchange_publication_commit(tmp_path: Pa
     squash = git("rev-parse", "HEAD")
     resolved = git("log", "-1", "--first-parent", "--format=%H", "development", "--", "coordination/x/REPORT.md")
     assert resolved == squash
+
+
+def test_c8_sees_protected_path_beyond_the_100_file_cap() -> None:
+    """F-1: gh lists at most 100 files; the git diff against the fetched base adds the hidden protected path."""
+    listed = [{"path": f"docs/bulk/{i:03d}.md"} for i in range(100)]
+    hidden = "scripts/governance/agent_merge.py"
+    diff = "".join(f"{f['path']}\n" for f in listed) + f"{hidden}\n"
+    runner = FakeRunner(make_pr(files=listed, changedFiles=101), base_diff=diff)
+    assert run(runner) == am.EXIT_HUMAN
+    assert ["git", "diff", "--name-only", f"{am.BASE_REF}...{HEAD}"] in runner.calls
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_c8_fails_closed_when_head_does_not_resolve() -> None:
+    runner = FakeRunner(make_pr(), resolves=False)
+    assert run(runner) == am.EXIT_TOOL
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_c8_fails_closed_when_changed_file_count_is_not_covered() -> None:
+    runner = FakeRunner(make_pr(changedFiles=5))
+    assert run(runner) == am.EXIT_TOOL
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".Claude/settings.json",
+        "agent-env/Rules/intergrax-core.md",
+        "Scripts/hooks/x.py",
+        "governance/Merge_Policy/protected_paths.yaml",
+        ".GITHUB/workflows/ci.yml",
+    ],
+)
+def test_c8_protected_paths_match_case_insensitively(path: str) -> None:
+    """F-2: on a Windows checkout a case variant overwrites the protected file."""
+    assert am.is_protected(path, am.load_policy(POLICY).protected)
+    assert run(FakeRunner(make_pr(files=[{"path": path}]))) == am.EXIT_HUMAN
+
+
+def test_c6_head_behind_fetched_base_blocks_even_when_clean() -> None:
+    """F-4: GitHub reports CLEAN for a stale branch unless the ruleset requires up to date."""
+    runner = FakeRunner(make_pr(), behind=True)
+    assert run(runner) == am.EXIT_FAIL
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_policy_is_read_from_fetched_base_not_working_tree() -> None:
+    """N-1: without an injected policy the guard reads it via git show origin/development:<policy>."""
+    runner = FakeRunner(make_pr())
+    assert am.run_guard("merge", 42, expect_sha=HEAD, session=MERGER, dry_run=True, run=runner) == 0
+    fetch = next(c for c in runner.calls if c[:2] == ["git", "fetch"])
+    assert f"+refs/heads/development:{am.BASE_REF}" in fetch
+    assert ["git", "show", f"{am.BASE_REF}:{am.POLICY_REL}"] in runner.calls
+    assert runner.calls.index(fetch) < runner.calls.index(["git", "show", f"{am.BASE_REF}:{am.POLICY_REL}"])
+
+
+def fx_report_pr() -> dict:
+    return make_pr(
+        body="Publish report.",
+        files=[{"path": REPORT_PATH}],
+        statusCheckRollup=checks(["File Exchange / validate-file-exchange"]),
+    )
+
+
+@pytest.mark.parametrize(
+    ("report", "needle"),
+    [
+        (report_text(executor=IMPL), "not the REPORT executor_session"),
+        (report_text(verifier=MERGER), "equals the REPORT verifier"),
+        ("# REPORT without receipt\n", "no single parseable"),
+    ],
+)
+def test_file_exchange_report_role_match(report: str, needle: str) -> None:
+    """F-3: the Executor publishes its own REPORT; the verifier never merges it."""
+    verdict = evaluate(fx_report_pr(), report=report)
+    assert verdict.code == am.EXIT_FAIL
+    assert any(needle in e for e in verdict.errors), verdict.errors
+
+
+def test_file_exchange_spec_needs_architect_session() -> None:
+    """F-3: a SPEC is published by the Architect named in the PR body."""
+    spec = {"files": [{"path": "coordination/x/0001-demo/SPEC.md"}]}
+    rollup = checks(["File Exchange / validate-file-exchange"])
+    missing = evaluate(make_pr(body="Publish spec.", statusCheckRollup=rollup, **spec))
+    assert any("Architect session" in e for e in missing.errors)
+    other = evaluate(make_pr(body=f"Architect session: {IMPL}\n", statusCheckRollup=rollup, **spec))
+    assert other.code == am.EXIT_FAIL
+    ok = evaluate(make_pr(body=f"Architect session: {MERGER}\n", statusCheckRollup=rollup, **spec))
+    assert ok.code == am.EXIT_OK, ok.errors
