@@ -110,7 +110,8 @@ def message_for(threshold: float, context: int, window: int) -> str:
         return (
             f"Session context ~{used}. Write the task checkpoint now "
             "(`.tmp/checkpoints/<session_id>.md`: state, SHA, open issues, next step) "
-            "and continue after compaction or in a fresh session."
+            "and continue after auto-compaction; an orchestrator hands off only per "
+            "agent-env/rules/intergrax-orchestrator-handoff.md."
         )
     return (
         f"Session context ~{used}. Close the current step and avoid speculative reads; "

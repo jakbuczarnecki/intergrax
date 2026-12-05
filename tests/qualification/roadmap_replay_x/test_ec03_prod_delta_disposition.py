@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Final
 
 import pytest
+import tests.qualification.roadmap_replay_x._prod_delta_disposition as disp
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
@@ -22,7 +24,6 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
 from tests.qualification.roadmap_replay_x._prod_delta_disposition import (
     REPLAY_X_L2_SCOPED_PROD_DELTA,
     REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS,
-    historical_evidence_invalidation_violations,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -121,12 +122,35 @@ def test_ec03_red_residual_witnesses_remain_unqualified_production_deltas() -> N
     assert red_paths.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
 
 
-def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate() -> None:
-    residual = ec03_residual_scoped_paths()
-    violations = historical_evidence_invalidation_violations(_REPO_ROOT)
-    unscoped_violations = [v for v in violations if v.startswith("unscoped_prod_delta:")]
-    assert unscoped_violations
-    assert residual.isdisjoint(REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS)
+def _synthetic_delta_repo(tmp_path: Path, path: str) -> tuple[Path, str]:
+    """Throwaway repo with one post-pin change of ``path``; returns the repo and its pin."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    git += ["-c", "commit.gpgsign=false"]
+    subprocess.check_call([*git, "init", "-q"])
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pin = ""
+    for content, message in (("x = 1\n", "pin"), ("x = 2\n", "delta")):
+        target.write_text(content, encoding="utf-8", newline="\n")
+        subprocess.check_call([*git, "add", "-A"])
+        subprocess.check_call([*git, "commit", "-q", "-m", message])
+        pin = pin or subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    return repo, pin
+
+
+@pytest.mark.parametrize("residual_path", sorted(ec03_residual_scoped_paths()))
+def test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate(
+    residual_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    # No accepted rows to re-check in the synthetic repo; the scoped path set stays the real one.
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", ())
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    root = residual_path.split("/", 1)[0]
+    assert disp.historical_evidence_invalidation_violations(repo) == (f"unscoped_prod_delta:{root}:{residual_path}",)
 
 
 def test_ec04_r11_lkw_exact_red_to_pass_transition() -> None:
@@ -155,36 +179,7 @@ def test_ec04_r11_lkw_path_specific_qualification_head() -> None:
 def test_ec04_r11_lkw_rejects_stale_ec03_head_for_path_in_prod_diff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import subprocess
-
-    import tests.qualification.roadmap_replay_x._prod_delta_disposition as disp
-
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    subprocess.check_call(
-        [
-            "git",
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@example.invalid",
-            "-c",
-            "commit.gpgsign=false",
-            "init",
-            "-q",
-        ],
-        cwd=repo,
-    )
-    target = repo / EC03_LKW_POLICY_WIRING_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("x = 1\n", encoding="utf-8", newline="\n")
-    subprocess.check_call(["git", "-C", str(repo), "add", "-A"])
-    subprocess.check_call(["git", "-C", str(repo), "commit", "-q", "-m", "pin"])
-    pin = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
-    target.write_text("x = 2\n", encoding="utf-8", newline="\n")
-    subprocess.check_call(["git", "-C", str(repo), "add", "-A"])
-    subprocess.check_call(["git", "-C", str(repo), "commit", "-q", "-m", "delta"])
-
+    repo, pin = _synthetic_delta_repo(tmp_path, EC03_LKW_POLICY_WIRING_PATH)
     stale_row = disp.ProdDeltaDisposition(
         path=EC03_LKW_POLICY_WIRING_PATH,
         disposition="EC04-DELTA-02 OD-EC-02-02 A; witness=PASS",

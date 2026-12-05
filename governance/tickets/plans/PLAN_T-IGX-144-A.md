@@ -1,33 +1,25 @@
-# PLAN T-IGX-144-A - Autonomous decisions instead of acceptance questions
+# PLAN T-IGX-144-A - Make the held-path freeze git-failure test location-independent
 
-Base: `development` @ 7b31cddc0. Branch: `claude/friendly-blackwell-a22fc5`.
+Base: `development` @ 93d1efd89. Branch: `igx/t-igx-143-a-freeze-test-hotfix`.
+CI hotfix for the push Regression gate run 47490452874 (job `governance-fast`).
 
 ## Evidence (2026-12-05)
 
-- Orchestrator sessions still end turns with acceptance questions to the Operator about roadmap and scope
-  choices ("Do you accept this recommendation?"). Escalation type "decision that changes scope or cost, or is
-  hard to reverse" in `igx-autonomy` and `intergrax-core` is broad enough to justify them.
-- The Stop hook lets `PLAN COMPLETE` and a fully ticked plan through, so a closing question after the last step
-  is never caught.
+- `tests/unit/governance/test_pfp_post_freeze_policy_gate.py::test_git_failure_is_an_error` failed with
+  `INACTIVE: the held-path freeze is not active; nothing is compared` instead of exit code 2.
+- The test expects `tmp_path / "plain"` to be outside any git repository. The repo conftest places pytest basetemp
+  under `build/pytest/<id>/` inside the checkout, so `git -C plain rev-parse ...` discovers the parent repository,
+  reads its committed INACTIVE record and the guard exits 0.
+- The guard `scripts/governance/verify_held_path_freeze.py` is correct and strips `GIT_*` variables, so
+  `GIT_CEILING_DIRECTORIES` cannot isolate the fixture.
 
 ## Steps
 
-- [x] 1. `agent-env/skills/igx-autonomy/SKILL.md`: answered choices (plan, ADRs, rules, Operator standing
-  directives: full autonomy, functional delivery first, take the recommended option) are decided by the agent
-  and recorded as `DECISION: <choice> (<reason>)`. Escalation types narrowed to forbidden action, missing access
-  or credentials, human-only acts (merge, integration, GitHub settings, named-owner signatures or dispositions),
-  irreversible effects outside the repository and unresolvable rule/plan/code contradictions. Closing questions
-  without the `ESCALATION:` prefix banned.
-- [x] 2. `agent-env/rules/intergrax-core.md` Autonomy section: the same in two short bullets.
-- [x] 3. `scripts/hooks/igx_stop_guard.py`: with an active plan, a message whose last three non-empty lines
-  contain one ending in `?` and that does not start with `ESCALATION:` is blocked once (also after
-  `PLAN COMPLETE` or the last ticked step); the repeat stop is let through and the plan cleared as before. With
-  open steps the existing loop-limited block gains the autonomy reason. No active plan: unchanged.
-- [x] 4. Unit tests in `tests/unit/governance/test_stop_guard.py`.
-- [x] 5. `sync_agent_env.py` adapters; re-pin the three changed paths in `test_claude_surface_unchanged.py`.
+1. Test fixture only: write a `.git` file containing `gitdir: missing-gitdir` into `plain`. Git discovery stops at
+   that file and fails with "not a git repository" regardless of where basetemp lives. The assertion (exit code 2)
+   is unchanged; the guard is not touched.
 
 ## Verification
 
-`uv run pytest tests/unit/governance/test_stop_guard.py tests/unit/governance/test_cursor_stop_guard.py
-tests/unit/governance/test_claude_surface_unchanged.py tests/unit/governance/test_agent_env_sync.py -q`;
+`uv run pytest tests/unit/governance/test_pfp_post_freeze_policy_gate.py -q`;
 `uv run python -m scripts.governance.igx_gov ticket`.

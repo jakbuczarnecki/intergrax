@@ -42,13 +42,13 @@ CLAUDE_SURFACE_PINS = {
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
-    # T-IGX-144-A (intentional): decide answered choices, narrowed escalation types, 2cb2d35a -> cc67c989.
-    "agent-env/rules/intergrax-core.md": "cc67c98953431dab3658fab6b5a43ac485215454",
+    # T-IGX-151-A (intentional): decide answered choices, narrowed escalation types, merged with development.
+    "agent-env/rules/intergrax-core.md": "705643f22680725f8dab26ba40d0ae67185349ee",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
-    ".claude/settings.json": "eb84fef80ac2ba35ba2f269a31efec1f612582d3",
+    ".claude/settings.json": "372de51a61dd70662003a000bb88e6a3bb12d495",
 }
 
 

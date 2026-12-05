@@ -24,6 +24,7 @@ from intergrax.contracts.host_orchestration_wiring_port import (
     HostOrchestrationApplicationWiringPort,
 )
 from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
@@ -101,6 +102,7 @@ class HostOrchestrationLoopInitSpec:
     execution_lineage_persistence: ExecutionLineagePersistence | None = None
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None
     event_bus: RuntimeEventBus | None = None
     application_wiring: HostOrchestrationApplicationWiringPort | None = None
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None

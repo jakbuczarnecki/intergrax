@@ -613,9 +613,17 @@ def test_malformed_product_write_paths_is_invalid_input(tmp_path, capsys, monkey
     "path", ["tests/unit/test_x.py", ".github/workflows/w.yml", "pyproject.toml", "uv.lock", "sub/conftest.py"]
 )
 def test_ci_defining_paths_are_always_protected(tmp_path, capsys, monkeypatch, path):
+    # T-IGX-146-A: a foreign CI-only change no longer voids by itself; without a green Regression gate on P's
+    # CI content it still stays OPEN and P is not evidence. Trust anchors (e.g. workflow files) still void.
     env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file(path), spec_edit=_verified("lib/"))
     code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
-    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+    reason = (
+        "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT"
+        if acc.is_trust_anchor(path)
+        else "FOREIGN_CI_CHANGE_GATE_NOT_GREEN:Regression gate"
+    )
+    assert code == 2 and reason in detail(out)["reasons"]
+    assert env.publication not in detail(out)["evidence_commits"]
 
 
 def _gate_rows(env: Env, rows: Sequence[tuple[int, str, str | None, str]]) -> list[dict]:
@@ -669,9 +677,16 @@ def test_unfinished_candidate_run_cannot_be_hidden_by_foreign_success(
     "path", ["scripts/ci/run_regression_gate_ci.py", "scripts/governance/x.py", "scripts/gates/g.py"]
 )
 def test_ci_script_paths_are_protected(tmp_path, capsys, monkeypatch, path):
+    # T-IGX-146-A: see test_ci_defining_paths_are_always_protected; all of scripts/ci/ is a trust anchor
+    # (D-2 stricter variant), so a foreign change to it still voids as before.
     env = merged_env(tmp_path, monkeypatch, foreign=_foreign_file(path), spec_edit=_verified("lib/"))
     code, out, _ = run_cli(env, env.runs("runs_success.json", tmp_path), capsys)
-    assert code == 2 and "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in detail(out)["reasons"]
+    anchor = acc.is_trust_anchor(path)
+    reason = (
+        "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" if anchor else "FOREIGN_CI_CHANGE_GATE_NOT_GREEN:Regression gate"
+    )
+    assert code == 2 and reason in detail(out)["reasons"]
+    assert env.publication not in detail(out)["evidence_commits"]
 
 
 def test_directory_entry_without_trailing_slash_covers_children(tmp_path, capsys, monkeypatch):
