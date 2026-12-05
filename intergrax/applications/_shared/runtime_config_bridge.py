@@ -77,6 +77,7 @@ from intergrax.llm_adapters.routing.context_bridge import build_routing_context_
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
@@ -267,8 +268,13 @@ def build_runtime_context_from_environment(
     *,
     llm_adapter: LLMAdapter | None = None,
     composition: ApplicationCompositionContext | None = None,
+    governance_service: GovernanceService | None = None,
 ) -> RuntimeContext:
-    """Build ``RuntimeContext`` from environment profile with resolved memory backends."""
+    """Build ``RuntimeContext`` from environment profile with resolved memory backends.
+
+    ``governance_service`` is forwarded unchanged to ``RuntimeContext.build``; omission
+    keeps ``production_mode`` fail-closed there.
+    """
     from dataclasses import replace
 
     config = materialize_runtime_config(
@@ -315,4 +321,5 @@ def build_runtime_context_from_environment(
         config=config,
         session_manager=session_manager,
         prompt_registry=prompt_registry,
+        governance_service=governance_service,
     )
