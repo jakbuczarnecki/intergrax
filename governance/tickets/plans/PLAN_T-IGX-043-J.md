@@ -1,10 +1,10 @@
 # PLAN T-IGX-043-J — PT-WF scaffold (ARCH-FREEZE development tor)
 
-Status: **plan §7 filled (autonomy fala 3, 2026-11-21)**; **§8 fala B2 (2026-11-21)** records E2–E4 noop and harness re-qualification on `af-dev-pt-wf`; **§9 wf-exec (2026-11-21)** documents provisional E2–E4 pytest anchors @ `e69e1ff58` (no product slice). E2–E4 product remains BLOCKED on Campaign B-1. Canonical wave: `WP12_TICKETS_DRAFT.md` row PT-WF; **AR-44**.
+Status: this plan is narrower than the PT-WF scope of the ticket: it covers the G-09 harness slice and the experiment / debug tenant-authority slice only, and claims **no FRZ row** (§4). E2–E4 product work remains BLOCKED on Campaign B-1. Canonical wave: `WP12_TICKETS_DRAFT.md` row PT-WF; **AR-44**. Signature and lifecycle state are recorded in the ticket, not in this file.
 
 ## 1. Purpose
 
-Close PT-WF prerequisites before RW milestone: G-09 tenant-scoped evaluation registry on STRICT/PRODUCT harness hosts, experiment workflow governance identity (see `PLAN_T-IGX-041-E` finding F-D5-07 as related prior art), and conditional E2–E4 repairs per Campaign B-1.
+Keep qualified on `development`: G-09 (tenant-scoped evaluation registry on STRICT/PRODUCT harness hosts) and tenant authority on the experiment workflow and debug surfaces (related prior art: finding F-D5-07 in `PLAN_T-IGX-041-E`). Conditional E2–E4 repairs and the RW gate tests of the ticket's other rows are not covered by this digest (§4.2).
 
 ## 2. Prerequisites
 
@@ -13,6 +13,8 @@ Close PT-WF prerequisites before RW milestone: G-09 tenant-scoped evaluation reg
 - No concurrent edit of `harness_host_runtime.py` with TENANT batch.
 
 ## 3. Write set (initial, to be detailed before `plan_pending`)
+
+Retained unchanged because the RW plan generator reads this heading and its tables. It is the initial indicative record, grants no write authority and is superseded by section 3A. The gate declaration of 3.1 is not covered by this digest (§4.2); the ticket reference to 3.1 points to this record.
 
 | Area | Paths (indicative) |
 |------|---------------------|
@@ -27,38 +29,66 @@ Close PT-WF prerequisites before RW milestone: G-09 tenant-scoped evaluation reg
 | --- | --- |
 | `tests/unit/architecture/test_rw_gates_transport_semantics.py` | NT-BND-06-1 — transport adapter must not construct or interpret `RuntimeEvent` semantics |
 
-## 4. Test contract (placeholder)
+## 3A. Write set (exact)
 
-- Red-first tests to be named in plan revision 2 (NT-WF-*).
-- Regression: subset of ENT-A and evaluation qualification nodes (TBD from WP-4 `rows.jsonl`).
-- `uv run python -m scripts.governance.igx_gov ticket` before push.
+| Path | Intent |
+|---|---|
+| `intergrax/applications/_shared/harness_host_runtime.py` | G-09; edit only to repair a failing node of §7 |
+| `intergrax/applications/_shared/evaluation_wiring.py` | G-09; same limit |
+| `intergrax/experiments/store.py` | Tenant-scoped list / get; same limit |
+| `intergrax/experiments/workflow.py` | Tenant authority on register / decide / run; same limit |
+| `intergrax/debug/router.py` | Tenant authority on debug routes; same limit |
+| `tests/unit/applications/test_harness_evaluation_wiring.py` | G-09 negatives and regression |
+| `tests/unit/debug/test_wf_debug_tenant_authority.py` | Debug tenant negatives |
+| `tests/unit/experiments/test_experiment_workflow.py` | Workflow tenant negatives |
+| `tests/unit/experiments/test_wf_experiment_store_tenant.py` | Store tenant negative |
+| `governance/tickets/T-IGX-043-J.md`, `governance/tickets/plans/PLAN_T-IGX-043-J.md` | Ticket and plan |
+
+No other path. `governance/tickets/plans/regression_scope_fc3_bundle.txt` is read only.
+
+**Tier statement:** product paths are inside the `intergrax/` package (Tier-0 `intergrax/experiments/`, `intergrax/debug/`; shared application wiring `intergrax/applications/_shared/`). Tests are under `tests/unit/`. No path under `agents/` or `applications/` changes, and no `intergrax/` module may gain an import from them.
+
+## 4. Test contract
+
+### 4.1 Covered
+
+The negatives of §7.1 and §7.5, the regression nodes of §7.3 and the commands of §7.4. They are slice evidence, not FRZ row evidence.
+
+### 4.2 Not covered by this digest
+
+| Item | State | Why / what it needs |
+|---|---|---|
+| FRZ-BND-06 (`NT-BND-06-1`, `tests/unit/architecture/test_rw_gates_transport_semantics.py`) | not covered | The file is absent, and the tracked queue adapter `intergrax/queueing/providers/document_store/document_store_task_queue.py` constructs a `RuntimeEvent`, so the gate needs a repair-or-boundary decision first: plan amendment |
+| FRZ-OWN-02 (`NT-OWN-02-1`, contract census) | not covered | test file absent; amendment |
+| FRZ-PLG-01, FRZ-PLG-02, FRZ-PLG-06, FRZ-PLG-07 (`test_rw_gates_plugin_contracts.py`) | not covered | test file absent; amendment |
+| FRZ-PRD-08 (`test_rw_gates_production_only_bypass.py`) | not covered | test file absent; amendment |
+| FRZ-TEN-01 and `NT-WF-A01` (`test_wf_tenant_evaluation_fail_closed.py`) | not covered | this digest adds and claims nothing for the row; the missing file needs an amendment |
+| E2 (`intergrax/runtime/execution/runtime.py`), E3 (`intergrax/compat/langchain/documents.py`), E4 beyond the landed tenant checks (`NT-WF-NEG-E2/E3/E4-01`) | BLOCKED on Campaign B-1 | product paths and negatives enter by amendment after B-1 |
+| Owner-repair batch (`tests/unit/applications/test_wf_fail_closed.py`, not present) | not started | amendment |
+
+The ticket's traceability to these rows stays open; signing this digest satisfies none of them.
 
 ## 5. Out of scope
 
-Same as ticket `T-IGX-043-J.md`.
+Everything of §4.2; TENANT work (T-IGX-051-A); FC-1 / FC-3 overlapping edits without a recorded merge order; `scripts/`, `.github/`; FRZ promotion; FCS; merge to the RW train; `ARCH_FREEZE_CLOSED`. `harness_host_runtime.py` is not edited concurrently with the TENANT batch or PT-FC1.
 
-## 6. Next steps (operator)
+## 6. Path to a green PT-WF regression
 
-1. Expand sections 3–4 with file-level diffs and node ids (delegate or architect session).
-2. Record plan digest in the ticket; move lifecycle to `plan_pending`.
-3. Operator or delegate approval line; then `plan_approved` and product work in `af-dev-pt-wf`.
+The ticket records the PT-WF regression as blocked (batch AF-W3-BATCH-15-19: 13 of 14 queue nodes red and 15 application reds). This digest does not claim that regression and grants no authority to repair paths outside §3A. Order: (1) run the §7 commands and record results; (2) every remaining red is attributed to an owner ticket; (3) a red owned by T-IGX-043-J outside §3A needs a plan amendment or a separate repair ticket with its own approval; (4) T-IGX-043-J is not closed while any attributed red stands.
 
 ## 7. Test contract (fala 3 — verified node ids)
 
-Notation: paths are pytest node ids on `development` @ `2c521ccd5` (verified with `uv run pytest --collect-only -p no:cacheprovider`, 2026-11-21). Logs: `.tmp/session/arch-freeze/REGRESSION-78-fala3/`.
+Notation: pytest node ids on `development`; the §7.1 and §7.3 ids were first collected @ `2c521ccd5` (2026-11-21, logs `.tmp/session/arch-freeze/REGRESSION-78-fala3/`).
 
-### 7.1 Negative tests (red-first, `NT-WF-*`)
+### 7.1 Negative tests (`NT-WF-*`; red-first not demonstrated, see §7.5)
 
 | Node id | Assertion | Pytest node id | Slice |
 |---------|-----------|----------------|-------|
 | NT-WF-G09-01 | STRICT + online registry without `tenant_id` → validation error contains `G-09` | `tests/unit/applications/test_harness_evaluation_wiring.py::test_validate_evaluation_wiring_strict_online_registry_requires_tenant` | G-09 (**green** @ `aac4b083b`) |
 | NT-WF-G09-02 | `assert_evaluation_assembly_valid` raises `EvaluationAssemblyError` for same wiring | `tests/unit/applications/test_harness_evaluation_wiring.py::test_validate_evaluation_wiring_strict_online_registry_requires_tenant` (second assert in test) | G-09 (**green**) |
 | NT-WF-G09-03 | baseline release requires trend comparison when configured | `tests/unit/applications/test_harness_evaluation_wiring.py::test_validate_evaluation_wiring_rejects_baseline_without_trend` | G-09 (**green**) |
-| NT-WF-NEG-E2-01 | Campaign B-1 runtime execution path (MEP §F E2) | `tests/unit/runtime/execution/` — **TBD** after B-1 | E2 (**BLOCKED**) |
-| NT-WF-NEG-E3-01 | LangChain `Document` compat seam (MEP §F E3) | `tests/unit/compat/langchain/` — **TBD** after B-1 | E3 (**BLOCKED**) |
-| NT-WF-NEG-E4-01 | experiments workflow governance id (F-D5-07) | `tests/unit/experiments/` — **TBD** after B-1 | E4 (**BLOCKED**) |
 
-New negative file (owner-repair batch, not started): `tests/unit/applications/test_wf_fail_closed.py` — holds `NT-WF-OWN-*` / `NT-WF-PLG-*` when FRZ row owners are scheduled.
+E2–E4 negatives are not part of this contract (§4.2). The "red-first" wording of the ticket test contract is superseded by §7.5.
 
 ### 7.2 FC-3 regression anchor (batch 78 file bundle; PLAN_T-IGX-043-C §6)
 
@@ -66,10 +96,10 @@ When `regression_nodes.txt` is absent from the plan package, use the file bundle
 
 `governance/tickets/plans/regression_scope_fc3_bundle.txt` (copied from `.tmp/session/arch-freeze/REGRESSION-78-fala1/regression_scope.txt` with path fixes).
 
-Command 3 (regression, one process; lock `D:/Projekty/_wt/_locks/pytest.lock`):
+Regression command (one process, one test slot):
 
 ```text
-uv run pytest $(grep -v '^#' governance/tickets/plans/regression_scope_fc3_bundle.txt | tr '\n' ' ') -p no:cacheprovider
+uv run pytest $(grep -v '^#' governance/tickets/plans/regression_scope_fc3_bundle.txt | tr '\n' ' ')
 ```
 
 (PowerShell: read non-comment lines from `regression_scope_fc3_bundle.txt` into one `pytest` invocation.)
@@ -86,9 +116,32 @@ ENV (fala 3): `uv sync --extra dev-ci` plus `langchain-core` / modality extras a
 
 ### 7.4 Commands (this ticket)
 
-1. G-09 / harness regression: `uv run pytest tests/unit/applications/test_harness_evaluation_wiring.py -p no:cacheprovider`
-2. FC-3 batch bundle: command in §7.2
-3. Before push: `uv run python -m scripts.governance.igx_gov ticket` with `Ref: governance/tickets/T-IGX-043-J.md`
+1. G-09 / harness: `uv run --frozen pytest tests/unit/applications/test_harness_evaluation_wiring.py`
+2. Tenant authority: `uv run --frozen pytest tests/unit/debug/test_wf_debug_tenant_authority.py tests/unit/experiments/test_experiment_workflow.py tests/unit/experiments/test_wf_experiment_store_tenant.py`
+3. FC-3 batch bundle: command in §7.2 (run in the background)
+4. Before push: `uv run python -m scripts.governance.igx_gov ticket` with `Ref: governance/tickets/T-IGX-043-J.md`
+
+No `-n`; `-p no:cacheprovider` is not used, because it aborts in this repo. The repository pytest plugin isolates cache and basetemp per invocation, so no cache or basetemp option is passed.
+
+### 7.5 Tenant-authority negatives and red-first procedure
+
+| Node id | Pytest node id | Assertion |
+|---|---|---|
+| NT-WF-TA-01 | `tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_authenticated_foreign_query_tenant_rejected` | authenticated caller naming a foreign tenant is rejected |
+| NT-WF-TA-02 | `tests/unit/debug/test_wf_debug_tenant_authority.py::test_wf_debug_experiment_cross_tenant_mutations_rejected` | cross-tenant experiment mutation is rejected |
+| NT-WF-TA-03 | `tests/unit/experiments/test_experiment_workflow.py::test_wf_session_registration_rejects_foreign_tenant` | foreign-tenant registration is rejected |
+| NT-WF-TA-04 | `tests/unit/experiments/test_experiment_workflow.py::test_wf_session_decide_rejects_foreign_experiment` | decision on a foreign experiment is rejected |
+| NT-WF-TA-05 | `tests/unit/experiments/test_experiment_workflow.py::test_wf_session_run_rejects_foreign_record_before_execution` | foreign record is rejected before execution |
+| NT-WF-TA-06 | `tests/unit/experiments/test_wf_experiment_store_tenant.py::test_experiment_store_scopes_list_and_get_by_tenant` | list and get are tenant scoped |
+
+Red-first procedure (not run for this digest; **no red-first claim** exists until its logs are recorded). The pin is the 40-hex HEAD of the implementation branch, recorded before running. Each group uses its own detached worktree (per `/igx-worktree`) at the prefix, overlaid with only the listed test files from the pin:
+
+| Group | Prefix | Overlay and command |
+|---|---|---|
+| NT-WF-TA-01..05 | `6e4017c86c8b1ca3ade3853793dbb48a9eabecb2` (parent of `2c6d7af1a`) | overlay `tests/unit/debug/test_wf_debug_tenant_authority.py` and `tests/unit/experiments/test_experiment_workflow.py`; `uv run --frozen pytest` with the five NT-WF-TA-01..05 node ids of the table above |
+| NT-WF-G09-01, -03 | `3497faa58d21095e1ac6dbec1dad0edfbd571c60` (parent of `aac4b083b`) | overlay `tests/unit/applications/test_harness_evaluation_wiring.py`; `uv run --frozen pytest` with the two node ids of §7.1 |
+
+NT-WF-TA-06 carries no red-first claim and is not part of the procedure. A negative is red-first only if it fails on its assertion at the prefix and the same command passes at the pin; a collection or import error is not a behavioural red and is recorded as such.
 
 ## 8. Continuation cross-ref (fala B2 — E2–E4 deferred, harness noop)
 
@@ -96,13 +149,13 @@ No product edit on paths in §3 rows **E2–E4** in this wave (Campaign **B-1** 
 
 ### 8.1 Harness re-qualification (G-09)
 
-Re-run §7.4 command 1 at head `bab8114d8` on branch `af-dev-pt-wf` (includes G-09 follow-up qualification from slice 1).
+Historical record: §7.4 command 1 was re-run at head `bab8114d8` on branch `af-dev-pt-wf` (includes G-09 follow-up qualification from slice 1).
 
 ```text
 uv run python -m pytest tests/unit/applications/test_harness_evaluation_wiring.py -q -o cache_dir=<scratch>/pt-wf-b2/cache --basetemp=<scratch>/pt-wf-b2/bt
 ```
 
-(`-p no:cacheprovider` aborts in this repo; use explicit `cache_dir` / `basetemp` per `PLAN_T-IGX-044-A` DEV-03 note.)
+(Historical command; the current commands of §7.4 pass no cache or basetemp options.)
 
 **12 passed** (2026-11-21). Logs: `.tmp/session/arch-freeze/REGRESSION-78-falaB2/` (optional).
 
@@ -112,15 +165,15 @@ Fala 5 close re-run @ `e61e5136a` on `af-dev-fala5-close` (development tor pin; 
 
 | Slice | Gate | Continuation |
 |-------|------|----------------|
-| E2 | Campaign B-1, MEP §F E2 | Fill `NT-WF-NEG-E2-01` node id in §7.1 after B-1 |
-| E3 | Campaign B-1, MEP §F E3 | Fill `NT-WF-NEG-E3-01` node id in §7.1 after B-1 |
-| E4 | Campaign B-1, MEP §F E4; F-D5-07 | Fill `NT-WF-NEG-E4-01` node id in §7.1 after B-1 |
+| E2 | Campaign B-1, MEP §F E2 | Name `NT-WF-NEG-E2-01` by plan amendment after B-1 |
+| E3 | Campaign B-1, MEP §F E3 | Name `NT-WF-NEG-E3-01` by plan amendment after B-1 |
+| E4 | Campaign B-1, MEP §F E4; F-D5-07 | Name `NT-WF-NEG-E4-01` by plan amendment after B-1 |
 
 Cross-ref: `PLAN_T-IGX-043-C` §2 (`SCOPE` includes Campaign B-1/B-2); `PLAN_T-IGX-041-E` (F-D5-07). Owner-repair batch (`tests/unit/applications/test_wf_fail_closed.py`) not started.
 
-## 9. wf-exec continuation (operator UNBLOCK @ `e69e1ff58`, 2026-11-21)
+## 9. wf-exec continuation (operator UNBLOCK @ `e69e1ff58`, 2026-11-21; historical record)
 
-Branch `af-dev-wf-exec` from pin `e69e1ff58` (`ci-smoke` G-09 centralization). **No** product edit on §3 paths E2–E4; Campaign B-1 still gates implementation (§8.2 unchanged).
+Branch `af-dev-wf-exec` from pin `e69e1ff58` (`ci-smoke` G-09 centralization). No E2–E4 product edit; Campaign B-1 still gates implementation (§8.2).
 
 ### 9.1 Documented provisional pytest anchors (not plan closure)
 
@@ -132,7 +185,20 @@ Branch `af-dev-wf-exec` from pin `e69e1ff58` (`ci-smoke` G-09 centralization). *
 
 SSOT continuation: `docs/project/maintainers/qualification/arch_freeze_program/continuation/WF_E2_E4_STATUS.md`.
 
-### 9.2 Verification (this wave)
+### 9.2 Verification of that wave
 
-- Harness §7.4 command 1: **skipped** — no harness / evaluation_wiring file change (operator: no full 12 unless product touch).
-- Before merge: `uv run python -m scripts.governance.igx_gov ticket` with `Ref: governance/tickets/T-IGX-043-J.md`.
+Harness command 1 was skipped then (no harness or `evaluation_wiring` change).
+
+## 10. Landed changes outside the write set (not approved by this digest)
+
+Commits referencing this ticket changed paths that §3A does not list. Signing this plan does not approve, authorize or review them; each needs a separate Operator authority record or an independent review.
+
+| Commit | Paths outside §3A |
+|---|---|
+| `e6b1d97f7` (2026-11-21) | `intergrax/applications/_shared/evaluation_assembly_resolver.py` |
+| `4179af496` (2026-11-23) | `intergrax/applications/_shared/harness_auth.py`, `intergrax/experiments/models.py`, `intergrax/experiments/persistence_contract.py`, `intergrax/rag/document_loaders/compat/legacy_runtime_document.py`, three test files |
+| other test and fixture commits of this ticket | test and fixture files not listed in §3A |
+
+## Plan digest
+
+Computed with `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-043-J.md`. The value is recorded outside this file, because a plan cannot contain its own digest.

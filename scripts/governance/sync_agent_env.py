@@ -145,10 +145,10 @@ _CURSOR_PLAN_DONE = (
     "verified candidate and report awaiting publication, not completion."
 )
 _CORE_MAY_COMMIT = (
-    "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right. "
-    "Implementer: its worktree branch and the `Ref:` trailer. Orchestrator: no commit. "
-    "`git push`, PR creation, merge, branch integration and GitHub settings stay human "
-    "(forbidden action: escalate, do not try)."
+    "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit "
+    "right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` "
+    "passes, `git push` own branch and `gh pr create`, unasked. Merge, force push, integration, "
+    "GitHub settings: human (escalate)."
 )
 _CURSOR_MAY_COMMIT = (
     "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "

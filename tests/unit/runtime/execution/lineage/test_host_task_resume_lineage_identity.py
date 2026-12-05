@@ -48,12 +48,14 @@ def _checkpoint(
     run_id: RunId,
     attempt_id: AttemptId,
     root_execution_id: ExecutionId,
+    task: Task,
 ) -> TaskCheckpoint:
     return TaskCheckpoint(
         task_id=task_id,
         tenant_id="tenant-a",
         resume_token="rt-host-resume",
         task_state=TaskState.WAITING_FOR_HUMAN,
+        task_snapshot=task.model_dump(mode="json"),
         runtime=minimal_runtime_checkpoint(
             task_id=task_id,
             run_id=run_id,
@@ -171,11 +173,20 @@ async def test_host_task_resume_uses_single_canonical_root_execution_id(
         "intergrax.runtime.execution.identity_authority.mint_execution_id",
         _track_mint,
     )
+    task = Task(
+        task_id=task_id,
+        tenant_id="tenant-a",
+        user_id="user-a",
+        message="resume lineage identity",
+        context=TaskContext(capability="agent.demo"),
+        agent_id="demo-agent",
+    )
     checkpoint = _checkpoint(
         task_id=task_id,
         run_id=run_id,
         attempt_id=attempt_id,
         root_execution_id=checkpoint_root,
+        task=task,
     )
     scope = build_execution_lineage_attempt_scope(
         tenant_id="tenant-a",
@@ -185,14 +196,6 @@ async def test_host_task_resume_uses_single_canonical_root_execution_id(
     )
     register_v1_attempt(persistence, scope)
     persistence.open_segment(scope, checkpoint_root)
-    task = Task(
-        task_id=task_id,
-        tenant_id="tenant-a",
-        user_id="user-a",
-        message="resume lineage identity",
-        context=TaskContext(capability="agent.demo"),
-        agent_id="demo-agent",
-    )
     captured: dict[str, ExecutionId] = {}
     host_execution = _build_host_execution(
         persistence,
@@ -252,6 +255,7 @@ async def test_host_task_resume_same_attempt_persists_two_segment_roots() -> Non
         run_id=run_id,
         attempt_id=attempt_id,
         root_execution_id=first_root,
+        task=task,
     )
     resume_task = Task(
         task_id=task_id,

@@ -47,6 +47,9 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.architecture.capability_graph_applications import application_capability_node_id
 from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
 from intergrax.tools.registry.factory import enabled_tool_ids_for_profile
@@ -69,12 +72,16 @@ def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> Inte
         QDRANT,
         SQLITE,
     )
+    from intergrax.integrations.contracts.ref import normalize_integration_binding
+    from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 
     if wiring_fails_closed(env):
         return IntegrationProfile(
             relational_store=SQLITE,
             notification_channel=LOG,
             document_parser=DOCLING,
+            # Explicit binding so gate wiring never falls back to INTERGRAX_EMBEDDING_PROVIDER (binds offline).
+            embedding_provider=normalize_integration_binding(lab_embedding_provider_slug()),
             vector_store=QDRANT,
             options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
         )
@@ -589,3 +596,39 @@ def _validate_graph_spec_capabilities(
         violations.append(str(exc))
 
     return violations
+
+
+_PACKAGE_GATE_MEMORY_QUALIFICATION_PREFIX = "igx-package-gate-memory-qual-"
+_package_gate_memory_admission_cache: list[MemoryProviderAdmissionEvidenceContext] = []
+
+
+def package_gate_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceContext:
+    """Qualify the built-in durable SQLite memory providers once per gate process (T-IGX-125-A).
+
+    Runs the canonical UserProfile suite plus restart-reopen proofs in an owned temp root and
+    returns platform-owned admission evidence. Failed proofs produce non-qualified / non-durable
+    evidence, so STRICT/PRODUCT admission still fails closed.
+    """
+    if _package_gate_memory_admission_cache:
+        return _package_gate_memory_admission_cache[0]
+    import asyncio
+    import uuid
+    from datetime import UTC, datetime
+
+    from intergrax.applications._shared.memory_builtin_qualification import (
+        qualify_builtin_sqlite_memory_providers,
+    )
+
+    root = Path(tempfile.mkdtemp(prefix=_PACKAGE_GATE_MEMORY_QUALIFICATION_PREFIX))
+    try:
+        result = asyncio.run(
+            qualify_builtin_sqlite_memory_providers(
+                root,
+                qualification_run_id=f"package-gate-memory-{uuid.uuid4().hex}",
+                reference_time_iso=datetime.now(UTC).isoformat(),
+            ),
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    _package_gate_memory_admission_cache.append(result.admission_evidence)
+    return result.admission_evidence

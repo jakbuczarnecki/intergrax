@@ -42,7 +42,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Sync dev-ci qualification dependencies
-        run: uv sync --frozen --extra dev-ci
+        run: uv sync --frozen --extra dev-ci --extra dev-ci-rag
       - name: L1/L2/L3 qualification
         run: uv run pytest tests/qualification/ent_audit_x/unit tests/qualification/ent_audit_x/integration tests/qualification/ent_audit_x/l3 -q
       - name: Enterprise audit CLI (FAST non-certifying real)

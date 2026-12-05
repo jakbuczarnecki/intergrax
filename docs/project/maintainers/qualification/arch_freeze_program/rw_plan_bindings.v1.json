@@ -351,9 +351,9 @@
     "FRZ-DEBT-03": {
       "negative_tests": [
         {
-          "nt_id": "NT-DEBT-03-1",
-          "node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-          "mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2).",
+          "nt_id": "NT-DEBT-03-1c",
+          "node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+          "mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c).",
           "owner_ticket": "T-IGX-051-H"
         }
       ],
@@ -509,9 +509,9 @@
     "FRZ-PLG-05": {
       "negative_tests": [
         {
-          "nt_id": "NT-PLG-05-1",
-          "node": "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py::test_sup_06a_altered_installed_file_refused",
-          "mechanism": "A plugin whose installed file no longer matches the attested digest is refused. Product composition does not bind the admission policy at the read pin.",
+          "nt_id": "NT-PLG-05-2",
+          "node": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file",
+          "mechanism": "STRICT host wiring refuses an installed plugin whose files no longer match the attested digest; dedicated product-composition witness node (NT-PLG-05-2; Q-A4-03, Operator Decision 2).",
           "owner_ticket": "T-IGX-043-A"
         }
       ],
@@ -520,7 +520,7 @@
         "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py",
         "tests/qualification/pdc_x/d6/test_d6_plugin_provenance.py"
       ],
-      "note": "Static reading at the read pin: no product composition passes PluginProvenanceAdmission or installed_digest_resolver=."
+      "note": "Static reading at the read pin: no product composition passes PluginProvenanceAdmission or installed_digest_resolver=. T-IGX-043-A amendment A4 (fix e083aa45f) composes the installed-tree digest resolver in STRICT host wiring for security-defense, tool and skill plugins; integration and context plugins are still discovered without provenance."
     },
     "FRZ-PLG-06": {
       "negative_tests": [
@@ -2529,8 +2529,8 @@
       "FRZ-DEBT-03": {
         "owner_ticket": "T-IGX-051-H",
         "seeded_red_required": true,
-        "negative_test_node": "tests/unit/architecture/test_rw_deps_core_ownership_declared.py::test_rw_dep_01a_core_requirement_has_declared_owner",
-        "mechanism": "Dependency-ownership gate. No seeded negative node specific to DEBT-03 exists at the read pin, so this node is not red-first evidence for the row. A seeded case for DEBT-03 has to add a temporary compatibility seam and see a gate report it; no node inventories such seams (Operator items packet, item 2)."
+        "negative_test_node": "tests/unit/architecture/test_rw_debt03_compatibility_seam_inventory.py::test_debt03_1c_gate_reports_seeded_temporary_compat_seam",
+        "mechanism": "The compatibility-seam inventory gate reports a seeded temporary compatibility seam in the frozen scope (NT-DEBT-03-1c)."
       },
       "FRZ-DEBT-04": {
         "owner_ticket": "T-IGX-051-F",
@@ -2544,8 +2544,8 @@
       },
       "FRZ-PLG-05": {
         "owner_ticket": "T-IGX-043-A",
-        "negative_test_node": "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py::test_sup_06a_altered_installed_file_refused",
-        "mechanism": "A plugin whose installed file no longer matches the attested digest is refused. Product composition does not bind the admission policy at the read pin."
+        "negative_test_node": "tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py::test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file",
+        "mechanism": "STRICT host wiring refuses an installed plugin whose files no longer match the attested digest; dedicated product-composition witness node (NT-PLG-05-2; Q-A4-03, Operator Decision 2)."
       },
       "FRZ-SEC-06": {
         "owner_ticket": "T-IGX-051-B",

@@ -65,10 +65,10 @@ def compatibility_text_from_assembled_messages(messages: tuple[ChatMessage, ...]
     final_user_content: str | None = None
     for index, message in enumerate(messages):
         content = message.content or ""
-        if message.role == "system" and content.startswith("[context:"):
-            blocks.append(content)
-        elif index == len(messages) - 1 and message.role == "user":
+        if index == len(messages) - 1 and message.role == "user":
             final_user_content = content
+        elif message.role in ("system", "user") and content.startswith("[context:"):
+            blocks.append(content)
     parts = list(blocks)
     if final_user_content is not None:
         parts.append(final_user_content)

@@ -16,6 +16,7 @@ from intergrax.context.contracts import (
 )
 from intergrax.context.provider_descriptor import build_provider_descriptor
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
@@ -58,8 +59,11 @@ class FragmentProvider:
         provider_id: str,
         sources: Iterable[ContextFragmentSource],
         fragments: Callable[[], list[ContextFragment]],
+        *,
+        origin: str = "test",
     ) -> None:
         self.provider_id = provider_id
+        self._origin = origin
         self._sources = frozenset(sources)
         self._fragments = fragments
 
@@ -73,7 +77,7 @@ class FragmentProvider:
             self.provider_id,
             provider_version="1.0.0",
             supported_sources=self._sources,
-            origin="test",
+            origin=self._origin,
         )
 
     async def collect(
@@ -96,6 +100,7 @@ def make_fragment(
     metadata: dict[str, object] | None = None,
     **extra: object,
 ) -> ContextFragment:
+    extra.setdefault("sensitivity", DataClassification.INTERNAL)
     return ContextFragment(
         fragment_id=fragment_id,
         source=source,
@@ -126,10 +131,17 @@ def assembly_request(budget_tokens: int = 4000) -> ContextAssemblyRequest:
     )
 
 
-def provider_context(adapter: BaseLLMAdapter, user_text: str) -> ContextProviderContext:
+def provider_context(
+    adapter: BaseLLMAdapter,
+    user_text: str,
+    *,
+    answered_call_ids: tuple[str, ...] = (),
+) -> ContextProviderContext:
+    calls = [{"id": call_id, "type": "function"} for call_id in answered_call_ids]
+    history = [ChatMessage(role="assistant", content="", tool_calls=calls)] if calls else []
     runtime = build_context_assembly_runtime_dependencies(
         runtime_config=RuntimeConfig(llm_adapter=adapter, production_mode=False),
-        messages=[ChatMessage(role="user", content=user_text)],
+        messages=[*history, ChatMessage(role="user", content=user_text)],
         max_output_tokens=64,
     )
     return ContextProviderContext(engine_id="pdc-d2", runtime=runtime)

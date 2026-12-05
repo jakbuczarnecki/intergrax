@@ -145,3 +145,101 @@ EX-D2-05 beyond NT-TRUST-05 (NT-RW-TRU-03, window enforcement) and EX-L-05 / PDC
 ### 8.8 To verify before approval
 
 Static reading only. Not verified: whether the existing provider-id binding (`trusted_provider_bindings.py`: `builtin.system_instructions` and `builtin.policy_overlay` map to `SYSTEM_CONTEXT`) is sufficient for the "host-bound" refusal in `provider_lifecycle.py` (the binding file is in the write set for that case); whether any LLM adapter requires context in the system slot; which of the listed tests actually break. Write-set overlap with `T-IGX-051-A` must be checked against branch `af-a4-051a`.
+
+## 9. Amendment A2: completion of the A1 tool-correlation and context-block bindings
+
+Status: DRAFT, not approved. No digest is claimed here. Append-only: sections 1-8 stay unchanged; where A2 conflicts with §8, A2 governs. Read pin (pre-change commit of A2): `af03e9aaa3d79ec537be1d7ddd92e6d8287379e9` (branch `af-impl-051c`, A1 implemented, not merged). No product edit before this section is signed.
+
+### 9.1 Facts at the read pin
+
+F1, history exclusion drops injected context. `intergrax/runtime/nexus/context/context_compiler.py:162-172`: with `include_session_history=False`, `compile` keeps only `system` messages and the last `user` message. Since A1-1 every non-host context block is `role="user"` and tool observations are `role="tool"`, so RAG and all other non-host blocks are removed.
+- Direct `ContextCompiler.compile`: the block is removed silently (scratch probe at the pin: result `['q']`).
+- Through `DefaultNexusContextEngine` with one RAG fragment and one user turn: assembly is refused with `ValueError: ucl_final_compile_mutated_plan` (`context_engine.py:502-509`, same probe). So on the engine path it fails loudly, not silently. This corrects the A1 session note, which called the drop silent from static reading.
+- The only product caller of `compile_chat_messages` with a message window is the engine, and it passes `provider_fragment_identity`.
+
+F2, `mem_xint4`. Node `tests/unit/runtime/nexus/context/test_mem_xint4_single_context_composition.py::test_custom_recording_context_engine_used_by_ce_tool_loop` (`:302-322`) fails with `unmatched tool_call_id: 'tc-1'`. Root cause: the test stages an observation `tc-1` in `state.iterative_tool_output_blocks` while `messages` holds only a user turn. The product loop (`iterative_tool_context_assembly.run_ce_bounded_tool_loop`) appends the assistant tool-call message (`intergrax/runtime/nexus/context/iterative_tool_context_assembly.py:192-196`, built from the round's `materialized_tool_calls`, `:172`, `:195`) before it stages the blocks (`:197`). The A1-3 refusal is raised at `intergrax/llm/messages.py:396` (`validate_tool_call_correlation`), called from `intergrax/context/formatter.py:76`. The fixture is a shape the loop does not build; A1-3 refuses it as designed. The fix is in the test.
+
+F3, reference fragment. `intergrax/runtime/nexus/artifacts/context_reference.py` `reference_fragment` defaults `tool_call_id` to the synthetic `artifact-ref:<artifact_id>`. No assistant message ever announces that id, so under A1-3 a default-built reference is always refused at assembly. Dropping the id instead is not enough: `intergrax/context/provider_lifecycle.py:301-310` refuses a `TOOL_OUTPUT` fragment without `tool_call_id` (PDC-D2-R009). No product caller of `reference_fragment` was found in `intergrax/`, `agents/` or `applications/`.
+
+F4, `xd_09`. Three nodes of `tests/qualification/pdc_x/xd/test_xd_09_artifacts_context.py` fail with an unmatched id: `test_xd09_reference_as_shipped_reaches_the_engine_output` (synthetic id), `test_xd09_spilled_output_reference_survives_engine_compaction_and_resolves` and `test_xd09_evidence_artifact_survives_compaction_and_cannot_be_deleted` (`call-0`, `call-1`). `_assemble_under_pressure` builds a window with no assistant tool call, although `tests/qualification/pdc_x/d2/_support.py::provider_context` already accepts `answered_call_ids`. A scratch probe with the linked fragment and `answered_call_ids=("call-0",)` assembled, kept the marker and dropped the filler. These three nodes are outside §8.5 command 2 and were not run before A1.
+
+### 9.2 Bindings
+
+**A2-1 History exclusion removes history only.** With `include_session_history=False`, `ContextCompiler.compile` keeps: every `system` message; the last user message; every message whose `entry_id` has a `provider_fragment_identity` entry with a source other than `SESSION_HISTORY`; and, for each kept `tool` message, the assistant message that announces its id together with all `tool` messages answering that assistant message. Relative order is unchanged. The decision uses typed identity and tool-call ids only, never the `[context:` text prefix. A message without identity that is none of the above is dropped, as before. The result passes `validate_tool_call_correlation`.
+
+**A2-2 No synthetic tool-call id.** `reference_fragment` takes `tool_call_id: str` as a required keyword argument and refuses a blank value with a `ValueError` naming `tool_call_id`. The `artifact-ref:` fallback is removed; the docstring states that the caller names the originating call. `provider_lifecycle.py` and A1-3 are not relaxed.
+
+**A2-3 Fixtures follow the product loop shape.** In `mem_xint4` the window gets the assistant tool-call message announcing `tc-1`; the assertion `recording.assemble_calls == 1` is unchanged. In `xd_09` every reference fragment names a call id and `_assemble_under_pressure` announces those ids through `answered_call_ids`; its assertions are unchanged.
+
+### 9.3 Red-first nodes (OP-B)
+
+Same method as §8.3: each RED node fails on an assertion (or `DID NOT RAISE`), not on collection or import, at the read pin; keep the log and its SHA256.
+
+New file H = `tests/unit/runtime/nexus/context/test_rw_trust_history_excluded_keeps_context_blocks.py`. New file R = `tests/unit/context/test_rw_trust_reference_fragment_requires_call_id.py`.
+
+| Id | Node | Assertion | Expected at pin |
+|----|------|-----------|-----------------|
+| NT-RW-TRU-06 | H `::test_history_excluded_keeps_provider_context_block` | direct `compile` with a RAG identity entry: the block content is in `result.messages` | RED |
+| NT-RW-TRU-06b | H `::test_history_excluded_engine_assembly_keeps_context_block` | engine assembly with one RAG fragment: the node catches `ValueError`, asserts none was raised, then asserts the block is in the assembled messages | RED |
+| NT-RW-TRU-06c | H `::test_history_excluded_keeps_tool_exchange` | `[user, assistant(tool_calls tc-1), tool tc-1 with TOOL_OUTPUT identity]`: assistant and tool message are both in the result, in order | RED |
+| NT-RW-TRU-06d | H `::test_history_excluded_still_drops_history` | a `SESSION_HISTORY` identity message and a plain prior assistant turn are absent | GREEN (control) |
+| NT-RW-TRU-06e | H `::test_history_excluded_ignores_text_prefix_without_identity` | a prior user message starting `[context:rag:` with no identity is absent | GREEN (control) |
+| NT-RW-TRU-07 | R `::test_reference_fragment_without_call_id_is_refused` | `pytest.raises((TypeError, ValueError), match="tool_call_id")` for the omitted and the blank id (two parameter cases) | RED |
+| NT-RW-TRU-07b | R `::test_reference_fragment_with_announced_call_id_assembles` | explicit id announced by an assistant message: the marker reaches the engine output as a `tool` message | GREEN (control) |
+
+Existing reds at the pin that A2 must turn green (recorded, not counted as red-first for product behaviour): the F2 node and the three F4 nodes.
+
+Existing assertions to change (record old and new line, none skipped): `tests/qualification/pdc_x/p6_repair/test_p6r_d8_composition.py` `test_the_reference_fragment_is_a_valid_provider_observation` (`:60`, add an explicit id) and `test_the_default_call_link_is_stable_per_artifact` (`:78-82`, it pins the removed fallback: inverted to "a call without id is refused").
+
+### 9.4 Write set of this amendment
+
+| File | In §8.4 | Reason |
+|------|---------|--------|
+| `intergrax/runtime/nexus/context/context_compiler.py` | no | holds the F1 filter; A2-1 |
+| `intergrax/runtime/nexus/artifacts/context_reference.py` | yes | A2-2 |
+| `tests/unit/runtime/nexus/context/test_rw_trust_history_excluded_keeps_context_blocks.py` (new) | no | nodes TRU-06..06e |
+| `tests/unit/context/test_rw_trust_reference_fragment_requires_call_id.py` (new) | no | nodes TRU-07, 07b |
+| `tests/unit/runtime/nexus/context/test_mem_xint4_single_context_composition.py` | no | F2 fixture repair |
+| `tests/qualification/pdc_x/xd/test_xd_09_artifacts_context.py` | no | F4 fixture repair; helper calls at `:154`, `:227` need the call id |
+| `tests/qualification/pdc_x/p6_repair/test_p6r_d8_composition.py` | no | pins the removed fallback |
+| `tests/qualification/pdc_x/d8/test_xd09_spill_and_context_reference.py` | yes | calls at `:151`, `:189` need the call id |
+| `governance/tickets/T-IGX-051-C.md` | yes | implementation record |
+
+`tests/qualification/pdc_x/d2/_support.py` is used unchanged. Anything else is a new amendment.
+
+Mechanical commit: the pre-commit gate checks whole staged files. A file of this table with existing ruff debt gets one separate commit with ruff safe fixes, format and `noqa` only. At the pin one such finding is known among the four newly added existing files: `I001` in the `mem_xint4` file.
+
+### 9.5 Verification (ENV as §8.5; one command per step, behind the pytest lock, Git Bash, from the worktree root)
+
+1. Red at the read pin (new test files only, product unchanged), then green after the change:
+
+```bash
+mkdir -p .tmp/proof/051c-a2 && python /d/Projekty/_wt/_locks/_acquire.py && { uv run --extra dev-ci --extra dev-ci-rag pytest tests/unit/runtime/nexus/context/test_rw_trust_history_excluded_keeps_context_blocks.py tests/unit/context/test_rw_trust_reference_fragment_requires_call_id.py -o cache_dir=D:/Projekty/_wt/_scratch/af-impl-051c/cache > .tmp/proof/051c-a2/nodes.log 2>&1; rm -f /d/Projekty/_wt/_locks/pytest.lock; tail -n 40 .tmp/proof/051c-a2/nodes.log; }
+```
+
+2. Regression (background run), at the read pin for the baseline and after the change; reds compared by node id and message:
+
+```bash
+mkdir -p .tmp/proof/051c-a2 && python /d/Projekty/_wt/_locks/_acquire.py && { uv run --extra dev-ci --extra dev-ci-rag pytest tests/unit/applications tests/unit/context tests/unit/llm tests/unit/runtime/nexus/context tests/unit/runtime/token_optimization tests/unit/runtime/execution/test_agentic_tool_context_feedback.py tests/unit/tools/providers/rag/test_rag_scope.py tests/qualification/ce_01 tests/qualification/ce_02 tests/qualification/pdc_x/d2 tests/qualification/pdc_x/d8 tests/qualification/pdc_x/xd/test_xd_09_artifacts_context.py tests/qualification/pdc_x/p6_repair/test_p6r_d8_composition.py tests/qualification/trace_x tests/integration/context -o cache_dir=D:/Projekty/_wt/_scratch/af-impl-051c/cache > .tmp/proof/051c-a2/regression.log 2>&1; rm -f /d/Projekty/_wt/_locks/pytest.lock; tail -n 40 .tmp/proof/051c-a2/regression.log; }
+```
+
+For the baseline run the two new test files are absent. Expected after the change: the F2 and F4 nodes green, no red that is absent from the baseline. The 28 reds carried from A1 verification stay recorded and are not addressed here. `tests/unit/applications` was not part of the A1 runs: its reds, if any, are established by the A2 baseline run; a change needed there is a new amendment.
+
+3. `uv run python -m scripts.governance.igx_gov ticket`
+
+### 9.6 Not covered by A2
+
+EX-D2-05 beyond NT-TRUST-05 and EX-L-05 / PDC-D2-R004 beyond NT-TRUST-06 (§8.6) stay open residuals of this ticket (see Q-A2-02). With `include_session_history=False`, a base window that already holds prior turns is still changed by the compiler after planning and therefore still refused with `ucl_final_compile_mutated_plan`. Budget degradation of a kept tool exchange and the position of `user` context blocks between an assistant tool call and its result are not changed. No closure, PASS, G2, M3 or FRZ claim.
+
+### 9.7 Open questions (Operator)
+
+| Id | Question | Recommended default | Consequence / cost |
+|----|----------|---------------------|--------------------|
+| Q-A2-01 | Shape of a reference fragment without a real call | require a real `tool_call_id` (A2-2) | public helper signature changes; no product caller found; p6r, d8 and xd09 tests edited. Alternative (drop the id, render as a `user` block) needs a relaxation of PDC-D2-R009 in `provider_lifecycle.py` |
+| Q-A2-02 | Q-TRU-04 settled "residuals in A2"; the approved A2 preparation does not include them | move EX-D2-05 and EX-L-05 to an A3 under the same ticket | the A1 and A2 fix can be reviewed and landed sooner; one more digest. Alternative: extend A2 before signing |
+| Q-A2-03 | `state.iterative_tool_output_blocks` is never cleared, and `provider_source_adapters.tool_inputs_from_rows` invents `tool-<index>` for a row without id | leave both fail-closed; record as a follow-up of this ticket | a second tool loop on the same state, or an id-less row, would be refused. Fixing either widens the write set |
+| Q-A2-04 | Does A2-1 keep the announcing assistant turn although history is excluded | yes, it belongs to the kept observation | the assistant text of that turn reaches the model; dropping it would leave an orphan tool message |
+
+### 9.8 To verify before approval
+
+Verified by a scratch probe at the pin: F1 both paths, and the announced-id repair for one linked `xd_09` fragment. Not verified: the full A2 change (nothing was edited); the result of `tests/unit/applications` (it holds callers with `include_session_history=False`) at the pin or under A2-1; that the F2 and all F4 nodes turn green after A2-3; that UCL keeps `entry_id` for every kept message in all strategies; whether any flow runs the CE tool loop twice on one state or sends id-less tool rows (Q-A2-03; only static search: one caller of `run_ce_bounded_tool_loop`, `tool_loop.py`); write-set overlap with branches other than `af-w1-051a` (for the files added here, `git diff --name-only 92370b20c..af-w1-051a` at `d52af82fe` shows none).

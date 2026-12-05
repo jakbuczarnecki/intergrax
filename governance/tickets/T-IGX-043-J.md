@@ -14,7 +14,7 @@ This scaffold records scope only. No PASS, FRZ promotion, or independent-verific
 
 ## Plan digest
 
-Plan digest: 3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d
+Plan digest: a090ddd27cdb89434f49bb9f1b8bde8220a2ea14cfb45bc10dc8256ceaab4254
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-J.md`](plans/PLAN_T-IGX-043-J.md).
 
@@ -44,11 +44,15 @@ Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designa
 
 ## Approved
 
-Approved: operator @ 2026-11-21T12:00:00+01:00
+Approved: operator-delegate @ 2026-12-04T19:27:29+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
 
-Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
+Superseded approval (historical; ticket `Plan digest:` line before this signature was `3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d`): operator @ 2026-11-21T12:00:00+01:00 | Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
 
+## Implementer session
 
+Implementer session: local_3271e255-3e28-4a68-bff2-fc03f72acb0e
 
 ## Test contract
 
@@ -198,3 +202,44 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write s
 **Regression slices @ HEAD `b6ed56d138a85a6472e07127da35fcebfe3dbe28`:** hosting **404 passed, 3 skipped** (exit 0); queue **75 passed, 14 failed** (exit 1; dispatcher rate-limit/retry nodes); app/other batch **NOT_EXECUTED** (pytest lock contention — long-running slice). Ancestry: `2c6d7af1a` ancestor=0; `c945260f`/`df2b99c6` **not** ancestors (semantic parity only, not fabricated).
 
 **Governance @ batch close:** phase_check3 **0**; pre-g2 **1** (11 OP-B); traceability **0**; igx_gov ticket — **FAIL** locally when `uv` absent from subprocess PATH (same class as ENT `test_run_qual_wave`).
+
+## Verification record (2026-12-04, signed digest a090ddd2, pin c00f1b4cad2d2634dd64719170f2d990dbc42047)
+
+No product edit: every node of plan sections 7.1, 7.3 and 7.5 is green at the pin.
+
+Results at the pin:
+
+| Run | Result |
+|-----|--------|
+| Plan verification run (`final.log`) | 159 passed |
+| FC-3 bundle, plan section 7.2, extras `dev-ci`, `dev-ci-rag`, `llm-ollama` (`fc3.log`) | 372 passed, 3 skipped |
+| Campaign B tracked negatives, T-IGX-065-A plan section 6 command 2 | 45 passed, 2 failed |
+
+The two tracked-negative failures are pre-existing and sit in the T-IGX-043-A file `tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py`, which this branch does not change:
+
+- `test_tier2_build_context_takes_posture_from_the_host` fails: the strict external contractor agent raises without a materialization binding.
+- `test_injected_human_decision_store_reaches_tool_wiring_context` times out after 300 s as a tracked target: the Python process hangs on exit. The cause of the hang is not diagnosed.
+- Run alone, the whole file gives 8 passed, 2 failed (the first node above and `test_strict_tier2_context_without_host_admission_configuration_fails_closed`), then the process hangs on exit.
+
+Owner, reported as T-IGX-065-A plan section 6 requires: T-IGX-043-A, PT-Q02 remediation. Nothing was repaired, skipped or removed from the matrix here.
+
+Red-first (plan section 7.5, assertion failures at the prefix, green with the same node ids at the pin). Logs are session artifacts under `.tmp/session/af-impl-gates/` of the `af-impl-gates` worktree:
+
+| Log | Run | sha256 |
+|-----|-----|--------|
+| `red-wfta.log` | NT-WF-TA-01..05 at prefix `6e4017c86c8b1ca3ade3853793dbb48a9eabecb2`: 5 failed (`200 == 403`, `404 == 403`, `ValueError` not raised) | `989c41fcd5fb0f47e7352051e2354cde825d46ef2a65e5f3edbb053c322f4dab` |
+| `red-g09.log` | NT-WF-G09-01 and -03 at prefix `3497faa58d21095e1ac6dbec1dad0edfbd571c60`: 1 failed (-01), 1 passed (-03) | `827a8a53892cb3ac55ed42b33a45f530c88f96b88a3a3ff4a7e22da446e512b7` |
+| `green-pin.log` | the same node ids at the pin (with the NT-REG-09-2 file): 12 passed | `98fa42afca4507e6b0f52ac256ea2ca502bccd8ec454df318cae9c37281d2113` |
+
+NT-WF-G09-01 fails on its assertion at the prefix, not on collection or import (2 items collected):
+
+```text
+>       assert not result.valid
+E       assert not True
+E        +  where True = EvaluationAssemblyValidationResult(valid=True, errors=()).valid
+tests\unit\applications\test_harness_evaluation_wiring.py:112: AssertionError
+```
+
+NT-WF-G09-03 passes at that prefix, so it carries no red-first claim.
+
+Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No FRZ, G2 or G6 claim.

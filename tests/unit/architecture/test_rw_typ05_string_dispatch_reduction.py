@@ -161,6 +161,57 @@ def test_nt_typ05_2_removing_seeded_lookup_restores_pass(tmp_path: Path) -> None
     assert "TYP_RATCHET_PASS" in pass_stdout
 
 
+def test_nt_typ05_3_new_string_keyed_dispatch_table_fails(tmp_path: Path) -> None:
+    """NT-TYP-05-3: a new string-keyed table of callables looked up by variable key fails the gate."""
+    fixture_root = tmp_path
+    surface = _minimal_contract_surface(fixture_root)
+    baseline_path = tmp_path / "baseline.json"
+    _write_fixture_baseline(baseline_path, surface, fixture_root)
+    (surface / "factory_table.py").write_text(
+        "def _make_alpha() -> int:\n"
+        "    return 1\n\n\n"
+        "def _make_beta() -> int:\n"
+        "    return 2\n\n\n"
+        '_KIND_TO_FACTORY = {"alpha": _make_alpha, "beta": _make_beta}\n\n\n'
+        "def build(kind: str) -> int:\n"
+        "    return _KIND_TO_FACTORY[kind]()\n",
+        encoding="utf-8",
+    )
+    code, stdout, stderr = _run_canonical_gate(baseline_path, surface=surface, fixture_root=fixture_root)
+    assert code == 1
+    assert "TYP_RATCHET_FAIL" in stdout
+    assert "typ05.string_keyed_dispatch_tables:" in stderr
+
+
+def test_nt_typ05_3c_plain_string_keyed_data_mapping_passes(tmp_path: Path) -> None:
+    """NT-TYP-05-3c: a string-keyed mapping to integer constants is not a dispatch table."""
+    fixture_root = tmp_path
+    surface = _minimal_contract_surface(fixture_root)
+    baseline_path = tmp_path / "baseline.json"
+    _write_fixture_baseline(baseline_path, surface, fixture_root)
+    (surface / "factory_table.py").write_text(
+        '_KIND_TO_RANK = {"alpha": 1, "beta": 2}\n\n\ndef rank(kind: str) -> int:\n    return _KIND_TO_RANK[kind]\n',
+        encoding="utf-8",
+    )
+    code, stdout, stderr = _run_canonical_gate(baseline_path, surface=surface, fixture_root=fixture_root)
+    assert code == 0, stderr
+    assert "TYP_RATCHET_PASS" in stdout
+
+
+def test_nt_typ05_3m_baseline_missing_required_key_fails(tmp_path: Path) -> None:
+    """NT-TYP-05-3m: a baseline without a required typ05 total is rejected."""
+    fixture_root = tmp_path
+    surface = _minimal_contract_surface(fixture_root)
+    baseline_path = tmp_path / "baseline.json"
+    _write_fixture_baseline(baseline_path, surface, fixture_root)
+    payload = json.loads(baseline_path.read_text(encoding="utf-8"))
+    payload["typ05"]["totals"].pop("string_keyed_dispatch_tables", None)
+    baseline_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    code, _stdout, stderr = _run_canonical_gate(baseline_path, surface=surface, fixture_root=fixture_root)
+    assert code == 2
+    assert "typ05.string_keyed_dispatch_tables: missing from baseline" in stderr
+
+
 def test_nt_typ05_2_canonical_ratchet_script_accepts_tracked_baseline() -> None:
     proc = subprocess.run(
         [

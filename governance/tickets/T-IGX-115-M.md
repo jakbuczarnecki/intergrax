@@ -58,6 +58,17 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+State note: diagnosis recorded in KR-15_POLLUTER.md: NOT FOUND, the reproduced reds are order-independent; independent review pending.
+
+## Evidence
+
+Base: `27f6eff4c` (run HEADs are listed in the record). Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-M/run1.txt` | `uv run pytest tests/unit/applications/test_harness_evaluation_wiring.py -q` | 12 passed | `f5b16fdce9c8cc54c0d5b7576d66b76d724c09ee0ce71bd5465907e1aa28cdf3` |
+| `.tmp/proof/115-M/run2.txt` | `uv run pytest tests/contract tests/qualification/compat_x tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py tests/unit/applications/test_harness_evaluation_wiring.py -q` | 23 failed, 451 passed | `3807261775bbda499c7bc9b53b864fdd322de9a4f240049b61a13b6b4951b885` |
+| `.tmp/proof/115-M/run3.txt` | `uv run pytest tests/qualification/compat_x -q` | 23 failed, 337 passed (branch 2f7b6a2a1) | `f26995a5b2555a3ebd4fa0cf98f2f52e823b2c925dd436833d7d12f210b0556e` |
+| `.tmp/proof/115-M/base.txt` | `uv run pytest tests/qualification/compat_x -q` | 23 failed, 337 passed (clean origin/development 27f6eff4c) | `5f0e7440f298b274cd4954fac424b171174a3316afa67d16a2171fe70a9f295b` |

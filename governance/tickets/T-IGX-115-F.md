@@ -58,6 +58,17 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+State note: diagnosis on branch `af-impl-kr`: record `continuation/kr/KR-19_IMPORT_CYCLE.md`, verdict CLOSURE CANDIDATE. Runs at 1758589d4. Independent review pending.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-F/run1.txt` | `uv run pytest tests/unit/test_dep1_dependency_foundation.py -q` | 6 passed | `d91ceb8630e7f01467e288a0dca88c087300fe514250b30d9626efa368426734` |
+| `.tmp/proof/115-F/run2.txt` | `uv run pytest tests/qualification/pdc_x/p6_repair/test_p6r_observability_import.py -q` | 7 passed | `97a8d1ee66a679a4065bb68e3f1c4a4428385aebd2d00eb28e7e4f93c4f9eb19` |
+| `.tmp/proof/115-F/run3.txt` | `uv run pytest tests/qualification/pdc_x/p6_repair tests/unit/test_dep1_dependency_foundation.py -q -p no:randomly` | 111 passed | `83de8c444713dcf987dd35ecc8b160337af6e4ee360f09534da580a21a584115` |
+| `.tmp/proof/115-F/run4.txt` | `uv run pytest tests/unit/test_dep1_dependency_foundation.py tests/qualification/pdc_x/p6_repair -q` | 111 passed | `e416db484f4915902b128823d4ddc8ee4bc8b6a13168634de1a876721392f699` |

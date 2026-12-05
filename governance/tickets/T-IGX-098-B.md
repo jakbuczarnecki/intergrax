@@ -51,6 +51,16 @@ Classifier/discovery changes; DUP-X re-pin; GCA product deltas.
 - Qualification: `uv run pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py -q` → **8 passed**, exit **0**.
 - Mechanical gates: `test_replay_x_prod_delta_empty_since_dup_x`, `historical_evidence_invalidated_by_later_changes` remain **FAIL** on `development` (explicit unscoped prod delta; not masked).
 
+## Owner checkpoint — EC-P-10 diagnosis (Enterprise Campaign, R10-R12)
+
+- R10 means the REPLAY-X mechanical gates green on `development`. They stay red: static measurement at `a447ac0c0` finds about 187 production paths changed since the DUP-X pin without a disposition (158 last changed under T-IGX-051-G), including the 5 EC03 RED residuals.
+- These dispositions are outside the Package C exact set. R10 and R12 residual moves to T-IGX-121-A; R10 and R12 are not satisfied by this ticket.
+- Test contract defect fixed: `test_ec03_residual_accounting_not_exempt_from_historical_invalidation_gate` required unscoped violations on the live repository, contradicting the mechanical gates. It is now a synthetic-repository negative control per residual path.
+- R11: scoped disposition published and independently verified (checkpoint above, 21 accepted / 5 residual).
+- Qualification (base `3f24b7bdb` plus this change), the six test-contract files in one command: **97 passed, 11 failed**. All EC03 disposition tests pass.
+- Failing, 3 mechanical gates: unscoped production delta (`historical_evidence_invalidated_by_later_changes` = 3, `vendor_neutrality_replay_failures` = 1 through `unexpected_prod_delta_for_vbn`). Moves to T-IGX-121-A.
+- Failing, 8 tests in `test_compat_x_pdc_x_p7_repin_delta.py`: current-head compatibility inventory drifted from the accepted pins (raw candidates 7489, accepted 7417; further shim paths). Not fixed here and not covered by T-IGX-121-A.
+
 ## Lifecycle state
 
 in_progress

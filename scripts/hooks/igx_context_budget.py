@@ -13,7 +13,8 @@ Enforcement class:
 * **advisory**: nothing stops the agent from ignoring it;
 * **not** a cost cap and says nothing about subscription limits.
 
-Window: ``IGX_CONTEXT_WINDOW_TOKENS``, else ``CLAUDE_CODE_AUTO_COMPACT_WINDOW``, else 200000.
+Window: ``IGX_CONTEXT_WINDOW_TOKENS``, else ``CLAUDE_CODE_AUTO_COMPACT_WINDOW``, else 200000. The team settings
+use 200000 (T-IGX-142-A; 120000 caused autocompact thrashing), so the default and the team value agree.
 ``IGX_TOKEN_HOOKS=0`` switches the hook off.
 """
 
@@ -109,7 +110,8 @@ def message_for(threshold: float, context: int, window: int) -> str:
         return (
             f"Session context ~{used}. Write the task checkpoint now "
             "(`.tmp/checkpoints/<session_id>.md`: state, SHA, open issues, next step) "
-            "and continue after compaction or in a fresh session."
+            "and continue after auto-compaction; an orchestrator hands off only per "
+            "agent-env/rules/intergrax-orchestrator-handoff.md."
         )
     return (
         f"Session context ~{used}. Close the current step and avoid speculative reads; "

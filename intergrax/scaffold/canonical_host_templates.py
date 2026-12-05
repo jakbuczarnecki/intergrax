@@ -252,7 +252,7 @@ def render_canonical_mcp_server_py(
             registry: AgentRegistryRead,
             route_prefix: str,
             tool_registry: object | None = None,
-            fails_closed: bool = False,
+            fails_closed: bool,
         ) -> FastMCP:
             """MCP tools mirror the HTTP API (canonical host task execution)."""
             _ = route_prefix
