@@ -869,28 +869,20 @@ def _validate_op_b_test_version_integrity(
         errors.append(f"{frz}: OP-B RED_AT_PREFIX pin_blob_sha does not match test file at pin_sha")
     if _valid_sha40(prefix_sha):
         prefix_tree_blob = _git_blob_for_path_at_commit(str(prefix_sha), rel_path)
-        if prefix_tree_blob == str(test_blob):
-            return
-        overlay_fix, overlay_blob = _overlay_test_blob_for_prefix(evidence_payload, str(prefix_sha), rel_path)
-        if overlay_fix is None or overlay_blob is None:
-            if prefix_tree_blob is None:
+        if prefix_tree_blob is None:
+            overlay_fix, overlay_blob = _overlay_test_blob_for_prefix(evidence_payload, str(prefix_sha), rel_path)
+            if overlay_fix is None or overlay_blob is None:
                 errors.append(f"{frz}: OP-B RED_AT_PREFIX test file {rel_path!r} missing at prefix_sha without overlay")
             else:
-                errors.append(f"{frz}: OP-B RED_AT_PREFIX test_blob_sha does not match test file at prefix_sha")
-            return
-        if overlay_blob != str(test_blob):
-            errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay test_blob_sha mismatch")
-        overlay_git_blob = _git_blob_for_path_at_commit(overlay_fix, rel_path)
-        if overlay_git_blob is None:
-            errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay fix_commit missing overlaid test file")
-        elif overlay_git_blob != str(test_blob):
-            errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay blob does not match test_blob_sha")
-        if prefix_tree_blob is not None and not (
-            overlay_fix != str(prefix_sha)
-            and _git_is_ancestor(str(prefix_sha), overlay_fix)
-            and _git_is_ancestor(overlay_fix, str(pin_sha))
-        ):
-            errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay fix_commit must lie between prefix_sha and pin_sha")
+                if overlay_blob != str(test_blob):
+                    errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay test_blob_sha mismatch")
+                overlay_git_blob = _git_blob_for_path_at_commit(overlay_fix, rel_path)
+                if overlay_git_blob is None:
+                    errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay fix_commit missing overlaid test file")
+                elif overlay_git_blob != str(test_blob):
+                    errors.append(f"{frz}: OP-B RED_AT_PREFIX overlay blob does not match test_blob_sha")
+        elif prefix_tree_blob != str(test_blob):
+            errors.append(f"{frz}: OP-B RED_AT_PREFIX test_blob_sha does not match test file at prefix_sha")
 
 
 def _validate_op_b_execution_graph(frz: str, node: dict[str, object], errors: list[str], *, git_validate: bool) -> None:
