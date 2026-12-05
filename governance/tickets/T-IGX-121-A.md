@@ -36,7 +36,26 @@ Production code changes; DUP-X re-pin; prefix or wildcard scoping; classifier ch
 
 ## Approved
 
-Not recorded. Awaiting signature of the plan digest above.
+Approved: operator-delegate @ 2026-12-05T06:36:28+01:00
+Delegation: governance/tickets/T-IGX-121-A.md@bd159b4ac7b3f011e98eabc47c6912d1ca871b03
+Delegate session: local_167c4ed8-d463-4c81-9af6-a08cb2971ae7
+
+R-2 attestation of the designated session (local_167c4ed8-d463-4c81-9af6-a08cb2971ae7):
+
+> I am a newly started session dedicated only to recording the approval of T-IGX-121-A. I continue no prior session,
+> had no prior role in this ticket, did no implementation or audit, and my mandate ends on recording.
+
+Checks run before recording (worktree `ec-s5`, branch `ec-s5-replay`, HEAD bd159b4ac7b3f011e98eabc47c6912d1ca871b03):
+
+- The delegation section designates this session id (confirmed against the app's metadata for this session).
+- `scripts/governance/plan_digest.py` on the plan gives c4f0b2d2d3d9dca12c20ac787c4920b31042f8e85a28cf28e84dff7dd3f5b8dc,
+  equal to the ticket digest and the delegated digest.
+- The plan write set equals the ticket write set (7 paths).
+- The plan blob is identical at 15b4c82110350f1d4b3d5649fede529506ee23d4, at the delegation commit and at HEAD
+  (dedfccd5b48a894bef4601d7d97fd07c5bf0eed6); plan and ticket had no uncommitted changes.
+- The transcript of the S5 implementer session contains the Operator answer "Sesja podpisująca (Recommended)".
+
+Assurance: `process_enforced`. This is a transcription by the designated session, not an Operator-written line.
 
 ## Operator signing delegation
 
@@ -60,4 +79,4 @@ section and move the lifecycle state to `plan_approved`. The mandate ends upon r
 
 ## Lifecycle state
 
-draft
+plan_approved
