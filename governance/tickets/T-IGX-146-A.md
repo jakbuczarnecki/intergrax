@@ -45,6 +45,22 @@ Plan: governance/tickets/plans/PLAN_T-IGX-146-A.md
 Changes to `coordination/README.md`, the File Exchange contract and templates, `check_file_exchange.py`, the
 Regression gate workflow, GitHub settings, merge rights, `intergrax/`, `agents/`, `applications/`.
 
+## Audit hardening
+
+The independent audit of PR 924 (`T-IGX-146-A_AUDIT_REPORT.md`, PR 937) failed on F-1. The orchestrator decided the
+following after the audit. These anchor extensions are stricter than D-2:
+
+- **F-1:** the whole `.github/workflows/` directory is a trust anchor, so a decoy workflow named "Regression gate"
+  voids acceptance. When a run record carries `workflowPath`/`path`, the "Regression gate" counts only for
+  `.github/workflows/unit-tests.yml`.
+- **F-2:** all of `scripts/ci/` is a trust anchor, not only `run_regression_gate_ci.py`. Residual: `tests/conftest.py`
+  and the `pyproject.toml` pytest settings stay tolerated CI-defining paths. While `tests/` is tolerated, they cannot be
+  anchored.
+- **N-3:** introducing commits are computed per commit (`git diff-tree`), so the tolerated paths are no longer passed
+  on the command line.
+- **N-1:** the CI-defining set misses gate inputs such as `testing_support/`, `fixtures/`, `scripts/codemods/`,
+  `scripts/public_adoption/` and `.python-version`. This existed before this ticket and goes to a follow-up ticket.
+
 ## Approved
 
 Approved: operator-delegate @ 2026-12-05T10:54:28+01:00

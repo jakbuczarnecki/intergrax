@@ -43,6 +43,8 @@ REQUIRED_WORKFLOWS = ("Regression gate", "File Exchange")
 PUBLICATION_WORKFLOW = "File Exchange"
 DEFAULT_TARGET = "origin/development"
 REGRESSION_WORKFLOW = "Regression gate"
+# When a run record carries its workflow file (`workflowPath` or `path`), only this file counts for the workflow name.
+WORKFLOW_PATHS = {"Regression gate": ".github/workflows/unit-tests.yml"}
 RUN_FIELDS = "databaseId,headSha,status,conclusion,workflowName,event,attempt,updatedAt,url"
 FAILED_CONCLUSIONS = frozenset({"failure", "timed_out"})
 RERUN_CONCLUSIONS = frozenset({"cancelled", "startup_failure", "skipped", "neutral", "stale"})
@@ -89,6 +91,15 @@ def _classify(run: dict[str, Any]) -> str:
     return "NOT_SUCCESS"
 
 
+def _workflow_file_ok(run: dict[str, Any], workflow: str) -> bool:
+    expected = WORKFLOW_PATHS.get(workflow)
+    for key in ("workflowPath", "path"):
+        value = run.get(key)
+        if expected is not None and value is not None:
+            return isinstance(value, str) and value.split("@", 1)[0] == expected
+    return True
+
+
 def workflow_state(
     runs: list[dict[str, Any]],
     shas: set[str],
@@ -98,7 +109,12 @@ def workflow_state(
 ) -> dict[str, Any]:
     events = {"push", "workflow_dispatch"} if allow_dispatch else {"push"}
     mine = [
-        r for r in runs if r.get("headSha") in shas and r.get("workflowName") == workflow and r.get("event") in events
+        r
+        for r in runs
+        if r.get("headSha") in shas
+        and r.get("workflowName") == workflow
+        and r.get("event") in events
+        and _workflow_file_ok(r, workflow)
     ]
     if not mine:
         return {"workflow": workflow, "state": "MISSING"}
@@ -218,15 +234,15 @@ def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     return paths | set(CI_DEFINING_PATHS) if paths else set()
 
 
-# Regression gate definition (T-IGX-146-A D-2, stricter variant): a foreign change here voids acceptance.
-REGRESSION_GATE_ANCHORS = frozenset({".github/workflows/unit-tests.yml", "scripts/ci/run_regression_gate_ci.py"})
+# Gate definition (T-IGX-146-A D-2 plus audit hardening F-1/F-2): every workflow file (a decoy workflow could reuse
+# the name "Regression gate") and every gate runner script; a foreign change here voids acceptance.
+TRUST_ANCHOR_PREFIXES = (".github/workflows/", "scripts/ci/")
 
 
 def is_trust_anchor(name: str) -> bool:
     """File Exchange trust anchor: a path component naming file_exchange / file-exchange (checker, reconciler,
-    contract and admission modules, their tests and fixtures, the File Exchange workflow), or the Regression gate
-    workflow and its runner script."""
-    if name in REGRESSION_GATE_ANCHORS:
+    contract and admission modules, their tests and fixtures), any workflow file or any `scripts/ci/` file."""
+    if name.lower().startswith(TRUST_ANCHOR_PREFIXES):
         return True
     return any("file_exchange" in part or "file-exchange" in part for part in name.lower().split("/"))
 
@@ -243,6 +259,16 @@ def foreign_ci_only(names: Sequence[str], product: set[str]) -> list[str] | None
                 return None  # (c): File Exchange trust anchor
             tolerated.append(name)
     return tolerated
+
+
+def introducing_commits(repo: Path, candidate: str, publication: str, paths: set[str]) -> list[str]:
+    """Non-merge commits on candidate..P that change any of `paths` (per commit, no path list on the command line)."""
+    out = []
+    for commit in fxc.git(repo, "rev-list", f"{candidate}..{publication}").splitlines():
+        names = fxc.git(repo, "diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", commit)
+        if paths.intersection(names.split("\0")):
+            out.append(commit)
+    return out
 
 
 def _diff_names(repo: Path, old: str, new: str) -> list[str]:
@@ -351,11 +377,10 @@ def reconcile(
             for commit in between:
                 if not any(_covered(name, protected) for name in _diff_names(repo, commit, publication)):
                     witnesses.add(commit)
-            literal = [f":(literal){name}" for name in sorted(tolerated)]
-            introduced = fxc.git(repo, "log", "--format=%H", f"{candidate}..{publication}", "--", *literal)
+            introduced = introducing_commits(repo, candidate, publication, set(tolerated))
             foreign = {
                 "paths": sorted(tolerated),
-                "commits": introduced.splitlines(),
+                "commits": introduced,
                 "gate_witnesses": sorted(witnesses),
                 "gate": None,
             }

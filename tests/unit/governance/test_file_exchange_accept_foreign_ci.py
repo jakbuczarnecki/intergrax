@@ -24,11 +24,9 @@ from tests.unit.governance.test_file_exchange_accept import (
 STAMP = "2026-12-01T11:00:00Z"
 TOLERATED = [
     "tests/unit/test_x.py",
-    ".github/workflows/w.yml",
     "pyproject.toml",
     "uv.lock",
     "sub/conftest.py",
-    "scripts/ci/other_ci_helper.py",
     "scripts/docs/d.py",
     "scripts/gates/g.py",
     "scripts/governance/x.py",
@@ -45,6 +43,10 @@ TRUST_ANCHORS = [
     ".github/workflows/file-exchange.yml",
     ".github/workflows/unit-tests.yml",  # Regression gate workflow (D-2 stricter)
     "scripts/ci/run_regression_gate_ci.py",  # Regression gate runner (D-2 stricter)
+    ".github/workflows/w.yml",  # any workflow file (audit F-1)
+    ".github/workflows/decoy.yml",
+    "scripts/ci/run_ci_smoke_pytest.py",  # any gate runner script (audit F-2)
+    "scripts/ci/other_ci_helper.py",
 ]
 
 
@@ -209,3 +211,46 @@ def test_default_loader_fetches_runs_for_gate_witnesses(tmp_path, monkeypatch):
     )
     assert env.mid in seen and env.publication in seen
     assert result["verdict"] == "ACCEPTED"
+
+
+def test_decoy_workflow_named_regression_gate_cannot_hide_red_real_gate(tmp_path, capsys, monkeypatch):
+    """Audit F-1: a foreign decoy workflow reusing the name "Regression gate" voids; a green decoy run never counts."""
+    env = _ci_env(tmp_path, monkeypatch, ".github/workflows/decoy.yml")
+    rows = _gate_rows(
+        env,
+        [
+            (1, env.candidate, "success", "2026-12-01T08:00:00Z"),
+            (2, env.mid, "failure", "2026-12-01T09:00:00Z"),
+            (3, env.mid, "success", "2026-12-01T09:30:00Z"),
+        ],
+    )
+    code, out, _ = run_cli(env, write_runs(tmp_path, rows), capsys)
+    d = detail(out)
+    assert code != 0 and verdict(out) != "ACCEPTED"
+    assert "PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT" in d["reasons"] and d["foreign_ci"] is None
+
+
+def test_runs_with_workflow_path_count_only_for_the_real_gate_file(tmp_path, capsys, monkeypatch):
+    """Audit F-1: when run records carry the workflow file, a decoy file's success is ignored."""
+    env = _ci_env(tmp_path, monkeypatch)
+    rows = _gate_rows(
+        env,
+        [(2, env.mid, "failure", "2026-12-01T09:00:00Z"), (3, env.mid, "success", "2026-12-01T09:30:00Z")],
+    )
+    rows[0]["workflowPath"] = ".github/workflows/unit-tests.yml"
+    rows[1]["path"] = ".github/workflows/decoy.yml@refs/heads/development"
+    code, out, _ = run_cli(env, write_runs(tmp_path, rows), capsys)
+    assert code == 2 and "FOREIGN_CI_CHANGE_GATE_NOT_GREEN:Regression gate" in detail(out)["reasons"]
+    rows[1]["path"] = ".github/workflows/unit-tests.yml@refs/heads/development"
+    code, out, _ = run_cli(env, write_runs(tmp_path, rows, "real.json"), capsys)
+    assert code == 0 and verdict(out) == "ACCEPTED"
+
+
+def test_many_tolerated_paths_do_not_hit_the_command_line(tmp_path, capsys, monkeypatch):
+    """Audit N-3: introducing commits are computed per commit, not with every path on the command line."""
+    names = [f"tests/unit/many/test_generated_module_with_a_long_name_{i:05d}.py" for i in range(1200)]
+    env = merged_env(tmp_path, monkeypatch, foreign=_two_files(*names), spec_edit=_verified("lib/"))
+    rows = _gate_rows(env, [(1, env.mid, "success", STAMP)])
+    code, out, _ = run_cli(env, write_runs(tmp_path, rows), capsys)
+    d = detail(out)
+    assert code == 0 and d["foreign_ci"]["commits"] == [env.mid] and len(d["foreign_ci"]["paths"]) == 1200
