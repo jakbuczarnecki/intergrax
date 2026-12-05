@@ -16,25 +16,31 @@ A sub-agent ends with exactly one line:
 
 ## Parent decides alone
 
-When the answer follows from the approved plan, an ADR, the repository rules (`intergrax-core`, `AGENTS.md`) or an existing pattern in the code:
+When the plan, an ADR, the repository rules (`intergrax-core`, `AGENTS.md`), an existing pattern in the code or an Operator standing directive answers the choice - including roadmap, priority and scope choices:
 
-1. Pick the option that stays inside scope, is reversible and matches existing code.
+1. Pick your own recommended option (in scope, reversible, matches existing code), act on it.
 2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.
-3. Record the decision as one line in the plan file under the step.
+3. Record it as `DECISION: <choice> (<reason>)` in your report and as one line in the plan file under the step.
 
-Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
+Operator standing directives (always in force):
+
+- Full autonomy: never ask for go-aheads, approval or acceptance of a recommendation.
+- Functional product delivery first: prefer work that delivers working runtime behaviour over governance or certification artifacts.
+- When options exist, take the recommended one.
+
+Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry, start the next step or accept a recommendation. A message that does not start with `ESCALATION:` never ends with a question to the Operator ("Do you accept...?", "Should I...?", "Czy przyjmujesz...?"); under an active plan the Stop hook blocks such a stop once.
 
 ## Escalate to the Operator
 
 Only for these types, in ONE message that starts `ESCALATION: <type>` and batches every open item:
 
-1. unplanned architectural problem
-2. decision that changes scope or cost, or is hard to reverse
-3. contradiction between plan and code or rules
-4. forbidden action needed (merge, force push, settings, secrets, protected paths)
-5. missing access
+1. forbidden action needed (force push, secrets, protected paths)
+2. missing access or credentials
+3. human-only act: merge, integration, GitHub settings, or a signature or disposition that needs a named human owner (e.g. a debt-register owner disposition)
+4. irreversible effect outside the repository
+5. contradiction between rules, plan and code that the agent cannot resolve
 
-Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
+Scope, cost, priority or roadmap choices are not escalation types: decide them as above. Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
 
 ## Limits
 

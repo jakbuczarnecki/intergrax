@@ -44,10 +44,10 @@ alwaysApply: true
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from the plan, ADRs, repo rules or existing code.
-- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
+- Execute the approved plan. Decide choices that plan, ADRs, rules, code or Operator directives (full autonomy, functional delivery first, take the recommendation) answer, roadmap/scope too; report `DECISION: <choice> (<reason>)`.
+- Never ask for go-aheads or acceptance. Stop only with `ESCALATION: <type>` (forbidden action; missing access; human-only act below or named-owner sign-off; irreversible external effect; unresolvable contradiction), batched with options and a recommendation.
 - In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
-- Sub-agents end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).
+- Sub-agents end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>` (`/igx-autonomy`).
 - Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify publication by the authorized publisher. Where the Operator owns publication, hand off the verified candidate and report awaiting publication, not completion.
 <!-- igx:authority end -->
 

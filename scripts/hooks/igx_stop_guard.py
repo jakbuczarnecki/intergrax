@@ -10,6 +10,9 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * allow when no visible assistant text exists (payload or transcript tail), because an escalation
   cannot be told apart from an ordinary stop;
 * allow when that text starts with ``ESCALATION:``;
+* block once when the text closes with a question to the Operator (any of its last three non-empty lines ends
+  with ``?``) without the ``ESCALATION:`` prefix, even after ``PLAN COMPLETE`` or the last ticked step: the agent
+  decides per ``igx-autonomy`` instead of asking; the next such stop is let through;
 * allow and clear the active plan when it starts with ``PLAN COMPLETE``;
 * allow when no open step is left (the active plan is cleared);
 * otherwise continue with the next open step.
@@ -49,6 +52,12 @@ KEYS = Path(".tmp") / "session" / "autonomy" / "stop-last-keys.json"
 MAX_BLOCKS = 3
 _TAIL_BYTES = 65536
 _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(.*\S)\s*$")
+_QUESTION_TAIL = re.compile(r"\?[\s*_`)\]\"'»”]*$")
+_QUESTION_LINES = 3
+QUESTION_REASON = (
+    "Do not end with a question to the Operator. Decide per igx-autonomy: take your recommended option, act on it "
+    "and record it as DECISION: <choice> (<reason>). Ask only in a message that starts with ESCALATION: <type>."
+)
 
 
 def find_root(start: Path | None = None) -> Path | None:
@@ -200,6 +209,28 @@ def _visible_message(data: dict) -> str:
     return ""
 
 
+def asks_operator(text: str) -> bool:
+    """True when one of the last few non-empty lines ends with a question mark (markdown decoration ignored)."""
+    lines = [line.strip() for line in text.strip().splitlines() if line.strip()]
+    return any(_QUESTION_TAIL.search(line) for line in lines[-_QUESTION_LINES:])
+
+
+def _question_block(root: Path, data: dict, signature: str) -> dict | None:
+    """Block a closing question once per plan state; the repeat is let through (loop protection)."""
+    state = _load_state(root)
+    key = f"question|{signature}"
+    event = _event_key(data, key)
+    tracked = bool(data.get("conversation_id") or data.get("generation_id"))
+    if tracked and state.get("last_event") == event and isinstance(state.get("last_result"), dict):
+        return state["last_result"]
+    if state.get("question") == key:
+        _save_state(root, {})
+        return None
+    result = {"decision": "block", "reason": QUESTION_REASON}
+    _save_state(root, {"question": key, "last_event": event, "last_result": result})
+    return result
+
+
 def _native_cursor(data: dict) -> bool:
     raw = data.get("last_assistant_message")
     if isinstance(raw, str) and raw.strip():
@@ -252,14 +283,19 @@ def decide(root: Path, data: dict) -> dict | None:
     if text.startswith("ESCALATION:"):
         _save_state(root, {})
         return None
+    open_steps = [step for done, step in steps if not done]
+    signature = f"{plan}|{sum(1 for done, _ in steps if done)}|{len(open_steps)}"
+    asks = asks_operator(text)
+    if asks and (text.startswith("PLAN COMPLETE") or not open_steps):
+        blocked = _question_block(root, data, signature)
+        if blocked is not None:
+            return blocked
     if text.startswith("PLAN COMPLETE"):
         _clear(root)
         return None
-    open_steps = [step for done, step in steps if not done]
     if not open_steps:
         _clear(root)
         return None
-    signature = f"{plan}|{sum(1 for done, _ in steps if done)}|{len(open_steps)}"
     state = _load_state(root)
     event = _event_key(data, signature)
     tracked = bool(data.get("conversation_id") or data.get("generation_id"))
@@ -276,6 +312,8 @@ def decide(root: Path, data: dict) -> dict | None:
         _save_state(root, {"last_event": event, "last_result": result} if tracked else {})
         return result
     reason = f"Open plan step: {open_steps[0][:160]}. Continue; stop only with ESCALATION: <type> or PLAN COMPLETE."
+    if asks:
+        reason = f"{QUESTION_REASON} {reason}"
     result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
     _save_state(
         root,

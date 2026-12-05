@@ -84,10 +84,10 @@ applications/ MAY import from agents/ and intergrax/
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from the plan, ADRs, repo rules or existing code.
-- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
+- Execute the approved plan. Decide choices that plan, ADRs, rules, code or Operator directives (full autonomy, functional delivery first, take the recommendation) answer, roadmap/scope too; report `DECISION: <choice> (<reason>)`.
+- Never ask for go-aheads or acceptance. Stop only with `ESCALATION: <type>` (forbidden action; missing access; human-only act below or named-owner sign-off; irreversible external effect; unresolvable contradiction), batched with options and a recommendation.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` passes, `git push` own branch and `gh pr create`, unasked. Merge, force push, integration, GitHub settings: human (escalate).
-- Sub-agents end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).
+- Sub-agents end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>` (`/igx-autonomy`).
 - Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook).
 <!-- igx:authority end -->
 

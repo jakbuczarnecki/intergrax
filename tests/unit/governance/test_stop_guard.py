@@ -225,3 +225,58 @@ def test_high_loop_count_does_not_replace_the_stall_limit(root: Path) -> None:
     out = _stop_raw(root, {"status": "completed", "loop_count": 50, "last_assistant_message": "still working"})
     assert _blocked(out)
     assert "followup_message" not in out
+
+
+def test_closing_question_after_plan_complete_is_blocked_once(root: Path) -> None:
+    message = "PLAN COMPLETE\nRecommendation: option A.\nCzy przyjmujesz tę rekomendację?"
+    out = _stop(root, message)
+    assert _blocked(out)
+    assert "igx-autonomy" in out["reason"] and "DECISION:" in out["reason"]
+    assert (root / ACTIVE).is_file()  # plan kept until the stop is let through
+    assert _stop(root, message) == {}  # loop protection: the repeat is allowed
+    assert not (root / ACTIVE).exists()
+
+
+def test_closing_question_with_no_open_steps_is_blocked_once(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [x] b\n", encoding="utf-8")
+    assert _blocked(_stop(root, "All steps done.\n\n**Should I open the PR?**"))
+    assert _stop(root, "All steps done.\n\n**Should I open the PR?**") == {}
+    assert not (root / ACTIVE).exists()
+
+
+def test_question_followed_by_option_list_is_detected(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n", encoding="utf-8")
+    assert _blocked(_stop(root, "PLAN COMPLETE\nWhich option do you prefer?\n- A\n- B"))
+
+
+def test_question_with_open_steps_names_autonomy_and_next_step(root: Path) -> None:
+    out = _stop(root, "Do you accept this recommendation?")
+    assert _blocked(out)
+    assert "DECISION:" in out["reason"] and "step two" in out["reason"]
+
+
+def test_escalation_question_is_allowed(root: Path) -> None:
+    assert _stop(root, "ESCALATION: missing access\nCan you grant the token?") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_plan_complete_without_question_is_allowed(root: Path) -> None:
+    assert _stop(root, "PLAN COMPLETE\nDECISION: option A (functional delivery first).") == {}
+    assert not (root / ACTIVE).exists()
+
+
+def test_question_without_active_plan_is_allowed(tmp_path: Path) -> None:
+    assert _stop(tmp_path, "PLAN COMPLETE\nDo you accept?") == {}
+
+
+def test_asks_operator_detection() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("igx_stop_guard_mod", HOOK)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.asks_operator("Done.\nShould I continue?")
+    assert mod.asks_operator("Czy przyjmujesz tę rekomendację?**")
+    assert not mod.asks_operator("Is it fast? Yes.\nline\nline\nDone.")
+    assert not mod.asks_operator("PLAN COMPLETE\nDECISION: A (reason)")
