@@ -15,6 +15,8 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-PLG-05 recorded as RED_AT_PREFIX from the tracked T-IGX-043-A A4 logs, witness rebound per Q-A4-03; recorded rows now 15 RED_AT_PREFIX, 5 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TEN-02 (T-IGX-078-D) and FRZ-DEBT-03 (T-IGX-051-H) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 17 RED_AT_PREFIX, 3 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TYP-05 (T-IGX-051-G) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 18 RED_AT_PREFIX, 2 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-DEBT-04 (T-IGX-051-F) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 19 RED_AT_PREFIX, 1 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -28,7 +30,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-DEBT-02 | RED_AT_PREFIX | f45b6464ced5 | T-IGX-051-H |
 | FRZ-DEBT-03 | RED_AT_PREFIX | 7e7bb3d7d7af | T-IGX-051-H |
-| FRZ-DEBT-04 | EVIDENCE_MISSING | - | T-IGX-051-F |
+| FRZ-DEBT-04 | RED_AT_PREFIX | cfba6798fb53 | T-IGX-051-F |
 | FRZ-EXE-02 | RED_AT_PREFIX | 77774cbd5daa66d599e9ab9ef8d98d5ed70f4f86 | T-IGX-043-A |
 | FRZ-OWN-05 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-PLG-05 | RED_AT_PREFIX | 157e1dc975ca | T-IGX-043-A |
@@ -39,7 +41,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
 | FRZ-TYP-03 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
-| FRZ-TYP-05 | EVIDENCE_MISSING | - | T-IGX-051-G |
+| FRZ-TYP-05 | RED_AT_PREFIX | 27f6eff4c870 | T-IGX-051-G |
 | FRZ-RPL-04 | RED_FIRST_OUT (unchanged) | - | - |
 
 ## Rows
@@ -226,12 +228,18 @@ Seeded red-first (OD-AF-CLOSE-B2 seeded-red duty), manufactured on purpose and n
 - Seeded red-first (T-IGX-051-H amendment A1): the seed commit admits a synthetic seam into the inventory and NT-DEBT-03-1c FAILED; the revert PASSED at identical test_blob_sha. The seed is manufactured on purpose. No existing seam is removed. Not FRZ closure.
 - Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
-### FRZ-DEBT-04 - EVIDENCE_MISSING
+<a id="frz-debt-04"></a>
+### FRZ-DEBT-04 - RED_AT_PREFIX
 
-Mechanism: PARTIAL inside frozen scope = 0: a PARTIAL entry without a disposition fails (NT-DEBT-04-1).
+Mechanism: PARTIAL inside frozen scope = 0: A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3).
 
-The cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.
+Mechanism-aligned prefix FAILED: the inventory gate accepted a register that declares an undisposed PARTIAL row. The identical test PASSED once the gate checks declarations against Table B and the exception register (T-IGX-051-F amendment A1).
 
+- Witness: `tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails`, blob `babc47a6a1b79126cb54834d527a28650382564c`.
+- Prefix `cfba6798fb530b0808c518b5493c9194c7f22073`: FAILED (7 failed, 12 passed in 1.43s). Fix and pin `489a1313b6df0ad9778a6663fdb33ae88ff9cd28`: PASSED (19 passed in 0.94s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-DEBT-04_prefix_cfba6798.log`, `RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_489a1313.log`.
+- The disposed row PDC-D6-R024 stays PARTIAL (exception EX-D6-05, owner T-IGX-051-B).
+- Earlier non-counted measurement: the previously cited node does not collect at the prefix (ImportError) and it tests the evaluation digest guard, not an inventory of PARTIAL entries.
 - `tests/unit/architecture/test_rw_gates_eval_digest_denied.py::test_nt_debt_04_enforce_eval_run_digest_guard` - not counted; prefix `8bdb0038d7a8` COLLECTION_ERROR (run exit 1), pin PASSED (run exit 1); test blob `f38ed9330481c1ca1a3063d912576ade549f1122` from `866025070547`; log sha256 `847eef1e2e05dd486c21096817a05f8d1bc8e4f797e144557a03c49d6cdd5c55`
 
   ```text
@@ -512,3 +520,12 @@ Historical non-counted ratchet probe nodes retained below.
   E       assert 2 == 0
   E        +  where 2 = CompletedProcess(args=['<replay-worktree>\\.venv\\Scripts\\python.exe', '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py'], returncode=2, stdout='', stderr="<user-home>\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe: can't open file '<replay-worktree>\\\\scripts\\\\maintenance\\\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory\n").returncode
   ```
+
+<a id="frz-typ-05"></a>
+### FRZ-TYP-05 - RED_AT_PREFIX
+
+- Witness: `tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails`, blob `0952fae34d4db8859e49ee16c4c95dc24324b053`.
+- Prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` (only the amended test file overlaid from the fix commit): FAILED (2 failed, 6 passed in 10.68s). Fix and pin `00c9832a67da464095238d7998ba831fea68f680`: PASSED (8 passed in 7.29s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_27f6eff4.log`, `RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log`.
+- Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.

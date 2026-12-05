@@ -3,8 +3,8 @@ $ git rev-parse HEAD (pin)
 $ uv run --frozen pytest tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py
 ============================= test session starts =============================
 platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
-cachedir: build\pytest\34944-bb846d03\pytest-cache
-rootdir: D:\Projekty\_wt\intergrax\af-impl-typ
+cachedir: build\pytest\64372-3ef4c0f2\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\t5-pin
 configfile: pyproject.toml
 plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
 asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
@@ -13,5 +13,5 @@ collected 8 items
 tests\unit\architecture\test_rw_typ05_string_dispatch_reduction.py ..... [ 62%]
 ...                                                                      [100%]
 
-============================== 8 passed in 2.63s ==============================
+============================== 8 passed in 7.29s ==============================
 exit=0
