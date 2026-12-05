@@ -26,4 +26,4 @@ As listed in the plan; no code, tests, settings, hooks or merge policy; no other
 
 ## Lifecycle state
 
-plan_approved
+in_progress
