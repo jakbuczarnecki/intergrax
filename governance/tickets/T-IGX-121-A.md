@@ -12,6 +12,8 @@ Plan digest: c4f0b2d2d3d9dca12c20ac787c4920b31042f8e85a28cf28e84dff7dd3f5b8dc
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-121-A.md`](plans/PLAN_T-IGX-121-A.md).
 
+Implementer session: local_d65ef5d5-4969-43cc-87b9-cf937747cf7a
+
 ## Write set
 
 ```text
