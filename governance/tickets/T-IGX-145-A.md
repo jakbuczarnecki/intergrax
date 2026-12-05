@@ -49,6 +49,13 @@ GitHub settings (Operator applies them), the Cursor `integrator` role and OD-AF-
 `applications/`, enabling GitHub auto-merge, merge into any branch other than `development`, File Exchange acceptance
 verdicts.
 
+## Accepted residuals (audit, D-4)
+
+- File Exchange role match is honour-system: the SPEC PR `Architect session:` line and `igx_gov merge --session` are
+  self-declared while agents share the Operator's GitHub token; the guard cannot bind a session id to a role or a PR
+  author. A REPORT merge is tied to its receipt `executor_session` and excluded for its verifier, under the same
+  self-declared `--session`. Acceptance stays a separate step, so the effect is publication, not acceptance.
+
 ## Approved
 
 Approved: operator-delegate @ 2026-12-05T10:54:28+01:00

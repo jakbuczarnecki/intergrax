@@ -150,7 +150,7 @@ def changed_paths(run: Runner, pr: dict[str, Any], head: str) -> list[str]:
     if code != 0:
         raise ToolError(f"PR head {head[:12]} does not resolve after the fetch: {err.strip()[:200]}")
     listed = [str(f.get("path")) for f in pr.get("files") or ()]
-    diffed = _call(run, "git", "diff", "--name-only", f"{BASE_REF}...{head}").splitlines()
+    diffed = _call(run, "git", "diff", "--name-only", "--no-renames", f"{BASE_REF}...{head}").splitlines()
     paths = sorted({p.replace("\\", "/") for p in [*listed, *diffed] if p})
     expected = pr.get("changedFiles")
     if isinstance(expected, int) and expected > len(paths):
@@ -272,7 +272,9 @@ def check_ticket(run: Runner, head: str, ticket: str, session: str, verdict: Ver
         if code != 0:
             verdict.fail(f"C4: reviewed commit {reviewed[:12]} is not an ancestor of the head")
             return
-        changed = [p for p in _call(run, "git", "diff", "--name-only", reviewed, head).splitlines() if p]
+        changed = [
+            p for p in _call(run, "git", "diff", "--name-only", "--no-renames", reviewed, head).splitlines() if p
+        ]
         extra = [p for p in changed if p != ticket]
         if extra:
             verdict.fail(f"C4: commits after the reviewed {reviewed[:12]} change more than the ticket: {extra[:5]}")

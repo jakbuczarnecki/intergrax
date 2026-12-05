@@ -322,7 +322,7 @@ def test_c8_sees_protected_path_beyond_the_100_file_cap() -> None:
     diff = "".join(f"{f['path']}\n" for f in listed) + f"{hidden}\n"
     runner = FakeRunner(make_pr(files=listed, changedFiles=101), base_diff=diff)
     assert run(runner) == am.EXIT_HUMAN
-    assert ["git", "diff", "--name-only", f"{am.BASE_REF}...{HEAD}"] in runner.calls
+    assert ["git", "diff", "--name-only", "--no-renames", f"{am.BASE_REF}...{HEAD}"] in runner.calls
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
@@ -403,3 +403,47 @@ def test_file_exchange_spec_needs_architect_session() -> None:
     assert other.code == am.EXIT_FAIL
     ok = evaluate(make_pr(body=f"Architect session: {MERGER}\n", statusCheckRollup=rollup, **spec))
     assert ok.code == am.EXIT_OK, ok.errors
+
+
+@pytest.mark.parametrize(
+    "protected",
+    ["scripts/hooks/pre_push.py", ".claude/settings.json", "agent-env/rules/intergrax-core.md"],
+)
+def test_c8_rename_out_of_protected_path_requires_human_merge(tmp_path: Path, protected: str) -> None:
+    """F-5: a real git rename lists both paths, so moving a protected file out of its path still hits C8."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(  # noqa: S603
+            ["git", "-C", str(tmp_path), *args],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    git("init", "-q", "-b", "development")
+    git("config", "user.email", "t@example.invalid")
+    git("config", "user.name", "t")
+    source = tmp_path / protected
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("".join(f"line {i}\n" for i in range(40)), encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    git("update-ref", am.BASE_REF, "HEAD")
+    moved = "docs/moved_file.txt"
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    git("mv", protected, moved)
+    git("commit", "-q", "-m", "move out")
+    head = git("rev-parse", "HEAD")
+    assert git("diff", "--name-only", f"{am.BASE_REF}...{head}") == moved  # default rename detection hides the source
+
+    pr = make_pr(headRefOid=head, files=[{"path": moved}], changedFiles=1)  # GitHub lists only the new path
+
+    def runner(cmd: Sequence[str]) -> tuple[int, str, str]:
+        if list(cmd[:1]) == ["git"]:
+            done = subprocess.run(["git", "-C", str(tmp_path), *cmd[1:]], capture_output=True, text=True, check=False)  # noqa: S603, S607
+            return done.returncode, done.stdout, done.stderr
+        raise AssertionError(f"unexpected call {cmd}")
+
+    verdict = am.evaluate(runner, am.load_policy(POLICY), pr, expect_sha=head, session=MERGER)
+    assert verdict.code == am.EXIT_HUMAN, verdict.errors
+    assert any(protected in e for e in verdict.errors), verdict.errors
