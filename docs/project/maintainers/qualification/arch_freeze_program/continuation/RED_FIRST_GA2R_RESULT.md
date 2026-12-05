@@ -15,6 +15,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-04 (AF-A3, ticket T-IGX-051-B; integrated in AF batch 1): FRZ-SEC-06 recorded as RED_AT_PREFIX with tracked logs; recorded rows now 14 RED_AT_PREFIX, 6 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-PLG-05 recorded as RED_AT_PREFIX from the tracked T-IGX-043-A A4 logs, witness rebound per Q-A4-03; recorded rows now 15 RED_AT_PREFIX, 5 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TEN-02 (T-IGX-078-D) and FRZ-DEBT-03 (T-IGX-051-H) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 17 RED_AT_PREFIX, 3 EVIDENCE_MISSING.
+- Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-BND-06 (T-IGX-043-J) and FRZ-TYP-05 (T-IGX-051-G) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 19 RED_AT_PREFIX, 1 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -22,7 +23,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 |---|---|---|---|
 | FRZ-BND-04 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-BND-05 | RED_AT_PREFIX | 13b3789c60910ccd3882bfd39641fb5f8d3530fc | T-IGX-043-H |
-| FRZ-BND-06 | EVIDENCE_MISSING | - | T-IGX-043-J |
+| FRZ-BND-06 | RED_AT_PREFIX | 4bb21af586b5 | T-IGX-043-J |
 | FRZ-CFG-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
@@ -39,7 +40,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 | FRZ-TEN-07 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-TYP-01 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
 | FRZ-TYP-03 | RED_AT_PREFIX | db7821d4ac70 | T-IGX-078-C |
-| FRZ-TYP-05 | EVIDENCE_MISSING | - | T-IGX-051-G |
+| FRZ-TYP-05 | RED_AT_PREFIX | 27f6eff4c870 | T-IGX-051-G |
 | FRZ-RPL-04 | RED_FIRST_OUT (unchanged) | - | - |
 
 ## Rows
@@ -81,28 +82,13 @@ Mechanism-aligned prefix FAILED on four unauthorized Tier-2 `RuntimeContext.buil
 Historical non-counted nodes retained below.
 
 <a id="frz-bnd-06"></a>
-### FRZ-BND-06 - EVIDENCE_MISSING
+### FRZ-BND-06 - RED_AT_PREFIX
 
-Mechanism: transport adapters do not own runtime semantics (NT-BND-06-1).
-
-The W5 nodes fail on OTLP export payload typing. None shows a gate turning red because a transport adapter constructs or interprets a RuntimeEvent or envelope (NT-BND-06-1).
-
-- `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g1_otlp_transport_port_export_parameter` - not counted; prefix `307a871c059f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `50d9dab5bca0fe954c73a6b7328af968392658e2` from `5a87046ba6b5`; log sha256 `b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772`
-
-  ```text
-  E       AssertionError: assert 'object' == 'ObservabilityExportPayload'
-  E         - ObservabilityExportPayload
-  E         + object
-  ```
-
-- `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g4_transport_export_bodies_no_dynamic_probing` - not counted; prefix `307a871c059f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `50d9dab5bca0fe954c73a6b7328af968392658e2` from `5a87046ba6b5`; log sha256 `b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772`
-
-  ```text
-  E       AssertionError: assert ['OtlpTranspo...s isinstance'] == []
-  E         Left contains one more item: 'OtlpTransport.export uses isinstance'
-  E         Full diff:
-  E         - []
-  ```
+- Witness: `tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics`, blob `48455f6222fb904d683bb7e1b6f5888daccbffec`.
+- Prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`: FAILED (1 failed, 30 passed in 4.15s). Fix and pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`: PASSED (31 passed in 2.73s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-BND-06_prefix_4bb21af5.log`, `RED_FIRST_EXECUTION_FRZ-BND-06_pin_4fad6fe9.log`.
+- Mechanism-aligned prefix FAILED: the document-store task queue adapter built and typed runtime lifecycle events itself. The repair moved that behaviour to intergrax/runtime/events/queue_lifecycle.py; the identical test PASSED at the pin (T-IGX-043-J amendment A1).
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
 
 
 <a id="frz-cfg-06"></a>
@@ -512,3 +498,11 @@ Historical non-counted ratchet probe nodes retained below.
   E       assert 2 == 0
   E        +  where 2 = CompletedProcess(args=['<replay-worktree>\\.venv\\Scripts\\python.exe', '<replay-worktree>\\scripts\\maintenance\\check_frozen_contract_typ_ratchet.py'], returncode=2, stdout='', stderr="<user-home>\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe: can't open file '<replay-worktree>\\\\scripts\\\\maintenance\\\\check_frozen_contract_typ_ratchet.py': [Errno 2] No such file or directory\n").returncode
   ```
+
+### FRZ-TYP-05 - RED_AT_PREFIX
+
+- Witness: `tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails`, blob `0952fae34d4db8859e49ee16c4c95dc24324b053`.
+- Prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` (only the amended test file overlaid from the fix commit): FAILED (2 failed, 6 passed in 10.68s). Fix and pin `00c9832a67da464095238d7998ba831fea68f680`: PASSED (8 passed in 7.29s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-TYP-05_prefix_27f6eff4.log`, `RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log`.
+- Mechanism-aligned prefix FAILED with only the amended test file overlaid from the fix commit: the ratchet accepted a new string-keyed dispatch table. The identical test PASSED at the pin (T-IGX-051-G amendment A1). NT-TYP-05-3m is not counted.
+- Earlier non-counted measurements stay in `RED_FIRST_GA2R_RESULT.json`.
