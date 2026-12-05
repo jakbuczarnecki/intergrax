@@ -282,6 +282,8 @@ def test_missing_decision_file_is_an_error(repo: _Repo) -> None:
 def test_git_failure_is_an_error(repo: _Repo, tmp_path: Path) -> None:
     plain = tmp_path / "plain"
     plain.mkdir()
+    # A dangling .git file stops discovery here, so basetemp inside a checkout cannot leak the parent repo.
+    (plain / ".git").write_text("gitdir: missing-gitdir\n", encoding="utf-8")
     _assert_exit(repo.run(root=plain), 2)
 
 
