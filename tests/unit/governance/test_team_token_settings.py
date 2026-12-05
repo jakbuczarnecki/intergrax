@@ -18,8 +18,8 @@ def _load(path: Path) -> dict[str, Any]:
 
 TEAM = _load(ROOT / ".claude" / "settings.json")
 BASE = _load(FIXTURE)
-# The only pre-existing key whose value changes, documented in PLAN_T-IGX-103-C step 1 (OD-1).
-DOCUMENTED_CHANGES = {"CLAUDE_CODE_AUTO_COMPACT_WINDOW"}
+# Pre-existing keys whose value changes. Empty since T-IGX-142-A restored the 200000 window (T-IGX-103-C OD-1 reverted).
+DOCUMENTED_CHANGES: set[str] = set()
 
 
 def test_untouched_keys_are_identical_to_the_frozen_base() -> None:
@@ -41,9 +41,10 @@ def test_existing_env_and_hooks_are_preserved_and_extended() -> None:
             assert group in TEAM["hooks"][event], event
 
 
-def test_auto_compact_window_is_lowered_to_120k() -> None:
+def test_auto_compact_window_is_restored_to_200k() -> None:
+    # T-IGX-142-A: 120000 made sessions re-compact within a few turns (thrashing); 200000 is the team value again.
     assert BASE["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
-    assert TEAM["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "120000"
+    assert TEAM["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
 
 
 def test_env_values_follow_od2() -> None:
