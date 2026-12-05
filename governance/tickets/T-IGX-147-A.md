@@ -65,6 +65,8 @@ relayed by the orchestrator `local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7` (labell
 it", answering "Do you allow adding the pinned-hash update to the T-IGX-147-A scope?". The plan text and its digest
 are unchanged.
 
+Second pin, same approval and test file: `.claude/settings.json` (the guard hook registration of plan step 4).
+
 ## Checkpoint
 
 2026-12-05: targeted pytest (3 files) 36 passed.
