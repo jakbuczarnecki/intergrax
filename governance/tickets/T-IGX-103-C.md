@@ -34,3 +34,19 @@ settings, merge.
 ## Lifecycle state
 
 draft
+
+## Operator signing delegation
+
+Commission date: 2026-12-05 (Europe/Warsaw), operator chat.
+
+Prior operator decision (English rendering of the Polish instruction given in answer to the implementer
+session's proposal for this plan; recommendations: OD-1 120000, OD-2 guidance in the DevOS guide):
+
+> Execute this change.
+
+Designated session: a fresh, independent signing session started by the implementer session. Scope: record the
+already granted approval of the exact plan digest above and of OD-1..2 as recommended in the `Approved` section
+and move the lifecycle state to `plan_approved`. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
+Implementer session: local_218974ce-0394-4230-94e8-6be960cb9611
