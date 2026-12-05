@@ -107,8 +107,8 @@
       "negative_tests": [
         {
           "nt_id": "NT-BND-06-1",
-          "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics",
-          "mechanism": "A queue transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red (NT-BND-06-1).",
+          "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
+          "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -2549,8 +2549,8 @@
       },
       "FRZ-BND-06": {
         "owner_ticket": "T-IGX-043-J",
-        "negative_test_node": "tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics",
-        "mechanism": "A queue transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red (NT-BND-06-1)."
+        "negative_test_node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
+        "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it."
       },
       "FRZ-DEBT-02": {
         "owner_ticket": "T-IGX-051-H",

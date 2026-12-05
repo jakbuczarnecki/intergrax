@@ -153,11 +153,11 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - Settlement note under T-IGX-043-J amendment A1 section 11.4: both log paths are bound before the prefix run (prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`, pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`).
 - This record claims no PASS, closure or verification.
 
-## OP-B settlement: FRZ-TYP-05 and FRZ-BND-06 (2026-12-05)
+## OP-B settlement: FRZ-TYP-05 (2026-12-05)
 
 - FRZ-TYP-05 (T-IGX-051-G amendment A1): GA2R `RED_AT_PREFIX`; prefix `27f6eff4c87078df1b3cf720e8fbf944d5f8f595` with the test file overlaid from `00c9832a67da464095238d7998ba831fea68f680` (fix and pin); witness NT-TYP-05-3.
 - Validator corrective: a declared test overlay is also honoured when the prefix holds an older version of the test file, only if the overlay commit holds the witnessed blob and lies between prefix and pin. RED `454be0611fb7914d5c33443a0f6094fc5a5be91f`, GREEN `6127b4814c78a71299dd970519494e63dbfe3553`.
-- FRZ-BND-06 (T-IGX-043-J amendment A1): GA2R `RED_AT_PREFIX`; prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`, fix and pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`; witness NT-BND-06-1, no overlay.
+- FRZ-BND-06 is not settled and stays EVIDENCE_MISSING. The tracked runs (prefix `4bb21af586b51c7b5f15d5564a3ccc52e46cd6c0`, pin `4fad6fe94883e46317235a2cdc1ee108b304cf6a`) witness only the queue adapter offender. The requirement covers hosting, queue, MCP and HTTP transport adapters; the gate scope signed in T-IGX-043-J 11.3 does not read HTTP adapters such as `intergrax/debug/router.py`, `intergrax/debug/app.py` or `applications/local_workspace_application/serving/fastapi_router.py`, which import `RuntimeEventPersistence` from a governed namespace.
 - FRZ-DEBT-04 stays EVIDENCE_MISSING: T-IGX-051-F section 9.3 disposition is not recorded.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 

@@ -56,7 +56,7 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
-317966ecfeecc1b2d62da26649eaf8d2a700bbd50bda3970c73813db2aff1625  RW_PLAN.md
+dade826351b2b79551992d5df0c6665ff56f73a00177f72345b42063cd337106  RW_PLAN.md
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 7cf11092e3d490ab72126bbc127cab8eb63b60070881aa41a56b65ce9ddb0c54.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2ea42043a4fb340da88c5c798792bd275f16d634cdcb7f261c49e2714c865781.
 # refreshed AF-BATCH-1 integration merge 1 (af2/051h-op-b-debt) after regeneration on origin/development (2026-12-04); was 08bf89a05c4ac21a9f8a7906c1e3663ad8799fd38ef16fbace06ee81e59f91c1.
@@ -71,7 +71,7 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
-b896b222c387f91fc48e36df7ccf29a4045acda2527bd41e6eaefa0c941d6c78  rw_plan.v1.json
+c570762d820be70b9d7fb09b22087b4e457d301c8ce53485f191c2e4d781d4dc  rw_plan.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 94e9640abad4158285b7d0c3ab9dda5c5cb744ceee757c2217251178d62fd8fb.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was f6c00eb77d46d38b12201ec17d9906b3849e65a8e6a954b253efdfd003e086f6.
 # refreshed AF-BATCH-1 integration merge 1 (af2/051h-op-b-debt) after regeneration on origin/development (2026-12-04); was ced5bda9509f052ae431b684acbfd41e16549afd70f51c9f6d106630f11e2040.
@@ -85,7 +85,7 @@ b896b222c387f91fc48e36df7ccf29a4045acda2527bd41e6eaefa0c941d6c78  rw_plan.v1.jso
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
-5aeac96eb6c0fa76babd51c41e5c812b28ef847a6b0124867e07c6593cb747ff  rw_plan_bindings.v1.json
+2bd043f12dc01f7d3e9f80917a2acb0a9ca8a676b04409316ea4ac6d6720d85b  rw_plan_bindings.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 0d820b23062d7d8fada8bb29e51e4ba7e01302efd2b34c850e6525dad007aa0b.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2f87583acd21d2d834e780ea4603f7e62c611529cac6b61d798a8135260dacf7.
 # refreshed AF-W3-OP-B-DEBT-SETTLEMENT-01 AF-V1 A2-2 (2026-12-04); was a2212fe7f7f6f3e12e49c341e50eb2fce948350976c00da8d14fd24e2196656b. Previous digest was already stale at 3b43b4af7.
@@ -99,11 +99,11 @@ c3fdb5aa5c99504b34bd7956fe34bc4f8efc121c60fc958053a0b0c9978fc19b  rw_plan_bindin
 13628681d6d297ee4ee095d5eea8b405751dc96407008998f639c851dd416d7e  rw_plan_binding_record/RW_PLAN_v19.md
 f47dd2e6d940902901030ff43cfa10e707217c5afcf9ebe5f8a301ef3aa20309  rw_plan_binding_record/RW_PLAN_v21.md
 09511de15a74abec8c5b660292ea52e4250ceb10da7af6d85450e24610123446  rw_plan_binding_record/RW_PLAN_v6.md
-1eafb3b9b8dd7318b0973d698c66a69b717c4990b6f07dda5f1b3a74d92283c3  continuation/RED_FIRST_GA2R_RESULT.json
+ac0b3b1c1777a74a1c8754f8e4d7c8d7dcee018ae8da334cf3f905d0499aab97  continuation/RED_FIRST_GA2R_RESULT.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 0c182194d6982cd224d2b56699445e25fd2e8ed1864cdcdda5732415e9f5333e.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 278043ca6fd0eacdf9ec740f93ec189d29e97eb0012cbee597eaf16b0eeb7c8f.
 # refreshed AF-W3-OP-B-DEBT-SETTLEMENT-01 (2026-12-04); was 5c9695d0223a1d6679616aef8f7733bb9048d5dec1367128d72e591be9040610.
-2fda90e8e71eeef0087760cebfd62a60b621eb414f497dd8fe1fcd52c679d165  continuation/RED_FIRST_GA2R_RESULT.md
+652d7d57d7846b5185f98727912fe1da881524e988759cf79a12f4198dbd45e6  continuation/RED_FIRST_GA2R_RESULT.md
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 17b392ad39c7de038c0ef3f6a9c52a511ef930349e117124a3c035cf7590dd83.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was db18c29c7945929a21f05d72df687c5ae2521fd87dc7f1842190eb24bb695578.
 # refreshed AF-W3-OP-B-DEBT-SETTLEMENT-01 (2026-12-04); was 9a5da1c7a690870e5c233b52854fc93e32daeaeda1bf9d3b899bb7ae267551b7. Previous digest was already stale at base 0f842fab.
@@ -130,6 +130,8 @@ a190898a647e3cd25eb707996861ff55f1e944709fc407047b4bf6e913b8e9bc  continuation/R
 543eb3d8023de327a77aaddf6ac263f776198b9c9f465878c16bec56580f642b  continuation/RED_FIRST_EXECUTION_FRZ-DEBT-03_prefix_7e7bb3d7.log
 77ca2edd16ab80a4e6c9fc6124cb0ccd6dca4f06fdddf9921aa25ca68f015da3  continuation/RED_FIRST_EXECUTION_FRZ-TEN-02_pin_88a9b095.log
 e2f5449b90bc202e56e98d41a94cb43a4461617433519119ad62150199e41e56  continuation/RED_FIRST_EXECUTION_FRZ-TEN-02_prefix_b4bae128.log
+# added 2026-12-05 (T-IGX-073-E): FRZ-TYP-05 and FRZ-BND-06 red-first execution logs; the FRZ-BND-06 logs are not counted.
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlement of FRZ-TYP-05); records content, not approval.
 c7fa160df86c7f94bfc8806d1ca9c2f09718b883c7bc7734e8f911d167adcd97  continuation/RED_FIRST_EXECUTION_FRZ-BND-06_pin_4fad6fe9.log
 e4987ef042455561711d88d7249dfab0a629409f618e6abaffd3b640bd018c3f  continuation/RED_FIRST_EXECUTION_FRZ-BND-06_prefix_4bb21af5.log
 ab14e621e3fe5891022376ec9fa820456fe856582721be12e94b7580f63d19e7  continuation/RED_FIRST_EXECUTION_FRZ-TYP-05_pin_00c9832a.log
