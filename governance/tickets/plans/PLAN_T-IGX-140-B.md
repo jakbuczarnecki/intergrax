@@ -25,6 +25,7 @@ Reconcile historical II-AUD-01..07 (MP:3252-3258) and current documents against 
 
 - ENTRY-W1 open; accepted Foundation SHA, allowed environment, admitted fixtures and safe read/execution scope recorded (MP:3368).
 - II-W1-01 accepted (MP:528).
+- Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 - Re-pin to the accepted Foundation SHA (`git merge-base --is-ancestor <SHA> HEAD`); drift changes this plan and its digest.
 
 ## Write set
@@ -118,9 +119,9 @@ MP:546 scope, selected under EVOL-X / ENT-AUDIT-X:
 - Selected: tier gate `tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py` and the adjacent AW/AHI/ERI/execution modules, all in the single pytest command; `uv run python scripts/docs/check_docs_domain_pairs.py`; `git diff --name-only <FOUNDATION_SHA>...HEAD -- intergrax agents applications` (expected empty).
 - N/A: EVOL-X change workflow (`scripts/qualification/evol_x_*.py`): no product change-set. ENT-AUDIT-X control matrix (`docs/project/maintainers/qualification/ent_audit_x/ANNEX_C_CONTROL_MATRIX.md`): no runtime, security or tenant behaviour changes.
 
-## EQO C01-C25 applicability (proposed)
+## EQO C01-C25 applicability
 
-No authoritative in-repo definition exists; only summaries `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md:878-911` (acceptance pending) and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md:11-37`. Applicability is proposed. These EQO ids are not inventory contract rows C01-C10.
+Bound to the classification accepted by the EQO owner in `governance/tickets/T-IGX-079-F.md` R6, proposal `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` section 6.0.2: REQUIRED C08, C10, C11, C12, C13, C15, C16, C17, C19, C22; SCOPED (finite obligations of section 6.4) C01, C02, C03, C04, C05, C07, C09, C14, C18, C20, C21, C23; INHERITED C06, C24; NO_ADDITIONAL_GATE C25. This plan defines no new classification; matrix status is not satisfaction. These EQO ids are not inventory contract rows C01-C10. How the criteria show in this package:
 
 - EQO-C11: every result records the exact source SHA.
 - EQO-C12: every exclusion or unrun item is listed with reason; only the Operator authorizes an exclusion.
@@ -129,7 +130,7 @@ No authoritative in-repo definition exists; only summaries `docs/project/maintai
 - EQO-C18: each residual finding names a proposed owner.
 - EQO-C19: fresh-session `independent-quality-auditor` reproduction.
 - EQO-C22: MP wins on conflict; conflicts are escalated.
-- N/A (EQO-C01, EQO-C02, EQO-C03, EQO-C04, EQO-C05, EQO-C06, EQO-C07, EQO-C08, EQO-C09, EQO-C10, EQO-C15, EQO-C16, EQO-C17, EQO-C20, EQO-C21, EQO-C23, EQO-C24, EQO-C25): EQO campaign, register, FRZ and closure bookkeeping, or a subject (requalification, change impact, runtime authority, tenant, fallback, BLOCKER closure) that this package does not touch.
+- Criteria not listed above keep their section 6.0.2 class. A REQUIRED criterion with no subject in this write set is reported as `no subject in this package` in the result; it is not reclassified.
 
 ## Sources
 

@@ -25,6 +25,8 @@ Trace a representative accepted goal through host composition, Execution, Nexus/
 
 - ENTRY-W1 open; accepted Foundation SHA, allowed environment, admitted fixtures and safe read/execution scope recorded (MP:3368).
 - II-W1-01 accepted (MP:570). Authorized viable environment for admitted runtime probes (MP:156).
+- II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first (package sequencing, stricter than MP:570).
+- Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 - Re-pin to the accepted Foundation SHA (`git merge-base --is-ancestor <SHA> HEAD`); drift changes this plan and its digest.
 
 ## Write set
@@ -55,6 +57,8 @@ Run from the execution worktree, one `uv` process at a time. Search hit counts a
 Reference host: `applications/governed_contractor_application` (host chain of inventory row W2-2 reaches its `host/factory.py`). Reference goal: request with capability `external_contractor.adapt`, message `hello`. Entrypoint: the host HTTP `/run` route.
 
 Finding F-C-1 (required, open): P0 is the only positive admission-to-outcome command bound here. It asserts HTTP 200 and state `completed`; it asserts neither a validated NexusPlan nor a verification verdict, and the same host's canonical-execution tests state that `adapt` does not root-call Nexus `handle_task`. No existing positive command for goal -> validated plan -> tool -> evidence -> verdict has been identified. The package must confirm or refute this and report the missing link (M26).
+
+Disposition (orchestrator decision 2026-12-05): if no positive path exists, the probe proves the absence (strict `xfail` naming the missing link), this package reports it as a measured finding and hands it to a W2 ticket input. No product wiring is built here, and acceptance does not require a positive path.
 
 ```bash
 git grep -nE "ExecutionRuntime|NexusPlanningRunner|ToolRuntime|build_decision_verification_pipeline" -- intergrax agents applications
@@ -120,9 +124,9 @@ MP:588 scope, selected under EVOL-X / ENT-AUDIT-X:
 - Selected: the probe commands, the wiring diagnosis and the tier gate `uv run pytest tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py -q -rfE`; `uv run python scripts/docs/check_docs_domain_pairs.py`; `git diff --name-only <FOUNDATION_SHA>...HEAD -- intergrax agents applications` (expected empty).
 - N/A: EVOL-X change workflow (`scripts/qualification/evol_x_*.py`): no product change-set. ENT-AUDIT-X control matrix (`docs/project/maintainers/qualification/ent_audit_x/ANNEX_C_CONTROL_MATRIX.md`): no runtime, security or tenant behaviour changes.
 
-## EQO C01-C25 applicability (proposed)
+## EQO C01-C25 applicability
 
-No authoritative in-repo definition exists; only summaries `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md:878-911` (acceptance pending) and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md:11-37`. Applicability is proposed. These EQO ids are not inventory contract rows C01-C10.
+Bound to the classification accepted by the EQO owner in `governance/tickets/T-IGX-079-F.md` R6, proposal `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` section 6.0.2: REQUIRED C08, C10, C11, C12, C13, C15, C16, C17, C19, C22; SCOPED (finite obligations of section 6.4) C01, C02, C03, C04, C05, C07, C09, C14, C18, C20, C21, C23; INHERITED C06, C24; NO_ADDITIONAL_GATE C25. This plan defines no new classification; matrix status is not satisfaction. These EQO ids are not inventory contract rows C01-C10. How the criteria show in this package:
 
 - EQO-C08: probes record any identity or authority bypass as a critical finding.
 - EQO-C11: every result records the exact source SHA.
@@ -135,7 +139,7 @@ No authoritative in-repo definition exists; only summaries `docs/project/maintai
 - EQO-C18: each residual finding names a proposed owner.
 - EQO-C19: fresh-session `independent-quality-auditor` reproduction.
 - EQO-C22: MP wins on conflict; conflicts are escalated.
-- N/A (EQO-C01, EQO-C02, EQO-C03, EQO-C04, EQO-C05, EQO-C06, EQO-C07, EQO-C09, EQO-C10, EQO-C20, EQO-C21, EQO-C23, EQO-C24, EQO-C25): EQO campaign, register, FRZ and closure bookkeeping, or a subject (requalification, change impact, runtime authority, tenant, fallback, BLOCKER closure) that this package does not touch.
+- Criteria not listed above keep their section 6.0.2 class. A REQUIRED criterion with no subject in this write set is reported as `no subject in this package` in the result; it is not reclassified.
 
 ## Sources
 
@@ -152,7 +156,7 @@ DEC-29: zero live-provider calls before approval. After approval only already co
 
 ## Code authorization
 
-- OPEN (Operator): the package block excludes "No unapproved code changes" (MP:576) and W1 is read-only or proposal-only before GATE-II-ENTRY (MP:38). The new test-tooling code in the write set is authorized only by approving this plan after the gate; no `intergrax/`, `agents/` or `applications/` change is included.
+- Orchestrator decision 2026-12-05: code inside the write set of an Operator-approved plan is approved code; "No unapproved code changes" (MP:576) forbids code outside it. All code of this package stays under `tests/` and `testing_support/`; zero product code. Binding only through the Operator digest approval of this plan.
 
 ## Escalation
 

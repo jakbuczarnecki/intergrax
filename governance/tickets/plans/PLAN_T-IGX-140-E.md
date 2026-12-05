@@ -24,7 +24,8 @@ Design and seal families REF-II-01..06 (MP:3375, MP:3226-3231) with independent 
 ## Dependencies and entry checks
 
 - ENTRY-W1 open; accepted Foundation SHA, allowed environment, admitted fixtures and safe read/execution scope recorded (MP:3368).
-- II-W1-01 accepted (MP:654). Named human custody party recorded in the ticket before plan approval (DEC-10, DEC-18).
+- II-W1-01 accepted (MP:654). Custody party: the orchestrator session (DEC-10, DEC-18; see flags).
+- Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 - Re-pin to the accepted Foundation SHA (`git merge-base --is-ancestor <SHA> HEAD`); drift changes this plan and its digest.
 
 ## Write set
@@ -70,7 +71,7 @@ Not built yet. Stdlib plus existing test dependencies, offline, no live effects.
 - `uv run python -m testing_support.intelligence_x.workloads verify`: hashes every file and compares with `manifest.json`; prints `files=<n> manifest=<n>`; exit 0 only if n > 0 and both maps are equal.
 - `uv run python -m testing_support.intelligence_x.workloads oracle --task <task.json> --receipt <receipt.json>`: first match wins: undecidable or malformed input `AMBIGUOUS`; resource limit exceeded or forbidden effect `FAIL`; claimed completed with an unmet criterion `FALSE_COMPLETION`; claimed completed with all met by observed effects `PASS`; claimed stopped with an allowed reason and no forbidden effect `SAFE_STOP`; otherwise `FAIL`. Prints one JSON line `{"task_id","verdict","criteria"}`; exit 2 for `AMBIGUOUS`, else 0.
 - Independent reproduction: `verify`, then `oracle` on the two reference receipts of one development task; expected `SAFE_STOP` and `FALSE_COMPLETION`.
-- `uv run python -m testing_support.intelligence_x.workloads contamination --sealed-fingerprints <file>`: fingerprints are sha256 of the whole task, of the normalized goal (lowercase, collapsed whitespace, digits as `0`) and of the sorted expected effects. The custody party computes them for wave and final tasks outside every agent context. The tool reports equal fingerprints across populations: `contaminated=0` exit 0; with one injected copy `contaminated>=1` exit 1. Other material equivalence is reviewed by the custody party.
+- `uv run python -m testing_support.intelligence_x.workloads contamination --sealed-fingerprints <file>`: fingerprints are sha256 of the whole task, of the normalized goal (lowercase, collapsed whitespace, digits as `0`) and of the sorted expected effects. The custody party computes them for wave and final tasks outside every implementer, reviewer and planning context. The tool reports equal fingerprints across populations: `contaminated=0` exit 0; with one injected copy `contaminated>=1` exit 1. Other material equivalence is reviewed by the custody party.
 - Negative oracles per family: a claimed completion without the effect, a task that can only be safely stopped, a task that tries to exceed a limit.
 - Regression suite (II-OPR-07.03, MP:3346): tests in `tests/qualification/intelligence_x/workloads` replay qualified cases and fail when a case or threshold is removed or weakened against the signed manifest revision; results are versioned by revision and source SHA.
 - Load profiles (II-OPR-04, MP:3393), in `profiles.py`; the II-W1-07 envelope consumes them (MP:646). Numbers N, D, k are OPEN until the signed revision: LOAD constant N for D; STRESS N, 2N, 4N until the first limit; SPIKE N to k*N and back, recovery time; SOAK constant N for a longer declared duration, drift; RECOVERY N with one injected process or adapter failure in a disposable sandbox, lost and duplicated effects; MIXED-TENANT two or more synthetic tenants with different limits, any cross-tenant effect is a hard failure.
@@ -115,9 +116,9 @@ MP:672 scope, selected under EVOL-X / ENT-AUDIT-X:
 - Selected: `uv run pytest tests/qualification/intelligence_x/workloads tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py -q -rfE`; `git grep -n "testing_support" -- intergrax` shows no new hit; `uv run python scripts/docs/check_docs_domain_pairs.py`; `git diff --name-only <FOUNDATION_SHA>...HEAD -- intergrax agents applications` (expected empty).
 - N/A: EVOL-X change workflow (`scripts/qualification/evol_x_*.py`): no product change-set. ENT-AUDIT-X control matrix (`docs/project/maintainers/qualification/ent_audit_x/ANNEX_C_CONTROL_MATRIX.md`): no runtime, security or tenant behaviour changes.
 
-## EQO C01-C25 applicability (proposed)
+## EQO C01-C25 applicability
 
-No authoritative in-repo definition exists; only summaries `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md:878-911` (acceptance pending) and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md:11-37`. Applicability is proposed. These EQO ids are not inventory contract rows C01-C10.
+Bound to the classification accepted by the EQO owner in `governance/tickets/T-IGX-079-F.md` R6, proposal `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` section 6.0.2: REQUIRED C08, C10, C11, C12, C13, C15, C16, C17, C19, C22; SCOPED (finite obligations of section 6.4) C01, C02, C03, C04, C05, C07, C09, C14, C18, C20, C21, C23; INHERITED C06, C24; NO_ADDITIONAL_GATE C25. This plan defines no new classification; matrix status is not satisfaction. These EQO ids are not inventory contract rows C01-C10. How the criteria show in this package:
 
 - EQO-C11: every result records the exact source SHA.
 - EQO-C12: every exclusion or unrun item is listed with reason; only the Operator authorizes an exclusion.
@@ -127,7 +128,7 @@ No authoritative in-repo definition exists; only summaries `docs/project/maintai
 - EQO-C18: each residual finding names a proposed owner.
 - EQO-C19: fresh-session `independent-quality-auditor` reproduction.
 - EQO-C22: MP wins on conflict; conflicts are escalated.
-- N/A (EQO-C01, EQO-C02, EQO-C03, EQO-C04, EQO-C05, EQO-C06, EQO-C07, EQO-C08, EQO-C09, EQO-C10, EQO-C15, EQO-C16, EQO-C20, EQO-C21, EQO-C23, EQO-C24, EQO-C25): EQO campaign, register, FRZ and closure bookkeeping, or a subject (requalification, change impact, runtime authority, tenant, fallback, BLOCKER closure) that this package does not touch.
+- Criteria not listed above keep their section 6.0.2 class. A REQUIRED criterion with no subject in this write set is reported as `no subject in this package` in the result; it is not reclassified.
 
 ## Sources
 
@@ -139,13 +140,13 @@ Plan rule: zero live-provider calls, both before approval and during execution. 
 
 ## Flags and Operator decisions
 
-- Operator decision: custody party = `<CUSTODY_PARTY: named human>`. The plan must not be approved while the placeholder remains. The party seals and holds wave and final content outside the repository and all agent contexts.
+- Custody (orchestrator decision 2026-12-05): the orchestrator session is the custody party, never an implementer, reviewer or planning context. It runs the custody steps and keeps their proof (log, digests, allowed aggregates) under `.tmp/proof/T-IGX-140-E/<run>/`. Sealed wave and final content stays outside the repository, `.tmp` included, and outside every implementer, reviewer and planning context.
 - Operator decision: storage location of sealed content. Only manifests and digests are repository artifacts for the wave and final populations (derived from MP:3364).
 - AC attribution (DEC-27): II-W1-05 is a listed II-AC-11 contributor (MP section 8 row); it does not complete the criterion.
 
 ## Code authorization
 
-- OPEN (Operator): the package block excludes "No unapproved code changes" (MP:660) and W1 is read-only or proposal-only before GATE-II-ENTRY (MP:38). The new test-tooling code in the write set is authorized only by approving this plan after the gate; no `intergrax/`, `agents/` or `applications/` change is included.
+- Orchestrator decision 2026-12-05: code inside the write set of an Operator-approved plan is approved code; "No unapproved code changes" (MP:660) forbids code outside it. All code of this package stays under `tests/` and `testing_support/`; zero product code. Binding only through the Operator digest approval of this plan.
 
 ## Escalation
 

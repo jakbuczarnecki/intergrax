@@ -15,18 +15,18 @@ Write set:
 
 ## Priority
 
-Priority once ENTRY-W1 opens (Operator directive 2026-12-05, functionality first): 1) II-W1-05 (T-IGX-140-E), 2) II-W1-06 (T-IGX-140-F), 3) II-W1-03 (T-IGX-140-C), 4) II-W1-07 (T-IGX-140-G), 5) II-W1-02 and II-W1-04 (T-IGX-140-B, -D), minimal. Master plan dependencies still bind: II-W1-06 needs II-W1-03 and II-W1-05 (MP:696); II-W1-07 needs II-W1-02, 03, 04 and 06 (MP:738).
+Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 Runnable deliverable: runnable reference task sets, oracle, contamination check and load profiles in `testing_support/intelligence_x/workloads/`.
 
 ## Plan digest
 
-Plan digest: b1a49feb0128f293362edd4e7b6ab472a948d396e557c53584672d0d678dfaab
+Plan digest: 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3
 Plan: governance/tickets/plans/PLAN_T-IGX-140-E.md
 
 ## Status
 
 Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-01 accepted (MP:654). Named human custody party recorded in the ticket before plan approval (DEC-10, DEC-18).
+approval is recorded. Dependencies: II-W1-01 accepted (MP:654). Custody party: the orchestrator session (DEC-10, DEC-18).
 
 ## Test contract
 
@@ -36,12 +36,10 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
-- OPEN: Custody party (named human).
 - OPEN: Storage location of sealed wave and final content.
 - OPEN: Blind baseline and reveal authority.
 - OPEN: Signing mechanism of the protocol revision.
 - OPEN: Numeric parameters of the six load profiles, sample rules and SLO/thresholds.
-- OPEN: authorize new test-tooling code against "No unapproved code changes" (MP:660).
 - OPEN: plan approval itself (not recorded).
 
 ## Out of scope

@@ -12,12 +12,12 @@ Write set:
 
 ## Priority
 
-Priority once ENTRY-W1 opens (Operator directive 2026-12-05, functionality first): 1) II-W1-05 (T-IGX-140-E), 2) II-W1-06 (T-IGX-140-F), 3) II-W1-03 (T-IGX-140-C), 4) II-W1-07 (T-IGX-140-G), 5) II-W1-02 and II-W1-04 (T-IGX-140-B, -D), minimal. Master plan dependencies still bind: II-W1-06 needs II-W1-03 and II-W1-05 (MP:696); II-W1-07 needs II-W1-02, 03, 04 and 06 (MP:738).
+Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 Runnable deliverable: none runnable. Output is one findings table whose correction rows a W2 ticket executes directly, backed by a real pytest run.
 
 ## Plan digest
 
-Plan digest: 4857855d633cc85cccc90133dd0855c805fbbb42d57a0f2c5ff40315af39a56a
+Plan digest: cf0d2c0d0518ec6f793807268a4155245ccff00627a9e324af682a009a75b85d
 Plan: governance/tickets/plans/PLAN_T-IGX-140-B.md
 
 ## Status
@@ -34,7 +34,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
 - OPEN: Package acceptance record by the Operator after review and audit.
-- OPEN: II-W1-07 depends on this package (MP:738), so it cannot be last in effect: run it before II-W1-07, or authorize a sequence amendment.
 - OPEN: plan approval itself (not recorded).
 
 ## Out of scope

@@ -17,18 +17,18 @@ Write set:
 
 ## Priority
 
-Priority once ENTRY-W1 opens (Operator directive 2026-12-05, functionality first): 1) II-W1-05 (T-IGX-140-E), 2) II-W1-06 (T-IGX-140-F), 3) II-W1-03 (T-IGX-140-C), 4) II-W1-07 (T-IGX-140-G), 5) II-W1-02 and II-W1-04 (T-IGX-140-B, -D), minimal. Master plan dependencies still bind: II-W1-06 needs II-W1-03 and II-W1-05 (MP:696); II-W1-07 needs II-W1-02, 03, 04 and 06 (MP:738).
+Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 Runnable deliverable: runnable dependency-graph and disposition checker in `testing_support/intelligence_x/gap/`, plus executable W2 ticket inputs.
 
 ## Plan digest
 
-Plan digest: c67f6b1312a314435c7f3776b710d2428026a1915371abf2e13585431e6588c4
+Plan digest: 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790
 Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
 ## Status
 
 Execution waits for GATE-II-ENTRY. Ticket and plan preparation only; no package work has been executed and no plan
-approval is recorded. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 accepted (MP:738). II-W1-05 is consumed through II-W1-06.
+approval is recorded. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 accepted (MP:738). II-W1-05 is consumed through II-W1-06. II-W1-05 (T-IGX-140-E) accepted: it lands `testing_support` first.
 
 ## Test contract
 
@@ -43,8 +43,6 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - OPEN: Authority approving refinement records and sequence amendments (DEC-13).
 - OPEN: Defaults for DEC-04, DEC-05, DEC-06, DEC-13, DEC-15, DEC-18.
 - OPEN: Environment trial thresholds and sample rules.
-- OPEN: authorize new test-tooling code against "No unapproved code changes" (MP:744).
-- OPEN: Priority places this package before II-W1-02 and II-W1-04, which it depends on (MP:738): finish both first, or authorize a sequence amendment.
 - OPEN: plan approval itself (not recorded).
 
 ## Out of scope

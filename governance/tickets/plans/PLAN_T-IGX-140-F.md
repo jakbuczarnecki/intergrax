@@ -25,19 +25,21 @@ Execute the baseline through the existing admitted runtime on the approved refer
 
 - ENTRY-W1 open; accepted Foundation SHA, allowed environment, admitted fixtures and safe read/execution scope recorded (MP:3368).
 - II-W1-03 and II-W1-05 accepted (MP:696). Viable authorized environment (MP:156). Custody log opened. Matched blind final-population baseline only if required, run by independent custody (MP:700).
+- II-W1-05 (T-IGX-140-E) lands `testing_support` first; II-W1-03 (T-IGX-140-C) follows it.
+- Execution order in the W1 package (orchestrator decision 2026-12-05; master plan dependencies bind): E (II-W1-05) -> C (II-W1-03) -> B and D (II-W1-02, II-W1-04, minimal) -> F (II-W1-06) -> G (II-W1-07).
 - Re-pin to the accepted Foundation SHA (`git merge-base --is-ancestor <SHA> HEAD`); drift changes this plan and its digest.
 
 ## Write set
 
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_BASELINE_REPORT.md`
 - `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_CUSTODY_LOG.md` (owner of the custody log: the custody party named under II-W1-05)
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_CUSTODY_LOG.md` (owner of the custody log: the orchestrator session; its run proof under `.tmp/proof/T-IGX-140-F/<run>/`, sealed content and sealed per-attempt rows never stored there)
 - `testing_support/intelligence_x/baseline/` (`runner.py`, `report.py`, `__main__.py`)
 - `tests/qualification/intelligence_x/baseline/`
 - `governance/tickets/T-IGX-140-F.md`
 - `governance/tickets/plans/PLAN_T-IGX-140-F.md`
 
-Read-only: `intergrax/`, `agents/`, `applications/`, every existing test and `testing_support` module (new code only at the paths above; `intergrax/` never imports it). Proof files only under `.tmp/proof/T-IGX-140-F/<run>/`.
+Read-only: `intergrax/`, `agents/`, `applications/`, every existing test and `testing_support` module (new code only at the paths above; `intergrax/` never imports it). Proof files of non-sealed populations only under `.tmp/proof/T-IGX-140-F/<run>/`. Sealed receipts and per-attempt rows, failures included, are recorded in the custody party's store outside the repository and worktree; `.tmp/proof` and the repository receive only the allowed aggregates.
 Out of scope: product code, existing tests, dependencies, environment, gate records, register rows, master plan edits.
 
 ## Facts to check
@@ -67,11 +69,11 @@ Approval of this plan authorizes no live trial. Before the first live trial a se
 
 Trial command template (runner to be built in `testing_support/intelligence_x/baseline/`, tested offline by `uv run pytest tests/qualification/intelligence_x/baseline -q -rfE`; test doubles verify the runner only and never count as baseline):
 `uv run python -m testing_support.intelligence_x.baseline run --manifest testing_support/intelligence_x/workloads/manifest.json --task <task_id> --seed <seed> --profile <PROFILE> --out .tmp/proof/T-IGX-140-F/<run>/<attempt_id>.json`
-Inputs: manifest, task id, seed, profile, remaining cap. Algorithm: verify the task digest; refuse a non-allowed population or an exhausted cap; call only the entrypoint recorded as connected by II-W1-03; write one receipt per attempt (claimed state, observed effects, stop reason, SHA, environment, resource use) including on failure. Output: the receipt file; nonzero exit on refusal or crash, still indexed.
+Inputs: manifest, task id, seed, profile, remaining cap. Algorithm: verify the task digest; refuse a non-allowed population or an exhausted cap; call only the entrypoint recorded as connected by II-W1-03; write one receipt per attempt (claimed state, observed effects, stop reason, SHA, environment, resource use) including on failure. Output: the receipt file; nonzero exit on refusal or crash, still indexed (sealed populations: in the custody party's store).
 
 Report: `uv run python -m testing_support.intelligence_x.baseline report --receipts .tmp/proof/T-IGX-140-F/<run> --out docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv` (one row per attempt, per-family statistics and uncertainty on stdout). Disclosure record lives in the custody log.
 
-Sealed populations (wave and final): their `run` commands are executed only by the custody party, with `--out` outside the repository and outside every agent context; the commands above with a repository or worktree `--out` apply to non-sealed populations only. `report` refuses per-attempt rows for a sealed population and releases only the allowed aggregates to the repository (MP:708, MP:710). This refusal is a negative case in `tests/qualification/intelligence_x/baseline` (to be built).
+Sealed populations (wave and final): their `run` commands are executed only by the custody party, with `--out` outside the repository, the worktree and every implementer, reviewer and planning context (the custody party is the orchestrator session); the commands above with a repository or worktree `--out` apply to non-sealed populations only. `report` refuses per-attempt rows for a sealed population and releases only the allowed aggregates to the repository (MP:708, MP:710). This refusal is a negative case in `tests/qualification/intelligence_x/baseline` (to be built).
 
 Oracle invocation (tool to be built by II-W1-05):
 `uv run python -m testing_support.intelligence_x.workloads oracle --task <task.json> --receipt <receipt.json>`
@@ -84,7 +86,7 @@ Load profiles (defined by II-W1-05): LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-
 
 ## Test contract
 
-Trial commands are the templates above; concrete values come from the accepted II-W1-03 entrypoints and II-W1-05 manifest and are appended before the first trial, which changes the digest and needs the second approval. One uv process at a time. Every attempt, including failures, is recorded; raw receipts under `.tmp/proof/T-IGX-140-F/<run>/` with digests in the index.
+Trial commands are the templates above; concrete values come from the accepted II-W1-03 entrypoints and II-W1-05 manifest and are appended before the first trial, which changes the digest and needs the second approval. One uv process at a time. Every attempt, including failures, is recorded; for non-sealed populations raw receipts go under `.tmp/proof/T-IGX-140-F/<run>/` with digests in the index. Sealed receipts and per-attempt rows, failures included, are recorded in the custody party's store outside the repository and worktree; `.tmp/proof` and the repository receive only the allowed aggregates.
 Ticket validators: see "Validator commands".
 
 ## Acceptance
@@ -118,9 +120,9 @@ MP:714 scope, selected under EVOL-X / ENT-AUDIT-X:
 - Selected: `uv run pytest tests/qualification/intelligence_x/baseline tests/qualification/intelligence_x/workloads tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py -q -rfE`; `git grep -n "testing_support" -- intergrax` shows no new hit; `uv run python scripts/docs/check_docs_domain_pairs.py`; `git diff --name-only <FOUNDATION_SHA>...HEAD -- intergrax agents applications` (expected empty).
 - N/A: EVOL-X change workflow (`scripts/qualification/evol_x_*.py`): no product change-set. ENT-AUDIT-X control matrix (`docs/project/maintainers/qualification/ent_audit_x/ANNEX_C_CONTROL_MATRIX.md`): no runtime, security or tenant behaviour changes.
 
-## EQO C01-C25 applicability (proposed)
+## EQO C01-C25 applicability
 
-No authoritative in-repo definition exists; only summaries `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md:878-911` (acceptance pending) and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md:11-37`. Applicability is proposed. These EQO ids are not inventory contract rows C01-C10.
+Bound to the classification accepted by the EQO owner in `governance/tickets/T-IGX-079-F.md` R6, proposal `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md` section 6.0.2: REQUIRED C08, C10, C11, C12, C13, C15, C16, C17, C19, C22; SCOPED (finite obligations of section 6.4) C01, C02, C03, C04, C05, C07, C09, C14, C18, C20, C21, C23; INHERITED C06, C24; NO_ADDITIONAL_GATE C25. This plan defines no new classification; matrix status is not satisfaction. These EQO ids are not inventory contract rows C01-C10. How the criteria show in this package:
 
 - EQO-C11: every result records the exact source SHA.
 - EQO-C12: every exclusion or unrun item is listed with reason; only the Operator authorizes an exclusion.
@@ -131,7 +133,7 @@ No authoritative in-repo definition exists; only summaries `docs/project/maintai
 - EQO-C18: each residual finding names a proposed owner.
 - EQO-C19: fresh-session `independent-quality-auditor` reproduction.
 - EQO-C22: MP wins on conflict; conflicts are escalated.
-- N/A (EQO-C01, EQO-C02, EQO-C03, EQO-C04, EQO-C05, EQO-C06, EQO-C07, EQO-C08, EQO-C09, EQO-C10, EQO-C16, EQO-C20, EQO-C21, EQO-C23, EQO-C24, EQO-C25): EQO campaign, register, FRZ and closure bookkeeping, or a subject (requalification, change impact, runtime authority, tenant, fallback, BLOCKER closure) that this package does not touch.
+- Criteria not listed above keep their section 6.0.2 class. A REQUIRED criterion with no subject in this write set is reported as `no subject in this package` in the result; it is not reclassified.
 
 ## Sources
 
@@ -139,7 +141,7 @@ Inventory (unaccepted candidate) `docs/project/maintainers/qualification/intelli
 
 ## Provider calls
 
-DEC-29: zero live-provider calls before approval. After approval only already configured providers, no new vendor. Proposed hard cap, Operator decision: at most 600 live calls, 3000000 total tokens and USD 50 for the package, including a blind baseline, retries and failed attempts; stop at the first limit and report the remaining trials as not run.
+DEC-29: zero live-provider calls under plan approval. Live trials need a separate Operator approval step. After it only already configured providers, no new vendor. Default hard caps for the whole package, in force unless that approval sets lower ones: 600 live calls, 3000000 total tokens, USD 50, including a blind baseline, retries and failed attempts; stop at the first limit and report the remaining trials as not run.
 
 ## Flags and Operator decisions
 
@@ -149,7 +151,7 @@ DEC-29: zero live-provider calls before approval. After approval only already co
 
 ## Code authorization
 
-- OPEN (Operator): the package block excludes "No unapproved code changes" (MP:702) and W1 is read-only or proposal-only before GATE-II-ENTRY (MP:38). The new test-tooling code in the write set is authorized only by approving this plan after the gate; no `intergrax/`, `agents/` or `applications/` change is included.
+- Orchestrator decision 2026-12-05: code inside the write set of an Operator-approved plan is approved code; "No unapproved code changes" (MP:702) forbids code outside it. All code of this package stays under `tests/` and `testing_support/`; zero product code. Binding only through the Operator digest approval of this plan.
 
 ## Escalation
 
