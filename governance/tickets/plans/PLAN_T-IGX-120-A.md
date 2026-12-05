@@ -16,11 +16,21 @@ Strict production composition of `GovernanceService` needs an `ExecutionMetricsS
 - `limit` must be a positive integer. Use after `close()` and unreadable rows fail closed.
 - The `ExecutionMetricsStore` protocol is not changed.
 
+- Classify the new durable module for the STATE-X closed-world gate in
+  `tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py`:
+  key `path:intergrax/runtime/governance/sqlite_execution_metrics_store.py`, `outside_state_x`
+  (execution metrics history outside STATE-X canonical families), `canonical_truth=False`,
+  rows scoped to the bound tenant, cannot become execution or recovery truth,
+  owner stage `PLATFORM-EXTENSION`. No other entry is changed and no gate logic is changed.
+
 ## 3. Tests (RED to GREEN)
 
 `tests/unit/runtime/governance/test_sqlite_execution_metrics_store.py`: restart survival,
 tenant isolation, order and window, empty tenant id rejected, in-memory path rejected,
 non-positive limit rejected, closed store fails closed.
+
+STATE-X closed-world gate: `tests/qualification/state_x/test_state_x_final_r1_r1_soundness.py`
+passes with the new module and its explicit classification.
 
 ## 4. Out of scope
 

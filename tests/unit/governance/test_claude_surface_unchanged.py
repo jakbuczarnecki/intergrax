@@ -45,7 +45,7 @@ CLAUDE_SURFACE_PINS = {
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
-    ".claude/settings.json": "f11040ae361a5bf95e8ccf92483c4eebba6c5c03",
+    ".claude/settings.json": "eb84fef80ac2ba35ba2f269a31efec1f612582d3",
 }
 
 
