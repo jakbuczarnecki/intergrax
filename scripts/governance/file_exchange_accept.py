@@ -15,6 +15,11 @@ product diff vs the Product baseline); with PS empty a commit qualifies only if 
 required workflow (Regression gate) counts on E. Only `push` runs count (`workflow_dispatch` with
 --allow-dispatch; `pull_request` never). Per workflow the latest run is the maximum of
 (updatedAt, databaseId); a newer failed run than the latest success contradicts the REPORT (RECOVERY).
+Foreign CI-only changes (T-IGX-146-A): if P is outside E only because candidate..P changed CI-defining paths that are
+not product paths (PS without the CI-defining set) and not File Exchange trust anchors, P stays acceptable when the
+latest push Regression gate run on the gate witnesses W (P plus every commit on candidate..P whose diff to P touches no
+protected path, i.e. the same CI and product content as P) is green; W then joins E and the output lists the tolerated
+paths and the commits that introduced them (`foreign_ci`). Otherwise the result stays OPEN.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ except ModuleNotFoundError:  # run as a script: scripts/governance is sys.path[0
 REQUIRED_WORKFLOWS = ("Regression gate", "File Exchange")
 PUBLICATION_WORKFLOW = "File Exchange"
 DEFAULT_TARGET = "origin/development"
+REGRESSION_WORKFLOW = "Regression gate"
 RUN_FIELDS = "databaseId,headSha,status,conclusion,workflowName,event,attempt,updatedAt,url"
 FAILED_CONCLUSIONS = frozenset({"failure", "timed_out"})
 RERUN_CONCLUSIONS = frozenset({"cancelled", "startup_failure", "skipped", "neutral", "stale"})
@@ -177,14 +183,18 @@ CI_DEFINING_PATHS = (
 )
 
 
+def _under(name: str, paths: set[str]) -> bool:
+    return any(name == p or name.startswith(p if p.endswith("/") else p + "/") for p in paths)
+
+
 def _covered(name: str, protected: set[str]) -> bool:
     if name.rsplit("/", 1)[-1] == "conftest.py":
         return True
-    return any(name == p or name.startswith(p if p.endswith("/") else p + "/") for p in protected)
+    return _under(name, protected)
 
 
-def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
-    """Protected product path set PS (fail-closed); empty means the coordination-only rule applies."""
+def product_paths(repo: Path, spec: str, candidate: str) -> set[str]:
+    """Product path set: write paths + `Verified product paths`, else + the candidate's product diff (fail-closed)."""
     write = fxc.field(spec, "Product write paths")
     paths = _path_entries(sorted(fxc.split_fields(write)), "Product write paths")
     verified = re.findall(r"^-[ \t]+Verified product paths:[ \t]*([^\r\n]*)\r?$", spec, re.M)
@@ -192,16 +202,44 @@ def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
     if verified:
         value = verified[0].strip()
         fxc.require(bool(value) and value != "NONE", "Verified product paths must list paths")
-        paths |= _path_entries(value.split(","), "Verified product paths")
-        return paths | set(CI_DEFINING_PATHS)
+        return paths | _path_entries(value.split(","), "Verified product paths")
     baseline = fxc.field(spec, "Product baseline").split("/")[0].strip().rstrip(".")
     fxc.require(bool(fxc.SHA.fullmatch(baseline)), "Product baseline commit is not a full SHA")
     fxc.require(
         fxc.git_ok(repo, "cat-file", "-e", f"{baseline}^{{commit}}"), "Product baseline commit is not in this clone"
     )
     diff = fxc.git(repo, "diff", "--name-only", "-z", "--no-renames", baseline, candidate)
-    paths |= {name for name in diff.split("\0") if name and not name.startswith("coordination/")}
+    return paths | {name for name in diff.split("\0") if name and not name.startswith("coordination/")}
+
+
+def protected_paths(repo: Path, spec: str, candidate: str) -> set[str]:
+    """Protected product path set PS (fail-closed); empty means the coordination-only rule applies."""
+    paths = product_paths(repo, spec, candidate)
     return paths | set(CI_DEFINING_PATHS) if paths else set()
+
+
+def is_trust_anchor(name: str) -> bool:
+    """File Exchange trust anchor: a path component naming file_exchange / file-exchange (checker, reconciler,
+    contract and admission modules, their tests and fixtures, the File Exchange workflow)."""
+    return any("file_exchange" in part or "file-exchange" in part for part in name.lower().split("/"))
+
+
+def foreign_ci_only(names: Sequence[str], product: set[str]) -> list[str] | None:
+    """CI-defining names when every protected change is CI-only; None when any change must still void."""
+    ci = set(CI_DEFINING_PATHS)
+    tolerated = []
+    for name in names:
+        if _under(name, product):
+            return None  # (a)/(b): SPEC write paths or Verified/derived product paths
+        if _covered(name, ci):
+            if is_trust_anchor(name):
+                return None  # (c): File Exchange trust anchor
+            tolerated.append(name)
+    return tolerated
+
+
+def _diff_names(repo: Path, old: str, new: str) -> list[str]:
+    return [n for n in fxc.git(repo, "diff", "--name-only", "-z", "--no-renames", old, new).split("\0") if n]
 
 
 def _early(base: dict[str, Any], recovery: set[str], open_: set[str]) -> dict[str, Any]:
@@ -235,6 +273,7 @@ def reconcile(
         "report_commit": None,
         "post_gates_settled": [],
         "acceptance_record": None,
+        "foreign_ci": None,
         "report": rel_posix,
     }
     publication = fxc.git(repo, "log", "-1", "--first-parent", "--format=%H", target, "--", rel_posix)
@@ -295,12 +334,38 @@ def reconcile(
             equivalent.add(commit)
         if coordination_only if not protected else not any(_covered(name, protected) for name in changed):
             evidence.append(commit)
-    base["evidence_commits"] = evidence
-    if publication not in evidence:
+    foreign: dict[str, Any] | None = None
+    witnesses: set[str] = set()
+    if publication not in evidence and protected:
+        tolerated = foreign_ci_only(_diff_names(repo, candidate, publication), product_paths(repo, spec, candidate))
+        if tolerated:
+            # Gate witnesses: same protected (CI-defining and product) content as P.
+            witnesses = {publication}
+            for commit in between:
+                if not any(_covered(name, protected) for name in _diff_names(repo, commit, publication)):
+                    witnesses.add(commit)
+            literal = [f":(literal){name}" for name in sorted(tolerated)]
+            introduced = fxc.git(repo, "log", "--format=%H", f"{candidate}..{publication}", "--", *literal)
+            foreign = {
+                "paths": sorted(tolerated),
+                "commits": introduced.splitlines(),
+                "gate_witnesses": sorted(witnesses),
+                "gate": None,
+            }
+    if publication not in evidence and foreign is None:
         open_.add("PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT")
 
     if runs is None:
-        runs = runs_loader(sorted({*evidence, publication}))
+        runs = runs_loader(sorted({*evidence, publication, *witnesses}))
+    if foreign is not None:
+        gate = workflow_state(runs, witnesses, REGRESSION_WORKFLOW, allow_dispatch)
+        foreign["gate"] = gate
+        if gate["state"] == "SUCCESS":
+            evidence.extend(sorted(witnesses - set(evidence)))
+        else:
+            open_.add(f"FOREIGN_CI_CHANGE_GATE_NOT_GREEN:{REGRESSION_WORKFLOW}")
+    base["evidence_commits"] = evidence
+    base["foreign_ci"] = foreign
     states = []
     for w in workflows:
         shas = {publication} if w == PUBLICATION_WORKFLOW else set(evidence)
@@ -344,6 +409,8 @@ def reconcile(
         verdict, reasons = "OPEN", open_
     else:
         verdict, reasons = "ACCEPTED", {"REPORT_COMPLETE", "PRE_GATES_PASS", "CI_SUCCESS", "ON_TARGET"}
+        if base["foreign_ci"] is not None:
+            reasons.add("FOREIGN_CI_ONLY_TOLERATED")
     return {
         **base,
         "verdict": verdict,
@@ -380,6 +447,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"{result['verdict']}: {','.join(result['reasons'])} candidate={result['candidate']}")
     print(f"ACCEPTANCE_RECORD: {result['acceptance_record']}")
+    foreign = result.get("foreign_ci")
+    if foreign:
+        gate = foreign["gate"] or {}
+        print(
+            f"FOREIGN_CI_ONLY: commits={','.join(foreign['commits'])} paths={','.join(foreign['paths'])} "
+            f"gate={gate.get('state')} run={gate.get('run')} sha={gate.get('sha')}"
+        )
     if args.as_json:
         print(json.dumps(result, indent=2, sort_keys=True))
     return EXIT_CODES[result["verdict"]]
