@@ -130,23 +130,30 @@ Commits referencing this ticket changed paths that section 3 does not list. Sign
 
 ## 9. Amendment A1 - FRZ-DEBT-04 red-first (unread PARTIAL declarations)
 
-Supersedes the `FRZ-DEBT-04` line of section 6 only. Everything else in this plan is unchanged. Not implemented before a new approval of this digest.
+Supersedes, for `FRZ-DEBT-04` only: the `FRZ-DEBT-04` line of section 6; section 3a and 3c, which gain the paths of 9.5; and section 3d, whose exclusions do not apply to the new gate script and the two red-first logs of 9.5. Everything else in this plan is unchanged. Not implemented before a recorded approval of this digest.
 
 ### 9.1 Gap at base `93d1efd89d47b684571c366ba8c37e3e9dc16a83`
 
-`NT-DEBT-04-1` requires that no new PARTIAL row appears. `validate_pdc_partial_inventory` (inside `tests/unit/architecture/test_rw_gates_partial_inventory.py`) compares Table B only with section 13 of `PDC_DEBT_REGISTER.md`. A row declared PARTIAL in a domain section of the register, with no section 13 entry and no exception, is never read and passes.
+`NT-DEBT-04-1` requires that no new PARTIAL row appears. `validate_pdc_partial_inventory` (inside `tests/unit/architecture/test_rw_gates_partial_inventory.py`) compares Table B only with section 13 of `PDC_DEBT_REGISTER.md`. A row declared PARTIAL outside section 13 is never read and passes.
 
 ### 9.2 Repair
 
-1. The gate moves unchanged from the test module into `scripts/gates/check_pdc_partial_inventory.py`; it accepts the register, exception register and Table B paths as arguments.
-2. The gate also reads every register line outside section 13 that declares a requirement row PARTIAL ("keeps row(s) ... PARTIAL", "row(s) ... stay(s) PARTIAL"). Each declared row must be a section 13 identity or be named by an `EX-` row of `PDC_EXCEPTION_REGISTER.md`; otherwise the violation is `undisposed PARTIAL declaration: <row>`. A register with no such declaration at all is a violation (the reader cannot go silently blind). No existing check is relaxed. No row status, register text or exception is edited.
-3. If the current register holds a declaration with no disposition, the implementer stops and escalates; no disposition is invented.
+1. The gate moves unchanged from the test module into `scripts/gates/check_pdc_partial_inventory.py`. It accepts the debt register path, the exception register path and the Table B path as arguments.
+2. Declaration grammar. Every line of the debt register outside section 13 that does not start with `>` is read; a table line is read cell by cell, any other line as one cell. A cell is a declaration when it holds the word `PARTIAL`, bare or in backticks (`PARTIALLY...` is not the word), and the word `row` or `rows`. Every row id in that cell is declared, also when one cell or one line names several rows. A shorthand id (`R004, R006`) takes the `PDC-D<n>` prefix of the nearest preceding full id in the same cell. A declaration cell with no readable id, or a shorthand with no preceding full id, is the violation `unreadable PARTIAL declaration: line <n>`.
+3. Disposition. The declaring finding is the `F-D<n>-<nn>` id in the first cell of the line. A declared row is disposed only if (a) it is a section 13 identity, or (b) an exception register row, in a table with `Findings`, `Affected rows` and `Owner` columns, lists the row in `Affected rows`, lists the declaring finding in `Findings` and has a non-empty `Owner`. An `EX-` row that merely mentions the row, or lists it for another finding, disposes nothing. A line with no finding id can be disposed only by (a). Otherwise the violation is `undisposed PARTIAL declaration: <row>`.
+4. A register with no declaration at all is a violation (the reader cannot go silently blind). No existing check is relaxed. No row status, register text or exception is edited.
 
-### 9.3 Red-first
+### 9.3 Precondition for the green commit
 
-Three commits in order: (E) behaviour-preserving extraction, existing nodes green; (R) new node `NT-DEBT-04-3` `test_nt_debt_04_3_undisposed_partial_declaration_fails`: a copy of the register with one added domain-section declaration for an undisposed row must yield that violation, and the unmodified register must yield none. It fails at R with `AssertionError` on the first assertion; (G) repair, all nodes green. The test blob is identical at prefix R and pin G; no overlay.
+At the base, the declaration of `F-D6-10` for `PDC-D6-R024` is not disposed under 9.2.3: section 13 does not hold the row, and `EX-D6-02` lists it only for `F-D6-04`. The register owner or Operator has to record that disposition, outside this write set, before commit G. Without it the implementer stops and escalates; no disposition is invented and the grammar is not narrowed to hide it.
 
-### 9.4 Exact write set
+### 9.4 Red-first
+
+Three commits in order: (E) behaviour-preserving extraction including all three path arguments, existing nodes green; (R) new nodes; (G) repair, all nodes green. Counted node: `NT-DEBT-04-3` `test_nt_debt_04_3_undisposed_partial_declaration_fails` (a copy of the register with one added declaration for an undisposed row must yield the violation of 9.2.3); it fails at R with `AssertionError`. Synthetic negatives in the same file, not counted: backticked `PARTIAL`; shorthand ids `R004, R006` after a full id, each reported; one cell naming a disposed and an undisposed row; an exception row naming the row for a different finding; a shorthand with no full id; a register with no declaration. The unmodified register yields no violation at G. The test blob is identical at prefix R and pin G; no overlay.
+
+Both red-first log paths are bound in `write_set.extra_paths` of `rw_plan_bindings.v1.json` by the `T-IGX-073-E` settlement note before the prefix run.
+
+### 9.5 Exact write set
 
 - `scripts/gates/check_pdc_partial_inventory.py` (new)
 - `tests/unit/architecture/test_rw_gates_partial_inventory.py`
@@ -154,9 +161,13 @@ Three commits in order: (E) behaviour-preserving extraction, existing nodes gree
 - `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_<sha8>.log` (new)
 - `governance/tickets/T-IGX-051-F.md`, `governance/tickets/plans/PLAN_T-IGX-051-F.md`
 
-Settlement of the row in the ledger files (`RW_PLAN.md`, `rw_plan.v1.json`, `SOURCES.sha256`, `RED_FIRST_GA2R_RESULT.json`) is owned by T-IGX-073-E and is not in this write set.
+Settlement of the row in the ledger files (`RW_PLAN.md`, `rw_plan.v1.json`, `rw_plan_bindings.v1.json`, `SOURCES.sha256`, `RED_FIRST_GA2R_RESULT.json`) is owned by T-IGX-073-E and is not in this write set.
 
-### 9.5 Verification
+### 9.6 Disposition of the earlier implementation
+
+Commits `0fdf0f4a8` (E), `b6d675f55` (R), `98d3b52b2` (G) and `828d67606` (logs) were made after a chat go-ahead on the first text of this amendment, before an approval was recorded on the ticket. Independent review returned `CHANGES_REQUIRED`. They are reverted by `d97766de6`, and the ledger settlement by `b36d78b60`; history is not rewritten. Their SHAs and logs are not red-first evidence. The work is reapplied as new commits only after a recorded approval.
+
+### 9.7 Verification
 
 `uv run pytest tests/unit/architecture/test_rw_gates_partial_inventory.py -q`; `uv run ruff check` on the two Python files; `uv run python -m scripts.governance.igx_gov ticket`.
 
