@@ -665,6 +665,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                 from intergrax.applications._shared.mcp_import_guard import load_mcp_coupling
 
                 couple_fastapi_with_mcp = load_mcp_coupling()
+                from intergrax.applications._shared.wiring_posture import wiring_fails_closed
                 from {pkg}.mcp.server import build_{short}_mcp_server
 
                 mcp = build_{short}_mcp_server(
@@ -672,6 +673,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                     registry=registry,
                     route_prefix=settings.route_prefix,
                     tool_registry=runtime.env_wiring.tool_wiring.registry,
+                    fails_closed=wiring_fails_closed(env),
                 )
                 extra_lifespans = build_factory_lifespans(
                     runtime,

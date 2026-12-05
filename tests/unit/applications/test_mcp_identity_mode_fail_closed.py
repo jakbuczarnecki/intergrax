@@ -336,14 +336,20 @@ async def test_every_facade_defaults_to_fail_closed_and_accepts_explicit_local_d
     build = getattr(module, symbol)
 
     port = _host()
-    closed = build(host_execution=port, registry=AgentRegistry(), route_prefix="/v1")
+    closed = build(host_execution=port, registry=AgentRegistry(), route_prefix="/v1", fails_closed=False)
     async with Client(closed) as client:
         with pytest.raises(ToolError, match="MCP_PRINCIPAL_REQUIRED"):
             await client.call_tool("run_agent", {"message": "x", "tenant_id": "victim"})
     port.execute.assert_not_awaited()
 
     dev_port = _host()
-    opened = build(host_execution=dev_port, registry=AgentRegistry(), route_prefix="/v1", identity_mode=_LOCAL)
+    opened = build(
+        host_execution=dev_port,
+        registry=AgentRegistry(),
+        route_prefix="/v1",
+        identity_mode=_LOCAL,
+        fails_closed=False,
+    )
     async with Client(opened) as client:
         await client.call_tool("run_agent", {"message": "x", "tenant_id": "dev-t"})
     assert dev_port.execute.await_args.args[0].tenant_id == "dev-t"
