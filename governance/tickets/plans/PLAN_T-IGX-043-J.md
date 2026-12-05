@@ -247,6 +247,86 @@ Commits `0e499ade2` (R), `c02f3944c` (G) and `2a6185740` (logs) were made after 
 
 `uv run pytest tests/unit/architecture/test_rw_gates_transport_semantics.py tests/qualification/pdc_x/d7/test_d7_enqueue_identity.py tests/qualification/pdc_x/d7_repair/test_q2_head_of_line.py tests/qualification/pdc_x/d7_repair/test_q3_conditional_claims.py tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py -q`, plus the unit tests that import the queue adapter; `uv run ruff check` on the changed Python files; `uv run python -m scripts.governance.igx_gov ticket`. Nine failures of this set exist unchanged at the base (impact map entry for `intergrax/llm/messages.py`; eight vendor knowledge sync tests); the set must show no other failure.
 
+## 12. Amendment A2 - FRZ-BND-06 full transport coverage
+
+Supersedes 11.3 (scan scope and permitted bindings), 11.4 (run pair and counted evidence) and 11.5 (write set) for `FRZ-BND-06` only. The rest of section 11, including the grammar items 1 to 4 and the queue adapter repair, stays in force. Not implemented before a recorded approval of this digest. No requirement narrowing.
+
+### 12.1 Gap at `b2358bc0e10fb0b3be90147170f8f08bdf087bd9`
+
+`ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md` (row `FRZ-BND-06`) requires an inventory and gate for hosting, queue, MCP and HTTP transport adapters; each accepts a typed payload and owns no runtime semantics. The 11.3 scope (201 modules) does not read most HTTP adapters. The runs of prefix `4bb21af586b5` and pin `4fad6fe94883` witness the queue adapter only; they stay tracked and are not counted.
+
+### 12.2 Inventory and scan scope
+
+A transport module is any non-test Python module under `intergrax/`, `applications/` or `agents/` that meets at least one rule:
+
+1. the 11.3 scope;
+2. it lies under `intergrax/fastapi_core/`, `applications/*/serving/` or `applications/*/hosting/`;
+3. it imports, statically or through a literal `import_module`/`__import__`, a server or broker framework: `fastapi`, `starlette`, `sse_starlette`, `aiohttp`, `flask`, `django`, `tornado`, `websockets`, `uvicorn`, `http.server`, `socketserver`, `mcp`, `fastmcp`, `grpc`, `celery`, `aio_pika`, `pika`, `kafka`, `aiokafka`, `nats`, `azure.servicebus`.
+
+The gate computes the set from these rules, so a new adapter is read without a list edit. A missing root, pattern or rule match is a failure. No module is exempt. At the gap SHA rules 1 to 3 select 402 modules.
+
+Classified as not transport adapters (they receive no request or message); the approving delegate decides this classification with the digest: `intergrax/debug/formatters.py`, `progress_service.py`, `store.py` (debug read services that import governed event modules); `applications/lab_application/host/integration_wiring.py`, `applications/poc_template_application/host/integration_wiring.py` (composition roots that wire a store); `intergrax/runtime/` modules including the observability exporters of HARNESS-W5; outbound vendor clients. A repair must not move event interpretation into any of the five named files.
+
+### 12.3 Offenders and decision: repair
+
+| Module | Gap | Decision |
+| --- | --- | --- |
+| `intergrax/debug/router.py` | reads events from the store and projects `RuntimeEvent` attributes (`_runtime_event_item`, `task_runtime_events`) | repair: the read and projection move to the runtime |
+| `applications/local_workspace_application/serving/runtime_event_metadata.py` | imports `RuntimeEvent`, filters by event type and reads payloads | repair: the read and aggregation move to the runtime |
+| `intergrax/debug/app.py` | annotates and passes a `RuntimeEventPersistence` handle | no product change; covered by the handle rule of 12.4 |
+| `applications/local_workspace_application/serving/fastapi_router.py` | same | no product change; same rule |
+
+Product changes:
+
+- new `intergrax/runtime/events/transport_read.py`: frozen typed `RuntimeEventView` and `read_task_runtime_event_views(store, *, task_id, tenant_id, limit)`; field values, the task-then-run fallback and tenant scoping are unchanged;
+- new `intergrax/runtime/events/tool_event_summary.py`: `RUNTIME_EVENT_SUMMARY_KEY`, `build_runtime_event_summary`, `runtime_event_summary_is_safe`, `collect_runtime_events` and `read_tool_event_summary(store, *, task_id, run_id, candidate_run_ids, tenant_id)`, holding the store reads, TOOL_* aggregation and redaction rules now in the application module; no store gives the same empty summary; output unchanged;
+- `intergrax/debug/router.py` maps `RuntimeEventView` to its response model; `runtime_event_metadata.py` keeps only the derivation of candidate run ids from the task result and attachment of the summary to metadata; its test imports the moved functions from the runtime module.
+
+HTTP responses do not change.
+
+### 12.4 Grammar changes
+
+The permitted bindings of 11.3 gain exactly: `RuntimeEventPersistence` from `intergrax.runtime.events.persistence_contract`, as an injection handle only; `RuntimeEventView` and `read_task_runtime_event_views` from `intergrax.runtime.events.transport_read`; `RUNTIME_EVENT_SUMMARY_KEY` and `read_tool_event_summary` from `intergrax.runtime.events.tool_event_summary`. This widens the allowed list, so a new violation item is added:
+
+5. in a transport module, an attribute access (including a method call) or a `getattr` on a parameter, variable or `self` field annotated `RuntimeEventPersistence`, also as a string or inside a union.
+
+Rejected alternative: no permitted store binding, with a new contracts-level opaque handle. It changes the signatures of the debug factories, the progress service and the application router without removing any semantics from a transport. Limits, stated and not claimed: a handle reached without such an annotation or through an alias, attribute reads on unannotated event values, computed dynamic imports, and routes registered without a decorator.
+
+### 12.5 Tests and red-first
+
+File `tests/unit/architecture/test_rw_gates_transport_semantics.py`:
+
+- `NT-BND-06-1`, counted: `test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics`. At (R2) it fails with `AssertionError` naming `intergrax/debug/router.py` and `runtime_event_metadata.py`, and no other module; at (G2) it passes.
+- `test_nt_bnd_06_1_refuses_each_semantics_form` (existing, extended) and new `test_nt_bnd_06_1_refuses_runtime_event_handle_use` (item 5 forms); `test_nt_bnd_06_1_permits_the_three_hand_off_bindings` extended with the new bindings and a handle pass-through.
+- new `test_nt_bnd_06_2_inventory_reads_every_adapter_rule`: synthetic repository with one module per rule of 12.2; each is selected; an empty rule is a failure.
+- new `test_nt_bnd_06_3_route_handlers_declare_typed_payloads`: every parameter of a decorated route, tool or resource handler in the scan set that has no `Depends(...)` default is annotated, and not with bare `dict`, `Any`, `object` or `Mapping`. A measurement at the gap SHA read 134 decorated handlers and no such parameter (the 8 unannotated parameters all have a `Depends(...)` default). This node is a regression gate with synthetic negatives, not red-first evidence. If it finds a real untyped payload, the implementer escalates.
+
+(R2) changes only the test file; (G2) changes product files; the test blob is identical, no overlay. New runtime tests may be added in (G2) as `tests/unit/runtime/events/test_transport_read.py`. Both log paths are bound by a `T-IGX-073-E` note before the prefix run. A repository-scan offender other than the two named, or a gate or impact map that rejects a new module, means escalation.
+
+### 12.6 Exact write set
+
+- `tests/unit/architecture/test_rw_gates_transport_semantics.py`
+- `tests/unit/runtime/events/test_transport_read.py` (new)
+- `intergrax/runtime/events/transport_read.py` (new)
+- `intergrax/runtime/events/tool_event_summary.py` (new)
+- `intergrax/debug/router.py`
+- `applications/local_workspace_application/serving/runtime_event_metadata.py`
+- `applications/local_workspace_application/tests/test_runtime_event_metadata.py`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_prefix_<sha8>.log` (new)
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_pin_<sha8>.log` (new)
+- `governance/tickets/T-IGX-043-J.md`, `governance/tickets/plans/PLAN_T-IGX-043-J.md`
+
+Ledger settlement stays with `T-IGX-073-E` and is not in this write set.
+
+### 12.7 Verification
+
+One pytest over the gate file, the new runtime test, `tests/unit/debug/test_api.py`, `tests/unit/debug/test_wf_debug_tenant_authority.py`, the two application tests above, `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py` and `tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py`; failures present at the base are compared by node id and no new one is allowed. `uv run ruff check` on changed Python files; `uv run python -m scripts.governance.igx_gov ticket`.
+
+### 12.8 Related records, outside this write set
+
+- `MCP-SERVER-X` mapping (A8-022): the MCP adapter roots are inside this gate. Residual R-P8-01 still closes only after check X-A8-022 and an independent audit (MEP-AF2 v2.1, WP12-Q16); this amendment does not close it.
+- `PLAN_T-IGX-050-C` states 60 declared exceptions. That was true when its package was published; `EX-D6-05` makes the register hold one more. The signed 050-C plan is a historical record and is not edited. The correction needed is in `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md`: a dated Table A row for `EX-D6-05` and the count 61. Owner: `T-IGX-050-C` (owner of that document), by its own amendment; not done here.
+
 ## Plan digest
 
 Computed with `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-043-J.md`. The value is recorded outside this file, because a plan cannot contain its own digest.
