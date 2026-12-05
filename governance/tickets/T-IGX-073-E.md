@@ -161,6 +161,11 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - FRZ-DEBT-04 stays EVIDENCE_MISSING: T-IGX-051-F section 9.3 disposition is not recorded.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
+## OP-B binding note: FRZ-DEBT-04 red-first logs (2026-12-05)
+
+- Settlement note under T-IGX-051-F amendment A1 sections 9.4 and 9.5: both log paths are bound before the prefix run (prefix `cfba6798fb530b0808c518b5493c9194c7f22073`, pin `489a1313b6df0ad9778a6663fdb33ae88ff9cd28`).
+- This record claims no PASS, closure or verification.
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

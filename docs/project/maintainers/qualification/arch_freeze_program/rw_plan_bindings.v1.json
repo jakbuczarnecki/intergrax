@@ -1915,6 +1915,16 @@
           {
             "heading": "## 3. Write set (exact paths — firm unless marked conditional)"
           }
+        ],
+        "extra_paths": [
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_prefix_cfba6798.log",
+            "reason": "plan amendment A1 section 9.5"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_489a1313.log",
+            "reason": "plan amendment A1 section 9.5"
+          }
         ]
       },
       "quality": "EXPLICIT",
