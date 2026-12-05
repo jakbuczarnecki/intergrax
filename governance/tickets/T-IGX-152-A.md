@@ -14,7 +14,8 @@ Plan: governance/tickets/plans/PLAN_T-IGX-152-A.md
 
 ## Approved
 
-Pending. No implementation before approval.
+Approved: operator @ 2026-12-05T16:43:24+01:00
+Approval evidence: Operator chat confirmation "Signed, continue" to the signature request for Plan digest 6b5485d40f33646d0b31b23715af669b71614f6f7c66d61f8621e1c524b0984c; relayed by the orchestrator session and recorded verbatim by the implementer
 
 ## Test contract
 
@@ -27,4 +28,4 @@ are Operator actions.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
