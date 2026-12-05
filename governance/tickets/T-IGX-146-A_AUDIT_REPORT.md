@@ -8,6 +8,9 @@
 
 ## Verdict
 
+**Re-audit at `f3e63f8a4`: PASS** (see the re-audit section at the end). The first audit at `be8d68d48` found the
+following:
+
 **FAIL (one blocking finding, small fix).** The tolerance rule (a)-(c) holds against every path trick tried, and the
 old assertions are intact. But condition (d) can be satisfied by a decoy: a tolerated foreign change can add a second
 workflow that is also named `Regression gate`. Its later success hides a real red Regression gate run on the same
@@ -90,3 +93,33 @@ ACCEPTED). Optional: compute the introducing commits per commit with `git diff-t
 
 Fix F-1 on the PR branch (implementer) with a test, then request a re-audit of the delta. Decide on F-2 at the same
 time: anchor `scripts/ci/` or record the residual. N-1 to N-3 do not block.
+
+## Re-audit at f3e63f8a4 (2026-12-05)
+
+Same auditor session and procedure. The delta `be8d68d48..f3e63f8a4` is one commit, read in a new detached worktree.
+The PR branch was not edited.
+
+**Verdict: PASS.** F-1 and F-2 are fixed, and N-3 is fixed. N-1 is recorded in the ticket for a follow-up.
+
+| Check | Result |
+|-------|--------|
+| Plan digest | PASS: `3cfdfb43fc9f2ac542260d4dd1fae991c5d3828a46fb904765b6978bb6c89083`, plan file not in the delta; `verify_plan_approval.py`: OK |
+| Delta scope | PASS: `file_exchange_accept.py`, the two accept test files and the ticket (`## Audit hardening`), all inside the write set |
+| NUL / patch-script residue | PASS: every changed file at the new head is valid UTF-8 with 0 NUL or other control bytes and LF only; `git diff --check 9b061ff77..f3e63f8a4` is clean; the worktree is clean after checkout; no stray files in the commit |
+| F-1 decoy | FIXED: `TRUST_ANCHOR_PREFIXES` (`scripts/governance/file_exchange_accept.py:239`) makes every `.github/workflows/` file an anchor. The decoy probe now gives OPEN with `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT`. A renamed workflow (delete and add, `--no-renames`) and a workflow in a subfolder also void. `.github/actions/` stays tolerated; `unit-tests.yml` uses no local actions |
+| F-1 path filter | PASS: `_workflow_file_ok` (`:94`): a record whose `path`/`workflowPath` is another file is ignored. `unit-tests.yml@<ref>` counts. A non-string value is rejected (probes) |
+| F-2 | FIXED: all of `scripts/ci/` is an anchor (probes for `run_ci_smoke_pytest.py` and `script_paths.py`); the commit text corrects the earlier claim; the `tests/conftest.py` and `pyproject.toml` residual is recorded in the ticket |
+| N-3 | FIXED: `introducing_commits` (`:264`) runs `git diff-tree` per commit, without a path list in argv; the 1200-path test passes |
+| Existing assertions | PASS: the two edited tests still assert exit 2 (OPEN) and that P is not evidence; anchors now expect `PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT` |
+| Tests | One run of `test_file_exchange_accept.py` and `test_file_exchange_accept_foreign_ci.py` together with 21 auditor probes: 134 repository tests passed. 2 probes failed, and both were wrong expectations in the probes: `.GitHub/Workflows/x.yml` and `scripts/CI/x.py` are not CI-defining (case-sensitive), so they are ignored as unprotected. GitHub runs only `.github/workflows/`, and the Linux gate does not load `scripts/CI/`, so this is not a bypass (same as N-2). `ruff check` and `ruff format --check`: clean |
+
+### Remaining notes (non-blocking)
+
+- **N-4 (Low, existing before this ticket):** the default loader's `RUN_FIELDS` (`:48`) carries no workflow path. So
+  `_workflow_file_ok` only takes effect with a `--runs-json` that has path data. A decoy workflow named "Regression
+  gate" that was already on `development` before the candidate is part of the candidate's own CI content, and it can
+  still hide a red run in the main evaluation. This ticket does not make that worse. Follow-up: add
+  `workflowDatabaseId` to `RUN_FIELDS` and pin the Regression gate to the workflow id of `unit-tests.yml`, or reject
+  any second workflow with that name at P.
+- **N-5 (Info):** `introducing_commits` uses `rev-list candidate..P`, not `--ancestry-path`, and skips merge commits.
+  It affects only the reported `commits` list, not the verdict.
