@@ -51,13 +51,29 @@ verdicts.
 
 ## Approved
 
-_Pending Operator approval of the plan digest above and a delegate signature recorded by a separate signing session.
-No implementation before an `Approved:` line exists._
+Approved: operator-delegate @ 2026-12-05T10:54:28+01:00
+Delegation: governance/tickets/T-IGX-145-A.md@db45350e4e5c1a5a7f32799753e782cd90f5a454
+Delegate session: local_69776bbd-74c4-42fc-b343-480ff019d33e
 
-Plan author: a planning side session started by orchestrator `local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7`. The
-implementation session, the signing delegate and the independent auditor must be three distinct sessions; none of
-them certifies its own work.
+Implementer session: local_60a3293a-b9b6-4cff-9594-77a8f9a8e9e7
+
+## Operator signing delegation
+
+Commission date: 2026-12-05 (Europe/Warsaw), relayed by the orchestrator session
+`local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7`.
+
+Designated session: an independent signing session started by the orchestrator. Scope: record the granted approval of
+the exact plan digest above in the `Approved` section. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
+Operator decision (given 2026-12-05 to the orchestrator `local_23f3eef8-e67b-47de-89e1-bd03b1c6d0e7`, asked "Do you approve all three plans and decisions per the recommendations?", the question covering T-IGX-145-A (digest e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1), T-IGX-146-A (digest 3cfdfb43fc9f2ac542260d4dd1fae991c5d3828a46fb904765b6978bb6c89083) and T-IGX-147-A (digest 5816f2b50562d17981d5ba580ae1cbbe78ed5ced18cc8bad43b64ffd58808b33); the Operator answered (labelled English rendering: "Yes, I approve."). The designated session recomputed the plan digest of T-IGX-145-A (e5c41bad6f66821c248d73db072ed15751753dd602fe1f785e8539cf9e5f46c1) at ticket@db45350e4 (PR 922) and it matches the approved digest.
+
+Decisions approved: D-1 yes (merge conditions C1-C8 and the guarded igx_gov merge route); D-2 yes (squash only); D-3 yes (the Operator applies the GitHub ruleset changes by hand); D-4 yes (File Exchange SPEC/REPORT PRs are agent-mergeable); D-5 yes (product paths are agent-mergeable under C1-C8).
+
+R-2 attestation supplied by the designated session (`local_69776bbd-74c4-42fc-b343-480ff019d33e`):
+
+> I am a newly started agent session, `local_69776bbd-74c4-42fc-b343-480ff019d33e`, dedicated solely to recording the Operator's granted approval of the T-IGX-145-A plan under this commission. I continue no prior session, have had no prior role in the ticket, and have performed no implementation or audit for it. My mandate ends upon recording this decision.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
