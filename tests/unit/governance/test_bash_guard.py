@@ -476,3 +476,22 @@ def test_round3_bash_data_allowed(tmp_path: Path, command: str) -> None:
 @pytest.mark.parametrize("command", ROUND3_ALLOWED_POWERSHELL)
 def test_round3_powershell_literals_allowed(tmp_path: Path, command: str) -> None:
     assert not _denied(_pub(command, tmp_path, tool="PowerShell"))
+
+
+# --- T-IGX-152-A closure fixes (F1-F3): unparseable text and env config fail closed ---
+
+CLOSURE_DENIED = [
+    ('echo "x`"' + "'" + '"; gh pr merge 1 --merge; echo "' + "'" + '"', False),
+    ("echo $'\\' <<X'\ngit push origin development\nX", True),
+    ("GIT_CONFIG_KEY_0+=alias.p git p", True),
+    ("printf -v GIT_CONFIG_KEY_0 alias.p", True),
+    ("Set-Item env:GIT_CONFIG_KEY_0 alias.p", False),
+    ("export GIT_CONFIG_COUNT=1", True),
+    ("$env:GIT_CONFIG_PARAMETERS = 'x'", False),
+]
+
+
+@pytest.mark.parametrize(("command", "posix"), CLOSURE_DENIED)
+def test_closure_fail_closed(tmp_path: Path, command: str, posix: bool) -> None:
+    tool = "Bash" if posix else "PowerShell"
+    assert _denied(_pub(command, tmp_path, tool=tool, IGX_HOOKS="off"))

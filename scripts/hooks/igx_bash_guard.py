@@ -153,8 +153,7 @@ _SHELL_WORD = re.compile(
     re.IGNORECASE,
 )
 # Git config injected through the environment (GIT_CONFIG_KEY_<n>, GIT_CONFIG_PARAMETERS), env prefix or $env:.
-_GIT_ENV_KEY = re.compile(r"GIT_CONFIG_KEY_\d+['\"]?\s*(?:=|,)\s*['\"]?([^\s'\")]*)", re.IGNORECASE)
-_GIT_ENV_PARAMS = re.compile(r"GIT_CONFIG_PARAMETERS['\"]?\s*(?:=|,)", re.IGNORECASE)
+_GIT_ENV_CONFIG = re.compile(r"GIT_CONFIG_(?:COUNT|KEY_\d+|PARAMETERS)", re.IGNORECASE)
 _PS_HERESTRING = re.compile(r"@(['\"])[ \t]*\r?\n(.*?)\r?\n\1@", re.DOTALL)
 _PS_LITERALS = re.compile(r"@'.*?'@|@\".*?\"@|'(?:[^']|'')*'", re.DOTALL)
 
@@ -505,12 +504,10 @@ def _line_feeds_shell(line: str, *, posix: bool) -> bool:
 
 
 def _env_config_reason(command: str) -> str:
-    """Deny git config injected through GIT_CONFIG_KEY_<n> / GIT_CONFIG_PARAMETERS (env prefix, export, $env:)."""
-    if _GIT_ENV_PARAMS.search(command):
-        return "setting GIT_CONFIG_PARAMETERS is denied (git config injection)."
-    for value in _GIT_ENV_KEY.findall(command):
-        if not value or value[0] in "$%" or _risky_git_key(value):
-            return f"GIT_CONFIG_KEY_<n>={value or '?'} is denied (alias, push refspec or hooks override)."
+    """Deny any command naming GIT_CONFIG_COUNT, GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS (any assignment form)."""
+    match = _GIT_ENV_CONFIG.search(command)
+    if match:
+        return f"{match.group(0)} is denied (git config injection through the environment)."
     return ""
 
 
@@ -520,9 +517,8 @@ def _inline_herestring(match: re.Match[str]) -> str:
     return "'" + body.replace("'", "''") + "'" if quote == "'" else '"' + body.replace('"', '`"') + '"'
 
 
-def _keyword_fallback(command: str, *, posix: bool = True) -> str:
-    if not posix:
-        command = _PS_LITERALS.sub("''", command)  # single-quoted strings and here-strings are data
+def _keyword_fallback(command: str) -> str:
+    """Unparseable text: deny on any publication keyword (word boundaries), literals included."""
     if _KEYWORDS.search(command):
         return "command could not be parsed and names push, gh, merge or api.github.com; denied."
     return ""
@@ -771,21 +767,22 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
     def nested(text: str, inner_posix: bool) -> str:
         return publication_reason(text, cwd, payload_session, posix=inner_posix, _depth=_depth + 1)
 
+    original = command
+    reason = _env_config_reason(original)
+    if reason:
+        return reason
     if not posix:
         command = _PS_HERESTRING.sub(_inline_herestring, command)
     split = _split_heredocs(command, posix=posix)
     if split is None:
-        return _keyword_fallback(command, posix=posix)
+        return _keyword_fallback(original)
     command, docs = split
-    reason = _env_config_reason(command)
-    if reason:
-        return reason
     for line, body, quoted in docs:
         reason = nested(body, posix) if _line_feeds_shell(line, posix=posix) else ""
         if not reason and not quoted:  # an unquoted heredoc expands $(...) and backticks
             subs = _split_substitutions(body, posix=posix)
             reason = (
-                _keyword_fallback(body, posix=posix)
+                _keyword_fallback(body)
                 if subs is None
                 else next(filter(None, map(lambda t: nested(t, posix), subs[1])), "")
             )
@@ -793,7 +790,7 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
             return reason
     subs = _split_substitutions(command, posix=posix)
     if subs is None:
-        return _keyword_fallback(command, posix=posix)
+        return _keyword_fallback(original)
     command, inner_texts = subs
     if not posix:
         # Conservative: a PowerShell command may be relayed to a POSIX shell, so backtick spans are analysed too,
@@ -805,7 +802,7 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
             return reason
     segments = _pub_segments(command, posix=posix)
     if segments is None:
-        return _keyword_fallback(command, posix=posix)
+        return _keyword_fallback(original)
     for tokens in segments:
         first = _base(tokens[0])
         inner = _nested_text(tokens, command)
