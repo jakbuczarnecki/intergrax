@@ -64,8 +64,10 @@ counts per root label (`sessions_by_root`, `matched_by_root`), never full paths.
 Evidence (four orchestrator reports): every call carries about 122-133k tokens of context, the fixed base is about
 70k, and shell output (mostly test logs) is the largest source of context growth.
 
-- Compaction window: the team `.claude/settings.json` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=120000` (was 200000), so
-  auto-compaction starts near 100k instead of near 167k. `igx_context_budget.py` follows this value.
+- Compaction window: the team `.claude/settings.json` keeps `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`. A 120000 value
+  (T-IGX-103-C, OD-1) was reverted: with a ~70k fixed base, running sessions were over the window at once, the app
+  reported a full context and `igx_context_budget.py` (which follows this value) pushed every session to stop. Lower
+  the window only per session and only after measurement.
 - Test logs: redirect to `.tmp/session/<task>/pytest.log 2>&1` and read only the tail; the advisory hook
   `igx_test_log_hint.py` reminds on a bare `pytest` run.
 - One fresh session per work package, with a short handoff file under `.tmp/session/handoff/`.

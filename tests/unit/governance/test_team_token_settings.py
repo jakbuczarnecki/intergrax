@@ -41,9 +41,9 @@ def test_existing_env_and_hooks_are_preserved_and_extended() -> None:
             assert group in TEAM["hooks"][event], event
 
 
-def test_auto_compact_window_is_lowered_to_120k() -> None:
+def test_auto_compact_window_stays_at_200k() -> None:
     assert BASE["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
-    assert TEAM["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "120000"
+    assert TEAM["env"]["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000"
 
 
 def test_env_values_follow_od2() -> None:
