@@ -45,7 +45,10 @@ the exact plan digest above in the `Approved` section and move the lifecycle sta
 upon recording (R-5: acted immediately). Assurance: `process_enforced`. This is a transcription by the designated
 session, not an Operator-written line.
 
-Implementer session: local_5a05bce2-5877-4163-9bb8-801c758aae35 (transcript id local_d3ba1561 as named in the brief)
+Implementer session: local_5a05bce2-5877-4163-9bb8-801c758aae35
+
+The signing brief also named that session by transcript id local_d3ba1561. From 2026-12-05 implementation was continued
+and completed by session local_642271cf-a480-4c66-aa1e-c441d4b2f6f8, which is also distinct from the delegate session.
 
 ## Write set
 
