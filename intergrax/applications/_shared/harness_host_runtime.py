@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from intergrax.contracts.execution_continuation_state_store import (
         ExecutionContinuationStateStore,
     )
+    from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
     from intergrax.harness.application_host import ApplicationHost
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
@@ -342,6 +343,7 @@ def build_harness_host_runtime(
     tool_life_durable_db_path: Path | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
     disable_human_decision_persistence: bool = False,
+    runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -612,6 +614,7 @@ def build_harness_host_runtime(
         resolved_registry,
         env=effective_environment,
         governance_evidence_recorder=orchestration_governance_evidence_recorder,
+        runtime_policy_bundle=runtime_policy_bundle,
         child_context_inheritance=profile_child_context_inheritance,
         trace_store=observability.trace_store,
         checkpoint_store=checkpoint_store,
