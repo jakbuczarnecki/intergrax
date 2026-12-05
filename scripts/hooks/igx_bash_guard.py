@@ -146,21 +146,110 @@ _SUBST_TOKEN = "__IGX_SUBST__"
 _MAX_DEPTH = 8
 _XARGS_VALUE_OPTS = {"-I", "-L", "-n", "-P", "-d", "-E", "-s", "-a", "--max-args", "--max-procs", "--delimiter"}
 _PS_PARAM = re.compile(r"^-[A-Za-z]")
+_XARGS_PROBES = ("development", "HEAD:development", "--all")
+_FEED_SHELLS = {*_POSIX_SHELLS, "cmd", "pwsh", "powershell", "xargs", "source", "iex", "invoke-expression"}
+_SHELL_WORD = re.compile(
+    r"(?:^|[\s|;&(`])(?:bash|sh|zsh|dash|ksh|wsl|cmd|pwsh|powershell|xargs|source|iex)(?:\.exe)?(?=$|[\s|;&)`])",
+    re.IGNORECASE,
+)
+# Git config injected through the environment (GIT_CONFIG_KEY_<n>, GIT_CONFIG_PARAMETERS), env prefix or $env:.
+_GIT_ENV_KEY = re.compile(r"GIT_CONFIG_KEY_\d+['\"]?\s*(?:=|,)\s*['\"]?([^\s'\")]*)", re.IGNORECASE)
+_GIT_ENV_PARAMS = re.compile(r"GIT_CONFIG_PARAMETERS['\"]?\s*(?:=|,)", re.IGNORECASE)
+_PS_HERESTRING = re.compile(r"@(['\"])[ \t]*\r?\n(.*?)\r?\n\1@", re.DOTALL)
+_PS_LITERALS = re.compile(r"@'.*?'@|@\".*?\"@|'(?:[^']|'')*'", re.DOTALL)
 
 
 def _strip_quotes(token: str) -> str:
     return token[1:-1] if len(token) > 1 and token[0] == token[-1] and token[0] in "\"'" else token
 
 
+def _heredoc_starts(text: str) -> list[int]:
+    """Offsets of ``<<`` operators in code context: not inside quotes or comments (``<<<`` excluded)."""
+    return _scan_code(text)[0]
+
+
+def _strip_comments(text: str) -> str:
+    """POSIX text with ``#`` comments removed (quote-aware); the newline that ends a comment is kept."""
+    for start, end in reversed(_scan_code(text)[1]):
+        text = text[:start] + text[end:]
+    return text
+
+
+def _scan_code(text: str) -> tuple[list[int], list[tuple[int, int]]]:
+    """(``<<`` offsets, comment spans) in code context; ``$(...)`` and backticks open a fresh code context."""
+    starts: list[int] = []
+    comments: list[tuple[int, int]] = []
+    stack, i, n = ["code"], 0, len(text)
+    while i < n:
+        ch, top = text[i], stack[-1]
+        if top == "sq":
+            if ch == "'":
+                stack.pop()
+            i += 1
+            continue
+        if ch == "\\":
+            i += 2
+            continue
+        if top == "dq":
+            if ch == '"':
+                stack.pop()
+            elif text.startswith("$(", i):
+                stack.append("sub")
+                i += 2
+                continue
+            elif ch == "`":
+                stack.append("bt")
+            i += 1
+            continue
+        if ch == "#" and (i == 0 or text[i - 1] in " \t\n;&|("):
+            newline = text.find("\n", i)
+            end = n if newline < 0 else newline
+            comments.append((i, end))
+            i = end
+            continue
+        if ch == "'":
+            stack.append("sq")
+        elif ch == '"':
+            stack.append("dq")
+        elif text.startswith("$(", i):
+            stack.append("sub")
+            i += 2
+            continue
+        elif ch == "(" and top in ("sub", "paren"):
+            stack.append("paren")
+        elif ch == ")" and top in ("sub", "paren"):
+            stack.pop()
+        elif ch == "`":
+            if top == "bt":
+                stack.pop()
+            else:
+                stack.append("bt")
+        elif text.startswith("<<<", i):
+            i += 3
+            continue
+        elif text.startswith("<<", i):
+            starts.append(i)
+            i += 2
+            continue
+        i += 1
+    return starts, comments
+
+
 def _split_heredocs(command: str, *, posix: bool) -> tuple[str, list[tuple[str, str, bool]]] | None:
-    """Text without heredoc bodies, plus (command line before ``<<``, body, quoted delimiter) per heredoc."""
+    """Text without heredoc bodies, plus (whole command line holding ``<<``, body, quoted delimiter) per heredoc.
+
+    Only ``<<`` in code context counts (quote- and comment-aware); an unparsed ``<<`` keeps its lines as code."""
     if not posix:
         return command, []
     out, docs, pos = command, [], 0
     while True:
-        match = _HEREDOC.search(out, pos)
-        if not match:
+        start = next((s for s in _heredoc_starts(out) if s >= pos), -1)
+        if start < 0:
             return out, docs
+        match = _HEREDOC.match(out, start)
+        if not match:
+            pos = start + 2
+            continue
         newline = out.find("\n", match.end())
         if newline < 0:
             return out, docs
@@ -179,8 +268,8 @@ def _split_heredocs(command: str, *, posix: bool) -> tuple[str, list[tuple[str, 
             cursor = nxt + 1
         if end < 0:
             return None  # unterminated heredoc: cannot tell data from commands
-        start = out.rfind("\n", 0, match.start()) + 1
-        docs.append((out[start : match.start()], "\n".join(lines), bool(match.group(2))))
+        line_start = out.rfind("\n", 0, start) + 1
+        docs.append((out[line_start:newline], "\n".join(lines), bool(match.group(2))))
         out = out[: newline + 1] + out[end:]
         pos = newline + 1
 
@@ -244,8 +333,12 @@ def _split_substitutions(command: str, *, posix: bool) -> tuple[str, list[str]] 
 
 def _pub_segments(command: str, *, posix: bool) -> list[list[str]] | None:
     """Quote-aware split on ``;`` ``&`` ``|`` (any run) and newlines; None when the text cannot be tokenised."""
+    if posix:
+        command = _strip_comments(command)
     lexer = shlex.shlex(command, posix=posix, punctuation_chars=";&|\n()")
     lexer.whitespace = " \t\r"
+    if posix:
+        lexer.commenters = ""  # comments were removed above; shlex would swallow the newline that ends them
     lexer.whitespace_split = True
     out: list[list[str]] = []
     current: list[str] = []
@@ -296,11 +389,39 @@ def _shell_inner(tokens: list[str], command: str) -> tuple[str, bool] | None:
             while i < len(args) and args[i].startswith("-"):
                 i += 2 if args[i] in ("-d", "--distribution", "-u", "--user", "--cd") else 1
             return " ".join(args[i:]), True
-        for idx, arg in enumerate(args):
-            if arg.startswith("-") and not arg.startswith("--") and "c" in arg[1:]:
-                return (args[idx + 1] if idx + 1 < len(args) else ""), True
-            if not arg.startswith("-"):
-                return "", True  # script file: its content is not a command line here
+        herestrings: list[str] = []
+        rest: list[str] = []
+        i = 0
+        while i < len(args):
+            if args[i].startswith("<<<"):  # here-string fed to the shell's stdin
+                herestrings.append(args[i][3:] or (args[i + 1] if i + 1 < len(args) else ""))
+                i += 1 if args[i][3:] else 2
+                continue
+            rest.append(args[i])
+            i += 1
+        c_mode, operand, i = False, None, 0
+        while i < len(rest):
+            arg = rest[i]
+            if arg in ("--", "-"):
+                operand = rest[i + 1] if i + 1 < len(rest) else None
+                break
+            if arg in ("--rcfile", "--init-file"):
+                i += 2
+            elif arg.startswith("--"):
+                i += 1
+            elif len(arg) > 1 and arg[0] in "-+":
+                letters = arg[1:]
+                c_mode = c_mode or (arg[0] == "-" and "c" in letters)
+                i += 2 if ("o" in letters or "O" in letters) else 1  # -o/+o/-O/+O take a value
+            else:
+                operand = arg
+                break
+        texts = [operand or ""] if c_mode else []
+        texts += herestrings
+        if c_mode or herestrings:
+            return "\n".join(texts), True
+        if operand is not None:
+            return "", True  # script file: its content is not a command line here
         return ("__IGX_STDIN__ " + command if _KEYWORDS.search(command) else ""), True  # stdin-fed shell
     if name == "cmd":
         for idx, arg in enumerate(args):
@@ -345,13 +466,26 @@ def _nested_text(tokens: list[str], command: str) -> tuple[str, bool] | None:
     """Inner command text of shells, xargs, iex/Invoke-Expression and Start-Process; None otherwise."""
     name = _base(tokens[0]).removesuffix(".exe")
     if name == "xargs":
-        i = 1
+        i, repl = 1, ""
         while i < len(tokens) and tokens[i].startswith("-"):
-            i += 2 if tokens[i] in _XARGS_VALUE_OPTS else 1
+            opt = tokens[i]
+            if opt == "-I":
+                repl = tokens[i + 1] if i + 1 < len(tokens) else ""
+                i += 2
+                continue
+            if opt.startswith("-I") or opt.startswith("--replace") or opt == "-i":
+                repl = opt[2:] if opt.startswith("-I") else (opt.split("=", 1)[1] if "=" in opt else "{}")
+                i += 1
+                continue
+            i += 2 if opt in _XARGS_VALUE_OPTS else 1
         inner = tokens[i:]
-        if _KEYWORDS.search(" ".join(inner)):
-            return "__IGX_XARGS__", True  # appended stdin arguments cannot be inspected
-        return shlex.join(inner), True
+        if not inner:
+            return "", True
+        # The composed command is analysed with stdin arguments that would make it a publication.
+        variants = [inner]
+        for arg in _XARGS_PROBES:
+            variants.append([t.replace(repl, arg) for t in inner] if repl else [*inner, arg])
+        return "\n".join(shlex.join(v) for v in variants), True
     if name in ("iex", "invoke-expression"):
         args = [t for t in tokens[1:] if t.casefold() not in ("-command", "-c")]
         return " ".join(args), False
@@ -360,7 +494,35 @@ def _nested_text(tokens: list[str], command: str) -> tuple[str, bool] | None:
     return _shell_inner(tokens, command)
 
 
-def _keyword_fallback(command: str) -> str:
+def _line_feeds_shell(line: str, *, posix: bool) -> bool:
+    """True when any command of the heredoc's pipeline line is a shell (or xargs/source/iex) reading stdin."""
+    segments = _pub_segments(line, posix=posix)
+    if segments is None:
+        return bool(_SHELL_WORD.search(line))
+    return any(_base(t[0]).removesuffix(".exe") in _FEED_SHELLS for t in segments) or bool(
+        _SHELL_WORD.search(line) and "|" in line
+    )
+
+
+def _env_config_reason(command: str) -> str:
+    """Deny git config injected through GIT_CONFIG_KEY_<n> / GIT_CONFIG_PARAMETERS (env prefix, export, $env:)."""
+    if _GIT_ENV_PARAMS.search(command):
+        return "setting GIT_CONFIG_PARAMETERS is denied (git config injection)."
+    for value in _GIT_ENV_KEY.findall(command):
+        if not value or value[0] in "$%" or _risky_git_key(value):
+            return f"GIT_CONFIG_KEY_<n>={value or '?'} is denied (alias, push refspec or hooks override)."
+    return ""
+
+
+def _inline_herestring(match: re.Match[str]) -> str:
+    """A PowerShell here-string as an equivalent one-line string literal (same tokens, same value)."""
+    quote, body = match.group(1), match.group(2).replace("\r\n", " ").replace("\n", " ")
+    return "'" + body.replace("'", "''") + "'" if quote == "'" else '"' + body.replace('"', '`"') + '"'
+
+
+def _keyword_fallback(command: str, *, posix: bool = True) -> str:
+    if not posix:
+        command = _PS_LITERALS.sub("''", command)  # single-quoted strings and here-strings are data
     if _KEYWORDS.search(command):
         return "command could not be parsed and names push, gh, merge or api.github.com; denied."
     return ""
@@ -412,6 +574,8 @@ def _push_reason(args: list[str], cwd: str) -> str:
     if len(positional) < 2:
         return "git push needs an explicit remote and refspec (e.g. git push -u origin <own-branch>)."
     for spec in positional[1:]:
+        if _SUBST_TOKEN in spec or "$" in spec or "%" in spec:
+            return "git push with a refspec built from a substitution or variable is denied; name the branch."
         if "*" in spec:
             return "git push with a wildcard refspec is denied; push one explicit branch."
         dest = spec.lstrip("+").split(":", 1)[-1]
@@ -607,18 +771,21 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
     def nested(text: str, inner_posix: bool) -> str:
         return publication_reason(text, cwd, payload_session, posix=inner_posix, _depth=_depth + 1)
 
+    if not posix:
+        command = _PS_HERESTRING.sub(_inline_herestring, command)
     split = _split_heredocs(command, posix=posix)
     if split is None:
-        return _keyword_fallback(command)
+        return _keyword_fallback(command, posix=posix)
     command, docs = split
-    for prefix, body, quoted in docs:
-        lead = _pub_segments(prefix, posix=posix) or [[""]]
-        feeds_shell = _base(lead[-1][0]).removesuffix(".exe") in {*_POSIX_SHELLS, "cmd", "pwsh", "powershell"}
-        reason = nested(body, posix) if feeds_shell else ""
+    reason = _env_config_reason(command)
+    if reason:
+        return reason
+    for line, body, quoted in docs:
+        reason = nested(body, posix) if _line_feeds_shell(line, posix=posix) else ""
         if not reason and not quoted:  # an unquoted heredoc expands $(...) and backticks
             subs = _split_substitutions(body, posix=posix)
             reason = (
-                _keyword_fallback(body)
+                _keyword_fallback(body, posix=posix)
                 if subs is None
                 else next(filter(None, map(lambda t: nested(t, posix), subs[1])), "")
             )
@@ -626,18 +793,19 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
             return reason
     subs = _split_substitutions(command, posix=posix)
     if subs is None:
-        return _keyword_fallback(command)
+        return _keyword_fallback(command, posix=posix)
     command, inner_texts = subs
     if not posix:
-        # Conservative: a PowerShell command may be relayed to a POSIX shell, so backtick spans are analysed too.
-        inner_texts = [*inner_texts, *re.findall(r"`([^`]+)`", command)]
+        # Conservative: a PowerShell command may be relayed to a POSIX shell, so backtick spans are analysed too,
+        # except inside single-quoted strings and here-strings, which PowerShell never expands.
+        inner_texts = [*inner_texts, *re.findall(r"`([^`]+)`", _PS_LITERALS.sub("", command))]
     for text in inner_texts:
         reason = nested(text, posix)
         if reason:
             return reason
     segments = _pub_segments(command, posix=posix)
     if segments is None:
-        return _keyword_fallback(command)
+        return _keyword_fallback(command, posix=posix)
     for tokens in segments:
         first = _base(tokens[0])
         inner = _nested_text(tokens, command)

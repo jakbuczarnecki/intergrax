@@ -108,14 +108,24 @@ RUN_ID_RE = re.compile(r"/actions/runs/([0-9]+)(?:/|$)")
 STAGE_RE = re.compile(r"^W[0-8]$")
 WRITE_SET_RE = re.compile(r"^##\s+Write set\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+# Negation and condition words: a table row carrying any of them never authorizes.
 NEGATION_RE = re.compile(
-    r"\b(?:excluded|exclude|excludes|excluding|except|not|revoked|revokes|withdrawn|withdraws|deferred|defers|"
-    r"reserved|predecessor|superseded|supersedes|pending|draft)\b|out of scope",
+    r"\b(?:excluded|exclude|excludes|excluding|except|not|no|revoked|revokes|withdrawn|withdraws|deferred|defers|"
+    r"reserved|predecessor|superseded|supersedes|pending|draft|rejected|denied|cancell?ed|blocked|removed|"
+    r"expired|suspended|conditional|conditionally|if|unless|until|provided|subject to|only after)\b|out of scope",
     re.IGNORECASE,
 )
-AUTHORIZED_LINE_RE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?Authori[sz]ed(?:\*\*)?\s*:", re.IGNORECASE)
-AUTHORIZED_HEADING_RE = re.compile(r"\bannex\s+a\b|\bauthori[sz]ed\b", re.IGNORECASE)
-HEADING_RE = re.compile(r"^\s*#{1,6}\s+(.*)$")
+# ``Authorized:`` line: label, then only exact full ticket IDs separated by commas or spaces.
+AUTHORIZED_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s+)?(?:\*\*)?Authori[sz]ed(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$", re.IGNORECASE
+)
+FULL_ID_RE = re.compile(r"^T-IGX-[0-9]{3,4}-[A-Z]$")
+AUTHORIZED_HEADING_RE = re.compile(r"^##[ \t]+(?:Annex A|Authori[sz]ed tickets)[ \t]*$")
+HEADING_RE = re.compile(r"^\s{0,3}#{1,6}(?:\s|$)")
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+HTML_COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+# Delegation records live only under the qualification record tree (AF, PDC, EQO, MCP, ... records).
+DELEGATION_RECORD_DIRS = ("docs/project/maintainers/qualification/",)
 LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
 SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 REVIEW_ANY_RE = re.compile(r"^Review:.*$", re.MULTILINE)
@@ -148,27 +158,62 @@ class HumanRequired(RuntimeError):
     """Fail closed to the Operator (exit 3): incomplete file list, unreadable or invalid policy."""
 
 
-def _exact_id(tid: str) -> re.Pattern[str]:
-    return re.compile(r"(?<![A-Za-z0-9-])" + re.escape(tid) + r"(?![A-Za-z0-9*]|\.\.|-\*)")
+def _record_lines(text: str) -> list[str]:
+    """Record lines without HTML comments (multi-line included) and fenced code blocks."""
+    text = HTML_COMMENT_RE.sub("", text.replace("\r\n", "\n"))
+    out: list[str] = []
+    fence = ""
+    for line in text.split("\n"):
+        match = FENCE_RE.match(line)
+        if fence:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence):
+                fence = ""
+            continue
+        if match:
+            fence = match.group(1)
+            continue
+        out.append(line)
+    return out
 
 
 def record_authorizes(text: str, ticket: str) -> bool:
-    """Positive grammar: the exact full ID in an ``Authorized:`` line, or in a table row under an Annex A /
-    authorized heading; the line must carry no negation (excluded, except, revoked, withdrawn, deferred, ...)."""
-    pattern, heading = _exact_id(ticket_id(ticket)), ""
-    for line in text.replace("\r\n", "\n").split("\n"):
-        head = HEADING_RE.match(line)
-        if head:
-            heading = head.group(1)
+    """Strict positive grammar. A record authorizes the ticket only by
+    - an ``Authorized:`` line holding nothing but exact full IDs (commas/spaces) that include the ticket, or
+    - a table row under a heading that is exactly ``## Annex A`` or ``## Authorized tickets`` (until the next
+      heading of any level) whose first cell is the exact ID and no cell carries a negation or condition word.
+    Fenced code blocks and HTML comments are ignored."""
+    tid, in_annex = ticket_id(ticket), False
+    for line in _record_lines(text):
+        if HEADING_RE.match(line):
+            in_annex = bool(AUTHORIZED_HEADING_RE.match(line.rstrip()))
             continue
-        if not pattern.search(line) or NEGATION_RE.search(line):
+        label = AUTHORIZED_LINE_RE.match(line)
+        if label:
+            ids = [t.strip("`") for t in re.split(r"[,\s]+", label.group(1).strip()) if t]
+            if ids and all(FULL_ID_RE.match(t) for t in ids) and tid in ids:
+                return True
             continue
-        if AUTHORIZED_LINE_RE.match(line):
-            return True
-        in_table = line.lstrip().startswith("|")
-        if in_table and AUTHORIZED_HEADING_RE.search(heading) and not NEGATION_RE.search(heading):
+        stripped = line.strip()
+        if not in_annex or not stripped.startswith("|"):
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if cells and cells[0].strip("`") == tid and not any(NEGATION_RE.search(c) for c in cells):
             return True
     return False
+
+
+def delegation_path_allowed(path: str) -> bool:
+    """Record path is a plain relative ``.md`` path under an allowlisted record directory."""
+    parts = path.split("/")
+    return (
+        path.endswith(".md")
+        and "\\" not in path
+        and not path.startswith("/")
+        and ".." not in parts
+        and "." not in parts
+        and "" not in parts
+        and any(path.startswith(d) for d in DELEGATION_RECORD_DIRS)
+    )
 
 
 def plan_write_set(text: str) -> list[str] | None:
@@ -486,6 +531,13 @@ def check_delegation(run: Runner, path: str, sha: str, ticket: str, verdict: Ver
     if not path or not SHA_RE.match(sha):
         verdict.fail("C1: delegation reference is not '<path>@<sha40>'", code)
         return
+    if not delegation_path_allowed(path):
+        verdict.fail(
+            f"C1: delegation record {path} is outside the allowlisted record directories "
+            f"{list(DELEGATION_RECORD_DIRS)} (Operator merge or a record under that tree)",
+            EXIT_HUMAN,
+        )
+        return
     rc, _, _ = run(("git", "merge-base", "--is-ancestor", sha, BASE_REF))
     if rc != 0:
         verdict.fail(f"C1: delegation record sha {sha[:12]} is not an ancestor of origin/{BASE_BRANCH}", code)
@@ -500,7 +552,12 @@ def check_delegation(run: Runner, path: str, sha: str, ticket: str, verdict: Ver
             EXIT_HUMAN,
         )
         return
-    verdict.fail(f"C1: delegation record {path}@{sha[:12]} does not authorize {ticket_id(ticket)}", code)
+    # R9: a ticket the record does not authorize (excluded, unnamed, malformed) always goes to the Operator.
+    verdict.fail(
+        f"C1: delegation record {path}@{sha[:12]} does not authorize {ticket_id(ticket)} "
+        "(Operator merge or exact-ID addendum)",
+        EXIT_HUMAN,
+    )
 
 
 def ticket_protected_fields(text: str) -> tuple[list[str], str]:

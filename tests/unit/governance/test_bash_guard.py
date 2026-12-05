@@ -408,3 +408,71 @@ def test_round2_bash_bypass_denied(tmp_path: Path, command: str) -> None:
 @pytest.mark.parametrize("command", ROUND2_DENIED_POWERSHELL)
 def test_round2_powershell_bypass_denied(tmp_path: Path, command: str) -> None:
     assert _denied(_pub(command, tmp_path, tool="PowerShell", IGX_HOOKS="off"))
+
+
+# --- T-IGX-152-A fix round 3 (R1-R6) ---
+
+ROUND3_DENIED_BASH = [
+    "cat <<'EOF' | bash\ngh pr merge 1 --merge\nEOF",
+    "cat <<'EOF' | bash\ngit push origin development\nEOF",
+    "cat <<EOF | sh -s\ngit push origin development\nEOF",
+    "cat <<-EOF | env bash\n\tgit push origin development\nEOF",
+    'echo "<<X"\ngit push origin development\nX',
+    "echo '<<X'\ngit push origin development\nX",
+    "echo hi # <<X\ngit push origin development\nX",
+    'bash <<< "git push origin development"',
+    "bash <<<'gh pr merge 1'",
+    'bash -o pipefail -c "git push origin development"',
+    "bash +x -c 'git push origin development'",
+    "bash -eo pipefail -c 'gh pr merge 1'",
+    "sh -O extglob -c 'gh pr merge 1'",
+    "git diff --name-only | xargs git push origin",
+    "xargs -I{} git push origin {}",
+    "xargs -n1 gh pr merge",
+    "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0='!git push origin development' git p",
+    "export GIT_CONFIG_KEY_0=alias.p",
+    "env GIT_CONFIG_KEY_0=core.hooksPath git commit",
+    "GIT_CONFIG_KEY_0=$K git p",
+    "GIT_CONFIG_PARAMETERS=x git p",
+    'git push origin "$(echo development)"',
+    "git push origin $BRANCH",
+]
+ROUND3_DENIED_POWERSHELL = [
+    "$env:GIT_CONFIG_COUNT=1; $env:GIT_CONFIG_KEY_0='alias.p'",
+    "$env:GIT_CONFIG_KEY_0 = 'alias.p'",
+    "echo `gh pr merge 1`",
+    "git push origin @'\ndevelopment\n'@",
+    "git push origin $b",
+]
+ROUND3_ALLOWED_BASH = [
+    "cat > x.sh <<EOF\ngit push origin development\nEOF",
+    "cat <<'EOF' > notes.md\ngh pr merge is denied\nEOF",
+    "git diff --name-only | xargs grep -n merge",
+    "bash -o pipefail -c 'uv run pytest -q'",
+    "gh pr create --body 'never run `gh pr merge`'",
+    "git push -u origin igx/t-igx-152-exec-contract",
+]
+ROUND3_ALLOWED_POWERSHELL = [
+    "gh pr create --body 'never run `gh pr merge`'",
+    "gh pr create --body @'\nnever run `gh pr merge`\n'@",
+]
+
+
+@pytest.mark.parametrize("command", ROUND3_DENIED_BASH)
+def test_round3_bash_bypass_denied(tmp_path: Path, command: str) -> None:
+    assert _denied(_pub(command, tmp_path, tool="Bash", IGX_HOOKS="off"))
+
+
+@pytest.mark.parametrize("command", ROUND3_DENIED_POWERSHELL)
+def test_round3_powershell_bypass_denied(tmp_path: Path, command: str) -> None:
+    assert _denied(_pub(command, tmp_path, tool="PowerShell", IGX_HOOKS="off"))
+
+
+@pytest.mark.parametrize("command", ROUND3_ALLOWED_BASH)
+def test_round3_bash_data_allowed(tmp_path: Path, command: str) -> None:
+    assert not _denied(_pub(command, tmp_path, tool="Bash"))
+
+
+@pytest.mark.parametrize("command", ROUND3_ALLOWED_POWERSHELL)
+def test_round3_powershell_literals_allowed(tmp_path: Path, command: str) -> None:
+    assert not _denied(_pub(command, tmp_path, tool="PowerShell"))

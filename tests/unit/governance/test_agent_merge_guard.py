@@ -32,6 +32,7 @@ PLAN = (
 )
 RUN_URL = "https://github.com/o/r/actions/runs/77/job/1"
 AUTH_RECORD = "# Delegation record\n\nAuthorized: T-IGX-999-A\n"
+DELEGATION_REC = "docs/project/maintainers/qualification/demo/DELEGATION_RECORD.md"
 BASE = "0" * 40
 MERGED = "9" * 40
 TREE = "7" * 40
@@ -43,7 +44,7 @@ def ticket_text(*, reviewed: str = HEAD, reviewer: str = REVIEWER, state: str = 
         "# T-IGX-999-A | demo\n\n## Plan digest\n\n"
         f"Plan digest: {digest_text(PLAN)}\nPlan: {PLAN_PATH}\n\n## Approved\n\n"
         "Approved: operator-delegate @ 2026-12-05T10:00:00+01:00\n"
-        f"Delegation: {TICKET}@{'c' * 40}\nDelegate session: {DELEGATE}\n\n"
+        f"Delegation: {DELEGATION_REC}@{'c' * 40}\nDelegate session: {DELEGATE}\n\n"
         f"Implementer session: {IMPL}\n\n## Review\n\nReview: PASS @ {reviewed}\nReviewer session: {reviewer}\n\n"
         f"## Lifecycle state\n\n{state}\n"
     )
@@ -127,7 +128,7 @@ class FakeRunner:
         self.base_diff = listed if base_diff is None else base_diff
         self.behind, self.resolves, self.report = behind, resolves, report or report_text()
         # "<rev>:<path>" -> text; an empty string means "missing at that rev" (exit 128).
-        self.shows = {f"{'c' * 40}:{TICKET}": AUTH_RECORD, **(shows or {})}
+        self.shows = {f"{'c' * 40}:{DELEGATION_REC}": AUTH_RECORD, **(shows or {})}
         self.not_ancestor, self.blob_mismatch = not_ancestor, blob_mismatch
         self.merge_parents, self.merge_tree = merge_parents, merge_tree
         self.calls: list[list[str]] = []
@@ -563,7 +564,7 @@ def test_c8_rename_out_of_protected_path_requires_human_merge(tmp_path: Path, pr
 
 Q = "docs/project/maintainers/qualification"
 OTHER = "governance/tickets/T-IGX-998-A.md"
-DELEGATION_KEY = f"{'c' * 40}:{TICKET}"
+DELEGATION_KEY = f"{'c' * 40}:{DELEGATION_REC}"
 FAST = "Regression gate / governance-fast"
 NODE = "tests/unit/x/test_y.py::test_z"
 TODAY = date(2026, 12, 5)
@@ -627,7 +628,6 @@ def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
 @pytest.mark.parametrize(
     ("kw", "session", "over", "prefix"),
     [
-        ({"shows": {DELEGATION_KEY: "# Delegation\n\nT-IGX-001-A\n"}}, MERGER, {}, "C1: delegation record"),
         ({}, IMPL, {}, "C5: merging session equals the implementer"),
         ({}, REVIEWER, {}, "C5: merging session equals the reviewer"),
         ({}, MERGER, {"isDraft": True, "mergeStateStatus": "DRAFT"}, "C6: PR is a draft"),
@@ -706,7 +706,7 @@ def test_at_a08_rename_into_protected_path_exit_3() -> None:
     ("old", "new"),
     [
         ("Approved: operator-delegate @ 2026-12-05T10:00:00+01:00", "Approved: operator @ 2026-12-05T10:00:00+01:00"),
-        (f"Delegation: governance/tickets/T-IGX-998-A.md@{'c' * 40}", f"Delegation: x.md@{'d' * 40}"),
+        (f"Delegation: {DELEGATION_REC}@{'c' * 40}", f"Delegation: x.md@{'d' * 40}"),
         (f"Delegate session: {DELEGATE}", f"Delegate session: {MERGER}"),
         (f"Implementer session: {IMPL}", f"Implementer session: {MERGER}"),
         (f"Review: PASS @ {HEAD}", f"Review: PASS @ {REVIEWED}"),
@@ -831,10 +831,12 @@ def _rec(body: str) -> dict:
     ("kw", "code"),
     [
         ({"not_ancestor": frozenset({"c" * 40})}, am.EXIT_FAIL),
-        (_rec("Authorized: T-IGX-998-A"), am.EXIT_FAIL),
-        (_rec("T-IGX-999-B..C; 999-A (excluded)"), am.EXIT_FAIL),
-        # the loose matcher reads -AB as a letter list, so this goes to the Operator (exit 3)
+        # R9: excluded, unnamed or malformed -> Operator (exit 3), whatever the formatting
+        (_rec("Authorized: T-IGX-998-A"), am.EXIT_HUMAN),
+        (_rec("T-IGX-999-B..C; 999-A (excluded)"), am.EXIT_HUMAN),
         (_rec("Authorized: T-IGX-999-AB"), am.EXIT_HUMAN),
+        (_rec("## Annex A\n\n| T-IGX-999-A | excluded |"), am.EXIT_HUMAN),
+        (_rec("**Excluded:** T-IGX-999-A"), am.EXIT_HUMAN),
         # G8: a record naming the ticket only by range, wildcard or prose -> Operator merge (exit 3)
         (_rec("T-IGX-999-B; T-IGX-999-A (excluded)"), am.EXIT_HUMAN),
         (_rec("Tickets T-IGX-999-A..C"), am.EXIT_HUMAN),
@@ -882,7 +884,7 @@ def test_at_a15_branch_behind_base_refused() -> None:
 PERSONAL = "Approved: operator @ 2026-12-05T10:00:00+01:00\n"
 DELEGATE_BLOCK = (
     "Approved: operator-delegate @ 2026-12-05T10:00:00+01:00\n"
-    f"Delegation: {TICKET}@{'c' * 40}\nDelegate session: {DELEGATE}\n"
+    f"Delegation: {DELEGATION_REC}@{'c' * 40}\nDelegate session: {DELEGATE}\n"
 )
 
 
@@ -891,9 +893,11 @@ DELEGATE_BLOCK = (
     [
         ("Authorized: T-IGX-999-A", True),
         ("- **Authorized:** T-IGX-998-A, `T-IGX-999-A`", True),
-        ("Authorised: governance/tickets/T-IGX-999-A.md", True),
+        ("Authorised: T-IGX-999-A T-IGX-998-B", True),
+        ("Authorised: governance/tickets/T-IGX-999-A.md", False),  # R8: only exact full IDs on the line
         ("## Annex A\n\n| Ticket | Scope |\n|---|---|\n| T-IGX-999-A | demo |", True),
         ("## Authorized tickets\n\n| `T-IGX-999-A` | demo |", True),
+        ("## Annex A\n\n| T-IGX-998-A | x |\n| T-IGX-999-A | y |", True),
         ("T-IGX-999-A", False),  # prose
         ("The Operator delegates T-IGX-999-A.", False),
         ("Tickets: T-IGX-998-A, T-IGX-999-A.", False),
@@ -912,6 +916,34 @@ DELEGATE_BLOCK = (
         ("Authorized: T-IGX-999-AB", False),
         ("Authorized: XT-IGX-999-A", False),
         ("Authorized: superseded by T-IGX-999-A", False),
+        # R8 strict grammar
+        ("Authorized: T-IGX-999-A.", False),
+        ("Authorized: T-IGX-999-A and T-IGX-998-A", False),
+        ("Authorized: T-IGX-999-A (only after P6)", False),
+        ("## Annex A (draft)\n\n| T-IGX-999-A | demo |", False),
+        ("### Annex A\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex A\n\n### Rejected\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex A\n\nprose\n\n# Other\n\n| T-IGX-999-A | demo |", False),
+        ("## Annex A\n\n| demo | T-IGX-999-A |", False),
+        ("## Annex A\n\n| T-IGX-999-A | demo | rejected |", False),
+        ("## Annex A\n\n| T-IGX-999-A | denied |", False),
+        ("## Annex A\n\n| T-IGX-999-A | cancelled |", False),
+        ("## Annex A\n\n| T-IGX-999-A | blocked |", False),
+        ("## Annex A\n\n| T-IGX-999-A | removed |", False),
+        ("## Annex A\n\n| T-IGX-999-A | expired |", False),
+        ("## Annex A\n\n| T-IGX-999-A | revoked |", False),
+        ("## Annex A\n\n| T-IGX-999-A | withdrawn |", False),
+        ("## Annex A\n\n| T-IGX-999-A | deferred |", False),
+        ("## Annex A\n\n| T-IGX-999-A | excluded |", False),
+        ("## Annex A\n\n| T-IGX-999-A | only after P6 |", False),
+        ("## Annex A\n\n| T-IGX-999-A | out of scope |", False),
+        ("## Annex A\n\n| T-IGX-999-A | if CI is green |", False),
+        ("```\nAuthorized: T-IGX-999-A\n```", False),
+        ("~~~md\n## Annex A\n\n| T-IGX-999-A | demo |\n~~~", False),
+        ("<!-- Authorized: T-IGX-999-A -->", False),
+        ("<!--\nAuthorized: T-IGX-999-A\n-->", False),
+        ("<!--\n## Annex A\n\n| T-IGX-999-A | demo |\n-->", False),
+        ("````\n```\nAuthorized: T-IGX-999-A\n```\n````", False),
     ],
 )
 def test_g2_record_authorizes_positive_grammar(record: str, named: bool) -> None:
@@ -1115,3 +1147,39 @@ def test_g7_self_check_covers_lifecycle_validator_and_state_machine() -> None:
         "governance/agent-control-plane/task_lifecycle.yaml",
     } <= set(am.SELF_CHECK_FILES)
     assert "verify_ticket_lifecycle" in am.__dict__
+
+
+# --- T-IGX-152-A fix round 3 (R7-R9) ---
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "governance/tickets/T-IGX-999-A.md",
+        "docs/project/maintainers/plans/X.md",
+        ".tmp/session/cert-campaign/SIGNING/R.md",
+        "docs/project/maintainers/qualification/../../../governance/tickets/T-IGX-999-A.md",
+        "docs/project/maintainers/qualification/./x.md",
+        "/docs/project/maintainers/qualification/x.md",
+        "docs/project/maintainers/qualification/x.txt",
+        "docs/project/maintainers/qualification\\x.md",
+    ],
+)
+def test_r7_delegation_record_outside_allowlisted_tree_exit_3(path: str) -> None:
+    text = ticket_text().replace(f"Delegation: {DELEGATION_REC}@", f"Delegation: {path}@")
+    runner = FakeRunner(make_pr(), ticket=text, base_ticket="", shows={f"{'c' * 40}:{path}": AUTH_RECORD})
+    assert run(runner) == am.EXIT_HUMAN
+    assert "outside the allowlisted record directories" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_r7_allowlist_matches_existing_record_tree() -> None:
+    assert am.delegation_path_allowed(am.AUTH_RECORD_REL)
+    assert am.delegation_path_allowed(DELEGATION_REC)
+    assert all((ROOT / d).is_dir() for d in am.DELEGATION_RECORD_DIRS)
+
+
+def test_r9_unnamed_ticket_exits_3() -> None:
+    runner = FakeRunner(make_pr(), shows={DELEGATION_KEY: "# Delegation\n\nAuthorized: T-IGX-001-A\n"})
+    assert run(runner) == am.EXIT_HUMAN
+    assert "does not authorize T-IGX-999-A (Operator merge or exact-ID addendum)" in runner.err
