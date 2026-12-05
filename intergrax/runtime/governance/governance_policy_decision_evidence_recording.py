@@ -21,6 +21,7 @@ from intergrax.contracts.governed_execution_governance_evidence import (
     is_canonical_governance_evidence_policy_action,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.governance.active_execution_governance_identity import (
     require_active_execution_governance_identity,
 )
@@ -34,9 +35,7 @@ from intergrax.runtime.replay.policy import PolicyDecision as ReplayPolicyDecisi
 from intergrax.runtime.replay.policy import PolicyDecisionType
 
 
-def _execution_correlation() -> tuple[
-    TaskId | None, RunId | None, AttemptId | None, ExecutionId | None
-]:
+def _execution_correlation() -> tuple[TaskId | None, RunId | None, AttemptId | None, ExecutionId | None]:
     bound = peek_active_execution_identity()
     if bound is None:
         return None, None, None, None
@@ -59,11 +58,7 @@ def runtime_policy_decision_from_declarative_enforcement(
     else:
         action = PolicyAction.ALLOW
     reason = decision.reasons[0] if decision.reasons else decision.action.value
-    rule_id = (
-        decision.matched_rule_ids[0]
-        if decision.matched_rule_ids
-        else "declarative.tool_invocation"
-    )
+    rule_id = decision.matched_rule_ids[0] if decision.matched_rule_ids else "declarative.tool_invocation"
     return PolicyDecision(
         action=action,
         reason=reason,
@@ -73,6 +68,8 @@ def runtime_policy_decision_from_declarative_enforcement(
 
 def runtime_policy_decision_from_replay_policy_decision(
     replay_decision: ReplayPolicyDecision,
+    *,
+    policy_bundle: ImmutableRuntimePolicyBundle | None = None,
 ) -> PolicyDecision:
     if replay_decision.decision is PolicyDecisionType.BLOCK:
         action = PolicyAction.DENY
@@ -80,22 +77,37 @@ def runtime_policy_decision_from_replay_policy_decision(
         action = PolicyAction.ESCALATE
     else:
         action = PolicyAction.ALLOW
-    reason = (
-        "; ".join(replay_decision.reasons)
-        if replay_decision.reasons
-        else "post_run_evaluation"
-    )
+    reason = "; ".join(replay_decision.reasons) if replay_decision.reasons else "post_run_evaluation"
+    if policy_bundle is None:
+        return PolicyDecision(
+            action=action,
+            reason=reason,
+            policy_rule_id="post_run.governance_evaluation",
+        )
     return PolicyDecision(
         action=action,
         reason=reason,
         policy_rule_id="post_run.governance_evaluation",
+        policy_bundle_id=policy_bundle.bundle_id,
+        policy_bundle_version=policy_bundle.version,
+        policy_bundle_digest=policy_bundle.canonical_digest,
     )
 
 
 def runtime_policy_decision_from_post_run_evaluation(
     evaluation: GovernanceEvaluation,
 ) -> PolicyDecision:
-    return runtime_policy_decision_from_replay_policy_decision(evaluation.decision)
+    # Bundle provenance is stamped only for a bundle-attested evaluation; a plain
+    # evaluation keeps empty provenance (never fabricated).
+    from intergrax.runtime.governance.production_governance_composition import (
+        BundleAttestedGovernanceEvaluation,
+    )
+
+    policy_bundle = evaluation.policy_bundle if isinstance(evaluation, BundleAttestedGovernanceEvaluation) else None
+    return runtime_policy_decision_from_replay_policy_decision(
+        evaluation.decision,
+        policy_bundle=policy_bundle,
+    )
 
 
 def record_governance_policy_decision_evidence(
@@ -120,15 +132,11 @@ def record_governance_policy_decision_evidence(
         return
     if not is_canonical_governance_evidence_policy_action(decision.action):
         return
-    bound_task_id, bound_run_id, bound_attempt_id, bound_execution_id = (
-        _execution_correlation()
-    )
+    bound_task_id, bound_run_id, bound_attempt_id, bound_execution_id = _execution_correlation()
     resolved_task_id = task_id if task_id is not None else bound_task_id
     resolved_run_id = run_id if run_id is not None else bound_run_id
     resolved_attempt_id = attempt_id if attempt_id is not None else bound_attempt_id
-    resolved_execution_id = (
-        execution_id if execution_id is not None else bound_execution_id
-    )
+    resolved_execution_id = execution_id if execution_id is not None else bound_execution_id
     digest = request_digest_for_payload(digest_payload)
     idempotency_key = f"{idempotency_prefix}:{digest}:{decision.action.value}"
     fact = build_governance_fact_from_policy_decision(
@@ -162,14 +170,10 @@ def record_tool_plan_or_access_evidence(
     use_tools_requested: bool,
     use_tools_allowed: bool,
 ) -> None:
-    narrowed = allowed_tool_count < requested_tool_count or (
-        use_tools_requested and not use_tools_allowed
-    )
+    narrowed = allowed_tool_count < requested_tool_count or (use_tools_requested and not use_tools_allowed)
     decision = PolicyDecision(
         action=PolicyAction.DENY if narrowed else PolicyAction.ALLOW,
-        reason="tool_plan_narrowed_by_access_policy"
-        if narrowed
-        else "tool_plan_allowed",
+        reason="tool_plan_narrowed_by_access_policy" if narrowed else "tool_plan_allowed",
         policy_rule_id="tool_access_policy.plan",
     )
     record_governance_policy_decision_evidence(
