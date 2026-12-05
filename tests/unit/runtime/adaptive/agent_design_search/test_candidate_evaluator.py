@@ -109,6 +109,7 @@ def _select(
     baseline_response: str,
     candidate_response: str,
     evaluator: AgentCandidateEvaluator | None = None,
+    candidate_tokens: float | None = 2.0,
 ) -> ComparativeSelection:
     ev = evaluator or lab_evaluator()
     evaluation = ev.evaluate(
@@ -124,7 +125,7 @@ def _select(
             execution_id="exec_cand",
             final_response=candidate_response,
             configuration_digest=merge_strategy_configuration_digest(MergeStrategy.CONCAT),
-            tokens_consumed=None,
+            tokens_consumed=candidate_tokens,
         ),
     )
     store = InMemoryProfileVersionStore()
@@ -135,8 +136,16 @@ def _select(
 def test_select_candidate_when_improvement() -> None:
     sel = _select("ADAS_MARKER_B", "ADAS_MARKER_A ADAS_MARKER_B")
     assert sel.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert sel.candidate_result.total_tokens == 2
+    assert sel.candidate_result.latency_ms is None
+
+
+def test_unmeasured_tokens_stay_unknown_and_prevent_selection() -> None:
+    sel = _select("ADAS_MARKER_B", "ADAS_MARKER_A ADAS_MARKER_B", candidate_tokens=None)
+    assert sel.outcome is SearchSelectionOutcome.ABSTAIN
     assert sel.candidate_result.total_tokens is None
     assert sel.candidate_result.latency_ms is None
+    assert sel.candidate_result.evidence_complete is False
 
 
 def test_abstain_when_both_fail() -> None:

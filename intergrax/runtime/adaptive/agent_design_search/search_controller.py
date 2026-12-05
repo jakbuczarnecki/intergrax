@@ -124,6 +124,15 @@ class AgentDesignSearchController:
                 reason="evaluation dataset rejected",
                 detail="objective dataset does not match the evaluation dataset [eval_dataset_mismatch]",
             )
+        # W1 executes one root task per arm, so a scenario with any other input would never be executed.
+        if not self._evaluator.dispatches_every_scenario_input(self._task_input):
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="evaluation dataset rejected",
+                detail="scenario input differs from the dispatched task input [eval_scenario_input_unbound]",
+            )
 
         search_run = AgentDesignSearchRun(
             search_run_id=search_run_id,

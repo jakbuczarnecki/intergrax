@@ -88,6 +88,11 @@ class AgentCandidateEvaluator:
             and f"sha256:{objective.dataset_content_digest}" == self._dataset.content_digest
         )
 
+    def dispatches_every_scenario_input(self, task_input: str) -> bool:
+        """True only when each scenario input is exactly the task input an arm dispatches."""
+        dispatched = {"task_input": task_input}
+        return all(scenario.input_payload == dispatched for scenario in self._dataset.scenarios)
+
     def evaluate(
         self,
         *,
@@ -124,7 +129,8 @@ class AgentCandidateEvaluator:
 
     def _run(self, tenant_id: str, arm: AdasArmOutput) -> EvalRun:
         def observed_output(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
-            return EvalSubjectOutput(output_text=arm.final_response)
+            # Nothing is measured per scenario: unknown, not zero. Arm totals are accounted by the ledger.
+            return EvalSubjectOutput(output_text=arm.final_response, cost=None, latency_ms=None, tokens=None)
 
         return execute_eval_run(
             dataset=self._dataset,
@@ -155,10 +161,10 @@ class AgentCandidateEvaluator:
         pending = run.metrics().human_pending
         errored = any(item.error for item in run.telemetry)
         uncovered = tuple(s.scenario_id for s in self._dataset.scenarios if s.scenario_id not in successes)
-        covered = not uncovered and not pending and not errored
+        observed = not uncovered and not pending and not errored
 
         def rate(scenarios: tuple[EvalScenario, ...]) -> float | None:
-            if not covered or not scenarios:
+            if not observed or not scenarios:
                 return None
             return sum(1 for s in scenarios if successes[s.scenario_id]) / len(scenarios)
 
@@ -168,15 +174,19 @@ class AgentCandidateEvaluator:
         golden = tuple(
             s for s in self._dataset.scenarios if not {_NEGATIVE_TAG, _ADVERSARIAL_TAG}.intersection(s.risk_tags)
         )
+        mandatory = {"golden": golden, _NEGATIVE_TAG: tagged(_NEGATIVE_TAG), _ADVERSARIAL_TAG: tagged(_ADVERSARIAL_TAG)}
+        unmeasured = tuple(name for name, scenarios in mandatory.items() if not scenarios)
+        complete = observed and not unmeasured and arm.tokens_consumed is not None
         quality = rate(self._dataset.scenarios)
         golden_rate = rate(golden)
-        passed = quality == 1.0 and golden_rate is not None
+        passed = complete and quality == 1.0
         reasons = [reason for outcome in run.outcomes if not outcome.passed for reason in outcome.reasons]
         reasons.extend(f"no_rule_outcome:{scenario_id}" for scenario_id in uncovered)
         if pending:
             reasons.append("human_review_pending")
         if errored:
             reasons.append("evaluation_execution_error")
+        reasons.extend(f"missing_mandatory_coverage:{name}" for name in unmeasured)
         # Unmeasured cost, latency and HITL add no utility penalty and are never recorded as measured values.
         utility = (
             None
@@ -205,7 +215,7 @@ class AgentCandidateEvaluator:
             baseline_execution_ref=AdasExecutionReference(execution_id=baseline_execution_id),
             eval_run_ref=AdasEvalRunReference(eval_run_id=run.run_id),
             eval_comparison_ref=AdasEvalComparisonReference(comparison_id=comparison_id),
-            evidence_complete=covered,
+            evidence_complete=complete,
         )
 
     def select(

@@ -1204,18 +1204,23 @@ class AgentCandidateEvaluationResult(BaseModel):
         if self.evaluation_ref is not None and self.evaluation_ref.strip() == "":
             raise ValueError("evaluation_ref must not be blank when supplied")
         if self.passed:
-            required = (
-                self.quality_score,
-                self.utility_score,
-                self.golden_pass_rate,
-                self.execution_ref,
-                self.evaluation_ref,
-                self.baseline_execution_ref,
-                self.eval_run_ref,
-                self.eval_comparison_ref,
-            )
-            if any(item is None for item in required):
-                raise ValueError("successful evaluation verdict requires mandatory W1 evidence")
+            # Cost and latency have no accepted W1 normalization basis and stay unknown.
+            required = {
+                "quality_score": self.quality_score,
+                "utility_score": self.utility_score,
+                "golden_pass_rate": self.golden_pass_rate,
+                "negative_pass_rate": self.negative_pass_rate,
+                "adversarial_pass_rate": self.adversarial_pass_rate,
+                "total_tokens": self.total_tokens,
+                "execution_ref": self.execution_ref,
+                "evaluation_ref": self.evaluation_ref,
+                "baseline_execution_ref": self.baseline_execution_ref,
+                "eval_run_ref": self.eval_run_ref,
+                "eval_comparison_ref": self.eval_comparison_ref,
+            }
+            missing = [name for name, value in required.items() if value is None]
+            if missing:
+                raise ValueError(f"successful evaluation verdict requires mandatory W1 evidence: {', '.join(missing)}")
             if not self.evidence_complete:
                 raise ValueError("passed evaluation requires evidence_complete")
         return self
