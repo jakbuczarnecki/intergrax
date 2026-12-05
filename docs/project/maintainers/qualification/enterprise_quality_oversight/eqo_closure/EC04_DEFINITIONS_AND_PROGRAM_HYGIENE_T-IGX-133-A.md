@@ -1,4 +1,4 @@
-# EC04 R15-R18/R20 definitions and EC program hygiene (T-IGX-122-A)
+# EC04 R15-R18/R20 definitions and EC program hygiene (T-IGX-133-A)
 
 Snapshot SHA: `3f24b7bdbba173e84004735a81b23fd6ae892cbd` (tree `2e79c9ba4c8f0b11914236ec1f3202d91f1d53f2`), 2026-12-04. This record attests no gate and closes no roadmap row.
 

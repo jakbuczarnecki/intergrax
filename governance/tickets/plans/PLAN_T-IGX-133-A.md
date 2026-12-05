@@ -1,6 +1,6 @@
-# PLAN T-IGX-122-A - EC04 definitions and program hygiene
+# PLAN T-IGX-133-A - EC04 definitions and program hygiene
 
-Write set: this plan, `governance/tickets/T-IGX-122-A.md`, and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EC04_DEFINITIONS_AND_PROGRAM_HYGIENE_T-IGX-122-A.md`. No product, test or roadmap change.
+Write set: this plan, `governance/tickets/T-IGX-133-A.md`, and `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EC04_DEFINITIONS_AND_PROGRAM_HYGIENE_T-IGX-133-A.md`. No product, test or roadmap change.
 
 Deliverables (EC-P-17, -19, -21, -22):
 
