@@ -196,7 +196,7 @@ Type codes: IMPL implementation, VER verification, AUDC audit-commission, PUB pu
 | EC-P-08 | R04 CP01 RED deviation record (D03) | 098-C (docs checkpoint) | `GT/T-IGX-098-C.md` only | EC-P-02 ; with EC-P-10 | PUB | Docs only | Deviation stated with evidence line; Coordinator acceptance | Read `GT/T-IGX-098-C.md:94-131`; draft the deviation paragraph citing the CP01 RED replay |
 | EC-P-09 | 098-A closure: R01 recovery verified after EC-P-07; R19 handled by EC-P-18 | 098-A | none (verifier REPORT only); an implementer updates the 098-A lifecycle line | EC-P-07, EC-P-18 ; serial | VER | Independent verifier replay | 098-A lifecycle to quality_gate, not closed by agents | Grep open items in `GT/T-IGX-098-A.md:40-60` once NEW-NEXUS is accepted |
 | EC-P-10 | R10 (REPLAY-X red mechanical gates, 098-B:44,52), R11 close-out and R12 (098-B test contract :29-32): red gate diagnosis within 098-B write set (D05); if fix outside, open new ticket NEW-REPLAY and stop | 098-B (existing) | `GT/T-IGX-098-B.md:17-25` | EC-P-00 only (diagnosis) ; implementer slot | IMPL | `GT/T-IGX-098-B.md:29-32` contract; one pytest | Diagnosis note + fix, or a drafted new ticket | Read `GT/T-IGX-098-B.md:29-52` and `PACKAGE_C_QUALIFICATION.json:3-11`; run one pytest to reproduce the red gate |
-| EC-P-11 | Durable-store composition for GCA host replay/metrics stores (D10); prerequisite only for future GCA host wiring (U17) | NEW-STORE (new) | TO BE SCOPED (production composition only; no new vendor, no config) | EC-P-00, ticket gate ; lowest priority slot; no dependents in EC | IMPL | Restart-survival test, one pytest command | Durable store verified; in-memory store not used in production composition | Grep GCA host for in-memory replay/metrics store construction (`intergrax/` and `agents/`); draft the NEW-STORE ticket file (next free `T-IGX-<NN>-A`) with write set |
+| EC-P-11 | Durable-store composition for GCA host replay/metrics stores (D10); prerequisite only for future GCA host wiring (U17) | NEW-STORE (new) | TO BE SCOPED (production composition only; no new vendor, no config) | EC-P-00, ticket gate ; lowest priority slot; "no dependents" superseded by section 13 | IMPL | Restart-survival test, one pytest command | Durable store verified; in-memory store not used in production composition | Grep GCA host for in-memory replay/metrics store construction (`intergrax/` and `agents/`); draft the NEW-STORE ticket file (next free `T-IGX-<NN>-A`) with write set |
 | EC-P-12 | 097-B: heading text fix at `GT/T-IGX-097-B.md:49` (D09, only after OD-EC-P2-SCOPE) and consumer follow-up (R05-R09, proposal :53-68: production :53-59, tests/ticket :61-68) on top of published P2; production set only within scope settled by OD-EC-P2-SCOPE | T-IGX-097-B (existing) | `GT/T-IGX-097-B.md:19-26` tests; production set :53-59 per proposal if its scope is settled | EC-P-03 ; takes first free implementer slot | IMPL | Tests per ticket :40-47, :85-86, :90; one pytest | Heading fixed; consumer tests green; R05-R09 complete | Heading already fixed by the OD-EC-P2-SCOPE record commit (2026-12-04); verify with grep `not approved` in `GT/T-IGX-097-B.md`, then do the consumer follow-up within the merged write set |
 | EC-P-13 | Stamp bundle provenance on the pre-LLM default-allow decision (D08) | NEW-PRELLM (new) | TO BE SCOPED | EC-P-00, ticket gate ; implementer slot | IMPL | Provenance assertions, one pytest | Provenance present in decision record | Grep the pre-LLM default-allow decision path under `intergrax/runtime/governance/`; draft the NEW-PRELLM ticket file (next free `T-IGX-<NN>-A`) |
 | EC-P-14 | R13 batches under 098-D (D06); histogram 30/57 (`GT/T-IGX-098-D.md:56`) | 098-D (existing) | `GT/T-IGX-098-D.md:15-23`; per-batch set TO BE SCOPED (U15) | EC-P-00 ; max 2 implementers | IMPL | Per batch: batch plan digest; one pytest | Each batch verified; histogram reduced to target stated in batch plan | Read `GT/T-IGX-098-D.md:15-56` and `PACKAGE_D_W4_OWNER_DELIVERY_*`; write batch-1 plan digest |
@@ -334,3 +334,140 @@ Unknown count: 12 (U01-U06, U08, U10, U11, U12, U15, U17).
 
 ### 8.3 Re-plan triggers
 1. Operator approval of the R15-R18 and R20 definitions (EC-P-17): re-plan to create the follow-up ticket set for those requirements. EC-P-23 stays open until that set is `ready_for_audit` or `closed` (section 7, criterion 2).
+
+---------------------------------------------------------------------------------------------------
+
+## 9. Delivery correction register (2026-12-05)
+
+Added under the Operator delivery correction of 2026-12-05. Sections 0-8 stay as written; where this section reports newer facts, it supersedes their "current state" text only. Snapshot: `origin/development @ e65436548`. This section signs nothing, edits no approval line and attests no gate.
+
+State columns are independent: **Impl** (code or artifact exists), **Pub** (on `origin/development`), **Ver** (verified by a session distinct from the implementer, on an exact SHA, with a recorded verdict), **Acc** (formal acceptance record of the closing authority). Values: Y, P (partial), N, U (UNKNOWN: no proof located). A TERMINAL_REPORT.json disposition is an executor report and counts for neither Ver nor Acc.
+
+"Local ref" means a commit on a branch that is not on `origin/development`; it is evidence of work, never of publication.
+
+Extra aliases: DEF133 = `EQO/EC04_DEFINITIONS_AND_PROGRAM_HYGIENE_T-IGX-133-A.md` (local ref `igx/t-igx-122-b`, not published).
+
+## 10. Requirement register R01-R20 (current)
+
+| Req | Canonical source | Expected functional result | Impl / Pub / Ver / Acc and evidence | Missing functional scope; acceptance criteria | Technical dependency | Procedural dependency | Package; authorization; formal closure |
+|---|---|---|---|---|---|---|---|
+| R01 | `GT/T-IGX-098-A.md:5,51` | Architecture recovery gate passes: rejected GCA delta gone, Nexus encapsulation holds | Y / Y / N / N. 5dff31b55; fix 8eee4fa9d; replay 122 passed at 9d45d9894 (local ref `ec-s3/098-a-r19`) | No product scope found. Criteria: gate 8/8 on exact SHA by distinct session | none | publish `ec-s3/098-a-r19`; unpublished write-set expansion approval on `igx/ec-r01-memory-admission` | FP-A; AUD; G6/IIAC verdict on 098-A |
+| R02 | `GT/T-IGX-098-C.md:17-25` | Strict GCA startup scope (Package A) | Y / Y / U / N. 33 passed; audit commissioned at 3f24b7bdb, no verdict recorded | Criteria: auditor verdict on the commissioned SHA | none | Operator-started auditor chat | FP-A; AUD; G6/IIAC verdict |
+| R03 | `GT/T-IGX-098-C.md:27-88` | Package A behaviour | Y / Y / U / N. 7 passed; same commission | as R02 | none | as R02 | FP-A; AUD; G6/IIAC verdict |
+| R04 | `GT/T-IGX-098-C.md:94-122` | Strict GCA startup lifecycle repaired | Y / Y / P / N. EC-0010 File Exchange ACCEPTED (candidate 73591e5d2, PR #848); EC-0009 OPEN (PRODUCT_CHANGED_BETWEEN_CANDIDATE_AND_REPORT); EC-0012 SPEC open (PR #918) | No product scope found. Criteria: File Exchange exit 0 on the current contract, then Coordinator record in ROADMAP section 2 (row PROD-Q, child PROD-Q-R1); no R04 record found by grep | none | EC-0012 freeze rule (no protected-path merge before REPORT merge) | FP-0; Coordinator; ROADMAP register row |
+| R05-R09 | `GT/T-IGX-097-B.md:19-31,54` | Strict GCA host with host-owned authorization boundary and governance seam; GCA smoke 3/3 | P / P / N / N. PR #874 merged; smoke 3/3 not met; `ProductionRuntimeToolInvokerCompositionError` residual in TERMINAL_REPORT | Missing: production host composition of governance, replay and metrics authorities (FP-1). Criteria: `GT/T-IGX-097-B.md:35-37` | FP-1 (134-A, then 120-B); 119-A, 119-B, 120-A merged | approvals for 134-A and rebound 120-B | FP-1; OPERATOR/delegate; 097-B gate plus acceptance record. Per-requirement split UNKNOWN (U15) |
+| R10 | `GT/T-IGX-098-B.md:44,52` | REPLAY-X mechanical gates green | P / N / N / N. Two gates fail on development; 121-A approved (local ref `ec-s5-replay`) | Missing: disposition of production delta (121-A write set). Criteria: 121-A test contract green | none (qualification code only) | publish approval and PR | FP-2; approval recorded; 098-B gate |
+| R11 | `GT/T-IGX-098-B.md:38`; `coordination/enterprise-campaign/0004`, `0005` | LKW replay disposition | Y / Y / P / N. 0004/0005 published and verified; accepted/residual 21/5 | Residual 5 stay recorded. Criteria: closes with 098-B | R10 | none | FP-2; Coordinator; 098-B gate |
+| R12 | `GT/T-IGX-098-B.md:29-32` | 098-B test contract passes | P / P / N / N. EC03 disposition test 8 passed; mechanical gates RED; delta-01 PASS is stale | as R10 | R10 | as R10 | FP-2; 098-B gate |
+| R13 | `GT/T-IGX-098-D.md:15-23,56` | W4 owner delivery: findings dispositioned with evidence | P / P / N / N. Histogram 31/57 (PR #862); 26 residuals, non-convergence OD-S6-04; delta-01 PASS stale | Missing: product/test items A3-018, A4-018, A6-005, A6-008 (FP-5..FP-8); other residuals belong to stage owners, ARCH-FREEZE, Operator/IIAC. Criteria: every residual has a disposition or owner record | per finding | `verify_ticket_approvals --ticket 098-D` FAILS (section 13) | FP-4; OPERATOR; 098-D gate |
+| R14 | `GT/T-IGX-098-E.md:29-61` | Package E: EDER register disposition applied | Y / Y / U / N. 9b456ca7c; audit commissioned (PR #863), no verdict | Criteria: auditor verdict | none | Operator-started auditor chat | FP-A; AUD; G6/IIAC verdict |
+| R15 | DEF133 section 1 (unpublished) | Risk-based evidence reuse: every reused item classified REUSED/INVALIDATED/REEXECUTED/REVALIDATION_REQUIRED | N / N / N / N. NOT_RUN | Criteria: oracle in DEF133 | stable candidate SHA (R04-R13 product work) | publish definitions (FP-D) | FP-9; OPERATOR (O-1); report accepted |
+| R16 | DEF133 section 1 | Campaign C: 18/18 certification layers accounted, targeted replays run | N / N / N / N. NOT_RUN | as DEF133 | R15 | formal PT-Q gates stay with owner | FP-9; OPERATOR; PT-Q owner |
+| R17 | DEF133 section 1 | W2/W3 closure readiness: 13 W2 tasks, 12 W3 workstreams, 51 B-1 findings each with evidence or exact blocker | N / N / N / N. NOT_RUN | as DEF133 | R15 | none located | FP-9; OPERATOR; report accepted |
+| R18 | DEF133 section 1 | Roadmap accounting: exactly 151 WBS tasks, C01-C25 matrix, no fictitious promotion | N / N / N / N. NOT_RUN. WBS today per TERMINAL_REPORT: EXECUTED_PENDING_AUDIT 27, PARTIAL 86, BLOCKED 38, ACCEPTED 0 | as DEF133 | R15-R17 results | none | FP-9; OPERATOR; report accepted |
+| R19 | `GT/T-IGX-098-A.md` section "R19 definition" (local ref `ec-s3/098-a-r19`) | Governance recovery: corrective owner bindings registered; OTLP/P2C/R6 and historical evidence preserved | P / N / N / N. Definition is a reconstruction (inference), adopted by orchestrator decision D-S3-2; (a) 097-B, 098-B..E carry an `Approved:` line (098-D line fails the verifier) | Criteria: independent exact-SHA audit (EC-P-26) | none | publication; O-2 confirmation | FP-A; AUD; G6/IIAC |
+| R20 | DEF133 section 1 | One consolidated report: all 20 results, real gate results, residuals, measurement sources, complete delivery_metrics | N / N / N / N. UNSUBSTANTIATED; delta-01 PASS invalidated (AUD-EC04-07) | as DEF133 | R01-R19 results | publish definitions | FP-9; OPERATOR; report accepted |
+
+### Counts (R01-R20, R05-R09 counted as five)
+
+| State | Count | Requirements |
+|---|---|---|
+| Total | 20 | |
+| Implemented (Y) | 6 | R01-R04, R11, R14 (R05-R10, R12, R13, R19 partial: 9; R15-R18, R20 none: 5) |
+| Published on development (Y) | 6 | R01-R04, R11, R14 (R05-R09, R12, R13 partial: 7) |
+| Independently verified (Y) | 0 | partial: R04 (EC-0010 scoped), R11; UNKNOWN: R02, R03, R14 |
+| Formally accepted | 0 | |
+
+## 11. Open canonical roadmap rows outside R01-R20
+
+State read from ROADMAP status text only; anything not stated there is UNKNOWN. Rows 440 and 544-548 show scoped or internal closures in their cells; their dimension-level limits were not re-read.
+
+| Row (ROADMAP line) | State | What closes it | Owner / package |
+|---|---|---|---|
+| HARNESS-RESIDUAL / SCHED-01 (:441) | READY FOR AUDIT; product changed after pin 433ff5fb9 (+782/-422, DEF133 section 2) | independent audit at a current SHA, SCHED-Q1..Q15 | Operator-started auditor; FP-A |
+| TRACE-X residual rows (:451, :460) | READY FOR AUDIT, no independent verdict | audit commission | Operator (D-S7-2, local ref); FP-A |
+| PROD-Q-P0-R1 chain tip (:530) | READY FOR AUDIT | audit | PROD-Q owner |
+| PROD-Q (:534) | CLOSED BY OPERATOR, SCOPED; live qualification deferred | live slice (Path B) | out of EC; needs real provider, forbidden under the environment freeze |
+| EVOL-X (:545) | cell holds scoped closures; DEF133 section 4: A-11 (`GT/T-IGX-101-A.md`) open | green regression gate on acceptance SHA | EVOL-X owner |
+| ARCH-FREEZE (:549) | OPEN / FINAL | all mandatory stages closed, all checklist OPEN = 0 | Arch-Freeze track |
+| SCENARIO-FACTORY-X, SEF-X, SCENARIO-READINESS-X, SCENARIO-GATE (:550-553) | post-freeze | ARCH-FREEZE closed | out of EC |
+
+EQO closure matrix (`EQO/EQO_MASTER_CLOSURE_MATRIX.md:13-37`): C07, C09, C10, C24, C25 NOT_MET; C13, C15, C16, C17, C22 NOT_VERIFIED; the other 15 PARTIALLY_MET; none MET.
+
+## 12. EC-P task status (2026-12-05)
+
+| Task | Status | Evidence / blocker |
+|---|---|---|
+| EC-P-00, 00b | done | section 0 |
+| EC-P-01 | superseded | section 0 |
+| EC-P-02 | partial | EC-0010 ACCEPTED, EC-0009 OPEN, Coordinator record missing, EC-0012 in PR #918 |
+| EC-P-03 | done, published | PR #874 |
+| EC-P-04 | not met | 097-B in_progress; smoke 3/3 blocked on FP-1 |
+| EC-P-05, 13 | implemented, published | PR #916; 119-A/B tickets still plan_approved |
+| EC-P-06 | partial / open | ticket records: 119-A verifier PASS-SCOPED (57 passed, 4 baseline failures); GREEN 57/4 and 119-B 100 passed. No final acceptance record of the merged SHA located; 4 baseline failures overlap EC-P-20. Real dependency: EC-P-05 and EC-P-13 only |
+| EC-P-07 | no-op, unpublished | local ref `ec-s3/098-a-r19` (D-S3-1) |
+| EC-P-08 | done, published | `GT/T-IGX-098-C.md` deviation record |
+| EC-P-09 | in progress, unpublished | replay 122 passed, moved to quality_gate on local ref; verifier replay open |
+| EC-P-10 | in progress, unpublished | 121-A approved; local ref `ec-s5-replay` @ 09e4ce35c; no remote branch |
+| EC-P-11 | store done and published; composition open | 120-A merged (PR #910); see section 13 |
+| EC-P-12 | partial | R13 batches B1, B3 published |
+| EC-P-14 | partial, non-converging | 31/57, OD-S6-04; approval line fails verifier |
+| EC-P-15, 16 | commissioned, published; verdicts absent | PR #863, SHA 3f24b7bdb |
+| EC-P-17 | drafted, unpublished, unapproved | DEF133 section 1; 133-A plan_pending |
+| EC-P-18 | drafted, unpublished | R19 reconstruction on `ec-s3/098-a-r19` |
+| EC-P-19 | commission drafted, unpublished; audit not run | DEF133 section 2 |
+| EC-P-20 | implemented, unpublished | 122-B approved; 2 of 4 failures fixed in tests (9 tests, 0 failures, no exit code: process hung); 2 owned by ARCH-FREEZE K1-F B3; `igx_gov ticket` not run |
+| EC-P-21 | snapshot drafted, unpublished | DEF133 section 4 |
+| EC-P-22 | sweep drafted, unpublished | DEF133 section 3: 129 CLOSED rows, 242 commit refs ancestors; 16 rows cite no commit |
+| EC-P-23 | not started | needs FP-9 and verdicts |
+| EC-P-26 | not done (no commission record located) | needs R19 definition published |
+
+## 13. Dependency corrections
+
+**EC-P-11 (supersedes K3 and the "no dependents" text in section 4).** The statement is false for the current design. PLAN_T-IGX-120-B (local ref `ec-s1/134a`, also `sign-t-igx-120b-r2`) section 2 requires T-IGX-119-A, T-IGX-120-A, T-IGX-134-A and the T-IGX-097-B seam, and its section 4 requires GCA host smoke 3/3, which is the 097-B test contract. So: 119-A + 120-A (merged) -> 134-A -> 120-B -> EC-P-04 -> R05-R09. U17 stays true only for R10-R12: no source ties durable stores to REPLAY-X. Real dependency. 134-A plan states UAEP post-run governance stays unarmed: a known product limit, not closed by this chain.
+
+**EC-P-10 / P-S5.** Real: the 121-A write set (qualification code and two reports); no product dependency. Procedural: publishing the recorded approval, PR, then 098-B gate. A product merge after the disposition pin changes the delta and may require a new disposition; run FP-2 after FP-1 merges or accept re-running it.
+
+**EC-P-14.** `uv run python -m scripts.governance.verify_ticket_approvals --ticket governance/tickets/T-IGX-098-D.md` at e65436548: exit 1, FAIL, "approval line does not match 'Approved: operator @ <ISO8601 with offset>' or 'Approved: operator-delegate @ ...'". The plan digest note in the ticket also says the batch plan has no separate digest sign-off. T-IGX-098-D approval does not pass. Further 098-D product writes need a valid line on the current digest (Operator, O-3).
+
+**EC-P-04.** Real: FP-1. Procedural: approvals, 097-B lifecycle, acceptance record. 119-B is merged and is not a blocker. `harness_host_runtime.py` is written by 134-A and possibly 120-B (PLAN_T-IGX-119-B.md:45): one writer at a time.
+
+**EC-P-06.** Real: merged code of EC-P-05/13. Procedural: acceptance record. It does not block FP-1 technically.
+
+**Ticket id caveat.** `agent-env/plans/intelligence_x/IX_W0_W2.md:109` also mentions T-IGX-120-B (slug ii-w1-02): possible reuse, to be resolved before 120-B publishes.
+
+## 14. Functional package queue
+
+Order is priority. Packages are the delivery unit (no single-commit PRs). New ids are PROPOSED, not allocated: T-IGX-145..149 appear unused in `governance/tickets`, `git log --all` subjects and `agent-env/plans` at this snapshot; re-check before creating.
+
+| Pkg | Does not work now -> will work | Closes | Independent proof | Progress effect | State | Write set |
+|---|---|---|---|---|---|---|
+| FP-0 R04 acceptance | R04 acceptance unrecorded -> one accepted contract and roadmap record | R04 Ver/Acc | File Exchange exit 0; Coordinator row | Acc +1 | IN FLIGHT: PR #918; REPORT merge pending; protected-path merge freeze applies to others | coordination/ (EC-0012), ROADMAP section 2 by Coordinator |
+| FP-1 GCA production host governance (134-A + 120-B + 097-B close) | Strict GCA host cannot run post-run governance durably; smoke not 3/3 -> durable replay/metrics stores, fail-closed post-run verdict, tenant-bound host, smoke 3/3 | R05-R09, EC-P-04, EC-P-11 | verifier replay on exact SHA; 097-B contract; foreign-tenant negative test | Impl +5, Pub +5 | BLOCKED: 134-A "Approved: Pending", rebound 120-B digest ffc54d678... needs signature (signing session in progress per linked sessions); plus FP-0 freeze | `GT/plans/PLAN_T-IGX-134-A.md` write set (12 paths), then 120-B set; serialized |
+| FP-2 REPLAY-X gates (121-A, close 098-B) | Two mechanical gates red on development -> green | R10, R12, R11 close | 121-A test contract by distinct session | Impl +2, Pub +2 | READY (approved on local ref); freeze rule may delay merge | 121-A write set (7 paths) |
+| FP-D Publish drafted definitions and triage (122-B, 133-A, 098-A R19) | Definitions and 2 test fixes exist only locally -> canonical on development | EC-P-07/09/17/18/20/21/22; enables R15-R20 | `igx_gov ticket`; 122-B tests with exit code | enables FP-9 | 122-B, 098-A: READY; 133-A: BLOCKED on approval of digest b23319f2... | local refs `igx/t-igx-122-b`, `ec-s3/098-a-r19` |
+| FP-A Audit verdict batch | Commissioned work has no verdict -> verdicts for R01-R03, R14, R19, SCHED-01, TRACE-X | EC-P-15/16/19/26 | auditor-owned records | Ver up to +5 requirements | BLOCKED: Operator must start auditor chat(s); R01/R19 wait for FP-D | auditor records only |
+| FP-4 R13 closeout | 26 residuals unowned or unproven -> each has evidence or recorded owner | R13 | verifier recount of histogram | R13 Impl | BLOCKED: 098-D approval invalid (O-3) | 098-D write set |
+| FP-5 STATE-X tests (A3-018), PROPOSED T-IGX-145-A | missing STATE-X test proof -> test coverage of the finding | part of R13 | targeted pytest | R13 residual -1 | BLOCKED: ticket and plan approval; scope to be cut from the finding | tests/qualification/state_x/ (TO BE SCOPED); serialize with 134-A classification file |
+| FP-6 Multimedia vendor-import gate (A4-018), PROPOSED T-IGX-146-A | vendor imports not gated -> mechanical gate fails on violation | part of R13 | negative control | residual -1 | BLOCKED: ticket and plan approval | TO BE SCOPED |
+| FP-7 FRZ coverage data (A6-005), PROPOSED T-IGX-147-A | coverage data gap -> data complete and checked | part of R13, C06 input | data gate | residual -1 | BLOCKED: ticket and plan approval; no FRZ promotion | TO BE SCOPED |
+| FP-8 Enterprise audit runner (A6-008), PROPOSED T-IGX-148-A | no executable runner for the finding -> repeatable audit run | part of R13 | run on exact SHA | residual -1 | BLOCKED: ticket and plan approval; check ENT-AUDIT-X mechanisms first to avoid a duplicate | TO BE SCOPED |
+| FP-9 Requalification and accounting (R15-R18, R20, EC-P-23), PROPOSED T-IGX-149-A | no requalification, no 151-task accounting, no valid consolidated report -> all produced | R15-R18, R20 | oracles of DEF133 section 1; independent exact-SHA audit | Impl +5 | BLOCKED: FP-D published, O-1, stable SHA after FP-1/FP-2 | docs/qualification evidence under EQO/ (TO BE SCOPED) |
+
+READY now: FP-2; the 122-B and 098-A parts of FP-D (both subject to the FP-0 merge freeze). FP-0 is in flight.
+
+## 15. Operator decision block (one batch)
+
+| Id | Decision | Options | Recommendation | Consequence / cost |
+|---|---|---|---|---|
+| O-1 | R15-R18, R20 definitions. Recovered text exists but only in a local transcript outside the repository, translated from Polish (DEF133 section 1). No further definitions are invented here; status of the recovered set as canonical is PROPOSED | A adopt DEF133 as canonical; B supply original prompt text; C redefine | A, and publish via 133-A | without it R15-R18, R20 cannot close; B costs Operator time, strongest provenance |
+| O-2 | R19: no quoted source definition exists. PROPOSED: the (a)/(b) text of 098-A "R19 definition" (reconstruction) | A confirm; B amend | A | without confirmation R19 audit tests an inference |
+| O-3 | 098-D approval fails the verifier | A new conforming Operator or delegate line on current digest; B legacy exception | A | one signature; B weakens the check |
+| O-4 | Sign 134-A (digest 04294d22...) and rebound 120-B (ffc54d678...) | A signing session; B Operator signs; C reject | A | blocks R05-R09 until done. Skip if the running signing session has recorded it |
+| O-5 | Approve 133-A | A signing session; B hold | A | documentation only |
+| O-6 | Start independent auditor chat(s) for R01-R03, R14, R19, SCHED-01, TRACE-X | A one auditor per subject; B one batched | B where roles allow independence | no Ver/Acc progress without it |
+| O-7 | Residual product items A3-018, A4-018, A6-005, A6-008 | A approve four tickets as proposed; B one bundled ticket; C defer to stage owners | B (functional package, no single-commit PRs) | A/B add scope; C leaves R13 open |
+
+## 16. Queue rules
+
+Keep this section as the single ready queue: a package moves to READY only with a valid approval line, a stated write set that no running writer holds, and merged technical dependencies. Report progress as the four counts of section 10; update them in the PR that changes them.
