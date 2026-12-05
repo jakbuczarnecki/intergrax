@@ -62,6 +62,17 @@ Implementer session: local_8ae1b3d2-43ce-4f37-af1d-ba38f09a409d
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+State note: Part A implemented on branch `af-impl-s14a` (commits `526b41122` red, `316815d89` green), stacked on the `T-IGX-053-H` Part A commits; `igx_gov ticket` exit 0 at `316815d89`. The `T-IGX-052-I` guard prep named as a Part A prerequisite is not on the branch base: it must land before this Part A is merged. `check_integration_vendor_imports.py` still exits 1 and is not wired. Independent review is open. Part B is not started.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/053-I/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/053-I/red.txt` | `uv run pytest tests/unit/governance/test_pt_s06_boundary_gates_workflow.py` (content of `526b41122`) | exit 1: 6 failed on assertions | `fbfd95090740a829d2dcc2c232924fc28cc78c2a2667c3963ce84921c4274bd4` |
+| `.tmp/proof/053-I/green.txt` | same command (content of `316815d89`) | exit 0: 6 passed | `944c1cbd59d8924464922e7ad2a93d0980957635104879e98cf06b5b287f1648` |
+| `.tmp/proof/053-I/gates.txt` | plan section 6 gate scripts, plus `check_integration_vendor_imports.py` | four exit 0; integration vendor gate exit 1 | `a983a7edfc8240c3f76bf1c1886dbdd6cf5bc6b055b67fe9e7ac5a522cd61269` |
+| `.tmp/proof/053-I/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `316815d89`) | exit 0 | `2335adaeb7fd61cd3ff748c4ea584bdd58f16dbbe634f49a49a841baf9022dce` |
