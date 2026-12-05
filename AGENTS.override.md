@@ -59,11 +59,11 @@ applications/ MAY import from agents/ and intergrax/
 ## Session artifacts
 
 - Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
-- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree` (`scripts/cursor/igx_worktree_layout.py`). Never `git worktree add` inside the repository.
+- Git worktrees are **not** session artifacts: create them only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repository.
 
 ## Test budget
 
-- Max 10 concurrent `uv run pytest` machine-wide (10-slot semaphore); start at >= 3 GB free RAM.
+- Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM.
 - One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
 - Split long regressions; never hold a slot for hours.
 
@@ -76,6 +76,10 @@ applications/ MAY import from agents/ and intergrax/
 ## No polling
 
 - No Monitor, `list_sessions` or `git fetch` polling, no sleep loops. Status lives in the plan checklist and git. SendMessage only for `DONE:` or an escalation. Background work: `hc run --bg --no-notify`.
+
+## Orchestrator handoff
+
+- Real exhaustion only; successor top-level: `/intergrax-orchestrator-handoff`.
 
 ## Environment (C10/C15)
 
