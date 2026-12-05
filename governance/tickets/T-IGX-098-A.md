@@ -27,7 +27,37 @@ governance/tickets/T-IGX-098-C.md
 governance/tickets/T-IGX-098-D.md
 governance/tickets/T-IGX-098-E.md
 docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/**
+intergrax/applications/_shared/memory_provider_admission.py
 ```
+
+## Operator signing delegation (write-set expansion, R01)
+
+Commission date: 2026-12-04 (Europe/Warsaw), operator chat with the ARCH-FREEZE orchestrator, 2026-12-04T17:32+01:00.
+
+Prior operator decision on T-IGX-098-A (question and answer verbatim, Polish):
+
+> Zatwierdzasz rozszerzenie zakresu T-IGX-098-A o `memory_provider_admission.py`?
+
+> Tak, zatwierdzam
+
+English rendering: "Do you approve extending the scope of T-IGX-098-A with `memory_provider_admission.py`?" - "Yes, I approve".
+
+Designated session: a fresh, independent signing session (local_53a6111a-3335-4833-b9c5-ee6082e87e39) started by the
+ARCH-FREEZE orchestrator. Scope: record the already granted approval of adding
+`intergrax/applications/_shared/memory_provider_admission.py` to the write set, so that R01 can remove the production
+nexus import reported in the EC04-RESUME-06 checkpoint. Expires upon recording this decision. Assurance:
+`process_enforced`.
+
+## Write-set expansion approval (R01)
+
+Write-set expansion approved: operator-delegate @ 2026-12-04T17:34:30+01:00
+Delegation: governance/tickets/T-IGX-098-A.md@96bd2e9be6f7df51b4fc67b1ae71d243c2cafeda
+Delegate session: local_53a6111a-3335-4833-b9c5-ee6082e87e39
+Decisions: add intergrax/applications/_shared/memory_provider_admission.py to the write set (operator: "Tak, zatwierdzam", 2026-12-04T17:32+01:00). No new test file approved; proof is the existing test tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py.
+
+R-2 attestation supplied by the designated session (local_53a6111a-3335-4833-b9c5-ee6082e87e39):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 ## Test contract
 
