@@ -32,6 +32,11 @@ Plan: governance/tickets/plans/PLAN_T-IGX-142-A.md
 budget hook docstring, `scripts/claude/profiles/token-economy.settings.json` (carries no window key), global Claude
 Code settings, GitHub settings, merge.
 
+## Checkpoint
+
+2026-12-05: the three test files in one pytest process: 33 passed. Surface pin `.claude/settings.json` re-pinned
+83348068 -> f11040ae after the settings commit.
+
 ## Lifecycle state
 
-implementing
+quality_gate
