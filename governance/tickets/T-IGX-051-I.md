@@ -14,15 +14,19 @@ Product commits of this ticket go only to the branch `arch-freeze/rw-train`. The
 
 ## Plan digest
 
-Plan digest: 646fdfb58226876a55fc643f6cc90a977a6b4d1485d109e2f532c96025e33c70
+Plan digest: 15ae46662673fec5a9b5537704f718300c453fdb636e4d9956bb576cad982c46
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-I.md`](plans/PLAN_T-IGX-051-I.md) (drafted at `.tmp/session/arch-freeze/w3-drafts/a4007-callers/PLAN_T-IGX-051-I.md`; the plan is copied unchanged into `governance/tickets/plans/` when the ticket is committed). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
 
 ## Approved
 
-Approved: operator-delegate @ 2026-11-18T08:24:46+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
+Approved: operator-delegate @ 2026-12-05T07:55:54+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_3f1a2bb9-ebb8-4930-8560-2a0713ab9a96
+
+Signed for amendment A1 (plan section 18), digest `15ae46662673fec5a9b5537704f718300c453fdb636e4d9956bb576cad982c46`, independent verdict DELTA_OK. The A1 implementer is session local_1f8d638e-e158-4677-955d-0ab2e66d42dc; the `Implementer session:` field below stays the original ticket implementer. The signing session is neither of them and wrote no part of the plan or implementation.
+
+Superseded approval (historical; ticket `Plan digest:` line before amendment A1 was `646fdfb58226876a55fc643f6cc90a977a6b4d1485d109e2f532c96025e33c70`): operator-delegate @ 2026-11-18T08:24:46+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83 | Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 
