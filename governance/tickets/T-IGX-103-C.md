@@ -13,11 +13,6 @@ Plan digest: 862732b2ed339cca31d88840baa8b4fb3295c97f59395133be0cb43448458c02
 
 Plan: governance/tickets/plans/PLAN_T-IGX-103-C.md
 
-## Operator decisions pending
-
-OD-1 compaction window value, OD-2 guidance in the DevOS guide instead of `agent-env/`. Details and
-recommendations in the plan.
-
 ## Test contract
 
 `uv run pytest tests/unit/governance/test_token_usage.py tests/unit/governance/test_team_token_settings.py
@@ -31,9 +26,16 @@ and permissions, approval and signing grammar, global Claude Code settings, Clau
 and model selection, Motiva and InPost configuration, SDD Recovery work, stopping or archiving sessions, GitHub
 settings, merge.
 
+## Approved
+
+Approved: operator-delegate ＠ 2026-12-05T07:08:00+01:00
+Delegation: governance/tickets/T-IGX-103-C.md＠471c67b8697ef551e00d1ac3994d86d4957d8eca
+Delegate session: local_b133e659-158f-4448-b7ce-684f4b12348e
+Decisions: OD-1 CLAUDE_CODE_AUTO_COMPACT_WINDOW=120000; OD-2 guidance in the DevOS guide, not agent-env.
+
 ## Lifecycle state
 
-draft
+plan_approved
 
 ## Operator signing delegation
 
@@ -50,3 +52,7 @@ and move the lifecycle state to `plan_approved`. Expires upon recording this dec
 `process_enforced`.
 
 Implementer session: local_218974ce-0394-4230-94e8-6be960cb9611
+
+R-2 attestation supplied by the designated session (local_b133e659-158f-4448-b7ce-684f4b12348e):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
