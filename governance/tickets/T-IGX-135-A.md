@@ -2,8 +2,8 @@
 
 ## Scope
 
-Authority: transcribed Operator delegation (see Approved). Fix the AHE W1 audit findings AUD-01..AUD-08 and AUD-10
-in `intergrax/runtime/adaptive/agent_design_search/` and its unit and integration tests, with committed witnesses.
+Fix the AHE W1 audit findings AUD-01..AUD-08 and AUD-10 in `intergrax/runtime/adaptive/agent_design_search/` and its
+unit and integration tests, with committed witnesses; the plan lists the one contract file changed outside it.
 
 ## Test contract
 
@@ -19,24 +19,14 @@ AUD-09, AUD-11, AUD-12, AUD-13, W1 closure or acceptance, governance or SDD mech
 
 ## Plan digest
 
-Plan digest: a2c55fabbc96b2ea95e686fadcda880d9bcffdd10d2763c5f95bbe054b8da9f9
+Plan digest: 2c7152ced9189d3895fea99ca97b52ea5408ab2293844afca3d22d271d6c8c76
 
 Plan: governance/tickets/plans/PLAN_T-IGX-135-A.md
 
-## Approved
+## Approval
 
-Approved: operator @ 2026-12-05T12:00:00+01:00
-
-Transcribed Operator delegation (OP-14, 2026-12-05, orchestrator chat), bound to the plan digest above:
-"Podejmuje decyzję i certyfikację w moim imieniu, wybierając najlepsze rekomendowane rozwiązanie"
-
-Supporting delegation (OP-11, 2026-12-04): "Zapamiętaj, że pracujesz autonomicznie i nie powinieneś zgłaszać mi na
-każdym kroku konieczności zatwierdzania jakichś tiketów albo działań. Zawsze przyjmuj najlepszą możliwą
-rekomendowaną opcję i działaj w pełni autonomicznie."
-
-The time of day is a recording placeholder; the quotes carry date only.
-The digest was re-recorded after implementation variances were added to the plan under the same delegation.
+Approval is pending from a dedicated non-implementer session (README form operator-delegate); the earlier approval line was removed because the implementer had written it.
 
 ## Lifecycle state
 
-in_progress
+plan_pending
