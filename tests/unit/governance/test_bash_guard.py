@@ -6,7 +6,10 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+import pytest
 
 HOOK = Path(__file__).resolve().parents[3] / "scripts" / "hooks" / "igx_bash_guard.py"
 
@@ -81,3 +84,196 @@ def test_powershell_other_commands_and_small_files_allowed(tmp_path: Path) -> No
 def test_powershell_kill_switch(tmp_path: Path) -> None:
     (tmp_path / "big.txt").write_text("x" * 90_000)
     assert not _denied(_run('powershell -Command "Get-Content big.txt"', tmp_path, IGX_HOOKS="off"))
+
+
+# --- T-IGX-152-A: publication guard (AT-A10, AT-A16), runs for Bash and PowerShell before IGX_HOOKS=off ---
+
+SETTINGS = Path(__file__).resolve().parents[3] / ".claude" / "settings.json"
+SESSION = "local_44444444-4444-4444-8444-444444444444"
+CLI = "cli-session-1"
+MERGE_CMD = f"uv run python -m scripts.governance.igx_gov merge --pr 1 --expect-sha {'a' * 40} --session {SESSION}"
+
+
+def _load_guard() -> object:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("igx_bash_guard_under_test", HOOK)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _pub(command: str, cwd: Path, *, tool: str = "Bash", session: str = CLI, **env: str) -> dict:
+    base = {k: v for k, v in os.environ.items() if k != "IGX_HOOKS"}
+    payload = {"tool_name": tool, "tool_input": {"command": command}, "cwd": str(cwd), "session_id": session}
+    done = subprocess.run(
+        [sys.executable, str(HOOK)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        env={**base, **env},
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout) if done.stdout else {}
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True)  # noqa: S603, S607
+
+
+def _clean_checkout(root: Path) -> Path:
+    """A git checkout whose merge-control files equal refs/remotes/origin/development (self-check passes)."""
+    repo = root / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "igx/x")
+    for rel in [*_load_guard().SELF_CHECK_FILES, "scripts/governance/igx_gov/__init__.py"]:  # type: ignore[attr-defined]
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x\n")
+    _git(repo, "add", ".")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "base")
+    _git(repo, "update-ref", "refs/remotes/origin/development", "HEAD")
+    return repo
+
+
+def _record(appdata: Path, name: str, data: dict, folder: str = "a/b") -> None:
+    path = appdata / "Claude" / "claude-code-sessions" / folder / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_at_a10_merge_allowed_with_one_matching_record_and_clean_checkout(tmp_path: Path) -> None:
+    repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
+    _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
+    assert not _denied(_pub(MERGE_CMD, repo, APPDATA=str(appdata)))
+    assert not _denied(_pub(MERGE_CMD, repo, tool="PowerShell", APPDATA=str(appdata)))
+
+
+def test_at_a10_merge_denied_when_self_check_fails(tmp_path: Path) -> None:
+    repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
+    _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
+    (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
+    assert _denied(_pub(MERGE_CMD, repo, APPDATA=str(appdata)))
+
+
+def _deny_case(case: str, tmp_path: Path) -> dict:
+    repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
+    good = {"sessionId": SESSION, "cliSessionId": CLI}
+    command, tool, env = MERGE_CMD, "Bash", {"APPDATA": str(appdata)}
+    if case == "cli_mismatch":
+        _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": "other"})
+    elif case == "session_mismatch":
+        _record(appdata, SESSION, {"sessionId": "local_55555555-5555-4555-8555-555555555555", "cliSessionId": CLI})
+    elif case == "two_records":
+        _record(appdata, SESSION, good)
+        _record(appdata, SESSION, good, folder="c/d")
+    elif case == "no_record":
+        pass
+    elif case == "cloud_id":
+        cloud = "cloud_44444444-4444-4444-8444-444444444444"
+        _record(appdata, cloud, {"sessionId": cloud, "cliSessionId": CLI})
+        command = MERGE_CMD.replace(SESSION, cloud)
+    elif case == "hooks_off":
+        _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": "other"})
+        env["IGX_HOOKS"] = "off"
+    elif case == "powershell":
+        _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": "other"})
+        tool = "PowerShell"
+    elif case == "agent_merge_module":
+        command = f"python -m scripts.governance.agent_merge --pr 1 --expect-sha {'a' * 40}"
+    return _pub(command, repo, tool=tool, **env)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "cli_mismatch",
+        "session_mismatch",
+        "two_records",
+        "no_record",
+        "cloud_id",
+        "hooks_off",
+        "powershell",
+        "agent_merge_module",
+    ],  # fmt: skip
+)
+def test_at_a10_merge_denied(case: str, tmp_path: Path) -> None:
+    assert _denied(_deny_case(case, tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("command", "code"),
+    [(MERGE_CMD, 2), ("python -m scripts.governance.agent_merge --pr 1", 2), ("git status", 0)],
+)
+def test_at_a10_guard_file_missing_blocks_merge_only(command: str, code: int) -> None:
+    """The inline runner in .claude/settings.json exits 2 for merges when igx_bash_guard.py cannot be found."""
+    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    hooks = [h for e in settings["hooks"]["PreToolUse"] if e["matcher"] == "Bash|PowerShell" for h in e["hooks"]]
+    inline = next(h["command"] for h in hooks if "igx_bash_guard.py" in h["command"])
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    with tempfile.TemporaryDirectory(prefix="igx-no-guard-") as outside:  # pytest tmp_path lies inside the repo
+        assert not any(
+            (Path(d) / "scripts" / "hooks" / "igx_bash_guard.py").is_file() for d in [outside, *Path(outside).parents]
+        )
+        done = subprocess.run(inline, shell=True, cwd=outside, input=payload, text=True, env=env, check=False)  # noqa: S602
+    assert done.returncode == code
+
+
+def test_at_a10_settings_allow_only_igx_gov_merge_and_deny_powershell_merge() -> None:
+    perms = json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]
+    assert "Bash(uv run python -m scripts.governance.igx_gov merge *)" in perms["allow"]
+    assert not any("agent_merge" in rule for rule in perms["allow"])
+    assert {"PowerShell(*igx_gov merge*)", "PowerShell(*agent_merge*)"} <= set(perms["deny"])
+
+
+DENIED = [
+    "git push origin HEAD:development",
+    "git push origin HEAD:refs/heads/development",
+    "git push origin +HEAD:development",
+    "git push origin refs/heads/development",
+    "git push origin development",
+    "git push -u origin development",
+    "git push",
+    "git push origin",
+    "git push origin igx/x --no-verify",
+    "git push --all origin",
+    "git push --mirror origin",
+    "git -C ../x push origin HEAD:development",
+    "git -c remote.origin.push=x push",
+    "git -c alias.p=push p",
+    "gh pr merge 1",
+    "gh api -X PUT repos/o/r/pulls/1/merge",
+    "gh api -XPUT repos/o/r/pulls/1/merge",
+    "gh api --method PUT repos/o/r/pulls/1/merge",
+    "gh api --method=PUT repos/o/r/pulls/1/merge",
+    f"gh api -X PATCH repos/o/r/git/refs/heads/development -f sha={'a' * 40}",
+    "gh api repos/o/r/merges -f base=development -f head=x",
+    "gh api graphql -f query='mutation{mergePullRequest(input:{}){clientMutationId}}'",
+    "curl -X PATCH https://api.github.com/repos/o/r/git/refs/heads/development",
+    "Invoke-RestMethod -Method Patch https://api.github.com/repos/o/r/pulls/1",
+    "iwr https://api.github.com/repos/o/r/pulls/1",
+]
+ALLOWED = [
+    "git push origin igx/x",
+    "git push -u origin igx/x:igx/x",
+    "git fetch origin development",
+    "git log origin/development",
+    "gh api repos/o/r/pulls/1",
+    "gh api graphql -f query='query{viewer{login}}'",
+    "gh pr create --draft --title t --body b",
+]
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("command", DENIED)
+def test_at_a16_publication_denied(tmp_path: Path, command: str, tool: str) -> None:
+    assert _denied(_pub(command, tmp_path, tool=tool, IGX_HOOKS="off"))
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("command", ALLOWED)
+def test_at_a16_publication_allowed(tmp_path: Path, command: str, tool: str) -> None:
+    assert not _denied(_pub(command, tmp_path, tool=tool))
