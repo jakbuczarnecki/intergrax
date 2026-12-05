@@ -1,0 +1,44 @@
+# T-IGX-145-A guarded agent merge policy (read by scripts/governance/agent_merge.py).
+# This file is itself a protected surface: a PR that changes it is always Operator-merged.
+# Entries ending in "/" are directory prefixes; other entries are exact repo-relative paths or fnmatch patterns.
+schema: intergrax.agent_merge_policy.v1
+base_branch: development
+
+protected_paths:
+  - .claude/settings*.json
+  - .claude/hooks/
+  - .cursor/hooks*
+  - scripts/hooks/
+  - agent-env/rules/
+  - agent-env/agents/
+  - agent-env/skills/igx-autonomy/
+  - agent-env/skills/igx-run-plan/
+  - governance/agent-control-plane/
+  - governance/TRUSTED_POLICY_PIN.yaml
+  - governance/merge_policy/
+  - tests/unit/governance/test_claude_surface_unchanged.py
+  - tests/unit/governance/fixtures/team_settings_base.json
+  - tests/unit/governance/test_agent_merge_guard.py
+  - .github/
+  - scripts/governance/agent_merge.py
+  - scripts/governance/igx_gov/
+  - scripts/governance/sync_agent_env.py
+
+# Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a ticket PR.
+# Names are "<workflow name> / <job name>" as reported by `gh pr view --json statusCheckRollup`.
+required_checks:
+  - ticket-governance / ticket-governance
+  - Regression gate / governance-fast
+  - Regression gate / governance-policy-pin
+  - Regression gate / ci-smoke
+  - boundary-gates / boundary-gates
+  - held-path-freeze / held-path-freeze
+  - arch-freeze-manifest-drift / arch-freeze-manifest-drift
+  - enterprise-debt-register / enterprise-debt-register
+  - Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate
+
+# File Exchange SPEC/REPORT PRs (D-4): only paths under coordination/, at most one SPEC.md or REPORT.md.
+file_exchange:
+  path_prefix: coordination/
+  required_checks:
+    - File Exchange / validate-file-exchange

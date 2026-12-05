@@ -59,6 +59,8 @@ The protocol governs transport, not product authorization. Functional scope and 
 
 The Architect publishes only its assigned coordination documents; the Executor publishes only its own REPORT.md plus separately authorized product work; an assigned Coordinator may push exactly one new SPEC in its roadmap. Keep product commits and reports separate. Report-only transport uses an owned clean worktree based on freshly fetched origin/development and commits exactly one new matching REPORT.md; if it is behind, copy that file into a new worktree rather than rebasing or stashing foreign work. Use the guarded publication route with canonical hooks and fast-forward only; verify the remote afterwards. Never reset, force push, bypass hooks or alter trust. If no eligible route exists, keep the local report and return `REPORT NOT PUBLISHED` with the blocker. Do not publish failed or unapproved product commits with a report. The report's own SHA is verified after publication, not embedded.
 
+A SPEC or REPORT PR that changes exactly one `coordination/**/SPEC.md` or `REPORT.md` may be squash-merged by an agent through `igx_gov merge` (T-IGX-145-A, D-4) once the File Exchange check is green on its exact head and the role matches: a SPEC PR body names `Architect session: <merging session>`; a REPORT is merged by its `executor_session`, never by its verifier. The merge is transport only and implies no acceptance verdict. A squash commit is first-parent, so it resolves as P below.
+
 ## Acceptance reconciler rules (`file_exchange_accept.py`)
 
 - **P** is the REPORT publication commit on the target, resolved with `--first-parent`. A merge-merged PR therefore
