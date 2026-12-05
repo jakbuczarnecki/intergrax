@@ -6,11 +6,16 @@ Documentation-only adoption batch for package **II-W0-05 — Main architecture d
 
 ## Plan digest
 
-Plan digest: b40163343535234fc2c241faa4f2b423232147e0463e4e6d77cb7f35bce9632c
+Plan digest: dc782b4e15613ff8b9f37ae751ddbb2f2ad989408b6c2472d8cef3ff38528002
+Plan: governance/tickets/plans/PLAN_T-IGX-079-E.md
 
 ## Approved
 
-Approved: operator @ 2026-11-28T09:54:58+01:00
+Pending for the digest above (plan Amendment 01, new candidate). No amendment step before approval.
+
+## Superseded approval record (digest b4016334 only)
+
+Superseded line, verbatim: `Approved: operator @ 2026-11-28T09:54:58+01:00`. It does not cover the amended plan.
 
 **Decision ID:** OD-II-W0-B-01 — APPROVED (observed recording time; not an independently verified chat submission timestamp). Transcription of the Operator decision under explicit repository-write authority; not approval by the implementing agent.
 
@@ -29,9 +34,11 @@ II-W0-06 roadmap dependency amendments; protected architecture and master roadma
 
 ## Lifecycle state
 
-in_progress
+plan_pending
 
 ## Checkpoint
+
+**II-W0-05-NEW-CANDIDATE-PLAN-01 (2026-12-05):** plan Amendment 01 added (new candidate after `T-IGX-150-A`; range base constructed from pre-adoption `4aae44a76`). Candidate `6ae8b58b6` is not pursued. Lifecycle `in_progress` -> `plan_pending` because the digest changed. Planning only: no candidate, product or CI change.
 
 **II-W0-05-PHASE-B-A5-02 (2026-12-05) - R2 status correction and A5 execution.**
 
