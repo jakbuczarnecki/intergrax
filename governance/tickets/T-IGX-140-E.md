@@ -6,16 +6,21 @@ INTELLIGENCE-X master plan package II-W1-05 (`governance/tickets/plans/INTELLIGE
 
 Write set:
 
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_WORKLOAD_FAMILIES.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_FIXTURE_MANIFEST.json`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_CUSTODY_PROTOCOL.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_fixtures/` (development and tuning fixtures only)
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_PROTOCOL.md`
+- `testing_support/intelligence_x/__init__.py`
+- `testing_support/intelligence_x/workloads/` (task sets as data and code, `oracle.py`, `contamination.py`, `profiles.py`, `manifest.json`, `__main__.py`)
+- `tests/qualification/intelligence_x/workloads/`
 - `governance/tickets/T-IGX-140-E.md`
 - `governance/tickets/plans/PLAN_T-IGX-140-E.md`
 
+## Priority
+
+Priority once ENTRY-W1 opens (Operator directive 2026-12-05, functionality first): 1) II-W1-05 (T-IGX-140-E), 2) II-W1-06 (T-IGX-140-F), 3) II-W1-03 (T-IGX-140-C), 4) II-W1-07 (T-IGX-140-G), 5) II-W1-02 and II-W1-04 (T-IGX-140-B, -D), minimal. Master plan dependencies still bind: II-W1-06 needs II-W1-03 and II-W1-05 (MP:696); II-W1-07 needs II-W1-02, 03, 04 and 06 (MP:738).
+Runnable deliverable: runnable reference task sets, oracle, contamination check and load profiles in `testing_support/intelligence_x/workloads/`.
+
 ## Plan digest
 
-Plan digest: ca8df293a8c6d3dc1c8c5080671ecc71ca4aac5d6363e292415e75e42316e7d0
+Plan digest: b1a49feb0128f293362edd4e7b6ab472a948d396e557c53584672d0d678dfaab
 Plan: governance/tickets/plans/PLAN_T-IGX-140-E.md
 
 ## Status
@@ -25,11 +30,23 @@ approval is recorded. Dependencies: II-W1-01 accepted (MP:654). Named human cust
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". Digest reproduction (last command) must match the manifest for every allowed fixture. Overlap and material-equivalence check between populations and one injected contamination case must be shown to be detected, using a script kept under `.tmp/proof/T-IGX-140-E/<run>/` with its digest recorded. No pytest.
+See the plan sections "Reproduction commands", "Test contract", "Validator commands" and "Regression scope". Results are recorded as observed. A failure is not fixed.
+
+## Acceptance authority and open Operator decisions
+
+- Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
+- Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
+- OPEN: Custody party (named human).
+- OPEN: Storage location of sealed wave and final content.
+- OPEN: Blind baseline and reveal authority.
+- OPEN: Signing mechanism of the protocol revision.
+- OPEN: Numeric parameters of the six load profiles, sample rules and SLO/thresholds.
+- OPEN: authorize new test-tooling code against "No unapproved code changes" (MP:660).
+- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
-Product code, tests, dependencies, environment, gate records, register rows, other W1 package outputs.
+Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
 ## Lifecycle state
 

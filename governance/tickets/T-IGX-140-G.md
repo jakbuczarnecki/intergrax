@@ -6,19 +6,23 @@ INTELLIGENCE-X master plan package II-W1-07 (`governance/tickets/plans/INTELLIGE
 
 Write set:
 
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DISPOSITIONS.csv` (69 rows)
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_REFINEMENT_RECORDS.md` (W2..W9)
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DEPENDENCY_GRAPH.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_THRESHOLD_LEDGER.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_GAP_RESOLUTION_PLAN.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_CONSUMER_CONTRACT.md`
-- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_WORKLOAD_ENVELOPE.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DISPOSITIONS.csv`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_REFINEMENT_RECORDS.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_PROTOCOL_LOCK.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DEPENDENCY_EDGES.csv`
+- `testing_support/intelligence_x/gap/` (`graph_check.py`, `__main__.py`)
+- `tests/qualification/intelligence_x/gap/`
 - `governance/tickets/T-IGX-140-G.md`
 - `governance/tickets/plans/PLAN_T-IGX-140-G.md`
 
+## Priority
+
+Priority once ENTRY-W1 opens (Operator directive 2026-12-05, functionality first): 1) II-W1-05 (T-IGX-140-E), 2) II-W1-06 (T-IGX-140-F), 3) II-W1-03 (T-IGX-140-C), 4) II-W1-07 (T-IGX-140-G), 5) II-W1-02 and II-W1-04 (T-IGX-140-B, -D), minimal. Master plan dependencies still bind: II-W1-06 needs II-W1-03 and II-W1-05 (MP:696); II-W1-07 needs II-W1-02, 03, 04 and 06 (MP:738).
+Runnable deliverable: runnable dependency-graph and disposition checker in `testing_support/intelligence_x/gap/`, plus executable W2 ticket inputs.
+
 ## Plan digest
 
-Plan digest: 34e22c9372713c0ed96f787d3da08db9a2588d8c05621d72ba6eab0488fc9da3
+Plan digest: eee3dc60a6e7b59061804134e29f0f5e4f7fed1fdc038076ac0d8e699bcb3295
 Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
 ## Status
@@ -28,11 +32,24 @@ approval is recorded. Dependencies: II-W1-02, II-W1-03, II-W1-04 and II-W1-06 ac
 
 ## Test contract
 
-See the plan sections "Reproduction commands" and "Test contract". The first command must print `69 69`. A graph check (all references resolve, no cycle) is a stdlib script kept under `.tmp/proof/T-IGX-140-G/<run>/` that reads the dependency graph and disposition CSV; its digest and output are recorded and the disposition CSV must hold exactly the 69 ids. No pytest.
+See the plan sections "Reproduction commands", "Test contract", "Validator commands" and "Regression scope". Results are recorded as observed. A failure is not fixed.
+
+## Acceptance authority and open Operator decisions
+
+- Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
+- Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
+- OPEN: Confirm the reading that "all 69 packages" (MP:730) means 69 disposition rows.
+- OPEN: Assign the refined consumer contract and workload envelope (MP:38) to II-W1-07.
+- OPEN: Authority approving refinement records and sequence amendments (DEC-13).
+- OPEN: Defaults for DEC-04, DEC-05, DEC-06, DEC-13, DEC-15, DEC-18.
+- OPEN: Environment trial thresholds and sample rules.
+- OPEN: authorize new test-tooling code against "No unapproved code changes" (MP:744).
+- OPEN: Priority places this package before II-W1-02 and II-W1-04, which it depends on (MP:738): finish both first, or authorize a sequence amendment.
+- OPEN: plan approval itself (not recorded).
 
 ## Out of scope
 
-Product code, tests, dependencies, environment, gate records, register rows, other W1 package outputs.
+Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
 ## Lifecycle state
 
