@@ -69,12 +69,16 @@ def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> Inte
         QDRANT,
         SQLITE,
     )
+    from intergrax.integrations.contracts.ref import normalize_integration_binding
+    from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 
     if wiring_fails_closed(env):
         return IntegrationProfile(
             relational_store=SQLITE,
             notification_channel=LOG,
             document_parser=DOCLING,
+            # Explicit binding so gate wiring never falls back to INTERGRAX_EMBEDDING_PROVIDER (binds offline).
+            embedding_provider=normalize_integration_binding(lab_embedding_provider_slug()),
             vector_store=QDRANT,
             options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
         )
