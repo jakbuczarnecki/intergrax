@@ -12,7 +12,7 @@ Prerequisites before implementation starts: master-plan nodes `SCOPE` and `DS-2`
 
 ## Plan digest
 
-Plan digest: 33b428e5c010a9d33061ba2f6b3a55e06cd48c68ab2f46ac1ed68a785e39f7e4
+Plan digest: 1a1ff42539efa8252f13f1d492053ca305bd028e41564fe6dbd12c877e64a9dd
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-H.md`](plans/PLAN_T-IGX-043-H.md). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
 
