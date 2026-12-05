@@ -36,10 +36,10 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
-- OPEN: Storage location of sealed wave and final content.
-- OPEN: Blind baseline and reveal authority.
-- OPEN: Signing mechanism of the protocol revision.
-- OPEN: Numeric parameters of the six load profiles, sample rules and SLO/thresholds.
+- Decided (orchestrator, 2026-12-05): sealed wave and final content is stored under `D:/Projekty/_sealed/intergrax/ix-w1/`, outside the repository.
+- Decided (orchestrator, 2026-12-05): blind baseline reveal authority is the Operator.
+- Decided (orchestrator, 2026-12-05): a protocol revision is signed by recording the SHA-256 manifest digest in the ticket; no new signing infrastructure.
+- Decided (orchestrator, 2026-12-05): load-profile numbers, sample rules and SLO/thresholds are not pre-locked at approval; they are set within II-W1-06/II-W1-07 from measured data, and II-W1-05 reports them as not yet set.
 - OPEN: plan approval itself (not recorded).
 
 ## Out of scope

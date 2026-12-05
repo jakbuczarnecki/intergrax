@@ -35,7 +35,7 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Provider budget authority: DEC-29 (`agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:340`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
-- OPEN: Provider-call cap: at most 20 live calls, 100000 total tokens and USD 5.
+- Decided (orchestrator, 2026-12-05): caps as proposed: at most 20 live calls, 100000 total tokens and USD 5; live runs still need the separate Operator step.
 - Decided (orchestrator, 2026-12-05): a missing goal-to-verdict path (F-C-1) is reported as a measured finding feeding a W2 ticket; no product wiring.
 - OPEN: plan approval itself (not recorded).
 

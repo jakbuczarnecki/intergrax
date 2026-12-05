@@ -38,7 +38,7 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 - Package acceptance: the Operator, after independent audit (DEC-22, `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:333`).
 - Provider budget authority: DEC-29 (`agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md:340`).
 - Sources of other decisions: `agent-env/plans/INTELLIGENCE_X_EXECUTION_PLAN.md` (DEC table).
-- OPEN: Provider-call cap: at most 600 live calls, 3000000 total tokens and USD 50.
+- Decided (orchestrator, 2026-12-05): caps as proposed: at most 600 live calls, 3000000 total tokens and USD 50; live runs still need the separate Operator step.
 - OPEN: Whether a matched blind final-population baseline is required.
 - OPEN: Second approval for live trials (plan approval authorizes none).
 - OPEN: plan approval itself (not recorded).
