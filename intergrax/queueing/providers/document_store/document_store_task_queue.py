@@ -67,10 +67,8 @@ from intergrax.queueing.providers.document_store.task_row_lease import (
 from intergrax.queueing.worker.retry_backoff import calculate_retry_countdown
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.event_catalog import phase_for_event
-from intergrax.runtime.events.payloads.canonical import TaskLifecyclePayloadV1
-from intergrax.runtime.events.payloads.spine_families import TaskProgressPayloadV1
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.events.queue_lifecycle import record_queue_lifecycle_event
+from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.execution_terminal.persistence import validate_terminal_run_id_consistency
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 
@@ -304,35 +302,6 @@ def _require_live_row_claim(
     return claim
 
 
-def _queue_lifecycle_payload(
-    *,
-    event_type: RuntimeEventType,
-    document_task_id: str,
-    tenant_id: str,
-) -> dict[str, object]:
-    """Typed spine envelope plus the queue row identity the bus payload must carry."""
-    if event_type is RuntimeEventType.TASK_PROGRESS:
-        typed = TaskProgressPayloadV1(
-            progress_kind="queue_claim",
-            message=document_task_id,
-            auxiliary={
-                "document_task_id": document_task_id,
-                "tenant_id": tenant_id,
-            },
-        )
-    else:
-        task_state = "FAILED" if event_type is RuntimeEventType.TASK_FAILED else "SUCCEEDED"
-        typed = TaskLifecyclePayloadV1(
-            task_state=task_state,
-            message=document_task_id,
-            source="document_store_task_queue",
-        )
-    envelope = typed.to_envelope()
-    envelope["document_task_id"] = document_task_id
-    envelope["tenant_id"] = tenant_id
-    return envelope
-
-
 class DocumentStoreTaskQueue(TaskQueue):
     """Crash-safe local MessageBus using DocumentStore as the durable log."""
 
@@ -537,24 +506,16 @@ class DocumentStoreTaskQueue(TaskQueue):
             return
         if identity.attempt_id is None or identity.execution_id is None:
             return
-        phase = phase_for_event(event_type)
-        if phase is None:
-            return
-        event = RuntimeEvent(
+        record_queue_lifecycle_event(
+            bus,
             tenant_id=tenant_id,
             task_id=TaskId(identity.task_id),
             run_id=RunId(identity.run_id),
             attempt_id=AttemptId(identity.attempt_id),
             execution_id=ExecutionId(identity.execution_id),
+            document_task_id=document_task_id,
             event_type=event_type,
-            phase=phase,
-            payload=_queue_lifecycle_payload(
-                event_type=event_type,
-                document_task_id=document_task_id,
-                tenant_id=tenant_id,
-            ),
         )
-        bus.record(event, tenant_id=tenant_id)
 
     def enqueue(self, request: TaskRequest) -> TaskHandle:
         with self._lock:
