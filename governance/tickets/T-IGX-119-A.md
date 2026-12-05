@@ -134,6 +134,22 @@ Architecture/import-boundary gates that cover `intergrax/` (tier rule: `intergra
 - New vendors, Docker, production configuration, secrets, dependency declarations, CI/hooks.
 - OTLP, MSE/tool-invoker composition and the other 097-B residuals; acceptance claims (G6, IIAC, EQO, smoke 3/3).
 
+## Checkpoint (2026-12-05, head `fc15d381d`, base `origin/development` @ `7b31cddc0`)
+
+- RED (`d453acba0`, re-run from an archive): composition tests fail at collection (`ModuleNotFoundError` on
+  `production_governance_composition`); bridge tests 2 failed, 2 passed.
+- GREEN: ticket pytest batch 57 passed, 4 failed. The 4 are the recorded baseline failures named above, re-confirmed on the
+  base (same 4 failed, 18 passed on the existing files).
+- Identity (plan step 4): `git patch-id --stable` of `8f2d0e819..cdbf4833b` after ticket id substitution equals that of
+  `d453acba0^..804be7809` (`d2acd99e32053c5512f28d8ca7a321f3c00d8ab7`); no other product/test difference. Test fixture
+  strings keep the earlier `102a` ids.
+- Ruff check and `git diff --check`: clean.
+- Review note: the two new 119-A test files are not selected by the CI `gate and not no_ci` marker expression.
+- Independent review (subagent `igx-reviewer`, model sonnet, diff of `fc15d381d` against `7b31cddc0`): REVIEW_PASS, no
+  blocking finding. This is not the distinct-session acceptance verifier of plan step 4/6; that stays open.
+- Pytest processes hang after the summary line on this host, on the base as well; they were killed after the summary.
+- No G6, IIAC, EQO, FRZ or smoke acceptance claim.
+
 ## Lifecycle state
 
 plan_approved

@@ -84,6 +84,17 @@ uv run python -m scripts.governance.igx_gov ticket
 - Fabricated or default bundle ids, evidence contract changes, SDD changes, new vendors, production configuration.
 - G6, IIAC, FRZ or smoke acceptance claims.
 
+## Checkpoint (2026-12-05, head `fc15d381d`, base `origin/development` @ `7b31cddc0`)
+
+- RED (`380de4944`, re-run from an archive): `test_pre_llm_bundle_provenance.py` 15 failed, 8 passed.
+- GREEN (`d7a91f66c`, merged): ticket pytest batch 100 passed; on the base the existing files give 77 passed.
+- `runtime_policy_engine.py` is also formatter-normalized (the commit gate requires touched files to be formatted).
+- Ruff check and `git diff --check`: clean.
+- Independent review (subagent `igx-reviewer`, model sonnet, diff of `fc15d381d` against `7b31cddc0`): REVIEW_PASS, no
+  blocking finding. This is not the distinct-session acceptance verifier of plan step 4/6; that stays open.
+- Pytest processes hang after the summary line on this host, on the base as well; they were killed after the summary.
+- No G6, IIAC, EQO, FRZ or smoke acceptance claim.
+
 ## Lifecycle state
 
 plan_approved
