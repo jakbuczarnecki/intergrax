@@ -14,15 +14,15 @@ AF-CLOSE, lane K1-C (WORKLIST row WL-K1-C-08). Opened by GA.2R (T-IGX-078-B) as 
 
 Required pytest node (name declared by the RW plan; the test is not written yet): `tests/unit/scripts/test_t01_runtime_event_tenant_propagation_emitters.py::test_nt_t01_a4_006_seeded_emitter_without_tenant_is_reported` (FRZ-TEN-02, A4-006).
 
-T-IGX-056-A moved the emitters to `intergrax/runtime/nexus/uaep/uaep_executor.py` and `intergrax/runtime/middleware/trace_middleware.py`. T-IGX-056-A and T-IGX-065-A are evidence inputs, not owners. The work starts after T-IGX-051-A.
+T-IGX-056-A moved the emitters to `intergrax/runtime/nexus/uaep/uaep_executor.py` and `intergrax/runtime/middleware/trace_middleware.py`. T-IGX-056-A and T-IGX-065-A are evidence inputs, not owners. T-IGX-051-A is a landing-order predecessor (amendment A1): implementation and red-first evidence of this ticket may proceed before it; this ticket is not recorded landed before T-IGX-051-A.
 
 The candidate write set is listed under this ticket in `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`. It is indicative. This ticket grants no write authority: a plan with an explicit write set and its approval are required first.
 
 ## Plan digest
 
-Plan digest: 12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d
+Plan digest: 3b080450baa1fa9deab1da8ba2366fc2361c15b8954ebff99b535b95a8337345
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IGX-078-D.md) (DRAFT — no `Approved:` line).
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-078-D.md`](plans/PLAN_T-IGX-078-D.md) (approved: see the Approved section).
 
 ## Out of scope
 
@@ -31,11 +31,15 @@ Every product or test edit until a plan is approved. The held-out nodes NT-04b, 
 
 ## Approved
 
-Approved: operator @ 2026-11-29
+Approved: operator-delegate @ 2026-12-05T06:51:48+01:00
+Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
+Delegate session: local_4f7aaf32-d37b-48e2-ba00-cca3f3ec0517
 
-Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
+Superseded approval (historical; plan digest `12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d`): operator @ 2026-11-29 | Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
 
-Decision basis: plan digest `12d5380d8dca96e6b092adabfc467271f901533fd5bbb97cd7c1aa706c2ba30d` verified against canonical plan file.
+## Implementer session
+
+Implementer session: local_a41adf00-0650-4bc1-8a82-c10b899a903d
 
 ## Lifecycle state
 

@@ -142,6 +142,12 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - The Lifecycle state text below names `integrate/af-batch-1` as not pushed. That is superseded: the three settlements landed on `development` with PR #827 (merge `10db2bee615f445aee11408252398ea1a2bd189b`). The section itself is left unchanged, because editing it re-validates the legacy approval line of this ticket.
 - This record claims no PASS, closure or verification.
 
+## OP-B settlement: FRZ-TEN-02 and FRZ-DEBT-03 (2026-12-05)
+
+- FRZ-TEN-02 (T-IGX-078-D): GA2R `RED_AT_PREFIX`; prefix `b4bae128f714827004b951598b3a8c2855471038`, fix and pin `88a9b095a07fae357614d14e2d3624c8eaad433a`; static emitter gate only.
+- FRZ-DEBT-03 (T-IGX-051-H): GA2R `RED_AT_PREFIX` from the merged seeded run; prefix `7e7bb3d7d7af02a7881e4df8882a3e4993b22af7`, fix and pin `3bbb3381cfb4224268434f408dc132c84db1bc2f`; binding moved to NT-DEBT-03-1c.
+- Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.
