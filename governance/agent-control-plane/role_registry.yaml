@@ -1,6 +1,8 @@
 # InterGRAX agent role registry (Delivery DevOS control plane)
 # Commit SSOT: may_commit on the role. implementer=true (own worktree branch, Ref: trailer only).
-# orchestrator=false: no commit, no branch integration, no merge; may push a sub-agent branch and open its PR.
+# orchestrator=false: no commit, no branch integration; may push a sub-agent branch and open its PR.
+# T-IGX-145-A: may_merge guarded = squash merge into development only via `igx_gov merge` when C1-C8 pass;
+# PRs touching governance/merge_policy/protected_paths.yaml surfaces stay Operator-merged. Default may_merge false.
 # A subagent may commit only when maps_to has may_commit true. Existing roles retain their rules.
 # OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
@@ -24,6 +26,8 @@ roles:
       - igx-devos-parallel-orchestration
       - igx-devos-ticket-scaffold
     may_commit: false
+    may_merge: guarded
+    merge_route: igx_gov merge
 
   architect-planner:
     description: Read-only planning; plan digest and ticket scope.
@@ -55,11 +59,13 @@ roles:
     may_commit: false
 
   delivery-closure:
-    description: PR creation and batch checklist; no merge authority.
+    description: PR creation and batch checklist; guarded merge via igx_gov merge only.
     allowed_skills:
       - igx-devos-github-pr-workflow
       - igx-devos-enterprise-quality-gate
     may_commit: false
+    may_merge: guarded
+    merge_route: igx_gov merge
 
   independent-quality-auditor:
     description: Separate session G6 audit per AUDIT_PROTOCOL; never in implementer chat.

@@ -31,16 +31,20 @@ FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "
 CLAUDE_SURFACE_PINS = {
     "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
-    "governance/agent-control-plane": "41341475189338a662ede4ef9f20c1148561d55e",
+    # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
+    "governance/agent-control-plane": "e0b424bcf9e9f24a98297cde97f3105ccc53baf1",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
-    "governance/TRUSTED_POLICY_PIN.yaml": "4284054ac1c24b26218b5df00affd834716281e2",
+    # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
+    "governance/TRUSTED_POLICY_PIN.yaml": "6a509b97af9b80e9f585655df86cca730a27d614",
     "agent-env/skills/igx-run-plan": "133a218aa44f0489c84bcac3b4199a709bf2cb5d",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
-    "agent-env/skills/igx-autonomy": "3b119a4110e5bca3a6c3448e074581fdcbc6c9ed",
+    # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
+    "agent-env/skills/igx-autonomy": "dced25d8a05b92714a74c4a59ea7bf40094b4529",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
-    "agent-env/rules/intergrax-core.md": "2cb2d35a6e6fef5c34d4f4eaa302f608afd58ac3",
+    # T-IGX-145-A (intentional): merge into development only via igx_gov merge, 2cb2d35a -> 4e33c5db.
+    "agent-env/rules/intergrax-core.md": "ad3070237d022c6770dcf442400fc1cbc912c8c7",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
