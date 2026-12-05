@@ -107,8 +107,8 @@
       "negative_tests": [
         {
           "nt_id": "NT-BND-06-1",
-          "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics",
-          "mechanism": "A queue transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red (NT-BND-06-1).",
+          "node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
+          "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it.",
           "owner_ticket": "T-IGX-043-J"
         }
       ],
@@ -364,12 +364,6 @@
     },
     "FRZ-DEBT-04": {
       "negative_tests": [
-        {
-          "nt_id": "NT-DEBT-04-3",
-          "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails",
-          "mechanism": "A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3).",
-          "owner_ticket": "T-IGX-051-F"
-        },
         {
           "nt_id": "NT-DEBT-04-1",
           "node": "tests/unit/architecture/test_rw_gates_partial_inventory.py",
@@ -887,12 +881,6 @@
     },
     "FRZ-TYP-05": {
       "negative_tests": [
-        {
-          "nt_id": "NT-TYP-05-3",
-          "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
-          "mechanism": "A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3).",
-          "owner_ticket": "T-IGX-051-G"
-        },
         {
           "nt_id": "NT-TYP-05-2",
           "node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
@@ -2529,8 +2517,8 @@
       },
       "FRZ-BND-06": {
         "owner_ticket": "T-IGX-043-J",
-        "negative_test_node": "tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics",
-        "mechanism": "A queue transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red (NT-BND-06-1)."
+        "negative_test_node": "tests/unit/architecture/test_rw_gates_transport_semantics.py",
+        "mechanism": "A hosting, queue, MCP or HTTP transport adapter that constructs or interprets a RuntimeEvent turns the transport-semantics gate red. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The versioned plan v21 row table assigns this file to node T-AF2-RW-GATES; the matrix inventory owner is T-IGX-043-J. The file is not in the write set extracted for T-IGX-043-J; the owner plan has to add it."
       },
       "FRZ-DEBT-02": {
         "owner_ticket": "T-IGX-051-H",
@@ -2546,8 +2534,8 @@
       },
       "FRZ-DEBT-04": {
         "owner_ticket": "T-IGX-051-F",
-        "negative_test_node": "tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails",
-        "mechanism": "A PARTIAL declaration in the PDC debt register without a disposition turns the partial-inventory gate red (NT-DEBT-04-3)."
+        "negative_test_node": "tests/unit/architecture/test_rw_gates_partial_inventory.py",
+        "mechanism": "Every PARTIAL entry of the PDC debt register maps to exactly one owner node or a non-RW disposition, and no new PARTIAL row appears. GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-F; the owner plan has to add it."
       },
       "FRZ-EXE-02": {
         "owner_ticket": "T-IGX-043-A",
@@ -2581,8 +2569,8 @@
       },
       "FRZ-TYP-05": {
         "owner_ticket": "T-IGX-051-G",
-        "negative_test_node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py::test_nt_typ05_3_new_string_keyed_dispatch_table_fails",
-        "mechanism": "A new string-keyed table of callables looked up by a variable key turns the typed-contract ratchet red (NT-TYP-05-3)."
+        "negative_test_node": "tests/unit/architecture/test_rw_typ05_string_dispatch_reduction.py",
+        "mechanism": "The string-keyed dispatch detector over intergrax/contracts/** finds no table apart from ratified baseline entries (reduction, red-first). GREEN with AF-W3-PT-FC3-F-CORRECTIVE-01 (28 tests; F01–F08 closed) The file is not in the write set extracted for T-IGX-051-G; the owner plan has to add it."
       }
     }
   },

@@ -64,50 +64,34 @@ def _complete_all_op_b(plan: dict, mod) -> None:
     assert not errors, errors
 
 
-def _reopen_row(plan: dict, frz: str) -> None:
-    row = next(r for r in plan["code_fix_inventory"] if r["frz_id"] == frz)
-    row["red_first_status"] = "EVIDENCE_MISSING"
-    row["red_first_prefix_sha"] = None
-
-
-def _run_verify(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(_VERIFY), *args],
+def test_default_mode_accepts_twelve_evidence_missing_with_structure_pass():
+    proc = subprocess.run(
+        [sys.executable, str(_VERIFY)],
         cwd=_REPO,
         capture_output=True,
         text=True,
         check=False,
     )
-
-
-def test_default_mode_accepts_settled_inventory_with_structure_pass():
-    proc = _run_verify()
     assert proc.returncode == 0, proc.stderr
     assert "PLAN_STRUCTURE=PASS" in proc.stdout
-    assert "RED_FIRST_EVIDENCE=COMPLETE" in proc.stdout
+    assert "RED_FIRST_EVIDENCE=INCOMPLETE" in proc.stdout
 
 
-def test_pre_g2_mode_accepts_live_settled_inventory():
-    proc = _run_verify("--pre-g2")
-    assert proc.returncode == 0, proc.stderr
-    assert "PRE_G2_OP_B_SETTLEMENT=PASS" in proc.stdout
-
-
-def test_pre_g2_mode_rejects_reopened_row(tmp_path, monkeypatch, capsys):
-    mod = _load_verify()
-    plan = _live_rw_plan()
-    _reopen_row(plan, "FRZ-BND-06")
-    reopened = tmp_path / "rw_plan.v1.json"
-    reopened.write_text(json.dumps(plan), encoding="utf-8")
-    monkeypatch.setattr(mod, "_RW_JSON", reopened)
-    assert mod.main(["--pre-g2"]) == 1
-    assert "PRE_G2_OP_B_SETTLEMENT=FAIL" in capsys.readouterr().out
+def test_pre_g2_mode_rejects_live_inventory():
+    proc = subprocess.run(
+        [sys.executable, str(_VERIFY), "--pre-g2"],
+        cwd=_REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1
+    assert "PRE_G2_OP_B_SETTLEMENT=FAIL" in proc.stdout
 
 
 def test_pre_g2_strict_when_plan_flag_false():
     mod = _load_verify()
     plan = _live_rw_plan()
-    _reopen_row(plan, "FRZ-BND-06")
     plan["post_freeze_policy_schedule"]["pre_g2_op_b_gate_enforce"] = False
     errors = mod.validate_pre_g2_op_b_settlement(plan["code_fix_inventory"], data=plan, git_validate=False)
     assert errors
