@@ -19,6 +19,7 @@ and in the orchestrator's explicit dispatch arguments.
 | `scripts/hooks/igx_context_budget.py` | PostToolUse, advisory: one reminder at 70% and one at 90% of the context window per session; re-armed after compaction. |
 | `scripts/hooks/igx_compact_pointer.py` | SessionStart (`compact`/`resume`): one line naming `.tmp/checkpoints/<session_id>.md` (or the branch file). Pointer only. |
 | `scripts/hooks/igx_read_budget.py` | PreToolUse on `Read`, advisory (T-IGX-103-B): when a file has more than `IGX_READ_MAX_LINES` (default 400) lines and the call sets neither `offset` nor `limit`, adds one line preferring Grep or ranged Read. Never blocks; complements `igx_read_guard.py`, which denies only much larger reads. |
+| `scripts/hooks/igx_test_log_hint.py` | PreToolUse on `Bash`, advisory (T-IGX-103-C): when a command runs `pytest` without `>`, `\| tail` or `tee`, adds one line preferring a log under `.tmp/session/<task>/` and reading its tail. Never blocks; exit 0. Wired in the team settings and the local profile. |
 | `scripts/claude/igx-claude.ps1` | CLI launcher with profiles `orchestration`, `implementation`, `research`, `review`. |
 | `scripts/claude/profiles/` | `token-economy.settings.json` (env + the three hooks), `mcp-empty.json`, `routing.md`. |
 | `scripts/claude/apply_local_profile.py` | Additive merge of the profile into a gitignored `.claude/settings.local.json` for Desktop sessions; backup, `--check`, `--rollback`. |
@@ -57,6 +58,27 @@ Session rules (not enforced by code):
 `%LOCALAPPDATA%/ClaudeDesktopProfiles/*/code/projects` (`desktop:<profile>`), de-duplicated by resolved path.
 `--projects-dir` is repeatable and replaces the defaults (labels `dir1`, `dir2`, ...). Reports show session
 counts per root label (`sessions_by_root`, `matched_by_root`), never full paths.
+
+## Orchestration hygiene (T-IGX-103-C)
+
+Evidence (four orchestrator reports): every call carries about 122-133k tokens of context, the fixed base is about
+70k, and shell output (mostly test logs) is the largest source of context growth.
+
+- Compaction window: the team `.claude/settings.json` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=120000` (was 200000), so
+  auto-compaction starts near 100k instead of near 167k. `igx_context_budget.py` follows this value.
+- Test logs: redirect to `.tmp/session/<task>/pytest.log 2>&1` and read only the tail; the advisory hook
+  `igx_test_log_hint.py` reminds on a bare `pytest` run.
+- One fresh session per work package, with a short handoff file under `.tmp/session/handoff/`.
+- Messages to sessions carry decisions only; do not wake waiting or paused sessions (each message is a
+  full-context call). The Operator archives paused or finished sessions.
+- `/compact` after each PR.
+- Plan self-check against the plan checklist before the first review.
+- Report with the standard weights: uncached input x1, cache read x0.1, cache write x1.25, output x5.
+  `token_usage` prints them (`totals_tokens.weighted`, `weighted_by_root`, `top_sessions[].weighted_mtok`).
+- `python -m scripts.governance.token_usage --by-hour` adds a table per local hour: tokens, weighted tokens, calls
+  and average context per call (uncached input + cache read + cache write). Aggregates only.
+- Operator proposal only (no change to signing grammar or process here): batched delegate signing, one signing
+  session per wave of digests.
 
 ## Baseline (local transcripts, 2026-12-03 to 2026-12-04, aggregates only)
 
