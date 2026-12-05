@@ -31,8 +31,9 @@ As in the plan. No G6, IIAC or FRZ verdict.
 
 ## Approved
 
-Pending - reserved for the Operator.
+Approved: operator-delegate @ 2026-12-05T07:02:29+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_T-IGX-120-A.md@c9f497fc1e40a3e74a8e173ac97f0c2de9d81b77
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
