@@ -58,6 +58,15 @@ Implementer session: local_9ee73af9-48a6-47f4-bf89-04dfc1ac82fa
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4c: digest awaiting the Operator; no work under this digest has started.
+State note: implemented on branch `af-impl-kr`; test-side only. After the tenant_id fix the ingestion assertions also needed the `KnowledgeDocument` fields (`content`, `provenance`). Independent review pending.
+
+## Evidence
+
+Base: `3da2fec104c019ac64356009a0e2681261e20e63`. Outputs are local and untracked.
+
+| File | Command | Result | SHA-256 |
+|------|---------|--------|---------|
+| `.tmp/proof/115-C/red.txt` | `uv run pytest tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py -q` | red: 3 failed (test_docx_ingestion, test_txt_ingestion: TypeError tenant_id; test_image_handler_builds_parser: RuntimeError), 3 passed, 2 skipped | `31043e52add03f17e991169eece706be5f990a24f936a599bbc84a76f681e57e` |
+| `.tmp/proof/115-C/green.txt` | `uv run pytest tests/integration/rag/document_loaders/test_fixture_dataset_ingestion.py tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py -q -rs` | green: 8 passed (local env with extras dev-ci, dev-ci-rag, rag-langchain-loaders, parsing-office, dev) | `b46b1268f9a0c45f4fc4a734f97f899af854a7d09c85fd9f96b1c6f1ffe2561c` |
