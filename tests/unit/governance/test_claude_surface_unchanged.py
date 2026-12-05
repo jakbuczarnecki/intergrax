@@ -47,7 +47,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
     "agent-env/rules/intergrax-core.md": "8bed326d95c9d9a149946e93ea43f7187d378f56",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
-    "agent-env/agents": "6b44e056945d38334d508bd00f5b85c814774bbd",
+    # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
+    "agent-env/agents": "093eed61ab3befe8a65fb60cb168eb9cb59bf7d5",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     ".claude/settings.json": "372de51a61dd70662003a000bb88e6a3bb12d495",
