@@ -36,7 +36,7 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 ### Autonomy & Escalation
 - Execute approved plans step by step without routine go-ahead questions; decide from the plan, ADRs, repo rules, and existing code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access) in one batched message with options, recommendation, consequence, and cost.
-- **Commit SSOT:** `may_commit` in `governance/agent-control-plane/role_registry.yaml` is authoritative. Only `implementer` (`igx-implementer`) commits on its worktree branch with `Ref:`. Top-level `orchestrator` has `may_commit: false`. `git push`, PR creation, merge, branch integration, and GitHub settings stay human unless explicitly authorized (forbidden action: escalate, do not try).
+- **Commit SSOT:** `may_commit` in `governance/agent-control-plane/role_registry.yaml` is authoritative. Only `implementer` (`igx-implementer`) commits on its worktree branch with `Ref:`. Top-level `orchestrator` has `may_commit: false`. Once `igx_gov ticket` passes, push the own branch (never force) and open the PR with `gh pr create` without asking. Merge, force push, branch integration and GitHub settings stay human (forbidden action: escalate, do not try).
 - Subagents end with `DONE: <one line>` or `BLOCKED: <type>: <what, options, recommendation>`.
 - When an approved plan finishes with no open steps, print `PLAN COMPLETE` and a short summary.
 

@@ -58,6 +58,18 @@ Implementer session: local_8ae1b3d2-43ce-4f37-af1d-ba38f09a409d
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
 
-State note: batch S1.4a: plan finalised, digest awaiting the Operator; no work under this digest has started.
+State note: Part A implemented on branch `af-impl-s14a` (commits `3b3a580c3` red, `aa9e20de6` green), stacked on the `T-IGX-053-H` and `T-IGX-053-I` Part A commits; `igx_gov ticket` exit 0 at `aa9e20de6`. The `T-IGX-052-I` guard prep is not on the branch base: it must land before this Part A is merged. For review: the finals embed quotes of the residual and FRZ matrix documents, so a later edit of a quoted line makes `check` fail until the finals are regenerated. Independent review of `b7cb69b08`: PASS_WITH_FINDINGS, nothing blocking (relayed by the orchestrator session); it is not G6. Review note (LOW) for SHA ladder editors: once the drift workflow is active, a G2 row that leaves the exact format fails closed on every pull request, for example a second row starting with `| G2 |`, `**NOT SET**` or `NOT SET (pending)` in the SHA column; the value must be `NOT SET` or a 40-hex SHA, optionally in backticks. Part B is not started.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/052-B/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/052-B/red.txt` | `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py` (content of `3b3a580c3`, stub script) | exit 1: 19 failed; `test_seeded_drift_is_rejected` on its `returncode` assertion | `03648f84c2f6d7c74344a2f25c44354345e137fa17571e9ce8cb455ab8c57ffe` |
+| `.tmp/proof/052-B/green.txt` | same command (content of `aa9e20de6`) | exit 0: 19 passed | `b01019473d8db3f0a03cb71e922049c69c527d2b3be1c61a74318084740bba46` |
+| `.tmp/proof/052-B/check.txt` | `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` | exit 0: `INACTIVE` | `0f3d0b9f38111459403b152e45d1533f04331addc1aa2cc0f9397d7d3fd9499f` |
+| `.tmp/proof/052-B/generate.txt` | `... generate --root . --out .tmp/proof/052-B/gen` (committed tree `3b3a580c3`) | exit 0; 0 unparsable files; 42 forbidden edges in 21 files | `947cd683c52842d21e609e541d7859f787309b635cda23fcb8185936e3e2f31f` |
+| `.tmp/proof/052-B/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `aa9e20de6`) | exit 0 | `265bcdf08ee2a64f3b777fe01ba5f3049c54e41c370b4f18da36b46b002de32d` |

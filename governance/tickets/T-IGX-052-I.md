@@ -73,4 +73,24 @@ Implementer session: local_bcdb9770-f1ae-4829-bcc8-e8e242c63963
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
+
+State note: Guard, record schema and inactive record implemented on branch `af-impl-s14a` (commits `97f9f071a` red, `f74dd1bd4` green), folded into pull request #880. The ticket is **not complete** until the workflow of step 4 (`T-IGX-115-B`) is on `development`; independent review is open; request R1 to L-03 is open. FRZ-FRZ-10 stays OPEN.
+
+- Implementer: the work was done by session `local_8ae1b3d2-43ce-4f37-af1d-ba38f09a409d`; the `Implementer session` field above names an earlier session that did not implement it and is left unchanged.
+- Order: step 1 (`T-IGX-052-J`) is delivered in the same pull request, so it was not yet on `development` when step 3 started (A1.9 Q2 default); the orchestrator directed one package.
+- Readings of points the plan leaves open, for the reviewer: a history entry is `{"operator_decision": <path>}`; a committed `ACTIVE` record needs at least one; a denied record history exits 2; a rehearsal exits 1 for any changed held path, covered or not, and 2 for an `INACTIVE` record.
+
+## Evidence
+
+Run output is kept untracked in the implementer worktree under `.tmp/proof/T-IGX-052-I/`.
+
+| File | Command | Result | SHA-256 |
+|---|---|---|---|
+| `.tmp/proof/T-IGX-052-I/a1/red.txt` | `uv run pytest "tests/unit/governance/test_pfp_post_freeze_policy_gate.py::test_nt_frz_10_1_held_change_without_exception_is_denied" -q` (at stub commit `97f9f071a`) | exit 1: `assert 0 == 1` | `51b28b8f063d947fcc7520fbdcb23109e9306ed459367602ae249c633cfd8fd8` |
+| `.tmp/proof/T-IGX-052-I/a1/green.txt` | `uv run pytest tests/unit/governance/test_pfp_post_freeze_policy_gate.py -q` (content of `f74dd1bd4`) | exit 0: 64 passed | `4af5e7443e2f54566bf2cf9931f1a2a854b50865ed8012fd4c2c0c3c3858e276` |
+| `.tmp/proof/T-IGX-052-I/a1/ruff.txt` | `uv run ruff check scripts/governance/verify_held_path_freeze.py tests/unit/governance/test_pfp_post_freeze_policy_gate.py` | exit 0 | `82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18` |
+| `.tmp/proof/T-IGX-052-I/a1/inactive.txt` | `uv run python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` (at `f74dd1bd4`) | exit 0: INACTIVE notice | `13739bea31d005ad2d784a125ad9230d1a269ba55024cf83bb23d587d1ed09c4` |
+| `.tmp/proof/T-IGX-052-I/a1/rehearsal_record.json` | input of the rehearsal | ACTIVE, FREEZE_HOLD, `g2_sha` = `AUDIT_BASELINE_2` | `b9c9b59c0be2c7aa159bd6b8e0b06dd927623091f65ea35abd6bebcdbc87f695` |
+| `.tmp/proof/T-IGX-052-I/a1/rehearsal.txt` | `uv run python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD --rehearsal-record .tmp/proof/T-IGX-052-I/a1/rehearsal_record.json` (at `f74dd1bd4`) | exit 1: 662 changed held paths listed | `b184b8d956328c189f957ef2384b1de2a67eabc87b7228c04065d8817402760a` |
+| `.tmp/proof/T-IGX-052-I/a1/igx_gov.txt` | `uv run python -m scripts.governance.igx_gov ticket` (at `f74dd1bd4`) | exit 0 | `1bd8b5d476ab377f4fe8d988c2dd78f92e356a14ebf30b0ed80b5458e5dcfbed` |

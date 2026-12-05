@@ -94,6 +94,10 @@ The named `test_strict_host_dependency_injection.py` follow-up must cover exact 
 
 - 2026-12-01 EC04-R05-R09-DELIVERY-01: instance-scoped StrictExternalWorkHostRuntimeMaterialization (TOOL admission + ImmutableRuntimePolicyBundle validation, fail-closed); host build_runtime_context_from_environment materializer via authoritative factory wrapper; serving-phase rebind with agent_registry; build_registry_projection sole materialization. Mandatory injection/architecture/D4+AC3 regressions green except GCA smoke authenticated run residual ProductionRuntimeToolInvokerCompositionError (meaningful_side_effect_authorization in production runtime config — residual beyond authority binding).
 
+## Checkpoint
+
+- 2026-12-04 EC-ORCH T6: strict materializer attaches the host `authorization_boundary` (identical instance) to RuntimeConfig after `materialize_runtime_config` and replays the bridge tail (no pre-build seam exists); `_build_strict_host_runtime_materialization` fails closed when the boundary is None. RED (new tests on base): 2 failed, 7 passed, exit 1. GREEN run (injection + smoke + D4): 37 passed, 1 failed (`test_governed_contractor_backend_run`); summary printed, then process hang after summary (timeout exit 124). `ProductionRuntimeToolInvokerCompositionError` is cleared. Next fail-closed layer: `RuntimeContext.build` raises "GovernanceService is required when production_mode=True" (host materializer passes no governance_service), then diagnostics `ExecutionReconstructionIntegrityError` for missing `policy_bundle_id`. Fixing needs a GovernanceService source and policy provenance outside the write set; not fixed. Smoke authenticated run still failing; BLOCKED.
+
 ## Lifecycle state
 
 in_progress

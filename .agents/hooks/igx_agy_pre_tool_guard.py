@@ -7,7 +7,9 @@ modifying either environment:
   un-ranged reads of very large text files (>80 KB or >1500 lines) with an outline.
 - run_command: deny destructive git / governance bypasses (force push, reset --hard,
   --no-verify, INTERGRAX_SKIP_*) and whole-file dumps of >80 KB files; prompt (`ask`)
-  on branch-switching commands and human-boundary remote mutations (git push, gh pr).
+  on branch-switching commands and human-boundary remote mutations (gh pr merge,
+  git push --delete/--mirror/--all). Non-force push of the own branch and
+  gh pr create/view/checks are allowed after the quality gate (intergrax-core.md).
 - invoke_subagent: deny generic general-purpose aliases; prompt (`ask`) on `self`
   so typed igx-* roles are preferred.
 
@@ -63,12 +65,12 @@ _ASK_CMD = (
         "Branch creation/detach on the main checkout requires operator approval (see GEMINI.md / igx-worktree).",
     ),
     (
-        re.compile(r"(?i)\bgit(?:\.exe)?\b[^\n;&|]*\bpush\b"),
-        "`git push` is a human boundary in Intergrax unless explicitly authorized.",
+        re.compile(r"(?i)\bgit(?:\.exe)?\b[^\n;&|]*\bpush\b[^\n;&|]*\s--(?:delete|mirror|all)\b"),
+        "Deleting or mirroring remote refs is a human boundary; push only your own branch.",
     ),
     (
-        re.compile(r"(?i)\bgh(?:\.exe)?\b[^\n;&|]*\bpr\b[^\n;&|]*\b(?:create|new|merge)\b"),
-        "GitHub PR creation/merge is a human boundary in Intergrax unless explicitly authorized.",
+        re.compile(r"(?i)\bgh(?:\.exe)?\b[^\n;&|]*\bpr\b[^\n;&|]*\bmerge\b"),
+        "GitHub PR merge is a human boundary in Intergrax.",
     ),
 )
 
