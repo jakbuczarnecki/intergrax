@@ -38,7 +38,10 @@ roles:
     may_commit: false
 
   implementer:
-    description: Product code changes within approved ticket scope.
+    description: >-
+      Product code changes within approved ticket scope. The commit right holds only for the session the ticket
+      names as Implementer session (own branch, Ref trailer; process-attested, not hook-enforced). The merging
+      session (a may_merge guarded role) must differ from the ticket's Implementer and Reviewer sessions.
     allowed_skills:
       - igx-devos-role-implementer
       - igx-devos-ticket-driven-work

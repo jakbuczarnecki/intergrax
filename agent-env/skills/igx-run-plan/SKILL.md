@@ -25,7 +25,7 @@ The Stop hook blocks any other stop while a step is open; after three blocks wit
 
 ## Cursor
 
-Cursor registers the same script on `stop` in `.cursor/hooks.json` with `loop_limit: null`. Native Cursor input (no `last_assistant_message`) is handled by `scripts/hooks/igx_cursor_stop.py`; Claude Code input from `.claude/settings.json` keeps the behaviour above (`decision: block` and `reason`).
+Cursor registers `scripts/hooks/igx_sdd_cursor_stop.cmd` on `stop` in `.cursor/hooks.json` with `loop_limit: 5`. Native Cursor input (no `last_assistant_message`) is handled by `scripts/hooks/igx_cursor_stop.py`; Claude Code input from `.claude/settings.json` keeps the behaviour above (`decision: block` and `reason`).
 
 - A Cursor Plan Mode file (`~/.cursor/plans/*.plan.md`) may be the plan: its frontmatter `todos:` are the steps, `completed` and `cancelled` count as ticked. A file with `- [ ]` lines is parsed as a checklist.
 - The plan belongs to the Cursor conversation whose transcript ran `igx_stop_guard.py start`. Other conversations in the same checkout are never continued.

@@ -128,3 +128,49 @@ def test_pins_cover_every_claude_autonomy_entry_point() -> None:
     assert any(path.startswith("governance/agent-control-plane") for path in CLAUDE_SURFACE_PINS)
     assert ".claude/settings.json" in CLAUDE_SURFACE_PINS
     assert all(len(pin) == 40 for pin in CLAUDE_SURFACE_PINS.values())
+
+
+# --- T-IGX-152-A grep assertions (AT-A02, AT-A18(a)) and guard/merge self-check parity ---
+
+
+def _read(rel: str) -> str:
+    return _norm((ROOT / rel).read_text(encoding="utf-8"))
+
+
+def test_at_a02_commit_right_names_implementer_session() -> None:
+    import yaml
+
+    roles = yaml.safe_load(_read("governance/agent-control-plane/role_registry.yaml"))["roles"]
+    assert roles["implementer"]["may_commit"] is True
+    assert "Implementer session" in roles["implementer"]["description"]
+    assert roles["orchestrator"]["may_commit"] is False
+    assert "Commit only as ticket `Implementer session`; protected paths: human." in _read(
+        "agent-env/rules/intergrax-core.md"
+    )
+
+
+def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:
+    skill = _read("agent-env/skills/igx-run-plan/SKILL.md")
+    assert "igx_sdd_cursor_stop.cmd" in skill and "loop_limit: 5" in skill
+    stop = json.loads(_read(".cursor/hooks.json"))["hooks"]["stop"]
+    assert {"command": "scripts/hooks/igx_sdd_cursor_stop.cmd", "loop_limit": 5} in stop
+
+
+def test_at_a18a_policy_hierarchy_has_source_classes() -> None:
+    text = _read("governance/POLICY-HIERARCHY.md")
+    section = text.split("## Policy source classes", 1)[1]
+    for name in ("**Product:**", "**Authorization:**", "**Procedure:**"):
+        assert name in section
+    assert "never widen" in section
+
+
+def test_merge_self_check_lists_are_equal_in_guard_and_agent_merge() -> None:
+    from scripts.governance import agent_merge
+
+    spec = importlib.util.spec_from_file_location("igx_bash_guard_iso", ROOT / "scripts/hooks/igx_bash_guard.py")
+    assert spec and spec.loader
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    assert tuple(guard.SELF_CHECK_FILES) == tuple(agent_merge.SELF_CHECK_FILES)
+    assert guard.SELF_CHECK_DIR == agent_merge.SELF_CHECK_DIR
+    assert guard.BASE_REF == agent_merge.BASE_REF
