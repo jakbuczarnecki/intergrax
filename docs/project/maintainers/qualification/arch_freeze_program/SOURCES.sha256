@@ -56,6 +56,7 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlements of FRZ-TYP-05 and FRZ-DEBT-04); records content, not approval.
 5e28c8bc04ff889b4a7397dfa8cf032e08a7f1e82c685f35b3bdda69b9b67acd  RW_PLAN.md
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 7cf11092e3d490ab72126bbc127cab8eb63b60070881aa41a56b65ce9ddb0c54.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2ea42043a4fb340da88c5c798792bd275f16d634cdcb7f261c49e2714c865781.
@@ -71,6 +72,7 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: V re-review wording); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlements of FRZ-TYP-05 and FRZ-DEBT-04); records content, not approval.
 191f5ed4e7368018e80a6bb10f8370886ade94db00237dbd5683d3e94ca7042a  rw_plan.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 94e9640abad4158285b7d0c3ab9dda5c5cb744ceee757c2217251178d62fd8fb.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was f6c00eb77d46d38b12201ec17d9906b3849e65a8e6a954b253efdfd003e086f6.
@@ -85,6 +87,7 @@ e20a2b263460c989a5cd2e213b56c97ff24e8f3c11ce2fdfc9f34159eda8d68a  known_red_regi
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: decision 2); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: 051-A A1 settlement rows); records content, not approval.
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlements of FRZ-TYP-05 and FRZ-DEBT-04); records content, not approval.
 39874827946487e2cdc607c96fa19ba39602680314acab762045ac71744c43a5  rw_plan_bindings.v1.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 0d820b23062d7d8fada8bb29e51e4ba7e01302efd2b34c850e6525dad007aa0b.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 2f87583acd21d2d834e780ea4603f7e62c611529cac6b61d798a8135260dacf7.
@@ -99,10 +102,12 @@ c3fdb5aa5c99504b34bd7956fe34bc4f8efc121c60fc958053a0b0c9978fc19b  rw_plan_bindin
 13628681d6d297ee4ee095d5eea8b405751dc96407008998f639c851dd416d7e  rw_plan_binding_record/RW_PLAN_v19.md
 f47dd2e6d940902901030ff43cfa10e707217c5afcf9ebe5f8a301ef3aa20309  rw_plan_binding_record/RW_PLAN_v21.md
 09511de15a74abec8c5b660292ea52e4250ceb10da7af6d85450e24610123446  rw_plan_binding_record/RW_PLAN_v6.md
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlements of FRZ-TYP-05 and FRZ-DEBT-04); records content, not approval.
 6fe8301c0abb17a139ac7813499e01f7a9850a18cae80753f1e0c82d9d287701  continuation/RED_FIRST_GA2R_RESULT.json
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 0c182194d6982cd224d2b56699445e25fd2e8ed1864cdcdda5732415e9f5333e.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was 278043ca6fd0eacdf9ec740f93ec189d29e97eb0012cbee597eaf16b0eeb7c8f.
 # refreshed AF-W3-OP-B-DEBT-SETTLEMENT-01 (2026-12-04); was 5c9695d0223a1d6679616aef8f7733bb9048d5dec1367128d72e591be9040610.
+# digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlements of FRZ-TYP-05 and FRZ-DEBT-04); records content, not approval.
 fe6a195e9ba59ce3f996323e81415aad0cbf53cb158a907c2bfd1e415d041548  continuation/RED_FIRST_GA2R_RESULT.md
 # refreshed AF-BATCH-1 integration merge 3 (af-a3-051b) after regeneration (2026-12-04); was 17b392ad39c7de038c0ef3f6a9c52a511ef930349e117124a3c035cf7590dd83.
 # refreshed AF-BATCH-1 integration merge 2 (af-a1-043a) after regeneration (2026-12-04); was db18c29c7945929a21f05d72df687c5ae2521fd87dc7f1842190eb24bb695578.
