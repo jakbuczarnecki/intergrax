@@ -564,3 +564,68 @@ async def test_aud05_static_gate_failure_is_explicit_non_success() -> None:
 async def test_aud06_equal_utility_retains_baseline(min_delta: float) -> None:
     result, _, _ = await run_lab(port=EqualOutputPort(), min_utility_delta=min_delta)
     assert result.selection_outcome is SearchSelectionOutcome.RETAIN_BASELINE
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("quality_score", 0.123),
+        ("utility_score", 99.0),
+        ("golden_pass_rate", 0.5),
+        ("negative_pass_rate", 0.0),
+        ("adversarial_pass_rate", 0.0),
+        ("failure_reasons", ["invented"]),
+        ("latency_ms", 0),
+        ("cost_normalized", 0.0),
+    ],
+)
+async def test_aud04_sealed_values_contradicting_the_embedded_run_are_rejected(field: str, value: object) -> None:
+    _, _, archive = await run_lab()
+    payload = archive.sealed[0].model_dump(mode="json")
+    payload["bundle_digest"] = None
+    payload["evaluation_result"][field] = value
+    payload["candidate_record"]["evaluation_result"][field] = value
+    with pytest.raises(ValidationError, match="contradicts the embedded eval run"):
+        AgentCandidateEvidenceBundle.model_validate(payload)
+
+
+@pytest.mark.asyncio
+async def test_aud04_sealed_baseline_values_contradicting_the_embedded_run_are_rejected() -> None:
+    _, _, archive = await run_lab()
+    payload = archive.sealed[0].model_dump(mode="json")
+    payload["bundle_digest"] = None
+    payload["baseline_evaluation_result"]["quality_score"] = 0.0
+    with pytest.raises(ValidationError, match="contradicts the embedded eval run"):
+        AgentCandidateEvidenceBundle.model_validate(payload)
+
+
+@pytest.mark.asyncio
+async def test_aud04_sealed_retention_without_binding_and_with_invented_refs_is_rejected() -> None:
+    result, _, archive = await run_lab(port=EqualOutputPort())
+    assert result.selection_outcome is SearchSelectionOutcome.RETAIN_BASELINE
+    payload = archive.sealed[0].model_dump(mode="json")
+    payload["bundle_digest"] = None
+    for key in (
+        "objective_digest",
+        "dataset_content_digest",
+        "eval_dataset",
+        "baseline_eval_run",
+        "candidate_eval_run",
+    ):
+        payload.pop(key, None)
+    for evaluation in (payload["evaluation_result"], payload["candidate_record"]["evaluation_result"]):
+        evaluation["eval_run_ref"]["eval_run_id"] = "evalrun:invented"
+        evaluation["eval_comparison_ref"]["comparison_id"] = "evalcmp:invented"
+    with pytest.raises(ValidationError, match="requires digests, the dataset, both eval runs and both results"):
+        AgentCandidateEvidenceBundle.model_validate(payload)
+
+
+@pytest.mark.asyncio
+async def test_aud04_embedded_dataset_cannot_be_reshaped() -> None:
+    _, _, archive = await run_lab()
+    payload = archive.sealed[0].model_dump(mode="json")
+    payload["bundle_digest"] = None
+    payload["eval_dataset"]["scenarios"] = payload["eval_dataset"]["scenarios"][:2]
+    with pytest.raises(ValidationError, match="dataset"):
+        AgentCandidateEvidenceBundle.model_validate(payload)
