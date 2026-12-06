@@ -37,7 +37,29 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
 
 - Wave PR (records and ticket scaffolds, Operator-merged): this ticket and plan, T-IGX-171-A, T-IGX-172-A with plans,
   and the wave record `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`.
-- DoD evidence (DoD-1..DoD-7, plan section 3): to be recorded here after the wave steps run.
+- DoD evidence (DoD-1..DoD-7, plan section 3), verified on `development` 2026-12-06:
+  - DoD-1: pilot T-IGX-171-A PR #960 merged by an agent via `igx_gov merge` (exit 0), merge commit 3388ea10c.
+    GitHub `mergedBy` shows the shared account token, so the independence is process-level only, not identity.
+  - DoD-2: one Operator merge per protected wave PR: #955 (T-IGX-169-A), #964 (T-IGX-172-A, merge 38236a930),
+    #963 (T-IGX-170-A, merge 18395fe36); the routine pilot needed none.
+  - DoD-3: `git diff 8befb120d 3388ea10c -- scripts/governance/agent_merge.py
+    governance/merge_policy/protected_paths.yaml scripts/governance/ticket_approval.py` is empty (wave PR ->
+    pilot). After the pilot `protected_paths.yaml` changed via #955 (T-IGX-169-A, Operator-approved D-6,
+    Operator-merged: `informational_checks` += evol-x-b4-preflight, ent-audit-fast) and via #967 (T-IGX-173-A, a
+    parallel roadmap outside this wave).
+  - DoD-4: PR #866 `ticket-governance` green on `development` head 38236a930 after #964: Actions run 47648821751,
+    conclusion success.
+  - DoD-5: wave record (A7 role) merged in #959; register rows F06/F07/F08 merged in #963. Residual: T-IGX-115-A
+    implementation (#846) is merged, but its approval block still names its own ticket file as `Delegation:` (F04),
+    so its re-approval under the wave record (X5) is open; T-IGX-115-A is not changed here.
+  - DoD-6: #955 merged; T-IGX-152-A lifecycle closed in #963.
+  - DoD-7: no `Approved: operator @` line added by any wave PR (#955, #959, #960, #963, #964); `Authorized:` lines
+    only in marked transcription records merged by the Operator (#959; A1/A2 records in #963); no wave PR touched
+    `.github/` (the `.github/` diff in the range is #967, outside the wave); no force push or history rewrite (all
+    merges on the first-parent chain). Residual: `.github/workflows/ticket-governance.yml:60` uses a short-name
+    range base (audit F3, pre-existing); a separate ticket is to be proposed.
+  - Lifecycle closed for T-IGX-170-A. Residual: lifecycle closure of T-IGX-169-A and T-IGX-172-A (merged,
+    outside this write set) to be recorded under their own tickets.
 - 2026-12-06 implementation (Implementer session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5), one Operator-merged PR:
   - Step 0 (D-9 VERIFY): PR #949 committed the T-IGX-154-A delegate approval and closure in one commit (2b458a5a6)
     on branch `igx/t-igx-154-a-delegate-approval`; no role registry grant existed for it, so no different
@@ -70,4 +92,4 @@ Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
 ## Lifecycle state
 
-ready_for_audit
+closed
