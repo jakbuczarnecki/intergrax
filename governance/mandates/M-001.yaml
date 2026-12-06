@@ -1,4 +1,3 @@
-# Operator: complete `authorization` (decided_at, statement) on this branch before merging. Until then the mandate is invalid (fail-closed).
 schema: intergrax.mandate.v1
 id: M-001
 requirements:
@@ -28,5 +27,5 @@ valid_from: "2026-12-06"
 valid_until: "2027-01-31"
 authorization:
   by: Operator
-  decided_at: "<Operator fills: ISO 8601 with offset>"
-  statement: "<Operator fills: e.g. Routine packages KR-24 and recurrence wiring may be implemented and merged through igx_gov merge.>"
+  decided_at: "2026-12-06T17:49:29+01:00"
+  statement: "Operator decision given in chat on 2026-12-06 and recorded by the orchestrator on the Operator's instruction: routine product packages KR-24 (create_application profile product, strict permissions) and recurrence wiring into host composition may be implemented, tested, pushed, opened as PRs and merged through igx_gov merge within this mandate. Effective only after the Operator merges this file."
