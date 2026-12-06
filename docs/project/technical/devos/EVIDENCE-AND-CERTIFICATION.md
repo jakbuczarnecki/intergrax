@@ -9,6 +9,16 @@
 
 Implementers MUST NOT set `g6_independent_audit_pass` or `dcp_program_certified` true. GOV-08 may read `ready_for_audit` while certification flags remain false.
 
+## Delivery, verification, certification
+
+| Category | Scope | When |
+|----------|-------|------|
+| A. Functional Delivery | implementing the functionality | every task |
+| B. Functional Verification | tests, regression, code review, acceptance criteria | every task, as part of delivery |
+| C. Formal Certification | independent qualification, G6, IIAC, audits, certification evidence | only when certification is the task's goal, a product requirement sets a formal qualification criterion, or a binding safety or qualification contract requires it |
+
+B never turns into C on its own, and agent execution alone is no trigger for C. Applicable C requirements are never switched off or bypassed: a certification task still runs the full process (independent-quality-auditor role, G6, manifest flags below).
+
 ## Manifest flags
 
 [`governance/GOVERNANCE-MANIFEST.yaml`](../../../../governance/GOVERNANCE-MANIFEST.yaml) keeps `global_certification.*` and phase `certification_ready: false` until external audit.

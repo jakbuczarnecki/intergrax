@@ -20,8 +20,6 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Rule loading (Cursor · Claude Code)
 
-**SSOT:** [agent-env](agent-env/README.md) (rules/skills/plans). `.cursor/`, `.claude/`: only generated adapters (`uv run python scripts/governance/sync_agent_env.py`). **Always-on:** [core](agent-env/rules/intergrax-core.md), [English commits](agent-env/rules/intergrax-english-only-commits.md).
-
 **On demand only** - load only when explicitly referenced (Cursor `@file`, Claude Code `/<rule-id>`) or operator asks for that mode:
 
 | Artifact | When |
