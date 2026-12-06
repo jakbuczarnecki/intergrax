@@ -94,3 +94,13 @@ def test_wrong_parents_are_refused(repo: dict[str, object]) -> None:
     root, head = repo["root"], str(repo["head"])
     errors = am.verify_merge_commit(GitRunner(root, str(repo["M"])), PR, "merge", str(repo["A"]), head)
     assert any("parents" in e for e in errors)
+
+
+def test_conflicting_base_and_head_fail_closed(repo: dict[str, object]) -> None:
+    root, head = repo["root"], str(repo["head"])
+    blob = _git(root, "hash-object", "-w", "--stdin", stdin="x-conflict\n")
+    conflict_tree = _git(root, "mktree", stdin=f"100644 blob {blob}\tx\n")
+    base = _git(root, "commit-tree", conflict_tree, "-p", str(repo["A"]), "-m", "base changes x differently")
+    merged = _git(root, "commit-tree", str(repo["tree"]), "-p", base, "-p", head, "-m", "merge")
+    errors = am.verify_merge_commit(GitRunner(root, merged), PR, "merge", base, head)
+    assert len(errors) == 1 and "expected tree unknown" in errors[0]

@@ -20,7 +20,7 @@ description: Product-first, batch-first delivery for InterGRAX product packages;
 
 ## Simplified DevOS delivery vs optional IGX-SDD
 
-**Simplified DevOS** (default for authorized roadmap work): one package = ticket record + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless `DELIVERY_METHOD: IGX-SDD v0.2` is present.
+**Simplified DevOS** (default for authorized roadmap work): one package = ticket record + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
 
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
@@ -94,7 +94,7 @@ Orchestration (simplified profile): pick one concrete roadmap requirement → pr
 
 Only for an eligible, expressly authorized live SDD enrollment (not a controlled fallback batch), select the maximal ready authorized scope or report the dependency owner and exact resume condition. Emit exactly four fields for the executor:
 `DELIVERY_METHOD: IGX-SDD v0.2`, `SESSION_NAME: …`, `TICKET: governance/tickets/T-IGX-NNN-L.md`, `DELTA_REF: <plan-path>@<40-hex-sha>#<delta>`.
-Do not bind the plan digest to a self-referential commit. A GitHub read-only architect may emit only these fields; the trusted local renderer builds the executable contract.
+A handoff `DELIVERY_METHOD` marker is valid only downstream of the Operator's authorization that activated IGX-SDD. Do not bind the plan digest to a self-referential commit. A GitHub read-only architect may emit only these fields; the trusted local renderer builds the executable contract.
 ### Authorized receiver (R02)
 Run `uv run python -m scripts.governance.igx_gov sdd preflight --handoff-file <temporary-handoff-file>` with the four fields (or `--handoff` with the complete text). Keep temporary files under `.tmp`; never write a new instruction file into tracked scope. Verify plan digest, approval, write set and test contract before editing. For normal serial execution use `sdd advance --handoff-file <temporary-handoff-file>` to obtain the task; after committing the task's scoped changes, use the same command with `--completed-task <id>`. The engine supplies revision/event keys and executes the bound witnesses before dispatching the next task. A real blocker uses `--blocked-task <id> --blocker-json <owner/reason/resume JSON>`. On the final newly completed task, advance performs at most one required final-tree qualification and reuses only fully verified exact-tree local witnesses; dependency-bound or invalidated witnesses rerun. A failed validation is returned with its exact error; a bare advance does not rerun it. After correcting the condition, explicitly invoke advance --qualify to resume without manually calculating revisions. If policy requires a fresh run of all witnesses, use the explicit qualify --force-rerun command; mandatory test commands and gates remain separate. When the engine returns MANDATORY_GATES_REQUIRED, run the approved gates and authorized publication route. This is not a publication or independent acceptance verdict. Low-level next/record/finish/report remain available for diagnosis and controlled recovery. Plain fields, Polish prose with the same four logical fields, and English prose must resolve to the same contract.
 

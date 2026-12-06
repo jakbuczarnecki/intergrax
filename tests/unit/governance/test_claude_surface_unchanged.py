@@ -46,8 +46,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-176-A (intentional): role_registry.yaml re-pinned via --write-pin, 4129a090 -> 11c69017.
     "governance/TRUSTED_POLICY_PIN.yaml": "11c690173a2dcea43a8cdc68fc10f4c43997565e",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
-    # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor not registered, f16eba1d -> c012b13a.
-    "agent-env/skills/igx-run-plan": "c012b13a4bb6d85b814dc1cdf40bb9cf227208dd",
+    # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
+    "agent-env/skills/igx-run-plan": "6f701d0cf39f7d237ee9e7e3cf794c1ce86a220c",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
