@@ -13,8 +13,8 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 | Role | Commits? | Notes |
 |------|----------|-------|
 | orchestrator | No | Routes intent, subagents |
-| architect-planner | No | Plan digest, scope |
-| implementer | Yes | Ticket-bound code |
+| architect-planner | No | Package scope, write set |
+| implementer | Yes | Write-set-bound code |
 | tester | No | Verification checkpoint |
 | reviewer | No | Not G6 |
 | delivery-closure | No | `gh pr create` only |
