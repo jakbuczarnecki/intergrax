@@ -12,16 +12,16 @@ The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [
 
 ## Start
 
-1. Run `python scripts/hooks/igx_stop_guard.py start <plan.md>`. It writes `.tmp/session/autonomy/active-plan`; on an error (no file, no open step) stop and report it.
+1. Run `python scripts/hooks/igx_stop_guard.py start <plan.md>`. It writes `.tmp/session/autonomy/active-plan`; on an error (no file, no open step) stop and report it. Exit 3 means another session's plan in this checkout still has open steps: do not pass `--takeover` unless the Operator says so; report `ESCALATION:` or work in your own worktree. In Claude Code, accepting a multi-step checkbox plan in plan mode (`ExitPlanMode`) starts the guard automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`; Cursor has no such hook).
 2. Execute the steps in order, following `intergrax-core` (Autonomy): no go-ahead questions, decide from the plan, ADRs, rules and code. Delegate through the typed `igx-*` agents per `/igx-autonomy`.
 3. Stop only with `ESCALATION: <type>` (unplanned architectural problem; decision that changes scope or cost or is hard to reverse; contradiction between plan and code or rules; forbidden action needed; missing access). Batch all open items in that one message.
 4. When no step is open print `PLAN COMPLETE` and a short summary. The hook then clears the active plan; `PLAN COMPLETE` while an unblocked step is open is blocked with that step named.
 
 ## Stop
 
-`/igx-run-plan stop` runs `python scripts/hooks/igx_stop_guard.py stop`. `status` prints the next open step.
+`/igx-run-plan stop` runs `python scripts/hooks/igx_stop_guard.py stop` (refused while another session owns a plan with open steps; `--session <owner>` or an Operator-directed `--takeover` overrides). `status` prints the next open step.
 
-The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it. `WAITING:` passes; `ESCALATION:` passes only when no unblocked open step remains (otherwise it is blocked once: mark the escalated step `- [!]` and continue); `PLAN COMPLETE` passes only when every step is done (with a `- [!]` step it is refused: report `ESCALATION:` or finish the step). Owner binding: `start` clears the owner, the first stop event with a `session_id` records it, and stops of other sessions pass silently; on this Claude Code path `WAITING:` passes without a background-spawn check, like `ESCALATION:` (`igx_cursor_stop.py` below requires one). In Cursor this guard is not registered: `/igx-run-plan` continuation there is procedural only, and the registered Cursor stop hook continues only enrolled IGX-SDD contracts.
+The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it. `WAITING:` passes; `ESCALATION:` passes only when no unblocked open step remains (otherwise it is blocked once: mark the escalated step `- [!]` and continue); `PLAN COMPLETE` passes only when every step is done (with a `- [!]` step it is refused: report `ESCALATION:` or finish the step). Owner binding: the first stop event with a `session_id` records the owner (or `start --session <id>` / autostart bind it); restarting the same plan keeps it, and stops of other sessions pass silently. The active plan is looked up only up to the nearest `.git`, so each worktree has its own; on this Claude Code path `WAITING:` passes without a background-spawn check, like `ESCALATION:` (`igx_cursor_stop.py` below requires one). In Cursor this guard is not registered: `/igx-run-plan` continuation there is procedural only, and the registered Cursor stop hook continues only enrolled IGX-SDD contracts.
 
 ## Cursor
 

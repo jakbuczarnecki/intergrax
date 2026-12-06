@@ -12,14 +12,18 @@ An Operator mandate (`governance/mandates/M-NNN.yaml`, see its README) authorize
 minimal traceability record (`/igx-devos-trace-record`). A record for a new package includes:
 
 1. `Mandate: governance/mandates/M-NNN.yaml` — exactly one line; never together with `Approved:`.
-2. `Implementer session: <session id>`.
+2. `Implementer session: <session id>`; after a handover also one `Previous implementer sessions: <id>, <id>` line
+   (base history + the replaced implementer; T-IGX-178-A).
 3. **Lifecycle state** — e.g. `in_progress` (see the table below).
 4. **Write set** — backticked paths, all inside the mandate `allowed_paths`.
-5. **Review** — `Review: PASS @ <sha>` and `Reviewer session:` from a session other than the implementer.
+5. **Review** — `Review: PASS @ <sha>` and `Reviewer session:` from a session other than any implementer, written
+   with `igx_gov review-record` (T-IGX-178-A).
 
 Optional: a short **Scope** line, **Test contract**, **Out of scope**, **Lease holder** (advisory, `ticket_lock.py`)
-and **Checkpoint** (paste of `igx_gov ticket` stdout). A new ticket without `Mandate:` is not an authorization: it
-is Operator-merged.
+and **Checkpoint** (paste of `igx_gov ticket` stdout), and `History: preserve` (merge commit instead of squash). A
+new ticket without `Mandate:` is not an authorization: it is Operator-merged. A legacy ticket already on
+`origin/development` may migrate to a mandate: add `Mandate:` and drop `Approved:`/`Delegation:`/`Delegate
+session:` when the mandate is valid there and covers the `## Write set` (T-IGX-178-A).
 
 ## Legacy approval fields (tickets authorized before the mandate model only)
 

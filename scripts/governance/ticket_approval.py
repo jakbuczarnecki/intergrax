@@ -17,6 +17,9 @@ What the strict mode checks, mechanically:
 * T-IGX-177-A: a ticket with a ``Mandate:`` line needs no approval line; the mandate must be valid (and permit
   ``implement``) as read through ``mandate_reader`` (a reader bound to the trusted ref); ``Mandate:`` together with
   ``Approved:`` is an error.
+* T-IGX-178-A: an implementer handover keeps one ``Implementer session:`` line and records every earlier implementer
+  in one ``Previous implementer sessions: <id>, <id>`` line (``handover_error``); review and merge sessions must
+  differ from every implementer session of the base and head ticket (``all_implementer_sessions``).
 
 Legacy kind ``historical_approval_evidence`` (T-IGX-154-A): a per-ticket entry pinned to ``ticket_sha256``, the sha256
 of the whole LF-normalised ticket text. It records that a past approval exists as evidence only and grants no
@@ -33,7 +36,6 @@ import hashlib
 import json
 import re
 import subprocess
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -59,6 +61,7 @@ _SESSION_ID = r"(?:local|cloud|remote)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 _DELEGATE_SESSION_RE = re.compile(rf"^Delegate session: ({_SESSION_ID})$")
 _IMPLEMENTER_SESSION_RE = re.compile(r"^Implementer session:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _IMPLEMENTER_SESSION_VALUE_RE = re.compile(rf"^{_SESSION_ID}$")
+_PREVIOUS_SESSIONS_RE = re.compile(r"^Previous implementer sessions:[ 	]*(.*?)[ 	]*$", re.MULTILINE)
 _TICKET_ID_RE = re.compile(r"T-IGX-([0-9]{3})-([A-Z])(?:\.\.([A-Z])|\*)?")
 _BATCH_WILDCARD_RE = re.compile(r"T-IGX-([0-9]{3})-\*")
 
@@ -156,6 +159,64 @@ def implementer_session(text: str) -> tuple[str | None, str | None]:
     if not _IMPLEMENTER_SESSION_VALUE_RE.match(found[0]):
         return None, "'Implementer session:' value is not a host session id (expected local_/cloud_/remote_<uuid>)"
     return found[0], None
+
+
+def previous_implementers(text: str) -> tuple[list[str], str | None]:
+    """Return (ids, error) of the optional ``Previous implementer sessions: <id>, <id>`` line (handover history)."""
+
+    found = _PREVIOUS_SESSIONS_RE.findall(text.replace("\r\n", "\n"))
+    if not found:
+        return [], None
+    if len(found) > 1:
+        return [], "ticket has more than one 'Previous implementer sessions:' line"
+    ids = [part.strip() for part in found[0].split(",")]
+    if not ids or not all(_IMPLEMENTER_SESSION_VALUE_RE.match(i) for i in ids) or len(set(ids)) != len(ids):
+        return [], "'Previous implementer sessions:' must list distinct host session ids separated by ', '"
+    return ids, None
+
+
+def all_implementer_sessions(*texts: str) -> set[str]:
+    """Every implementer session (current and previous) named by any of ``texts`` (C4/C5 separation)."""
+
+    sessions: set[str] = set()
+    for text in texts:
+        if not text:
+            continue
+        impl, _ = implementer_session(text)
+        if impl:
+            sessions.add(impl)
+        sessions.update(previous_implementers(text)[0])
+    return sessions
+
+
+def handover_error(base_text: str, text: str) -> str | None:
+    """None when the implementer fields equal the base or form a valid handover, else the error.
+
+    A handover appends the base ``Implementer session:`` to the base history: the head ``Previous implementer
+    sessions:`` equals the base list plus the base implementer (in that order), and the new implementer is none of
+    them. History is never rewritten or shortened.
+    """
+
+    base_impl, base_err = implementer_session(base_text)
+    impl, impl_err = implementer_session(text)
+    base_prev, base_prev_err = previous_implementers(base_text)
+    prev, prev_err = previous_implementers(text)
+    if impl_err or prev_err:
+        return impl_err or prev_err
+    if base_err or base_prev_err:
+        return f"base ticket implementer fields are invalid: {base_err or base_prev_err}"
+    if impl == base_impl:
+        if prev != base_prev:
+            return "'Previous implementer sessions:' differs from the base without a handover"
+        return None
+    if prev != [*base_prev, base_impl]:
+        return (
+            "implementer handover must record the base implementer: 'Previous implementer sessions:' must equal the "
+            "base list followed by the base 'Implementer session:'"
+        )
+    if impl in prev:
+        return "implementer handover returns to an earlier implementer session"
+    return None
 
 
 def normalize_record_path(path: str) -> str | None:
@@ -316,7 +377,7 @@ def check_ticket(
     *,
     allow_exceptions: bool,
     allow_historical: bool = False,
-    mandate_reader: Callable[[str], str | None] | None = None,
+    mandate_reader: mandate_mod.TrustedRef | None = None,
     today: date | None = None,
 ) -> TicketResult:
     """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it.
@@ -348,16 +409,18 @@ def check_ticket(
     return result_strict
 
 
-def _check_mandate(
-    result: TicketResult, text: str, reader: Callable[[str], str | None] | None, today: date
-) -> TicketResult:
-    """Mandate-covered ticket: no approval line; the mandate must be valid at the trusted ref (fail closed)."""
+def _check_mandate(result: TicketResult, text: str, reader: mandate_mod.TrustedRef | None, today: date) -> TicketResult:
+    """Mandate-covered ticket: no approval line; the mandate must be valid at the trusted ref (fail closed), its
+    sources reachable there and the ticket ``## Write set`` inside it."""
     if parse_state(text) is None:
         result.errors.append("ticket has no '## Lifecycle state' section")
         return result
     _, impl_err = implementer_session(text)
     if impl_err:
         result.errors.append(impl_err)
+    _, prev_err = previous_implementers(text)
+    if prev_err:
+        result.errors.append(prev_err)
     if reader is None:
         result.errors.append("mandate cannot be verified: no trusted-ref reader (mandates are read at the trusted ref)")
         return result

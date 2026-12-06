@@ -5,7 +5,8 @@ Publication checks (T-IGX-152-A; always on, before the kill switch): a ``git pus
 never targets ``development`` (``HEAD`` resolved in ``cwd``), never ``--no-verify``/``--all``/``--mirror``; git
 ``-c``/``config`` overrides of ``alias.*``, ``remote.*.push``, ``core.hooksPath`` are denied; ``gh pr merge`` and
 every ``gh api`` write (non-GET method, fields without ``-X GET``, graphql mutation or uninspectable query) are
-denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov merge`` / ``agent_merge`` runs only
+denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov merge`` / ``agent_merge`` and
+``igx_gov review-record`` / ``review_record`` (T-IGX-178-A; it writes only the ticket review lines) run only
 with ``--session local_<uuid>`` whose single desktop record (``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``)
 has that ``sessionId`` and the payload ``session_id`` as ``cliSessionId`` (a consistency check, not identity proof),
 and when the merge-control files equal ``origin/development`` (self-check). These are local controls.
@@ -689,7 +690,8 @@ def _gh_reason(tokens: list[str]) -> str:
 
 
 def _merge_invocation(tokens: list[str]) -> bool:
-    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge`` or ``agent_merge``, or their script paths."""
+    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge``/``review-record``, ``agent_merge`` or
+    ``review_record``, or their script paths (T-IGX-178-A: review-record is bound like merge)."""
     starts = [0] + [i + 1 for i, t in enumerate(tokens) if _PYTHON.match(_base(t))]
     for i in starts:
         while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
@@ -706,9 +708,11 @@ def _merge_invocation(tokens: list[str]) -> bool:
         else:
             target, rest = token, tokens[i + 1 :]
         norm = target.replace("\\", "/").replace(".", "/").casefold()
-        if norm.endswith(("agent_merge", "agent_merge/py")):
+        if norm.endswith(("agent_merge", "agent_merge/py", "review_record", "review_record/py")):
             return True
-        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and "merge" in rest:
+        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and (
+            "merge" in rest or "review-record" in rest
+        ):
             return True
     return False
 

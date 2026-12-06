@@ -224,6 +224,23 @@ def test_at_a10_guard_file_missing_blocks_merge_only(command: str, code: int) ->
     assert done.returncode == code
 
 
+REVIEW_CMD = (
+    "uv run python -m scripts.governance.igx_gov review-record --pr 1 --ticket governance/tickets/T-IGX-900-A.md "
+    f"--sha {'a' * 40} --session {SESSION}"
+)
+
+
+def test_t_igx_178_a_review_record_is_bound_like_merge(tmp_path: Path) -> None:
+    repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
+    _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
+    assert not _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
+    assert _denied(_pub(REVIEW_CMD, repo, session="other-cli", APPDATA=str(appdata)))
+    assert _denied(_pub(REVIEW_CMD.replace(f" --session {SESSION}", ""), repo, APPDATA=str(appdata)))
+    assert _denied(_pub("python -m scripts.governance.igx_gov.review_record --pr 1", repo, APPDATA=str(appdata)))
+    (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
+    assert _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
+
+
 def test_at_a10_settings_allow_only_igx_gov_merge_and_deny_powershell_merge() -> None:
     perms = json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]
     assert "Bash(uv run python -m scripts.governance.igx_gov merge *)" in perms["allow"]

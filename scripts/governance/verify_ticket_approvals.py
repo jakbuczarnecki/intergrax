@@ -14,6 +14,10 @@ Modes (exactly one):
   ``Mandate:`` line; a new ticket that carries a legacy approval line or a post-plan state without ``Mandate:``
   fails (legacy approval serves only tickets already on ``origin/development``). A new pre-plan ticket without
   either is a plain record that authorizes nothing (Operator merge).
+  T-IGX-178-A: a ticket already on the trusted ref may migrate to a mandate (add ``Mandate:``, drop its legacy
+  ``Approved:``/``Delegation:``/``Delegate session:`` block) when the mandate is valid at the trusted ref and covers
+  the ticket ``## Write set``; a ticket that carried ``Mandate:`` keeps exactly that line. A change of
+  ``Implementer session:`` must be a recorded handover (``ticket_approval.handover_error``).
 * ``--all``           every tracked ticket at HEAD (read-only replay, used by node PT-V06). Applied exceptions are
   printed one by one and counted; stale exception entries are errors.
 * ``--ticket <path>`` one ticket from the working tree (approval treated as added at HEAD).
@@ -27,7 +31,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 from scripts.governance import mandate as mandate_mod
@@ -40,6 +43,8 @@ from scripts.governance.ticket_approval import (
     TicketResult,
     approval_lines,
     check_ticket,
+    handover_error,
+    implementer_session,
     legacy_approval_digest,
     load_exceptions,
     parse_state,
@@ -85,7 +90,9 @@ def legacy_change_error(base_text: str, text: str) -> str | None:
     mandate), and a ticket that carried ``Mandate:`` may not drop it.
     """
     if mandate_mod.has_mandate_line(text):
-        return None
+        if mandate_mod.has_mandate_line(base_text) and _mandate_lines(base_text) != _mandate_lines(text):
+            return "ticket had 'Mandate:' on origin/development; the line may not change (T-IGX-178-A)"
+        return None  # T-IGX-178-A migration: the mandate itself is validated at the trusted ref by check_ticket.
     if mandate_mod.has_mandate_line(base_text):
         return "ticket had 'Mandate:' on origin/development; no approval block replaces it (T-IGX-177-A)"
     if approval_lines(text) and _approval_key(text) != _approval_key(base_text):
@@ -96,11 +103,27 @@ def legacy_change_error(base_text: str, text: str) -> str | None:
     return None
 
 
-def _reader(git: Git, ref: str | None) -> Callable[[str], str | None] | None:
+def _mandate_lines(text: str) -> list[str]:
+    return [ln.rstrip() for ln in text.replace("\r\n", "\n").split("\n") if ln.startswith("Mandate:")]
+
+
+def _implementer_key(text: str) -> list[str]:
+    lines = text.replace("\r\n", "\n").split("\n")
+    return [ln.rstrip() for ln in lines if ln.startswith(("Implementer session:", "Previous implementer sessions:"))]
+
+
+def implementer_change_error(base_text: str, text: str) -> str | None:
+    """T-IGX-178-A: a ticket whose base names an implementer changes it only through a recorded handover."""
+    if implementer_session(base_text)[0] is None or _implementer_key(base_text) == _implementer_key(text):
+        return None
+    return handover_error(base_text, text)
+
+
+def _reader(git: Git, ref: str | None) -> mandate_mod.TrustedRef | None:
     """Mandate reader bound to a trusted ref (T-IGX-177-A); None when the ref cannot be resolved (fail closed)."""
     if not ref:
         return None
-    return lambda path: git.show(ref, path)
+    return mandate_mod.TrustedRef(ref, git.show, git.is_ancestor)
 
 
 def _approval_commit(git: Git, base: str, path: str, head_text: str) -> str:
@@ -146,13 +169,22 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
         if text is None:
             continue
         before = git.show(merge_base, path)
-        if before is not None and _signature(before) == _signature(text) and parse_state(before) == parse_state(text):
+        if (
+            before is not None
+            and _signature(before) == _signature(text)
+            and parse_state(before) == parse_state(text)
+            and _implementer_key(before) == _implementer_key(text)
+        ):
             res = TicketResult(path)
             res.notes.append("approval block and lifecycle state unchanged since the merge-base (not re-validated)")
             results.append(res)
             continue
         base_text = git.show(trusted, path) if git.exists(trusted, path) else before
-        gate_err = new_ticket_legacy_error(text) if base_text is None else legacy_change_error(base_text, text)
+        gate_err = (
+            new_ticket_legacy_error(text)
+            if base_text is None
+            else legacy_change_error(base_text, text) or implementer_change_error(base_text, text)
+        )
         if gate_err:
             res = TicketResult(path)
             res.errors.append(gate_err)
