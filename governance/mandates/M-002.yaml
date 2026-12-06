@@ -1,0 +1,59 @@
+schema: intergrax.mandate.v1
+id: M-002
+requirements:
+  - path: docs/project/maintainers/qualification/ARCH_FREEZE_ROADMAP.md
+    version: "05ccd7d19affc33b5cdc0d0e8a4f283e74321101"  # canonical roadmap, final goal ARCH-FREEZE CLOSED (N1-N13)
+  - path: docs/project/maintainers/qualification/ARCH_FREEZE_REQUIREMENT_TRACE.md
+    version: "7472ee1fff584de5403d567b156b1d41fdf9f755"  # 225 FRZ requirements, 26 families
+product_scope: >-
+  The whole canonical ARCH-FREEZE roadmap up to its final goal "ARCH-FREEZE CLOSED" (all of N1-N13 true): every
+  routine product package, test, red-first and qualification evidence item, documentation and register batch, and
+  repository gate change named by the roadmap stages 5.1-5.9 and by the requirement trace. Not covered (stay with
+  the Operator): the decisions the roadmap reserves to the Operator (OD-AF-12, FCS, OD-AF-14/M3, ENTRY,
+  OD-AF-15, OD-AF-16b, OD-ARCH-FREEZE-01/DS-ADM, OD-AF-10/11/17/18, DP-54, the 051-G baseline, 051-N questions
+  Q-AB-02/04/06/07, WP12 Q15, 043-F Operator-personal items, the 044-F digests, PT-PB/PT-D09/PT-D10 files, PT-S07),
+  GitHub settings and rulesets (PT-S01..S06), expected-red entries, protected-path merges, and the settlements that
+  register row OD-AF-M002 keeps with the Operator or an independent role.
+allowed_paths:
+  - intergrax/
+  - agents/
+  - applications/
+  - tests/
+  - scripts/
+  - .github/
+  - docs/
+  - governance/tickets/
+  - "[p]yproject.toml"  # glob form of one exact file (allowed_paths takes prefixes or globs)
+  - "[u]v.lock"  # glob form of one exact file
+excluded_paths:
+  - agent-env/
+  - .claude/
+  - .cursor/
+  - .codex/
+  - AGENTS.md
+  - CLAUDE.md
+  - governance/mandates/
+  - governance/agent-control-plane/
+  - governance/merge_policy/
+  - scripts/hooks/
+  - scripts/governance/agent_merge.py
+  - scripts/governance/igx_gov/
+  - scripts/governance/mandate.py
+  - scripts/governance/sync_agent_env.py
+  - docs/project/maintainers/qualification/ARCH_FREEZE_ROADMAP.md
+  - docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+  - docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md
+operations: [implement, test, push, open_pr, guarded_merge]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    E-9 settled by register row OD-AF-M002: no separate ARCH-FREEZE money cap. Work runs inside the Operator's
+    existing Claude plan and the shared environment policy (test budget, concurrency). At a platform usage limit
+    work pauses and resumes in the next window; no paid overage, extra plan or new vendor without a separate
+    Operator decision. Process limit only: no hook reads cost or token data.
+valid_from: "2026-12-06"
+valid_until: "2027-06-30"
+authorization:
+  by: Operator
+  decided_at: "2026-12-06T18:15:04+01:00"
+  statement: "Prepared by the orchestrator on the Operator's chat instruction of 2026-12-06 18:15 +01:00 to prepare one ARCH-FREEZE mandate covering the whole roadmap and to settle the earlier ARCH-FREEZE authorization limits and E-9 in one decision (register row OD-AF-M002). decided_at is the time of that instruction. The Operator's acceptance is the Operator's own merge of the pull request that publishes this file; before that merge the file is not on origin/development and authorizes nothing. No agent may extend or amend it."
