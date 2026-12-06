@@ -4,6 +4,8 @@ Published 2026-11-16 by ticket [`T-IGX-050-A`](../../../../../governance/tickets
 
 **These files are planning records. They are not certification.** None of them closes a stage, promotes an FRZ row, claims an independent verification or authorizes ARCH-FREEZE entry. ARCH-FREEZE entry stays NOT AUTHORIZED; see [`../ARCH_FREEZE_PRE_ADMISSION_READINESS_REPORT.md`](../ARCH_FREEZE_PRE_ADMISSION_READINESS_REPORT.md) (current-state addendum) and [`../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md).
 
+**Canonical product roadmap:** [`../ARCH_FREEZE_ROADMAP.md`](../ARCH_FREEZE_ROADMAP.md) is the single entry for ARCH-FREEZE scope, tasks, dependencies, evidence and closure conditions; [`../ARCH_FREEZE_REQUIREMENT_TRACE.md`](../ARCH_FREEZE_REQUIREMENT_TRACE.md) maps all 225 FRZ requirements to tasks. The files below are the detailed sources it references.
+
 ## Files
 
 | File | What it is |
