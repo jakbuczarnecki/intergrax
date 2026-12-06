@@ -34,6 +34,17 @@ The write set includes `.github/` (protected path), so the implementation PR nee
 `intergrax/`, `agents/`, `applications/`, path-based test skipping, `-m "not slow"`, moving tests to non-required
 jobs, `timeout-minutes`, other jobs and workflows, ruleset or GitHub settings.
 
+## Checkpoint
+
+- Commit: `ci(governance): run B1 inventory scan once and parallelize governance-fast` on branch
+  `igx/t-igx-156-a-impl` (change 1 B: module-scoped B1 CLI fixture; change 2 A: `-n auto --dist loadfile` in the
+  `governance-fast` suite step).
+- `uv run pytest tests/unit/governance/test_arch_freeze_b1_closed_world_inventory.py -q`: 4 passed in 419 s (one B1 scan).
+- `uv run pytest tests/unit/governance/ --collect-only -q`: 2576 collected (`-n 0` dropped locally: pytest-xdist is
+  only in the `dev-ci` extra). 2576 = 2558 at plan base 56df0c42f + 18 from `test_agent_merge_guard.py` and
+  `test_cursor_integrator.py` merged since; this change adds or removes no test.
+- CI duration: pending (recorded after PR CI).
+
 ## Lifecycle state
 
-plan_approved
+in_progress

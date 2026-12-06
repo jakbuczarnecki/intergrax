@@ -195,7 +195,7 @@ jobs:
 
       - name: Governance unit suite (DCP)
         id: governance_suite
-        run: uv run --frozen pytest tests/unit/governance/ -q --tb=line --junitxml=.tmp/ci/governance-fast/junit.xml
+        run: uv run --frozen pytest tests/unit/governance/ -n auto --dist loadfile -q --tb=line --junitxml=.tmp/ci/governance-fast/junit.xml
 
       - name: Upload governance test evidence
         if: always() && (steps.governance_suite.outcome == 'success' || steps.governance_suite.outcome == 'failure')
