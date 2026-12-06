@@ -34,12 +34,14 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
     # T-IGX-154-A (intentional): implementer sentence (A4), a9532251 -> d2add09e.
-    "governance/agent-control-plane": "d2add09ed9bdf1b760d17355b79c1ff9430efbd1",
+    # T-IGX-170-A (intentional): D-9 delegate/reviewer commit sentence in role_registry.yaml, d2add09e -> 63f77efd.
+    "governance/agent-control-plane": "63f77efd1dea9bd1d247d6d078382829e684c387",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
     # T-IGX-154-A (intentional): role_registry.yaml re-pinned, 9c9ef999 -> f8ca5fad.
-    "governance/TRUSTED_POLICY_PIN.yaml": "f8ca5fad628651a3a7b40915220806d960dd2338",
+    # T-IGX-170-A (intentional): role_registry.yaml re-pinned after the D-9 sentence (A2), f8ca5fad -> 4129a090.
+    "governance/TRUSTED_POLICY_PIN.yaml": "4129a090a64a3f2f2a6e700734d59c7e9899e097",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     "agent-env/skills/igx-run-plan": "f16eba1dca83906891627eea0fe02dd6ceea2a43",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.

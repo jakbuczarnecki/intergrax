@@ -26,6 +26,11 @@ Verification commands 1-3 of the plan; acceptance tests AT-A01..AT-A18.
 As listed in the plan; no new grammar, checker, registry or dispatcher; Cursor route unchanged; GitHub settings
 are Operator actions.
 
+## Checkpoint
+
+- 2026-12-06 closure (T-IGX-170-A): delivered, and settled by T-IGX-154-A; closed under EXEC-ENV wave 1 D-7
+  (wave record `docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d`).
+
 ## Lifecycle state
 
-plan_approved
+closed

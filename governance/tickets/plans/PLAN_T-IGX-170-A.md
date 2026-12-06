@@ -137,12 +137,18 @@ trigger).
 - `governance/tickets/T-IGX-152-A.md` (D-7): lifecycle `closed`, plus a checkpoint line: delivered and settled by
   T-IGX-154-A.
 - `governance/tickets/T-IGX-170-A.md`: checkpoint with the DoD-1..DoD-7 evidence (section 3).
+- `tests/unit/governance/test_claude_surface_unchanged.py`: re-pin the `governance/agent-control-plane` tree hash
+  changed by the D-9 sentence, with a `# T-IGX-170-A (intentional)` comment, as T-IGX-123-A/145-A/152-A/154-A did.
+- `governance/TRUSTED_POLICY_PIN.yaml`: re-pin the sha256 of `governance/agent-control-plane/role_registry.yaml`
+  changed by the D-9 sentence, as T-IGX-154-A did (c7910418b).
 
 ## Tests (light only)
 
 - `uv run python scripts/governance/verify_ticket_approvals.py --ticket governance/tickets/T-IGX-170-A.md`
 - `uv run python scripts/governance/validate_policy_registry.py`
 - `uv run python scripts/governance/verify_commit_ticket_refs.py --mode push`
+- `uv run pytest -q tests/unit/governance/test_claude_surface_unchanged.py tests/unit/governance/test_dcp_policy_registry.py`
+- `uv run python scripts/governance/verify_trusted_policy_pin.py`
 
 ## Out of scope
 
