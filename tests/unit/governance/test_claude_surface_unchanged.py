@@ -33,7 +33,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional): early PLAN COMPLETE refused, `- [!]` steps, owner binding, 33e89493 -> e1c97291.
     # T-IGX-177-A (intentional) review: PLAN COMPLETE refused while a `- [!]` step remains, e1c97291 -> 51e802b0.
     # T-IGX-178-A (intentional): no takeover by another session, .git root, autostart, 51e802b0 -> 60bdfeae.
-    "scripts/hooks/igx_stop_guard.py": "60bdfeaedaa55a18e770e7c9e88dca0979b6ae0e",
+    # T-IGX-178-A (intentional) review: checkout root wins over CLAUDE_PROJECT_DIR, 60bdfeae -> e65c5b02.
+    "scripts/hooks/igx_stop_guard.py": "e65c5b02cae5f81d9527e4091cff4c273e63ed72",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -43,7 +44,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional): reviewer may merge mandate tickets; lead may implement them, 243b8256 -> c0b301f7.
     # T-IGX-177-A (intentional) pass 2: package/trace-record skill ids, legacy-only plan approval, c0b301f7 -> 120eb7a6.
     # T-IGX-178-A (intentional): reviewer writes only via review-record, 120eb7a6 -> 8c0ee6eb.
-    "governance/agent-control-plane": "8c0ee6eb17ddcbfcf8bd5e0c5d4504735bc2b749",
+    # T-IGX-178-A (intentional) review: merger wording names the mandate exception, 8c0ee6eb -> ae11f478.
+    "governance/agent-control-plane": "ae11f478c0981414c993685f127293fd5bbf27bc",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -53,7 +55,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional): role_registry.yaml re-pinned via --write-pin, 11c69017 -> 81fd125e.
     # T-IGX-177-A (intentional) pass 2: registries re-pinned via --write-pin, 81fd125e -> a1d31e85.
     # T-IGX-178-A (intentional): registries re-pinned via --write-pin, a1d31e85 -> 38954199.
-    "governance/TRUSTED_POLICY_PIN.yaml": "38954199e6fd18911d3a3d6ee48581d62dba5743",
+    # T-IGX-178-A (intentional) review: registries re-pinned via --write-pin, 38954199 -> 0bb4244e.
+    "governance/TRUSTED_POLICY_PIN.yaml": "0bb4244e1601fa12ab81b796f14fe2c0b47518b1",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
@@ -88,7 +91,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
     # T-IGX-177-A (intentional) pass 2: skill override renamed to igx-devos-trace-record, eeade072 -> c9bab51b.
     # T-IGX-178-A (intentional): PostToolUse ExitPlanMode runs igx_stop_guard.py autostart, c9bab51b -> 07885552.
-    ".claude/settings.json": "078855526992b70c94d2e042ae545aaeca0b4082",
+    # T-IGX-178-A (intentional) review: review-record in missing-guard runner + PS denies, 07885552 -> b3941bc3.
+    ".claude/settings.json": "b3941bc3e08997592e5e010c057ae39d530ce812",
 }
 
 
