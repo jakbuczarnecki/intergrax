@@ -55,6 +55,22 @@ Operator-approved mandate should authorize routine packages inside it once; ever
 - `tests/unit/governance/test_stop_guard.py`
 - `tests/unit/governance/test_claude_surface_unchanged.py` (pins)
 - `governance/tickets/T-IGX-177-A.md`, this plan
+- Pass 2 (no Ticket First in active sources):
+  - `agent-env/skills/igx-devos-package-delivery/` (renamed from `igx-devos-ticket-driven-work`),
+    `agent-env/skills/igx-devos-trace-record/` (renamed from `igx-devos-ticket-scaffold`),
+    `agent-env/skills/igx-devos-plan-ticket-scope/` (retired), `agent-env/skills/igx-devos-role-architect/SKILL.md`
+  - `agent-env/rules/intergrax-agent-roles.md`, `agent-env/agents/igx-implementer.md`, `AGENTS.md`
+  - `.agents/` (hand-maintained Antigravity adapters), `.claude/settings.json`, `.codex/AGENTS.md`, `.codex/README.md`
+  - generated adapters: `.claude/skills/`, `.claude/agents/`, `.cursor/`, `.codex/plugin/skills/`, `.codex/agents/`,
+    `AGENTS.override.md`, `governance/agent-control-plane/MATRIX.md`, `governance/agent-control-plane/adapters/`
+  - `governance/agent-control-plane/skill_routing_registry.yaml`, `task_lifecycle.yaml`, `plan_approvers.yaml`
+  - `governance/policy-registry.yaml`, `governance/tickets/README.md`, `governance/DCP-CLOSURE-BACKLOG.md`
+  - `scripts/governance/verify_plan_approval.py`, `scripts/governance/igx_gov/inventory.py`
+  - `docs/project/technical/devos/`, `docs/project/technical/guides/AGENT_INSTRUCTIONS.md`,
+    `docs/project/technical/guides/EXEC_ENV_WAVE_FLOW.md`,
+    `docs/project/maintainers/architecture/SDD_AUTONOMOUS_DELIVERY_ARCHITECTURE.md` (skill link)
+  - `tests/unit/governance/test_ticket_approval_validator.py`, `test_agent_env_sync.py`,
+    `tests/unit/governance/fixtures/team_settings_base.json`, `tests/unit/governance/fixtures/file_exchange/`
 
 ## Test contract
 
@@ -67,5 +83,5 @@ Operator-approved mandate should authorize routine packages inside it once; ever
 ## Out of scope
 
 No roadmap changes, no historical ticket or record rewrites, no exceptions files, no real `M-*.yaml` mandate, no
-skill renames or wide wording sweep, no CI workflow or GitHub settings, no `intergrax/`, `agents/`,
+CI workflow file or GitHub settings, no IIAC scripts, no `igx_gov/sdd*.py` behaviour, no `intergrax/`, `agents/`,
 `applications/`. Operator merge.
