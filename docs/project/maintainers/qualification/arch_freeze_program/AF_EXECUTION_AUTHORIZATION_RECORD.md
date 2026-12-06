@@ -180,11 +180,11 @@ Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned
 
 ## Signature (Operator or operator-delegate)
 
-Approved: <operator @ ISO-8601 with offset | operator-delegate @ ISO-8601 with offset>
-Delegation: <operator-delegate only: Operator chat instruction, its date and labelled English rendering of the verbatim text; no standing delegation record applies>
-Delegate session: <operator-delegate only: session id; must differ from the implementer and reviewer sessions>
-Date: <date>
-Signed text: <commit SHA of this file that is signed>
+Approved: operator-delegate @ 2026-12-06T06:40:18+01:00
+Delegation: Operator chat instruction, 2026-12-06 (labelled English rendering of the Polish original): "Decide yourself which option is the recommended one. You have my permissions and authorization to modify and open pull requests."; earlier the same day: "carry out all the steps on my behalf". No standing delegation record applies.
+Delegate session: addd6f5d6a32abdac
+Date: 2026-12-06
+Signed text: 25dcfbe52099a7be08ef5e60d3555bb712cb7925
 
 ## Ancestry and merge rule
 
