@@ -174,6 +174,11 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - This supersedes the earlier statements that FRZ-DEBT-04 stays EVIDENCE_MISSING. FRZ-BND-06 stays EVIDENCE_MISSING for the reason recorded above.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
+## OP-B binding note: FRZ-BND-06 amendment A2 red-first logs (2026-12-06)
+
+- Settlement note under T-IGX-043-J amendment A2 sections 12.5 and 12.6 (mandate M-002): both log paths are bound before the prefix run (prefix R2 `020c88d86976130393db8cf0b025bf2f3cbb8c8d`, pin G2 `c14e15f49793555c125215e0bbad0606c271e560`).
+- This record claims no PASS, closure or verification.
+
 ## Lifecycle state
 
 in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.

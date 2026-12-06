@@ -1683,6 +1683,14 @@
           {
             "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_pin_4fad6fe9.log",
             "reason": "plan amendment A1 section 11.5"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_prefix_020c88d8.log",
+            "reason": "plan amendment A2 sections 12.5 and 12.6"
+          },
+          {
+            "path": "docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_EXECUTION_FRZ-BND-06_pin_c14e15f4.log",
+            "reason": "plan amendment A2 sections 12.5 and 12.6"
           }
         ]
       },
