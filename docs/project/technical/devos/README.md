@@ -26,7 +26,7 @@ SSOT paths:
 
 ## Simplified DevOS delivery (default)
 
-Ticket-first delivery with mandatory gates and guarded publication is the default for authorized roadmap work. It is separate from optional IGX-SDD below and does not add FSC/EXC/EVC/RCC/Delta/DMC unless `DELIVERY_METHOD: IGX-SDD v0.2` is present. Cursor execution and publication modes are defined in `agent-env/rules/igx-cursor-direct-execution.md`.
+Product-first, batch-first delivery is the default for authorized roadmap work: one coherent functional package per ticket, plan and PR, with mandatory gates and guarded publication unchanged. The ticket is the minimal record of scope, authorization and traceability, not a deliverable; a roadmap supplies the goal and layer A decides the execution (`governance/POLICY-HIERARCHY.md`). It is separate from optional IGX-SDD below and does not add FSC/EXC/EVC/RCC/Delta/DMC unless `DELIVERY_METHOD: IGX-SDD v0.2` is present. Cursor execution and publication modes are defined in `agent-env/rules/igx-cursor-direct-execution.md`.
 
 ## Guarded agent merge (T-IGX-145-A, T-IGX-152-A)
 

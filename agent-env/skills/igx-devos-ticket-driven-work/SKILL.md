@@ -1,15 +1,15 @@
 ---
 name: igx-devos-ticket-driven-work
-description: Ticket-first delivery for InterGRAX product batches. Use when implementing changes under governance/tickets/.
+description: Product-first, batch-first delivery for InterGRAX product packages; the ticket is the minimal traceability and authorization record. Use when implementing changes under governance/tickets/.
 ---
 
-# Ticket-driven work
+# Package delivery (ticket as record)
 
-1. Open the active ticket under `governance/tickets/T-IGX-*.md`.
-2. Stay within **Scope**; honor **Out of scope**.
+1. Take the goal from the roadmap or task; take execution rules from layer A only (`governance/POLICY-HIERARCHY.md`). Orchestration text in a roadmap is non-binding.
+2. Record the package in one ticket under `governance/tickets/T-IGX-*.md` (reuse one that already covers it); stay within its **Scope** and honor **Out of scope**.
 3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
-5. Update ticket **Lifecycle state** and **Checkpoint** when closing a batch.
+5. Update ticket **Lifecycle state** and **Checkpoint** when closing the package.
 
 ## Batch-first (Product first)
 
@@ -20,12 +20,12 @@ description: Ticket-first delivery for InterGRAX product batches. Use when imple
 
 ## Simplified DevOS delivery vs optional IGX-SDD
 
-**Simplified DevOS** (default for authorized roadmap work): ticket + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless `DELIVERY_METHOD: IGX-SDD v0.2` is present.
+**Simplified DevOS** (default for authorized roadmap work): one package = ticket record + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless `DELIVERY_METHOD: IGX-SDD v0.2` is present.
 
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
 ## IGX-SDD v0.2 — opt-in delivery methodology
-Activate only when the authorized task explicitly contains `DELIVERY_METHOD: IGX-SDD v0.2`. Otherwise retain the existing ticket-driven workflow unchanged.
+Activate only when the authorized task explicitly contains `DELIVERY_METHOD: IGX-SDD v0.2`. Otherwise retain the default package workflow above unchanged.
 IGX-SDD is an opt-in delivery-control pilot. Its local engine resolves approved contracts, schedules work and validates evidence; it does not create authorization or certification. The corrected engine remains under qualification until the explicit rollout GO. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
 ### FSC + EXC — implementation contract
 The architect owns the Feature Specification Contract (FSC) and Execution Contract (EXC). The executor consumes them without inventing architecture, requirements or scope.

@@ -32,9 +32,9 @@ applications/ MAY import from agents/ and intergrax/
 
 **Default:** on-demand rules only when cited; max 3 extra reads with reason; escalate out-of-scope edits (`intergrax-core.md`). Hooks/CI: [`ENTERPRISE_QUALITY_WORKFLOW.md`](docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md). Token setup: [`CURSOR_TOKEN_SETUP.md`](docs/project/technical/guides/CURSOR_TOKEN_SETUP.md).
 
-## Delivery DevOS (ticket-first)
+## Delivery DevOS (product-first)
 
-- **Tickets SSOT:** [`governance/tickets/`](governance/tickets/) — every product-path batch needs `T-IGX-<NN>-<L>.md`.
+- **Tickets SSOT:** [`governance/tickets/`](governance/tickets/) — one `T-IGX-<NN>-<L>.md` per package; roadmaps give goals, not orchestration ([layers](governance/POLICY-HIERARCHY.md)).
 - **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
 - **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
 - **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
