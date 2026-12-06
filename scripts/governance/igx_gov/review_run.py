@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -36,9 +37,23 @@ REVIEW_TIMEOUT_S = 1800
 Claude = Callable[[Sequence[str], Path], "tuple[int, str, str]"]
 
 
+def resolve_claude() -> str:
+    """Return a directly executable claude path (CreateProcess cannot run npm ``.cmd`` shims)."""
+    found = (shutil.which("claude.exe") if os.name == "nt" else None) or shutil.which("claude")
+    if found is None:
+        raise am.ToolError("claude CLI not found on PATH")
+    is_shim = found.lower().endswith((".cmd", ".bat")) or (os.name == "nt" and not Path(found).suffix)
+    if not is_shim:
+        return found
+    exe = Path(found).parent / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+    if exe.is_file():
+        return str(exe)
+    raise am.ToolError(f"claude resolves to a script shim ({found}); native claude.exe not found next to it")
+
+
 def default_claude(argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
     done = subprocess.run(  # noqa: S603
-        list(argv),
+        [resolve_claude(), *list(argv)[1:]],
         cwd=cwd,
         capture_output=True,
         text=True,

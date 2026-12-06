@@ -223,3 +223,33 @@ def test_claude_failure_is_a_tool_error_and_cleans_up(tmp_path: Path, home: Path
     records: list = []
     assert run_review(env, records) == am.EXIT_TOOL and records == []
     assert not ctx_of(env).exists()
+
+
+def _which(monkeypatch: pytest.MonkeyPatch, found: str | None, os_name: str = "nt") -> None:
+    monkeypatch.setattr(review_run.os, "name", os_name)
+    monkeypatch.setattr(review_run.shutil, "which", lambda name: found if name == "claude" else None)
+
+
+def test_resolve_claude_cmd_shim_uses_native_exe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    exe = tmp_path / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
+    _which(monkeypatch, str(tmp_path / "claude.CMD"))
+    assert review_run.resolve_claude() == str(exe)
+
+
+def test_resolve_claude_cmd_shim_without_exe_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _which(monkeypatch, str(tmp_path / "claude.cmd"))
+    with pytest.raises(am.ToolError, match="script shim"):
+        review_run.resolve_claude()
+
+
+def test_resolve_claude_plain_exe_returned_as_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    _which(monkeypatch, "/usr/bin/claude", os_name="posix")
+    assert review_run.resolve_claude() == "/usr/bin/claude"
+
+
+def test_resolve_claude_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    _which(monkeypatch, None)
+    with pytest.raises(am.ToolError, match="not found"):
+        review_run.resolve_claude()
