@@ -1,7 +1,8 @@
 # sha256sum format; check with: sha256sum -c SOURCES.sha256 (run inside this folder)
 # Digests are of the published copies (LF line endings, two machine-path redactions; see README.md).
 # 'source' comments give the original untracked path, its modification time (local) and the sha256 of the source file before normalization/redaction.
-5c174964eccea4a407335963a6a18e5f26b081a8fd040511492be99e34ea754f  MEP-AF2_v2.1.md
+3454a52fb352e241df7bed88a27a9d62ee4d1e397d8079a8adc48c3b1a6c5f24  MEP-AF2_v2.1.md
+# digest refreshed 2026-12-05 (T-IGX-152-B); records content, not approval. Previous 5c174964; Appendix V7 (procedure neutrality) appended, sections C-H, J, N, V5.1-V5.4, V6.2-V6.3 and the FRZ matrix unchanged.
 # refreshed AF-W2-GATE-BIND-01; was 4b97c7e0e5fe2582995043f9c7c587d26fe11732df841fd2559b31d65e98271b
 # digest refreshed 2026-11-26 (T-IGX-078-A); records content, not approval. Previous 01666b92 was stale at base: changed by deea67621 and de0a621f8; then Appendix V6 (T-IGX-078-A). Then edited again by T-IGX-078-A for the relayed OP-A signature.
 # source of MEP-AF2_v2.1.md: agent-env/plans/pasted-content-id-e2b1-integrax-melodic-aho.md mtime=2026-11-16 13:02:01 sha256=5c31bd9116a587732bc814e12800e904c2ff8a5330e4daeaaf1e17232053af19
@@ -145,3 +146,4 @@ ab14e621e3fe5891022376ec9fa820456fe856582721be12e94b7580f63d19e7  continuation/R
 # digest refreshed 2026-12-05 (T-IGX-073-E, OP-B settlement of FRZ-DEBT-04); records content, not approval.
 1603934616735b7d3331b52aa364f47032347362b03a46201bf413d05af71b69  continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_pin_489a1313.log
 73ee5babf7912c6447f27e0c573f8cbfa65f32f347088fef24025a5d71d08e33  continuation/RED_FIRST_EXECUTION_FRZ-DEBT-04_prefix_cfba6798.log
+382f560d81a6f02cfcd3decfecc220696c014b5a1c51739d92b3a1f1472867f3  AF_EXECUTION_AUTHORIZATION_RECORD.md

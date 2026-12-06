@@ -988,3 +988,34 @@ Group B of the EC campaign F packet keeps its `SCOPE` and product-path-go gates.
 ### V6.6 `P1`-`P9` withdrawn
 
 The "packages P1-P9" named in the Appendix V5 status line and in V5.6 were never defined. They are **withdrawn**. Read section J and obligations N1-N13. The V5 text is not rewritten.
+
+## Appendix V7. Procedure neutrality (T-IGX-152-B, 2026-12-05)
+
+This appendix applies decision E-11 (register row E-11; plan `governance/tickets/plans/PLAN_T-IGX-152-B.md`, dispositions N1-N8). This plan carries product scope, requirements, dependencies, acceptance and quality only. Where a section below states procedure or grants authority, that text is superseded by the named canonical source and is kept as history; it is not followed. Authority for ARCH-FREEZE execution lives only in [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](./AF_EXECUTION_AUTHORIZATION_RECORD.md) and in [`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md). Sections C-H, J, N, V5.1-V5.4 and V6.2-V6.3, the 225-row FRZ matrix and the counters 225/26 are unchanged. No product requirement is removed.
+
+### V7.1 Disposition of procedural text
+
+| # | Section | Disposition | Canonical source |
+|---|---|---|---|
+| N1 | K (models, session counts, session types, dashboard) | procedure, superseded; the dashboard stays "not evidence" | `governance/agent-control-plane/role_registry.yaml`, `agent-env/rules/intergrax-core.md`, `docs/project/technical/devos/PARALLEL-EXECUTION.md`, skill `igx-autonomy` |
+| N2 | I, process budget (one pytest across all sessions, lock path) | procedure, superseded; Q4 kept | `intergrax-core.md` section Test budget; for this mandate the record: one active pytest |
+| N3 | K (merge-commit rule, plan check before a sub-session) | procedure, superseded; Q1 kept | `governance/merge_policy/protected_paths.yaml` and `scripts/governance/agent_merge.py` (C7 merge method), `governance/agent-control-plane/task_lifecycle.yaml` |
+| N4 | L (auditor start, model, handoff fields) | procedure, superseded; START authority is decision E-4 in the record; Q2 kept | `docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md`, `/intergrax-independent-audit`, IIAC verifiers |
+| N5 | M (execution authority) | authority, superseded by the register and the record; the decision list stays as required outcomes (G2, FCS, M3, ENTRY, FRZ-FRZ, CLOSED and the OD items) | `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, `AF_EXECUTION_AUTHORIZATION_RECORD.md` |
+| N6 | O (STOP and recovery) | the invalidating conditions 1-15 stay as outcomes (V7.3); the STOP, re-entry and corrective-loop procedure is superseded | `igx-autonomy` (ESCALATION types) |
+| N7 | P (orchestrator loop, operating instruction, task contract) | procedure, superseded; the product fields of the P.3 task contract (scope, requirement and finding IDs, dependencies, test contract, negative test, evidence output, acceptance) stay as task-card fields | `igx-autonomy`, `intergrax-core.md`; product fields live in each ticket and its plan |
+| N8 | V6.1 (train and history mechanics) | procedure, superseded; remaining product work lands on `development` and history is preserved (Q1) | merge policy and `agent_merge.py` |
+
+The orchestrator merge-only override named in section K and Appendix V6 (D-3) is SUPERSEDED (register row E-2); AD-AF-DEVTRAIN stays DECIDED.
+
+### V7.2 Quality requirements kept (rev. 3 B.2, verbatim)
+
+**Q1** evidence SHAs stay ancestors of `development`; **Q2** independence of verification, audit and certification; **Q3** red-first evidence, non-reproducible RED → Operator case, never RED_AT_PREFIX; **Q4** certifying runs reproducible at the pinned SHA; **Q5** ladder G2 → R → FCS → M3 → ENTRY → CLOSED, held paths frozen from G2, no product change after FCS; **Q6** one consolidated verification at one SHA; FRZ PASS only at M3.
+
+### V7.3 Invalidating conditions (section O, restated as outcomes)
+
+Each of the section O causes 1-15 is an outcome that invalidates the affected stage result: for example, an evidence SHA not reachable from `development` invalidates the pin (cause 14), and counters different from 225/26 invalidate the FRZ state (cause 4). How a session reacts is set by `igx-autonomy`, not by this plan.
+
+### V7.4 Scope limit
+
+ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor or provider integrations stay under their own admission: the C10/C15 operator freeze, `/intergrax-env-vendor-qualification` and `docs/project/architecture/satellites/PLATFORM_PLUGINS_provider_qualification.md`.

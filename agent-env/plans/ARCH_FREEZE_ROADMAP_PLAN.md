@@ -7,6 +7,8 @@ Base: `development` @ `3334f1706` (PR #827 AF batch 1, #828, #829 merged; #828/#
 - `RW_PLAN.md` (§7 lifecycle, §9 serialization edges, §15/§17/§18 G2 conditions), `rw_plan.v1.json`, `ARCH_FREEZE_NODE_LEDGER.md`, `KNOWN_RED_REGISTER.md`, `WP12_OPEN_QUESTIONS.md`, `docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, delegation records.
 - Ticket files `governance/tickets/T-IGX-*.md` and canonical plans `governance/tickets/plans/`.
 
+> **Procedure superseded (T-IGX-152-B, MEP-AF2 Appendix V7 N9):** the procedural content of §0, §3, §4, cards L-01..L-07, the shared ledger-writer rule and the P-packet is superseded by `agent-env/rules/intergrax-core.md`, `docs/project/technical/devos/PARALLEL-EXECUTION.md`, [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](../../docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md) and the [decision register](../../docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md) (E-1..E-15); stages S0-S9, nodes, edges and acceptance below stay binding.
+
 ## 0. How to use this plan
 
 - Each stage (S0-S9) has subsections with task tables. A task is launchable when all its `Depends` are DONE and its `Authority` is satisfied.

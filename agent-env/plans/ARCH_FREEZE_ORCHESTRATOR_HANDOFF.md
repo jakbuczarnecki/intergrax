@@ -1,4 +1,6 @@
-# ARCH-FREEZE orchestrator handoff (2026-12-05, third; executed at context 155k)
+# ARCH-FREEZE orchestrator handoff (2026-12-05, third; executed at context 155k) - historical
+
+> **Historical (T-IGX-152-B, MEP-AF2 Appendix V7 N10):** not an instruction source. Execution follows [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](../../docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md), `agent-env/rules/intergrax-core.md`, `docs/project/technical/devos/PARALLEL-EXECUTION.md` and the decision register.
 
 The orchestrator `local_343dab67-0b67-4918-8671-1de8190411e3` hit persistent context overrun. Paste everything below the line into a fresh Claude Code session (Sonnet, effort medium, `D:\Projekty\intergrax`, same permission mode).
 
