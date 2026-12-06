@@ -1,0 +1,38 @@
+# T-IGX-171-A | EXEC-ENV wave flow guide (agent-merge pilot)
+
+## Scope
+
+Pilot of EXEC-ENV wave 1 (step X4, DoD-1): one short guide
+`docs/project/technical/guides/EXEC_ENV_WAVE_FLOW.md` describing the wave flow (wave record -> one PR per ticket ->
+`igx_gov merge`) and the human-merge causes. The PR is merged by `igx_gov merge` with zero human merges. Exact write
+set, step-0 facts and tests are in the plan.
+
+## Plan digest
+
+Plan digest: a5868f369c8e2df6c223b55b85279fe8af7ce4c443f9705cd47bb4c9e43aab63
+Plan: governance/tickets/plans/PLAN_T-IGX-171-A.md
+
+## Approved
+
+Approval is pending; the delegate session will record it under the wave record
+`docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`.
+
+Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
+
+## Test contract
+
+- `uv run python scripts/governance/verify_ticket_approvals.py --ticket governance/tickets/T-IGX-171-A.md`
+- `uv run python scripts/governance/verify_commit_ticket_refs.py --mode push`
+- `uv run python -m scripts.governance.igx_gov merge --dry-run` exit 0 before the real merge.
+
+## Acceptance
+
+Merged by `igx_gov merge` with exit 0 (DoD-1), by a session that is neither the implementer nor the reviewer.
+
+## Out of scope
+
+Product paths, `scripts/`, `.github/`, `governance/merge_policy/`, rulesets and GitHub settings, other guides.
+
+## Lifecycle state
+
+plan_pending
