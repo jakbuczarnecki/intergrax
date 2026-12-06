@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 # © Artur Czarnecki. All rights reserved.
 
-"""Verify Plan digest / Approved fields in a ticket file."""
+"""Verify Plan digest / Approved fields in a ticket file.
+
+T-IGX-177-A: a ticket with a ``Mandate:`` line needs no plan digest or approval (the mandate authorizes it; its
+validity is checked by ``verify_ticket_approvals`` and ``agent_merge``); ``Mandate:`` with ``Approved:`` is an error.
+The digest/approval rule below is legacy: it serves only tickets authorized before the mandate model.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +20,7 @@ from scripts.governance.plan_digest import digest_file
 _REPO = Path(__file__).resolve().parents[2]
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
+_MANDATE_RE = re.compile(r"^Mandate:", re.MULTILINE)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,6 +39,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     body = ticket_path.read_text(encoding="utf-8")
+    if _MANDATE_RE.search(body):
+        if _APPROVED_RE.search(body):
+            print("[ERROR] ticket has both Mandate: and Approved: (ambiguous authorization)", file=sys.stderr)
+            return 1
+        print("[INFO] verify_plan_approval: mandate ticket, no plan digest or approval required")
+        return 0
     match = _DIGEST_RE.search(body)
     if not match:
         print("[ERROR] ticket missing Plan digest: line", file=sys.stderr)

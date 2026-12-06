@@ -4,10 +4,11 @@
 An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in the harness. Every condition below
 must hold, otherwise nothing is merged:
 
-- C1 the ``Ref:`` ticket at the head SHA is approved: plan digest matches, valid approval block, state post-plan; a
-  delegation is valid only when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the
-  record at that sha authorizes the ticket (exact full ID in an Annex A / authorized table row or an
-  ``Authorized:`` line; see ``record_authorizes``). A ticket with a ``Mandate:`` line (T-IGX-177-A) takes the mandate
+- C1 the ``Ref:`` ticket at the head SHA is authorized. Legacy tickets (already on ``origin/development``, authorized
+  before the mandate model): plan digest matches, valid approval block, state post-plan; a delegation is valid only
+  when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the record at that sha
+  authorizes the ticket (exact full ID in an Annex A / authorized table row or an ``Authorized:`` line; see
+  ``record_authorizes``). A ticket with a ``Mandate:`` line (T-IGX-177-A) takes the mandate
   branch instead: no plan, digest or approval block; the mandate (``scripts/governance/mandate.py``) is read at
   ``origin/development`` only and must be valid today and permit ``guarded_merge``; ``Mandate:`` and ``Implementer
   session:`` equal the base ticket when it exists there; ``Mandate:`` together with ``Approved:`` is an error. The

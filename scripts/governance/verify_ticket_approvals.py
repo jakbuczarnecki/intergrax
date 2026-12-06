@@ -10,6 +10,10 @@ Modes (exactly one):
   editing the exceptions file): ``origin/development`` when it is an ancestor of (or equal to) HEAD, else the
   merge-base. An entry applies only to a ticket that already existed at the merge-base or at that trusted ref; a
   ticket added only in the PR is never excusable. This is the mode of the ``ticket-governance`` job.
+  T-IGX-177-A: a ticket absent from both the merge-base and the trusted ref (a new ticket) is authorized only by a
+  ``Mandate:`` line; a new ticket that carries a legacy approval line or a post-plan state without ``Mandate:``
+  fails (legacy approval serves only tickets already on ``origin/development``). A new pre-plan ticket without
+  either is a plain record that authorizes nothing (Operator merge).
 * ``--all``           every tracked ticket at HEAD (read-only replay, used by node PT-V06). Applied exceptions are
   printed one by one and counted; stale exception entries are errors.
 * ``--ticket <path>`` one ticket from the working tree (approval treated as added at HEAD).
@@ -26,9 +30,11 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from scripts.governance import mandate as mandate_mod
 from scripts.governance.ticket_approval import (
     EXCEPTIONS_REL,
     HISTORICAL_KIND,
+    POST_PLAN_STATES,
     TICKET_NAME_RE,
     Git,
     TicketResult,
@@ -52,6 +58,18 @@ def _signature(text: str) -> tuple[str, ...]:
         if ln.startswith("Approved:"):
             return tuple(lines[i : i + 3])
     return tuple(ln for ln in lines if ln.startswith("Mandate:"))
+
+
+def new_ticket_legacy_error(text: str) -> str | None:
+    """T-IGX-177-A: error for a NEW ticket (absent on the trusted ref) that claims authorization without a mandate."""
+    if mandate_mod.has_mandate_line(text):
+        return None
+    if approval_lines(text) or parse_state(text) in POST_PLAN_STATES:
+        return (
+            "new ticket without 'Mandate:': legacy approval applies only to tickets already on origin/development "
+            "(T-IGX-177-A); add 'Mandate: governance/mandates/M-NNN.yaml' or leave the record to the Operator"
+        )
+    return None
 
 
 def _reader(git: Git, ref: str | None) -> Callable[[str], str | None] | None:
@@ -106,6 +124,13 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             res.notes.append("approval block and lifecycle state unchanged since the merge-base (not re-validated)")
             results.append(res)
             continue
+        if before is None and not git.exists(trusted, path):
+            new_err = new_ticket_legacy_error(text)
+            if new_err:
+                res = TicketResult(path)
+                res.errors.append(new_err)
+                results.append(res)
+                continue
         commit = _approval_commit(git, merge_base, path, text)
         known = before is not None or (trusted != merge_base and git.exists(trusted, path))
         entry = exceptions.get(path)

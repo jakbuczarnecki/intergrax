@@ -15,6 +15,7 @@ import pytest
 from scripts.governance import agent_merge as am
 from scripts.governance import mandate as md
 from scripts.governance import ticket_approval as ta
+from scripts.governance import verify_ticket_approvals as vta
 from scripts.governance import verify_ticket_lifecycle as vtl
 
 REPO = Path(__file__).resolve().parents[3]
@@ -290,3 +291,63 @@ def test_new_legacy_approved_ticket_without_mandate_needs_operator(tmp_path: Pat
     verdict, _ = _scenario(tmp_path, extra=approved, legacy=True)
     assert verdict.code == am.EXIT_HUMAN
     assert "C1: new package without a mandate: Operator merge or a valid mandate" in verdict.errors
+
+
+# --- CI ticket-governance (verify_ticket_approvals --since): new tickets need a mandate ------------------------------
+
+LONG_MANDATE = MANDATE.replace('valid_until: "2026-12-31"', 'valid_until: "2099-12-31"')
+
+
+def _since(tmp_path: Path, ticket_text: str, *, base_files: dict[str, str] | None = None) -> list[ta.TicketResult]:
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    _git(repo, "init", "-q", "-b", "development")
+    _git(repo, "config", "user.name", "Test")
+    _git(repo, "config", "user.email", "test@example.invalid")
+    _git(repo, "config", "commit.gpgsign", "false")
+    _write(repo, {"README.md": "base\n", MANDATE_REL: LONG_MANDATE, **(base_files or {})})
+    _git(repo, "update-ref", vta.TRUSTED_REF, "HEAD")
+    _git(repo, "checkout", "-q", "-b", BRANCH)
+    _write(repo, {TICKET: ticket_text})
+    return vta.run_since(ta.Git(repo), "development")
+
+
+def test_ci_new_mandate_ticket_passes(tmp_path: Path) -> None:
+    results = _since(tmp_path, _ticket(("applications/sample/app.py",)))
+    assert [r.ok for r in results] == [True], [r.errors for r in results]
+
+
+def test_ci_new_ticket_with_legacy_approval_fails(tmp_path: Path) -> None:
+    approved = _ticket(("a/b.py",), extra="Approved: operator @ 2026-12-01T10:00:00+01:00", legacy=True)
+    (res,) = _since(tmp_path, approved)
+    assert not res.ok and "new ticket without 'Mandate:'" in res.errors[0]
+
+
+def test_ci_new_post_plan_ticket_without_mandate_fails(tmp_path: Path) -> None:
+    (res,) = _since(tmp_path, _ticket(("a/b.py",), legacy=True))
+    assert not res.ok and "new ticket without 'Mandate:'" in res.errors[0]
+
+
+def test_ci_new_pre_plan_record_without_mandate_authorizes_nothing_but_passes(tmp_path: Path) -> None:
+    (res,) = _since(tmp_path, "# T-IGX-900-A\n\n## Lifecycle state\n\nplan_pending\n")
+    assert res.ok
+
+
+def test_ci_existing_legacy_ticket_keeps_the_legacy_path(tmp_path: Path) -> None:
+    base = {TICKET: "# T-IGX-900-A\n\n## Lifecycle state\n\nplan_pending\n"}
+    (res,) = _since(tmp_path, "# T-IGX-900-A\n\n## Lifecycle state\n\nin_progress\n", base_files=base)
+    assert not res.ok and "requires an approval line" in res.errors[0]
+
+
+def test_plan_approval_verifier_exempts_mandate_tickets(tmp_path: Path) -> None:
+    from scripts.governance import verify_plan_approval as vpa
+
+    plan = tmp_path / "plan.md"
+    plan.write_text("# plan\n", encoding="utf-8")
+    ticket = tmp_path / "t.md"
+    ticket.write_text(_ticket(("a/b.py",)), encoding="utf-8")
+    assert vpa.main([str(ticket), "--plan", str(plan)]) == 0
+    ticket.write_text(_ticket(("a/b.py",), extra="Approved: operator @ 2026-12-01T10:00:00+01:00"), encoding="utf-8")
+    assert vpa.main([str(ticket), "--plan", str(plan)]) == 1
+    ticket.write_text("# T\n\n## Lifecycle state\n\nin_progress\n", encoding="utf-8")
+    assert vpa.main([str(ticket), "--plan", str(plan)]) == 1  # legacy: digest still required

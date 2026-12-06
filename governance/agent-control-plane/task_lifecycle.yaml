@@ -1,4 +1,6 @@
 # Task lifecycle FSM (OD-05 — guards enforced by verify_ticket_lifecycle.py + verify_plan_approval.py)
+# T-IGX-177-A: a mandate ticket (`Mandate:` line, mandate valid on origin/development) starts at in_progress; the
+# plan_pending/plan_approved states and their guard are legacy, only for tickets authorized before the mandate model.
 
 version: "1.0"
 
@@ -13,6 +15,7 @@ states:
 
 transitions:
   draft:
+    - in_progress
     - plan_pending
   plan_pending:
     - plan_approved
@@ -30,11 +33,17 @@ transitions:
   closed: []
 
 # Binding guards (technical baseline — scripts/governance/verify_ticket_lifecycle.py):
-# - plan_pending → plan_approved: ticket must contain Approved: and matching Plan digest vs --plan file.
-# - States plan_approved and later: Approved: required; Plan digest lines require --plan stale check.
+# - draft → in_progress (mandate route): exactly one `Mandate: governance/mandates/M-NNN.yaml`, never Approved:.
+# - Legacy tickets only: plan_pending → plan_approved needs Approved: and a matching Plan digest vs --plan file;
+#   states plan_approved and later need Approved: (or Mandate:); Plan digest lines require --plan stale check.
 # - in_progress → quality_gate: run `igx_gov ticket` (see igx_gov/ticket.py) before setting quality_gate.
 guards:
+  draft_to_in_progress:
+    requires:
+      - ticket_field: "Mandate:"
+    enforced_by: scripts/governance/verify_ticket_lifecycle.py
   plan_pending_to_plan_approved:
+    legacy_only: true
     requires:
       - ticket_field: "Approved:"
       - script: scripts/governance/verify_plan_approval.py

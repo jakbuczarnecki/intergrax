@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         print("[ERROR] state requires Approved: line (plan_pending_to_plan_approved guard)", file=sys.stderr)
         return 1
 
-    if has_digest:
+    if has_digest and not mandate_lines:  # T-IGX-177-A: a mandate ticket has no plan digest to check
         plan_path = args.plan
         if plan_path is None:
             if state in _POST_PLAN_STATES:
