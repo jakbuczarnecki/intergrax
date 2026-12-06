@@ -482,15 +482,15 @@
       "name": "AF-05 / AF-16 strict xfail `test_scaffold_defaults_mcp_to_opt_in[product]`",
       "disposition": "FIX",
       "source": "IIAC_OD_ACTIVATION_MCP_RC_2026-11-13.md item 6",
-      "evidence": "An existing strict xfail with no named owner (`T-IGX-039-A`, draft). It hides a red; this register neither adds nor relies on it.",
-      "owner_node": "T-IGX-039-A",
+      "evidence": "Resolved by T-IGX-179-A (PR #984, merge 80d3722de): the strict xfail is removed and the product scaffold resolves under STRICT through its own fail-closed contract authority (`scaffold_authoring_contract_authority` in `intergrax/scaffold/package_emit.py`; test `tests/unit/scaffold/test_scaffold_package_contract_authority.py`). Merged by the Operator without a recorded independent review (ticket `## Review` empty). Originally: an existing strict xfail with no named owner (`T-IGX-039-A`, draft) that hid a red.",
+      "owner_node": "T-IGX-179-A",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": [
         "tests/unit/applications/test_mcp_surface_opt_in.py::test_scaffold_defaults_mcp_to_opt_in[product]"
       ],
       "nodes_enumerated": true,
-      "note": "",
+      "note": "Resolved (fixed by T-IGX-179-A, PR #984). The schema has no resolved state; disposition stays FIX and the node is expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/unit/applications/test_mcp_surface_opt_in.py"
