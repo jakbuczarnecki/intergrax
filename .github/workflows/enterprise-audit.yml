@@ -31,6 +31,8 @@ permissions:
 
 jobs:
   ent-audit-fast:
+    # T-IGX-173-A: not on PRs into `development` (11-17 min, not required there); PRs into `main`, push, dispatch.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

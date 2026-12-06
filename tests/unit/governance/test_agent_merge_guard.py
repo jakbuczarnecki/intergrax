@@ -1351,7 +1351,7 @@ def test_p169_all_informational_checks_pending_together_do_not_block_merge() -> 
     assert run(FakeRunner(pr)) == am.EXIT_OK
 
 
-@pytest.mark.parametrize("name", ["Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate", "Regression gate / ci-smoke"])
+@pytest.mark.parametrize("name", ["boundary-gates / boundary-gates", "Regression gate / ci-smoke"])
 def test_p169_required_check_still_blocks_when_pending(name: str) -> None:
     runner = FakeRunner(_rollup_state(make_pr(), name, status="IN_PROGRESS", conclusion=""))
     assert run(runner) == am.EXIT_FAIL
