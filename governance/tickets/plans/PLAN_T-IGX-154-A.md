@@ -61,6 +61,7 @@ Base: `development` @ 369903c01e08829bec531d4d55674b18a4477bc4. Branch: `igx/t-i
 - `scripts/governance/agent_merge.py`
 - `governance/merge_policy/protected_paths.yaml`
 - `governance/agent-control-plane/role_registry.yaml`
+- `governance/TRUSTED_POLICY_PIN.yaml` (re-pin of `role_registry.yaml` after the A4 implementer sentence)
 - `tests/unit/governance/test_agent_merge_guard.py`
 - `tests/unit/governance/test_ticket_approval_validator.py`
 - `docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256`

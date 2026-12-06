@@ -11,7 +11,7 @@ change no file here. Exact write set, step-0 facts and tests are in the plan.
 
 ## Plan digest
 
-Plan digest: 9ecf0ce49130413c58ace8d3b9ec376f67d111b335c22c4a1afdfd2df60321ba
+Plan digest: f61adb1e3eda4130a3016a0690b7bf363e69fa593baf099e57253fc11d65edef
 Plan: governance/tickets/plans/PLAN_T-IGX-154-A.md
 
 ## Approved
