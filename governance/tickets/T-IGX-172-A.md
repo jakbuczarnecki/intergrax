@@ -38,7 +38,7 @@ history rewrite.
 
 ## Lifecycle state
 
-closed
+quality_gate
 
 State note: implemented on branch `igx/t-igx-172-a` (implementer session above). Draft PR to `development`; an
 independent audit by a separate session and the Operator merge are open, then the PR #866 rerun (DoD-4).

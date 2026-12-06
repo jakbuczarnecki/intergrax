@@ -58,7 +58,8 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
     `.github/` (the `.github/` diff in the range is #967, outside the wave); no force push or history rewrite (all
     merges on the first-parent chain). Residual: `.github/workflows/ticket-governance.yml:60` uses a short-name
     range base (audit F3, pre-existing); a separate ticket is to be proposed.
-  - Lifecycle closed for T-IGX-170-A, T-IGX-172-A (merged #964, Review PASS) and T-IGX-169-A (merged #955).
+  - Lifecycle closed for T-IGX-170-A. Residual: lifecycle closure of T-IGX-169-A and T-IGX-172-A (merged,
+    outside this write set) to be recorded under their own tickets.
 - 2026-12-06 implementation (Implementer session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5), one Operator-merged PR:
   - Step 0 (D-9 VERIFY): PR #949 committed the T-IGX-154-A delegate approval and closure in one commit (2b458a5a6)
     on branch `igx/t-igx-154-a-delegate-approval`; no role registry grant existed for it, so no different

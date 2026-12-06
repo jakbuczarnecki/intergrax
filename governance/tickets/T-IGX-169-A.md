@@ -37,4 +37,4 @@ Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
 ## Lifecycle state
 
-closed
+plan_approved
