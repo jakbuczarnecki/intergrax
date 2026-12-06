@@ -67,8 +67,9 @@ independent audit by a separate session and the Operator merge are open, then th
 
 ## Review
 
-Review: FAIL @ 2b867ebac1b4a42a37f71ef537b723a1fd728ba0
+Review: PASS @ 3bb362d337841ebc8251b805d76091ffaab1e77a
 Reviewer session: local_d279c37b-da5d-4977-a69d-1eec6ea33758
 
-Independent audit (separate session; not implementer, delegate or wave reviewer). Findings are in the PR #964
-comment.
+Independent re-audit (separate session; not implementer, delegate or wave reviewer). The earlier FAIL @ 2b867ebac
+(F1 tag shadowing of the trusted ref, F2 test gaps) is resolved at this head; F3 (`.github/` range base by short
+name) is pre-existing and out of scope. Details are in the PR #964 comments.
