@@ -618,3 +618,33 @@ def test_worktree_root_wins_over_the_project_dir_variable(root: Path, tmp_path_f
     (worktree / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
     assert _stop(root, "q", cwd=worktree, CLAUDE_PROJECT_DIR=str(root)) == {}
     assert _blocked(_stop(root, "q", cwd=root, CLAUDE_PROJECT_DIR=str(worktree)))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "ESCALATION: architecture - x",
+        "ESCALATION: scope-cost - x",
+        "ESCALATION: contradiction - x",
+        "ESCALATION: forbidden-action - x",
+        "ESCALATION: missing-access - x",
+        "ESCALATION: <missing_access> x",
+    ],
+)
+def test_escalation_with_a_canonical_type_is_not_type_blocked(root: Path, line: str) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - needs a token\n", encoding="utf-8")
+    assert _stop(root, line) == {}
+
+
+def test_escalation_without_a_type_is_blocked_once_then_passes(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - needs a token\n", encoding="utf-8")
+    text = "ESCALATION: which review route (a) or (b)?"
+    out = _stop(root, text)
+    assert _blocked(out) and "Not an Operator escalation type" in out["reason"]
+    assert "WAITING: operator merge PR #<n>" in out["reason"]
+    assert _stop(root, text) == {}  # second identical attempt passes (no loop)
+
+
+def test_plan_complete_refusal_names_waiting(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
+    assert "WAITING: <operator action>" in _stop(root, "PLAN COMPLETE")["reason"]
