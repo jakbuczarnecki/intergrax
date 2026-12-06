@@ -82,6 +82,7 @@ from intergrax.experiments.models import (
 from intergrax.experiments.persistence_contract import ExperimentPersistence
 from intergrax.experiments.store import resolve_experiments_db_path
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
+from intergrax.runtime.events.transport_read import RuntimeEventView, read_task_runtime_event_views
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
@@ -267,17 +268,17 @@ def _assert_body_tenant_compatible(
         )
 
 
-def _runtime_event_item(event) -> RuntimeEventItem:
+def _runtime_event_item(view: RuntimeEventView) -> RuntimeEventItem:
     return RuntimeEventItem(
-        event_id=event.event_id,
-        event_type=event.event_type.value,
-        task_id=event.task_id,
-        run_id=event.run_id,
-        tenant_id=event.tenant_id,
-        phase=event.phase.value,
-        severity=event.severity.value,
-        timestamp=event.timestamp.isoformat(),
-        payload=dict(event.payload),
+        event_id=view.event_id,
+        event_type=view.event_type,
+        task_id=view.task_id,
+        run_id=view.run_id,
+        tenant_id=view.tenant_id,
+        phase=view.phase,
+        severity=view.severity,
+        timestamp=view.timestamp,
+        payload=dict(view.payload),
     )
 
 
@@ -391,14 +392,12 @@ def create_debug_router(
                     "or set INTERGRAX_RUNTIME_EVENTS_DB."
                 ),
             )
-        events = store.list_for_task(task_id, tenant_id=tenant, limit=limit)
-        if not events:
-            events = store.list_for_run(task_id, tenant_id=tenant, limit=limit)
+        views = read_task_runtime_event_views(store, task_id=task_id, tenant_id=tenant, limit=limit)
         return RuntimeEventListResponse(
             task_id=task_id,
             tenant_id=tenant,
-            count=len(events),
-            events=[_runtime_event_item(event) for event in events],
+            count=len(views),
+            events=[_runtime_event_item(view) for view in views],
         )
 
     @router.get("/tasks/{task_id}/checkpoints", response_model=CheckpointListResponse)
