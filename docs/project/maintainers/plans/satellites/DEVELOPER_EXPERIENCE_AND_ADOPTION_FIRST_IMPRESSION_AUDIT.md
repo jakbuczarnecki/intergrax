@@ -14,7 +14,7 @@
 A first-time visitor to the public repository cannot find a way to run Intergrax near the top of the README. The
 README has no runnable command at all; the only commands live one click away in the LKW Quick Start. The value
 proposition is stated abstractly, the proprietary notice appears three times, and the page is long (478 lines,
-about 20 second-level sections). The Quick Start heading renders about 8,800 px (desktop) and about 9,500 px (mobile)
+13 second-level sections plus 6 third-level). The Quick Start heading renders about 8,800 px (desktop) and about 9,500 px (mobile)
 down the page.
 
 Key barriers, in order of severity:
@@ -59,7 +59,7 @@ All locators refer to the baseline commit.
 
 | Item | Locator | Observation |
 |------|---------|-------------|
-| Outline | L1 H1; L40 Choose your path; L60 Why this matters; L91 Explore Intergrax; L109 Real problems; L176 LKW; L205 "A. Product Quick Start"; L216 "B. Governed Evidence Decision Proof"; L242 Try LKW; L270 Explore the Platform; L321, L347, L372, L398, L416, L428; L444 North Star; L466 License and collaboration | About 20 H2 sections |
+| Outline | L1 H1. The 13 H2 sections start at L40 Choose your path, L60 Why this matters, L91 Explore Intergrax, L109 Real problems, L176 LKW, L242 Try LKW, L270 Explore the Platform, L321, L347, L372, L398, L416 and L466 License and collaboration. Third-level headings include L138, L160, L182, L250, L428 and L444; the Quick Start entries L205 "A. Product Quick Start" and L216 "B. Governed Evidence Decision Proof" are H4 | 13 H2 and 6 H3 sections (`grep -c '^## '` and `'^### '` at the baseline) |
 | Value proposition | L1-9 | Abstract |
 | Badges | L11-13 | |
 | Proprietary notice | L15-17 (blockquote), L33, L468-470 | Appears three times |
@@ -78,12 +78,12 @@ All locators refer to the baseline commit.
 |------|---------|-------------|
 | Licence / permission notice | none | No LICENSE or permission notice (grep) |
 | Prerequisites | L9-15 | Repository clone, Git, Docker with Compose, `uv` on PATH, at least 20 GiB free (safety floor) |
-| Duration | L17 | First-run duration depends on downloads; the 15-minute target is "not yet externally validated" |
+| Duration | L17 | First-run duration depends on image downloads, model download, network speed and machine performance; the 15-minute target is "not yet externally validated" |
 | Commands | L23-27 | Per OS (`.bat` / `.sh`) |
 | Success marker | text | `AURORA-17` |
-| Verified run | L35-46 | "One verified local run on a developer machine"; operating system not stated in that section |
+| Verified run | L35-49 | "One verified local run on a developer machine"; operating system not stated in that section |
 | Platform limit | L166 | No Linux or macOS live certification unless the reader runs it |
-| Downloads | L174 | Docker images downloaded on first run |
+| Downloads | L174-176 | Docker images may be downloaded on first run; when the generation or embedding provider is Ollama, the configured model may also be downloaded (see also L17) |
 | Shutdown | L212 | Stop the stack |
 | Interface | L236 | Script-driven, no UI |
 
@@ -100,7 +100,7 @@ All locators refer to the baseline commit.
 
 - [LICENSE](../../../../../LICENSE) section 2: no general licence to run protected materials; section 3: viewing,
   forking or cloning is not permission to run; section 9: contact for written permission.
-- README L244 names Windows, Linux and macOS, while the LKW Quick Start L166 limits certification and L35-46 records
+- README L244 names Windows, Linux and macOS, while the LKW Quick Start L166 limits certification and L35-49 records
   one verified run on an unstated operating system.
 
 ### 3.5 Documentation map and link integrity
@@ -164,7 +164,7 @@ Raw traffic JSON is kept as a session artifact outside the repository.
 Seven public repositories. README source was read through the GitHub API on 2026-12-06 08:08Z (source evidence, not
 rendered pages; time claims were not tested). Each repository is pinned to an immutable commit and README blob.
 
-| Repository | Commit SHA (12) | README blob (12) | README lines | Licence | Stars / forks | Observed |
+| Repository | Commit SHA (12; full SHA in section 14) | README blob (12) | README lines | Licence | Stars / forks | Observed |
 |------------|-----------------|------------------|--------------|---------|---------------|----------|
 | [langchain-ai/langchain](https://github.com/langchain-ai/langchain/tree/92755211c7b9) | `92755211c7b9` | `aeea8c38765f` | 80 | MIT | 150,440 / 25,241 | 2026-12-06 |
 | [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph/tree/1947e3b58703) | `1947e3b58703` | `97c31e9cb4d8` | 82 | MIT | 45,899 / 7,956 | 2026-12-06 |
@@ -189,12 +189,12 @@ Structural patterns per repository (README source):
 | Repository | Headline | Quick Start placement | Path and barriers | Demo material | Call to action | Applicable pattern | Unsuitable for Intergrax |
 |------------|----------|-----------------------|-------------------|---------------|----------------|--------------------|--------------------------|
 | langchain | short category line, L12 | `## Quickstart` L29; `uv add langchain` L32; runnable 2-line block L35-40 | provider API key implied by the model string at L38, not stated | logo only | install, then docs | Quick Start within the first ~30 lines; beginner redirect L26-27 | download badges, platform upsell |
-| langgraph | low-level orchestration for stateful agents, L12; named customers L24 | `pip install` L27; no runnable code; Quick Start is a link at L65 | install only | logo only | link-out | durable execution and human-in-the-loop feature framing L39-43 | no code path |
+| langgraph | one-sentence description of the library's layer and purpose, L12; list of adopters L24 | `pip install` L27; no runnable code; Quick Start is a link at L65 | install only | logo only | link-out | durable execution and human-in-the-loop feature framing L39-43 | no code path |
 | crewAI | headline L56 | `### Getting Started` L152; install L199-227; run `crewai create/install/run` L262, L378-379 | Python 3.10-3.13, `uv`, provider key, optional search key (L370-373) | videos L156, L415-433; banner L139 | L23, L554 | table of contents, "when to use", telemetry disclosure L588-617, FAQ | 739-line README; commercial control-plane section L67-81 before Quick Start; stale sample output L245 |
 | autogen (archived) | L16 against caution L18-31 | Installation L33; Quickstart L49; Hello World L57-69 | OpenAI key L51 | screenshots L180, L194 | L202-208 | honest status notice with migration route at the top | working Quick Start beneath an archive warning |
-| agent-framework | L12-14; fit check L31-38 | `pip install` L84; Quickstart L108; runnable L114-142 | Azure CLI login L116; Foundry project and endpoint L125-132 | intro video L19-29 | L203-207 | "Is this the right framework for you?" fit check, troubleshooting table, design-document links L229-230 | cloud-account-bound Quick Start |
-| agno | Build/Run/Automate L12, L17-21 | `## Get started` L31 is a prompt for a coding agent (L35-39); no manual install | Postgres L43 | logo only | L84-88 | capability-to-docs table L60-72; telemetry opt-out L96 | no manual Quick Start; hosted UI dependence |
-| temporal | durable execution platform L23-24 | Getting Started L33-40; `brew install temporal` L38; `temporal server start-dev` L39 | local dev server | video thumbnail L29; Web UI at `localhost:8233` L60 | L76 | two-command local start; explicit "what this repository contains" L64; short README | heavy badges |
+| agent-framework | L12-14; fit check L31-38 | `pip install` L84; Quickstart L108; runnable L114-142 | Azure CLI login L116; Foundry project and endpoint L125-132 | intro video L19-29 | L203-207 | fit-check section, troubleshooting table, design-document links L229-230 | cloud-account-bound Quick Start |
+| agno | three-part capability framing, L12, L17-21 | `## Get started` L31 is a prompt for a coding agent (L35-39); no manual install | Postgres L43 | logo only | L84-88 | capability-to-docs table L60-72; telemetry opt-out L96 | no manual Quick Start; hosted UI dependence |
+| temporal | short statement of what the platform is, L23-24 | Getting Started L33-40; `brew install temporal` L38; `temporal server start-dev` L39 | local dev server | video thumbnail L29; Web UI at `localhost:8233` L60 | L76 | two-command local start; explicit "what this repository contains" L64; short README | heavy badges |
 
 ## 7. Rubric
 
@@ -280,9 +280,9 @@ Intergrax scores (baseline commit):
 |-----------|-------|----------|
 | C1 | 2 | README L1-9 abstract; three blockquotes L15-23 before any path |
 | C2 | 1 | No command in the README; Quick Start heading L205; rendered at 8819 px desktop, 9528 px mobile (section 4) |
-| C3 | 2 | LKW Quick Start L9-17: Git, Docker with Compose, `uv`, at least 20 GiB, image downloads; duration unmeasured |
+| C3 | 2 | LKW Quick Start L9-17: Git, Docker with Compose, `uv`, at least 20 GiB, Docker image downloads and, with Ollama providers, model downloads (L17, L174-176); duration unmeasured |
 | C4 | 2 | Hero diagram L25-31 and evidence-gate diagram; expected output `AURORA-17` exists only as text; no screenshot, animation or video of a run |
-| C5 | 2 | 478 lines, about 20 H2 sections, notice repeated three times (L15-17, L33, L468-470) |
+| C5 | 2 | 478 lines, 13 second-level sections (plus 6 third-level), notice repeated three times (L15-17, L33, L468-470) |
 | C6 | 3 | Choose your path L40-56 and the documentation map, but 7 audiences and 171 links compete |
 | C7 | 1 | LICENSE section 2: no right to run; README L244 invites running; LKW Quick Start has no notice |
 | C8 | 2 | Collaboration and partner routes exist; discussions off, no issue template, no releases |
@@ -298,13 +298,13 @@ Collaborate.
 | ID | Severity | Journey | Evidence | Consequence | Correction | Owner | Acceptance condition | Dependencies |
 |----|----------|---------|----------|-------------|------------|-------|----------------------|--------------|
 | DXA-F01 | Critical | Try | README has no runnable command; Quick Start heading L205, rendered at 8819 px desktop / 9528 px mobile; commands only in LKW Quick Start L23-27 | A visitor must read most of the page to learn how to run the project | Place the primary Quick Start route in the first 30-40 source lines with validated rendering | DXA-03 | Rendered README shows the primary route in the first screens, validated on desktop and mobile | DXA-02 for final wording |
-| DXA-F02 | Critical | Try | README L244 invites running; LICENSE sections 2, 3, 9; LKW Quick Start has no notice; Builder Quick Start L3-9 is correct | Readers may run without permission; documents are inconsistent | Add a consistent permission notice to README and LKW Quick Start now (DXA-03, DXA-05); decide evaluation options (DXA-06) | DXA-06, DXA-03 | Every onboarding document states the same permission position; any change of rights has a Project Owner decision and legal review | DXA-06 decision for any rights change |
+| DXA-F02 | Critical | Try | README L244 invites running; LICENSE sections 2, 3, 9; LKW Quick Start has no notice; Builder Quick Start L3-9 is correct | The README does carry the proprietary notice (L15-17, L33, L466-470); the defect is that README L244 and the LKW Quick Start invite running without a local permission statement, so documents are inconsistent | Add a consistent permission notice to README and LKW Quick Start now (DXA-03, DXA-05); decide evaluation options (DXA-06) | DXA-06, DXA-03 | Every onboarding document states the same permission position; any change of rights has a Project Owner decision and legal review | DXA-06 decision for any rights change |
 | DXA-F03 | High | Understand | README L1-9 abstract; three blockquotes L15-23 before any path | Visitor cannot tell within seconds what the project does or what to do next | Define audiences, category and a concise value proposition, then apply it to the opening | DXA-02 | Approved positioning without unsupported superiority or production-readiness claims | DXA-01 |
 | DXA-F04 | Medium | Build | Builder Quick Start L50, L59 require `main`; `main` is 1868 commits behind; repository homepage points at `main` | Builder users may clone a stale branch; broken first impression | Correct branch references in documentation; update the homepage (a GitHub setting) | DXA-05, DXA-12 | No obsolete branch reference in public onboarding documents; homepage resolves to current content | Authority for the GitHub setting change |
-| DXA-F05 | High | Try | README L244 names Windows, Linux and macOS; LKW Quick Start L166 limits certification, L35-46 records one run on an unstated OS | Platform support is implied beyond what was tested | Qualify each platform separately; claim only what was tested | DXA-07 | Per-OS results recorded; documents claim only tested platforms | DXA-03 for wording |
-| DXA-F06 | Medium | Try | LKW Quick Start L9-17 prerequisites; L17 duration "not yet externally validated"; L174 first-run downloads | High effort before any value is seen; time unknown | Measure timing categories separately; design a lightweight path | DXA-07, DXA-08 | Measured results by timing category; lightweight path independently reproduced | DXA-06 for execution rights |
+| DXA-F05 | High | Try | README L244 names Windows, Linux and macOS; LKW Quick Start L166 limits certification, L35-49 records one run on an unstated OS | Platform support is implied beyond what was tested | Qualify each platform separately; claim only what was tested | DXA-07 | Per-OS results recorded; documents claim only tested platforms | DXA-03 for wording |
+| DXA-F06 | Medium | Try | LKW Quick Start L9-17 prerequisites; L17 duration "not yet externally validated"; L174-176 first-run image and Ollama model downloads | High effort before any value is seen; time unknown | Measure timing categories separately; design a lightweight path | DXA-07, DXA-08 | Measured results by timing category; lightweight path independently reproduced | DXA-06 for execution rights |
 | DXA-F07 | Medium | Evidence | `AURORA-17` expected output is text only; no screenshot, animation or video of a run in README | The reader cannot see the product behave without running it | Add genuine output evidence and, later, recorded demonstrations | DXA-04, DXA-09, DXA-11 | Published material reflects actual behaviour and states its limitations | DXA-07, DXA-08 for genuine runs |
-| DXA-F08 | Medium | Understand | 478 lines, about 20 H2 sections; notice at L15-17, L33, L468-470 | Density and repetition obscure the primary route | Condense and link to canonical documents; state the notice once clearly | DXA-03, DXA-04 | README length and structure reviewed against the information architecture in section 9 | DXA-02 |
+| DXA-F08 | Medium | Understand | 478 lines, 13 second-level sections (plus 6 third-level); notice at L15-17, L33, L468-470 | Density and repetition obscure the primary route | Condense and link to canonical documents; state the notice once clearly | DXA-03, DXA-04 | README length and structure reviewed against the information architecture in section 9 | DXA-02 |
 | DXA-F09 | Low | Collaborate | 0 releases, 0 tags; discussions disabled; no issue template; referrers github.com only | Few signalled routes for feedback; no release presentation | Define feedback routes and release presentation with applicable authority | DXA-12 | Approved routes published; settings changes made by the party with authority | Authority for GitHub settings |
 | DXA-F10 | Low | Evidence | Traffic section 5: 13,318 clones dominated by automation; 36 unique viewers | Aggregate traffic cannot support adoption conclusions | Build a privacy-respecting measurement baseline with explicit attribution limits | DXA-13 | Baseline with stated limits; observation windows reported | DXA-03 publication date |
 
@@ -408,15 +408,15 @@ No legal advice. No change to rights is made or proposed here.
 
 ## 14. Sources
 
-Repository pages pinned to commits (observed 2026-12-06):
+Repository pages pinned to full 40-character commit SHAs (observed 2026-12-06):
 
-- <https://github.com/langchain-ai/langchain/tree/92755211c7b9>
-- <https://github.com/langchain-ai/langgraph/tree/1947e3b58703>
-- <https://github.com/crewAIInc/crewAI/tree/4a8b2e56c9d8>
-- <https://github.com/microsoft/autogen/tree/8390985108cb>
-- <https://github.com/microsoft/agent-framework/tree/567e4d458b59>
-- <https://github.com/agno-agi/agno/tree/1999ff790dae>
-- <https://github.com/temporalio/temporal/tree/c973d3f23eac>
+- <https://github.com/langchain-ai/langchain/tree/92755211c7b991226b0ff42dfdfffce1b5c7968f>
+- <https://github.com/langchain-ai/langgraph/tree/1947e3b58703d9a1f62db6a29af3376c44ad0c25>
+- <https://github.com/crewAIInc/crewAI/tree/4a8b2e56c9d81348f1cfc2eea899eb3e6c079946>
+- <https://github.com/microsoft/autogen/tree/8390985108cb1e3881f5f7297765758d8ad2540c>
+- <https://github.com/microsoft/agent-framework/tree/567e4d458b59b83ac9b19088a43a2853094c6df1>
+- <https://github.com/agno-agi/agno/tree/1999ff790dae5748c7c1674a96d8fba2a2abcf5b>
+- <https://github.com/temporalio/temporal/tree/c973d3f23eacddea94d872aad63335fc4008d59c>
 
 Internal files at the baseline commit:
 
