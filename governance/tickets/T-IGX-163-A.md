@@ -12,8 +12,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-163-A.md
 
 ## Approved
 
-Approval is pending; the delegate session will record it under
-`docs/project/maintainers/qualification/DELEGATION_RECORD_DXA_CLOSEOUT.md`.
+Approved: operator-delegate @ 2026-12-06T12:05:00+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_DXA_CLOSEOUT.md@af8d75a1c46c2d3806785e76be3c10348f23f367
+Delegate session: local_4d11ddef-f07e-476e-8ee8-330b0f89c8a8
 
 Implementer session: local_ce4826af-77e1-479a-81d9-c9c513446188
 
@@ -29,6 +30,19 @@ Implementer session: local_ce4826af-77e1-479a-81d9-c9c513446188
 DXA-03..DXA-13, README, LICENSE, Quick Start, product paths, `.github/`, governance policies, GitHub settings, any
 approval or review field of another ticket.
 
+## Review
+
+Review: PASS @ 87f97d77caace69b66f3d99e5dc79fd62f48fc84
+Reviewer session: local_73055c85-0d83-4e27-a348-5602ed7fd975
+
+Findings: no defects. PR head moved from 5e94dc120 (ancestor) to 87f97d77c, a merge of `development` that adds no PR
+content; the reviewed diff is the same three PR commits. The diff touches only write-set files (roadmap, T-IGX-155-A,
+T-IGX-158-A, T-IGX-163-A); only lifecycle state and a Closeout section changed in the two closed tickets, and no
+Approved or Review field of another ticket changed. Statuses are truthful (DXA-01 not independent, DXA-02 reviewed by
+separate session local_1630135e). CI lists and merge commits match PR #950 and #957. Roadmap rows and section 10 are
+consistent and the DXA-03 row is untouched. Plan digest matches, `verify_ticket_approvals` passes,
+`git diff --check` is clean, English only, no AI attribution.
+
 ## Lifecycle state
 
-plan_pending
+plan_approved

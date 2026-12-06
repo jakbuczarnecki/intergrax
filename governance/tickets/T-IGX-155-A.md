@@ -48,6 +48,13 @@ DXA-02..DXA-13, root `README.md`, `LICENSE`, Quick Start documents and scripts, 
 documents, other roadmaps, `.github/`, governance policies, hooks, role registry, agent configuration, GitHub
 settings and metadata.
 
+## Closeout
+
+Closed by T-IGX-163-A. Implementation merged in PR #950 (merge a383831f3f1f332dd1e2444c6f8e35b64a12d01c, PR head 7e821ca83). CI at merge: every check that ran on the PR head concluded SUCCESS (ent-audit-fast, arch-freeze-manifest-drift, boundary-gates, enterprise-debt-register, held-path-freeze, ticket-governance, ent-audit-pr-gate, ci-smoke, governance-fast, evol-x-b4-preflight, governance-policy-pin, adas-tests); the tier and qualification jobs were SKIPPED; no check failed.
+Independence is not claimed: the review above was by an `igx-reviewer` subagent of the implementer session, not a
+separate session, and the parent session was not Sonnet; the PR was therefore not eligible for agent merge. No approval
+or review field of this ticket was changed by the closeout.
+
 ## Lifecycle state
 
-plan_approved
+closed
