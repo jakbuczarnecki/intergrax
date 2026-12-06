@@ -34,7 +34,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
     # T-IGX-154-A (intentional): implementer sentence (A4), a9532251 -> d2add09e.
-    "governance/agent-control-plane": "d2add09ed9bdf1b760d17355b79c1ff9430efbd1",
+    # T-IGX-170-A (intentional): D-9 delegate/reviewer commit sentence in role_registry.yaml, d2add09e -> 63f77efd.
+    "governance/agent-control-plane": "63f77efd1dea9bd1d247d6d078382829e684c387",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.

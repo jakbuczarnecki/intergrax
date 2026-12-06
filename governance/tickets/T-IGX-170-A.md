@@ -38,7 +38,24 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
 - Wave PR (records and ticket scaffolds, Operator-merged): this ticket and plan, T-IGX-171-A, T-IGX-172-A with plans,
   and the wave record `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`.
 - DoD evidence (DoD-1..DoD-7, plan section 3): to be recorded here after the wave steps run.
+- 2026-12-06 implementation (Implementer session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5), one Operator-merged PR:
+  - Step 0 (D-9 VERIFY): PR #949 committed the T-IGX-154-A delegate approval and closure in one commit (2b458a5a6)
+    on branch `igx/t-igx-154-a-delegate-approval`; no role registry grant existed for it, so no different
+    established route; the D-9 sentence is kept.
+  - `governance/agent-control-plane/role_registry.yaml` (D-9): header sentence: the Delegate session and Reviewer
+    session named in an approved ticket may commit only their own approval block or review lines in that ticket
+    file, on that ticket's branch; no other `may_commit` granted. All `may_commit` values unchanged.
+  - `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`: section "EXEC-ENV decision wave 1" with rows EXEC-ENV-W1-D4 (F07,
+    A6 text), -D5 (F06), -D10 (F08), -D8, each a marked transcription (not Operator-written) of the 2026-12-06
+    Operator chat decision, citing `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d`.
+  - `governance/tickets/T-IGX-152-A.md` (D-7): lifecycle `closed`, checkpoint line added.
+  - `tests/unit/governance/test_claude_surface_unchanged.py` (plan amendment, record A1): `governance/agent-control-plane`
+    tree pin re-pinned d2add09e -> 63f77efd with a `# T-IGX-170-A (intentional)` comment.
+  - Re-approval: plan digest 3492b41d (amendment 380e849ad), delegate approval under
+    `DELEGATION_RECORD_EXEC_ENV_WAVE_1_A1.md` at 2e347d50b.
+  - DoD status: DoD-5 register rows F06/F07/F08 recorded here (A7 part outside this ticket); DoD-6 152-A part
+    recorded here. DoD-1..DoD-4 and DoD-7 follow from later wave steps (X2-X7).
 
 ## Lifecycle state
 
-plan_approved
+ready_for_audit

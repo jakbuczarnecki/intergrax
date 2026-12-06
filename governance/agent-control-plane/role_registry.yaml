@@ -5,6 +5,9 @@
 # only paths in the default-deny agent_mergeable list of governance/merge_policy/protected_paths.yaml are
 # agent-merged; every other PR stays Operator-merged. Default may_merge false.
 # A subagent may commit only when maps_to has may_commit true. Existing roles retain their rules.
+# T-IGX-170-A (EXEC-ENV wave 1 D-9): the Delegate session and the Reviewer session named in an approved ticket may
+# commit only their own approval block or review lines in that ticket file, on that ticket's branch; this grants
+# no other may_commit.
 # OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
 # igx-implementer and best-of-n-runner max_parallel stays 2 until a recorded resource benchmark.
