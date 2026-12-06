@@ -79,7 +79,8 @@ roles:
       `Review: PASS @ <sha>`; for every other ticket the merging session still differs from the reviewer. No
       Implementer session (current or previous) of a ticket can review or merge it. T-IGX-178-A: the reviewer
       session records its PASS only with `igx_gov review-record` (ticket Review/Lifecycle lines, own PR branch,
-      fast-forward); it commits nothing else.
+      fast-forward); for an already merged PR the same command records it after the merge (new branch and PR);
+      it commits nothing else.
     allowed_skills:
       - igx-devos-role-reviewer
     may_commit: false

@@ -58,7 +58,7 @@ class Fake:
     """Real git in ``repo``; GitHub, fetch, ls-remote and push are simulated."""
 
     def __init__(self, repo: Path, sha: str, **pr: object) -> None:
-        self.repo, self.sha, self.pushed = repo, sha, []
+        self.repo, self.sha, self.pushed, self.created = repo, sha, [], []
         self.pr = {
             "number": 7,
             "state": "OPEN",
@@ -80,6 +80,9 @@ class Fake:
         if cmd[:2] == ["git", "push"]:
             self.pushed.append(cmd[-1])
             return 0, "", ""
+        if cmd[:3] == ["gh", "pr", "create"]:
+            self.created.append(cmd)
+            return 0, "https://example.invalid/pull/9" + chr(10), ""
         done = _git(self.repo, *cmd[1:], env=env)
         return done.returncode, done.stdout, done.stderr
 
@@ -179,3 +182,80 @@ def test_unreadable_ticket_history_is_a_tool_failure(repo: Path) -> None:
     with pytest.raises(am.ToolError):
         am.history_implementers(run, sha, TICKET)
     assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_TOOL and run.pushed == []
+
+
+def _landed(repo: Path, *, tamper: bool = False) -> tuple[str, str]:
+    """PR head (changes code.py) and its squash-like merge commit on the base; ``tamper`` lands different content."""
+    base = _head(repo)
+    (repo / "code.py").write_text("x = 2" + chr(10), encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "pr work")
+    sha = _head(repo)
+    tree = _git(repo, "rev-parse", f"{sha}^{{tree}}").stdout.strip()
+    if tamper:
+        (repo / "code.py").write_text("x = 3" + chr(10), encoding="utf-8")
+        _git(repo, "add", "code.py")
+        tree = _git(repo, "write-tree").stdout.strip()
+    merged = _git(repo, "commit-tree", tree, "-p", base, "-m", "squash (#7)").stdout.strip()
+    _git(repo, "update-ref", am.BASE_REF, merged)
+    return sha, merged
+
+
+def test_merged_pr_review_is_recorded_on_a_new_branch_and_opens_a_pr(repo: Path) -> None:
+    sha, merged = _landed(repo)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER) == 0
+    commit, ref = run.pushed[0].split(":", 1)
+    assert ref == f"refs/heads/igx/review-t-igx-900-a-{sha[:8]}"
+    assert _git(repo, "rev-parse", f"{commit}^").stdout.strip() == merged
+    assert _git(repo, "diff", "--name-only", merged, commit).stdout.split() == [TICKET]
+    text = _git(repo, "show", f"{commit}:{TICKET}").stdout
+    assert f"Reviewed PR: #7 merged as {merged}" in text
+    cmd = run.created[0]
+    assert cmd[cmd.index("--title") + 1] == "T-IGX-900-A: record independent review PASS after merge"
+    assert cmd[cmd.index("--body") + 1].count(f"Ref: {TICKET}") == 1
+    # The merge guard classifies the record PR and accepts the identity; a landed tamper is refused.
+    assert am.is_review_record(run, [TICKET], commit, TICKET)
+    verdict = am.Verdict()
+    am.check_review_record(run, text.split("## Review", 1)[1], sha, TICKET, verdict)
+    assert verdict.errors == []
+
+
+def test_merged_pr_dry_run_pushes_nothing_and_opens_no_pr(repo: Path) -> None:
+    sha, merged = _landed(repo)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER, dry_run=True) == 0
+    assert run.pushed == [] and run.created == []
+
+
+def test_merged_pr_refuses_when_the_landed_change_differs(repo: Path) -> None:
+    sha, merged = _landed(repo, tamper=True)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_FAIL
+    assert run.pushed == [] and run.created == []
+
+
+@pytest.mark.parametrize("session", [IMPL, PREV])
+def test_merged_pr_refuses_an_implementer_reviewer(repo: Path, session: str) -> None:
+    sha, merged = _landed(repo)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    assert review_record.record(run, 7, TICKET, sha, session) == am.EXIT_FAIL and run.pushed == []
+
+
+def test_merged_pr_refuses_a_head_that_is_not_the_reviewed_sha(repo: Path) -> None:
+    sha, merged = _landed(repo)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged}, headRefOid="b" * 40)
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_FAIL and run.pushed == []
+
+
+def test_record_pr_check_refuses_a_landed_tamper(repo: Path) -> None:
+    sha, merged = _landed(repo, tamper=True)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    body = chr(10).join(
+        ["", f"Review: PASS @ {sha}", f"Reviewer session: {REVIEWER}", f"Reviewed PR: #7 merged as {merged}", ""]
+    )
+    verdict = am.Verdict()
+    am.check_review_record(run, body, sha, TICKET, verdict)
+    assert any("landed change differs" in e for e in verdict.errors)
+    verdict = am.Verdict()
+    am.check_review_record(run, body.replace("#7 merged", "#7 merged ").replace(merged, "e" * 40), sha, TICKET, verdict)
+    assert any("not MERGED" in e or "lacks" in e for e in verdict.errors)

@@ -17,11 +17,13 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
   neither takes the plan over nor silences it by accident (a process control: the flags are self-asserted);
 * a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
 * allow when that text starts with ``WAITING:`` (the plan stays active);
+* an ``ESCALATION:`` without one of the five Operator types (architecture, scope-cost, contradiction,
+  forbidden-action, missing-access) is blocked once; the same stop again passes (no loop);
 * ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
   continue with the next independent step"); otherwise allowed (the plan stays active);
 * ``PLAN COMPLETE`` clears the active plan only when every step is done; with an unblocked open step it is blocked
   with the open step named, and with a blocked ``- [!]`` step it is refused (the plan stays active: report
-  ``ESCALATION:`` or finish the blocked step);
+  ``ESCALATION: <type>`` or ``WAITING: <operator action>`` or finish the blocked step);
 * allow when no unblocked open step is left (the plan is cleared when every step is done, kept when some is blocked);
 * otherwise continue with the next open step.
 
@@ -222,6 +224,19 @@ def _decide_pending(root: Path, data: dict) -> dict | None:
     return {"decision": "block", "reason": reason}
 
 
+_ESCALATION_TYPE_RE = re.compile(
+    r"\s*<?(?:architectur\w*|scope(?:[-_ ]?cost)?|cost|contradiction|forbidden(?:[-_ ]?action)?|"
+    r"missing[-_ ]?access|access)\b",
+    re.IGNORECASE,
+)
+
+
+def _escalation_type_ok(text: str) -> bool:
+    """``ESCALATION:`` must name one of the five Operator types (architecture, scope-cost, contradiction,
+    forbidden-action, missing-access); anything else is a procedural question the agent decides itself."""
+    return bool(_ESCALATION_TYPE_RE.match(text[len("ESCALATION:") :]))
+
+
 def _emit(payload: dict) -> int:
     sys.stdout.write(json.dumps(payload))
     return 0
@@ -379,6 +394,15 @@ def decide(root: Path, data: dict) -> dict | None:
     if text.startswith("WAITING:"):
         _save_state(root, keep)
         return None
+    if text.startswith("ESCALATION:") and not _escalation_type_ok(text) and state.get("bad_escalation") != signature:
+        _save_state(root, {**keep, "bad_escalation": signature})
+        reason = (
+            "Not an Operator escalation type. Decide procedural choices (review recording, tests, retry, next task, "
+            "reversible steps) from the rules and continue; Operator-reserved merges are reported with "
+            "`WAITING: operator merge PR #<n>`. Types: architecture, scope-cost, contradiction, forbidden-action, "
+            "missing-access."
+        )
+        return {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
     if text.startswith("ESCALATION:"):
         if not open_steps or state.get("escalated") == signature:
             _save_state(root, keep)
@@ -408,7 +432,8 @@ def decide(root: Path, data: dict) -> dict | None:
             }
         reason = (
             f"PLAN COMPLETE refused: blocked plan step `- [!]` remains: {blocked[0][:160]}. Report "
-            "ESCALATION: <type> for it, or finish the blocked step; the plan stays active."
+            "ESCALATION: <type> or WAITING: <operator action> for it, or finish the blocked step; "
+            "the plan stays active."
         )
         result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
         _save_state(root, {**keep, "signature": pc_sig, "blocks": pc_blocks})

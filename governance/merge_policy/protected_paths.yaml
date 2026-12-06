@@ -5,6 +5,14 @@
 # prefixes. A path is agent-mergeable only when it matches agent_mergeable and no never_agent_mergeable or
 # protected_paths entry (default deny: everything else, e.g. AGENTS.md, CLAUDE.md, .cursor/, .claude/, .codex/,
 # .githooks/, .github/, scripts/, agent-env/, pyproject.toml, uv.lock, governance/ other than tickets).
+# Tiers per path: `operator` (always Operator merge), `elevated` (mandate_mergeable: agent merge only for a mandate
+# ticket whose mandate covers the path, all of C1-C7 green and the non-weakening check passing), `product`.
+# Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
+# mandate_mergeable > any other protected_paths entry (directory prefix or glob) > mandate_mergeable (directory or
+# file; but a never_agent_mergeable file/glob entry such as **/conftest.py beats a mandate_mergeable DIRECTORY entry)
+# > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
+# path (mandates, control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
+# policy invalid (exit 3). A new tier-3 hit never short-circuits C1-C7: they still run and are all reported.
 schema: intergrax.agent_merge_policy.v1
 base_branch: development
 
@@ -19,6 +27,15 @@ agent_mergeable:
   # Tickets and plans fall under the approval-block rule in agent_merge.py (other tickets' protected fields -> exit 3).
   - governance/tickets/T-IGX-*.md
   - governance/tickets/plans/PLAN_T-IGX-*.md
+
+# Elevated risk (publication tiers): merged by an agent only under a mandate (see header). Explicit entries only.
+# unit-tests.yml is deliberately absent: it runs the governance gates.
+mandate_mergeable:
+  - scripts/qualification/
+  - tests/unit/governance/
+  - .github/workflows/boundary-gates.yml
+  - .github/workflows/rag-guard.yml
+  - .github/workflows/llm-adapters-guard.yml
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:

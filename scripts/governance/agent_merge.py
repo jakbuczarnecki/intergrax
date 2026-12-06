@@ -52,6 +52,13 @@ must hold, otherwise nothing is merged:
   accepted only as a validating ``operator-delegate`` block (exit 3 otherwise). A record that names the ticket only
   by range, wildcard or prose is exit 3 (Operator merge or exact-ID addendum). The same grammar decides C7.
 
+Publication tiers (``mandate_mergeable`` in the policy): a path is ``product``, ``elevated`` or ``operator``. An
+elevated path is agent-mergeable only for a mandate ticket, with C1-C7 green and ``check_non_weakening`` passing.
+C8 never short-circuits: when only operator-tier paths fail, the tool prints ``OPERATOR MERGE READY`` and exits 3.
+C4 also accepts (a) a branch updated with parallel development when the net change at the head equals the net
+change at the reviewed sha (per-file patch ids), and (b) a ``review_record`` PR (ticket-only, ``Reviewed PR: #<n>
+merged as <oid>``) for a PR that was merged before its review was recorded.
+
 Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
 (exit 3 on any difference). After the merge the merge commit is verified: merge parents (base, head), squash parent
 base, tree equal to the clean ``git merge-tree --write-tree`` result of base and head (a head behind base is
@@ -68,6 +75,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import re
 import subprocess
@@ -298,6 +306,15 @@ class Policy:
     never: tuple[str, ...] = ()
     expected_red: tuple[dict[str, Any], ...] = ()
     informational_checks: tuple[str, ...] = ()
+    elevated: tuple[str, ...] = ()
+
+
+# Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
+AUTHORITY_PATHS = (
+    "governance/mandates/", "governance/agent-control-plane/", "governance/merge_policy/", "scripts/hooks/",
+    "scripts/governance/agent_merge.py", "scripts/governance/igx_gov/", "scripts/governance/mandate.py",
+    "scripts/governance/sync_agent_env.py", "agent-env/", ".claude/", ".cursor/", "governance/TRUSTED_POLICY_PIN.yaml",
+)  # fmt: skip
 
 
 def load_policy(text: str) -> Policy:
@@ -322,6 +339,12 @@ def load_policy(text: str) -> Policy:
     informational = tuple(info_raw)
     if overlap := sorted(set(informational) & set(required)):
         raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
+    elevated = tuple(str(p) for p in data.get("mandate_mergeable") or ())
+    for entry in elevated:
+        low = entry.casefold()
+        for auth in AUTHORITY_PATHS:
+            if is_protected(entry, [auth]) or (low.endswith("/") and auth.casefold().startswith(low)):
+                raise ValueError(f"merge policy mandate_mergeable entry {entry!r} matches authority path {auth!r}")
     return Policy(
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
@@ -332,6 +355,7 @@ def load_policy(text: str) -> Policy:
         never=never,
         expected_red=tuple(expected),
         informational_checks=informational,
+        elevated=elevated,
     )
 
 
@@ -371,13 +395,29 @@ def is_protected(path: str, patterns: Sequence[str]) -> bool:
     return False
 
 
+def _explicit(patterns: Sequence[str]) -> list[str]:
+    """File entries: no directory prefix and no glob."""
+    return [p for p in patterns if not p.endswith("/") and "*" not in p and "?" not in p]
+
+
+def path_tier(path: str, policy: Policy) -> str:
+    """``product`` | ``elevated`` | ``operator``; precedence documented in the policy header."""
+    if is_protected(path, policy.protected):
+        if is_protected(path, _explicit(policy.protected)):
+            return "operator"
+        return "elevated" if is_protected(path, _explicit(policy.elevated)) else "operator"
+    if is_protected(path, policy.elevated):
+        # A never entry that is a file or glob (e.g. conftest.py) beats a directory entry of mandate_mergeable.
+        never_files = [n for n in policy.never if not n.endswith("/")]
+        return "operator" if is_protected(path, never_files) else "elevated"
+    if is_protected(path, policy.never):
+        return "operator"
+    return "product" if is_protected(path, policy.mergeable) else "operator"
+
+
 def is_agent_mergeable(path: str, policy: Policy) -> bool:
-    """Default deny: allowlisted and hit by no ``never_agent_mergeable`` or ``protected_paths`` entry."""
-    return (
-        is_protected(path, policy.mergeable)
-        and not is_protected(path, policy.never)
-        and not is_protected(path, policy.protected)
-    )
+    """Default deny: only the ``product`` tier is agent-mergeable without a mandate."""
+    return path_tier(path, policy) == "product"
 
 
 def is_file_exchange(files: Sequence[str], policy: Policy) -> bool:
@@ -554,10 +594,139 @@ class Verdict:
     ticket: str | None = None
     head: str | None = None
     errors: list[str] = field(default_factory=list)
+    operator_paths: list[str] = field(default_factory=list)
+    operator_error: str = ""
+
+    @property
+    def operator_ready(self) -> bool:
+        """Only the Operator-reserved path failure remains (review recorded, checks green, nothing else failing)."""
+        return bool(self.operator_paths) and self.errors == [self.operator_error]
 
     def fail(self, message: str, code: int = EXIT_FAIL) -> None:
         self.errors.append(message)
         self.code = max(self.code, code)  # EXIT_HUMAN (3) outranks EXIT_FAIL (2)
+
+
+REVIEWED_PR_RE = re.compile(r"^Reviewed PR:\s*#([0-9]+) merged as ([0-9a-f]{40})\s*$", re.MULTILINE)
+SKIP_RE = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)|pytest\.skip\(|pytest\.xfail\(")
+TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE)
+
+
+def patch_id(diff_text: str) -> str:
+    """Whitespace-sensitive patch id: the +/- lines of a ``-U0`` diff, without index and hunk-position lines."""
+    keep = [ln for ln in diff_text.splitlines() if ln[:1] in "+-" or ln.startswith("diff --git")]
+    joined = chr(10).join(keep)
+    return hashlib.sha1(joined.encode("utf-8", "replace"), usedforsecurity=False).hexdigest()  # noqa: S324
+
+
+def change_signature(run: Runner, old: str, new: str, exclude: Sequence[str] = ()) -> dict[str, str]:
+    """Per-file patch id of the change ``old..new`` (file set = keys), ``exclude`` aside."""
+    skip = {e.casefold() for e in exclude}
+    names = _call(run, "git", "diff", "--name-only", "--no-renames", old, new).splitlines()
+    out: dict[str, str] = {}
+    for name in sorted(n for n in names if n and n.casefold() not in skip):
+        out[name] = patch_id(_call(run, "git", "diff", "-U0", "--no-renames", old, new, "--", name))
+    return out
+
+
+def net_signature(run: Runner, base: str, sha: str, exclude: Sequence[str] = ()) -> dict[str, str]:
+    """Net change of ``sha`` against its merge-base with ``base`` (what the branch would land)."""
+    mb = _call(run, "git", "merge-base", base, sha).strip()
+    return change_signature(run, mb, sha, exclude)
+
+
+def ensure_commit(run: Runner, sha: str, ref: str | None = None) -> None:
+    if run(("git", "cat-file", "-e", f"{sha}^{{commit}}"))[0] != 0 and ref:
+        run(("git", "fetch", "--quiet", "origin", ref))
+
+
+def _blob(run: Runner, rev: str, path: str) -> str | None:
+    code, out, _ = run(("git", "show", f"{rev}:{path}"))
+    return out.replace(chr(13) + chr(10), chr(10)) if code == 0 else None
+
+
+def _triggers(doc: dict[Any, Any]) -> dict[str, Any]:
+    raw = doc.get("on", doc.get(True))  # YAML 1.1 reads a bare ``on`` key as True
+    if isinstance(raw, str):
+        return {raw: None}
+    if isinstance(raw, list):
+        return {str(k): None for k in raw}
+    return {str(k): v for k, v in raw.items()} if isinstance(raw, dict) else {}
+
+
+def _canon(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, default=str)
+
+
+def _workflow_weakened(base: str, head: str) -> list[str]:
+    """Strict: triggers, existing job keys (but ``steps``/``name``) and existing step keys (but ``run``/``name``)
+    stay equal; a step run may only gain lines; unnamed steps stay unchanged; new triggers, jobs, steps are free."""
+    try:
+        old, new = yaml.safe_load(base) or {}, yaml.safe_load(head) or {}
+    except yaml.YAMLError as exc:
+        return [f"unparseable YAML ({str(exc)[:60]})"]
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return ["not a mapping"]
+    problems: list[str] = []
+    new_trig = _triggers(new)
+    for name, value in _triggers(old).items():
+        if name not in new_trig or _canon(new_trig[name]) != _canon(value):
+            problems.append(f"trigger {name!r} removed or changed")
+    old_jobs, new_jobs = old.get("jobs") or {}, new.get("jobs") or {}
+    for jid, ojob in old_jobs.items():
+        njob = new_jobs.get(jid)
+        if not isinstance(njob, dict) or not isinstance(ojob, dict):
+            problems.append(f"job {jid!r} removed")
+            continue
+        for key in sorted((set(ojob) | set(njob)) - {"steps", "name"}):
+            if _canon(ojob.get(key)) != _canon(njob.get(key)):
+                problems.append(f"job {jid!r} key {key!r} changed, added or removed")
+        nsteps = [st for st in njob.get("steps") or () if isinstance(st, dict)]
+        named = {str(st.get("id") or st.get("name")): st for st in nsteps if st.get("id") or st.get("name")}
+        unnamed = [_canon(st) for st in nsteps if not (st.get("id") or st.get("name"))]
+        for st in ojob.get("steps") or ():
+            if not isinstance(st, dict):
+                continue
+            key = str(st.get("id") or st.get("name") or "")
+            if not key:
+                if _canon(st) not in unnamed:
+                    problems.append(f"job {jid!r}: unnamed step changed or removed")
+                continue
+            nst = named.get(key)
+            if nst is None:
+                problems.append(f"step {key!r} of job {jid!r} removed")
+                continue
+            for k in sorted((set(st) | set(nst)) - {"run", "name"}):
+                if _canon(st.get(k)) != _canon(nst.get(k)):
+                    problems.append(f"step {key!r} of job {jid!r} key {k!r} changed, added or removed")
+            have = {ln.strip() for ln in str(nst.get("run") or "").splitlines()}
+            if any(ln.strip() and ln.strip() not in have for ln in str(st.get("run") or "").splitlines()):
+                problems.append(f"step {key!r} of job {jid!r} lost run lines")
+    return problems
+
+
+def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
+    """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
+    mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
+    problems: list[str] = []
+    for path in (f for f in files if path_tier(f, policy) == "elevated"):
+        old, new = _blob(run, mb, path), _blob(run, head, path)
+        if old is None:
+            if new is not None and path.endswith(".py") and SKIP_RE.search(new):
+                problems.append(f"{path}: new file adds skip/xfail")
+            continue
+        if new is None:
+            problems.append(f"{path}: deleted or renamed away")
+        elif path.startswith(".github/workflows/"):
+            problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
+        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
+            lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
+            if lost:
+                problems.append(f"{path}: tests removed {lost[:4]}")
+            if len(SKIP_RE.findall(new)) > len(SKIP_RE.findall(old)):
+                problems.append(f"{path}: skip/xfail added")
+    if problems:
+        verdict.fail(f"C8: elevated path weakened ({problems[:6]}); Operator merge required", EXIT_HUMAN)
 
 
 def _show(run: Runner, sha: str, path: str) -> str:
@@ -689,10 +858,10 @@ def check_implementer_binding(base: str, text: str, verdict: Verdict, where: str
         verdict.fail(f"C1: 'Implementer session:' differs from {where} ({err})", EXIT_HUMAN)
 
 
-def history_implementers(run: Runner, head: str, ticket: str) -> set[str]:
+def history_implementers(run: Runner, head: str, ticket: str, since: str = BASE_REF) -> set[str]:
     """Implementer sessions (current and previous) named by the ticket at any commit in ``origin/development..head``
     (T-IGX-178-A: an implementer renamed inside the PR still counts for C4/C5)."""
-    code, out, err = run(("git", "log", "--format=%H", f"{BASE_REF}..{head}", "--", ticket))
+    code, out, err = run(("git", "log", "--format=%H", f"{since}..{head}", "--", ticket))
     sessions: set[str] = set()
     if code != 0:
         raise ToolError(f"cannot list the history of {ticket} in {BASE_REF}..{head[:12]}: {err.strip()[:200]}")
@@ -784,13 +953,15 @@ def check_ticket(
     verdict: Verdict,
     files: Sequence[str] = (),
     today: date | None = None,
+    *,
+    record: bool = False,
 ) -> None:
     text = _show(run, head, ticket).replace("\r\n", "\n")
     if mandate_mod.has_mandate_line(text):
         impl, base = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
         implementers = all_implementer_sessions(base, text) | ({impl} if impl else set())
         implementers |= history_implementers(run, head, ticket)
-        check_review(run, head, ticket, text, implementers, session, verdict, mandate=True)
+        check_review(run, head, ticket, text, implementers, session, verdict, mandate=True, record=record)
         return
     # T-IGX-177-A: the legacy approval path serves only tickets already on the base (historical obligations).
     if run(("git", "show", f"{BASE_REF}:{ticket}"))[0] != 0:
@@ -837,7 +1008,7 @@ def check_ticket(
         check_delegation(run, block.delegation_path or "", block.delegation_sha or "", ticket, verdict, code)
     implementers = all_implementer_sessions(base_text, text) | ({impl} if impl else set())
     implementers |= history_implementers(run, head, ticket)
-    check_review(run, head, ticket, text, implementers, session, verdict, mandate=False)
+    check_review(run, head, ticket, text, implementers, session, verdict, mandate=False, record=record)
 
 
 def check_review(
@@ -850,6 +1021,7 @@ def check_review(
     verdict: Verdict,
     *,
     mandate: bool,
+    record: bool = False,
 ) -> None:
     """C4 review record and C5 merging session (a mandate ticket may be merged by its reviewer session).
 
@@ -871,10 +1043,13 @@ def check_review(
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
     if reviewer in implementers:
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
-    if reviewer == session and not mandate:
+    if reviewer == session and not mandate and not record:
         verdict.fail("C5: merging session equals the reviewer session")
     if session in implementers:
         verdict.fail("C5: merging session equals the implementer session (current or previous)")
+    if record:
+        check_review_record(run, body, reviewed, ticket, verdict)
+        return
     if reviewed != head:
         code, _, _ = run(("git", "merge-base", "--is-ancestor", reviewed, head))
         if code != 0:
@@ -885,14 +1060,75 @@ def check_review(
         ]
         extra = [p for p in changed if p != ticket]
         if extra:
-            verdict.fail(f"C4: commits after the reviewed {reviewed[:12]} change more than the ticket: {extra[:5]}")
-        elif ticket in changed:
+            # Parallel development merged into the branch: accept only an identical net change (file set + patch ids).
+            ensure_commit(run, reviewed)
+            if net_signature(run, BASE_REF, head, [ticket]) != net_signature(run, BASE_REF, reviewed, [ticket]):
+                verdict.fail(
+                    f"C4: product change after the reviewed sha {reviewed[:12]}; re-review required: {extra[:5]}"
+                )
+                return
+        if ticket in changed:
             code, before, _ = run(("git", "show", f"{reviewed}:{ticket}"))
             sections = ("Review", "Lifecycle state")
             if code != 0 or strip_sections(before, sections) != strip_sections(text, sections):
                 verdict.fail(
                     f"C4: ticket edits after the reviewed {reviewed[:12]} go beyond ## Review / ## Lifecycle state"
                 )
+
+
+def is_review_record(run: Runner, files: Sequence[str], head: str, ticket: str) -> bool:
+    """Ticket-only PR whose ticket changes only in ``## Review`` / ``## Lifecycle state`` and whose last PASS names a
+    ``Reviewed PR: #<n> merged as <oid>`` line."""
+    if [f.casefold() for f in files] != [ticket.casefold()] or not TICKET_PATH_RE.match(ticket.casefold()):
+        return False
+    mb = run(("git", "merge-base", BASE_REF, head))
+    old, new = _blob(run, mb[1].strip(), ticket) if mb[0] == 0 else None, _blob(run, head, ticket)
+    if (
+        old is None
+        or new is None
+        or strip_sections(old, ("Review", "Lifecycle state")) != strip_sections(new, ("Review", "Lifecycle state"))
+    ):
+        return False
+    section = REVIEW_SECTION_RE.search(new)
+    body = section.group(1) if section else ""
+    return bool(REVIEW_RE.findall(body)) and reviewed_pr(body) is not None
+
+
+def reviewed_pr(body: str) -> tuple[int, str] | None:
+    passes = list(REVIEW_RE.finditer(body))
+    if not passes:
+        return None
+    found = REVIEWED_PR_RE.findall(body[passes[-1].end() :])
+    return (int(found[-1][0]), found[-1][1]) if found else None
+
+
+def check_review_record(run: Runner, body: str, reviewed: str, ticket: str, verdict: Verdict) -> None:
+    """C4 for a review-record PR: the named PR is MERGED at the reviewed head and the landed change equals it."""
+    named = reviewed_pr(body)
+    if named is None:
+        verdict.fail("C4: review record lacks 'Reviewed PR: #<n> merged as <oid>'")
+        return
+    number, oid = named
+    pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", "state,headRefOid,mergeCommit,baseRefName"))
+    merge_oid = str((pr.get("mergeCommit") or {}).get("oid") or "")
+    if pr.get("state") != "MERGED" or pr.get("headRefOid") != reviewed or merge_oid != oid:
+        verdict.fail(f"C4: PR #{number} is not MERGED with head {reviewed[:12]} and merge commit {oid[:12]}")
+        return
+    if run(("git", "merge-base", "--is-ancestor", oid, BASE_REF))[0] != 0:
+        verdict.fail(f"C4: merge commit {oid[:12]} is not on origin/{BASE_BRANCH}")
+        return
+    ensure_commit(run, reviewed, f"refs/pull/{number}/head")
+    if error := landed_identity_error(run, oid, reviewed, ticket):
+        verdict.fail(f"C4: {error}")
+
+
+def landed_identity_error(run: Runner, merge_commit: str, reviewed: str, ticket: str) -> str | None:
+    """None when the change that landed (merge commit against its first parent) equals the reviewed candidate."""
+    landed = change_signature(run, f"{merge_commit}^1", merge_commit, [ticket])
+    mb = _call(run, "git", "merge-base", f"{merge_commit}^1", reviewed).strip()
+    if landed != change_signature(run, mb, reviewed, [ticket]):
+        return "landed change differs from the reviewed head; review the landed commit"
+    return None
 
 
 def evaluate(
@@ -909,11 +1145,14 @@ def evaluate(
     head = verdict.head or ""
     files = changed_paths(run, pr, head)
 
-    # C8 first, default deny: only allowlisted paths outside never_agent_mergeable are agent-merged.
-    hits = [p for p in files if not is_agent_mergeable(p, policy)]
+    # C8 default deny by tier: operator-tier paths are collected, never short-circuit C1-C7 (all failures reported).
+    tiers = {p: path_tier(p, policy) for p in files}
+    hits = [p for p, t in tiers.items() if t == "operator"]
+    elevated = [p for p, t in tiers.items() if t == "elevated"]
     if hits:
-        verdict.fail(f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}", EXIT_HUMAN)
-        return verdict
+        verdict.operator_paths = hits
+        verdict.operator_error = f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}"
+        verdict.fail(verdict.operator_error, EXIT_HUMAN)
 
     if not SESSION_RE.match(session):
         verdict.fail("C5: --session is not a host session id (local_/cloud_/remote_<uuid>)")
@@ -960,7 +1199,18 @@ def evaluate(
     verdict.ticket = refs[0]
     if verdict.errors and any(e.startswith("C2") for e in verdict.errors):
         return verdict
-    check_ticket(run, head, refs[0], session, verdict, files, today)
+    record = is_review_record(run, files, head, refs[0])
+    if record:
+        verdict.kind = "review_record"
+    check_ticket(run, head, refs[0], session, verdict, files, today, record=record)
+    if elevated:
+        text = _blob(run, head, refs[0]) or ""
+        if not mandate_mod.has_mandate_line(text):
+            verdict.fail(
+                f"C8: elevated paths {elevated[:4]} need a mandate ticket; Operator merge required", EXIT_HUMAN
+            )
+        else:
+            check_non_weakening(run, head, files, policy, verdict)
     return verdict
 
 
@@ -1095,7 +1345,9 @@ def run_guard(
         verdict = evaluate(
             run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
         )
-        method = merge_method(run, verdict.ticket, verdict.head) if verdict.kind == "ticket" else "squash"
+        method = (
+            merge_method(run, verdict.ticket, verdict.head) if verdict.kind in ("ticket", "review_record") else "squash"
+        )
     except HumanRequired as exc:
         print(f"[FAIL] C8: {exc}", file=sys.stderr)
         print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (fail closed)", file=sys.stderr)
@@ -1105,6 +1357,11 @@ def run_guard(
         return EXIT_TOOL
     for err in verdict.errors:
         print(f"[FAIL] {err}", file=sys.stderr)
+    if verdict.operator_ready:
+        print(
+            f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (review recorded, checks green); "
+            f"Operator-reserved paths: {verdict.operator_paths[:8]}"
+        )
     if verdict.code != EXIT_OK:
         label = "HUMAN_MERGE_REQUIRED" if verdict.code == EXIT_HUMAN else "BLOCKED"
         print(f"[{label}] PR {number}: not {'merged' if action == 'merge' else 'marked ready'}", file=sys.stderr)
