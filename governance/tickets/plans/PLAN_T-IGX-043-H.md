@@ -454,3 +454,23 @@ testing_support/mcp_ac3_strict_product_memory_test_wiring.py
 
 Verification: V4 plus the consumers of the helper. Commits of this amendment go to the branch `af-ptq02-fix` (pull request to `development`), not to `arch-freeze/rw-train`.
 
+## 15. Amendment A6 (2026-12-06): PT-Q02 re-audit fix of the remaining four 043-H V2/V3/V5 reds
+
+The PT-Q02 re-audit (`PT_Q02_REAUDIT_RESULT_2026-12-05.md`, finding 1 and the 043-H row) records four reds in V2, V3 and V5 that are not caused by the V4 helper. They are stale test fixtures: later strict-host guards refuse what the fixtures still build. A6 adds exactly the three test paths below to the test write set. No product file changes, no guard or admission rule is weakened, and no new test is added. Fixtures only supply what the guards require: test durability evidence from the existing runner-backed helper, a loopback OTLP endpoint, a temporary sandbox root, test-only environment values, and a STABLE `qdrant` row with only the client connection doubled (the pattern A5 used).
+
+```
+tests/unit/applications/test_environment_llm_wiring.py
+tests/unit/applications/test_acp_session_host_wiring.py
+applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py
+```
+
+| Path | Red test | Rationale (stale fixture vs. later guard) |
+|---|---|---|
+| `tests/unit/applications/test_environment_llm_wiring.py` | `test_environment_wiring_without_llm_selection_does_not_materialize_adapter` | The product defaults environment is strict. Wiring refuses an empty OTLP endpoint, missing memory durability evidence and a missing sandbox root. The fixture applies the existing strict memory test patches and sets a loopback endpoint and a temporary sandbox root. The assertion (no adapter materialised) is unchanged. |
+| `tests/unit/applications/test_acp_session_host_wiring.py` | the two `test_build_acp_session_host_from_harness_strict_tenant_governance_*` tests | The fixture environment is a strict lab profile. Both memory admission sites (platform wiring and session manager build) refuse with `ORG_STORE_NOT_DURABLE`, then strict composition requires a sandbox root and the diagnostic cursor secret. The fixture seeds the same runner-backed test evidence at both sites and sets the test-only environment values. Tenant assertions are unchanged. |
+| `applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py` | `test_lkw_package_closure_accepts_pipeline_graph_trigger` | The fixture selects the beta `inmemory` vector store, which strict host admission refuses. The fixture selects STABLE `qdrant` with only the client connection doubled. The closure assertions are unchanged. |
+
+Stop condition: if any of the three needs a product change or a relaxed admission rule, the work stops and is reported.
+
+Verification: V2, V3 and V5 (the files of section 7), V4, the consumers of the strict memory test helper, and the three named files. Commits of this amendment go to the branch `af-ptq02-fix` (pull request to `development`).
+
