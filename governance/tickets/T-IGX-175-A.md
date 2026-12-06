@@ -14,7 +14,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-175-A.md
 
 ## Approved
 
-Approved: pending (Operator approval of the plan digest above is required before merge).
+Approved: operator @ 2026-12-06T13:43:38+01:00
+
+Source: the Operator's reply in the implementer chat (English rendering: "Approve digest"), after the plan digest 450d9537ea222e424127588f02c9ed5194b2ac87edccbedc8ae64bff09853f22 was presented.
 
 ## Test contract
 
