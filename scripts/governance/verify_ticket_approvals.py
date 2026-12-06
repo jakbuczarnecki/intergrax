@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from scripts.governance.ticket_approval import (
@@ -44,13 +45,20 @@ TRUSTED_REF = "refs/remotes/origin/development"
 
 
 def _signature(text: str) -> tuple[str, ...]:
-    """The approval line plus the two lines below it (the delegate block), or () when absent."""
+    """The approval line plus the two lines below it (the delegate block), else the ``Mandate:`` lines (T-IGX-177-A)."""
 
     lines = text.replace("\r\n", "\n").split("\n")
     for i, ln in enumerate(lines):
         if ln.startswith("Approved:"):
             return tuple(lines[i : i + 3])
-    return ()
+    return tuple(ln for ln in lines if ln.startswith("Mandate:"))
+
+
+def _reader(git: Git, ref: str | None) -> Callable[[str], str | None] | None:
+    """Mandate reader bound to a trusted ref (T-IGX-177-A); None when the ref cannot be resolved (fail closed)."""
+    if not ref:
+        return None
+    return lambda path: git.show(ref, path)
 
 
 def _approval_commit(git: Git, base: str, path: str, head_text: str) -> str:
@@ -107,7 +115,16 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             if trusted_text is None or ticket_text_digest(trusted_text) != entry.get("ticket_sha256"):
                 known = False
         results.append(
-            check_ticket(git, path, text, commit, exceptions, allow_exceptions=known, allow_historical=True),
+            check_ticket(
+                git,
+                path,
+                text,
+                commit,
+                exceptions,
+                allow_exceptions=known,
+                allow_historical=True,
+                mandate_reader=_reader(git, trusted),
+            ),
         )
     return results
 
@@ -126,7 +143,18 @@ def run_all(git: Git) -> list[TicketResult]:
         text = git.show("HEAD", path)
         if text is None:
             continue
-        results.append(check_ticket(git, path, text, head, exceptions, allow_exceptions=True, allow_historical=True))
+        results.append(
+            check_ticket(
+                git,
+                path,
+                text,
+                head,
+                exceptions,
+                allow_exceptions=True,
+                allow_historical=True,
+                mandate_reader=_reader(git, git.rev_parse(TRUSTED_REF)),
+            )
+        )
     known = set(paths)
     for ticket, entry in sorted(exceptions.items()):
         stale = TicketResult(f"{EXCEPTIONS_REL}#{ticket}")
@@ -164,7 +192,14 @@ def run_ticket(git: Git, root: Path, ticket: Path) -> list[TicketResult]:
     head = git.rev_parse("HEAD") or "HEAD"
     results.append(
         check_ticket(
-            git, rel, path.read_text(encoding="utf-8"), head, exceptions, allow_exceptions=True, allow_historical=True
+            git,
+            rel,
+            path.read_text(encoding="utf-8"),
+            head,
+            exceptions,
+            allow_exceptions=True,
+            allow_historical=True,
+            mandate_reader=_reader(git, git.rev_parse(TRUSTED_REF)),
         ),
     )
     return results

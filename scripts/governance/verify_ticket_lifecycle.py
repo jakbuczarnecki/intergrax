@@ -18,6 +18,8 @@ _LIFECYCLE = _REPO / "governance" / "agent-control-plane" / "task_lifecycle.yaml
 _STATE_RE = re.compile(r"^##\s+Lifecycle state\s*\n+\s*(\w+)\s*$", re.MULTILINE | re.IGNORECASE)
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
+_MANDATE_ANY_RE = re.compile(r"^Mandate:.*$", re.MULTILINE)
+_MANDATE_RE = re.compile(r"^Mandate: governance/mandates/M-[0-9]{3}\.yaml$")
 
 _POST_PLAN_STATES = frozenset({"plan_approved", "in_progress", "quality_gate", "ready_for_audit", "closed"})
 
@@ -73,6 +75,16 @@ def main(argv: list[str] | None = None) -> int:
 
     has_digest = _DIGEST_RE.search(body) is not None
     has_approved = _APPROVED_RE.search(body) is not None
+    mandate_lines = _MANDATE_ANY_RE.findall(body)
+    if mandate_lines:
+        # T-IGX-177-A: format only here; mandate validity is checked by verify_ticket_approvals (CI) and agent_merge.
+        if has_approved:
+            print("[ERROR] ticket has both Mandate: and Approved: (ambiguous authorization)", file=sys.stderr)
+            return 1
+        if len(mandate_lines) != 1 or not _MANDATE_RE.match(mandate_lines[0].rstrip()):
+            print("[ERROR] exactly one 'Mandate: governance/mandates/M-NNN.yaml' line required", file=sys.stderr)
+            return 1
+        has_approved = True
 
     if state in _POST_PLAN_STATES and not has_approved:
         print("[ERROR] state requires Approved: line (plan_pending_to_plan_approved guard)", file=sys.stderr)
