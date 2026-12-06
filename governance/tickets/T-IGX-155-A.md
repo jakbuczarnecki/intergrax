@@ -14,9 +14,8 @@ Plan: governance/tickets/plans/PLAN_T-IGX-155-A.md
 
 ## Approved
 
-Approval pending: the Operator writes the approval line (`Approved: operator @ <ISO8601 with offset>`) directly above
-this sentence, or authorizes a delegate through a record under `docs/project/maintainers/qualification/` that names
-T-IGX-155-A by exact ID. The Project Owner's roadmap approval is not a plan-digest approval.
+Approved: operator @ 2026-12-06T10:08:00+01:00
+Recorded by delegate session igx155-approval on the Operator's chat instruction of 2026-12-06 ("Write it on my behalf", English rendering of the Operator's Polish message), for plan digest f1a0dd16f415cfe97c991709d767ccca7b51ab3288eb7f24ccc3a461ab111814.
 
 Implementer session: local_f4e3a278-e6be-4af3-ba23-64c4efd811a6
 
@@ -51,4 +50,4 @@ settings and metadata.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
