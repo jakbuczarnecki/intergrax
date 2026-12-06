@@ -23,8 +23,8 @@ CORE_EXTRACT_PHRASES = (
     "uv run pytest",
     "sleep loops",
 )
+# Autonomy activation fix (2026-12-06): igx-run-plan is model-invocable (core Autonomy registers plans unasked).
 OPERATOR_ONLY_SKILLS = (
-    "igx-run-plan",
     "sfx-blueprint",
     "sfx-discover",
     "sfx-integration-setup",
@@ -112,7 +112,7 @@ def test_core_extract_markers_do_not_cut_normative_text() -> None:
 def test_operator_only_skills_are_flagged_in_both_adapters() -> None:
     flagged = sorted(p.name for p in (ROOT / "agent-env" / "skills").iterdir() if p.name in OPERATOR_ONLY_SKILLS)
     assert flagged == sorted(OPERATOR_ONLY_SKILLS)
-    assert len(OPERATOR_ONLY_SKILLS) == 9
+    assert len(OPERATOR_ONLY_SKILLS) == 8
     for tool in (".cursor", ".claude"):
         skills = ROOT / tool / "skills"
         for skill in skills.iterdir():
@@ -120,7 +120,9 @@ def test_operator_only_skills_are_flagged_in_both_adapters() -> None:
             has_flag = "disable-model-invocation: true" in head
             if skill.name in OPERATOR_ONLY_SKILLS:
                 assert has_flag, f"{tool}/skills/{skill.name} lacks the flag"
-            elif skill.name.startswith(("igx-devos-", "igx-autonomy", "igx-worktree")):
+            elif (tool, skill.name) == (".cursor", "igx-run-plan"):
+                assert has_flag, "the Cursor-only native execution alias stays Operator-invoked"
+            elif skill.name.startswith(("igx-devos-", "igx-autonomy", "igx-worktree", "igx-run-plan")):
                 assert not has_flag, f"{tool}/skills/{skill.name} must stay model-invocable"
     for tool in (".cursor", ".claude"):
         head = (ROOT / tool / "skills" / "igx-autonomy" / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]

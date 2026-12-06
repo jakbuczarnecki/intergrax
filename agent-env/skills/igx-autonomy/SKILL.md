@@ -5,7 +5,7 @@ description: Orchestration protocol and decision policy - sub-agent DONE/BLOCKED
 
 # igx-autonomy
 
-Goal: the approved plan runs without go-ahead questions; the Operator hears only about what was not planned.
+Goal: the approved plan or the work under a valid mandate runs without go-ahead questions; the Operator hears only about what was not planned.
 
 ## Sub-agent report
 
@@ -16,7 +16,7 @@ A sub-agent ends with exactly one line:
 
 ## Parent decides alone
 
-When the answer follows from the approved plan, an ADR, the repository rules (`intergrax-core`, `AGENTS.md`) or an existing pattern in the code:
+When the answer follows from the approved plan or the work under a valid mandate, an ADR, the repository rules (`intergrax-core`, `AGENTS.md`) or an existing pattern in the code:
 
 1. Pick the option that stays inside scope, is reversible and matches existing code.
 2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.

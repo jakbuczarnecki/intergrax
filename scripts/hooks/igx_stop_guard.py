@@ -42,11 +42,16 @@ Root (T-IGX-178-A): ``find_root`` walks from the cwd up to the nearest directory
 ``.git`` file counts) and never beyond, so each worktree has its own active plan and a worktree nested under another
 checkout never sees that checkout's plan; ``CLAUDE_PROJECT_DIR`` is used only when the cwd is in no checkout.
 
-Autostart (T-IGX-178-A, Claude Code ``PostToolUse`` hook on ``ExitPlanMode`` in ``.claude/settings.json``, argument
-``autostart``): when an accepted plan is a multi-step checkbox plan (at least two steps, one open) and no active plan
-with an unblocked open step exists in that checkout, it becomes the active plan bound to the event ``session_id``.
+Autostart (T-IGX-178-A, Claude Code ``PostToolUse`` hook on ``ExitPlanMode`` and ``Write|Edit|MultiEdit`` in
+``.claude/settings.json``, argument ``autostart``): when an accepted plan is a multi-step checkbox plan (at least two
+steps, one open) and no active plan with an unblocked open step exists in that checkout, it becomes the active plan
+bound to the event ``session_id``.
 The plan file is taken from a path in the tool input/response, else the ``agent-env/plans/*.md`` file that contains
-the accepted plan text. Errors allow (fail open). Cursor: the generic guard is not registered there, so no autostart.
+the accepted plan text. Outside Plan Mode the same hook runs on ``Write``/``Edit``/``MultiEdit``: a written
+``*.md`` file directly under ``<root>/agent-env/plans/`` starts the guard the same way when it is a multi-step checkbox
+plan with an open step and holds a line ``Mandate: governance/mandates/M-NNN.yaml`` naming an existing mandate file.
+A live plan with an unblocked open step is never replaced; restarting the same plan keeps its owner. Errors allow
+(fail open). Cursor: the generic guard is not registered there, so no autostart.
 
 CLI mode (used by the ``/igx-run-plan`` skill)::
 
@@ -516,14 +521,40 @@ def _plan_candidates(data: dict, root: Path) -> list[Path]:
     return sorted(p for p in (root / PLANS_DIR).glob("*.md") if text in p.read_text(encoding="utf-8"))
 
 
+_WRITE_TOOLS = ("Write", "Edit", "MultiEdit")
+_MANDATE_LINE = re.compile(r"^Mandate: (governance/mandates/M-\d{3}\.yaml)\s*$", re.MULTILINE)
+
+
+def _mandate_plan(data: dict, root: Path) -> list[Path]:
+    """A written ``agent-env/plans/<name>.md`` file whose ``Mandate:`` line names an existing mandate file."""
+    tool_input = data.get("tool_input")
+    raw = tool_input.get("file_path") if isinstance(tool_input, dict) else None
+    if not isinstance(raw, str) or not raw.strip():
+        return []
+    path = Path(raw.strip())
+    path = (path if path.is_absolute() else root / path).resolve()
+    if path.suffix.lower() != ".md" or path.parent != (root / PLANS_DIR).resolve() or not path.is_file():
+        return []
+    match = _MANDATE_LINE.search(path.read_text(encoding="utf-8"))
+    if match is None or not (root / match.group(1)).is_file():
+        return []
+    return [path]
+
+
 def autostart_decide(root: Path, data: dict) -> dict | None:
-    """Make an accepted multi-step plan the active plan bound to the event session (None: nothing to do)."""
-    if not isinstance(data, dict) or str(data.get("tool_name") or "") != "ExitPlanMode":
+    """Make an accepted multi-step plan (``ExitPlanMode``) or a written mandate plan (``Write``/``Edit``/``MultiEdit``
+    of ``agent-env/plans/<name>.md`` with a ``Mandate:`` line) the active plan bound to the event session (None:
+    nothing to do)."""
+    tool = str(data.get("tool_name") or "") if isinstance(data, dict) else ""
+    if tool not in ("ExitPlanMode", *_WRITE_TOOLS):
+        return None
+    candidates = _plan_candidates(data, root) if tool == "ExitPlanMode" else _mandate_plan(data, root)
+    if not candidates:
         return None
     session = str(data.get("session_id") or "")
     if _live_plan(root) is not None:
-        return None  # never take over a plan that still has open steps
-    for plan in _plan_candidates(data, root):
+        return None  # never take over (or re-announce) a plan that still has open steps
+    for plan in candidates:
         if not plan.is_file():
             continue
         steps = _steps_of(plan)

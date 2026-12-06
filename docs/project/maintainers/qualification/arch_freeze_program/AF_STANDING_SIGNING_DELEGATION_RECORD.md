@@ -1,5 +1,7 @@
 # ARCH-FREEZE standing signing delegation record (`development`, 2026-12-04)
 
+> **SUPERSEDED by mandate M-002 / OD-AF-M002 (2026-12-06).** Historical record; it grants nothing and is not an instruction. The current authorization is governance/mandates/M-002.yaml.
+
 **Status:** record of a standing Operator decision given in chat on 2026-12-04 to the ARCH-FREEZE orchestrator, published by a fresh operator-delegate session that did not see that chat. The source is the orchestrator's session record `.tmp/session/arch-freeze-orch/OPERATOR_DECISIONS_2026-12-04_SIGNING_ROUND.md` (a session artefact, not tracked). The record takes effect only when a human merges the pull request that publishes it into `development`. It carries no signature line, grants nothing beyond the rules below, is not an audit verdict, and claims no PASS, closure or certification. The session that publishes it signs no plan digest in the same session. Assurance: `process_enforced`.
 
 ## Operator decision (verbatim)
