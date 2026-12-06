@@ -14,9 +14,13 @@ Plan: governance/tickets/plans/PLAN_T-IGX-156-A.md
 
 ## Approved
 
-Approval pending: the Operator writes the personal approval line (`Approved: operator @ <ISO8601 with offset>`)
-directly above this sentence and sets the lifecycle state to `plan_approved`. The write set includes `.github/`
-(protected path), so the implementation PR needs an Operator merge (merge commit).
+Approved: operator-delegate @ 2026-12-06T10:36:45+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_T-IGX-156-A.md@be366d9d8b7335b9b437a7f88ed6ccc701d22763
+Delegate session: local_092f5d5d-af80-4a94-b080-d91bf8b7e602
+
+Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
+
+The write set includes `.github/` (protected path), so the implementation PR needs an Operator merge (merge commit).
 
 ## Test contract
 
@@ -32,4 +36,4 @@ jobs, `timeout-minutes`, other jobs and workflows, ruleset or GitHub settings.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
