@@ -11,7 +11,7 @@ Evidence status vocabulary is PROOFS.md's: IMPLEMENTED, BOUNDED PROOF, PARTIAL, 
 
 | Residual | Actual evidence | Settlement |
 |----------|-----------------|------------|
-| Parent session used Opus, not Sonnet | The DXA-01 orchestrator was an Opus session (`local_f4e3a278-e6be-4af3-ba23-64c4efd811a6`); its subagents were Sonnet | Formal residual stays. No history is rewritten. DXA-02 runs under a Sonnet orchestrator (ticket T-IGX-158-A) |
+| Parent session used Opus, not Sonnet | Per the DXA-02 mandate record (not verifiable in the repository), the DXA-01 orchestrator was an Opus session (`local_f4e3a278-e6be-4af3-ba23-64c4efd811a6`); its subagents were Sonnet | Formal residual stays. No history is rewritten. DXA-02 runs under a Sonnet orchestrator (ticket T-IGX-158-A) |
 | Reviewer was a subagent of the implementer session | T-IGX-155-A records "not a separate session, so not eligible for agent merge" | Formal residual stays. The review is a peer review, not a separate-session review. Substantive content is not re-reviewed here; DXA-02 does not rely on it beyond the facts cited |
 | T-IGX-155-A lifecycle is `plan_approved` | On `development` it was never advanced; PR #950 was merged by the Operator by hand (merge commit a383831f3) | Open, administrative. Closing it needs its own PR and authority; this ticket does not edit another ticket's approval, session, review or lifecycle fields. Proposed: a separate closeout PR in the style of #948 |
 | Roadmap records DXA-01 IN_PROGRESS | Both deliverables are on `development`; the Architect confirmed blob identity; independent review was a peer review | Register updated to the evidence: implementation and publication `COMPLETE`, verification `PARTIAL`, overall `PARTIAL` (see the roadmap) |
@@ -23,9 +23,9 @@ Evidence status vocabulary is PROOFS.md's: IMPLEMENTED, BOUNDED PROOF, PARTIAL, 
 |---------|------|
 | Category | **The Operating Layer for Governed AI** |
 | Tagline | **Intergrax - the operating layer for governed AI.** |
-| Value proposition (13 words) | Build AI applications with enforceable policies, controlled actions, and verifiable decisions. |
+| Value proposition (11 words) | Build AI applications with enforceable policies, controlled actions, and verifiable decisions. |
 | Strategic message | "AI can make mistakes. Your execution boundary should not." A design goal for configured boundaries, never a reliability guarantee. Use it as a pull-quote after the value proposition, never as a headline claim |
-| Introduction (55 words) | Intergrax is a reusable operating layer for specialized AI applications. Your product defines what is allowed; Intergrax enforces it at execution boundaries: policy checks, controlled actions, durable runs with recovery, and persisted evidence you can review afterwards. The source is public for inspection; running it requires written permission. |
+| Introduction (48 words) | Intergrax is a reusable operating layer for specialized AI applications. Your product defines what is allowed; Intergrax enforces it at execution boundaries: policy checks, controlled actions, durable runs with recovery, and persisted evidence you can review afterwards. The source is public for inspection; running it requires written permission. |
 
 **Engineering problem.** A demo model call is easy. A product whose answer or action must be allowed by policy, backed by
 evidence, authorized at execution time and recoverable after failure is not. Teams rebuild knowledge access, policy,

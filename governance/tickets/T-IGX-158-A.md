@@ -15,10 +15,10 @@ Plan: governance/tickets/plans/PLAN_T-IGX-158-A.md
 
 ## Approved
 
-Approval pending: the strategic roadmap approval by the Project Owner is not a plan-digest approval. The Operator
-writes the personal approval line (`Approved: operator @ <ISO8601 with offset>`) directly above this sentence, or a
-dedicated delegate session writes an `operator-delegate` block under a delegation record, and sets the lifecycle state
-to `plan_approved`.
+Approved: operator @ 2026-12-06T10:52:52+01:00
+Recorded by delegate session igx158-approval on the Operator's chat instruction of 2026-12-06 ("Write the approval on my behalf and start the reviewer", English rendering of the Operator's Polish message), for plan digest 3c9d7298bf9cef2cb8f48057bb3b50668701c757d9abae6af71b3de1a206a682.
+
+Implementer session: local_236b16ce-52fa-44bf-9b26-d3f4cbdc6c65
 
 ## Test contract
 
@@ -36,4 +36,4 @@ role registry, agent configuration, GitHub settings, external publication, any f
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
