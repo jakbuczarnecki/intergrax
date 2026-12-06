@@ -29,6 +29,15 @@ Implementer session: local_f4e3a278-e6be-4af3-ba23-64c4efd811a6
 
 ## Review
 
+Review: PASS @ 1f2406ebae05e9601f9f4014a1d3bf9b019be290
+Reviewer session: igx-reviewer subagent (Sonnet) of local_f4e3a278-e6be-4af3-ba23-64c4efd811a6, independent context;
+not a separate session, so not eligible for agent merge.
+
+First pass at 011546b6114ca80bdcaada02800cb888903b0909: FAIL. The README H2 count was wrong (13, not about 20).
+Fixed in 1f2406eba together with four non-blocking suggestions. The re-review passed AC-01..AC-09, recomputed all
+benchmark totals and matched the full SHAs against the captured evidence. This is a peer review, not G6 or IIAC
+certification.
+
 ## Out of scope
 
 DXA-02..DXA-13, root `README.md`, `LICENSE`, Quick Start documents and scripts, product code, architecture
