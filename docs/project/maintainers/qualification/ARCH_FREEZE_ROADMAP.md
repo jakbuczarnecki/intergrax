@@ -1,6 +1,6 @@
 # ARCH-FREEZE product roadmap (canonical entry)
 
-Status: canonical product specification for ARCH-FREEZE. It states outcomes, scope, dependencies, tests, evidence and acceptance. It states no execution procedure: how work is packaged, parallelised, authorised or published belongs to the shared Execution Environment and the Layer-A mandate. Procedural history stays in the archived plan [`agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`](../../../../agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md) and in MEP-AF2 Appendix V7 (superseded text, kept as history, not followed).
+Status: canonical product specification for ARCH-FREEZE. It states outcomes, scope, dependencies, tests, evidence and acceptance. It states no execution procedure; the shared Execution Environment and the Layer-A mandate govern how work is carried out. The archived plan [`agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md`](../../../../agent-env/plans/ARCH_FREEZE_ROADMAP_PLAN.md) and MEP-AF2 Appendix V7 are history only; no current task is read from them.
 
 Consolidated 2026-12-06. No requirement was added, removed or weakened. Nothing here promotes an FRZ row, sets a ladder SHA or claims certification.
 
@@ -32,7 +32,7 @@ Excluded (documented):
 7. Red-first (Q3): every changed obligation has RED evidence before GREEN; a non-reproducible RED is an Operator case, never RED_AT_PREFIX.
 8. Certifying runs are reproducible at the pinned SHA (Q4); one consolidated verification at one SHA (Q6).
 9. After `M3` only the EBH-7 post-pin allowlist applies; `executable_identity_violations(M3, HEAD)` is empty at every later commit.
-10. Invalidating outcomes (MEP section O causes 1-15, restated in Appendix V7.3) invalidate the affected stage result: unresolved BLOCKER in frozen scope; tenant/security residual without allowed disposition; VBN not credible; FRZ inconsistency or counters different from 225/26; wrong exact SHA; independence breach; IIAC not IN_FORCE; ECAP section 2.C not PASS; required CI not green beyond the expected-red set; post-freeze enforcement inactive; missing mandatory decision.
+10. Invalidating outcomes (MEP section O causes 1-15) invalidate the affected stage result: unresolved BLOCKER in frozen scope; tenant/security residual without allowed disposition; VBN not credible; FRZ inconsistency or counters different from 225/26; wrong exact SHA; independence breach; IIAC not IN_FORCE; ECAP section 2.C not PASS; required CI not green beyond the expected-red set; post-freeze enforcement inactive; missing mandatory decision.
 
 ## 4. Registers (single sources, not duplicated here)
 
@@ -68,44 +68,47 @@ OP-B evidence (12 rows must settle to RED_AT_PREFIX with complete red-first evid
 | T-IGX-051-F | Debt and registry rows | DEBT-04, REG-09 | 051-N | OP-B evidence complete |
 | T-IGX-078-D | Tenant propagation events | TEN-02, TEN-07 | 051-A landed | evidence on candidate branch re-verified and integrated |
 
-Trust, supply, gates, tenant, typing:
+Trust, supply, gates, tenant, typing (each ticket's plan carries its exact write set and test list):
 
-| Task | Goal / result | Functional dependencies | Acceptance |
+| Task | Result | Functional dependencies | Acceptance |
 |---|---|---|---|
-| T-IGX-043-C closure | FC-3 wiring posture and environment wiring landed | 043-B | ticket acceptance + independent review |
-| T-IGX-043-D, 043-E, 043-I, 044-F, 046-D, 051-I closure | quality_gate tickets verified against scope; residuals (incl. 043-I and the 8 Embedding-config failures) classified FIX/ENV in the known-red register | — | independent review per ticket; no unclassified red |
-| T-IGX-043-N, 043-M closure | runtime/tool wiring and wave diff landed | 043-C -> 043-N; 043-I -> 043-M; 043-C -> 043-M | ticket acceptance |
-| T-IGX-043-F | Draft lifecycle implemented | 043-C | ticket acceptance |
-| T-IGX-051-C (TRUST) | Trust boundary | 043-C, 043-H | ticket acceptance |
-| T-IGX-051-N (SUPPLY) | Supply chain; Q-AB-02/GM-AB-1 answered before Part B; Q-AB-04/06/07 are Operator obligations | 051-B | ticket acceptance |
-| T-IGX-078-C | TYP-01/03 landed evidence; ratchet-baseline refresh (WL-K1-B-02); RPL-04 | 051-F -> 051-G -> 078-C | ticket acceptance |
-| T-IGX-051-A (TENANT) | Tenant isolation | 043-A, 043-B, 043-C, 043-J, 043-N, 051-C, 051-N, 078-C | ticket acceptance |
-| T-IGX-078-E, 046-G (PT-G02), 065-A | tenant/regression/FRZ-evidence-surface follow-ups | 078-E after 051-F | ticket acceptance |
-| KR-FIX tickets (KR-15..19, KR-24) | product fixes for known-red rows without owner | — | known-red rows resolved or reclassified ENV/OUT before G2 |
-| T-IGX-053-I-linked and ownerless PT-*, EC-V7-A residuals, T-IGX-077-* | absorbed scope landed or dispositioned | — | recorded disposition |
+| T-IGX-043-C closure | FC-3 wiring posture and environment wiring landed | 043-B | RED/GREEN on the wiring tests; independent review |
+| T-IGX-043-D, 043-E, 043-I, 044-F, 046-D, 051-I closure | quality_gate tickets verified against scope; residuals (incl. 043-I and the 8 Embedding-config failures) classified FIX/ENV in the known-red register | — | independent review per item; no unclassified red |
+| T-IGX-043-N, 043-M closure | runtime/tool wiring and wave diff landed | 043-C -> 043-N; 043-I -> 043-M; 043-C -> 043-M | regression scope green |
+| T-IGX-043-F | CONFIG-X semantic production scan extended so silent vendor/backend slug defaults become visible for FRZ-CFG-02/06/08, scoped to the eight FC-3 paths with a recorded finding per hit outside them; LAB exemption is syntactic (`lab_opt_in` argument only). Gate-meaning change, Operator-personal. Tests only, outside the EBH-7 identity allowlist | 043-C (repo-level test green only after its fixes) | the 12 negative tests in `tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py` red at baseline and green after; whole `config_x` directory green; expected-residual list explicit |
+| T-IGX-051-C (TRUST) | Untrusted content cannot reach `role=system` (trust classes for model messages); most-restrictive egress default; orphan `tool_call_id` fails closed in STRICT; planner ledger sizing fidelity. Residuals EX-D2-01/02/05/07, EX-L-05, PDC-D2-R004 | 043-C, 043-H | NT-TRUST tests rewritten to assert isolation (injection fixtures, STRICT negatives) red at prefix, green after; regression nodes green |
+| T-IGX-051-N (SUPPLY) | Supply-chain controls (provenance and digest admission of plugins/dependencies) | 051-B; Q-AB-02/GM-AB-1 answered before Part B; Q-AB-04/06/07 Operator obligations | RED/GREEN on supply tests; negative test for unadmitted artefact |
+| T-IGX-051-F (RW-GATES) | Gate bound to stage plus ticket; one canonical scenario `get_steps(context)` signature; runtime event payload schema reconciled; digest enforcement where advisory; NOT_COMPOSED reachability gates that raise when a gated capability is composed without its contract (`deploy_activate_pipeline.py` no longer pass-through); preserves existing promotion gates, `RuntimeEvent` schema and eval digest contracts. Owns EX-D5-03, EX-L-01/11/13, EX-D3-04, D1-R015, D5-R002, D6-R015; also DEBT-04, REG-09 | 051-N | RED/GREEN per owned finding; composing a gated capability without contract raises; existing PRESENT gates still green |
+| T-IGX-051-G | TYP-05 string-dispatch reduction with ratchet baseline (TYP-MEASURE count is the baseline) | Operator baseline and reduction target; 051-F | ratchet tests green; new Any/object fails |
+| T-IGX-078-C | TYP-01/03 landed evidence; ratchet-baseline refresh (WL-K1-B-02); RPL-04 | 051-F -> 051-G -> 078-C | ratchet green at refreshed baseline; RPL-04 test green |
+| T-IGX-051-A (TENANT) | Tenant isolation | 043-A, 043-B, 043-C, 043-J, 043-N, 051-C, 051-N, 078-C | tenant negative tests red at prefix, green after |
+| T-IGX-078-E, 046-G (PT-G02), 065-A | tenant/regression/FRZ-evidence-surface follow-ups | 078-E after 051-F | regression scope green |
+| Known-red fixes (KR-15..19, KR-24) | product fixes for known-red rows without owner | — | rows resolved or reclassified ENV/OUT before G2 |
+| Absorbed scope (ownerless PT-*, EC-V7-A residuals, T-IGX-077-*) | landed or dispositioned | — | recorded disposition |
 
-W3 order skeleton (RW_PLAN section 17, 18): PT-WA (043-G) -> PT-WB (043-H) -> remaining W3 tickets.
+W3 order skeleton (RW_PLAN section 17, 18): PT-WA (043-G) -> PT-WB (043-H) -> remaining W3 tasks.
 
 ### 5.2 W1/W2 residual nodes
 
-Disposition of every W1/W2 node still UNK/REQ/PARTIAL in the ledger (68 coverage rows): classify LANDED / RESIDUAL / VOID / SUPERSEDED with evidence, then close residuals. Result: ledger dispositions recorded, stale ticket lifecycle fields corrected (042-A..D, 044-A/B/C/E, 046-A/B/C/E, 047-A, 050-D/F/L). Residuals: PT-G01 (046-H, G2-only gate), PT-G02, PT-E04, PT-E05, T-AF2-CLOSED-WORLD, BND-CLOSURE, TYP-MEASURE, PT-WA, 078-A, VALIDATOR-INDEP-REVIEW, docs batches (PT-D01..D08, D12, PT-R01..R03, PT-E00..E03, FRZ-MATRIX, SSOT-RECONCILE-B, RM499-ENTRY), CI-HEAD-RUN and EXPECTED-RED-PROBE re-run at the G2 candidate (defines the expected-red set), diagnostic runs PT-V02..V06 where no recorded run exists, PT-B01/B02 recorded. Enforcement: PT-S01 (trial), PT-S02/S03 (required checks Stage 1/2) change GitHub rulesets and are Operator-only; PT-AUD-ENF1 and PT-AUD-ENF12 are independent audits. Dependencies: PT-D01/05/07/12 -> PROMOTE-DOC; PT-D02, PT-R01..R03 -> PROMOTE-DEBT, N7; PT-S01..S03, ENF1, ENF12 -> AUD-10, N10; PT-E04, PT-D08, PT-E05 -> PT-Q02. Acceptance: no node without disposition; docs residuals before T-B7-LOCK-FREEZE-SHA; EDER before the M3 pin.
+Disposition of every W1/W2 node still UNK/REQ/PARTIAL in the ledger (68 coverage rows): classify LANDED / RESIDUAL / VOID / SUPERSEDED with evidence, then close residuals. Result: every node carries a recorded disposition backed by evidence. Residuals: PT-G01 (046-H, G2-only gate), PT-G02, PT-E04, PT-E05, T-AF2-CLOSED-WORLD, BND-CLOSURE, TYP-MEASURE, PT-WA, 078-A, VALIDATOR-INDEP-REVIEW, docs batches (PT-D01..D08, D12, PT-R01..R03, PT-E00..E03, FRZ-MATRIX, SSOT-RECONCILE-B, RM499-ENTRY), CI-HEAD-RUN and EXPECTED-RED-PROBE re-run at the G2 candidate (defines the expected-red set), diagnostic runs PT-V02..V06 where no recorded run exists, PT-B01/B02 recorded. Enforcement: PT-S01 (trial), PT-S02/S03 (required checks Stage 1/2) change GitHub rulesets and are Operator-only; PT-AUD-ENF1 and PT-AUD-ENF12 are independent audits. Dependencies: PT-D01/05/07/12 -> PROMOTE-DOC; PT-D02, PT-R01..R03 -> PROMOTE-DEBT, N7; PT-S01..S03, ENF1, ENF12 -> AUD-10, N10; PT-E04, PT-D08, PT-E05 -> PT-Q02. Acceptance: no node without disposition; docs residuals before T-B7-LOCK-FREEZE-SHA; EDER before the M3 pin.
 
-### 5.3 Pre-G2 script, CI and gate deliverables (frozen from G2)
+### 5.3 Pre-G2 repository deliverables (Part A; frozen from G2)
 
-| Task | Result | Dependencies |
-|---|---|---|
-| T-IGX-052-I | FRZ-FRZ-10 held-path guard technical prep | — |
-| T-IGX-053-H (PT-S05) | + a ticket-less docs-only PR trial (MEP:482) | 052-I |
-| T-IGX-053-I (PT-S06) | gate | 053-H |
-| T-IGX-052-B | manifest drift gate | — |
-| K3 CI held-path guard | CI enforcement of the held-path freeze | 052-I |
-| T-IGX-052-E (ECAP-EXEC, DP-54 = YES) | scripts/.github part | — |
-| OD-AF-17 allowlist edit (`verify_ebh7_p03_immutable_evidence.py`) + independent DP-60 review | baseline JSON on identity allowlist (option A recommended) | Operator answer before G2 |
-| PT-C01 ENT manifest/engine part (`intergrax/platform/enterprise_audit/`) | product part; 052-G keeps only the runs | — |
-| T-IGX-046-H (PT-G01) | G2-only gate | plan approval |
-| PT-S04 (Stage 3) | after >= 20 green runs; needs ENF12 PASS and Operator ruleset decision | FCS |
+Everything below changes `scripts/`, `.github/`, `tests/` or a product path, so it merges before G2. Each task has a settings activation (Part B, 5.5b) only where stated; Part B is not a predecessor of G2.
 
-Acceptance: all merged before G2; CI green except the expected-red set; Appendix V6.3 guard active.
+| Task | Result | Dependencies | Acceptance |
+|---|---|---|---|
+| T-IGX-052-I | Technical preparation of the FRZ-FRZ-10 held-path guard (script + test on `held_path_freeze.v1.json`) | — | negative test: a change under a held path after a recorded G2 is rejected |
+| K3 CI held-path guard | CI enforcement of the held-path freeze | 052-I | CI job fails on held-path change after G2; green on docs-only |
+| T-IGX-053-H Part A (PT-S05) | `ticket-governance` workflow header and contract test | 052-I (serialized `.github/` edit) | contract test green; Part B in 5.5b |
+| T-IGX-053-I Part A (PT-S06) | New `boundary-gates` workflow running the five tier-boundary scripts on every pull request, plus contract test; the known `redis` import violation in `check_integration_vendor_imports.py` fixed or recorded | 046-H, 053-H Part A, 052-I | workflow green on clean tree, seeded violation red; Part B in 5.5b |
+| T-IGX-052-B | Manifest drift gate: reads manifests under `arch_freeze_program/manifests/` and fails on drift from the tree; not an ENT manifest check | — | seeded drift fails; clean tree green; manifests final in 5.6 |
+| T-IGX-052-E (ECAP-EXEC, DP-54 = YES) | Standalone ECAP executable (`scripts/` + tests) that evaluates ECAP section 2.C and returns exit 0 only for PASS (BLOCKER = 0, unclassified = 0, expired debt = 0); consumes the existing ECAP section 2.C contract and the draft revision, so it does not wait for 5.6 final text | draft ECAP revision (W2); Operator-authorised executable surface | FREEZE-mode run exits 0 on a conforming fixture, non-zero on seeded BLOCKER, unclassified and expired-debt fixtures |
+| OD-AF-17 allowlist edit (`verify_ebh7_p03_immutable_evidence.py`) | Baseline JSON placed on the identity allowlist (option A recommended) with independent DP-60 review | Operator answer before G2 | post-pin identity check accepts only the allowlisted baseline file |
+| PT-C01 ENT manifest/engine part (`intergrax/platform/enterprise_audit/`) | New mapped ENT-AUDIT checks for the six previously unmapped FRZ families | — | checks run in ENT audit; runs stay in 5.7 |
+| T-IGX-046-H (PT-G01) | Non-product gate set: seam ledger and closed-world gate, EBH-3 scan extension, construction gate, profile parity test, direct-serving gate, AST check | — | each gate has a seeded red case and is green at the G2 candidate |
+
+Class acceptance: all merged before G2; CI green except the expected-red set; held-path guard active.
 
 ### 5.4 G2
 
@@ -115,26 +118,55 @@ Result: the last product change merged; G2 SHA recorded. Entry conditions (RW_PL
 
 | Task | Result | Dependencies | Acceptance |
 |---|---|---|---|
-| PT-Q02 | Independent wave + IIAC delta audit `a73d15ab3..G2` | G2 | verdict exactly PASS; any finding returns to 5.1 with new G2 |
-| PT-Q03 / RB-2 | IIAC-GOV-1 manifest; certifier and activation delegate | PT-Q02 PASS; OD-AF-12 (Operator) | IIAC IN_FORCE bound to G2 |
+| PT-Q02 | Independent wave + IIAC delta audit of `a73d15ab3..G2` | G2 | verdict exactly PASS; any finding returns to 5.1 and a new G2 |
+| PT-Q03 / RB-2 | IIAC-GOV-1 manifest; separate certifier and activation delegate | PT-Q02 PASS; OD-AF-12 (Operator) | IIAC IN_FORCE bound to G2 |
 | R | RB-2 phase-2 docs commit | PT-Q03 | `git diff G2 R` docs only |
 | FCS | product-freeze confirmation docs commit | R; Operator confirmation | `verify_iiac_policy_activation.py --require-in-force` exit 0; governance-fast green; held paths equal G2 |
 
-### 5.6 W5 pre-pin preparation (docs, tests, governance; no product path changes)
+### 5.5b Enforcement activation (settings; after FCS)
 
-PT-Q04 (053-A), PT-PB (053-C, Path-B flags per row), PT-D09 roadmap (053-D), PT-D10 checklist A/B (053-E; also rewrites SEC-06 text), PT-AUD-DOC (053-F), PT-D11 (053-G), PT-AUD-ENFA (053-J, N10), T-B7-PFP-ACTIVATE (before LOCK), T-AF2-MANIFESTS final (052-B, drift-gated), T-AF2-ECAP-REVISION final (052-D, FRZ recount), T-AF2-VBN-DOSSIER final, T-AF2-ENT-BASELINE-PREFREEZE (after PT-S06). Operator: OD-AF-06, OD-AF-16a (decided A), OD-AF-18. Acceptance: all merged and reviewed before the pin; `git diff G2 <tip>` empty on product paths.
+These are repository-setting changes that need no repository change under held paths; Part A of each (5.3) is already merged.
+
+| Task | Result | Dependencies | Acceptance |
+|---|---|---|---|
+| PT-S04 (Stage 3) | `governance-fast` required on `development` | FCS (PT-Q03), PT-S03, PT-AUD-ENF12 PASS, >= 20 green runs; Operator ruleset decision | required check live; negative trial blocked |
+| PT-S05 (T-IGX-053-H Part B) | `ticket-governance` required; optional pull_request rule | PT-S04, PT-E02 | required check live; a docs-only change under `qualification/` without ticket reference is still accepted (negative and positive trial recorded) |
+| PT-S06 (T-IGX-053-I Part B) | boundary gates required on `development` | PT-S04, PT-G01 gates green at FCS, DP-10 fixes landed | the five tier-boundary scripts run as required checks; seeded violation blocked; evidence record published |
+| PT-AUD-ENFA | independent audit of Stages 3-5 and boundary checks | PT-S03..S06 (PT-S07 only if enabled), PT-AUD-ENF12 | PASS; FRZ-AUD-10 may be called LIVE; N10 |
+
+### 5.6 W5 pre-pin preparation (docs, tests, governance; no product, script or workflow change)
+
+| Task | Result | Dependencies | Acceptance |
+|---|---|---|---|
+| PT-Q04 (T-IGX-053-A) | Test-only preparation: ROADMAP-REPLAY-X dispositions or re-pin, TENANT-X delta gate and carrier reclassification, DUP-X gate, COMPAT/STATE classification | FCS | gates green at FCS; dispositions recorded per row |
+| PT-PB (053-C) | Path-B flags on the 20 architecture rows re-flagged or ratified (gate-meaning change; Operator-reserved) | FCS | every flag recorded per row; no tenant, fail-closed, contract or execution-protection row on Path B |
+| PT-D09 (053-D) | Roadmap statements rewritten to match evidence (36 hunks, 27 certification statements; Operator-only file) | FCS, PT-D03, PT-D04 | no statement exceeds evidence; reviewed by PT-AUD-DOC |
+| PT-D10 (053-E) | Checklist A/B split incl. SEC-05/06 text (20 hunks; Operator-only file) | FCS, PT-FRZ-RR | A/B split matches matrix Appendix B and OD-AF-18; reviewed by PT-AUD-DOC |
+| PT-AUD-DOC (053-F) | Independent review of statement-changing hunks of PT-D09 and PT-D10 (88 hunks) | PT-D09, PT-D10 | verdict recorded; findings fixed before PT-D11 |
+| PT-D11 (053-G) | F10 matrix re-render and attestation (generated) | PT-D09, PT-D10, PT-AUD-DOC | rendering reproducible |
+| T-B7-PFP-ACTIVATE | Post-freeze governance and architecture-guard matrix rebaselined: contract versioning, deprecation, migration, requalification triggers, escalation | before LOCK | N11 inputs complete |
+| T-AF2-MANIFESTS (final, 052-B result) | contract, layer, ownership and composition manifests generated from the G2 tree under `arch_freeze_program/manifests/` | 052-B drift gate (5.3) | drift gate green; N8 |
+| T-AF2-ECAP-REVISION (final, 052-D) | ECAP section 16 revised for new contracts and regression classes; FRZ recount | MANIFESTS | recount = 225/26 |
+| T-AF2-VBN-DOSSIER (final) | VBN sections 2.1-2.6 + SQLite annex complete at G2 tree | 050-H, 052-C | N5 inputs complete |
+| T-AF2-ENT-BASELINE-PREFREEZE | pre-freeze ENT baseline (MEP section I) | PT-S06 Part B, T-AF2-RED-CLASSES, 052-A | baseline recorded |
+
+Operator: OD-AF-06, OD-AF-16a (decided A), OD-AF-18. Acceptance for the class: `git diff G2 <pre-pin tip>` is empty on product paths and on `scripts/`, `.github/`.
 
 ### 5.7 W6 requalification -> M3
 
-| Task | Content |
-|---|---|
-| 052-F | PT-B1W, PT-B2W, PT-BA (Campaign B omega), PT-Q08 TOOL-LIFE-X (RA-1), PT-Q09 DIST-SCALE-X (scoped envelope) |
-| 052-G | PT-C01 runs, PT-Q05 ROADMAP-REPLAY-X (counter 0), PT-Q06 STATE-X/TRACE-X, PT-Q07 TENANT-X/TEN-REVAL, PT-Q12 family suites |
-| identity probe on pre-pin tip | MEP:480 |
-| 052-H | PT-D13 -> PT-Q11 EBH-7 final pin + independent B6 = **M3**; verifies T-IGX-041-P (EX-L-12) with PT-Q11/Q12 |
-| OD-AF-14 | Operator M3 confirmation |
+| Task | Result | Dependencies | Acceptance |
+|---|---|---|---|
+| PT-B1W / PT-B2W (052-F) | Campaign B-1/B-2 omega certifying evidence on the frozen tree incl. tracked negative tests (B-1 W00..W19; B-2 W20..W35 incl. A6-006 semantic run and family sweeps) | FCS, PT-B01/B02, PT-T01; PT-B2W also PT-Q04 | run set complete and reproducible at the pinned SHA |
+| PT-BA | Independent auditor for Campaign B: PREREG check, full replay of the 11 cheap B-1 runs, sampled replay of heavy runs, red-first check of NT-01..16 | PT-B1W, PT-B2W | verdict recorded; auditor distinct from planner, implementer, executor, signer |
+| PT-Q08 / PT-Q09 (052-F) | TOOL-LIFE-X RA-1 independent re-audit at a pinned SHA (+C-4 addendum, F-03/F-04); DIST-SCALE-X independent audit at scoped ceiling (no 14400 s soak) | FCS, DS-4, PT-V02 | verdicts CLOSED per N3 |
+| PT-Q05 / PT-Q06 / PT-Q07 (052-G) | ROADMAP-REPLAY-X counters (counter 0) + DUP-X; STATE-X/TRACE-X requalification; TENANT-X + TEN-REVAL, PROD-Q architecture scope, MCP-SERVER-X delta | PT-Q04 (Q05 also PT-PB) | verdicts published |
+| PT-Q12 (052-G) | Family verification suites at FCS: FRZ rows, ENT-AUDIT-X Population E (REG/PRD/TEN), L3 families | FCS, PT-Q04 | suites green; verifies T-IGX-041-P (EX-L-12) |
+| PT-C01 runs (052-G) | independent re-judging sample of HIST-85 dispositions (A3-004); the ENT-AUDIT engine part landed pre-G2 | FCS, DS-3 | sample verdict recorded |
+| Identity probe | docs-only change under `qualification/` passes required checks and the tree identity check at the pre-pin tip | W5 complete | probe recorded |
+| PT-D13 -> PT-Q11 (052-H) | Campaign B digest-only manifest, charter and B-1 results; EBH-7 final pin with replay dispatch and independent B6 = **M3** | PT-Q05, PT-Q04, PT-D09, PT-D10, PT-D11, PT-D01, PT-D05, PT-D07, PT-BA; soft: PT-Q06, PT-Q07, PT-B1W | M3 pinned; product tree equals G2 |
+| OD-AF-14 | Operator M3 confirmation | PT-Q11 | recorded |
 
-Acceptance: verdicts published; known-red set at M3 contains only ENV/OUT rows (no FIX row).
+Class acceptance: verdicts published; known-red set at M3 contains only ENV/OUT rows (no FIX row).
 
 ### 5.8 W7 freeze certification at M3 -> ENTRY (docs only under `qualification/`)
 
@@ -146,9 +178,7 @@ T-B7-PFP-VERIFY (CHANGED-SINCE M3) -> T-AF2-POST-BASELINE (FREEZE evidence bundl
 
 ## 6. Real dependencies (summary)
 
-Product: tier boundaries and landing orders in 5.1 (043-B->043-C->043-N/043-F; 043-I->043-M; 051-N->051-F->051-G->078-C; 051-A after its listed predecessors; 078-D after 051-A). Gate: all script/CI deliverables (5.3) before G2. Qualification: G2 -> PT-Q02 PASS -> PT-Q03 -> R -> FCS -> W5 -> W6 -> M3 -> W7 chain (5.8) -> ENTRY -> W8 -> CLOSED. Security: PT-S01..S03 ruleset changes are human-only; PT-S04 after ENF12 PASS. Qualification identity: M3 equals the product tree of G2; every certifying run is bound to the M3 SHA. Critical path: W3 PT-WA -> W3 train -> PT-Q02 -> PT-Q03 -> FCS -> W5 PT-D09/D10/AUD-DOC -> PT-Q11 (M3) -> PT-Q13 -> T-B7-ECAP-2C -> COORD -> ENTRY -> W8 -> CLOSED.
-
-Only the dependencies above are binding; packaging of the tasks is derived from sections 5-6.
+Product: tier boundaries and landing orders in 5.1 (043-B->043-C->043-N/043-F/051-C; 043-I->043-M; 051-N->051-F->051-G->078-C; 051-A after its listed predecessors; 078-D after 051-A). Gate: every repository deliverable of 5.3 (Part A) merges before G2; the settings activations of 5.5b (Part B) happen after FCS and are not predecessors of G2. Qualification: G2 -> PT-Q02 PASS -> PT-Q03 -> R -> FCS -> {5.5b activations, W5} -> W6 -> M3 -> W7 chain (5.8) -> ENTRY -> W8 -> CLOSED. Security: PT-S01..S03 ruleset changes are human-only and precede G2 (they have no repository predecessor after it); PT-S04 needs PT-Q03 and PT-AUD-ENF12 PASS; PT-S05/S06 settings need PT-S04; PT-AUD-ENFA needs PT-S03..S06. Qualification identity: M3 equals the product tree of G2; every certifying run is bound to the M3 SHA. Critical path: W3 PT-WA -> W3 -> G2 -> PT-Q02 -> PT-Q03 -> R -> FCS -> PT-S04 -> PT-S05/S06 settings -> PT-AUD-ENFA -> W6 -> PT-Q11 (M3) -> PT-Q13 -> T-B7-ECAP-2C -> COORD -> ENTRY -> W8 -> CLOSED. The dependency graph is acyclic and every node reaches CLOSED; only the dependencies above are binding.
 
 ## 7. Technical and quality requirements
 
@@ -170,7 +200,7 @@ Only the dependencies above are binding; packaging of the tasks is derived from 
 
 ## 9. Acceptance criteria per task class
 
-- Product ticket: ticket acceptance + RED/GREEN + regression scope + negative test + independent review against scope + known-red register updated.
+- Product task: RED/GREEN + regression scope + negative test + independent review against scope + known-red register updated.
 - Gate/script ticket: merged before G2, green in CI, negative trial blocked.
 - Audit: independent party, exact SHA, verdict recorded; FAIL returns the affected rows to 5.1.
 - Promotion: row PASS only per section 3 item 5; N/A WITH EVIDENCE needs an evidence file.
@@ -194,4 +224,4 @@ Only the dependencies above are binding; packaging of the tasks is derived from 
 
 ## 11. Decisions reserved to the Operator (product/qualification, unchanged)
 
-OD-AF-12 (RB-2 line), FCS confirmation, OD-AF-14 (M3), ENTRY (L499 check), OD-AF-15 (closure text), OD-AF-16b, OD-ARCH-FREEZE-01 / DS-ADM, OD-AF-10, OD-AF-11, OD-AF-17 (before G2), OD-AF-18 (SEC-05/06 exclusion; recorded A), DP-54 (decided YES), 051-G baseline and reduction target, 051-N questions Q-AB-02/04/06/07, WP12 open questions Q15 per row, GitHub ruleset changes PT-S01..S03 (human-only), START of the independent audits. This roadmap grants no authority and does not extend any; authorization comes from the Layer-A mandate and the decision register.
+OD-AF-12 (RB-2 line), FCS confirmation, OD-AF-14 (M3), ENTRY (L499 check), OD-AF-15 (closure text), OD-AF-16b, OD-ARCH-FREEZE-01 / DS-ADM, OD-AF-10, OD-AF-11, OD-AF-17 (before G2), OD-AF-18 (SEC-05/06 exclusion; recorded A), DP-54 (decided YES), 051-G baseline and reduction target, 051-N questions Q-AB-02/04/06/07, WP12 open questions Q15 per row, GitHub ruleset changes PT-S01..S03 (human-only). This roadmap grants no authority and does not extend any; authorization comes from the Layer-A mandate and the decision register.
