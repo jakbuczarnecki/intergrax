@@ -43,7 +43,8 @@ jobs, `timeout-minutes`, other jobs and workflows, ruleset or GitHub settings.
 - `uv run pytest tests/unit/governance/ --collect-only -q`: 2576 collected (`-n 0` dropped locally: pytest-xdist is
   only in the `dev-ci` extra). 2576 = 2558 at plan base 56df0c42f + 18 from `test_agent_merge_guard.py` and
   `test_cursor_integrator.py` merged since; this change adds or removes no test.
-- CI duration: pending (recorded after PR CI).
+- CI run 1 (head 5d6ce143e, Actions run 47635517082, job 146037633368): governance-fast green, job 4m07s, pytest step 221.71 s, 2574 passed / 2 skipped (2576 collected). Before: median 662 s.
+- CI run 2: pending (this commit's PR CI).
 
 ## Lifecycle state
 
