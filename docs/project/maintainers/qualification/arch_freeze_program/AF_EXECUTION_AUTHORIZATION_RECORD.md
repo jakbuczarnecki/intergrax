@@ -147,6 +147,24 @@ These stay with the Operator; none is reduced to a predicate:
 - OD-AF-16b: post-freeze baseline promotion and the section 16 handoff (`T-AF2-POST-BASELINE`).
 - Held-path set 115-A: it defines the V6.3 held-path list (a protected path change); the list and its activation at G2 stay with the Operator (section Rungs).
 - Further Operator items of rev. 3 E.2 and H: OD-AF-23 / Q-SEAM-05 (DEBT-03, 051-H); WP12 Q15 (DP-60); the digests of 044-F (excluded; PT-E05); rulesets PT-S01..PT-S04, the 115-B held-path required check and the E-5 ruleset (GitHub settings).
+- Unowned rows (Operator chat decision 2026-12-06 "All as Operator items"):
+  - PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL): no executor until an Operator-approved owning ticket exists.
+  - PT-V02: no executor until an Operator-approved owning ticket exists.
+  - PT-V03: no executor until an Operator-approved owning ticket exists.
+  - PT-V05: no executor until an Operator-approved owning ticket exists.
+  - PT-V06: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-BND-CLOSURE: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-CI-HEAD-RUN: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-CLOSED-WORLD (remainder after the 115-H diagnosis): no executor until an Operator-approved owning ticket exists.
+  - T-AF2-EXPECTED-RED-PROBE: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-REQUAL-HIST-PASS: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-TYP-MEASURE: no executor until an Operator-approved owning ticket exists.
+  - T-AF2-VALIDATOR-HARDEN: no executor until an Operator-approved owning ticket exists.
+  - T-B8-ECAP-16: no executor until an Operator-approved owning ticket exists.
+  - T-B8-ROADMAP: no executor until an Operator-approved owning ticket exists.
+  - KR-07: no executor until an Operator-approved owning ticket exists.
+  - KR-23 (KNOWN_RED_REGISTER owner column names a product path): no executor until an Operator-approved owning ticket exists.
+  - KR-27 (KNOWN_RED_REGISTER owner column names a product path): no executor until an Operator-approved owning ticket exists.
 
 ## Scope limit
 
@@ -154,9 +172,9 @@ ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor
 
 ## Completeness (AT-C2)
 
-Inputs: `ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, `RW_PLAN.md` section 9, `agent-env/plans/ARCH_FREEZE_ACCOUNTING_2026-12-05.md` sections 1-4. Commands: `build_rw_plan.py` with an empty regeneration diff, `verify_rw_plan_phase_check3.py`. Every `rw_plan.v1.json` ticket and every RW_PLAN section 9 edge ticket is in Annex A, except 044-F (excluded) and 056-A (the non-train ticket in `rw_plan.v1.json`, outside this grant). Ledger rows owned by rungs, E-4 auditors or Operator items are covered by sections Rungs, Action classes and Operator items. Ledger rows whose tickets have landed (reconciliation table of the ledger) need no grant.
+Inputs: `ARCH_FREEZE_NODE_LEDGER.md`, `WP12_DAG.md`, `rw_plan.v1.json`, `RW_PLAN.md` section 9, `agent-env/plans/ARCH_FREEZE_ACCOUNTING_2026-12-05.md` sections 1-4. Commands: `build_rw_plan.py` with an empty regeneration diff, `verify_rw_plan_phase_check3.py`. Every `rw_plan.v1.json` ticket and every RW_PLAN section 9 edge ticket is in Annex A, except 044-F (excluded) and 056-A (the non-train ticket in `rw_plan.v1.json`, outside this grant). Ledger rows owned by rungs, E-4 auditors or Operator items are covered by sections Rungs, Action classes and Operator items. Ledger rows whose tickets have landed (reconciliation table of the ledger) need no grant. Every uncovered row is now either owned (Annex A, sections Rungs and Action classes, or the rows owned elsewhere below) or an Operator item; Annex A is complete for signing.
 
-Rows with no owning ticket return to the Operator as one list (no ticket is invented here): PT-Q13 (with the PT-Q13 part of T-B7-TEN-REVAL and T-B7-CMP-REVAL), PT-V02, PT-V03, PT-V05, PT-V06, T-AF2-BND-CLOSURE, T-AF2-CI-HEAD-RUN, T-AF2-CLOSED-WORLD (remainder after the 115-H diagnosis), T-AF2-EXPECTED-RED-PROBE, T-AF2-REQUAL-HIST-PASS, T-AF2-TYP-MEASURE, T-AF2-VALIDATOR-HARDEN, T-B8-ECAP-16, T-B8-ROADMAP, KR-07, KR-23, KR-27 (the KNOWN_RED_REGISTER owner column of KR-23 and KR-27 names a product path, no ticket).
+Rows with no owning ticket: the 17 rows listed under section Operator items (Operator chat decision 2026-12-06 "All as Operator items"); none has an executor until an Operator-approved owning ticket exists.
 
 Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned by 051-E Part G; T-B7-PFP-VERIFY belongs to the 052-I family (`RW_PLAN.md` line 51); PT-Q04, PT-PB, PT-D09, PT-D10, PT-AUD-DOC, PT-D11, PT-S05, PT-AUD-ENFA, KR-15, KR-16, KR-17, KR-18, KR-19 and KR-24 are owned by their Annex A rows.
 
