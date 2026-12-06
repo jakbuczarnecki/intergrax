@@ -10,6 +10,14 @@ description: Ticket-first delivery for InterGRAX product batches. Use when imple
 3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing a batch.
+
+## Batch-first (Product first)
+
+- A ticket and its plan are the minimal record of scope, dependencies, authorization and traceability, not a deliverable. Size a ticket to the largest safe, coherent functional package; never split one feature into several tickets to account for procedure.
+- Declare the package's full write set in the plan up front, so one approval covers the whole package and amendments stay rare (a plan text change still voids the approval).
+- Reuse existing mandates, plans, tickets and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed.
+- One publication (one PR) per package when the contract allows. Never skip required tests, independent review or publication gates.
+
 ## Simplified DevOS delivery vs optional IGX-SDD
 
 **Simplified DevOS** (default for authorized roadmap work): ticket + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless `DELIVERY_METHOD: IGX-SDD v0.2` is present.

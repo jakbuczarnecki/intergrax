@@ -24,6 +24,13 @@ When the answer follows from the approved plan, an ADR, the repository rules (`i
 
 Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
 
+## Proportional orchestration
+
+- Do the work yourself by default: planning, implementation, testing and fixing within your role. Start a sub-agent or session only for a real execution benefit, valuable parallel work, a needed competence, or independence a rule requires (reviewer, delegate, auditor); never only because a role exists.
+- One approved mandate covers every task inside it; no approval session per routine step unless independence requires a separate act.
+- Check a sub-agent's `DONE` against git; do not redo its work, re-read whole contexts or relay the same information between sessions.
+- After a step, continue with the next implementation item, not with new procedures.
+
 ## Escalate to the Operator
 
 Only for these types, in ONE message that starts `ESCALATION: <type>` and batches every open item:

@@ -21,8 +21,6 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Rule loading (Cursor · Claude Code)
 
-**SSOT:** [agent-env](agent-env/README.md) (rules/skills/plans). `.cursor/`, `.claude/`: only generated adapters (`uv run python scripts/governance/sync_agent_env.py`). **Always-on:** [core](agent-env/rules/intergrax-core.md), [English commits](agent-env/rules/intergrax-english-only-commits.md).
-
 **On demand only** - load only when explicitly referenced (Cursor `@file`, Claude Code `/<rule-id>`) or operator asks for that mode:
 
 | Artifact | When |
@@ -84,6 +82,10 @@ applications/ MAY import from agents/ and intergrax/
 ## Environment (C10/C15)
 
 - Operator freeze: original Windows environment; no Docker migration, new vendor integrations or production configuration; no secrets in source, argv or logs. Details: `/intergrax-env-vendor-qualification`.
+
+## Product first
+
+- Working product is the goal; governance serves it. One coherent package = one ticket, plan, PR; certification only when required: `/igx-devos-ticket-driven-work`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 
 <!-- igx:authority begin -->
 ## Autonomy

@@ -47,14 +47,16 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
-    "agent-env/skills/igx-autonomy": "2917eb72e346f6cab4fef90e3b9963f3488f5aef",
+    # EXEC-ENV product first (intentional): Proportional orchestration section, 2917eb72 -> 14538805.
+    "agent-env/skills/igx-autonomy": "14538805e171c25111893ddb2e9620a76de573e0",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
     # T-IGX-147-A (intentional): core re-pinned on development, 2cb2d35a -> 07ba3057.
     # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
     # T-IGX-152-A (intentional): commit only as ticket Implementer session; protected paths human, 8bed326d -> ed8ad716.
-    "agent-env/rules/intergrax-core.md": "1e8caf4bad015c405d4e4176c5e5c9d3855bff55",
+    # EXEC-ENV product first (intentional): Product first section, 1e8caf4b -> 285ef051.
+    "agent-env/rules/intergrax-core.md": "285ef051dbf10a995f480dabcca32eddb54a4197",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     "agent-env/agents": "093eed61ab3befe8a65fb60cb168eb9cb59bf7d5",
