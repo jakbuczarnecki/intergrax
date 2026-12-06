@@ -118,8 +118,8 @@ acceptance conditions and verified publication.
 
 | Task | Implementation | Verification | Publication | Overall |
 |------|----------------|--------------|-------------|---------|
-| DXA-01 First Impression Audit | IN_PROGRESS | PLANNED | PLANNED | IN_PROGRESS |
-| DXA-02 Positioning & Messaging | PLANNED | PLANNED | PLANNED | PLANNED |
+| DXA-01 First Impression Audit | COMPLETE | PARTIAL | COMPLETE | PARTIAL |
+| DXA-02 Positioning & Messaging | IMPLEMENTED | PLANNED | PLANNED | IN_PROGRESS |
 | DXA-03 README Redesign | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-04 Visual Experience | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-05 Public Documentation Journey | PLANNED | PLANNED | PLANNED | PLANNED |
@@ -145,3 +145,12 @@ acceptance conditions and verified publication.
 ## 9. Satellites
 
 - [DXA-01 First Impression Audit](satellites/DEVELOPER_EXPERIENCE_AND_ADOPTION_FIRST_IMPRESSION_AUDIT.md)
+- [DXA-02 Positioning & Messaging](satellites/DEVELOPER_EXPERIENCE_AND_ADOPTION_POSITIONING.md)
+
+## 10. Status notes
+
+- DXA-01: deliverables are on `development` (PR #950, a383831f3); CI on the PR head passed. Verification is PARTIAL
+  because the review was a peer review by a subagent of the implementer session, and the parent session was not
+  Sonnet. T-IGX-155-A is still `plan_approved` and needs its own closeout. See DXA-02 section 1 for the settlement.
+- DXA-02: the positioning artifact is drafted under ticket T-IGX-158-A; verification and publication follow its review
+  and merge, and the register is updated to match.
