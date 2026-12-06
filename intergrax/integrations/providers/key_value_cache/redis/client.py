@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import redis
 
 from intergrax.integrations.providers.key_value_cache.redis.config import RedisIntegrationConfig
+
+# Vendor client type re-exported from this boundary module so that other provider modules
+# (for example ``bundle.py``) annotate with it without importing the ``redis`` SDK themselves.
+type RedisClient = redis.Redis
 
 
 def resolve_redis_config(**overrides: object) -> RedisIntegrationConfig:
@@ -19,9 +21,9 @@ def resolve_redis_config(**overrides: object) -> RedisIntegrationConfig:
 
 def create_redis_client(
     *,
-    url: Optional[str] = None,
-    db: Optional[int] = None,
-    client: Optional[redis.Redis] = None,
+    url: str | None = None,
+    db: int | None = None,
+    client: redis.Redis | None = None,
     **config_overrides: object,
 ) -> redis.Redis:
     """
