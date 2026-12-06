@@ -4,12 +4,12 @@
 
 Documentation-only delivery of DXA-01 of the INTERGRAX - DEVELOPER EXPERIENCE & ADOPTION Master Roadmap v1.0
 (approved by the Project Owner): register the canonical roadmap and publish the first impression audit. No README,
-LICENSE, Quick Start, product code, CI, governance policy or repository-setting change. Exact write set and tests
+LICENSE, Quick Start, product code, CI, governance policy or repository-setting change. The new roadmap is classified in the PDC-X closed-world inventory (index-only), as CI requires. Exact write set and tests
 are in the plan.
 
 ## Plan digest
 
-Plan digest: 77458445de4679cb08db016ec83d59d50dc67d55b48cf58137950ab8a434877d
+Plan digest: f1a0dd16f415cfe97c991709d767ccca7b51ab3288eb7f24ccc3a461ab111814
 Plan: governance/tickets/plans/PLAN_T-IGX-155-A.md
 
 ## Approved
@@ -26,6 +26,7 @@ Implementer session: local_f4e3a278-e6be-4af3-ba23-64c4efd811a6
 - `uv run python -m scripts.governance.igx_gov ticket`.
 - `git diff --check origin/development...HEAD`.
 - Relative-link existence check of both deliverables.
+- `uv run pytest tests/unit/governance/test_pdc_x_inventory.py`.
 
 ## Review
 
@@ -37,6 +38,10 @@ First pass at 011546b6114ca80bdcaada02800cb888903b0909: FAIL. The README H2 coun
 Fixed in 1f2406eba together with four non-blocking suggestions. The re-review passed AC-01..AC-09, recomputed all
 benchmark totals and matched the full SHAs against the captured evidence. This is a peer review, not G6 or IIAC
 certification.
+
+After this review, CI showed the new roadmap unmapped in the PDC-X closed-world inventory. The plan now covers
+that classification (digest updated): an exact-stem index-only entry, following precedent e09566470. It is
+mechanical and outside the peer-reviewed documents.
 
 ## Out of scope
 
