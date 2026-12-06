@@ -43,6 +43,10 @@ roles:
       Product code changes within approved ticket scope. The commit right holds only for the session the ticket
       names as Implementer session (own branch, Ref trailer; process-attested, not hook-enforced). The merging
       session (a may_merge guarded role) must differ from the ticket's Implementer and Reviewer sessions.
+      The commit right binds to the session a ticket names as Implementer session, within that ticket's
+      approved write set only: a parent session may act as implementer for an approved ticket only through
+      this role's may_commit; the orchestrator role itself keeps may_commit: false. Reviewer and certifier
+      independence is unchanged (that session may not review, merge, sign or certify the ticket).
     allowed_skills:
       - igx-devos-role-implementer
       - igx-devos-ticket-driven-work

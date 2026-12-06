@@ -33,11 +33,13 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
-    "governance/agent-control-plane": "a953225127fb72105d48fe1920351f13fed392a7",
+    # T-IGX-154-A (intentional): implementer sentence (A4), a9532251 -> d2add09e.
+    "governance/agent-control-plane": "d2add09ed9bdf1b760d17355b79c1ff9430efbd1",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
-    "governance/TRUSTED_POLICY_PIN.yaml": "9c9ef99937d469e564d337cb9975d67d9176738b",
+    # T-IGX-154-A (intentional): role_registry.yaml re-pinned, 9c9ef999 -> f8ca5fad.
+    "governance/TRUSTED_POLICY_PIN.yaml": "f8ca5fad628651a3a7b40915220806d960dd2338",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     "agent-env/skills/igx-run-plan": "f16eba1dca83906891627eea0fe02dd6ceea2a43",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
