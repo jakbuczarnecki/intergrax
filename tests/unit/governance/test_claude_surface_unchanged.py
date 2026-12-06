@@ -29,26 +29,31 @@ FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "
 #  - intergrax-core.md: 4fee5920c (coordination/ search exclusion, EOL churn), 9004a3016 (SDD File Exchange v1.4),
 #    72ebc39bc (_wt layout), all intended governance changes.
 CLAUDE_SURFACE_PINS = {
-    "scripts/hooks/igx_stop_guard.py": "04f8ececb86a3f7a015dd4f2676a255c4f6e1d30",
+    # T-IGX-176-A (intentional): WAITING: stop allowed, Cursor registration docstring fixed, 04f8ecec -> 33e89493.
+    "scripts/hooks/igx_stop_guard.py": "33e89493a010efdd7bf7ba1dbf460c84b230ac96",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
     # T-IGX-154-A (intentional): implementer sentence (A4), a9532251 -> d2add09e.
     # T-IGX-170-A (intentional): D-9 delegate/reviewer commit sentence in role_registry.yaml, d2add09e -> 63f77efd.
-    "governance/agent-control-plane": "63f77efd1dea9bd1d247d6d078382829e684c387",
+    # T-IGX-176-A (intentional): role_registry.yaml pytest comment aligned with core, 63f77efd -> 243b8256.
+    "governance/agent-control-plane": "243b825699c1f27d6b1431cdabcd6c40b1a4297c",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
     # T-IGX-154-A (intentional): role_registry.yaml re-pinned, 9c9ef999 -> f8ca5fad.
     # T-IGX-170-A (intentional): role_registry.yaml re-pinned after the D-9 sentence (A2), f8ca5fad -> 4129a090.
-    "governance/TRUSTED_POLICY_PIN.yaml": "4129a090a64a3f2f2a6e700734d59c7e9899e097",
+    # T-IGX-176-A (intentional): role_registry.yaml re-pinned via --write-pin, 4129a090 -> 11c69017.
+    "governance/TRUSTED_POLICY_PIN.yaml": "11c690173a2dcea43a8cdc68fc10f4c43997565e",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
-    "agent-env/skills/igx-run-plan": "f16eba1dca83906891627eea0fe02dd6ceea2a43",
+    # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor not registered, f16eba1d -> c012b13a.
+    "agent-env/skills/igx-run-plan": "c012b13a4bb6d85b814dc1cdf40bb9cf227208dd",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
     # EXEC-ENV product first (intentional): Proportional orchestration section, 2917eb72 -> 14538805.
-    "agent-env/skills/igx-autonomy": "14538805e171c25111893ddb2e9620a76de573e0",
+    # T-IGX-176-A (intentional): merge conflict example and per-session pytest, 14538805 -> 7346bf47.
+    "agent-env/skills/igx-autonomy": "7346bf47a680d6e7e57146499bce2bfb30f839ec",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
