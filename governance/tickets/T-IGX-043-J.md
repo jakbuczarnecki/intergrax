@@ -35,7 +35,19 @@ Ledger settlement records, owned by `T-IGX-073-E` (its own `Ref:` trailer; prece
 
 ## Review
 
-Pending: independent review of the PR (reviewer session must differ from every implementer session above). Amendment A2 was reviewed CHANGES_REQUIRED before M-002 (PR #927 body); no findings text was found in `gh pr view 927 --comments`, the decision register row E-8(a), `PLAN_T-IGX-152-B.md` or the records they link, so plan section 12 is executed as written, with the execution notes of section 12.9.
+Independent review of PR #992 (head `57327b53bb76475f17057418e80c007deaa06d07`): PASS. Checked against plan amendment A2 (sections 12.2 rules 1 to 3, 12.4 grammar item 5, 12.5, 12.6 and 12.9), nodes NT-BND-06-1/2/3, the tier boundaries and the settlement precedent commits `b2358bc0e`, `7e322a808`, `28237aa38`, `d250e49cb`. R2 `020c88d86` changes only the gate test file (blob `18919b8d` identical at R2, G2 and head) and fails at prefix with 1 failed / 61 passed, naming only `intergrax/debug/router.py` and `applications/local_workspace_application/serving/runtime_event_metadata.py`; at head the gate passes. `verify_rw_plan_phase_check3.py --pre-g2` exits 0 at head. The section 12.7 test set fails at head only in `test_debug_api_trace_with_runtime`, `test_post_run_reaches_task_executor` and `test_every_pdc_touched_product_module_maps_to_at_least_one_check`, all three also failing at base `f708701c6`. Ruff is clean on the changed Python files.
+
+Earlier context: independent review of the PR (reviewer session must differ from every implementer session above). Amendment A2 was reviewed CHANGES_REQUIRED before M-002 (PR #927 body); no findings text was found in `gh pr view 927 --comments`, the decision register row E-8(a), `PLAN_T-IGX-152-B.md` or the records they link, so plan section 12 is executed as written, with the execution notes of section 12.9.
+
+Recorded after merge: PR #992 was merged by the Operator (34a8ac0f0) before review-record could run; review-record refuses non-OPEN PRs. The Operator approved recording it in this ticket-only PR (2026-12-06, relayed by the ARCH-FREEZE orchestrator session; English rendering of the Operator words: "I merged #994, (a) I allow it, continue.").
+
+Non-blocking notes:
+
+- The G2 commit message says the application test repairs fix six failures present at the base; at `f708701c6` five tests in `test_runtime_event_metadata.py` fail.
+- Those repairs (terminal TaskResult exposure, tenant ids on tenant-scope events) go beyond the plan wording that the test imports the moved functions from the runtime module, but stay inside the section 12.6 write set.
+
+Review: PASS @ 57327b53bb76475f17057418e80c007deaa06d07
+Reviewer session: local_fca1db98-aa96-41cb-bffa-b9ac34a9b886
 
 ## Scope
 
