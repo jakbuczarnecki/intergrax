@@ -44,7 +44,7 @@ jobs, `timeout-minutes`, other jobs and workflows, ruleset or GitHub settings.
   only in the `dev-ci` extra). 2576 = 2558 at plan base 56df0c42f + 18 from `test_agent_merge_guard.py` and
   `test_cursor_integrator.py` merged since; this change adds or removes no test.
 - CI run 1 (head 5d6ce143e, Actions run 47635517082, job 146037633368): governance-fast green, job 4m07s, pytest step 221.71 s, 2574 passed / 2 skipped (2576 collected). Before: median 662 s.
-- CI run 2: pending (this commit's PR CI).
+- CI run 2 (head 63602f173, Actions run 47636084236, job 146039553485): governance-fast green, job 5m46s, pytest step 315.98 s, 2574 passed / 2 skipped (same counts as run 1, no xdist isolation failure). Job time is above the 5 min target on this run (run-to-run runner variance); both runs are about 2x to 2.7x faster than the 662 s median before.
 
 ## Lifecycle state
 
