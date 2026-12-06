@@ -53,6 +53,8 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
     tree pin re-pinned d2add09e -> 63f77efd with a `# T-IGX-170-A (intentional)` comment.
   - Re-approval: plan digest 3492b41d (amendment 380e849ad), delegate approval under
     `DELEGATION_RECORD_EXEC_ENV_WAVE_1_A1.md` at 2e347d50b.
+  - A2 (review F1 @ f896de6d8, amendment 2d8e3b4c0, plan digest 13db6838, delegate approval at 4bd22495b):
+    `governance/TRUSTED_POLICY_PIN.yaml` role_registry.yaml sha256 re-pinned aec7bf42 -> 6bd747b4 (one line, as c7910418b).
   - DoD status: DoD-5 register rows F06/F07/F08 recorded here (A7 part outside this ticket); DoD-6 152-A part
     recorded here. DoD-1..DoD-4 and DoD-7 follow from later wave steps (X2-X7).
 
@@ -73,4 +75,4 @@ Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
 ## Lifecycle state
 
-plan_approved
+ready_for_audit
