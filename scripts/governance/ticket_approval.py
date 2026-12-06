@@ -15,6 +15,11 @@ What the strict mode checks, mechanically:
   commit that adds the approval, and the record text names the ticket (exact id, ``X..Y`` range or ``NNN-*``);
 * the lifecycle state requires an approval when it is a post-plan state.
 
+Legacy kind ``historical_approval_evidence`` (T-IGX-154-A): a per-ticket entry pinned to ``ticket_sha256``, the sha256
+of the whole LF-normalised ticket text. It records that a past approval exists as evidence only and grants no
+authority. It is honoured only when ``check_ticket(..., allow_historical=True)`` (``verify_ticket_approvals.py``) and
+the digest matches; any edit of the ticket voids it. ``agent_merge.py`` never loads exceptions.
+
 What it cannot check (honest limit, label kept as ``process_enforced``): who actually typed the line, and whether a
 session id was copied from another session. Host session ids are self-asserted by the writer of the line.
 """
@@ -34,7 +39,8 @@ PRE_PLAN_STATES = frozenset({"draft", "plan_pending"})
 
 EXCEPTIONS_SCHEMA = "intergrax.ticket_legacy_approval_exceptions.v1"
 EXCEPTIONS_REL = "governance/tickets/legacy_approval_exceptions.json"
-EXCEPTION_KINDS = frozenset({"no_approval_line", "unresolvable_delegation_reference"})
+HISTORICAL_KIND = "historical_approval_evidence"
+EXCEPTION_KINDS = frozenset({"no_approval_line", "unresolvable_delegation_reference", HISTORICAL_KIND})
 
 TICKET_NAME_RE = re.compile(r"^governance/tickets/(T-IGX-[0-9]{3}-[A-Z])\.md$")
 _APPROVED_ANY_RE = re.compile(r"^Approved:", re.MULTILINE)
@@ -267,6 +273,13 @@ def load_exceptions(text: str | None) -> tuple[dict[str, dict], list[str]]:
         ):
             errors.append(f"exception entry {ticket}: 'approval_block_sha256' (64 hex) is required for kind {kind}")
             continue
+        if kind == HISTORICAL_KIND:
+            if not TICKET_NAME_RE.match(ticket):
+                errors.append(f"exception entry {ticket}: kind {kind} needs one exact ticket path (no wildcard/range)")
+                continue
+            if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("ticket_sha256", ""))):
+                errors.append(f"exception entry {ticket}: 'ticket_sha256' (64 hex) is required for kind {kind}")
+                continue
         if ticket in by_ticket:
             errors.append(f"exception entry {ticket} is listed twice")
             continue
@@ -282,6 +295,12 @@ def legacy_approval_digest(text: str) -> str:
     return hashlib.sha256("\n".join(keep).encode("utf-8")).hexdigest()
 
 
+def ticket_text_digest(text: str) -> str:
+    """sha256 of the whole ticket text with CRLF normalised to LF (binds ``historical_approval_evidence``)."""
+
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
 def check_ticket(
     git: Git,
     rel_path: str,
@@ -290,8 +309,13 @@ def check_ticket(
     exceptions: dict[str, dict],
     *,
     allow_exceptions: bool,
+    allow_historical: bool = False,
 ) -> TicketResult:
-    """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it."""
+    """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it.
+
+    ``allow_historical`` (default False) enables ``historical_approval_evidence`` entries; only
+    ``verify_ticket_approvals.py`` sets it. Such an entry is evidence of a past approval, never authority.
+    """
 
     result = TicketResult(rel_path)
     match = TICKET_NAME_RE.match(rel_path)
@@ -299,11 +323,28 @@ def check_ticket(
         result.errors.append("path is not governance/tickets/T-IGX-<NNN>-<L>.md")
         return result
     ticket_id = match.group(1)
+    entry = exceptions.get(rel_path) if allow_exceptions else None
+    historical_void = False
+    if entry and entry["kind"] == HISTORICAL_KIND:
+        if allow_historical and entry.get("ticket_sha256") == ticket_text_digest(text):
+            result.exception_applied = f"{HISTORICAL_KIND}: {entry['reason']}"
+            result.notes.append(f"[EXCEPTION] {HISTORICAL_KIND} (evidence only, no authority): {entry['reason']}")
+            return result
+        historical_void = allow_historical
+        entry = None
+    result_strict = _check_strict(git, result, ticket_id, text, approval_commit, entry)
+    if historical_void and not result_strict.ok:
+        result_strict.notes.append(f"{HISTORICAL_KIND} entry exists but the ticket text changed since: void")
+    return result_strict
+
+
+def _check_strict(
+    git: Git, result: TicketResult, ticket_id: str, text: str, approval_commit: str, entry: dict | None
+) -> TicketResult:
     state = parse_state(text)
     if state is None:
         result.errors.append("ticket has no '## Lifecycle state' section")
         return result
-    entry = exceptions.get(rel_path) if allow_exceptions else None
     lines = approval_lines(text)
 
     if not lines:

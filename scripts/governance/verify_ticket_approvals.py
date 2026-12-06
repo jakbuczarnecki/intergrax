@@ -6,8 +6,10 @@
 Modes (exactly one):
 
 * ``--since <base>``  tickets added or whose approval block changed in ``merge-base(<base>, HEAD)..HEAD``. Legacy
-  exceptions are read from the merge-base (a pull request cannot excuse its own ticket by editing the exceptions
-  file) and apply only to tickets that already existed there. This is the mode of the ``ticket-governance`` job.
+  exceptions are read from a trusted ref, never from the PR head (a pull request cannot excuse its own ticket by
+  editing the exceptions file): ``origin/development`` when it is an ancestor of (or equal to) HEAD, else the
+  merge-base. An entry applies only to a ticket that already existed at the merge-base or at that trusted ref; a
+  ticket added only in the PR is never excusable. This is the mode of the ``ticket-governance`` job.
 * ``--all``           every tracked ticket at HEAD (read-only replay, used by node PT-V06). Applied exceptions are
   printed one by one and counted; stale exception entries are errors.
 * ``--ticket <path>`` one ticket from the working tree (approval treated as added at HEAD).
@@ -25,6 +27,7 @@ from pathlib import Path
 
 from scripts.governance.ticket_approval import (
     EXCEPTIONS_REL,
+    HISTORICAL_KIND,
     TICKET_NAME_RE,
     Git,
     TicketResult,
@@ -33,9 +36,11 @@ from scripts.governance.ticket_approval import (
     legacy_approval_digest,
     load_exceptions,
     parse_state,
+    ticket_text_digest,
 )
 
 _REPO = Path(__file__).resolve().parents[2]
+TRUSTED_REF = "refs/remotes/origin/development"
 
 
 def _signature(text: str) -> tuple[str, ...]:
@@ -73,7 +78,10 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
     merge_base = (git.out("merge-base", base_commit, head) or "").strip()
     if not merge_base:
         raise RuntimeError(f"no merge-base between '{base_ref}' and HEAD (shallow clone?)")
-    exceptions_text = git.show(merge_base, EXCEPTIONS_REL)
+    trusted = git.rev_parse(TRUSTED_REF)
+    if not trusted or not git.is_ancestor(trusted, head):
+        trusted = merge_base
+    exceptions_text = git.show(trusted, EXCEPTIONS_REL)
     exceptions, exc_errors = load_exceptions(exceptions_text)
     results: list[TicketResult] = []
     if exc_errors:
@@ -91,8 +99,9 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             results.append(res)
             continue
         commit = _approval_commit(git, merge_base, path, text)
+        known = before is not None or (trusted != merge_base and git.exists(trusted, path))
         results.append(
-            check_ticket(git, path, text, commit, exceptions, allow_exceptions=before is not None),
+            check_ticket(git, path, text, commit, exceptions, allow_exceptions=known, allow_historical=True),
         )
     return results
 
@@ -111,7 +120,7 @@ def run_all(git: Git) -> list[TicketResult]:
         text = git.show("HEAD", path)
         if text is None:
             continue
-        results.append(check_ticket(git, path, text, head, exceptions, allow_exceptions=True))
+        results.append(check_ticket(git, path, text, head, exceptions, allow_exceptions=True, allow_historical=True))
     known = set(paths)
     for ticket, entry in sorted(exceptions.items()):
         stale = TicketResult(f"{EXCEPTIONS_REL}#{ticket}")
@@ -125,6 +134,8 @@ def run_all(git: Git) -> list[TicketResult]:
                 "approval_block_sha256"
             ) != legacy_approval_digest(text):
                 stale.errors.append("stale exception: the approval lines changed since the entry was written")
+            if entry["kind"] == HISTORICAL_KIND and entry.get("ticket_sha256") != ticket_text_digest(text):
+                stale.errors.append("stale exception: the ticket text changed since the entry was written (void)")
         if stale.errors:
             results.append(stale)
     return results
@@ -146,7 +157,9 @@ def run_ticket(git: Git, root: Path, ticket: Path) -> list[TicketResult]:
         results.append(bad)
     head = git.rev_parse("HEAD") or "HEAD"
     results.append(
-        check_ticket(git, rel, path.read_text(encoding="utf-8"), head, exceptions, allow_exceptions=True),
+        check_ticket(
+            git, rel, path.read_text(encoding="utf-8"), head, exceptions, allow_exceptions=True, allow_historical=True
+        ),
     )
     return results
 

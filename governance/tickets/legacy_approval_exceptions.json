@@ -1,6 +1,6 @@
 {
   "schema": "intergrax.ticket_legacy_approval_exceptions.v1",
-  "purpose": "Closed list of legacy tickets that the strict approval verifier (scripts/governance/verify_ticket_approvals.py) accepts only because they are named here. It is never edited to excuse a new ticket: in --since mode the file is read from the merge-base, and an entry applies only to a ticket that already existed there.",
+  "purpose": "Closed list of legacy tickets that the strict approval verifier (scripts/governance/verify_ticket_approvals.py) accepts only because they are named here. It is never edited to excuse a new ticket: in --since mode the file is read from a trusted ref (origin/development when it is an ancestor of HEAD, else the merge-base), and an entry applies only to a ticket that already existed at the merge-base or at that trusted ref. Entries of kind historical_approval_evidence (T-IGX-154-A) are pinned to the sha256 of the whole ticket text, are evidence of a past approval only and grant no authority; agent merge never reads this file.",
   "decision_refs": [
     "DP-68",
     "DP-58",
@@ -173,6 +173,328 @@
       "finding_ref": "EQOA-A6-002",
       "decision_ref": "DP-68",
       "reason": "Legacy ticket in state 'draft' without any 'Approved:' line; the ticket file is left untouched (DP-68). A new approval line added later must validate on its own."
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-019-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "69a2116e38fd22b79c318a1992cc9a207f49171b608e46bd0d12e819e4318797"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-023-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "ce35ed56417d9f1e780250ea1b9f7dd719de924cd1be00b5dc56be825653f4a3"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-036-T.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "2222d83391f14c5948a951330da5b6c6d99ce21cdd83efc9c10f6ce0f2d07be9"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-043-C.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "7bb7e0b3189c2f4bb8ea0c115c1c717ea6eedc246c21933dd2e8e837e9ccc6a7"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-043-F.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: ticket has no)",
+      "ticket_sha256": "bf361fa270d5b020ef18d185639ecc05fb0624527df4389fc96153c58942792f"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-046-G.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "a2dcd35c47ea359962961da70bdb13981c6d40237a6adfed7945ad009380e5fb"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-051-N.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: ticket has no)",
+      "ticket_sha256": "795f593562e728323a4020cc07795a2b03a138be0253f242415056164e01b586"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-055-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "b7e4c98d349c09ec40de901d5eeaa030de5ebeb8b6c62b60fe9ab12d2861f5d2"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-071-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegation sha ffc97796c977 is not a strict ancestor of the approval commit 5dee761d05e1)",
+      "ticket_sha256": "a3bc30fa5f29c77bcf46f5e153e20d0428f32039907dd6cecadfac06242eb3d8"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-072-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegation sha 010b57e06a77 is not a strict ancestor of the approval commit e26e7af9ebae)",
+      "ticket_sha256": "a8547c84211e0dfdd1efa8ed4a5e42eb27644e5085b11bfb3408df806f85fcad"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "0094fcb47167497b621c953398ed1584b77f6e00826976ebe1635be1119a1052"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "e465d0411768b0b5ffccc284173c06a5f6984476920634ef8e03b7ddbc2935f7"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-C.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "689dc2d302bea3eab1309b152d758d3fe00c56ecf358e2e46bc98a9b0044a6ee"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-D.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "dcfaf9608ff1f8827aa271d9cf46ae36f4a5dea5cf465a4f50bcaec75acfc04c"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-E.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: ticket has no)",
+      "ticket_sha256": "d1d04ac2947b32d79b1b69fcb4c137a035d77addd08d6eb2c9129639e936bdc8"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-073-F.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "2f1dd60f05cac72188c1db17940b44e04193e3490d37f7ec1b20dab97ca182d5"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-075-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "8ac082f8696a2bffbcbb7a91d1b681e4cfe0f0cb2d9e3ad291448530c35a6950"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-075-D.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "4b4e33962d15b48a7fb5b41c303b02cfe0db2c0eb662e124d2cff66068155b48"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-076-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "b82201a4dd0554aef49eadbe132ec9814de2e0e61694153e1575dc7e4e6ccbfe"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-078-E.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "5034ce38785d3935cd3bf4fcef3722970c580e513f468f36d6eb1c0a530c319a"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-079-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "0df03fa4c7448006b50f4319a3038dd7eb34c02b75785a703fad8f6fcf889a51"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-080-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "3e6db03ff42cea50e4f45d0035ca1bdc0ea38ac5e0c064d1e61f626e7315da0c"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-081-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "5707a4573e5127febd9b24b7bbda8a4a7526c47f8e7d69d598b6794df4d2f73a"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-082-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "b7607907ac824ae73337080ab9cea1631980939fe88c375423dac49ff017c639"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-083-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "d5dac299c35812b2acbc9d3758aa59ba228644a742faf401c142fc3f9d05e540"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-094-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "003051bc9d8240470a9b4c1c5f221876cf1c44dc9b60a7aa4080e8d9e106ed4b"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-095-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "c6439d406f53dd0e9ed22956c778c7b4d12091121cd983ba322a89b1a1530fb6"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-096-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "f94eb8ae6dacd3a8a85882bb212988599708736d7af52f02f5be879fac00239e"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-097-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: delegate approval needs)",
+      "ticket_sha256": "534b0d7ca2276c98ae29f689f6a7a1cd83019a2b7229306a0a57cfabb8c54c1a"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-097-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: 3 lines start with)",
+      "ticket_sha256": "9f97a3aca3ccb49b18c0a83169a156ac3d15fce689d2b70a1a0f45f76019fa20"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-098-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "1ce3b9e4f8685923c92942d7a87046ee2ef7c22402307f5ece42f8c941b4fa03"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-098-C.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "881ec828f7ce6a9864920f49839f94ba3da0bc0cd1668fada2b270697488c462"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-098-E.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "d955243fdc6303f653cb5eda262d6fa3e36bd47157903ecdf8a2aebce22e16f2"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-123-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "ef41a809cbcd231ceccb31f9caeba0a6443141c18a66eb394aa5c2cfe3c59519"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-124-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "72ba03017aa1a62b6dfb89bdeb9d663d214643caa8b45de5516f3abe85f0634c"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-125-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "fee3835980365ce9a54570ae1d44d29fbf544ce7ef9d5b497cd7500a8dec78e2"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "f744b43c0484ad0fb899e8b425e9eb1f4581ac425e18065ba91bc22ecf1afe87"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "1feb2ade5d00d8f5bafb17ff75d6d480090fc336b6e625a72a90c16c1fae75e7"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-C.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "a202c8f7e0c49adb45a3cb94f3fdbfd1d5bd2ff89e3c84209b79fe3254cf360a"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-D.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "c38d5c2a0c3c3e24ba48084c0386ec957d6cdc6d09b2f777ab10418a7125d691"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-E.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "5d8cfd08094579b750c16a5a1d74af361d52a05f47851e0bbc65ca8aa0530849"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-F.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "717eb86021c8cdc25f1771b1febc04b6b4637350445d3dd86f5e012fc5239b06"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-140-G.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "7a493aa56e58f5eb9b546ab4d14577f11179fbe2002523c656cc41af092ef288"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-141-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match)",
+      "ticket_sha256": "7ddb4cc63bc97f67ef370a54097a703e0d841de247527aa666d4723e7e8e0445"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-142-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "990629e28108cbe3c5b3a5af5280658f66c466b235997e59770b17498154df03"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-143-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
+      "ticket_sha256": "0ae6e555b2d5a69f51ed19a4aba21cf9897c98d5bac827fc04756e7a23f6b485"
     }
   ]
 }

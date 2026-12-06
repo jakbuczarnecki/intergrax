@@ -184,8 +184,6 @@ class FakeRunner:
                 return (0, self.head_policy, "") if self.head_policy else (128, "", "policy read from wrong rev")
             if path == TICKET and rev == am.BASE_REF and self.base_ticket is not None:
                 return (0, self.base_ticket, "") if self.base_ticket else (128, "", "missing")
-            if path == am.AUTH_RECORD_REL:
-                return 128, "", "missing"
             if path.endswith("REPORT.md"):
                 return 0, self.report, ""
             return (0, self.ticket, "") if path == TICKET else (0, PLAN, "")
@@ -223,11 +221,12 @@ def evaluate(pr: dict, **kw: object) -> am.Verdict:
     return am.evaluate(runner, am.load_policy(POLICY), pr, expect_sha=HEAD, session=MERGER)
 
 
-def test_all_conditions_pass_runs_exact_squash_merge() -> None:
+def test_all_conditions_pass_runs_exact_guarded_merge() -> None:
+    # The default ticket's own Delegation record names it by exact ID, so C7 picks --merge (T-IGX-154-A).
     runner = FakeRunner(make_pr())
     assert run(runner) == 0
     merge = next(c for c in runner.calls if c[:3] == ["gh", "pr", "merge"])
-    assert merge[:8] == ["gh", "pr", "merge", "42", "--squash", "--match-head-commit", HEAD, "--subject"]
+    assert merge[:8] == ["gh", "pr", "merge", "42", "--merge", "--match-head-commit", HEAD, "--subject"]
     assert merge[8] == "Demo change (#42)"
     assert merge[10].endswith(f"Ref: {TICKET}")
     assert "--admin" not in merge and "--auto" not in merge
@@ -855,15 +854,46 @@ def test_at_a14_delegation_record_refusals(kw: dict, code: int) -> None:
         assert any("Operator merge or exact-ID addendum" in e for e in verdict.errors), verdict.errors
 
 
-def test_at_a15_c7_record_ticket_gets_merge_commit_and_others_squash() -> None:
-    named = FakeRunner(make_pr(), shows={f"{am.BASE_REF}:{am.AUTH_RECORD_REL}": "Authorized: T-IGX-999-A\n"})
+def test_p4_c7_own_delegation_record_by_exact_id_gets_merge_commit() -> None:
+    named = FakeRunner(make_pr())
     assert run(named) == am.EXIT_OK
     merge = next(c for c in named.calls if c[:3] == ["gh", "pr", "merge"])
     assert merge[4] == "--merge" and merge[-1].endswith(f"Ref: {TICKET}")
-    other = FakeRunner(make_pr())
+    assert ["git", "rev-list", "--parents", "-n", "1", MERGED] in named.calls  # parents (base, head) verified
+    assert not any(c[:2] == ["git", "show"] and "AUTHORIZATION_RECORD" in c[2] for c in named.calls)
+
+
+def test_n7_c7_personal_form_ticket_gets_squash() -> None:
+    other = FakeRunner(make_pr(), ticket=ticket_text().replace(DELEGATE_BLOCK, PERSONAL))
     assert run(other) == am.EXIT_OK
     squash = next(c for c in other.calls if c[:3] == ["gh", "pr", "merge"])
     assert squash[4] == "--squash" and squash[-1].endswith(f"Ref: {TICKET}")
+
+
+def test_n8_c7_record_naming_by_range_only_is_exit_3_and_never_merged() -> None:
+    runner = FakeRunner(make_pr(), shows={DELEGATION_KEY: "# Delegation\n\nTickets T-IGX-999-A..C\n"})
+    assert run(runner) == am.EXIT_HUMAN
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+    assert am.merge_method(runner, TICKET, HEAD) == "squash"
+
+
+def test_n9_historical_exception_entry_is_never_honoured_by_c1() -> None:
+    bad = ticket_text().replace(DELEGATE_BLOCK, "Approved: by mandate @ 2026-11-24\n")
+    entry = {"ticket": TICKET, "kind": "historical_approval_evidence", "reason": "r", "ticket_sha256": "0" * 64}
+    exceptions = json.dumps({"schema": "intergrax.ticket_legacy_approval_exceptions.v1", "entries": [entry]})
+    runner = FakeRunner(
+        make_pr(), ticket=bad, shows={f"{am.BASE_REF}:governance/tickets/legacy_approval_exceptions.json": exceptions}
+    )
+    assert run(runner) != am.EXIT_OK
+    assert "[FAIL] C1: approval line does not match" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_n10_no_roadmap_record_constant_and_no_exceptions_loader() -> None:
+    source = (ROOT / "scripts/governance/agent_merge.py").read_text(encoding="utf-8")
+    assert not hasattr(am, "AUTH_RECORD_REL") and "AUTH_RECORD_REL" not in source
+    assert "load_exceptions" not in source and "arch_freeze" not in source
+    assert "legacy_approval_exceptions" not in source
 
 
 @pytest.mark.parametrize("kw", [{"merge_parents": f"{MERGED} {'d' * 40}"}, {"merge_tree": "e" * 40}])
@@ -1174,7 +1204,9 @@ def test_r7_delegation_record_outside_allowlisted_tree_exit_3(path: str) -> None
 
 
 def test_r7_allowlist_matches_existing_record_tree() -> None:
-    assert am.delegation_path_allowed(am.AUTH_RECORD_REL)
+    assert am.delegation_path_allowed(
+        "docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md"
+    )
     assert am.delegation_path_allowed(DELEGATION_REC)
     assert all((ROOT / d).is_dir() for d in am.DELEGATION_RECORD_DIRS)
 

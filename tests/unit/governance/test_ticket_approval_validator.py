@@ -16,12 +16,15 @@ from scripts.governance import verify_ticket_approvals as vta
 from scripts.governance.ticket_approval import (
     EXCEPTIONS_REL,
     EXCEPTIONS_SCHEMA,
+    HISTORICAL_KIND,
     Git,
+    check_ticket,
     legacy_approval_digest,
     load_exceptions,
     normalize_record_path,
     parse_approval_block,
     record_names_ticket,
+    ticket_text_digest,
 )
 
 TS = "2026-11-16T10:00:00+01:00"
@@ -452,3 +455,124 @@ def test_single_ticket_mode(tmp_path: Path) -> None:
     repo, _, _ = _scenario(tmp_path, _delegate_block)
     assert _ok(vta.run_ticket(repo.git, repo.root, Path(TICKET)))
     assert not _ok(vta.run_ticket(repo.git, repo.root, Path("governance/tickets/T-IGX-900-Z.md")))
+
+
+# --- T-IGX-154-A: historical_approval_evidence (evidence only) and the trusted-ref rule ----------------------------
+
+TICKET_B = "governance/tickets/T-IGX-900-B.md"
+TRUSTED = "refs/remotes/origin/development"
+NO_LIFECYCLE = "# T-IGX-900-A - legacy\n\nApproved: by mandate @ 2026-11-24\n\n## Lifecycle state\n\n`draft`\n"
+
+
+def _hist(path: str, text: str, **over: str) -> dict:
+    return {
+        "ticket": path,
+        "kind": HISTORICAL_KIND,
+        "reason": "historical approval evidence, no authority",
+        "ticket_sha256": ticket_text_digest(text),
+        **over,
+    }
+
+
+def _dev_repo(tmp_path: Path, files: dict[str, str | None]) -> Repo:
+    """main = old base; development adds ``files``; origin/development points at that tip; HEAD = development."""
+
+    repo = Repo(tmp_path / "repo")
+    repo.commit({"README.md": "base\n"}, "old main")
+    repo.branch("development")
+    tip = repo.commit(files, "development work")
+    repo._run("update-ref", TRUSTED, tip)
+    return repo
+
+
+@pytest.mark.parametrize(
+    "text",
+    [_ticket("Approved: fine by me", state="in_progress"), _ticket("PENDING.", state="closed"), NO_LIFECYCLE],
+)
+def test_p1_historical_entry_with_matching_digest_is_accepted_and_reported(
+    tmp_path: Path, text: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = Repo(tmp_path / "repo")
+    repo.commit({TICKET: text, EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])}, "base")
+    results = vta.run_all(repo.git)
+    assert [r.exception_applied for r in results] == [f"{HISTORICAL_KIND}: historical approval evidence, no authority"]
+    assert vta.report(results) == 0
+    assert "evidence only, no authority" in capsys.readouterr().out
+
+
+def test_p2_dev_to_main_replay_uses_entries_on_the_trusted_ref(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    repo = _dev_repo(tmp_path, {TICKET: text, EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])})
+    results = vta.run_since(repo.git, "main")
+    assert _ok(results) and [r.exception_applied for r in results][0].startswith(HISTORICAL_KIND)
+    assert vta.report(results) == 0
+
+
+def test_p3_strict_new_approval_still_validates_with_a_trusted_ref(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    repo = _dev_repo(tmp_path, {TICKET: text, EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])})
+    repo.branch("feature")
+    repo.commit({TICKET_B: _ticket(f"Approved: operator @ {TS}").replace("900-A", "900-B")}, "new approved ticket")
+    results = vta.run_since(repo.git, "development")
+    assert _ok(results) and not any(r.exception_applied for r in results)
+
+
+def test_n1_ticket_edited_after_the_entry_voids_it(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    repo = _dev_repo(tmp_path, {TICKET: text, EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])})
+    repo.commit({TICKET: text.replace("Scope text.", "Scope text edited.")}, "edit after the entry")
+    results = vta.run_since(repo.git, "main")
+    assert _failed(results, "does not match")
+    assert any("void" in n for r in results for n in r.notes)
+
+
+def test_n2_entry_for_a_ticket_absent_from_the_trusted_ref_is_not_applied(tmp_path: Path) -> None:
+    text_b = _ticket("Approved: fine by me", state="in_progress").replace("900-A", "900-B")
+    repo = _dev_repo(tmp_path, {EXCEPTIONS_REL: _exceptions([_hist(TICKET_B, text_b)])})
+    repo.branch("feature")
+    repo.commit({TICKET_B: text_b}, "new ticket named by an existing historical entry")
+    assert _failed(vta.run_since(repo.git, "main"), "does not match")
+    assert _failed(vta.run_since(repo.git, "development"), "does not match")
+
+
+def test_n3_entry_added_only_on_the_pr_head_is_not_applied(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    repo = _dev_repo(tmp_path, {TICKET: text})
+    repo.branch("feature")
+    repo.commit({EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])}, "self-service entry")
+    assert _failed(vta.run_since(repo.git, "main"), "does not match")
+
+
+def test_n4_check_ticket_default_ignores_historical_entries(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    repo = Repo(tmp_path / "repo")
+    head = repo.commit({TICKET: text}, "base")
+    exceptions = {TICKET: _hist(TICKET, text)}
+    strict = check_ticket(repo.git, TICKET, text, head, exceptions, allow_exceptions=True)
+    assert not strict.ok and strict.exception_applied is None
+    relaxed = check_ticket(repo.git, TICKET, text, head, exceptions, allow_exceptions=True, allow_historical=True)
+    assert relaxed.ok and relaxed.exception_applied
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"ticket": "governance/tickets/T-IGX-900-*.md"},
+        {"ticket": "governance/tickets/T-IGX-900-A..C.md"},
+        {"ticket_sha256": ""},
+        {"ticket_sha256": "abc"},
+    ],
+)
+def test_n5_wildcard_range_or_missing_digest_is_a_load_error(entry: dict) -> None:
+    assert load_exceptions(_exceptions([_hist(TICKET, "x", **entry)]))[1]
+
+
+def test_n6_replay_all_reports_stale_historical_entries(tmp_path: Path) -> None:
+    text = _ticket("Approved: fine by me", state="in_progress")
+    entries = [_hist(TICKET, text + "old"), _hist(TICKET_B, text)]
+    repo = Repo(tmp_path / "repo")
+    repo.commit({TICKET: text, EXCEPTIONS_REL: _exceptions(entries)}, "base")
+    results = vta.run_all(repo.git)
+    stale = [r for r in results if not r.ok and "stale exception" in " ".join(r.errors)]
+    assert len(stale) == 2
+    assert vta.report(results) == 1

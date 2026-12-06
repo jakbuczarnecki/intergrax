@@ -18,8 +18,10 @@ must hold, otherwise nothing is merged:
 - C5 the merging session is neither the implementer nor the reviewer;
 - C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date,
   else BLOCK_PUBLICATION: update the branch);
-- C7 ``--merge`` when the ticket is named in ``AF_EXECUTION_AUTHORIZATION_RECORD.md`` at ``origin/development``,
-  ``--squash`` otherwise; both bodies end with the ``Ref:`` trailer; never ``--admin`` or ``--auto``;
+- C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
+  an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise
+  (personal-form approval, range/wildcard/prose naming); both bodies end with the ``Ref:`` trailer; never
+  ``--admin`` or ``--auto``. No roadmap record path is hard-coded;
 - C8 default deny: every changed path (old and new side of a rename, case-folded) must match ``agent_mergeable`` and
   no ``never_agent_mergeable`` / ``protected_paths`` entry, and no other ticket's approval or review fields change;
   else exit 3 (human merge). The changed paths are the union of ``gh pr view`` files (capped at 100) and
@@ -80,7 +82,6 @@ EXIT_FAIL = 2
 EXIT_HUMAN = 3
 EXIT_TOOL = 125
 
-AUTH_RECORD_REL = "docs/project/maintainers/qualification/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md"
 # Merge-control files whose working-copy blob must equal origin/development (self-check; same list in the bash guard).
 SELF_CHECK_FILES = (
     "scripts/governance/agent_merge.py",
@@ -302,7 +303,11 @@ def load_policy(text: str) -> Policy:
 
 
 def validate_expected_red(entry: dict[str, Any]) -> None:
-    """Typed expected_red entry: check str, node_ids non-empty list of str, stage W0..W8, rung str/int, expires date."""
+    """Typed expected_red entry: check str, node_ids non-empty list of str, stage W0..W8, rung str/int, expires date.
+
+    Enforced at decision time (``expected_red_reason``): check name, exact failing node-ID set of the head SHA and
+    ``expires``. ``stage`` and ``rung`` are only type-checked here (provenance labels, not compared to any stage).
+    """
     nodes = entry.get("node_ids")
     rung = entry.get("rung")
     problems = [
@@ -794,19 +799,35 @@ def evaluate(
     return verdict
 
 
-def merge_method(run: Runner, ticket: str | None) -> str:
-    """C7: ``merge`` when the ticket is named in the authorization record at the fetched base, else ``squash``."""
-    if not ticket:
+def merge_method(run: Runner, ticket: str | None, head: str | None = None) -> str:
+    """C7: ``merge`` when the ticket's own Delegation record authorizes it by exact ID, else ``squash``.
+
+    The record is the one C1 already validated: ``Delegation: <path>@<sha>`` of an ``operator-delegate`` block at the
+    head, path under ``DELEGATION_RECORD_DIRS``, ``<sha>`` an ancestor of the fetched base. Exceptions files are
+    never read here.
+    """
+    if not ticket or not head:
         return "squash"
-    code, text, _ = run(("git", "show", f"{BASE_REF}:{AUTH_RECORD_REL}"))
-    return "merge" if code == 0 and record_authorizes(text, ticket) else "squash"
+    code, text, _ = run(("git", "show", f"{head}:{ticket}"))
+    if code != 0:
+        return "squash"
+    block, errors = parse_approval_block(text.replace("\r\n", "\n"))
+    if errors or block is None or block.kind != "delegate":
+        return "squash"
+    path, sha = block.delegation_path or "", block.delegation_sha or ""
+    if not SHA_RE.match(sha) or not delegation_path_allowed(path):
+        return "squash"
+    if run(("git", "merge-base", "--is-ancestor", sha, BASE_REF))[0] != 0:
+        return "squash"
+    code, record, _ = run(("git", "show", f"{sha}:{path}"))
+    return "merge" if code == 0 and record_authorizes(record, ticket) else "squash"
 
 
 def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") -> list[str]:
     number = str(pr["number"])
     subject = f"{pr.get('title') or 'PR'} (#{number})"
     if method == "merge":
-        body = "Merged through igx_gov merge (T-IGX-152-A guard, authorization-record ticket)."
+        body = "Merged through igx_gov merge (T-IGX-152-A guard, ticket authorized by its delegation record)."
     else:
         body = "Squash-merged through igx_gov merge (T-IGX-145-A guard)."
     if verdict.ticket:
@@ -887,7 +908,7 @@ def run_guard(
         verdict = evaluate(
             run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
         )
-        method = merge_method(run, verdict.ticket) if verdict.kind == "ticket" else "squash"
+        method = merge_method(run, verdict.ticket, verdict.head) if verdict.kind == "ticket" else "squash"
     except HumanRequired as exc:
         print(f"[FAIL] C8: {exc}", file=sys.stderr)
         print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (fail closed)", file=sys.stderr)

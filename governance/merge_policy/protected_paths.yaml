@@ -92,10 +92,11 @@ required_checks:
   - enterprise-debt-register / enterprise-debt-register
   - Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate
 
-# Stage-bound expected-red entries (Operator-merged). A red required check passes only when the check name and the
+# Expected-red entries (Operator-merged). A red required check passes only when the check name and the
 # exact set of failing node IDs (JUnit of the exact head SHA) equal one entry and today (UTC) <= expires. Only
 # "Regression gate / governance-fast" is eligible (the only required check that uploads JUnit).
 # Entry fields: check, node_ids (exact pytest node IDs), stage (W0..W8), rung, expires (ISO date, UTC),
+# (stage and rung are type-checked provenance labels only; no stage is enforced),
 # register_ref (known_red_register.v1.json row id; cited reference only, not read for the decision).
 expected_red: []
 
