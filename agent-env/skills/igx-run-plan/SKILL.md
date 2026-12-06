@@ -21,11 +21,11 @@ The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [
 
 `/igx-run-plan stop` runs `python scripts/hooks/igx_stop_guard.py stop`. `status` prints the next open step.
 
-The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it.
+The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it. `ESCALATION:`, `WAITING:` and `PLAN COMPLETE` stops pass; on this Claude Code path `WAITING:` passes without a background-spawn check, like `ESCALATION:` (`igx_cursor_stop.py` below requires one). In Cursor this guard is not registered: `/igx-run-plan` continuation there is procedural only, and the registered Cursor stop hook continues only enrolled IGX-SDD contracts.
 
 ## Cursor
 
-Cursor registers `scripts/hooks/igx_sdd_cursor_stop.cmd` on `stop` in `.cursor/hooks.json` with `loop_limit: 5`. Native Cursor input (no `last_assistant_message`) is handled by `scripts/hooks/igx_cursor_stop.py`; Claude Code input from `.claude/settings.json` keeps the behaviour above (`decision: block` and `reason`).
+Cursor registers only `scripts/hooks/igx_sdd_cursor_stop.cmd` (`igx_sdd_cursor_stop.py`) on `stop` in `.cursor/hooks.json` with `loop_limit: 5`. It sends follow-ups only for enrolled IGX-SDD contracts and never calls `igx_cursor_stop.py`, so by default `/igx-run-plan` has no Cursor stop hook. The list below describes `scripts/hooks/igx_cursor_stop.py`, which handles native Cursor input (no `last_assistant_message`) of `igx_stop_guard.py` only if that guard is registered (not by default); Claude Code input from `.claude/settings.json` keeps the behaviour above (`decision: block` and `reason`).
 
 - A Cursor Plan Mode file (`~/.cursor/plans/*.plan.md`) may be the plan: its frontmatter `todos:` are the steps, `completed` and `cancelled` count as ticked. A file with `- [ ]` lines is parsed as a checklist.
 - The plan belongs to the Cursor conversation whose transcript ran `igx_stop_guard.py start`. Other conversations in the same checkout are never continued.

@@ -9,7 +9,7 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * allow when ``status`` is ``error`` or ``aborted`` (a failed or cancelled run is never continued);
 * allow when no visible assistant text exists (payload or transcript tail), because an escalation
   cannot be told apart from an ordinary stop;
-* allow when that text starts with ``ESCALATION:``;
+* allow when that text starts with ``ESCALATION:`` or ``WAITING:`` (the plan stays active);
 * allow and clear the active plan when it starts with ``PLAN COMPLETE``;
 * allow when no open step is left (the active plan is cleared);
 * otherwise continue with the next open step.
@@ -17,8 +17,8 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 Claude-shaped input (non-empty ``last_assistant_message``) continues with ``decision: block`` and
 ``reason`` only. Cursor-native input (no such message) is decided by ``igx_cursor_stop.py`` (plan
 ownership, end markers, stall states) and continues with ``followup_message`` only; it also reads
-Cursor plan files with frontmatter ``todos:``. ``.cursor/hooks.json`` registers ``stop`` with
-``loop_limit: null`` so a plan that keeps ticking steps is not cut at Cursor's default of 5.
+Cursor plan files with frontmatter ``todos:``. This generic guard is not registered in Cursor:
+``.cursor/hooks.json`` registers only ``scripts/hooks/igx_sdd_cursor_stop.cmd`` (``loop_limit: 5``).
 A numeric ``loop_limit`` that drops further follow-ups leaves the plan active; that is not
 ``PLAN COMPLETE``.
 
@@ -249,7 +249,7 @@ def decide(root: Path, data: dict) -> dict | None:
     if not text:
         return None
     plan, steps = loaded
-    if text.startswith("ESCALATION:"):
+    if text.startswith(("ESCALATION:", "WAITING:")):
         _save_state(root, {})
         return None
     if text.startswith("PLAN COMPLETE"):

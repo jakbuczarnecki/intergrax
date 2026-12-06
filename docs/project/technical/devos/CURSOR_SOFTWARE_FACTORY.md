@@ -26,8 +26,8 @@ Protocol for the agent: `.cursor/rules/igx-factory.mdc` (always on) and `/igx-na
 See [templates/FACTORY_PLAN_TEMPLATE.md](./templates/FACTORY_PLAN_TEMPLATE.md). One checkbox line per step
 (`- [ ] S1 Title`) followed by indented `deps`, `agent`, `ticket`, `write` and `tests` lines. Preflight at `start`
 rejects: missing ticket or `Approved:` line, missing write set or tests, unknown dependencies, cycles, and overlapping
-write sets between steps that can run in parallel. At most 2 implementers run at once; pytest is serialised across
-worktrees by `scripts/cursor/igx_test_lock.py`.
+write sets between steps that can run in parallel. At most 2 implementers run at once; the factory runs one pytest at a time across
+its worktrees via `scripts/cursor/igx_test_lock.py` (one process per session; core caps machine-wide concurrency).
 
 ## Start in the Cursor IDE
 
