@@ -495,6 +495,34 @@
       "decision_ref": "T-IGX-154-A",
       "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: post-plan state without approval line)",
       "ticket_sha256": "0ae6e555b2d5a69f51ed19a4aba21cf9897c98d5bac827fc04756e7a23f6b485"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-046-H.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "Self-delegated approval ratified by the Operator as historical evidence only (2026-12-06, decision EC-S8 in ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); grants no authority for any further act.",
+      "ticket_sha256": "3d050c8034b889de06ece674e70a0246b9698ef822f931e4a2d728e6406b9a20"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-051-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "Self-delegated approval ratified by the Operator as historical evidence only (2026-12-06, decision EC-S8 in ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); grants no authority for any further act.",
+      "ticket_sha256": "2f2431575bd8d7d171dc9e99e28dc651616b5414c3cf2823af12d9589c99d5f6"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-099-A.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "Self-delegated approval ratified by the Operator as historical evidence only (2026-12-06, decision EC-S8 in ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); grants no authority for any further act.",
+      "ticket_sha256": "4f7fb64a6b6cc4cf894b930727bdbcab2895c3d2f54afda68a5bf483e6874645"
+    },
+    {
+      "ticket": "governance/tickets/T-IGX-122-B.md",
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "Self-delegated approval ratified by the Operator as historical evidence only (2026-12-06, decision EC-S8 in ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); grants no authority for any further act.",
+      "ticket_sha256": "b1c8305c4f079c6cde39242096b5f8e41e2ab018e9402dfe76ad108ca249e6f2"
     }
   ]
 }

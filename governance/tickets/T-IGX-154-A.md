@@ -29,11 +29,12 @@ Implementer session: local_90021b02-a025-4621-8706-8220258c492e
 - `uv run python scripts/governance/verify_ticket_approvals.py --since origin/main`.
 - `sha256sum -c SOURCES.sha256` in `docs/project/maintainers/qualification/arch_freeze_program/`.
 
-## Not excused (listed for the Operator)
+## Self-delegated tickets (ratified as evidence only, EC-S8)
 
 T-IGX-046-H, T-IGX-051-A, T-IGX-099-A, T-IGX-122-B name the ticket itself as their delegation record
-(self-delegation). They get no `historical_approval_evidence` entry and keep failing `--since origin/main` until
-the Operator re-approves them strictly or ratifies them.
+(self-delegation). The Operator ratified these approvals on 2026-12-06 as historical evidence only (decision EC-S8
+in `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`); each now has a `historical_approval_evidence` entry that grants no
+authority. Any further act on these tickets needs a strict approval.
 
 ## Out of scope
 
