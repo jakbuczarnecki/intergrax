@@ -16,8 +16,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-172-A.md
 
 ## Approved
 
-Approval is pending; the delegate session will record it under the wave record
-`docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`.
+Approved: operator-delegate @ 2026-12-06T11:45:38+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d8f18038aede86dfd044883339e11277
+Delegate session: local_253bc932-6cab-4c6f-935f-1474765f4eb9
 
 Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
 
@@ -37,4 +38,4 @@ history rewrite.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
