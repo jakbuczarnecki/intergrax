@@ -35,7 +35,9 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional): no takeover by another session, .git root, autostart, 51e802b0 -> 60bdfeae.
     # T-IGX-178-A (intentional) review: checkout root wins over CLAUDE_PROJECT_DIR, 60bdfeae -> e65c5b02.
     # Activation fix (intentional): autostart on Write/Edit of a mandate plan, e65c5b02 -> 73049a6c.
-    "scripts/hooks/igx_stop_guard.py": "73049a6ccfeda10b7ef79c5c2034d159fa75890a",
+    # Mandate plan activation (intentional): mandate contract check, ACTIVE/NOT ACTIVE feedback, pending plan,
+    # 73049a6c -> 0d91fcd4.
+    "scripts/hooks/igx_stop_guard.py": "0d91fcd4537b8d6b7e35bf576406198b0ab5219c",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -64,7 +66,9 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) review: PLAN COMPLETE only when every step is done, 307e3a52 -> 45d70639.
     # T-IGX-178-A (intentional): exit 3, --takeover, autostart, worktree root, 45d70639 -> e7c49592.
     # Activation fix (intentional): model-invocable, plan file starts guard, e7c49592 -> 730a3c09.
-    "agent-env/skills/igx-run-plan": "730a3c0908187b20708784c815c1cea971c1ac2c",
+    # Mandate plan activation (intentional): ACTIVE / NOT ACTIVE feedback of the written-plan autostart,
+    # 730a3c09 -> e34dcfd3.
+    "agent-env/skills/igx-run-plan": "e34dcfd35664e934efd3141c236f85fc88691389",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
