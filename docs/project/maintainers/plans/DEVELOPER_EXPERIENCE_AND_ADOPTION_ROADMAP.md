@@ -119,7 +119,7 @@ acceptance conditions and verified publication.
 | Task | Implementation | Verification | Publication | Overall |
 |------|----------------|--------------|-------------|---------|
 | DXA-01 First Impression Audit | COMPLETE | PARTIAL | COMPLETE | PARTIAL |
-| DXA-02 Positioning & Messaging | IMPLEMENTED | PLANNED | PLANNED | IN_PROGRESS |
+| DXA-02 Positioning & Messaging | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
 | DXA-03 README Redesign | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-04 Visual Experience | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-05 Public Documentation Journey | PLANNED | PLANNED | PLANNED | PLANNED |
@@ -149,8 +149,9 @@ acceptance conditions and verified publication.
 
 ## 10. Status notes
 
-- DXA-01: deliverables are on `development` (PR #950, a383831f3); CI on the PR head passed. Verification is PARTIAL
-  because the review was a peer review by a subagent of the implementer session, and the parent session was not
-  Sonnet. T-IGX-155-A is still `plan_approved` and needs its own closeout. See DXA-02 section 1 for the settlement.
-- DXA-02: the positioning artifact is drafted under ticket T-IGX-158-A; verification and publication follow its review
-  and merge, and the register is updated to match.
+- DXA-01: deliverables are on `development` (PR #950, a383831f3); CI on the PR head passed (no failed check). Verification
+  stays PARTIAL because the review was a peer review by a subagent of the implementer session, not a separate session,
+  and the parent session was not Sonnet. T-IGX-155-A is closed by T-IGX-163-A; independence is not claimed. See DXA-02
+  section 1 for the settlement.
+- DXA-02: deliverables are on `development` (PR #957, 4c497f5c5); CI on the PR head passed (no failed check). The
+  review `Review: PASS @ 308ed73ba` was by separate session local_1630135e. T-IGX-158-A is closed by T-IGX-163-A.

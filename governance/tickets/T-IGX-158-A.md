@@ -47,6 +47,13 @@ DXA-01 redo, DXA-03..DXA-13, root `README.md`, `LICENSE`, other public documents
 repository metadata, product code, architecture documents, other roadmaps, `.github/`, governance policies, hooks,
 role registry, agent configuration, GitHub settings, external publication, any field of another ticket.
 
+## Closeout
+
+Closed by T-IGX-163-A. Implementation merged in PR #957 (merge 4c497f5c5daeb9f384ed720b4f8e814ed7a9d762, PR head
+1fe110c64, a merge of `development` into the reviewed commit 308ed73ba). CI at merge: every check that ran on the PR head concluded SUCCESS (ent-audit-fast, arch-freeze-manifest-drift, boundary-gates, enterprise-debt-register, held-path-freeze, ticket-governance, ent-audit-pr-gate, ci-smoke, governance-fast, evol-x-b4-preflight, governance-policy-pin, adas-tests); the tier and qualification jobs were SKIPPED; no check failed.
+The recorded `Review: PASS @ 308ed73ba` was issued by separate session local_1630135e-326d-4843-b804-12dc7daaa8b9. No
+approval or review field of this ticket was changed by the closeout.
+
 ## Lifecycle state
 
-plan_approved
+closed
