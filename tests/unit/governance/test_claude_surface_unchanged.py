@@ -31,7 +31,8 @@ FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "
 CLAUDE_SURFACE_PINS = {
     # T-IGX-176-A (intentional): WAITING: stop allowed, Cursor registration docstring fixed, 04f8ecec -> 33e89493.
     # T-IGX-177-A (intentional): early PLAN COMPLETE refused, `- [!]` steps, owner binding, 33e89493 -> e1c97291.
-    "scripts/hooks/igx_stop_guard.py": "e1c97291af0032d2f1470262ed3fc68f0bfbf770",
+    # T-IGX-177-A (intentional) review: PLAN COMPLETE refused while a `- [!]` step remains, e1c97291 -> 51e802b0.
+    "scripts/hooks/igx_stop_guard.py": "51e802b0473e23314471833288283f148b1e4e3f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -53,7 +54,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
-    "agent-env/skills/igx-run-plan": "307e3a52a044401280df91d94875aeca7f013bca",
+    # T-IGX-177-A (intentional) review: PLAN COMPLETE only when every step is done, 307e3a52 -> 45d70639.
+    "agent-env/skills/igx-run-plan": "45d7063933270d0d2a1456de06f8846f1d188da2",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
