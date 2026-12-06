@@ -430,6 +430,9 @@ def validate_manifest_dict(manifest: dict[str, Any], errors: list[str]) -> None:
         errors.append("implementation_session_id must differ from certifier_session_id")
     if aud and cert and aud == cert:
         errors.append("auditor_session_id must differ from certifier_session_id")
+    for field, role in (("auditor_session_id", "auditor"), ("certifier_session_id", "certifier")):
+        if str(manifest.get(field) or "").strip().startswith("cli_"):
+            errors.append(f"{field} is a headless C4 review session (cli_), not an IIAC {role} session")
     for role, (session_field, _agent_field) in ROLE_FIELDS.items():
         session = _norm(manifest.get(session_field))
         if not session:

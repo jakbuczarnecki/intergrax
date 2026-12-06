@@ -184,10 +184,12 @@ def test_unreadable_ticket_history_is_a_tool_failure(repo: Path) -> None:
     assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_TOOL and run.pushed == []
 
 
-def _landed(repo: Path, *, tamper: bool = False) -> tuple[str, str]:
+def _landed(repo: Path, *, tamper: bool = False, with_ticket: bool = True) -> tuple[str, str]:
     """PR head (changes code.py) and its squash-like merge commit on the base; ``tamper`` lands different content."""
     base = _head(repo)
     (repo / "code.py").write_text("x = 2" + chr(10), encoding="utf-8")
+    if with_ticket:
+        (repo / TICKET).write_text(TEXT.replace("## Scope\n\nx\n", "## Scope\n\nx2\n", 1), encoding="utf-8")
     _git(repo, "commit", "-q", "-am", "pr work")
     sha = _head(repo)
     tree = _git(repo, "rev-parse", f"{sha}^{{tree}}").stdout.strip()
@@ -259,3 +261,56 @@ def test_record_pr_check_refuses_a_landed_tamper(repo: Path) -> None:
     verdict = am.Verdict()
     am.check_review_record(run, body.replace("#7 merged", "#7 merged ").replace(merged, "e" * 40), sha, TICKET, verdict)
     assert any("not MERGED" in e or "lacks" in e for e in verdict.errors)
+
+
+def _record_body(sha: str, merged: str) -> str:
+    return chr(10).join(
+        ["", f"Review: PASS @ {sha}", f"Reviewer session: {REVIEWER}", f"Reviewed PR: #7 merged as {merged}", ""]
+    )
+
+
+def test_record_pr_check_binds_the_ticket_to_the_named_pr(repo: Path) -> None:
+    sha, merged = _landed(repo)
+    ok = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    verdict = am.Verdict()
+    am.check_review_record(ok, _record_body(sha, merged), sha, TICKET, verdict)
+    assert verdict.errors == []
+    other_ref = "x\n\nRef: governance/tickets/T-IGX-901-A.md\n"
+    other = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged}, body=other_ref)
+    verdict = am.Verdict()
+    am.check_review_record(other, _record_body(sha, merged), sha, TICKET, verdict)
+    assert any("does not carry exactly" in e for e in verdict.errors)
+
+
+def test_record_pr_check_needs_the_ticket_in_the_landed_change(repo: Path) -> None:
+    sha, merged = _landed(repo, with_ticket=False)
+    run = Fake(repo, sha, state="MERGED", mergeCommit={"oid": merged})
+    verdict = am.Verdict()
+    am.check_review_record(run, _record_body(sha, merged), sha, TICKET, verdict)
+    assert any("does not include" in e for e in verdict.errors)
+
+
+CLI_UUID = "0b8f6c1e-2d3a-4f5b-8c7d-9e0a1b2c3d4e"
+
+
+def test_cli_session_is_refused_without_a_valid_transcript(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    sha = _head(repo)
+    run = Fake(repo, sha)
+    assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == am.EXIT_FAIL and run.pushed == []
+    records = [
+        {"type": "user", "sessionId": CLI_UUID, "message": {"content": am.render_review_prompt(7, sha, TICKET)}},
+        {
+            "type": "assistant",
+            "sessionId": CLI_UUID,
+            "message": {"content": [{"type": "text", "text": f"ok\nVERDICT: PASS {sha}"}]},
+        },
+    ]
+    path = home / ".claude" / "projects" / "p" / f"{CLI_UUID}.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
+    assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == 0 and len(run.pushed) == 1

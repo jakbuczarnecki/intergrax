@@ -80,6 +80,12 @@ def cmd_review_record(args: argparse.Namespace) -> int:
     return review_record.main(args.merge_argv)
 
 
+def cmd_review_run(args: argparse.Namespace) -> int:
+    from scripts.governance.igx_gov import review_run
+
+    return review_run.main(args.merge_argv)
+
+
 def cmd_sync_adapters(_: argparse.Namespace) -> int:
     print("[INFO] sync-adapters: agent-env adapters + Cursor MATRIX + advisory Claude/Codex fragments")
     code = _run("scripts/governance/sync_agent_env.py")
@@ -125,9 +131,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Reviewer: record 'Review: PASS @ <sha>' in the PR ticket and push it (T-IGX-178-A)",
         add_help=False,
     ).set_defaults(func=cmd_review_record)
+    sub.add_parser(
+        "review-run",
+        help="Orchestrator: headless read-only C4 review of a PR head, records PASS on success",
+        add_help=False,
+    ).set_defaults(func=cmd_review_run)
 
     args, rest = parser.parse_known_args(argv)
-    if args.command in {"merge", "pr-ready", "review-record"}:
+    if args.command in {"merge", "pr-ready", "review-record", "review-run"}:
         args.merge_argv = rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
