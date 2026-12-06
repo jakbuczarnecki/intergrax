@@ -178,14 +178,14 @@ Rows with no owning ticket: the 17 rows listed under section Operator items (Ope
 
 Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned by 051-E Part G; T-B7-PFP-VERIFY belongs to the 052-I family (`RW_PLAN.md` line 51); PT-Q04, PT-PB, PT-D09, PT-D10, PT-AUD-DOC, PT-D11, PT-S05, PT-AUD-ENFA, KR-15, KR-16, KR-17, KR-18, KR-19 and KR-24 are owned by their Annex A rows.
 
-## Signature (Operator)
+## Signature (Operator or operator-delegate)
 
-Approved: <operator @ ISO-8601 | operator-delegate @ ISO-8601>
-Delegation: <operator-delegate only: date and labelled English rendering of the Operator's verbatim instruction>
+Approved: <operator @ ISO-8601 with offset | operator-delegate @ ISO-8601 with offset>
+Delegation: <operator-delegate only: Operator chat instruction, its date and labelled English rendering of the verbatim text; no standing delegation record applies>
 Delegate session: <operator-delegate only: session id; must differ from the implementer and reviewer sessions>
 Date: <date>
 Signed text: <commit SHA of this file that is signed>
 
 ## Ancestry and merge rule
 
-A ticket counts as named only when the commit that adds this signed record is an ancestor of `origin/development` and the record file at that commit names it. The pull request that publishes this record is merged by the Operator with a merge commit. The record is voided by an Operator register row; rollback is one revert commit by the Operator.
+A ticket counts as named only when the commit that adds this signed record is an ancestor of `origin/development` and the record file at that commit names it. The pull request that publishes this record is merged by the Operator with a merge commit. The record file at the merge commit is identical to the file at the `Signed text` commit except for the filled-in signature block lines; any other change after signing voids the signature. The record is voided by an Operator register row; rollback is one revert commit by the Operator.
