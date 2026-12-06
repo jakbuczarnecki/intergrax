@@ -56,6 +56,21 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
   - DoD status: DoD-5 register rows F06/F07/F08 recorded here (A7 part outside this ticket); DoD-6 152-A part
     recorded here. DoD-1..DoD-4 and DoD-7 follow from later wave steps (X2-X7).
 
+## Review
+
+Review: FAIL @ f896de6d8d272fd4b088b59283fbbc1ef9d55341
+Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
+
+- F1 (blocking): the D-9 comment changes `governance/agent-control-plane/role_registry.yaml` (sha256 aec7bf42 ->
+  6bd747b4), but `governance/TRUSTED_POLICY_PIN.yaml` still pins aec7bf42. `verify_trusted_policy_pin.py` reports a
+  pin mismatch (GOV-06 `governance-policy-pin` red) and
+  `tests/unit/governance/test_dcp_policy_registry.py::test_verify_trusted_policy_pin_exit_zero` fails in
+  `governance-fast`; both pass on `development`. The re-pin is outside the approved write set: amend the plan (add
+  the pin file, as c7910418b did for T-IGX-154-A) and re-approve.
+- Otherwise conforming: plan digest 3492b41d matches; approval block intact since 2e347d50b; A1 `Supersedes` digest
+  545b3c0d equals the wave record row; role registry change is comment-only; register rows, T-IGX-152-A closure and
+  surface re-pin match the plan; `test_claude_surface_unchanged.py` 11 passed.
+
 ## Lifecycle state
 
 ready_for_audit
