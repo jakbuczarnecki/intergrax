@@ -328,7 +328,7 @@ def test_c5_merging_session_equal_reviewer_blocks() -> None:
     [
         {"isDraft": True, "mergeStateStatus": "DRAFT"},
         {"mergeable": "CONFLICTING", "mergeStateStatus": "DIRTY"},
-        {"mergeStateStatus": "BEHIND"},
+        {"mergeStateStatus": "BLOCKED"},
         {"baseRefName": "main"},
     ],
 )
@@ -463,12 +463,17 @@ def test_c8_protected_paths_match_case_insensitively(path: str) -> None:
     assert "[FAIL] C8: paths outside agent_mergeable" in runner.err
 
 
-def test_c6_head_behind_fetched_base_blocks_even_when_clean() -> None:
-    """F-4: GitHub reports CLEAN for a stale branch unless the ruleset requires up to date."""
-    runner = FakeRunner(make_pr(), behind=True)
-    assert run(runner) == am.EXIT_FAIL
-    assert "[FAIL] C6: head is behind" in runner.err
-    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+def test_p174_head_behind_fetched_base_merges() -> None:
+    """T-IGX-174-A: a head behind origin/development merges (no up-to-date rule on `development`)."""
+    runner = FakeRunner(make_pr(mergeStateStatus="BEHIND"), behind=True)
+    assert run(runner) == am.EXIT_OK
+    assert "C6:" not in runner.err
+
+
+def test_p174_behind_with_conflict_still_blocks() -> None:
+    pr = make_pr(mergeable="CONFLICTING", mergeStateStatus="DIRTY")
+    errors = evaluate(pr).errors
+    assert any(e.startswith("C6: mergeable is 'CONFLICTING'") for e in errors), errors
 
 
 def test_policy_is_read_from_fetched_base_not_working_tree() -> None:
@@ -929,10 +934,9 @@ def test_at_a15_post_merge_mismatch_is_stop_execution(kw: dict) -> None:
     assert "[STOP_EXECUTION] merge commit" in runner.err
 
 
-def test_at_a15_branch_behind_base_refused() -> None:
+def test_at_a15_branch_behind_base_accepted_since_p174() -> None:
     runner = FakeRunner(make_pr(), behind=True)
-    assert run(runner) == am.EXIT_FAIL
-    assert "[FAIL] C6: head is behind" in runner.err
+    assert run(runner) == am.EXIT_OK
 
 
 # --- T-IGX-152-A qualification round 1 (B1, M2-M5, minors) ---

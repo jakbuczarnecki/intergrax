@@ -17,8 +17,9 @@ must hold, otherwise nothing is merged:
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer;
-- C6 not a draft, mergeable, clean merge state, base ``development``, head contains the fetched base tip (up to date,
-  else BLOCK_PUBLICATION: update the branch);
+- C6 not a draft, mergeable (no conflicts), merge state ``CLEAN``/``HAS_HOOKS``/``BEHIND``, base ``development``. A head
+  behind the base tip is accepted (T-IGX-174-A): the ``development`` ruleset does not require up to date either, and
+  ``development`` push CI checks the merged result;
 - C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
   an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise
   (personal-form approval, range/wildcard/prose naming); both bodies end with the ``Ref:`` trailer; never
@@ -774,16 +775,9 @@ def evaluate(
     if pr.get("mergeable") != "MERGEABLE":
         verdict.fail(f"C6: mergeable is {pr.get('mergeable')!r}")
     merge_state = str(pr.get("mergeStateStatus") or "")
-    if merge_state not in {"CLEAN", "HAS_HOOKS"} and not (allow_draft and merge_state == "DRAFT"):
-        verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN")
-    # Up to date in code, not only by the ruleset: the head must contain the fetched base tip.
-    code, _, err = run(("git", "merge-base", "--is-ancestor", BASE_REF, head))
-    if code == 1:
-        verdict.fail(
-            f"C6: head is behind origin/{policy.base_branch}; BLOCK_PUBLICATION: update the branch and rerun the checks"
-        )
-    elif code != 0:
-        raise ToolError(f"git merge-base --is-ancestor {BASE_REF} failed ({code}): {err.strip()[:200]}")
+    # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
+    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (allow_draft and merge_state == "DRAFT"):
+        verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN or BEHIND")
 
     rollup = pr.get("statusCheckRollup") or []
     if is_file_exchange(files, policy):
