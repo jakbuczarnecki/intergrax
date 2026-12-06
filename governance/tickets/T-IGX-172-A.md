@@ -59,3 +59,11 @@ independent audit by a separate session and the Operator merge are open, then th
   `[INFO] historical Ref evidence`, 0 errors.
 - Known limit (by design of the plan): a rerun of an old run whose head is behind a later `origin/development`
   falls back to the merge-base, which has no list, so it stays strict; a fresh run on the current head is needed.
+
+## Review
+
+Review: FAIL @ 2b867ebac1b4a42a37f71ef537b723a1fd728ba0
+Reviewer session: local_d279c37b-da5d-4977-a69d-1eec6ea33758
+
+Independent audit (separate session; not implementer, delegate or wave reviewer). Findings are in the PR #964
+comment.
