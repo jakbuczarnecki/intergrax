@@ -52,7 +52,7 @@ Agent frameworks shape agent behavior. Your product still needs rules for what m
 
 - **Governed execution.** Policy, denial, and human approval attach to named execution steps instead of scattered conditionals. *Boundary:* enforced at the boundaries a product configures; not every path is wired. [Governed Execution](docs/project/architecture/GOVERNED_EXECUTION.md)
 - **Evidence-based decisions.** An answer can proceed only when its required evidence is admissible. *Boundary:* demonstrated in the bounded Governed Evidence Decision Proof, not as a guarantee for every path. [Decision System](docs/project/architecture/DECISION_SYSTEM.md)
-- **Controlled actions and authority.** Consequential tool calls cross a platform boundary where authority is checked at execution time and recorded. *Boundary:* wider wiring is partial.
+- **Controlled actions and authority.** Consequential tool calls cross a platform boundary where authority is checked at execution time and recorded. *Boundary:* wider wiring is partial ([coverage by execution strategy](docs/project/architecture/GOVERNED_EXECUTION.md)).
 - **Durable execution and recovery.** A run keeps its identity and result across a restart; failures are classified and bounded. *Boundary:* shown for the local Trusted Ask path only. [Reliability](docs/project/architecture/RELIABILITY_FAILURE_AND_HITL.md)
 
 Reusing these foundations across products is the **design direction**; faster delivery of each next product is not measured and not claimed. Intergrax makes no claim that other stacks lack governance, persistence, or observability.
@@ -152,6 +152,6 @@ Intergrax is in **active R&D**. [Local Knowledge Workspace](applications/local_w
 
 ## Community and licence
 
-Inspect the documentation and evidence freely; running or modifying the software needs **separate written permission**. To request evaluation permission or contact the owner, use [LICENSE section 9](LICENSE). Collaboration and partner routes: [Collaboration](docs/project/community/COLLABORATION.md) · [Partners](docs/project/community/PARTNERS.md). If you find the project valuable, you are welcome to star the repository; there is no obligation.
+You can read the documentation and evidence on GitHub; running or modifying the software needs **separate written permission**. To request evaluation permission or contact the owner, use [LICENSE section 9](LICENSE). Collaboration and partner routes: [Collaboration](docs/project/community/COLLABORATION.md) · [Partners](docs/project/community/PARTNERS.md). If you find the project valuable, you are welcome to star the repository; there is no obligation.
 
 Intergrax is proprietary and not open source; [LICENSE](LICENSE) controls. Submitting a pull request does not transfer copyright.
