@@ -16,6 +16,8 @@ Want to understand the experience before running it? See the [LKW Product Tour](
 
 First-run duration depends on image downloads, model download, network speed, and machine performance. A 15-minute target is not yet externally validated.
 
+> **Permission required.** Intergrax is proprietary software and no general licence to run it is granted. Running this Quick Start requires prior written permission from the Licensor; request it as described in LICENSE section 9. See [LICENSE](../../../../LICENSE).
+
 ## 1. Run one command
 
 Run exactly one command from the repository root:

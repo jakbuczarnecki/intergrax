@@ -16,19 +16,9 @@ PROOF_LIBRARY_PATH = REPO_ROOT / "docs" / "project" / "proofs" / "PROOF_LIBRARY.
 _FEATURED_SECTION_HEADING = "## B. Featured scenarios in development"
 _CATALOG_SECTION_HEADING = "## A. Scenario catalog"
 _METHODOLOGY_SECTION_HEADING = "## C. What is a Scenario Proof?"
-_SCENARIO_DESIGN_PATH = (
-    REPO_ROOT
-    / "platform_proofs"
-    / "scenarios"
-    / "ai_incident_investigation"
-    / "README.md"
-)
+_SCENARIO_DESIGN_PATH = REPO_ROOT / "platform_proofs" / "scenarios" / "ai_incident_investigation" / "README.md"
 _INDIRECT_PROMPT_INJECTION_DESIGN_PATH = (
-    REPO_ROOT
-    / "platform_proofs"
-    / "scenarios"
-    / "indirect_prompt_injection"
-    / "README.md"
+    REPO_ROOT / "platform_proofs" / "scenarios" / "indirect_prompt_injection" / "README.md"
 )
 
 _STALE_INCIDENT_SCENARIO_LOGISTICS_MARKERS = (
@@ -81,9 +71,7 @@ def test_scenario_proof_positive_before_boundary(proof_library_text: str) -> Non
     normalized = re.sub(r"[*_`]", "", proof_library_text).lower()
     boundary_idx = normalized.index("scenario proofs are not products")
     positive_markers = ("falsif", "stress-test", "inspectable evidence", "reproduced")
-    earliest_positive = min(
-        normalized.index(marker) for marker in positive_markers if marker in normalized
-    )
+    earliest_positive = min(normalized.index(marker) for marker in positive_markers if marker in normalized)
     assert earliest_positive < boundary_idx
 
 
@@ -102,14 +90,10 @@ def test_featured_incident_scenario_no_stale_logistics_framing(
 ) -> None:
     """Featured AI Incident Investigation prose must not regress to logistics fixture wording."""
     featured_section = _featured_section(proof_library_text)
-    incident_section = featured_section.split(
-        "### Indirect Prompt Injection with Governed Action Prevention", 1
-    )[0]
+    incident_section = featured_section.split("### Indirect Prompt Injection with Governed Action Prevention", 1)[0]
     normalized = re.sub(r"[*_`]", "", incident_section).lower()
     for marker in _STALE_INCIDENT_SCENARIO_LOGISTICS_MARKERS:
-        assert marker not in normalized, (
-            f"Stale logistics framing in featured incident scenario: {marker!r}"
-        )
+        assert marker not in normalized, f"Stale logistics framing in featured incident scenario: {marker!r}"
     assert "workload overload" in normalized
 
 
@@ -126,8 +110,8 @@ def test_catalog_truth(proof_library_text: str) -> None:
 
 
 def _readme_incident_scenario_section(readme_text: str) -> str:
-    start = readme_text.index("## Real problems. Executable evidence.")
-    end = readme_text.index("## Local Knowledge Workspace (LKW)")
+    start = readme_text.index("## Real-world scenarios")
+    end = readme_text.index('<a id="start-here">')
     return readme_text[start:end]
 
 
@@ -144,12 +128,8 @@ def test_incident_scenario_public_projections_no_stale_full2_pending() -> None:
         projection = _projection_text_for_stale_guard(path)
         normalized = re.sub(r"[*_`]", "", projection).lower()
         for marker in _STALE_FULL2_PENDING_MARKERS:
-            assert marker not in normalized, (
-                f"{path.relative_to(REPO_ROOT)}: stale FULL-2 pending marker {marker!r}"
-            )
-        assert "full-2" in normalized, (
-            f"{path.relative_to(REPO_ROOT)}: missing FULL-2 implemented projection"
-        )
+            assert marker not in normalized, f"{path.relative_to(REPO_ROOT)}: stale FULL-2 pending marker {marker!r}"
+        assert "full-2" in normalized, f"{path.relative_to(REPO_ROOT)}: missing FULL-2 implemented projection"
         assert "implemented" in normalized
         assert (
             "not yet accepted" in normalized
@@ -175,9 +155,7 @@ def test_incident_scenario_projection_semantics(proof_library_text: str) -> None
     assert "no executable proof yet" not in normalized
     assert "design accepted for implementation" not in normalized
     featured_section = _featured_section(proof_library_text)
-    incident_section = featured_section.split(
-        "### Indirect Prompt Injection with Governed Action Prevention", 1
-    )[0]
+    incident_section = featured_section.split("### Indirect Prompt Injection with Governed Action Prevention", 1)[0]
     featured_normalized = re.sub(r"[*_`]", "", incident_section).lower()
     assert "no report, evidence bundle, or reproduction path exists yet" not in featured_normalized
     assert (
@@ -209,9 +187,7 @@ def test_scenario_catalog_precedes_methodology(proof_library_text: str) -> None:
 
 
 def test_catalog_thumbnail_previews(proof_library_text: str) -> None:
-    catalog_section = proof_library_text.split(_CATALOG_SECTION_HEADING, 1)[1].split(
-        _FEATURED_SECTION_HEADING, 1
-    )[0]
+    catalog_section = proof_library_text.split(_CATALOG_SECTION_HEADING, 1)[1].split(_FEATURED_SECTION_HEADING, 1)[0]
     assert "ai_incident_investigation/assets/proof-story-light.svg" in catalog_section
     assert "indirect_prompt_injection/assets/scenario-overview.png" in catalog_section
     assert "| Preview | Scenario | What makes it hard | Status |" in catalog_section
@@ -236,9 +212,7 @@ def test_proofs_dashboard_distinction(proof_library_text: str) -> None:
 def test_indirect_prompt_injection_featured_projection(proof_library_text: str) -> None:
     """Indirect prompt injection featured block must not claim verified proof."""
     featured_section = _featured_section(proof_library_text)
-    injection_section = featured_section.split(
-        "### Indirect Prompt Injection with Governed Action Prevention", 1
-    )[1]
+    injection_section = featured_section.split("### Indirect Prompt Injection with Governed Action Prevention", 1)[1]
     normalized = re.sub(r"[*_`]", "", injection_section).lower()
     assert "implementation initialized" in normalized
     assert "no verified proof run yet" in normalized

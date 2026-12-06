@@ -120,7 +120,7 @@ acceptance conditions and verified publication.
 |------|----------------|--------------|-------------|---------|
 | DXA-01 First Impression Audit | COMPLETE | PARTIAL | COMPLETE | PARTIAL |
 | DXA-02 Positioning & Messaging | IMPLEMENTED | PLANNED | PLANNED | IN_PROGRESS |
-| DXA-03 README Redesign | PLANNED | PLANNED | PLANNED | PLANNED |
+| DXA-03 README Redesign | IMPLEMENTED | PARTIAL | PLANNED | IN_PROGRESS |
 | DXA-04 Visual Experience | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-05 Public Documentation Journey | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-06 Evaluation Accessibility | PLANNED | PLANNED | PLANNED | PLANNED |
@@ -154,3 +154,8 @@ acceptance conditions and verified publication.
   Sonnet. T-IGX-155-A is still `plan_approved` and needs its own closeout. See DXA-02 section 1 for the settlement.
 - DXA-02: the positioning artifact is drafted under ticket T-IGX-158-A; verification and publication follow its review
   and merge, and the register is updated to match.
+- DXA-03: the redesigned root README and the directly related onboarding and licence-consistency corrections are
+  drafted under ticket T-IGX-159-A (draft PR; the root README needs an Operator merge). Status stays IN_PROGRESS and
+  PARTIAL until the candidate is independently reviewed, rendered and merged. Claim refinement recorded in the plan of
+  T-IGX-159-A: LLM suppression under unsatisfied evidence is stated as demonstrated within the bounded Governed Evidence
+  Decision Proof only, not as a guarantee for every execution path. DXA-02 is not edited.
