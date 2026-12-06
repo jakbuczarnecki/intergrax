@@ -6,7 +6,8 @@
 # refreshed AF-W2-GATE-BIND-01; was 4b97c7e0e5fe2582995043f9c7c587d26fe11732df841fd2559b31d65e98271b
 # digest refreshed 2026-11-26 (T-IGX-078-A); records content, not approval. Previous 01666b92 was stale at base: changed by deea67621 and de0a621f8; then Appendix V6 (T-IGX-078-A). Then edited again by T-IGX-078-A for the relayed OP-A signature.
 # source of MEP-AF2_v2.1.md: agent-env/plans/pasted-content-id-e2b1-integrax-melodic-aho.md mtime=2026-11-16 13:02:01 sha256=5c31bd9116a587732bc814e12800e904c2ff8a5330e4daeaaf1e17232053af19
-d9655da35e0b11de6aad2423485db41ee7c88ce141040e7d64c9f3f52d3a2896  README.md
+eb293be4306bdeb1d0c1938cf6db7b8ab0d23bf39c8fe1d79ff3130aadc6758f  README.md
+# digest refreshed 2026-12-06 (T-IGX-179-A); records content, not approval. Previous d9655da3 was stale: README.md gained the canonical product roadmap pointer in 7472ee1ff.
 # digest refreshed 2026-11-26 (T-IGX-078-A); records content, not approval. Previous a75f2779 was stale at base: changed by deea67621; then edited by T-IGX-078-A. Edited again by T-IGX-078-A for the relayed OP-A signature.
 # README.md: written for this publication; no source file
 9591927d492b1d08128952cff969ef62c8338e515ffa2c9927be78e3f00a7dfb  WP12_AUTHORIZATION_REQUESTS.md
