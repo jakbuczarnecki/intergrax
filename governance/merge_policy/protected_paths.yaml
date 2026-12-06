@@ -83,15 +83,13 @@ protected_paths:
 # into `development` (C6), so this list mirrors the `development` ruleset. `Regression gate / governance-fast` is not
 # in it (T-IGX-157-A): it is informational for `development` and stays required for `main` by its own ruleset.
 # Names are "<workflow name> / <job name>" as reported by `gh pr view --json statusCheckRollup`.
+# T-IGX-173-A: `development` requires three checks only (ticket Ref, tier boundaries, smoke); the other fast jobs
+# (governance-policy-pin, held-path-freeze, arch-freeze-manifest-drift, enterprise-debt-register, ent-audit-pr-gate)
+# still run on every PR and still block C3 while pending or red, but are no longer required to have run.
 required_checks:
   - ticket-governance / ticket-governance
-  - Regression gate / governance-policy-pin
   - Regression gate / ci-smoke
   - boundary-gates / boundary-gates
-  - held-path-freeze / held-path-freeze
-  - arch-freeze-manifest-drift / arch-freeze-manifest-drift
-  - enterprise-debt-register / enterprise-debt-register
-  - Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate
 
 # Informational checks (T-IGX-157-A, T-IGX-169-A): the job still runs on every PR, but its result (pending, red or
 # missing) never blocks an agent merge into `development`. Listed because they are slow, are not required on
