@@ -9,14 +9,12 @@ plan (section 6).
 
 ## Plan digest
 
-Plan digest: 3492b41d305a0efec3e4fbeb9c59c9e83894dd7d96fce200232f2c24865bef88
+Plan digest: 13db6838ac5f3af12ea74f517d6756d01dc255c3799b88639bed99b61107e8af
 Plan: governance/tickets/plans/PLAN_T-IGX-170-A.md
 
 ## Approved
 
-Approved: operator-delegate @ 2026-12-06T11:58:10+01:00
-Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1_A1.md@380e849ad266f4281c149cecbc89d423757a5d82
-Delegate session: local_cde17a33-dbb3-4e54-b256-04f005bcd6ee
+Approval pending: re-approval by a new delegate session under DELEGATION_RECORD_EXEC_ENV_WAVE_1_A2.md (plan digest changed).
 
 Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
 
@@ -73,4 +71,4 @@ Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
 ## Lifecycle state
 
-ready_for_audit
+plan_pending
