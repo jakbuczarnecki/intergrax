@@ -443,7 +443,7 @@ def test_try_lkw_compressed(readme_text: str) -> None:
     assert "AURORA-17" in try_section
     assert "applications/local_workspace_application/docs/product/QUICKSTART.md" in try_section
     assert "written permission" in try_section
-    assert try_section.count("```") == 2, "Quick Start must contain exactly one fenced command block"
+    assert try_section.count("```") == 4, "Quick Start must contain one command block and one expected-result block"
     launchers = set(
         re.findall(r"`(?:\./)?(applications[\\/]local_workspace_application[\\/]scripts[\\/][^`\s]+)`", try_section)
     )
@@ -770,7 +770,7 @@ def _norm(text: str) -> str:
 
 
 def test_product_visual_order(readme_text: str) -> None:
-    """Landing page keeps two clickable visuals: scenarios overview, then the platform map."""
+    """Landing page keeps the scenarios overview then the platform map, plus the conceptual SVG after Quick Start."""
     scenario_overview_idx = readme_text.index(
         "docs/project/assets/public/readme/intergrax-scenarios-overview-light.png"
     )
@@ -779,7 +779,7 @@ def test_product_visual_order(readme_text: str) -> None:
     scenarios_idx = readme_text.index("## Real-world scenarios")
     assert scenarios_idx < scenario_overview_idx < explore_idx < platform_idx
     pictures = _extract_picture_blocks(readme_text)
-    assert len(pictures) == 2, f"README must keep exactly two picture blocks; found {len(pictures)}"
+    assert len(pictures) == 3, f"README must keep exactly three picture blocks; found {len(pictures)}"
     for light_ref in (
         "intergrax-scenarios-overview-light.png",
         "intergrax-platform-map-light.png",
@@ -1110,3 +1110,57 @@ def test_public_architecture_sync() -> None:
     assert "real product screenshots remain deferred" in text.lower()
     assert "controlled multi-visual" in text.lower()
     assert "docs/project/assets/public/readme/" in text
+
+
+_DXA04_BANNER_LIGHT = "docs/project/assets/public/readme/intergrax-banner-light.svg"
+_DXA04_BANNER_DARK = "docs/project/assets/public/readme/intergrax-banner-dark.svg"
+_DXA04_LAYER_LIGHT = "docs/project/assets/public/readme/intergrax-operating-layer-light.svg"
+_DXA04_LAYER_DARK = "docs/project/assets/public/readme/intergrax-operating-layer-dark.svg"
+_DXA04_LAYER_FULLSIZE = "docs/project/assets/public/readme/fullsize/intergrax-operating-layer.md"
+
+
+def test_dxa04_banner_and_operating_layer_visuals(readme_text: str) -> None:
+    """DXA-04: compact theme-aware banner under the H1; conceptual operating-layer visual after Quick Start."""
+    for ref in (_DXA04_BANNER_LIGHT, _DXA04_BANNER_DARK, _DXA04_LAYER_LIGHT, _DXA04_LAYER_DARK):
+        path = REPO_ROOT / ref
+        assert path.is_file(), f"Missing DXA-04 SVG: {ref}"
+        violations = _collect_svg_violations(_parse_svg(path))
+        assert not violations, f"{path.name}: {violations}"
+    assert (REPO_ROOT / _DXA04_LAYER_FULLSIZE).is_file()
+
+    banner_light = re.search(
+        rf'<img src="{re.escape(_DXA04_BANNER_LIGHT)}#gh-light-mode-only" alt="([^"]+)"', readme_text
+    )
+    banner_dark = re.search(rf'<img src="{re.escape(_DXA04_BANNER_DARK)}#gh-dark-mode-only" alt="([^"]+)"', readme_text)
+    assert banner_light and banner_dark, "banner needs a light and a dark theme image with non-empty alt text"
+    assert 0 < readme_text.index(_DXA04_BANNER_LIGHT) < readme_text.index("## Quick Start")
+
+    heading_idx = readme_text.index("## How the operating layer divides responsibility")
+    assert readme_text.index("## Quick Start") < heading_idx < readme_text.index("## See Intergrax in action")
+    section = readme_text[heading_idx : readme_text.index("## See Intergrax in action")]
+    assert _DXA04_LAYER_LIGHT in section and _DXA04_LAYER_DARK in section
+    assert f'<a href="{_DXA04_LAYER_FULLSIZE}">' in section
+    assert "conceptual" in section.lower(), "operating-layer visual must be marked conceptual"
+    assert "not every path is wired or qualified" in section.lower()
+
+
+def test_dxa04_quick_start_expected_result_is_labelled_historical(readme_text: str) -> None:
+    start = readme_text.index("## Quick Start")
+    section = readme_text[start : readme_text.index("## How the operating layer divides responsibility")]
+    assert "written permission" in section.lower()
+    assert "historical execution evidence" in section.lower()
+    assert "not executed while preparing this page" in section.lower()
+    for line in (
+        "lkw_quickstart_result=PASS",
+        "answer_marker=AURORA-17",
+        "citation_file=lkw_product_quickstart.txt",
+        "persisted_run_verified=true",
+    ):
+        assert line in section
+
+
+def test_dxa04_scenarios_overview_payload_stays_reduced() -> None:
+    """DXA-04: the README scenario overview PNGs stay well below the pre-optimisation ~1.4-1.5 MB each."""
+    for theme in ("light", "dark"):
+        path = README_STRATEGIC_ASSETS_DIR / f"intergrax-scenarios-overview-{theme}.png"
+        assert path.stat().st_size <= 800_000, f"{path.name} is {path.stat().st_size} bytes"

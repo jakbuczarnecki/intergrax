@@ -1,5 +1,10 @@
 # Intergrax
 
+<p align="center">
+  <img src="docs/project/assets/public/readme/intergrax-banner-light.svg#gh-light-mode-only" alt="Intergrax logo and wordmark" width="320">
+  <img src="docs/project/assets/public/readme/intergrax-banner-dark.svg#gh-dark-mode-only" alt="Intergrax logo and wordmark" width="320">
+</p>
+
 **The Operating Layer for Governed AI**
 
 Build AI applications with enforceable policies, controlled actions, and verifiable decisions.
@@ -11,14 +16,21 @@ AI can make mistakes; your execution boundary should not. Intergrax lets a produ
 <a id="try-lkw"></a>
 ## Quick Start
 
-Try the Local Knowledge Workspace (LKW): one script uploads a bundled sample document, asks a grounded question, shows the cited answer, and verifies the persisted run. **Run it only with written permission (see above).**
+Try the Local Knowledge Workspace (LKW): one script uploads a bundled sample document, asks a grounded question, shows the cited answer, and verifies the persisted run.
+
+> [!IMPORTANT]
+> **Written permission required.** Run it only with written permission from the Licensor (see above and [LICENSE section 9](LICENSE)).
+
+**Prerequisites:** Git, Docker with Compose, [uv](https://docs.astral.sh/uv/), and at least **20 GiB free disk space** (a safety floor, not a download prediction).
+
+**1. Clone** (the default branch is `development`; for a reproducible evaluation check out an exact commit or tag first with `git checkout <commit-or-tag>`):
 
 ```sh
 git clone https://github.com/jakbuczarnecki/intergrax.git
 cd intergrax
 ```
 
-The clone gives you the default branch, `development`. For a reproducible evaluation, check out an exact commit or tag first (`git checkout <commit-or-tag>`). You need Git, Docker with Compose, and [uv](https://docs.astral.sh/uv/); keep at least **20 GiB free disk space** (a safety floor, not a download prediction). From the repository root run the launcher for your system:
+**2. Run the launcher for your system** from the repository root:
 
 | System | Command |
 | --- | --- |
@@ -26,12 +38,35 @@ The clone gives you the default branch, `development`. For a reproducible evalua
 | Linux | `./applications/local_workspace_application/scripts/run-lkw-product-quickstart-linux.sh` |
 | macOS | `./applications/local_workspace_application/scripts/run-lkw-product-quickstart-macos.sh` |
 
+**3. Expected result.** Documented historical execution evidence: the recorded result of one earlier local run, not executed while preparing this page:
+
+```text
+lkw_quickstart_result=PASS
+answer_marker=AURORA-17
+citation_file=lkw_product_quickstart.txt
+persisted_run_verified=true
+stack_left_running=true
+```
+
 - **First run downloads images and models;** duration varies with network and hardware. No run time is promised.
-- **Documented expected output** (the recorded result of one local run, not executed while preparing this page): `lkw_quickstart_result=PASS`, `answer_marker=AURORA-17`, `citation_file=lkw_product_quickstart.txt`, `persisted_run_verified=true`, `stack_left_running=true`.
 - **Scope:** script-driven, indexed knowledge only, no end-user UI. A launcher existing for an operating system does not mean that system is qualified.
 - Prerequisites, troubleshooting, and shutdown: [LKW Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md).
 
 ---
+
+## How the operating layer divides responsibility
+
+Your application owns meaning; Intergrax enforces policy, authority, evidence, and recovery at the execution boundaries you configure.
+
+<a href="docs/project/assets/public/readme/fullsize/intergrax-operating-layer.md">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/intergrax-operating-layer-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/intergrax-operating-layer-light.svg">
+  <img src="docs/project/assets/public/readme/intergrax-operating-layer-light.svg" alt="Conceptual diagram: the application and domain own meaning; the Intergrax operating layer enforces policy, authority, evidence and recovery at configured execution boundaries over models and agents, tools and actions, knowledge and connected resources." width="560">
+</picture>
+</a>
+
+*Conceptual illustration, not a deployment diagram: enforcement applies where a product configures it, and not every path is wired or qualified.* [Full size](docs/project/assets/public/readme/fullsize/intergrax-operating-layer.md) · [Architecture Overview](docs/project/architecture/ARCHITECTURE_OVERVIEW.md)
 
 <a id="local-knowledge-workspace-lkw"></a>
 ## See Intergrax in action
@@ -40,7 +75,7 @@ Text evidence from documented, bounded proofs. No recording or screenshot is sho
 
 | Behavior | What the documented evidence shows | Limit |
 | --- | --- | --- |
-| **Cited, persisted answer** | A documented local run answers from indexed knowledge (`AURORA-17`), cites `lkw_product_quickstart.txt`, and verifies the saved Ask run. | One documented run; indexed knowledge only; script-driven. [Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md) |
+| **Cited, persisted answer** | The documented Quick Start run (result above): an answer from indexed knowledge (`AURORA-17`), a cited source file, and a verified saved Ask run. | One documented run; indexed knowledge only; script-driven. [Quick Start](#try-lkw) |
 | **Evidence admissibility** | In the Governed Evidence Decision Proof, an unsatisfied evidence requirement stops the model from answering (LLM suppression), over four controlled live providers with execution-time authority and temporal checks. | Demonstrated within this bounded proof only, not a guarantee for every execution path; not external SaaS validation; not mixed indexed plus live Hybrid Ask. [Proof](applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md) |
 | **Durable Ask across restart** | In the Trusted Ask proof, a completed Ask stays unchanged across a non-destructive restart and a second Ask completes without resync or reindex. | Local runtime; indexed knowledge only. [Trusted Ask](applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md#trusted-ask-workspace-mvp-2) |
 
@@ -148,7 +183,11 @@ Not shipped today or without established runtime proof. None of these operates a
 
 ## Current status
 
-Intergrax is in **active R&D**. [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the active reference product at **Backend Product Alpha / MVP**, with **bounded accepted evidence** only. Real-user validation and commercial validation are **incomplete**. No production readiness is claimed.
+| | |
+| --- | --- |
+| **Stage** | Active R&D. [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the active reference product at **Backend Product Alpha / MVP**. |
+| **Evidence** | **Bounded accepted evidence** only: [PROOFS](docs/project/proofs/PROOFS.md). |
+| **Not established** | Real-user validation and commercial validation are **incomplete**. No production readiness is claimed. |
 
 ## Community and licence
 
