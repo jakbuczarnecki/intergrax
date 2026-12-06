@@ -120,8 +120,9 @@ class FakeRunner:
         unreadable: frozenset[str] = frozenset(),
         artifact: str | None = None,
         base_listed: str = "",
+        same_net: bool = False,
     ) -> None:
-        self.artifact, self.base_listed = artifact, base_listed
+        self.artifact, self.base_listed, self.same_net = artifact, base_listed, same_net
         self.base_ticket, self.head_policy, self.unreadable = base_ticket, head_policy, unreadable
         self.err = ""
         self.junit, self.junit_sha = junit, junit_sha
@@ -196,6 +197,8 @@ class FakeRunner:
                 return 1, "", ""
             return (1, "", "") if self.behind and cmd[3] == am.BASE_REF else (0, "", "")
         if cmd[:2] == ["git", "diff"]:
+            if "-U0" in cmd:  # per-file patch: the content differs per revision pair unless same_net
+                return 0, "" if self.same_net else "+" + ".".join(cmd[-4:-2]) + chr(10), ""
             return 0, self.base_diff if "..." in cmd[-1] else self.diff, ""
         return 0, "merged", ""  # git fetch, gh pr merge, gh pr ready
 
@@ -310,7 +313,7 @@ def test_c4_review_of_ancestor_allowed_when_only_ticket_changed() -> None:
 
 def test_c4_review_of_ancestor_blocks_when_code_changed_after() -> None:
     verdict = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\nscripts/x.py\n")
-    assert any(e.startswith("C4: commits after") for e in verdict.errors)
+    assert any(e.startswith("C4: product change after") for e in verdict.errors)
 
 
 def test_c5_merging_session_equal_implementer_blocks() -> None:
@@ -563,9 +566,10 @@ def test_c8_rename_out_of_protected_path_requires_human_merge(tmp_path: Path, pr
             return done.returncode, done.stdout, done.stderr
         raise AssertionError(f"unexpected call {cmd}")
 
-    verdict = am.evaluate(runner, am.load_policy(POLICY), pr, expect_sha=head, session=MERGER)
-    assert verdict.code == am.EXIT_HUMAN, verdict.errors
-    assert any(protected in e for e in verdict.errors), verdict.errors
+    policy = am.load_policy(POLICY)
+    listed = am.changed_paths(runner, pr, head)  # C8 no longer short-circuits; the listing itself must keep both sides
+    assert protected in listed, listed
+    assert am.path_tier(protected, policy) == "operator"
 
 
 # --- T-IGX-152-A acceptance rows (AT-A01, A04-A09, A11-A15); see governance/tickets/plans/PLAN_T-IGX-152-A.md ---
@@ -645,7 +649,7 @@ def test_at_a01_valid_delegation_accepted_and_unnamed_or_outside_write_set_refus
 def test_at_a04_review_at_head_passes_and_stale_review_refused() -> None:
     assert evaluate(make_pr()).code == am.EXIT_OK
     stale = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\ndocs/project/demo.md\n")
-    assert any(e.startswith("C4: commits after") for e in stale.errors)
+    assert any(e.startswith("C4: product change after") for e in stale.errors)
 
 
 def test_at_a05_allowlisted_pr_merges_and_post_merge_check_passes() -> None:
@@ -706,7 +710,6 @@ def test_at_a06_unnamed_ticket_or_conflicted_merger_or_draft_refused(
         "docs/project/technical/devos/README.md",
         "docs/project/technical/guides/AGENT_INSTRUCTIONS.md",
         "docs/project/maintainers/bootstrap/hep_step.txt",
-        "tests/unit/governance/x.py",
     ],
 )
 def test_at_a07_never_agent_mergeable_classes_exit_3(path: str) -> None:
@@ -1401,3 +1404,209 @@ def test_p169_unlisted_pending_check_still_blocks_next_to_informational_ones() -
     runner = FakeRunner(pr)
     assert run(runner) == am.EXIT_FAIL
     assert "[FAIL] C3: check 'Regression gate / unlisted-job'" in runner.err
+
+
+# --- Publication tiers, no C8 short-circuit, non-weakening, net-change identity (T-IGX-012-A) ---
+
+WF = ".github/workflows/boundary-gates.yml"
+GOV_TEST = "tests/unit/governance/test_x_gate.py"
+WF_BASE = (
+    "name: g\njobs:\n  gate:\n    runs-on: x\n    steps:\n"
+    "      - name: lint\n        run: |\n          a\n          b\n"
+    "      - name: test\n        run: pytest\n"
+)
+
+
+def pol() -> am.Policy:
+    return am.load_policy(POLICY)
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("intergrax/x.py", "product"),
+        ("docs/a.md", "product"),
+        (WF, "elevated"),
+        (".github/workflows/rag-guard.yml", "elevated"),
+        (".github/workflows/llm-adapters-guard.yml", "elevated"),
+        ("scripts/qualification/ecap_section_2c_gate.py", "elevated"),
+        (GOV_TEST, "elevated"),
+        ("tests/unit/governance/test_agent_merge_guard.py", "operator"),  # explicit protected file wins
+        ("tests/unit/governance/test_claude_surface_unchanged.py", "operator"),
+        (".github/workflows/unit-tests.yml", "operator"),  # runs the governance gates
+        (".github/workflows/ticket-governance.yml", "operator"),
+        (".github/CODEOWNERS", "operator"),
+        ("scripts/governance/agent_merge.py", "operator"),
+        ("scripts/hooks/igx_stop_guard.py", "operator"),
+        ("governance/mandates/M-002.yaml", "operator"),
+        ("scripts/other.py", "operator"),
+    ],
+)
+def test_path_tier_precedence(path: str, tier: str) -> None:
+    assert am.path_tier(path, pol()) == tier
+    assert am.is_agent_mergeable(path, pol()) == (tier == "product")
+
+
+@pytest.mark.parametrize(
+    "entry",
+    ["scripts/hooks/", "agent-env/", "governance/mandates/", "scripts/governance/igx_gov/x.py", ".claude/", "scripts/"],
+)
+def test_mandate_mergeable_entry_on_an_authority_path_invalidates_the_policy(entry: str) -> None:
+    bad = POLICY.replace("mandate_mergeable:\n", f"mandate_mergeable:\n  - {entry}\n")
+    with pytest.raises(ValueError, match="authority path"):
+        am.load_policy(bad)
+
+
+def test_elevated_path_with_a_legacy_ticket_needs_the_operator_and_c8_does_not_short_circuit() -> None:
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": GOV_TEST}]))
+    verdict = am.evaluate(runner, am.load_policy(POLICY), runner.pr, expect_sha=HEAD, session=MERGER)
+    assert verdict.code == am.EXIT_HUMAN
+    assert any("need a mandate ticket" in e for e in verdict.errors)
+    # C1-C7 still ran: the ticket was read and the review checked.
+    assert any(c[:2] == ["git", "show"] and c[2].endswith(TICKET) for c in runner.calls)
+
+
+def test_operator_paths_only_report_operator_merge_ready_and_never_merge(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}]))
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(am, "check_ticket", lambda *a, **k: None)  # everything else (C1, C4, C5) is fine
+        assert run(runner) == am.EXIT_HUMAN
+    out = capsys.readouterr().out
+    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in out and "scripts/x.py" in out
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.CaptureFixture[str]) -> None:
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}], statusCheckRollup=[])
+    runner = FakeRunner(pr)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(am, "check_ticket", lambda *a, **k: None)
+        assert run(runner) == am.EXIT_HUMAN
+    assert "OPERATOR MERGE READY" not in capsys.readouterr().out
+    assert "[FAIL] C3" in runner.err and "[FAIL] C8" in runner.err
+
+
+class GitRepo:
+    """Real git in a temp dir: runner for ``check_non_weakening`` and the net-change identity."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.git("init", "-q", "-b", "development")
+
+    def git(self, *args: str) -> str:
+        done = subprocess.run(  # noqa: S603
+            ["git", "-C", str(self.path), "-c", "user.name=t", "-c", "user.email=t@x.invalid", *args],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
+    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
+        done = subprocess.run(["git", "-C", str(self.path), *cmd[1:]], capture_output=True, text=True, check=False)  # noqa: S603, S607
+        return done.returncode, done.stdout, done.stderr
+
+    def write(self, rel: str, text: str) -> None:
+        target = self.path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+    def commit(self, msg: str) -> str:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+        return self.git("rev-parse", "HEAD")
+
+
+def _weak(tmp_path: Path, rel: str, before: str, after: str | None) -> list[str]:
+    repo = GitRepo(tmp_path)
+    repo.write(rel, before)
+    repo.write("keep.txt", "k")
+    repo.commit("base")
+    repo.git("update-ref", am.BASE_REF, "HEAD")
+    repo.git("checkout", "-q", "-b", "feature")
+    if after is None:
+        (tmp_path / rel).unlink()
+    else:
+        repo.write(rel, after)
+    head = repo.commit("change")
+    verdict = am.Verdict()
+    am.check_non_weakening(repo, head, [rel], pol(), verdict)
+    return verdict.errors
+
+
+TEST_BASE = "import pytest\n\n\ndef test_a():\n    assert 1\n\n\ndef test_b():\n    assert 1\n"
+
+
+@pytest.mark.parametrize(
+    ("rel", "before", "after", "bad"),
+    [
+        (WF, WF_BASE, WF_BASE + "      - name: extra\n        run: more\n", False),  # new step is free
+        (WF, WF_BASE, WF_BASE.replace("          b\n", "          b\n          c\n"), False),  # run gains a line
+        (WF, WF_BASE, WF_BASE.replace("      - name: test\n        run: pytest\n", ""), True),  # step removed
+        (WF, WF_BASE, WF_BASE.replace("          b\n", ""), True),  # run line removed
+        (WF, WF_BASE, WF_BASE.replace("        run: pytest\n", "        run: pytest\n        if: false\n"), True),
+        (WF, WF_BASE, WF_BASE.replace("    steps:", "    continue-on-error: true\n    steps:"), True),
+        (WF, WF_BASE, "name: g\njobs:\n  other:\n    runs-on: x\n    steps: []\n", True),  # job removed
+        (WF, WF_BASE, None, True),  # deleted
+        (GOV_TEST, TEST_BASE, TEST_BASE + "\n\ndef test_c():\n    assert 1\n", False),
+        (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),  # test removed/renamed
+        (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "@pytest.mark.skip\ndef test_b"), True),
+        (GOV_TEST, TEST_BASE, TEST_BASE + "\n\ndef test_d():\n    pytest.skip('x')\n", True),
+        ("scripts/qualification/g.py", "x = 1\n", "x = 2\n", False),
+        ("scripts/qualification/g.py", "x = 1\n", None, True),
+    ],
+)
+def test_non_weakening_check(tmp_path: Path, rel: str, before: str, after: str | None, bad: bool) -> None:
+    errors = _weak(tmp_path, rel, before, after)
+    assert bool(errors) == bad, errors
+
+
+def test_net_change_identity_survives_parallel_development_and_catches_product_changes(tmp_path: Path) -> None:
+    repo = GitRepo(tmp_path)
+    lines = "".join(f"l{i}\n" for i in range(30))
+    repo.write("a.txt", lines)
+    repo.write("b.txt", "b\n")
+    repo.commit("base")
+    repo.git("update-ref", am.BASE_REF, "HEAD")
+    repo.git("checkout", "-q", "-b", "feature")
+    repo.write("a.txt", lines.replace("l5\n", "L5\n"))
+    reviewed = repo.commit("work")
+    # development moves on (another file), the feature merges it: the net change of the PR is unchanged.
+    repo.git("checkout", "-q", "development")
+    repo.write("b.txt", "b2\n")
+    tip = repo.commit("dev moved")
+    repo.git("update-ref", am.BASE_REF, tip)
+    repo.git("checkout", "-q", "feature")
+    repo.git("merge", "-q", "--no-edit", "development")
+    head = repo.git("rev-parse", "HEAD")
+    assert am.net_signature(repo, am.BASE_REF, head) == am.net_signature(repo, am.BASE_REF, reviewed)
+    repo.write("a.txt", lines.replace("l5\n", "L5\n").replace("l9\n", "L9\n"))
+    changed = repo.commit("product change after review")
+    assert am.net_signature(repo, am.BASE_REF, changed) != am.net_signature(repo, am.BASE_REF, reviewed)
+
+
+def test_c4_accepts_an_identical_net_change_after_a_parallel_merge_and_refuses_a_different_one() -> None:
+    same = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\nscripts/x.py\n", same_net=True)
+    assert not any(e.startswith("C4") for e in same.errors), same.errors
+    other = evaluate(make_pr(), ticket=ticket_text(reviewed=REVIEWED), diff=f"{TICKET}\nscripts/x.py\n")
+    assert any("re-review required" in e for e in other.errors)
+
+
+def test_review_record_kind_needs_ticket_only_and_a_reviewed_pr_line(tmp_path: Path) -> None:
+    repo = GitRepo(tmp_path)
+    base = "# T\n\n## Scope\n\nx\n\n## Lifecycle state\n\nin_progress\n\n## Review\n\npending\n"
+    repo.write(TICKET, base)
+    repo.write("code.py", "x\n")
+    repo.commit("base")
+    repo.git("update-ref", am.BASE_REF, "HEAD")
+    sha, merged = "a" * 40, "b" * 40
+    block = f"Review: PASS @ {sha}\nReviewer session: {REVIEWER}\nReviewed PR: #7 merged as {merged}\n"
+    repo.write(TICKET, base.replace("pending\n", block))
+    head = repo.commit("record")
+    assert am.is_review_record(repo, [TICKET], head, TICKET)
+    assert not am.is_review_record(repo, [TICKET, "code.py"], head, TICKET)
+    repo.write(TICKET, base.replace("pending\n", block).replace("## Scope\n\nx", "## Scope\n\ny"))
+    assert not am.is_review_record(repo, [TICKET], repo.commit("scope edit"), TICKET)
+    repo.write(TICKET, base.replace("pending\n", block.replace(f"Reviewed PR: #7 merged as {merged}\n", "")))
+    assert not am.is_review_record(repo, [TICKET], repo.commit("no pr line"), TICKET)

@@ -6,8 +6,10 @@ optionally sets ``## Lifecycle state``, commits only that ticket file (parent = 
 and fast-forward pushes it to the PR branch. It refuses when:
 
 - ``--session``/``--sha``/``--ticket`` are malformed, or the state is not a post-plan state;
-- the PR is not open, not based on ``development``, its head is not ``--sha`` (GitHub and ``origin``), or its body
-  does not carry exactly ``Ref: <ticket>``;
+- the PR is neither open nor merged (a merged PR takes ``record_merged``: the same command records the review after
+  merge as one commit on ``origin/development`` pushed to a new ``igx/review-*`` branch and opened as a PR, only
+  after the landed change is proven identical to the reviewed head), not based on ``development``, its head is not
+  ``--sha`` (GitHub and ``origin``), or its body does not carry exactly ``Ref: <ticket>``;
 - the merge-control self-check differs from ``origin/development`` (exit 3, as ``igx_gov merge``);
 - the reviewer session is any implementer session (current or previous) of the base or head ticket, or of the
   ticket at any commit in ``origin/development..<sha>`` (C4);
@@ -40,7 +42,7 @@ TICKET_RE = re.compile(r"^governance/tickets/T-IGX-[0-9]{3}-[A-Z]\.md$")
 STATE_LINE_RE = re.compile(r"^(##\s+Lifecycle state\s*\n+\s*)(\w+)(\s*)$", re.MULTILINE | re.IGNORECASE)
 REVIEW_HEAD_RE = re.compile(r"^##\s+Review\s*$", re.MULTILINE)
 NEXT_HEAD_RE = re.compile(r"^##\s", re.MULTILINE)
-PR_FIELDS = "number,state,headRefOid,headRefName,baseRefName,body"
+PR_FIELDS = "number,state,headRefOid,headRefName,baseRefName,body,mergeCommit"
 SECTIONS = ("Review", "Lifecycle state")
 
 EnvRunner = Callable[..., "tuple[int, str, str]"]
@@ -70,9 +72,9 @@ def _call(run: EnvRunner, *cmd: str, env: Mapping[str, str] | None = None) -> st
     return out
 
 
-def add_review(text: str, sha: str, session: str, state: str | None) -> str:
+def add_review(text: str, sha: str, session: str, state: str | None, extra: str = "") -> str:
     """Ticket text with the review lines appended to ``## Review`` (created when absent) and the state set."""
-    lines = f"Review: PASS @ {sha}\nReviewer session: {session}\n"
+    lines = f"Review: PASS @ {sha}\nReviewer session: {session}\n{extra}"
     head = REVIEW_HEAD_RE.search(text)
     if head is None:
         new = text.rstrip("\n") + f"\n\n## Review\n\n{lines}"
@@ -109,6 +111,56 @@ def build_commit(run: EnvRunner, sha: str, ticket: str, text: str, message: str)
     return commit
 
 
+def record_merged(
+    run: EnvRunner, pr: dict, number: int, ticket: str, sha: str, session: str, state: str | None, dry_run: bool
+) -> int:
+    """Review of a PR merged before its review: one new commit on origin/development that changes only the ticket
+    ``## Review`` section, pushed to a new branch and opened as a PR (never a push to development)."""
+    merge_oid = str((pr.get("mergeCommit") or {}).get("oid") or "")
+    if not am.SHA_RE.match(merge_oid):
+        raise Refused(f"merged PR {number} reports no merge commit")
+    refspecs = (f"+refs/heads/{am.BASE_BRANCH}:{am.BASE_REF}", f"refs/pull/{number}/head")
+    _call(run, "git", "fetch", "--quiet", "origin", *refspecs)
+    if _call(run, "git", "rev-parse", "--verify", f"{sha}^{{commit}}").strip() != sha:
+        raise Refused(f"reviewed head {sha[:12]} is not available locally")
+    if run(("git", "merge-base", "--is-ancestor", merge_oid, am.BASE_REF))[0] != 0:
+        raise Refused(f"merge commit {merge_oid[:12]} is not an ancestor of origin/{am.BASE_BRANCH}")
+    if differs := am.self_check(run):
+        print(f"[FAIL] self-check: working copy differs from origin/{am.BASE_BRANCH}: {differs[:8]}", file=sys.stderr)
+        return am.EXIT_HUMAN
+    if error := am.landed_identity_error(run, merge_oid, sha, ticket):
+        raise Refused(error)
+    tip = _call(run, "git", "rev-parse", "--verify", am.BASE_REF).strip()
+    text = _call(run, "git", "show", f"{tip}:{ticket}")
+    code, base, _ = run(("git", "show", f"{merge_oid}^1:{ticket}"))
+    implementers = (
+        all_implementer_sessions(base if code == 0 else "", text)
+        | all_implementer_sessions(_call(run, "git", "show", f"{sha}:{ticket}"))
+        | am.history_implementers(run, sha, ticket, f"{merge_oid}^1")
+    )
+    if session in implementers:
+        raise Refused("C4: reviewer session is an implementer session (current or previous) of this ticket")
+    new_text = add_review(text, sha, session, state, f"Reviewed PR: #{number} merged as {merge_oid}\n")
+    if am.strip_sections(text, SECTIONS) != am.strip_sections(new_text, SECTIONS):
+        raise Refused("edit would change the ticket outside ## Review / ## Lifecycle state")
+    tid = Path(ticket).stem
+    message = (
+        f"governance: record independent review PASS for {tid} after merge\n\nReview: PASS @ {sha}\n"
+        f"Reviewer session: {session}\nReviewed PR: #{number} merged as {merge_oid}\n\nRef: {ticket}\n"
+    )
+    commit = build_commit(run, tip, ticket, new_text, message)
+    branch = f"igx/review-{tid.lower()}-{sha[:8]}"
+    if dry_run:
+        print(f"[DRY-RUN] would push {commit} to new branch {branch} and open a PR into {am.BASE_BRANCH}")
+        return am.EXIT_OK
+    _call(run, "git", "push", "origin", f"{commit}:refs/heads/{branch}")
+    title = f"{tid}: record independent review PASS after merge"
+    body = f"Records the independent review of PR #{number} (merged as {merge_oid}).\n\nRef: {ticket}"
+    url = _call(run, "gh", "pr", "create", "--base", am.BASE_BRANCH, "--head", branch, "--title", title, "--body", body)
+    print(f"[OK] review recorded after merge on {branch}: {commit} {url.strip()}")
+    return am.EXIT_OK
+
+
 def record(
     run: EnvRunner,
     number: int,
@@ -129,8 +181,9 @@ def record(
             raise Refused(f"--state must be one of {sorted(POST_PLAN_STATES)}")
         pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS) or "{}")
         branch = str(pr.get("headRefName") or "")
-        if pr.get("state") != "OPEN":
-            raise Refused(f"PR {number} is {pr.get('state')!r}, not OPEN")
+        merged = pr.get("state") == "MERGED"
+        if pr.get("state") != "OPEN" and not merged:
+            raise Refused(f"PR {number} is {pr.get('state')!r}, neither OPEN nor MERGED")
         if pr.get("baseRefName") != am.BASE_BRANCH or not branch or branch in (am.BASE_BRANCH, "main"):
             raise Refused(f"PR {number} must target {am.BASE_BRANCH} from a feature branch")
         if pr.get("headRefOid") != sha:
@@ -138,6 +191,8 @@ def record(
         refs = sorted(set(am.REF_RE.findall(str(pr.get("body") or ""))))
         if refs != [ticket]:
             raise Refused(f"PR body must carry exactly 'Ref: {ticket}', found {refs}")
+        if merged:
+            return record_merged(run, pr, number, ticket, sha, session, state, dry_run)
         _call(
             run,
             "git",
