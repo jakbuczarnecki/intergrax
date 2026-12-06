@@ -1320,10 +1320,10 @@ def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
-# --- T-IGX-158-A: the two slow non-required checks are informational too; every other non-green check still blocks ---
+# --- T-IGX-169-A: the two slow non-required checks are informational too; every other non-green check still blocks ---
 
 
-def test_p158_policy_lists_slow_checks_as_informational_not_required() -> None:
+def test_p169_policy_lists_slow_checks_as_informational_not_required() -> None:
     policy = am.load_policy(POLICY)
     assert policy.informational_checks == (FAST, B4, ENT_FAST)
     assert not set(policy.informational_checks) & set(policy.required_checks)
@@ -1331,20 +1331,20 @@ def test_p158_policy_lists_slow_checks_as_informational_not_required() -> None:
 
 @pytest.mark.parametrize("name", [B4, ENT_FAST])
 @pytest.mark.parametrize("state", [{"conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}])
-def test_p158_red_or_pending_slow_check_does_not_block_merge(name: str, state: dict) -> None:
+def test_p169_red_or_pending_slow_check_does_not_block_merge(name: str, state: dict) -> None:
     runner = FakeRunner(_rollup_state(make_pr(), name, **state))
     assert run(runner) == am.EXIT_OK, runner.err
     assert any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 @pytest.mark.parametrize("name", [B4, ENT_FAST])
-def test_p158_slow_check_absent_from_rollup_does_not_block_merge(name: str) -> None:
+def test_p169_slow_check_absent_from_rollup_does_not_block_merge(name: str) -> None:
     pr = make_pr()
     pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != name]
     assert run(FakeRunner(pr)) == am.EXIT_OK
 
 
-def test_p158_all_informational_checks_pending_together_do_not_block_merge() -> None:
+def test_p169_all_informational_checks_pending_together_do_not_block_merge() -> None:
     pr = make_pr()
     for name in (FAST, B4, ENT_FAST):
         _rollup_state(pr, name, status="IN_PROGRESS", conclusion="")
@@ -1352,13 +1352,13 @@ def test_p158_all_informational_checks_pending_together_do_not_block_merge() -> 
 
 
 @pytest.mark.parametrize("name", ["Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate", "Regression gate / ci-smoke"])
-def test_p158_required_check_still_blocks_when_pending(name: str) -> None:
+def test_p169_required_check_still_blocks_when_pending(name: str) -> None:
     runner = FakeRunner(_rollup_state(make_pr(), name, status="IN_PROGRESS", conclusion=""))
     assert run(runner) == am.EXIT_FAIL
     assert f"[FAIL] C3: check '{name}'" in runner.err
 
 
-def test_p158_unlisted_pending_check_still_blocks_next_to_informational_ones() -> None:
+def test_p169_unlisted_pending_check_still_blocks_next_to_informational_ones() -> None:
     pr = make_pr()
     pr["statusCheckRollup"] += checks(["Regression gate / unlisted-job"], conclusion="")
     pr["statusCheckRollup"][-1]["status"] = "IN_PROGRESS"
