@@ -11,8 +11,9 @@ through ``review_record.record`` with ``Reviewer session: cli_<uuid>``; a FAIL v
 exits 2 and writes nothing. Evidence: ``.tmp/proof/review/<pr>-<sha8>/result.json`` in the main repository.
 
 Honest limit: this is local process control. All sessions share one GitHub token and the transcript is a local
-file, so ``cli_<uuid>`` is not identity proof. It is an ordinary C4 code review only, never a G6/IIAC
-certification (IIAC manifests reject ``cli_`` sessions).
+file, so ``cli_<uuid>`` is not identity proof. It is an ordinary C4 code review only: ``cli_`` sessions are
+C4 code review only; review-run writes only the ticket ``## Review`` lines and never an IIAC manifest; IIAC/G6
+certification is unchanged.
 Exit codes: 0 ok, 2 refused or review FAIL, 3 human required (self-check), 125 tool failure.
 """
 

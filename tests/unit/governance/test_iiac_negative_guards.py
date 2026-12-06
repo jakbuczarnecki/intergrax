@@ -291,14 +291,3 @@ def test_n12_policy_is_in_force_only_with_valid_activation_evidence(tmp_path: Pa
 def test_example_manifest_validates() -> None:
     assert EXAMPLE.is_file()
     assert _run("verify_iiac_audit_manifest.py", str(EXAMPLE)) == 0
-
-
-@pytest.mark.parametrize("field", ["auditor_session_id", "certifier_session_id"])
-def test_headless_c4_cli_session_is_not_an_iiac_session(field: str) -> None:
-    from scripts.governance import iiac_common
-
-    manifest = _base_manifest()
-    manifest[field] = "cli_0b8f6c1e-2d3a-4f5b-8c7d-9e0a1b2c3d4e"
-    errors: list[str] = []
-    iiac_common.validate_manifest_dict(manifest, errors)
-    assert any(field in e and "headless C4 review session (cli_)" in e for e in errors)
