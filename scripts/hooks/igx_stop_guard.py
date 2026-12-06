@@ -15,8 +15,9 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * allow when that text starts with ``WAITING:`` (the plan stays active);
 * ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
   continue with the next independent step"); otherwise allowed (the plan stays active);
-* ``PLAN COMPLETE`` clears the active plan only when no unblocked open step remains; otherwise it is blocked with
-  the open step named;
+* ``PLAN COMPLETE`` clears the active plan only when every step is done; with an unblocked open step it is blocked
+  with the open step named, and with a blocked ``- [!]`` step it is refused (the plan stays active: report
+  ``ESCALATION:`` or finish the blocked step);
 * allow when no unblocked open step is left (the plan is cleared when every step is done, kept when some is blocked);
 * otherwise continue with the next open step.
 
@@ -281,8 +282,28 @@ def decide(root: Path, data: dict) -> dict | None:
         _save_state(root, {**keep, "escalated": signature, "signature": signature, "blocks": 1})
         return result
     if text.startswith("PLAN COMPLETE") and not open_steps:
-        _clear(root)
-        return None
+        blocked = [step for done, step in steps if not done]
+        if not blocked:
+            _clear(root)
+            return None
+        # A `- [!]` step is unfinished work: PLAN COMPLETE is refused and the plan stays active.
+        pc_sig = f"{signature}|plan-complete"
+        pc_blocks = int(state.get("blocks", 0)) + 1 if state.get("signature") == pc_sig else 1
+        if pc_blocks >= MAX_BLOCKS:
+            _save_state(root, keep)
+            return {
+                "systemMessage": (
+                    f"igx stop guard: {MAX_BLOCKS} refused PLAN COMPLETE with blocked step '{blocked[0][:80]}'; "
+                    "allowing this stop once. The plan is still active (`/igx-run-plan stop` ends it)."
+                )
+            }
+        reason = (
+            f"PLAN COMPLETE refused: blocked plan step `- [!]` remains: {blocked[0][:160]}. Report "
+            "ESCALATION: <type> for it, or finish the blocked step; the plan stays active."
+        )
+        result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
+        _save_state(root, {**keep, "signature": pc_sig, "blocks": pc_blocks})
+        return result
     if not open_steps:
         if not any(not done for done, _ in steps):
             _clear(root)

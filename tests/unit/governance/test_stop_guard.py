@@ -103,9 +103,19 @@ def test_plan_complete_with_open_steps_is_blocked(root: Path) -> None:
 
 
 def test_plan_complete_without_open_steps_clears_active_plan(root: Path) -> None:
-    (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
+    (root / "plan.md").write_text("- [x] a\n- [x] b\n", encoding="utf-8")
     assert _stop(root, "PLAN COMPLETE\nall done") == {}
     assert not (root / ACTIVE).exists()
+
+
+def test_plan_complete_with_blocked_step_is_refused_and_plan_kept(root: Path) -> None:
+    # T-IGX-177-A review (intentional): a `- [!]` step is unfinished work, never PLAN COMPLETE.
+    (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
+    out = _stop(root, "PLAN COMPLETE\nall done")
+    assert _blocked(out) and "ESCALATION" in out["reason"] and "blocked on access" in out["reason"]
+    assert (root / ACTIVE).is_file()
+    assert _stop(root, "ESCALATION: missing access\n- need a token") == {}
+    assert (root / ACTIVE).is_file()
 
 
 def test_blocked_steps_are_skipped_and_kept(root: Path) -> None:
