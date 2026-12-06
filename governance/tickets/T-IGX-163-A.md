@@ -33,7 +33,7 @@ approval or review field of another ticket.
 ## Review
 
 Review: PASS @ 87f97d77caace69b66f3d99e5dc79fd62f48fc84
-Reviewer session: local_1a067057-8a8a-496e-b5d6-a1212be32460
+Reviewer session: local_73055c85-0d83-4e27-a348-5602ed7fd975
 
 Findings: no defects. PR head moved from 5e94dc120 (ancestor) to 87f97d77c, a merge of `development` that adds no PR
 content; the reviewed diff is the same three PR commits. The diff touches only write-set files (roadmap, T-IGX-155-A,
