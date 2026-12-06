@@ -36,4 +36,4 @@ Product paths, `scripts/`, `.github/`, `governance/merge_policy/`, rulesets and 
 
 ## Lifecycle state
 
-plan_approved
+in_progress
