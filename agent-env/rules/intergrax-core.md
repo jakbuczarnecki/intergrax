@@ -50,7 +50,7 @@ loading: always
 
 ## Product first
 
-- Working product is the goal; governance serves it. One coherent package = one ticket, plan, PR; certification only when required: `/igx-devos-ticket-driven-work`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Working product is the goal; governance serves it. Mandate authorizes; package = trace record + PR; certification only when required: `/igx-devos-package-delivery`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 <!-- igx:active:end -->
 
 <!-- igx:active:start -->

@@ -34,8 +34,8 @@ applications/ MAY import from agents/ and intergrax/
 
 ## Delivery DevOS (product-first)
 
-- **Tickets SSOT:** [`governance/tickets/`](governance/tickets/) — one `T-IGX-<NN>-<L>.md` per package; roadmaps give goals, not orchestration ([layers](governance/POLICY-HIERARCHY.md)).
+- **Mandates** ([`governance/mandates/`](governance/mandates/)) authorize; tickets only trace packages; roadmaps give goals, not orchestration ([layers](governance/POLICY-HIERARCHY.md)).
 - **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
 - **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
 - **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
-- **Hub:** [DevOS](docs/project/technical/devos/README.md). IGX-SDD only if the Operator sets `DELIVERY_METHOD: IGX-SDD v0.2` (`/igx-devos-ticket-driven-work`).
+- **Hub:** [DevOS](docs/project/technical/devos/README.md). IGX-SDD only if the Operator sets `DELIVERY_METHOD: IGX-SDD v0.2` (`/igx-devos-package-delivery`).

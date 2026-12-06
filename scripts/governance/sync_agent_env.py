@@ -232,7 +232,7 @@ _CURSOR_DIRECT_SKILL_NOTES = {
         "executor publication is authorized. A binding Operator-only publication requirement takes "
         "precedence."
     ),
-    "igx-devos-ticket-driven-work": (
+    "igx-devos-package-delivery": (
         "Run assigned tests and gates, commit with the canonical Ref, and use the authorized "
         "publisher; Operator-only publication takes precedence. For independent fresh-session "
         "replay, use an eligible runtime. Cursor CLI is optional: discover cursor-agent on PATH or "
@@ -261,12 +261,8 @@ _CURSOR_DIRECT_SKILL_NOTES = {
     "igx-devos-parallel-orchestration": (
         "Optional only on Operator request. Do not spawn subagents by default for authorized ChatGPT execution."
     ),
-    "igx-devos-plan-ticket-scope": (
-        "Plan and ticket approval are external before dispatch unless this chat is explicitly commissioned to "
-        "plan. Do not generate another plan or approval inside implementation."
-    ),
-    "igx-devos-ticket-scaffold": (
-        "Ticket scaffold is external before dispatch unless explicitly commissioned. Do not fabricate approval."
+    "igx-devos-trace-record": (
+        "The traceability record names an existing Operator mandate; never fabricate a mandate or an approval."
     ),
     "igx-devos-role-architect": (
         "Architecture and scope decisions are external unless the Operator commissioned planning in this chat."

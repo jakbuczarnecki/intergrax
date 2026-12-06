@@ -1,16 +1,16 @@
 # Skill routing registry — maps skill id to role and on-disk path under agent-env/skills/
-# InterGRAX ships 11 igx-devos-* skills (reference DevOS ~15–16 minus GitHub Issues and unported packs).
+# InterGRAX ships 10 igx-devos-* skills (reference DevOS ~15–16 minus GitHub Issues and unported packs).
 # Registry entries MUST match on-disk SKILL.md paths (verified by verify_agent_skills.py).
 
 version: "1.0"
 
 skills:
-  igx-devos-ticket-driven-work:
+  igx-devos-package-delivery:
     role: implementer
-    path: agent-env/skills/igx-devos-ticket-driven-work/SKILL.md
-  igx-devos-ticket-scaffold:
+    path: agent-env/skills/igx-devos-package-delivery/SKILL.md
+  igx-devos-trace-record:
     role: orchestrator
-    path: agent-env/skills/igx-devos-ticket-scaffold/SKILL.md
+    path: agent-env/skills/igx-devos-trace-record/SKILL.md
   igx-devos-role-implementer:
     role: implementer
     path: agent-env/skills/igx-devos-role-implementer/SKILL.md
@@ -32,9 +32,6 @@ skills:
   igx-devos-parallel-orchestration:
     role: orchestrator
     path: agent-env/skills/igx-devos-parallel-orchestration/SKILL.md
-  igx-devos-plan-ticket-scope:
-    role: architect-planner
-    path: agent-env/skills/igx-devos-plan-ticket-scope/SKILL.md
   igx-devos-github-pr-workflow:
     role: delivery-closure
     path: agent-env/skills/igx-devos-github-pr-workflow/SKILL.md

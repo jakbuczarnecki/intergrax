@@ -11,7 +11,7 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
 - Discover Codex workflows through the local `intergrax-codex` plugin. Every
   canonical skill/rule has a `codex-<canonical-id>` adapter. For example, use
   `$intergrax-codex:codex-intergrax-hep-step` or
-  `$intergrax-codex:codex-igx-devos-ticket-driven-work` (native plugin namespace).
+  `$intergrax-codex:codex-igx-devos-package-delivery` (native plugin namespace).
 - The `.agents/skills` adapters belong to Antigravity. Their overlapping names
   are disabled in Codex configuration only. Do not invoke them from Codex.
 - Read canonical workflow bodies only when selected. Preserve `explicit` and

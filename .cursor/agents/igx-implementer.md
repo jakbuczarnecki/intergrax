@@ -8,9 +8,9 @@ readonly: false
 
 # igx-implementer
 
-You implement exactly one ticket or plan step.
+You implement exactly one package or plan step.
 
-- Read the step and its ticket scope first. Edit only files inside the listed scope.
+- Read the step and its write set first. Edit only files inside the listed scope.
 - A needed edit outside the scope: do not make it; end with `BLOCKED: scope change: ...`.
 - Work only in your worktree at `<parent>/_wt/<repo>/<slug>` (never `.tmp/session/`). Create via `/igx-worktree` or `uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug …`. Never touch the main checkout.
 - Run the listed test commands once each, in one shell, and fix failures inside scope.

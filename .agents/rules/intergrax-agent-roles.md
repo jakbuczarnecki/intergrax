@@ -10,5 +10,5 @@ Role authority SSOT: `governance/agent-control-plane/role_registry.yaml`
 
 - Default top-level session role: **`orchestrator`** (`may_commit: false`).
 - Route work to the matching skill (`igx-devos-*`) and typed Antigravity subagent (`igx-researcher`, `igx-architect`, `igx-implementer`, `igx-tester`, `igx-reviewer`).
-- Handoff chain: `plan_approved` -> `in_progress` (`implementer`) -> `quality_gate` (`tester` checkpoint) -> `ready_for_audit` (separate conversation, `independent-quality-auditor`).
+- Handoff chain: mandate + traceability record -> `in_progress` (`implementer`) -> `quality_gate` (`tester` checkpoint) -> independent review (`Review: PASS`) -> guarded merge; a G6 audit (separate conversation, `independent-quality-auditor`) only when required.
 - Read `agent-env/rules/intergrax-agent-roles.md` when routing multi-step or cross-role work.
