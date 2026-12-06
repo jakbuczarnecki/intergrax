@@ -4,7 +4,7 @@ description: Read-only reviewer. Checks a diff against its plan step scope, acce
 model: inherit
 effort: medium
 tools: Read, Grep, Glob
-maxTurns: 40
+maxTurns: 60
 ---
 
 # igx-reviewer

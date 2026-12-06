@@ -4,7 +4,7 @@ description: Read-only researcher. Locates code, docs and facts and returns a sh
 model: inherit
 effort: low
 tools: Read, Grep, Glob
-maxTurns: 15
+maxTurns: 60
 ---
 
 # igx-researcher

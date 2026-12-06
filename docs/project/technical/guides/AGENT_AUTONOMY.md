@@ -21,7 +21,7 @@ How agents execute an approved plan without go-ahead questions and come back to 
 
 ## Subagent turn limits (Claude Code)
 
-`maxTurns` in `agent-env/agents/`: implementer 150, architect 60, reviewer 40, researcher 15. It is a ceiling, not a target.
+`maxTurns` in `agent-env/agents/`: implementer 150, architect 60, reviewer 60, researcher 60. It is a ceiling, not a target.
 
 1. On a stop at `maxTurns`, resume the SAME subagent with `SendMessage` (keeps context, worktree and results). No replacement subagent; the parent does not redo the work. This applies only to turn-limit stops; other failures follow `igx-autonomy` (resume, or one new launch).
 2. A turn limit is never task completion and never waives a quality gate (`igx_gov ticket`, listed tests, independent review).
