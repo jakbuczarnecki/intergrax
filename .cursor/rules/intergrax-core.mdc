@@ -18,7 +18,7 @@ alwaysApply: true
 
 ## Session artifacts
 
-- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
+- Temp, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
 - Git worktrees (not session artifacts): only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repo.
 
 ## Test budget
@@ -52,7 +52,7 @@ alwaysApply: true
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from the plan, ADRs, repo rules or existing code.
+- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from plan, ADRs, rules or code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
 - In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
 - Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).

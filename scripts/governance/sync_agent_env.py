@@ -135,8 +135,10 @@ def _always_extract(rule_id: str) -> str:
     )
 
 
+# T-IGX-177-A: canonical sentence changed (register plans, blocked `- [!]` steps); the Cursor text is unchanged.
 _CORE_PLAN_DONE = (
-    "Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook)."
+    "Multi-step/mandate work: register the plan with `/igx-run-plan` unasked; `PLAN COMPLETE` only with no open "
+    "step; mark a blocked step `- [!]` and continue."
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "
@@ -163,7 +165,7 @@ _CURSOR_MAY_COMMIT = (
 )
 _CORE_MODEL_SELECTION = (
     "Roles are model-neutral; use the Operator-selected model or authorized runtime "
-    "configuration. No model identity grants authority. IIAC and G6 are unchanged."
+    "config. No model identity grants authority. IIAC/G6 unchanged."
 )
 _CURSOR_MODEL_SELECTION = (
     "For authorized assignments in Cursor, the eligible top-level agent is the sole executor, "

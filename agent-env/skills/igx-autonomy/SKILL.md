@@ -20,7 +20,7 @@ When the answer follows from the approved plan, an ADR, the repository rules (`i
 
 1. Pick the option that stays inside scope, is reversible and matches existing code.
 2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.
-3. Record the decision as one line in the plan file under the step.
+3. Record the decision as one line in the plan file under the step. A step blocked by an escalation is marked `- [!] <step> - <reason>`; continue with the next independent step.
 
 Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
 

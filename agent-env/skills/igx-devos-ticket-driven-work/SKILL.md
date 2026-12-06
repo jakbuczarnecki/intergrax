@@ -11,6 +11,18 @@ description: Product-first, batch-first delivery for InterGRAX product packages;
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing the package.
 
+## Mandate model (default for routine product packages, T-IGX-177-A)
+
+- A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no plan
+  digest, approval block, Delegate session or plan published beforehand.
+- The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
+- One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs
+  `igx_gov merge`; the implementer session never reviews or merges.
+- Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (post-plan, e.g.
+  `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
+- Executors receive the extracted functional requirements and acceptance criteria, never roadmap orchestration text.
+- Out-of-mandate or protected work goes to the Operator. IGX-SDD only per the Operator activation rule below.
+
 ## Batch-first (Product first)
 
 - A ticket and its plan are the minimal record of scope, dependencies, authorization and traceability, not a deliverable. Size a ticket to the largest safe, coherent functional package; never split one feature into several tickets to account for procedure.

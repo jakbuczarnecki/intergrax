@@ -8,6 +8,8 @@
 # T-IGX-170-A (EXEC-ENV wave 1 D-9): the Delegate session and the Reviewer session named in an approved ticket may
 # commit only their own approval block or review lines in that ticket file, on that ticket's branch; this grants
 # no other may_commit.
+# T-IGX-177-A: mandate-covered tickets (governance/mandates/, Operator-merged) need no approval block; their
+# reviewer may merge through igx_gov merge after its own PASS; the implementer session never reviews or merges.
 # OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
 # igx-implementer and best-of-n-runner max_parallel stays 2 until a recorded resource benchmark.
@@ -50,6 +52,8 @@ roles:
       approved write set only: a parent session may act as implementer for an approved ticket only through
       this role's may_commit; the orchestrator role itself keeps may_commit: false. Reviewer and certifier
       independence is unchanged (that session may not review, merge, sign or certify the ticket).
+      T-IGX-177-A: the lead (orchestrator) session may be the Implementer session of a mandate-covered ticket
+      through this role, inside the ticket write set and the mandate paths.
     allowed_skills:
       - igx-devos-role-implementer
       - igx-devos-ticket-driven-work
@@ -64,10 +68,16 @@ roles:
     may_commit: false
 
   reviewer:
-    description: Code review handoff; not G6 certification.
+    description: >-
+      Code review handoff; not G6 certification. T-IGX-177-A: for a mandate-covered ticket only (a `Mandate:` line
+      valid on origin/development), the Reviewer session may run `igx_gov merge` after recording its own
+      `Review: PASS @ <sha>`; for every other ticket the merging session still differs from the reviewer. The
+      Implementer session of a ticket can never review or merge it.
     allowed_skills:
       - igx-devos-role-reviewer
     may_commit: false
+    may_merge: guarded
+    merge_route: igx_gov merge
 
   delivery-closure:
     description: PR creation and batch checklist; guarded merge via igx_gov merge only.
