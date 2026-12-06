@@ -1,4 +1,4 @@
-# InterGRAX delivery tickets (SSOT)
+# InterGRAX delivery tickets (traceability records)
 
 Ticket path: `governance/tickets/T-IGX-<NN>-<L>.md` where `<NN>` is zero-padded batch number and `<L>` is scope letter (A, B, …).
 
@@ -6,24 +6,31 @@ Ticket path: `governance/tickets/T-IGX-<NN>-<L>.md` where `<NN>` is zero-padded 
 
 Remaining Delivery DevOS closure work is tracked in **[`governance/DCP-CLOSURE-BACKLOG.md`](../DCP-CLOSURE-BACKLOG.md)** (waves W1–W8). Use ticket batches **`T-IGX-004-A`** through **`T-IGX-008-A`** (and `-B` splits only when file trees do not conflict). Batch **001–003** cover phase 0–7 delivery and proportionate doc follow-ups.
 
-## Required sections
+## Required sections (mandate traceability record)
 
-Every ticket MUST include these headings (order may vary):
+An Operator mandate (`governance/mandates/M-NNN.yaml`, see its README) authorizes the work; the ticket is only the
+minimal traceability record (`/igx-devos-trace-record`). A record for a new package includes:
 
-1. **Scope** — what changes, linked domains/plans.
-2. **Plan digest** — `Plan digest: <sha256>` from `scripts/governance/plan_digest.py` when a plan file is attached.
-3. **Approved** — after plan review (procedural gateway), one of two permitted forms (policy; not enforced by tooling):
-   - `Approved: <operator> @ <ISO8601>` — written by the operator; or
-   - `Approved: operator-delegate @ <ISO8601>` followed on the next line by `Delegation: <reference>` — written by a session the operator commissioned (IIAC Amendment 01, rules R-1..R-6; a commission given in chat is sufficient; the reference points to its transcription, e.g. `<path>@<40-hex sha>`; tooling that follows Amendment 01 section 4.1 B-1 accepts only that form, so a local session record should first be published and referenced by commit). The commissioned session must be a new session dedicated to that task, not a continuation and not an implementation session (R-2), and must not be the implementer of the ticket (R-3).
-   An implementer never writes either form for its own ticket; assurance of the delegate form is `process_enforced`. `verify_plan_approval.py` / `verify_ticket_lifecycle.py` currently test only for a line starting `Approved:`; they do not distinguish the forms.
-4. **Test contract** — pytest/CI commands that must pass before batch close.
-5. **Out of scope** — explicit exclusions (FRZ, Docker, vendor, etc.).
-6. **Lifecycle state** — one of: `draft` | `plan_pending` | `plan_approved` | `in_progress` | `quality_gate` | `ready_for_audit` | `closed`.
+1. `Mandate: governance/mandates/M-NNN.yaml` — exactly one line; never together with `Approved:`.
+2. `Implementer session: <session id>`.
+3. **Lifecycle state** — e.g. `in_progress` (see the table below).
+4. **Write set** — backticked paths, all inside the mandate `allowed_paths`.
+5. **Review** — `Review: PASS @ <sha>` and `Reviewer session:` from a session other than the implementer.
 
-Optional:
+Optional: a short **Scope** line, **Test contract**, **Out of scope**, **Lease holder** (advisory, `ticket_lock.py`)
+and **Checkpoint** (paste of `igx_gov ticket` stdout). A new ticket without `Mandate:` is not an authorization: it
+is Operator-merged.
 
-- **Lease holder** — advisory session/worktree id when parallel agents might collide (`ticket_lock.py`).
-- **Checkpoint** — paste of `igx_gov ticket` stdout before push or audit handoff.
+## Legacy approval fields (tickets authorized before the mandate model only)
+
+Tickets already on `origin/development` before T-IGX-177-A may carry the historical fields below; validators keep
+honoring them for those tickets only, and no new ticket uses them.
+
+1. **Scope**.
+2. **Plan digest** — `Plan digest: <sha256>` from `scripts/governance/plan_digest.py`.
+3. **Approved** — the historical two-line form: `Approved: <approver> @ <ISO8601>`, or the delegate form followed on
+   the next line by `Delegation: <path>@<40-hex sha>` (IIAC Amendment 01; checked by `verify_iiac_delegation_refs.py`
+   and `ticket_approval.py`).
 
 ## Commit trailer
 
@@ -39,12 +46,12 @@ Enforced by `verify_commit_ticket_refs.py` on pre-push (and `igx_gov ticket`).
 
 | State | Meaning |
 |-------|---------|
-| `draft` | Ticket scaffold; no product commits yet. |
-| `plan_pending` | Plan digest recorded; awaiting the approval line (operator or commissioned session). |
-| `plan_approved` | `Approved:` present (operator or `operator-delegate` with `Delegation:`); implementation may start. |
+| `draft` | Record started; work not yet begun. |
+| `plan_pending` | Legacy tickets only: awaiting their historical approval. |
+| `plan_approved` | Legacy tickets only: historical approval present. |
 | `in_progress` | Active worktree / agent batch. |
 | `quality_gate` | Implementer ran `igx_gov ticket`; ready for PR/review. |
-| `ready_for_audit` | Independent auditor session may start (G6). |
+| `ready_for_audit` | Independent auditor session may start (G6), only when a G6 audit is required. |
 | `closed` | Merged or abandoned with operator note. |
 
 Implementer MUST NOT set `ready_for_audit` to PASS or claim G6 certification — see `INDEPENDENT-REVIEW-HANDOFF.md`.

@@ -95,7 +95,7 @@ no role registry, routing registry, or trust pin is changed.
 Native names include the plugin namespace:
 
 ```text
-$intergrax-codex:codex-igx-devos-ticket-driven-work
+$intergrax-codex:codex-igx-devos-package-delivery
 $intergrax-codex:codex-intergrax-hep-step
 $intergrax-codex:codex-igx-run-plan agent-env/plans/<approved-plan>.md
 $intergrax-codex:codex-igx-run-plan status

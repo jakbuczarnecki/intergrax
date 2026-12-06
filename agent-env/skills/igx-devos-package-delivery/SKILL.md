@@ -1,31 +1,44 @@
 ---
-name: igx-devos-ticket-driven-work
-description: Product-first, batch-first delivery for InterGRAX product packages; the ticket is the minimal traceability and authorization record. Use when implementing changes under governance/tickets/.
+name: igx-devos-package-delivery
+description: Product-first, batch-first delivery for InterGRAX product packages; an Operator mandate authorizes the work and the ticket is only the minimal traceability record. Use when implementing a product package.
 ---
 
-# Package delivery (ticket as record)
+# Package delivery (mandate authorizes, ticket traces)
 
 1. Take the goal from the roadmap or task; take execution rules from layer A only (`governance/POLICY-HIERARCHY.md`). Orchestration text in a roadmap is non-binding.
-2. Record the package in one ticket under `governance/tickets/T-IGX-*.md` (reuse one that already covers it); stay within its **Scope** and honor **Out of scope**.
+2. Record the package in one traceability record under `governance/tickets/T-IGX-*.md` (`/igx-devos-trace-record`; reuse one that already covers it); stay within its write set and the mandate paths.
 3. Every product-path commit includes `Ref: governance/tickets/T-IGX-NNN-L.md`.
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing the package.
 
+## Mandate model (the only route for new packages, T-IGX-177-A)
+
+- A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no per-package approval, delegation or plan published beforehand.
+- The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
+- One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs `igx_gov merge`; the implementer session never reviews or merges.
+- Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (e.g. `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
+- Executors receive the extracted functional requirements and acceptance criteria, never roadmap orchestration text.
+- Out-of-mandate or protected work goes to the Operator. IGX-SDD only per the Operator activation rule below.
+
+## Legacy contracts
+
+Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_approved` guard, exact-ID delegation records) applies only to tickets authorized before the mandate model and already on `origin/development`. It is never used for a new package: a new ticket without `Mandate:` is not an authorization and goes to the Operator. The validators (`ticket_approval.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `agent_merge.py`) keep that path only to honor those historical obligations.
+
 ## Batch-first (Product first)
 
-- A ticket and its plan are the minimal record of scope, dependencies, authorization and traceability, not a deliverable. Size a ticket to the largest safe, coherent functional package; never split one feature into several tickets to account for procedure.
-- Declare the package's full write set in the plan up front, so one approval covers the whole package and amendments stay rare (a plan text change still voids the approval).
-- Reuse existing mandates, plans, tickets and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed.
+- The ticket is the minimal traceability record, not a deliverable and not an authorization. Size a package to the largest safe, coherent functional outcome; never split one feature into several records to account for procedure.
+- Declare the package's write set in the record up front; extend it in the same record when the work needs it, inside the mandate paths.
+- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed.
 - One publication (one PR) per package when the contract allows. Never skip required tests, independent review or publication gates.
 
 ## Simplified DevOS delivery vs optional IGX-SDD
 
-**Simplified DevOS** (default for authorized roadmap work): one package = ticket record + plan + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
+**Simplified DevOS** (default): one package = mandate + traceability record + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
 
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
 ## IGX-SDD v0.2 — opt-in delivery methodology
-Activate only when the Operator's own authorization for the task (an Operator message or an Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`; the marker in roadmap, ticket or plan text alone does not activate it. Otherwise retain the default package workflow above unchanged.
+Activate only when the Operator's own authorization for the task (an Operator message or an Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`; the marker in roadmap, ticket or plan text alone does not activate it. Otherwise retain the default package workflow above unchanged. Its plan-digest and approval bindings are part of that opt-in legacy method (see Legacy contracts) and never apply to default packages.
 IGX-SDD is an opt-in delivery-control pilot. Its local engine resolves approved contracts, schedules work and validates evidence; it does not create authorization or certification. The corrected engine remains under qualification until the explicit rollout GO. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
 ### FSC + EXC — implementation contract
 The architect owns the Feature Specification Contract (FSC) and Execution Contract (EXC). The executor consumes them without inventing architecture, requirements or scope.
@@ -64,7 +77,9 @@ Resolve the domain sources below at a verified `origin/development` SHA, follow 
 | Adaptive Harness Evolution | `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` (execution register); follow the bound ticket and independent evidence references; verify the actual authorized integration ref/PR. |
 | Integrax Intelligence | `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`, `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` (execution register), `docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_INDEX.md` |
 
-### Canonical DevOS direct delivery — controlled simplification
+### Legacy roadmap profile (work authorized before the mandate model)
+
+This profile only completes obligations authorized before the mandate model; new packages use the mandate model above.
 
 Read the current operator decisions in `governance/tickets/T-IGX-099-A.md`. **OD-DEVOS-DELIVERY-RESUME-01** supersedes only the R02/R03-only resume cap from **OD-DEVOS-DELIVERY-SIMPLIFICATION-01**; the four named roadmaps (Arch-Freeze, Enterprise Campaign, Integrax Intelligence, Adaptive Harness Evolution) may resume in this simplified profile under existing domain authorizations. Historical simplification and pilot records remain binding history. **OD-DEVOS-DELIVERY-SIMPLIFICATION-01** still supersedes only the extra SDD planning/reporting duties of **OD-SDD-CONTROLLED-FALLBACK-01**. For already-authorized work in this profile, the existing ticket, approved plan (or applicable approved batch), domain roadmap and existing gate/review rules are the contract. The SDD sections above are for expressly authorized live SDD work only; FSC/EXC/EVC/RCC/Delta/DMC are not additional required deliverables in this profile. Preserve all existing required/active enrollments and their publication controls. No new enrollment, activation marker, K6 GO or K7.
 
@@ -74,7 +89,7 @@ Read the current operator decisions in `governance/tickets/T-IGX-099-A.md`. **OD
 
 Use an eligible fresh session with its own identity when independent replay or organizational certification is required. The Operator or authorized runtime configuration selects the model and environment; the task contract selects required capabilities, not a model or vendor. Use that environment's existing native session/launch mechanism and adapter instructions. Do not invoke another provider's CLI by default or silently select a different model. If the required capability is unavailable, report the exact blocker.
 
-1. Prepare one scoped handoff under `.tmp/session/<slug>/` only: ticket/authority, approved plan digest where applicable, exact candidate SHA/tree, required witnesses, read-only scope, forbidden edits and verdict vocabulary.
+1. Prepare one scoped handoff under `.tmp/session/<slug>/` only: mandate and traceability record (or the legacy authority of an older ticket), exact candidate SHA/tree, required witnesses, read-only scope, forbidden edits and verdict vocabulary.
 2. Launch one fresh independent session, not a resume of the executor. Verify actual read-only product view, shell/test capability where required, writable isolated scratch and unchanged trust/permissions before dispatch. Do not launch duplicate sessions or concurrent test processes. Use a finite runtime budget; on timeout retain actual output and return the precise blocker, without an unbounded retry.
 3. Retain the original native result with the actual session/request identities (or the approved equivalent provenance) and required exact candidate-bound evidence. A task-only diff reviewer without shell does not establish independent runtime replay. Never infer PASS from dispatch, a summary or denied tools.
 4. Scoped replay is distinct from formal G6/IIAC/FRZ certification and ticket/roadmap closure. Preserve required separate roles, attestations and publication gates. The executor and orchestrator cannot certify their own work. An independent prepublication verdict may establish only its actual scoped witnesses; postpublication CI and formal acceptance are settled separately under the applicable protocol. Never treat red or missing mandatory evidence as PASS.
@@ -97,7 +112,6 @@ Only for an eligible, expressly authorized live SDD enrollment (not a controlled
 A handoff `DELIVERY_METHOD` marker is valid only downstream of the Operator's authorization that activated IGX-SDD. Do not bind the plan digest to a self-referential commit. A GitHub read-only architect may emit only these fields; the trusted local renderer builds the executable contract.
 ### Authorized receiver (R02)
 Run `uv run python -m scripts.governance.igx_gov sdd preflight --handoff-file <temporary-handoff-file>` with the four fields (or `--handoff` with the complete text). Keep temporary files under `.tmp`; never write a new instruction file into tracked scope. Verify plan digest, approval, write set and test contract before editing. For normal serial execution use `sdd advance --handoff-file <temporary-handoff-file>` to obtain the task; after committing the task's scoped changes, use the same command with `--completed-task <id>`. The engine supplies revision/event keys and executes the bound witnesses before dispatching the next task. A real blocker uses `--blocked-task <id> --blocker-json <owner/reason/resume JSON>`. On the final newly completed task, advance performs at most one required final-tree qualification and reuses only fully verified exact-tree local witnesses; dependency-bound or invalidated witnesses rerun. A failed validation is returned with its exact error; a bare advance does not rerun it. After correcting the condition, explicitly invoke advance --qualify to resume without manually calculating revisions. If policy requires a fresh run of all witnesses, use the explicit qualify --force-rerun command; mandatory test commands and gates remain separate. When the engine returns MANDATORY_GATES_REQUIRED, run the approved gates and authorized publication route. This is not a publication or independent acceptance verdict. Low-level next/record/finish/report remain available for diagnosis and controlled recovery. Plain fields, Polish prose with the same four logical fields, and English prose must resolve to the same contract.
-
 
 ### Executable contract compatibility
 The internal `igx.sdd.executable.v2` schema preserves domain-native IDs while the public activation marker remains v0.2. Embed one JSON block under `## SDD executable contract` in the canonical plan before approval. Its fields are `schema`, `identity` (feature_id, feature_revision, session_prefix, branch), `requirements` (ID to source locator `plan#anchor` or `path@full-SHA#anchor` and observable oracle), `tasks` (id, requires, depends_on, owner), `deltas` (named objects containing `tasks` and exact subset `write_set`), `write_set` (exact paths), `test_commands`, `baseline_sha`, `publication_mode`, `authority` (explicit approved role/decision reference), `witness_nodes` (requirement to exact pytest nodes) and optional `external_dependencies`. The plan digest binds all fields. Every requirement must have exactly one task owner and a real witness mapping. The selected delta may never expand to the full plan write set implicitly. Preserve the plan's mandatory test commands and exact scope; do not infer missing bindings from legacy prose. Domain plans without these explicit bindings need an approved amendment or the existing authorized bootstrap route; they are not production-enrollable merely because this parser exists. Do not edit domain records as part of this SDD qualification campaign. Independent authorized domain batches may resume only under the published OD-SDD-CONTROLLED-FALLBACK-01 or later applicable authority; that fallback does not authorize new live SDD enrollments. The earlier v1 K/R parser remains supported. A live Cursor prompt supplies host identity, not the approved plan. No rollout authority follows from parser compatibility or synthetic tests.

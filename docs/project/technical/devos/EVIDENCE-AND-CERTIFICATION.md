@@ -29,7 +29,7 @@ DCP implementation does **not** imply G6 PASS or FRZ closure.
 
 | Artifact | Integrity |
 |----------|-----------|
-| Plan attached to ticket | `Plan digest: <sha256>` via `plan_digest.py` |
+| Mandate | `governance/mandates/M-NNN.yaml` read at `origin/development` (`mandate.py`); legacy tickets keep their recorded digest |
 | Policy registry | `validate_policy_registry.py` + optional GOV-06 `TRUSTED_POLICY_PIN.yaml` (ADVISORY CI job) |
 | Ticket checkpoint | Paste of `igx_gov ticket` stdout in ticket file |
 

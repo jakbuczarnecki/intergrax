@@ -77,6 +77,10 @@ protected_paths:
   - .github/
   - scripts/governance/agent_merge.py
   - scripts/governance/igx_gov/
+  # T-IGX-177-A: Operator mandates and their shared interpretation are Operator-merge-only; a mandate on
+  # origin/development is the Operator authorization for the packages inside it.
+  - governance/mandates/
+  - scripts/governance/mandate.py
   - scripts/governance/sync_agent_env.py
 
 # Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a ticket PR. This guard only merges

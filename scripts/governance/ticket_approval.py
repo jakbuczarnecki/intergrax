@@ -13,7 +13,10 @@ What the strict mode checks, mechanically:
   line below that, and an ``Implementer session:`` field in the ticket that differs from the delegate session;
 * the delegation record is a TRACKED file at that sha (``git cat-file -e``), the sha is a strict ancestor of the
   commit that adds the approval, and the record text names the ticket (exact id, ``X..Y`` range or ``NNN-*``);
-* the lifecycle state requires an approval when it is a post-plan state.
+* the lifecycle state requires an approval when it is a post-plan state;
+* T-IGX-177-A: a ticket with a ``Mandate:`` line needs no approval line; the mandate must be valid (and permit
+  ``implement``) as read through ``mandate_reader`` (a reader bound to the trusted ref); ``Mandate:`` together with
+  ``Approved:`` is an error.
 
 Legacy kind ``historical_approval_evidence`` (T-IGX-154-A): a per-ticket entry pinned to ``ticket_sha256``, the sha256
 of the whole LF-normalised ticket text. It records that a past approval exists as evidence only and grants no
@@ -30,9 +33,12 @@ import hashlib
 import json
 import re
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+
+from scripts.governance import mandate as mandate_mod
 
 POST_PLAN_STATES = frozenset({"plan_approved", "in_progress", "quality_gate", "ready_for_audit", "closed"})
 PRE_PLAN_STATES = frozenset({"draft", "plan_pending"})
@@ -310,6 +316,8 @@ def check_ticket(
     *,
     allow_exceptions: bool,
     allow_historical: bool = False,
+    mandate_reader: Callable[[str], str | None] | None = None,
+    today: date | None = None,
 ) -> TicketResult:
     """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it.
 
@@ -332,10 +340,32 @@ def check_ticket(
             return result
         historical_void = allow_historical
         entry = None
+    if mandate_mod.has_mandate_line(text):
+        return _check_mandate(result, text, mandate_reader, today or datetime.now(UTC).date())
     result_strict = _check_strict(git, result, ticket_id, text, approval_commit, entry)
     if historical_void and not result_strict.ok:
         result_strict.notes.append(f"{HISTORICAL_KIND} entry exists but the ticket text changed since: void")
     return result_strict
+
+
+def _check_mandate(
+    result: TicketResult, text: str, reader: Callable[[str], str | None] | None, today: date
+) -> TicketResult:
+    """Mandate-covered ticket: no approval line; the mandate must be valid at the trusted ref (fail closed)."""
+    if parse_state(text) is None:
+        result.errors.append("ticket has no '## Lifecycle state' section")
+        return result
+    _, impl_err = implementer_session(text)
+    if impl_err:
+        result.errors.append(impl_err)
+    if reader is None:
+        result.errors.append("mandate cannot be verified: no trusted-ref reader (mandates are read at the trusted ref)")
+        return result
+    mandate, errors = mandate_mod.check_trusted(reader, text, today, "implement")
+    result.errors.extend(errors)
+    if mandate is not None and not result.errors:
+        result.notes.append(f"mandate {mandate.id} OK")
+    return result
 
 
 def _check_strict(

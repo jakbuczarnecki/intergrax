@@ -21,7 +21,7 @@ loading: always
 
 ## Session artifacts
 
-- Temporary, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in the repo root or tracked trees.
+- Temp, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
 - Git worktrees (not session artifacts): only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repo.
 
 ## Test budget
@@ -50,21 +50,21 @@ loading: always
 
 ## Product first
 
-- Working product is the goal; governance serves it. One coherent package = one ticket, plan, PR; certification only when required: `/igx-devos-ticket-driven-work`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Working product is the goal; governance serves it. Mandate authorizes; package = trace record + PR; certification only when required: `/igx-devos-package-delivery`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 <!-- igx:active:end -->
 
 <!-- igx:active:start -->
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from the plan, ADRs, repo rules or existing code.
+- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from plan, ADRs, rules or code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).
-- Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook).
+- Multi-step/mandate work: register the plan with `/igx-run-plan` unasked; `PLAN COMPLETE` only with no open step; mark a blocked step `- [!]` and continue.
 <!-- igx:authority end -->
 
 ## Model selection
 
-- Roles are model-neutral; use the Operator-selected model or authorized runtime configuration. No model identity grants authority. IIAC and G6 are unchanged.
+- Roles are model-neutral; use the Operator-selected model or authorized runtime config. No model identity grants authority. IIAC/G6 unchanged.
 <!-- igx:active:end -->

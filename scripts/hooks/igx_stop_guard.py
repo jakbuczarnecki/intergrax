@@ -9,9 +9,16 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * allow when ``status`` is ``error`` or ``aborted`` (a failed or cancelled run is never continued);
 * allow when no visible assistant text exists (payload or transcript tail), because an escalation
   cannot be told apart from an ordinary stop;
-* allow when that text starts with ``ESCALATION:`` or ``WAITING:`` (the plan stays active);
-* allow and clear the active plan when it starts with ``PLAN COMPLETE``;
-* allow when no open step is left (the active plan is cleared);
+* owner binding (T-IGX-177-A): ``start`` clears the owner; the first event with a ``session_id`` records it, and
+  events of another ``session_id`` are allowed silently (another session's stop is not this plan's);
+* a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
+* allow when that text starts with ``WAITING:`` (the plan stays active);
+* ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
+  continue with the next independent step"); otherwise allowed (the plan stays active);
+* ``PLAN COMPLETE`` clears the active plan only when every step is done; with an unblocked open step it is blocked
+  with the open step named, and with a blocked ``- [!]`` step it is refused (the plan stays active: report
+  ``ESCALATION:`` or finish the blocked step);
+* allow when no unblocked open step is left (the plan is cleared when every step is done, kept when some is blocked);
 * otherwise continue with the next open step.
 
 Claude-shaped input (non-empty ``last_assistant_message``) continues with ``decision: block`` and
@@ -48,7 +55,7 @@ STATE = Path(".tmp") / "session" / "autonomy" / "stop-state.json"
 KEYS = Path(".tmp") / "session" / "autonomy" / "stop-last-keys.json"
 MAX_BLOCKS = 3
 _TAIL_BYTES = 65536
-_STEP = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(.*\S)\s*$")
+_STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
 
 
 def find_root(start: Path | None = None) -> Path | None:
@@ -245,22 +252,62 @@ def decide(root: Path, data: dict) -> dict | None:
     status = str(data.get("status") or "")
     if status.strip().lower() in ("error", "aborted"):
         return None
+    state = _load_state(root)
+    owner = str(state.get("owner") or "")
+    sid = str(data.get("session_id") or "")
+    if sid and not owner:
+        owner = state["owner"] = sid
+        _save_state(root, state)
+    elif sid and sid != owner:
+        return None  # another session's stop is not this plan's
+    keep = {"owner": owner} if owner else {}
     text = _visible_message(data)
     if not text:
         return None
     plan, steps = loaded
-    if text.startswith(("ESCALATION:", "WAITING:")):
-        _save_state(root, {})
-        return None
-    if text.startswith("PLAN COMPLETE"):
-        _clear(root)
-        return None
-    open_steps = [step for done, step in steps if not done]
-    if not open_steps:
-        _clear(root)
-        return None
+    open_steps = _open_unblocked(plan, steps)
     signature = f"{plan}|{sum(1 for done, _ in steps if done)}|{len(open_steps)}"
-    state = _load_state(root)
+    if text.startswith("WAITING:"):
+        _save_state(root, keep)
+        return None
+    if text.startswith("ESCALATION:"):
+        if not open_steps or state.get("escalated") == signature:
+            _save_state(root, keep)
+            return None
+        reason = (
+            f"Open independent plan step: {open_steps[0][:160]}. Mark the escalated step `- [!] <step> - <reason>` "
+            "and continue with the next independent step."
+        )
+        result = {"decision": "block", "reason": reason}
+        _save_state(root, {**keep, "escalated": signature, "signature": signature, "blocks": 1})
+        return result
+    if text.startswith("PLAN COMPLETE") and not open_steps:
+        blocked = [step for done, step in steps if not done]
+        if not blocked:
+            _clear(root)
+            return None
+        # A `- [!]` step is unfinished work: PLAN COMPLETE is refused and the plan stays active.
+        pc_sig = f"{signature}|plan-complete"
+        pc_blocks = int(state.get("blocks", 0)) + 1 if state.get("signature") == pc_sig else 1
+        if pc_blocks >= MAX_BLOCKS:
+            _save_state(root, keep)
+            return {
+                "systemMessage": (
+                    f"igx stop guard: {MAX_BLOCKS} refused PLAN COMPLETE with blocked step '{blocked[0][:80]}'; "
+                    "allowing this stop once. The plan is still active (`/igx-run-plan stop` ends it)."
+                )
+            }
+        reason = (
+            f"PLAN COMPLETE refused: blocked plan step `- [!]` remains: {blocked[0][:160]}. Report "
+            "ESCALATION: <type> for it, or finish the blocked step; the plan stays active."
+        )
+        result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
+        _save_state(root, {**keep, "signature": pc_sig, "blocks": pc_blocks})
+        return result
+    if not open_steps:
+        if not any(not done for done, _ in steps):
+            _clear(root)
+        return None
     event = _event_key(data, signature)
     tracked = bool(data.get("conversation_id") or data.get("generation_id"))
     if tracked and state.get("last_event") == event and isinstance(state.get("last_result"), dict):
@@ -273,13 +320,19 @@ def decide(root: Path, data: dict) -> dict | None:
                 "allowing this stop once. The plan is still active (`/igx-run-plan stop` ends it)."
             )
         }
-        _save_state(root, {"last_event": event, "last_result": result} if tracked else {})
+        _save_state(root, {**keep, "last_event": event, "last_result": result} if tracked else keep)
         return result
-    reason = f"Open plan step: {open_steps[0][:160]}. Continue; stop only with ESCALATION: <type> or PLAN COMPLETE."
+    if text.startswith("PLAN COMPLETE"):
+        reason = (
+            f"PLAN COMPLETE refused: open plan step: {open_steps[0][:160]}. Finish it, or mark it "
+            "`- [!] <step> - <reason>` when blocked, and continue."
+        )
+    else:
+        reason = f"Open plan step: {open_steps[0][:160]}. Continue; stop only with ESCALATION: <type> or PLAN COMPLETE."
     result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
     _save_state(
         root,
-        {"signature": signature, "blocks": blocks, "last_event": event, "last_result": result},
+        {**keep, "signature": signature, "blocks": blocks, "last_event": event, "last_result": result},
     )
     return result
 
@@ -352,11 +405,29 @@ def cli(argv: list[str]) -> int:
         if loaded is None:
             sys.stdout.write("no active plan\n")
             return 0
-        nxt = next((s for done, s in loaded[1] if not done), None)
+        nxt = next(iter(_open_unblocked(loaded[0], loaded[1])), None)
         sys.stdout.write(f"active plan: {loaded[0]}; next open step: {nxt or 'none'}\n")
         return 0
     sys.stderr.write("usage: igx_stop_guard.py [start <plan.md> | stop | status]\n")
     return 2
+
+
+def _marks_of(plan: Path) -> list[tuple[str, str]]:
+    """``(mark, step)`` of checkbox steps: ``' '`` open, ``'x'`` done, ``'!'`` blocked (T-IGX-177-A)."""
+    out = []
+    for line in plan.read_text(encoding="utf-8").splitlines():
+        m = _STEP.match(line)
+        if m:
+            out.append((m.group(1).lower(), m.group(2)))
+    return out
+
+
+def _open_unblocked(plan: Path, steps: list[tuple[bool, str]]) -> list[str]:
+    """Open steps the agent can continue with: not done and not marked ``- [!]`` (frontmatter todos as given)."""
+    marks = _marks_of(plan) if plan.is_file() else []
+    if marks:
+        return [step for mark, step in marks if mark == " "]
+    return [step for done, step in steps if not done]
 
 
 def _steps_of(plan: Path) -> list[tuple[bool, str]]:
@@ -365,7 +436,8 @@ def _steps_of(plan: Path) -> list[tuple[bool, str]]:
     for line in text.splitlines():
         m = _STEP.match(line)
         if m:
-            out.append((m.group(1) != " ", m.group(2)))
+            # A blocked ``- [!]`` step counts as not done.
+            out.append((m.group(1) in "xX", m.group(2)))
     if not out:
         try:
             return _cursor_module().frontmatter_todos(text)

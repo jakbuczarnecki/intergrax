@@ -135,8 +135,10 @@ def _always_extract(rule_id: str) -> str:
     )
 
 
+# T-IGX-177-A: canonical sentence changed (register plans, blocked `- [!]` steps); the Cursor text is unchanged.
 _CORE_PLAN_DONE = (
-    "Plan finished: print `PLAN COMPLETE` and a short summary (`/igx-run-plan` enforces it via Stop hook)."
+    "Multi-step/mandate work: register the plan with `/igx-run-plan` unasked; `PLAN COMPLETE` only with no open "
+    "step; mark a blocked step `- [!]` and continue."
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "
@@ -163,7 +165,7 @@ _CURSOR_MAY_COMMIT = (
 )
 _CORE_MODEL_SELECTION = (
     "Roles are model-neutral; use the Operator-selected model or authorized runtime "
-    "configuration. No model identity grants authority. IIAC and G6 are unchanged."
+    "config. No model identity grants authority. IIAC/G6 unchanged."
 )
 _CURSOR_MODEL_SELECTION = (
     "For authorized assignments in Cursor, the eligible top-level agent is the sole executor, "
@@ -230,7 +232,7 @@ _CURSOR_DIRECT_SKILL_NOTES = {
         "executor publication is authorized. A binding Operator-only publication requirement takes "
         "precedence."
     ),
-    "igx-devos-ticket-driven-work": (
+    "igx-devos-package-delivery": (
         "Run assigned tests and gates, commit with the canonical Ref, and use the authorized "
         "publisher; Operator-only publication takes precedence. For independent fresh-session "
         "replay, use an eligible runtime. Cursor CLI is optional: discover cursor-agent on PATH or "
@@ -259,12 +261,8 @@ _CURSOR_DIRECT_SKILL_NOTES = {
     "igx-devos-parallel-orchestration": (
         "Optional only on Operator request. Do not spawn subagents by default for authorized ChatGPT execution."
     ),
-    "igx-devos-plan-ticket-scope": (
-        "Plan and ticket approval are external before dispatch unless this chat is explicitly commissioned to "
-        "plan. Do not generate another plan or approval inside implementation."
-    ),
-    "igx-devos-ticket-scaffold": (
-        "Ticket scaffold is external before dispatch unless explicitly commissioned. Do not fabricate approval."
+    "igx-devos-trace-record": (
+        "The traceability record names an existing Operator mandate; never fabricate a mandate or an approval."
     ),
     "igx-devos-role-architect": (
         "Architecture and scope decisions are external unless the Operator commissioned planning in this chat."

@@ -112,6 +112,7 @@ BASE_REF = "refs/remotes/origin/development"
 # Same list as scripts/governance/agent_merge.py SELF_CHECK_FILES (a unit test keeps them equal).
 SELF_CHECK_FILES = (
     "scripts/governance/agent_merge.py",
+    "scripts/governance/mandate.py",
     "scripts/governance/ticket_approval.py",
     "scripts/governance/plan_digest.py",
     "scripts/governance/verify_plan_approval.py",

@@ -4,10 +4,16 @@
 An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in the harness. Every condition below
 must hold, otherwise nothing is merged:
 
-- C1 the ``Ref:`` ticket at the head SHA is approved: plan digest matches, valid approval block, state post-plan; a
-  delegation is valid only when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the
-  record at that sha authorizes the ticket (exact full ID in an Annex A / authorized table row or an
-  ``Authorized:`` line; see ``record_authorizes``);
+- C1 the ``Ref:`` ticket at the head SHA is authorized. Legacy tickets (already on ``origin/development``, authorized
+  before the mandate model): plan digest matches, valid approval block, state post-plan; a delegation is valid only
+  when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the record at that sha
+  authorizes the ticket (exact full ID in an Annex A / authorized table row or an ``Authorized:`` line; see
+  ``record_authorizes``). A ticket with a ``Mandate:`` line (T-IGX-177-A) takes the mandate
+  branch instead: no plan, digest or approval block; the mandate (``scripts/governance/mandate.py``) is read at
+  ``origin/development`` only and must be valid today and permit ``guarded_merge``; ``Mandate:`` and ``Implementer
+  session:`` equal the base ticket when it exists there; ``Mandate:`` together with ``Approved:`` is an error. The
+  legacy approval path serves only tickets already on ``origin/development``: a ticket new in the PR without
+  ``Mandate:`` is exit 3 ("new package without a mandate");
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
 - C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
@@ -16,20 +22,23 @@ must hold, otherwise nothing is merged:
   that equals the failing JUnit node IDs of the exact head SHA and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
-- C5 the merging session is neither the implementer nor the reviewer;
+- C5 the merging session is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
+  merge after its own PASS (the implementer session never);
 - C6 not a draft, mergeable (no conflicts), merge state ``CLEAN``/``HAS_HOOKS``/``BEHIND``, base ``development``. A head
   behind the base tip is accepted (T-IGX-174-A): the ``development`` ruleset does not require up to date either, and
   ``development`` push CI checks the merged result;
 - C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
   an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise
   (personal-form approval, range/wildcard/prose naming); both bodies end with the ``Ref:`` trailer; never
-  ``--admin`` or ``--auto``. No roadmap record path is hard-coded;
+  ``--admin`` or ``--auto``. Mandate tickets always ``--squash``. No roadmap record path is hard-coded;
 - C8 default deny: every changed path (old and new side of a rename, case-folded) must match ``agent_mergeable`` and
   no ``never_agent_mergeable`` / ``protected_paths`` entry, and no other ticket's approval or review fields change;
   else exit 3 (human merge). The changed paths are the union of ``gh pr view`` files (capped at 100) and
   ``git diff --name-only origin/development...<head>``; an unresolvable head, an incomplete list or an unreadable or
   invalid policy is exit 3. Every changed path (own ticket aside) must also be in the ``## Write set`` of the approved
-  plan as read at ``origin/development``; a missing or unparseable section is exit 3.
+  plan as read at ``origin/development``; a missing or unparseable section is exit 3. For a mandate ticket the write
+  set is the ticket's own ``## Write set`` at the head, and every such path must also be inside the mandate
+  (``allowed_paths``, not ``excluded_paths``); else exit 3.
 - Approval binding: ``Plan:`` (must be ``governance/tickets/plans/PLAN_<id>.md``), ``Plan digest:``, the approval
   block and ``Implementer session:`` of the own ticket must equal ``origin/development``; a newly added approval is
   accepted only as a validating ``operator-delegate`` block (exit 3 otherwise). A record that names the ticket only
@@ -65,6 +74,7 @@ from typing import Any
 
 import yaml
 
+from scripts.governance import mandate as mandate_mod
 from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
@@ -88,6 +98,7 @@ EXIT_TOOL = 125
 # Merge-control files whose working-copy blob must equal origin/development (self-check; same list in the bash guard).
 SELF_CHECK_FILES = (
     "scripts/governance/agent_merge.py",
+    "scripts/governance/mandate.py",
     "scripts/governance/ticket_approval.py",
     "scripts/governance/plan_digest.py",
     "scripts/governance/verify_plan_approval.py",
@@ -106,7 +117,7 @@ EXPECTED_RED_WORKFLOW = "unit-tests.yml"
 ARTIFACT_RE = re.compile(r"^governance-fast-[0-9a-f]{40}-([0-9]+)-([0-9]+)$")
 TICKET_PATH_RE = re.compile(r"^governance/tickets/t-igx-[0-9]{3}-[a-z]\.md$")
 TICKET_FIELD_PREFIXES = (
-    "Approved:", "Delegation:", "Delegate session:", "Implementer session:", "Plan:", "Plan digest:",
+    "Approved:", "Delegation:", "Delegate session:", "Implementer session:", "Plan:", "Plan digest:", "Mandate:",
 )  # fmt: skip
 RUN_ID_RE = re.compile(r"/actions/runs/([0-9]+)(?:/|$)")
 STAGE_RE = re.compile(r"^W[0-8]$")
@@ -631,11 +642,9 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
     base = base.replace("\r\n", "\n") if code == 0 else ""
     base_block, _ = parse_approval_block(base) if base else (None, [])
     if base_block is None:
-        if block is not None and block.kind != "delegate":
-            verdict.fail(
-                "C1: personal-form approval is not on origin/development (a new approval must be operator-delegate)",
-                EXIT_HUMAN,
-            )
+        # T-IGX-177-A: no per-package approval route besides the mandate; only blocks already on the base count.
+        if block is not None:
+            verdict.fail("C1: new per-package approval: use a mandate or Operator merge", EXIT_HUMAN)
         return True
     if block is None or block.raw != base_block.raw:
         verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
@@ -662,10 +671,77 @@ def check_write_set(run: Runner, plan: str, ticket: str, files: Sequence[str], v
         verdict.fail(f"C8: paths outside the plan write set: {outside[:8]}", EXIT_HUMAN)
 
 
+def check_mandate_ticket(
+    run: Runner, ticket: str, text: str, verdict: Verdict, files: Sequence[str], today: date
+) -> str | None:
+    """T-IGX-177-A mandate branch of C1/C8; returns the implementer session (None when invalid)."""
+    state = parse_state(text)
+    if state not in POST_PLAN_STATES:
+        verdict.fail(f"C1: ticket state is {state!r}, not a post-plan state")
+
+    def show_base(path: str) -> str | None:
+        code, out, _ = run(("git", "show", f"{BASE_REF}:{path}"))
+        return out if code == 0 else None
+
+    mandate, errors = mandate_mod.check_trusted(show_base, text, today, "guarded_merge")
+    for err in errors:
+        verdict.fail(f"C1: {err}", EXIT_HUMAN)
+    impl, impl_err = implementer_session(text)
+    if impl_err:
+        verdict.fail(f"C1: {impl_err}")
+    code, base, berr = run(("git", "show", f"{BASE_REF}:{ticket}"))
+    if code != 0:
+        # Same decision as the legacy branch: absent on the base = new record; otherwise a tool failure.
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/{BASE_BRANCH}: {berr.strip()[:200]}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
+    else:
+        base_fields = ticket_protected_fields(base)[0]
+        for prefix in ("Mandate:", "Implementer session:"):
+            ours = [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)]
+            if ours != [ln for ln in base_fields if ln.startswith(prefix)]:
+                verdict.fail(f"C1: '{prefix}' differs from the value on origin/{BASE_BRANCH}", EXIT_HUMAN)
+    items = plan_write_set(text)
+    if items is None:
+        verdict.fail("C8: mandate ticket has no parseable '## Write set'", EXIT_HUMAN)
+    else:
+        outside = [p for p in files if p.casefold() != ticket.casefold() and not in_write_set(p, items)]
+        if outside:
+            verdict.fail(f"C8: paths outside the ticket write set: {outside[:8]}", EXIT_HUMAN)
+    if mandate is not None:
+        beyond = [p for p in files if p.casefold() != ticket.casefold() and not mandate_mod.path_in_mandate(mandate, p)]
+        if beyond:
+            verdict.fail(f"C8: paths outside mandate {mandate.id}: {beyond[:8]}", EXIT_HUMAN)
+    return impl
+
+
 def check_ticket(
-    run: Runner, head: str, ticket: str, session: str, verdict: Verdict, files: Sequence[str] = ()
+    run: Runner,
+    head: str,
+    ticket: str,
+    session: str,
+    verdict: Verdict,
+    files: Sequence[str] = (),
+    today: date | None = None,
 ) -> None:
     text = _show(run, head, ticket).replace("\r\n", "\n")
+    if mandate_mod.has_mandate_line(text):
+        impl = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
+        check_review(run, head, ticket, text, impl, session, verdict, mandate=True)
+        return
+    # T-IGX-177-A: the legacy approval path serves only tickets already on the base (historical obligations).
+    if run(("git", "show", f"{BASE_REF}:{ticket}"))[0] != 0:
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/{BASE_BRANCH}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
+        verdict.fail("C1: new package without a mandate: Operator merge or a valid mandate", EXIT_HUMAN)
+        return
+    if mandate_mod.has_mandate_line(_show(run, BASE_REF, ticket)):
+        verdict.fail(f"C1: ticket had 'Mandate:' on origin/{BASE_BRANCH}; no approval block replaces it", EXIT_HUMAN)
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
         verdict.fail(f"C1: ticket state is {state!r}, not an approved state")
@@ -697,7 +773,21 @@ def check_ticket(
     if block is not None and block.kind == "delegate":
         code = EXIT_HUMAN if new_approval else EXIT_FAIL
         check_delegation(run, block.delegation_path or "", block.delegation_sha or "", ticket, verdict, code)
+    check_review(run, head, ticket, text, impl, session, verdict, mandate=False)
 
+
+def check_review(
+    run: Runner,
+    head: str,
+    ticket: str,
+    text: str,
+    impl: str | None,
+    session: str,
+    verdict: Verdict,
+    *,
+    mandate: bool,
+) -> None:
+    """C4 review record and C5 merging session (a mandate ticket may be merged by its reviewer session)."""
     section = REVIEW_SECTION_RE.search(text)
     body = section.group(1) if section else ""
     reviews = REVIEW_RE.findall(body)
@@ -714,7 +804,7 @@ def check_ticket(
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
     if impl and reviewer == impl:
         verdict.fail("C4: reviewer session equals the implementer session")
-    if reviewer == session:
+    if reviewer == session and not mandate:
         verdict.fail("C5: merging session equals the reviewer session")
     if impl and session == impl:
         verdict.fail("C5: merging session equals the implementer session")
@@ -803,7 +893,7 @@ def evaluate(
     verdict.ticket = refs[0]
     if verdict.errors and any(e.startswith("C2") for e in verdict.errors):
         return verdict
-    check_ticket(run, head, refs[0], session, verdict, files)
+    check_ticket(run, head, refs[0], session, verdict, files, today)
     return verdict
 
 
@@ -817,7 +907,7 @@ def merge_method(run: Runner, ticket: str | None, head: str | None = None) -> st
     if not ticket or not head:
         return "squash"
     code, text, _ = run(("git", "show", f"{head}:{ticket}"))
-    if code != 0:
+    if code != 0 or mandate_mod.has_mandate_line(text):
         return "squash"
     block, errors = parse_approval_block(text.replace("\r\n", "\n"))
     if errors or block is None or block.kind != "delegate":

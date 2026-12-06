@@ -10,6 +10,10 @@ Modes (exactly one):
   editing the exceptions file): ``origin/development`` when it is an ancestor of (or equal to) HEAD, else the
   merge-base. An entry applies only to a ticket that already existed at the merge-base or at that trusted ref; a
   ticket added only in the PR is never excusable. This is the mode of the ``ticket-governance`` job.
+  T-IGX-177-A: a ticket absent from both the merge-base and the trusted ref (a new ticket) is authorized only by a
+  ``Mandate:`` line; a new ticket that carries a legacy approval line or a post-plan state without ``Mandate:``
+  fails (legacy approval serves only tickets already on ``origin/development``). A new pre-plan ticket without
+  either is a plain record that authorizes nothing (Operator merge).
 * ``--all``           every tracked ticket at HEAD (read-only replay, used by node PT-V06). Applied exceptions are
   printed one by one and counted; stale exception entries are errors.
 * ``--ticket <path>`` one ticket from the working tree (approval treated as added at HEAD).
@@ -23,11 +27,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+from scripts.governance import mandate as mandate_mod
 from scripts.governance.ticket_approval import (
     EXCEPTIONS_REL,
     HISTORICAL_KIND,
+    POST_PLAN_STATES,
     TICKET_NAME_RE,
     Git,
     TicketResult,
@@ -44,13 +51,56 @@ TRUSTED_REF = "refs/remotes/origin/development"
 
 
 def _signature(text: str) -> tuple[str, ...]:
-    """The approval line plus the two lines below it (the delegate block), or () when absent."""
+    """The approval line plus the two lines below it (the delegate block), else the ``Mandate:`` lines (T-IGX-177-A)."""
 
     lines = text.replace("\r\n", "\n").split("\n")
     for i, ln in enumerate(lines):
         if ln.startswith("Approved:"):
             return tuple(lines[i : i + 3])
-    return ()
+    return tuple(ln for ln in lines if ln.startswith("Mandate:"))
+
+
+def new_ticket_legacy_error(text: str) -> str | None:
+    """T-IGX-177-A: error for a NEW ticket (absent on the trusted ref) that claims authorization without a mandate."""
+    if mandate_mod.has_mandate_line(text):
+        return None
+    if approval_lines(text) or parse_state(text) in POST_PLAN_STATES:
+        return (
+            "new ticket without 'Mandate:': legacy approval applies only to tickets already on origin/development "
+            "(T-IGX-177-A); add 'Mandate: governance/mandates/M-NNN.yaml' or leave the record to the Operator"
+        )
+    return None
+
+
+def _approval_key(text: str) -> list[str]:
+    """Approval and delegate-block lines only, so edits elsewhere in the ticket do not count as a new approval."""
+    lines = [ln.rstrip("\r") for ln in text.replace("\r\n", "\n").split("\n")]
+    return approval_lines(text) + [ln for ln in lines if ln.startswith(("Delegation:", "Delegate session:"))]
+
+
+def legacy_change_error(base_text: str, text: str) -> str | None:
+    """T-IGX-177-A: a ticket already on the trusted ref keeps only the approval block it has there.
+
+    A non-mandate ticket may not gain or change an approval block (no per-package approval route besides the
+    mandate), and a ticket that carried ``Mandate:`` may not drop it.
+    """
+    if mandate_mod.has_mandate_line(text):
+        return None
+    if mandate_mod.has_mandate_line(base_text):
+        return "ticket had 'Mandate:' on origin/development; no approval block replaces it (T-IGX-177-A)"
+    if approval_lines(text) and _approval_key(text) != _approval_key(base_text):
+        return (
+            "new per-package approval: use a mandate or Operator merge (T-IGX-177-A; legacy approvals count only as "
+            "they already exist on origin/development)"
+        )
+    return None
+
+
+def _reader(git: Git, ref: str | None) -> Callable[[str], str | None] | None:
+    """Mandate reader bound to a trusted ref (T-IGX-177-A); None when the ref cannot be resolved (fail closed)."""
+    if not ref:
+        return None
+    return lambda path: git.show(ref, path)
 
 
 def _approval_commit(git: Git, base: str, path: str, head_text: str) -> str:
@@ -78,7 +128,10 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
     merge_base = (git.out("merge-base", base_commit, head) or "").strip()
     if not merge_base:
         raise RuntimeError(f"no merge-base between '{base_ref}' and HEAD (shallow clone?)")
-    trusted = git.rev_parse(TRUSTED_REF)
+    # T-IGX-177-A: mandates are read only at the trusted ref (fail closed when it cannot be resolved); the
+    # merge-base fallback serves the exceptions file and the ticket base text only.
+    mandate_ref = git.rev_parse(TRUSTED_REF)
+    trusted = mandate_ref
     if not trusted or not git.is_ancestor(trusted, head):
         trusted = merge_base
     exceptions_text = git.show(trusted, EXCEPTIONS_REL)
@@ -98,6 +151,13 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             res.notes.append("approval block and lifecycle state unchanged since the merge-base (not re-validated)")
             results.append(res)
             continue
+        base_text = git.show(trusted, path) if git.exists(trusted, path) else before
+        gate_err = new_ticket_legacy_error(text) if base_text is None else legacy_change_error(base_text, text)
+        if gate_err:
+            res = TicketResult(path)
+            res.errors.append(gate_err)
+            results.append(res)
+            continue
         commit = _approval_commit(git, merge_base, path, text)
         known = before is not None or (trusted != merge_base and git.exists(trusted, path))
         entry = exceptions.get(path)
@@ -107,7 +167,16 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             if trusted_text is None or ticket_text_digest(trusted_text) != entry.get("ticket_sha256"):
                 known = False
         results.append(
-            check_ticket(git, path, text, commit, exceptions, allow_exceptions=known, allow_historical=True),
+            check_ticket(
+                git,
+                path,
+                text,
+                commit,
+                exceptions,
+                allow_exceptions=known,
+                allow_historical=True,
+                mandate_reader=_reader(git, mandate_ref),
+            ),
         )
     return results
 
@@ -126,7 +195,18 @@ def run_all(git: Git) -> list[TicketResult]:
         text = git.show("HEAD", path)
         if text is None:
             continue
-        results.append(check_ticket(git, path, text, head, exceptions, allow_exceptions=True, allow_historical=True))
+        results.append(
+            check_ticket(
+                git,
+                path,
+                text,
+                head,
+                exceptions,
+                allow_exceptions=True,
+                allow_historical=True,
+                mandate_reader=_reader(git, git.rev_parse(TRUSTED_REF)),
+            )
+        )
     known = set(paths)
     for ticket, entry in sorted(exceptions.items()):
         stale = TicketResult(f"{EXCEPTIONS_REL}#{ticket}")
@@ -164,7 +244,14 @@ def run_ticket(git: Git, root: Path, ticket: Path) -> list[TicketResult]:
     head = git.rev_parse("HEAD") or "HEAD"
     results.append(
         check_ticket(
-            git, rel, path.read_text(encoding="utf-8"), head, exceptions, allow_exceptions=True, allow_historical=True
+            git,
+            rel,
+            path.read_text(encoding="utf-8"),
+            head,
+            exceptions,
+            allow_exceptions=True,
+            allow_historical=True,
+            mandate_reader=_reader(git, git.rev_parse(TRUSTED_REF)),
         ),
     )
     return results

@@ -1029,11 +1029,29 @@ def test_b1_approval_block_changed_against_base_exit_3() -> None:
     assert "[FAIL] C1: approval block differs from origin/development" in runner.err
 
 
-def test_b1_new_delegate_approval_in_this_pr_is_accepted_when_delegation_validates() -> None:
-    assert run(FakeRunner(make_pr(), base_ticket="")) == am.EXIT_OK
-    bad = FakeRunner(make_pr(), base_ticket="", shows={DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A..C\n"})
+def test_b1_new_delegate_approved_ticket_without_mandate_exit_3() -> None:
+    # T-IGX-177-A (intentional): a ticket new in the PR cannot start on the legacy approval path.
+    new = FakeRunner(make_pr(), base_ticket="")
+    assert run(new) == am.EXIT_HUMAN
+    assert "new package without a mandate" in new.err
+    assert run(FakeRunner(make_pr())) == am.EXIT_OK  # the same ticket already on the base still merges
+    bad = FakeRunner(make_pr(), shows={DELEGATION_KEY: "# Delegation\n\nT-IGX-999-A..C\n"})
     assert run(bad) == am.EXIT_HUMAN
     assert "[FAIL] C1: delegation record" in bad.err
+
+
+def test_new_delegate_approval_on_existing_ticket_exit_3() -> None:
+    # T-IGX-177-A review: an existing ticket cannot gain a delegate approval block either.
+    runner = FakeRunner(make_pr(), base_ticket=ticket_text().replace(DELEGATE_BLOCK, ""))
+    assert run(runner) == am.EXIT_HUMAN
+    assert "[FAIL] C1: new per-package approval: use a mandate or Operator merge" in runner.err
+
+
+def test_ticket_with_mandate_on_base_cannot_switch_to_an_approval_block() -> None:
+    base = ticket_text().replace(DELEGATE_BLOCK, "Mandate: governance/mandates/M-001.yaml")
+    runner = FakeRunner(make_pr(), base_ticket=base)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "no approval block replaces it" in runner.err
 
 
 def test_m2_new_personal_form_approval_exit_3_and_existing_one_accepted() -> None:
@@ -1041,10 +1059,11 @@ def test_m2_new_personal_form_approval_exit_3_and_existing_one_accepted() -> Non
     assert personal != ticket_text()
     new = FakeRunner(make_pr(), ticket=personal, base_ticket=ticket_text().replace(DELEGATE_BLOCK, ""))
     assert run(new) == am.EXIT_HUMAN
-    assert "[FAIL] C1: personal-form approval is not on origin/development" in new.err
+    # T-IGX-177-A review (intentional): no per-package approval route besides the mandate.
+    assert "[FAIL] C1: new per-package approval: use a mandate or Operator merge" in new.err
     absent = FakeRunner(make_pr(), ticket=personal, base_ticket="")
     assert run(absent) == am.EXIT_HUMAN
-    assert "[FAIL] C1: personal-form approval is not on origin/development" in absent.err
+    assert "[FAIL] C1: new package without a mandate" in absent.err  # T-IGX-177-A (intentional)
     existing = FakeRunner(make_pr(), ticket=personal)  # identical line and digest at the base
     assert run(existing) == am.EXIT_OK, existing.err
 
@@ -1229,7 +1248,7 @@ def test_g7_self_check_covers_lifecycle_validator_and_state_machine() -> None:
 )
 def test_r7_delegation_record_outside_allowlisted_tree_exit_3(path: str) -> None:
     text = ticket_text().replace(f"Delegation: {DELEGATION_REC}@", f"Delegation: {path}@")
-    runner = FakeRunner(make_pr(), ticket=text, base_ticket="", shows={f"{'c' * 40}:{path}": AUTH_RECORD})
+    runner = FakeRunner(make_pr(), ticket=text, shows={f"{'c' * 40}:{path}": AUTH_RECORD})
     assert run(runner) == am.EXIT_HUMAN
     assert "outside the allowlisted record directories" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)

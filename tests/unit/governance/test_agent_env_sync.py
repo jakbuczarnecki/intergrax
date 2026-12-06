@@ -231,7 +231,7 @@ def test_shared_delivery_instructions_do_not_pin_model_or_native_cli() -> None:
     for name in (
         "agent-env/rules/intergrax-core.md",
         "agent-env/skills/igx-autonomy/SKILL.md",
-        "agent-env/skills/igx-devos-ticket-driven-work/SKILL.md",
+        "agent-env/skills/igx-devos-package-delivery/SKILL.md",
     ):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert not re.search(r"composer-2\.5|\b(?:Grok|sonnet|opus|haiku)\b|cursor-agent", text, re.I), name
@@ -242,7 +242,7 @@ def test_shared_delivery_instructions_do_not_pin_model_or_native_cli() -> None:
 
 
 def test_cursor_dispatch_is_optional_and_respects_bound_publication() -> None:
-    skill = (ROOT / ".cursor/skills/igx-devos-ticket-driven-work/SKILL.md").read_text(encoding="utf-8")
+    skill = (ROOT / ".cursor/skills/igx-devos-package-delivery/SKILL.md").read_text(encoding="utf-8")
     assert "Cursor CLI is optional" in skill
     assert "Operator-only publication takes precedence" in skill
     assert "Do not pass a model override unless explicitly" in skill

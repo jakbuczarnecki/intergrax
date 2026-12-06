@@ -1,6 +1,9 @@
-# Plan approvers — procedural gateway (no PostgreSQL lease)
+# Plan approvers — LEGACY ONLY (T-IGX-177-A): honored only for tickets authorized before the mandate model and
+# already on origin/development. New packages are authorized by an Operator mandate (governance/mandates/) and need
+# no plan approver, delegate or plan digest.
 
 version: "1.0"
+legacy_only: true
 
 approvers:
   - id: operator
@@ -10,7 +13,7 @@ approvers:
     description: Platform maintainer role (documented in AGENT_INSTRUCTIONS)
     may_approve_plans: true
   - id: operator-delegate
-    description: Session commissioned by the operator under IIAC Amendment 01; must carry a Delegation line (process_enforced)
+    description: Legacy only - historical delegate approvals under IIAC Amendment 01 (Delegation line); never issued for new packages
     may_approve_plans: true
 
 approval_format:

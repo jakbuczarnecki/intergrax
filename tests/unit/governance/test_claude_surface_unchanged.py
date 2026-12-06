@@ -30,30 +30,39 @@ FACTORY_TOKENS = ("igx_factory", "igx_factory_stop", "igx_factory_supervisor", "
 #    72ebc39bc (_wt layout), all intended governance changes.
 CLAUDE_SURFACE_PINS = {
     # T-IGX-176-A (intentional): WAITING: stop allowed, Cursor registration docstring fixed, 04f8ecec -> 33e89493.
-    "scripts/hooks/igx_stop_guard.py": "33e89493a010efdd7bf7ba1dbf460c84b230ac96",
+    # T-IGX-177-A (intentional): early PLAN COMPLETE refused, `- [!]` steps, owner binding, 33e89493 -> e1c97291.
+    # T-IGX-177-A (intentional) review: PLAN COMPLETE refused while a `- [!]` step remains, e1c97291 -> 51e802b0.
+    "scripts/hooks/igx_stop_guard.py": "51e802b0473e23314471833288283f148b1e4e3f",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
     # T-IGX-154-A (intentional): implementer sentence (A4), a9532251 -> d2add09e.
     # T-IGX-170-A (intentional): D-9 delegate/reviewer commit sentence in role_registry.yaml, d2add09e -> 63f77efd.
     # T-IGX-176-A (intentional): role_registry.yaml pytest comment aligned with core, 63f77efd -> 243b8256.
-    "governance/agent-control-plane": "243b825699c1f27d6b1431cdabcd6c40b1a4297c",
+    # T-IGX-177-A (intentional): reviewer may merge mandate tickets; lead may implement them, 243b8256 -> c0b301f7.
+    # T-IGX-177-A (intentional) pass 2: package/trace-record skill ids, legacy-only plan approval, c0b301f7 -> 120eb7a6.
+    "governance/agent-control-plane": "120eb7a623977ca6f25494d999b8031c0c187847",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
     # T-IGX-154-A (intentional): role_registry.yaml re-pinned, 9c9ef999 -> f8ca5fad.
     # T-IGX-170-A (intentional): role_registry.yaml re-pinned after the D-9 sentence (A2), f8ca5fad -> 4129a090.
     # T-IGX-176-A (intentional): role_registry.yaml re-pinned via --write-pin, 4129a090 -> 11c69017.
-    "governance/TRUSTED_POLICY_PIN.yaml": "11c690173a2dcea43a8cdc68fc10f4c43997565e",
+    # T-IGX-177-A (intentional): role_registry.yaml re-pinned via --write-pin, 11c69017 -> 81fd125e.
+    # T-IGX-177-A (intentional) pass 2: registries re-pinned via --write-pin, 81fd125e -> a1d31e85.
+    "governance/TRUSTED_POLICY_PIN.yaml": "a1d31e8509b970ec944fd0ee74035c17a0a181f6",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
-    "agent-env/skills/igx-run-plan": "6f701d0cf39f7d237ee9e7e3cf794c1ce86a220c",
+    # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
+    # T-IGX-177-A (intentional) review: PLAN COMPLETE only when every step is done, 307e3a52 -> 45d70639.
+    "agent-env/skills/igx-run-plan": "45d7063933270d0d2a1456de06f8846f1d188da2",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
     # EXEC-ENV product first (intentional): Proportional orchestration section, 2917eb72 -> 14538805.
     # T-IGX-176-A (intentional): merge conflict example and per-session pytest, 14538805 -> 7346bf47.
-    "agent-env/skills/igx-autonomy": "7346bf47a680d6e7e57146499bce2bfb30f839ec",
+    # T-IGX-177-A (intentional): blocked step marked `- [!]`, continue, 7346bf47 -> 481f6b49.
+    "agent-env/skills/igx-autonomy": "481f6b49e2a388180ff4d6f8ba718b0489e1180f",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -61,14 +70,18 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-145-A (intentional): merge into development only via igx_gov merge, merged with 147-A, 07ba3057 -> 8bed326d.
     # T-IGX-152-A (intentional): commit only as ticket Implementer session; protected paths human, 8bed326d -> ed8ad716.
     # EXEC-ENV product first (intentional): Product first section, 1e8caf4b -> 285ef051.
-    "agent-env/rules/intergrax-core.md": "285ef051dbf10a995f480dabcca32eddb54a4197",
+    # T-IGX-177-A (intentional): plan registration and blocked-step bullet, L0 budget kept, 285ef051 -> 6dfe7321.
+    # T-IGX-177-A (intentional) pass 2: mandate authorizes, package delivery skill, 6dfe7321 -> ff5c8fb7.
+    "agent-env/rules/intergrax-core.md": "ff5c8fb7b1e3c232565039f4b7da3a77724106a6",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
-    "agent-env/agents": "093eed61ab3befe8a65fb60cb168eb9cb59bf7d5",
+    # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
+    "agent-env/agents": "e4692d533dc75e9461d2b243cf70339c338403a1",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
-    ".claude/settings.json": "eeade0721c8cc4f573aec1cc2a0bb45d5de03722",
+    # T-IGX-177-A (intentional) pass 2: skill override renamed to igx-devos-trace-record, eeade072 -> c9bab51b.
+    ".claude/settings.json": "c9bab51b7e5db1a9382cd8e3a73550869fc576b0",
 }
 
 
