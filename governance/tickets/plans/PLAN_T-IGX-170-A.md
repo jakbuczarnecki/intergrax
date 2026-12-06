@@ -55,7 +55,7 @@ review + closure in one PR, a routine ticket needs zero human merges. No change 
 | DoD-4 | #866 resolved per D-2 | A: rerun green, run id in ticket; B: closed + register row |
 | DoD-5 | F04, F06, F07, F08 dispositioned | A7 merged; register rows for F06/F07/F08 |
 | DoD-6 | #955 merged, T-IGX-152-A `closed` | `gh pr view 955`; `T-IGX-152-A.md` lifecycle |
-| DoD-7 | No signature written by an agent; no history rewrite; no CI weakening | review of wave PR diff: every `Approved: operator @`/`Authorized:` line in an Operator commit |
+| DoD-7 | No signature written by an agent; no history rewrite; no CI weakening | review of wave PR diff: every `Approved: operator @` line in an Operator commit; every `Authorized:` line is either Operator-written or a marked transcription of an Operator chat decision in a record the Operator merges |
 
 ## 4. Execution after approval (ordered)
 

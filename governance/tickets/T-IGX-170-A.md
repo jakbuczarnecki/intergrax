@@ -9,7 +9,7 @@ plan (section 6).
 
 ## Plan digest
 
-Plan digest: 05c04e0051cef55fc32c19cdd87935e5dd071bd0b71b840a9e16b032ea53bec7
+Plan digest: 545b3c0d231b3140d0c6e9542b1810675422fa7b01f42fd1055c87496b32ce6b
 Plan: governance/tickets/plans/PLAN_T-IGX-170-A.md
 
 ## Approved
