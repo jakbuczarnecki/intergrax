@@ -16,8 +16,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-172-A.md
 
 ## Approved
 
-Approval is pending; the delegate session will record it under the wave record
-`docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`.
+Approved: operator-delegate @ 2026-12-06T11:45:38+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d8f18038aede86dfd044883339e11277
+Delegate session: local_253bc932-6cab-4c6f-935f-1474765f4eb9
 
 Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
 
@@ -37,4 +38,38 @@ history rewrite.
 
 ## Lifecycle state
 
-plan_pending
+quality_gate
+
+State note: implemented on branch `igx/t-igx-172-a` (implementer session above). Draft PR to `development`; an
+independent audit by a separate session and the Operator merge are open, then the PR #866 rerun (DoD-4).
+
+## Checkpoint (implementation)
+
+- Step 0: `.github/workflows/ticket-governance.yml` checks out the PR head sha with `fetch-depth: 0`, which fetches
+  all branches as `refs/remotes/origin/*`, so `origin/development` resolves in the PR #866 checkout; for PR #866 the
+  head is `development` itself, so `origin/development` is equal to (or an ancestor of) HEAD and is the trusted ref.
+  No `.github/` change. The CI-mode gate over `origin/main..origin/development` (`origin/development` @
+  `8befb120d`) reported exactly the six SHAs of the plan, so the list was written unchanged.
+- `uv run pytest tests/unit/governance/test_ticket_ref_historical_evidence.py tests/unit/governance/test_ticket_ref_ci_mode.py tests/unit/governance/test_dcp_commit_ticket_refs.py -q`: 20 passed.
+- `uv run python scripts/governance/verify_commit_ticket_refs.py --mode push`: OK.
+- `verify_commit_ticket_refs.py --ci --mode range --rev-range origin/main..origin/development` (local, before the
+  merge): exit 1, the same six SHAs, as designed: the list is not yet on the trusted ref `origin/development`, and
+  the PR-head copy is ignored. Simulation with the list applied as it will be at the trusted ref after the merge
+  (`verify_range(..., strict=True, historical=<list>)` over the same range): the six SHAs are printed as
+  `[INFO] historical Ref evidence`, 0 errors.
+- Known limit (by design of the plan): a rerun of an old run whose head is behind a later `origin/development`
+  falls back to the merge-base, which has no list, so it stays strict; a fresh run on the current head is needed.
+- Audit FAIL fix (on top of `a56240b82`): F1 `TRUSTED_EVIDENCE_REF` is now the full ref
+  `refs/remotes/origin/development` (a tag `origin/development` cannot shadow it; `git show` reads the resolved
+  sha); F2 tests added (tag shadow with a widened list, PR head extends {A} to {A,B} so B fails, no trusted ref keeps
+  every commit strict); F3 (`.github/` range base) out of scope. The test contract, `--mode push` and ruff
+  are run on the fix commit before the push; their results are in the PR #964 comment for this fix.
+
+## Review
+
+Review: PASS @ 3bb362d337841ebc8251b805d76091ffaab1e77a
+Reviewer session: local_d279c37b-da5d-4977-a69d-1eec6ea33758
+
+Independent re-audit (separate session; not implementer, delegate or wave reviewer). The earlier FAIL @ 2b867ebac
+(F1 tag shadowing of the trusted ref, F2 test gaps) is resolved at this head; F3 (`.github/` range base by short
+name) is pre-existing and out of scope. Details are in the PR #964 comments.

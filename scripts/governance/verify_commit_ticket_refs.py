@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,18 @@ import yaml
 
 _REPO = Path(__file__).resolve().parents[2]
 _CONFIG_PATH = _REPO / "governance" / "dcp-commit-ref-config.yaml"
+
+# Historical Ref-trailer evidence (T-IGX-172-A, EXEC-ENV wave 1 D-2 option A): exact full SHAs of past commits that
+# the gate skips. Evidence only, no authority. Read from a trusted ref only, never from the working tree or the PR head.
+HISTORICAL_EVIDENCE_PATH = "governance/tickets/historical_ref_evidence.json"
+HISTORICAL_EVIDENCE_SCHEMA = "intergrax.historical_ref_evidence.v1"
+HISTORICAL_EVIDENCE_KIND = "historical_ref_evidence"
+TRUSTED_EVIDENCE_REF = "refs/remotes/origin/development"  # full ref: a tag named origin/development cannot shadow it
+_FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+class HistoricalEvidenceError(RuntimeError):
+    """The historical Ref evidence list at the trusted ref is unreadable or malformed (fail-closed in --ci mode)."""
 
 
 def _truthy_env(name: str) -> bool:
@@ -128,11 +141,91 @@ def _ref_ticket_path(message: str, config: CommitRefConfig) -> str:
     return refs[0][len("Ref: ") :] if refs else ""
 
 
-def verify_range(rev_range: str, config: CommitRefConfig, *, strict: bool = False) -> list[str]:
-    """Verify Ref trailers. ``strict`` (CI mode): git failures raise; the Ref must name a ticket tracked at HEAD."""
+def _range_base(rev_range: str) -> str:
+    """Return the left side of ``A..B`` / ``A...B`` (empty when the range has no explicit base)."""
+
+    sep = "..." if "..." in rev_range else ".."
+    if sep not in rev_range:
+        return ""
+    return rev_range.split(sep, 1)[0].strip()
+
+
+def trusted_evidence_ref(rev_range: str) -> str | None:
+    """Commit to read the evidence list from: ``origin/development`` when it is an ancestor of (or equal to) HEAD,
+    else ``merge-base(<range base>, HEAD)``; ``None`` when neither resolves. Never the PR head itself."""
+
+    dev = _run_git("rev-parse", "--verify", "--quiet", f"{TRUSTED_EVIDENCE_REF}^{{commit}}")
+    dev_sha = dev.stdout.strip() if dev.returncode == 0 else ""
+    if dev_sha and _run_git("merge-base", "--is-ancestor", dev_sha, "HEAD").returncode == 0:
+        return dev_sha
+    base = _range_base(rev_range)
+    if not base:
+        return None
+    mb = _run_git("merge-base", base, "HEAD")
+    if mb.returncode != 0 or not mb.stdout.strip():
+        return None
+    return mb.stdout.strip()
+
+
+def parse_historical_evidence(text: str) -> frozenset[str]:
+    """Parse the evidence list. Any entry that is not an exact 40-hex lowercase SHA invalidates the whole file."""
+
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise HistoricalEvidenceError(f"{HISTORICAL_EVIDENCE_PATH}: invalid JSON ({exc.msg})") from exc
+    if not isinstance(raw, dict):
+        raise HistoricalEvidenceError(f"{HISTORICAL_EVIDENCE_PATH}: top level must be an object")
+    if raw.get("schema") != HISTORICAL_EVIDENCE_SCHEMA:
+        raise HistoricalEvidenceError(f"{HISTORICAL_EVIDENCE_PATH}: schema must be {HISTORICAL_EVIDENCE_SCHEMA}")
+    if raw.get("kind") != HISTORICAL_EVIDENCE_KIND:
+        raise HistoricalEvidenceError(f"{HISTORICAL_EVIDENCE_PATH}: kind must be {HISTORICAL_EVIDENCE_KIND}")
+    entries = raw.get("entries")
+    if not isinstance(entries, list):
+        raise HistoricalEvidenceError(f"{HISTORICAL_EVIDENCE_PATH}: entries must be a list")
+    shas: set[str] = set()
+    for index, entry in enumerate(entries):
+        sha = entry.get("sha") if isinstance(entry, dict) else None
+        if not isinstance(sha, str) or _FULL_SHA_RE.fullmatch(sha) is None:
+            raise HistoricalEvidenceError(
+                f"{HISTORICAL_EVIDENCE_PATH}: entry {index} is not an exact full SHA "
+                "(prefixes, ranges and wildcards are not allowed)"
+            )
+        shas.add(sha)
+    return frozenset(shas)
+
+
+def load_historical_evidence(rev_range: str) -> frozenset[str]:
+    """Load the exact-SHA evidence list from the trusted ref; a missing file (or no trusted ref) is an empty list."""
+
+    ref = trusted_evidence_ref(rev_range)
+    if ref is None:
+        return frozenset()
+    spec = f"{ref}:{HISTORICAL_EVIDENCE_PATH}"
+    if _run_git("cat-file", "-e", spec).returncode != 0:
+        return frozenset()
+    shown = _run_git("show", spec)
+    if shown.returncode != 0:
+        raise HistoricalEvidenceError(f"unable to read {spec}")
+    return parse_historical_evidence(shown.stdout)
+
+
+def verify_range(
+    rev_range: str,
+    config: CommitRefConfig,
+    *,
+    strict: bool = False,
+    historical: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Verify Ref trailers. ``strict`` (CI mode): git failures raise; the Ref must name a ticket tracked at HEAD.
+
+    ``historical``: exact full SHAs from the trusted evidence list; only those commits are skipped."""
 
     errors: list[str] = []
     for commit in list_commits_in_range(rev_range, strict=strict):
+        if commit in historical:
+            print(f"[INFO] historical Ref evidence: {commit}")
+            continue
         if not commit_touches_product(commit, config, strict=strict):
             continue
         msg = _run_git("log", "-1", "--format=%B", commit)
@@ -189,7 +282,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        errors = verify_range(rev_range, config, strict=args.ci)
+        historical = load_historical_evidence(rev_range)
+    except HistoricalEvidenceError as exc:
+        if args.ci:
+            print(f"[ERROR] ticket-ref --ci: {exc}", file=sys.stderr)
+            return 1
+        print(f"[WARN] ticket-ref: {exc}; historical Ref evidence not applied.", file=sys.stderr)
+        historical = frozenset()
+
+    try:
+        errors = verify_range(rev_range, config, strict=args.ci, historical=historical)
     except RuntimeError as exc:
         print(f"[ERROR] ticket-ref --ci: {exc}", file=sys.stderr)
         return 1
