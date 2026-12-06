@@ -14,7 +14,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-170-A.md
 
 ## Approved
 
-Approval pending: re-approval by a new delegate session under DELEGATION_RECORD_EXEC_ENV_WAVE_1_A1.md (plan digest changed).
+Approved: operator-delegate @ 2026-12-06T11:58:10+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_EXEC_ENV_WAVE_1_A1.md@380e849ad266f4281c149cecbc89d423757a5d82
+Delegate session: local_cde17a33-dbb3-4e54-b256-04f005bcd6ee
 
 Implementer session: local_e5198970-57e0-4c2f-899c-ffac5ece2ba5
 
@@ -39,4 +41,4 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
