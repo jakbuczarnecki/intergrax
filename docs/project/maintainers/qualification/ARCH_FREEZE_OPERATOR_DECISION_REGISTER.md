@@ -1,5 +1,7 @@
 # ARCH-FREEZE operator decision register
 
+**Updated:** 2026-12-06: section **ARCH-FREEZE mandate M-002 (OD-AF-M002)** added with mandate `governance/mandates/M-002.yaml`; it settles E-1..E-15, OD-AF-22, EC-S7 and EXEC-ENV-W1-D8 for ARCH-FREEZE execution, in force when the Operator merges it. No agent signature.
+
 **Updated:** 2026-12-05 by ticket [`T-IGX-152-B`](../../../../governance/tickets/T-IGX-152-B.md): section **ARCH-FREEZE execution contract (E-1..E-15)** added (E-12 and E-13 withdrawn); the D-3 orchestrator merge-only override in row **OD-AF-CLOSE-D3** marked **SUPERSEDED**; **AD-AF-DEVTRAIN** stays **DECIDED**. No Operator signature is recorded by this update.
 
 **Updated:** 2026-11-26 by ticket [`T-IGX-078-A`](../../../../governance/tickets/T-IGX-078-A.md): rows **OD-AF-CLOSE-D1..D4** and **AD-AF-DEVTRAIN** added, with one proposal that edits no file; then the OP-A signature (as relayed) recorded and **OD-AF-23** marked DECIDED. Earlier history: updated 2026-11-16 by ticket [`T-IGX-050-A`](../../../../governance/tickets/T-IGX-050-A.md) (node T-AF2-OD-RECORD), lifecycle `plan_pending`. Rows of 2026-11-16/17 added and two rows corrected by ticket [`T-IGX-050-M`](../../../../governance/tickets/T-IGX-050-M.md) (node T-AF2-REGISTER-UPDATE-1), lifecycle `plan_pending`. Row **AD-AF-PTFRZ-001** added 2026-11-24 by ticket [`T-IGX-073-A`](../../../../governance/tickets/T-IGX-073-A.md) (AF-02B). Formal PT-FRZ-RR node closeout recorded 2026-11-24 by ticket [`T-IGX-073-B`](../../../../governance/tickets/T-IGX-073-B.md) (AF-02C) in [`arch_freeze_program/PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md`](./arch_freeze_program/PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md). DS-4 chronology and DAG disposition recorded 2026-11-24 by ticket [T-IGX-073-C](../../../../governance/tickets/T-IGX-073-C.md) (AF-02D) in [rch_freeze_program/DS4_DECISION_RECONCILIATION_RECORD.md](./arch_freeze_program/DS4_DECISION_RECONCILIATION_RECORD.md). Planning record only: it certifies nothing, promotes no FRZ row and signs nothing.
@@ -140,6 +142,8 @@ Rows E-1..E-15 of the ARCH-FREEZE execution contract plan rev. 3, re-disposed by
 
 **Rev. 3 I.1 corrected.** The red `ticket-governance` run cited in rev. 3 section A and I.1 is PR #866 (`development` -> `main`, 54 legacy tickets), not `development`. The launch precondition becomes: required checks green on the `development` head at launch.
 
+**Update 2026-12-06:** rows E-1..E-15 are settled for ARCH-FREEZE execution by row OD-AF-M002 (section ARCH-FREEZE mandate M-002 below), in force when the Operator merges it.
+
 **Operator items kept** (none reduced to a predicate): ENTRY (`T-B7-COORD-ARCH-FRZ`), DS-ADM, OD-ARCH-FREEZE-01, OD-AF-15, OD-AF-16b.
 
 ## AF-CLOSE signature record (OP-A, 2026-11-26)
@@ -213,6 +217,36 @@ wave record [`DELEGATION_RECORD_EXEC_ENV_WAVE_1.md`](./DELEGATION_RECORD_EXEC_EN
 | EXEC-ENV-W1-D5 | D-5/F06: `stage`/`rung` in the known-red policy are type-checked only. | A, accepted as provenance labels. The control is the exact JUnit node-ID set plus `expires`, with `expected_red: []`; no stage enforcement in the neutral tool. | 2026-12-06 | Transcription (not Operator-written) of the Operator chat decision 2026-12-06 ('I approve the recommendations'), session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5; wave record `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d` | **DECIDED** (as transcribed; in force when the Operator merges this register change) |
 | EXEC-ENV-W1-D10 | D-10/F08: USD cost is not measurable. | A, out of scope for EXEC-ENV; no telemetry ticket. Row EC-S9 (cost reported as plan-window percentages) is unchanged. | 2026-12-06 | Transcription (not Operator-written) of the Operator chat decision 2026-12-06 ('I approve the recommendations'), session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5; wave record `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d` | **DECIDED** (as transcribed; in force when the Operator merges this register change) |
 | EXEC-ENV-W1-D8 | D-8: ARCH-FREEZE execution contract rev. 3 (E-1..E-15 not approved; PR-1 waits for an independent shared-environment audit). | A, rev. 3 stays parked until the shared-environment audit; that audit is commissioned by the Operator after the EXEC-ENV wave 1 DoD holds, so it audits the final environment. | 2026-12-06 | Transcription (not Operator-written) of the Operator chat decision 2026-12-06 ('I approve the recommendations'), session local_e5198970-57e0-4c2f-899c-ffac5ece2ba5; wave record `DELEGATION_RECORD_EXEC_ENV_WAVE_1.md@8befb120d` | **DECIDED** (as transcribed; audit not yet commissioned) |
+
+## ARCH-FREEZE mandate M-002 (OD-AF-M002, 2026-12-06)
+
+One decision for the whole ARCH-FREEZE roadmap. It is proposed together with
+[`governance/mandates/M-002.yaml`](../../../../governance/mandates/M-002.yaml) in one pull request and is in force
+only when the Operator merges that pull request; no agent signs it. Source: Operator chat instruction of 2026-12-06
+18:15 +01:00 in the Execution Environment orchestrator session (transcript 4e65fc31-b925-41b8-bc7e-f5118523f307; labelled English rendering of the Polish original: "Prepare one
+mandate M-002 covering the execution of the whole canonical ARCH-FREEZE roadmap up to its final goal ... Settle the
+earlier ARCH-FREEZE authorization limits and the E-9 budget question in one decision, without additional mandates
+for individual tasks. ... Do not modify the agent environment or the roadmap.").
+
+| OD_ID | Question | Decision | Date | Authority / record | Status |
+| --- | --- | --- | --- | --- | --- |
+| OD-AF-M002 | Which authority, limits and budget govern ARCH-FREEZE execution? | Mandate M-002 is the only authorization for ARCH-FREEZE execution up to "ARCH-FREEZE CLOSED" (roadmap N1-N13). Its scope, paths, operations, validity and budget are the mandate file; the settlement of the earlier limits is the table below. No per-task mandate, per-ticket approval block, delegate signature or wave packet is needed for work inside M-002. | 2026-12-06 | Operator chat instruction 2026-12-06 (rendering above); Operator merge of the pull request adding this section and `governance/mandates/M-002.yaml` | **DECIDED** (in force when the Operator merges this register change) |
+
+Settlement of the earlier ARCH-FREEZE limits (applies only with M-002 in force):
+
+| Earlier limit | Settlement |
+| --- | --- |
+| E-1, E-3, EC-S6 grant: `AF_EXECUTION_AUTHORIZATION_RECORD.md` as the only grant, its named-ticket list and Annex A, each ticket's approved plan digest | **Superseded.** M-002 is the grant. A package needs a ticket with `Mandate: governance/mandates/M-002.yaml` and a `## Write set` inside the mandate paths; new tickets for roadmap items are allowed. Existing AF tickets are migrated to the mandate form when work on them resumes (mandates README). The record stays as signed historical evidence and is not edited. |
+| Delegate signatures and approval blocks: E-3 write-set amendment signature, E-8(a)/(b) delegate signatures, OD-AF-22 wave packet and signing delegate, EC-S7 "own ticket and a valid approval block" | **Superseded** by M-002. Independent review PASS (C4) stays required before every guarded merge and wherever these rows required an independent review. |
+| E-2 merge route (merge commit only for named tickets) | **Superseded** by the mandate route `igx_gov merge` (C1 mandate, C4 review, C5 merger is not the implementer, C7 squash by default, `History: preserve` keeps commits, C8 write set). `gh pr merge`, force push and direct push to `development` stay denied to agents. |
+| E-9 budget ("amounts written by the Operator"; correction cap USD 65 of plan rev. 3) | **Settled without a money cap.** No USD amount is set by an agent. Budget = `budget` of M-002: the Operator's existing Claude plan and the shared environment policy; at a platform usage limit work pauses and resumes in the next window; paid overage, an extra plan or a new vendor needs a separate Operator decision (EC-S9 reporting in plan-window percentages unchanged). The USD 65 correction cap lapses: that correction ended with PRs #980 and #981. |
+| Record execution limit "one implementer at a time" | **Replaced** by OD-AF-CLOSE-D4: at most 6 live sub-sessions, at most 2 writing on disjoint write sets, one active `uv run pytest`. |
+| EXEC-ENV-W1-D8 (rev. 3 parked until a shared-environment audit) | **Superseded for ARCH-FREEZE execution.** Work under M-002 does not wait for that audit; the Operator may still commission it. |
+| E-10 queue | Kept as dependency data: `WP12_DAG.md`, `rw_plan.v1.json`, RW_PLAN section 9 order the work; requirements come from the roadmap and the requirement trace. |
+| Kept unchanged | Operator-reserved decisions of the roadmap (OD-AF-12, FCS, OD-AF-14/M3, ENTRY, OD-AF-15, OD-AF-16b, OD-ARCH-FREEZE-01/DS-ADM, OD-AF-10/11/17/18, DP-54, 051-G baseline, 051-N Q-AB-02/04/06/07, WP12 Q15), 043-F Operator-personal items, 044-F digests (PT-E05), PT-PB/PT-D09/PT-D10, PT-S07; E-4 auditor independence; E-5 and every GitHub setting or ruleset (PT-S01..S06): Operator; E-6 SDD off; E-8(a) 043-J re-plan A2 and independent review PASS before any work (FRZ-BND-06 open); E-8(c)-(e) dispositions; E-11 neutrality; E-14 rung settlement (FCS, M3, FRZ-FRZ, CLOSED, ENTRY, DS-ADM: Operator; G2 and R deterministic, never settled by the implementer); E-15 `expected_red: []`, entries only by an Operator change of the merge policy and ruleset; OD-AF-CLOSE-D1, D2 and AD-AF-DEVTRAIN; held paths after G2; the record's reserved list (scope change, waiver or security exception, production admission, budget increase, protected authority or protected path change, GitHub settings, environment or vendor change, non-reproducible historical RED); KR class change or ENV->OUT and the EC-S7 material items (T-AF2-BND-CLOSURE, T-AF2-REQUAL-HIST-PASS, T-B8-ECAP-16, T-B8-ROADMAP); formal qualification and certification requirements; protected and never-agent-mergeable paths need an Operator merge. |
+
+Limits of this record: rendering of a chat instruction, not a cryptographic signature; agents and the Operator share
+one GitHub token, so the Operator's merge is a process control, not proof of identity.
 
 ## Historical autonomy rows (superseded for program execution)
 
