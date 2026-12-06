@@ -138,7 +138,7 @@ _CONFIG_WRITE_SUB = {"set", "unset", "unset-all", "replace-all", "add", "rename-
 _CONFIG_VALUE_OPTS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value", "--url"}
 _GH_FIELD = {"-f", "-F", "--field", "--raw-field"}
 _PYTHON = re.compile(r"^(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?$")
-_KEYWORDS = re.compile(r"\bpush\b|\bgh\b|\bmerge\b|api\.github\.com", re.IGNORECASE)
+_KEYWORDS = re.compile(r"\bpush\b|\bgh\b|\bmerge\b|review[-_]record|api\.github\.com", re.IGNORECASE)
 _SEPARATOR = re.compile(r"^[;&|\n]+$")
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _WRAPPERS = {"env", "command", "time", "exec", "nohup", "&", "(", "{", "!"}
@@ -522,7 +522,7 @@ def _inline_herestring(match: re.Match[str]) -> str:
 def _keyword_fallback(command: str) -> str:
     """Unparseable text: deny on any publication keyword (word boundaries), literals included."""
     if _KEYWORDS.search(command):
-        return "command could not be parsed and names push, gh, merge or api.github.com; denied."
+        return "command could not be parsed and names push, gh, merge, review-record or api.github.com; denied."
     return ""
 
 

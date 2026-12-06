@@ -1168,6 +1168,17 @@ def test_g1_implementer_session_rewritten_after_approval_exit_3() -> None:
     assert "[FAIL] C1: 'Implementer session:' differs" in removed.err
 
 
+def test_t_igx_178_a_legacy_ticket_handover_needs_a_mandate_exit_3() -> None:
+    """A recorded handover is valid only on the mandate path; a legacy approval names no new implementer."""
+    base = ticket_text().replace(f"Implementer session: {IMPL}", f"Implementer session: {VERIFIER}")
+    head = ticket_text().replace(
+        f"Implementer session: {IMPL}", f"Implementer session: {IMPL}\nPrevious implementer sessions: {VERIFIER}"
+    )
+    runner = FakeRunner(make_pr(), base_ticket=base, ticket=head)
+    assert run(runner) == am.EXIT_HUMAN
+    assert "migrate the ticket to a mandate before a handover" in runner.err
+
+
 def test_g3_artifact_named_with_merge_commit_sha_matches_by_run_and_attempt() -> None:
     merge_sha = "8" * 40
     ok = FakeRunner(red_pr(), junit=junit_xml(NODE), artifact=f"governance-fast-{merge_sha}-77-1")

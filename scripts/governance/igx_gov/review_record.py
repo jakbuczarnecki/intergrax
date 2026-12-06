@@ -9,7 +9,8 @@ and fast-forward pushes it to the PR branch. It refuses when:
 - the PR is not open, not based on ``development``, its head is not ``--sha`` (GitHub and ``origin``), or its body
   does not carry exactly ``Ref: <ticket>``;
 - the merge-control self-check differs from ``origin/development`` (exit 3, as ``igx_gov merge``);
-- the reviewer session is any implementer session (current or previous) of the base or head ticket (C4);
+- the reviewer session is any implementer session (current or previous) of the base or head ticket, or of the
+  ticket at any commit in ``origin/development..<sha>`` (C4);
 - the edit would change anything outside ``## Review`` / ``## Lifecycle state`` or any path but the ticket.
 
 The commit is built with plumbing (``hash-object``, a temporary index, ``write-tree``, ``commit-tree``), so the
@@ -157,7 +158,10 @@ def record(
             raise Refused(f"origin/{branch} is {remote[0][:12] if remote else 'missing'}, not --sha")
         text = _call(run, "git", "show", f"{sha}:{ticket}")
         code, base, _ = run(("git", "show", f"{am.BASE_REF}:{ticket}"))
-        if session in all_implementer_sessions(base if code == 0 else "", text):
+        implementers = all_implementer_sessions(base if code == 0 else "", text) | am.history_implementers(
+            run, sha, ticket
+        )
+        if session in implementers:
             raise Refused("C4: reviewer session is an implementer session (current or previous) of this ticket")
         new_text = add_review(text, sha, session, state)
         if am.strip_sections(text, SECTIONS) != am.strip_sections(new_text, SECTIONS):

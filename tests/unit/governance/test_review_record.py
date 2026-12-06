@@ -157,3 +157,14 @@ def test_cli_routes_review_record(monkeypatch: pytest.MonkeyPatch) -> None:
     args = ["review-record", "--pr", "7", "--ticket", TICKET, "--sha", "a" * 40, "--session", REVIEWER]
     assert cli.main(args) == 0
     assert seen == [args[1:]]
+
+
+def test_refuses_an_implementer_renamed_inside_the_pr(repo: Path) -> None:
+    _git(repo, "update-ref", am.BASE_REF, "HEAD")
+    (repo / TICKET).write_text(TEXT.replace(IMPL, REVIEWER), encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "rename")
+    (repo / TICKET).write_text(TEXT, encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "rename back")
+    sha = _head(repo)
+    run = Fake(repo, sha)
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_FAIL and run.pushed == []

@@ -623,3 +623,40 @@ def test_both_merge_methods_verify_on_a_real_repository(tmp_path: Path, method: 
     assert am.verify_merge_commit(run, 7, wrong, base, head)
     cmd = am.merge_command({"number": 7, "title": "t"}, am.Verdict(head=head, ticket=TICKET), method)
     assert f"--{method}" in cmd and f"Ref: {TICKET}" in cmd[-1]
+
+
+# --- T-IGX-178-A review round: History only outside Review/Lifecycle; implementers across the PR history -----------
+
+
+def test_history_line_inside_review_is_ignored(tmp_path: Path) -> None:
+    items = ("applications/sample/app.py",)
+    verdict, method = _scenario(tmp_path, head_ticket=lambda review: _ticket(items, review=review + "History: keep\n"))
+    assert verdict.code == am.EXIT_OK and method == "squash", verdict.errors
+    assert md.history_mode(_ticket(items, review="History: preserve\n")) == ("squash", None)
+    assert md.history_mode(_ticket(items, extra="History: preserve")) == ("merge", None)
+
+
+def test_implementer_renamed_inside_the_pr_still_counts(tmp_path: Path) -> None:
+    repo = _init(tmp_path)
+    _seed(repo, {MANDATE_REL: MANDATE})
+    _git(repo, "update-ref", am.BASE_REF, "HEAD")
+    _git(repo, "checkout", "-q", "-b", BRANCH)
+    _write(repo, {"applications/sample/app.py": "x\n", TICKET: _ticket(("applications/sample/app.py",), impl=OTHER)})
+    _write(repo, {TICKET: _ticket(("applications/sample/app.py",), impl=NEXT)})
+    head = _git(repo, "rev-parse", "HEAD")
+    run = GitRunner(repo, head)
+    assert am.history_implementers(run, head, TICKET) == {OTHER, NEXT}
+    text = _ticket(
+        ("applications/sample/app.py",), impl=NEXT, review=f"Review: PASS @ {head}\nReviewer session: {OTHER}\n"
+    )
+    verdict = am.Verdict()
+    implementers = ta.all_implementer_sessions(text) | am.history_implementers(run, head, TICKET)
+    am.check_review(run, head, TICKET, text, implementers, REVIEWER, verdict, mandate=True)
+    assert any(e.startswith("C4: reviewer session equals the implementer") for e in verdict.errors), verdict.errors
+
+
+def test_ci_legacy_ticket_cannot_hand_over() -> None:
+    base = _ticket(("a/b.py",), legacy=True)
+    moved = _ticket(("a/b.py",), legacy=True, impl=NEXT, extra=HANDOVER)
+    assert "migrate the ticket to a mandate" in (vta.implementer_change_error(base, moved) or "")
+    assert vta.implementer_change_error(base, _ticket(("a/b.py",), impl=NEXT, extra=HANDOVER)) is None

@@ -39,7 +39,8 @@ Corrections to the T-IGX-177-A mandate model, no new subsystem:
 - `governance/mandates/README.md`, `governance/tickets/README.md`,
   `docs/project/technical/guides/EXEC_ENV_WAVE_FLOW.md`
 - `tests/unit/governance/test_mandate_gate.py`, `test_stop_guard.py`, `test_bash_guard.py`,
-  `test_review_record.py` (new), `test_claude_surface_unchanged.py`
+  `test_review_record.py` (new), `test_claude_surface_unchanged.py`, `test_agent_merge_guard.py`,
+  `tests/unit/governance/fixtures/team_settings_base.json`
 - this ticket
 
 ## Out of scope

@@ -113,9 +113,12 @@ def _implementer_key(text: str) -> list[str]:
 
 
 def implementer_change_error(base_text: str, text: str) -> str | None:
-    """T-IGX-178-A: a ticket whose base names an implementer changes it only through a recorded handover."""
+    """T-IGX-178-A: a ticket whose base names an implementer changes it only through a recorded handover, and only
+    on the mandate path (a legacy approval names no new implementer)."""
     if implementer_session(base_text)[0] is None or _implementer_key(base_text) == _implementer_key(text):
         return None
+    if not mandate_mod.has_mandate_line(text):
+        return "legacy approval: 'Implementer session:' may not change; migrate the ticket to a mandate first"
     return handover_error(base_text, text)
 
 

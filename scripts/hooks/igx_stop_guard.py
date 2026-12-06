@@ -38,9 +38,9 @@ Loop limit: the third consecutive block without any checkbox change is allowed o
 ``conversation_id`` and ``generation_id`` does not advance the counter. Any error allows the stop.
 ``IGX_HOOKS=off`` disables it.
 
-Root (T-IGX-178-A): ``find_root`` looks at ``CLAUDE_PROJECT_DIR``, then walks from the cwd up to the nearest
-directory with ``.git`` (a worktree's ``.git`` file counts) and never beyond, so a worktree nested under another
-checkout never sees that checkout's active plan.
+Root (T-IGX-178-A): ``find_root`` walks from the cwd up to the nearest directory with ``.git`` (a worktree's
+``.git`` file counts) and never beyond, so each worktree has its own active plan and a worktree nested under another
+checkout never sees that checkout's plan; ``CLAUDE_PROJECT_DIR`` is used only when the cwd is in no checkout.
 
 Autostart (T-IGX-178-A, Claude Code ``PostToolUse`` hook on ``ExitPlanMode`` in ``.claude/settings.json``, argument
 ``autostart``): when an accepted plan is a multi-step checkbox plan (at least two steps, one open) and no active plan
@@ -75,25 +75,25 @@ _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
 def find_root(start: Path | None = None) -> Path | None:
     """Directory that holds ``.tmp/session/autonomy/active-plan``: project dir variable, else the cwd and its
     parents up to the nearest checkout root (``.git``), never beyond it (T-IGX-178-A worktree isolation)."""
-    env = os.environ.get("CLAUDE_PROJECT_DIR")
-    if env and (Path(env) / ACTIVE).is_file():
-        return Path(env)
     here = (start or Path.cwd()).resolve()
     for base in [here, *here.parents]:
         if (base / ACTIVE).is_file():
             return base
         if (base / ".git").exists():
-            return None
+            return None  # the nearest checkout (worktree) wins over the project dir variable
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env and (Path(env) / ACTIVE).is_file():
+        return Path(env)
     return None
 
 
 def project_root() -> Path:
-    """Where a new active-plan file goes: project dir variable, else the nearest parent with ``.git``."""
-    env = os.environ.get("CLAUDE_PROJECT_DIR")
-    if env:
-        return Path(env)
+    """Where a new active-plan file goes: the nearest parent with ``.git`` (the worktree), else the project dir
+    variable, else the cwd."""
     here = Path.cwd().resolve()
-    return next((p for p in [here, *here.parents] if (p / ".git").exists()), here)
+    found = next((p for p in [here, *here.parents] if (p / ".git").exists()), None)
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    return found or (Path(env) if env else here)
 
 
 def read_plan(root: Path) -> tuple[Path, list[tuple[bool, str]]] | None:

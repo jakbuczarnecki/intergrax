@@ -368,3 +368,10 @@ def test_high_loop_count_does_not_replace_the_stall_limit(root: Path) -> None:
     out = _stop_raw(root, {"status": "completed", "loop_count": 50, "last_assistant_message": "still working"})
     assert _blocked(out)
     assert "followup_message" not in out
+
+
+def test_worktree_root_wins_over_the_project_dir_variable(root: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+    worktree = tmp_path_factory.mktemp("wt")
+    (worktree / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+    assert _stop(root, "q", cwd=worktree, CLAUDE_PROJECT_DIR=str(root)) == {}
+    assert _blocked(_stop(root, "q", cwd=root, CLAUDE_PROJECT_DIR=str(worktree)))

@@ -241,10 +241,16 @@ def ticket_mandate_ref(ticket_text: str) -> tuple[str | None, str | None]:
     return match.group(1), None
 
 
+def _without_editable_sections(text: str) -> str:
+    """Ticket text without ``## Review`` and ``## Lifecycle state`` (editable after a PASS; T-IGX-178-A)."""
+    parts = re.split(r"(?m)^(?=##\s)", text.replace("\r\n", "\n"))
+    return "".join(p for p in parts if not re.match(r"##\s+(Review|Lifecycle state)\s*$", p.split("\n", 1)[0]))
+
+
 def history_mode(ticket_text: str) -> tuple[str, str | None]:
     """C7 merge method of a mandate ticket: ``("merge", None)`` for one ``History: preserve`` line, ``("squash",
     None)`` without a ``History:`` line, else ``("squash", error)``."""
-    found = HISTORY_LINE_RE.findall(ticket_text.replace("\r\n", "\n"))
+    found = HISTORY_LINE_RE.findall(_without_editable_sections(ticket_text))
     if not found:
         return "squash", None
     if len(found) > 1 or found[0].rstrip() != "History: preserve":

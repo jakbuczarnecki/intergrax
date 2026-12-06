@@ -664,7 +664,8 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
             ln for ln in ticket_protected_fields(base)[0] if ln.startswith(prefix)
         ]:
             verdict.fail(f"C1: '{prefix}' differs from the approved value on origin/development", EXIT_HUMAN)
-    check_implementer_binding(base, text, verdict, "the approved value on origin/development")
+    # T-IGX-178-A: no handover on the legacy path (no approval names a new implementer); migrate to a mandate first.
+    check_implementer_binding(base, text, verdict, "the approved value on origin/development", handover=False)
     for regex, name in ((PLAN_RE, "Plan:"), (DIGEST_RE, "Plan digest:")):
         if regex.findall(text) != regex.findall(base):
             verdict.fail(f"C1: '{name}' differs from the approved value on origin/development", EXIT_HUMAN)
@@ -674,16 +675,34 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
 IMPLEMENTER_PREFIXES = ("Implementer session:", "Previous implementer sessions:")
 
 
-def check_implementer_binding(base: str, text: str, verdict: Verdict, where: str) -> None:
-    """``Implementer session:`` equals the base or changes by a recorded handover (T-IGX-178-A)."""
+def check_implementer_binding(base: str, text: str, verdict: Verdict, where: str, *, handover: bool = True) -> None:
+    """``Implementer session:`` equals the base or (mandate path only) changes by a recorded handover (T-IGX-178-A)."""
     fields, base_fields = ticket_protected_fields(text)[0], ticket_protected_fields(base)[0]
     if [ln for ln in fields if ln.startswith(IMPLEMENTER_PREFIXES)] == [
         ln for ln in base_fields if ln.startswith(IMPLEMENTER_PREFIXES)
     ]:
         return
-    err = handover_error(base, text)
+    err = (
+        handover_error(base, text) if handover else "legacy approval: migrate the ticket to a mandate before a handover"
+    )
     if err:
         verdict.fail(f"C1: 'Implementer session:' differs from {where} ({err})", EXIT_HUMAN)
+
+
+def history_implementers(run: Runner, head: str, ticket: str) -> set[str]:
+    """Implementer sessions (current and previous) named by the ticket at any commit in ``origin/development..head``
+    (T-IGX-178-A: an implementer renamed inside the PR still counts for C4/C5)."""
+    code, out, _ = run(("git", "log", "--format=%H", f"{BASE_REF}..{head}", "--", ticket))
+    sessions: set[str] = set()
+    if code != 0:
+        return sessions
+    for commit in (ln.strip() for ln in out.splitlines()):
+        if not SHA_RE.match(commit):
+            continue
+        rc, text, _ = run(("git", "show", f"{commit}:{ticket}"))
+        if rc == 0:
+            sessions |= all_implementer_sessions(text)
+    return sessions
 
 
 def trusted_base(run: Runner) -> mandate_mod.TrustedRef:
@@ -770,6 +789,7 @@ def check_ticket(
     if mandate_mod.has_mandate_line(text):
         impl, base = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
         implementers = all_implementer_sessions(base, text) | ({impl} if impl else set())
+        implementers |= history_implementers(run, head, ticket)
         check_review(run, head, ticket, text, implementers, session, verdict, mandate=True)
         return
     # T-IGX-177-A: the legacy approval path serves only tickets already on the base (historical obligations).
@@ -816,6 +836,7 @@ def check_ticket(
         code = EXIT_HUMAN if new_approval else EXIT_FAIL
         check_delegation(run, block.delegation_path or "", block.delegation_sha or "", ticket, verdict, code)
     implementers = all_implementer_sessions(base_text, text) | ({impl} if impl else set())
+    implementers |= history_implementers(run, head, ticket)
     check_review(run, head, ticket, text, implementers, session, verdict, mandate=False)
 
 
