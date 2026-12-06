@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import subprocess
@@ -879,7 +880,8 @@ def test_n8_c7_record_naming_by_range_only_is_exit_3_and_never_merged() -> None:
 
 def test_n9_historical_exception_entry_is_never_honoured_by_c1() -> None:
     bad = ticket_text().replace(DELEGATE_BLOCK, "Approved: by mandate @ 2026-11-24\n")
-    entry = {"ticket": TICKET, "kind": "historical_approval_evidence", "reason": "r", "ticket_sha256": "0" * 64}
+    digest = hashlib.sha256(bad.encode("utf-8")).hexdigest()  # a matching entry: C1 must still ignore it
+    entry = {"ticket": TICKET, "kind": "historical_approval_evidence", "reason": "r", "ticket_sha256": digest}
     exceptions = json.dumps({"schema": "intergrax.ticket_legacy_approval_exceptions.v1", "entries": [entry]})
     runner = FakeRunner(
         make_pr(), ticket=bad, shows={f"{am.BASE_REF}:governance/tickets/legacy_approval_exceptions.json": exceptions}

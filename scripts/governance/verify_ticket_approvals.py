@@ -100,6 +100,12 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             continue
         commit = _approval_commit(git, merge_base, path, text)
         known = before is not None or (trusted != merge_base and git.exists(trusted, path))
+        entry = exceptions.get(path)
+        if entry and entry["kind"] == HISTORICAL_KIND:
+            # No pre-registration: the ticket must exist unchanged on the trusted ref as well.
+            trusted_text = git.show(trusted, path)
+            if trusted_text is None or ticket_text_digest(trusted_text) != entry.get("ticket_sha256"):
+                known = False
         results.append(
             check_ticket(git, path, text, commit, exceptions, allow_exceptions=known, allow_historical=True),
         )

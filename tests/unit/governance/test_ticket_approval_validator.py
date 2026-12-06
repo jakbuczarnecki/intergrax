@@ -535,6 +535,15 @@ def test_n2_entry_for_a_ticket_absent_from_the_trusted_ref_is_not_applied(tmp_pa
     assert _failed(vta.run_since(repo.git, "development"), "does not match")
 
 
+def test_historical_entry_preregistered_for_text_not_on_trusted_ref_fails(tmp_path: Path) -> None:
+    old = _ticket("PENDING.", state="plan_pending")
+    new = _ticket("Approved: fine by me", state="in_progress")
+    repo = _dev_repo(tmp_path, {TICKET: old, EXCEPTIONS_REL: _exceptions([_hist(TICKET, new)])})
+    repo.branch("feature")
+    repo.commit({TICKET: new}, "ticket text matching a pre-registered entry")
+    assert _failed(vta.run_since(repo.git, "development"), "does not match")
+
+
 def test_n3_entry_added_only_on_the_pr_head_is_not_applied(tmp_path: Path) -> None:
     text = _ticket("Approved: fine by me", state="in_progress")
     repo = _dev_repo(tmp_path, {TICKET: text})
