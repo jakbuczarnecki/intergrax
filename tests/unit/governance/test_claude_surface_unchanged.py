@@ -37,7 +37,8 @@ CLAUDE_SURFACE_PINS = {
     # Activation fix (intentional): autostart on Write/Edit of a mandate plan, e65c5b02 -> 73049a6c.
     # Mandate plan activation (intentional): mandate contract check, ACTIVE/NOT ACTIVE feedback, pending plan,
     # 73049a6c -> 0d91fcd4.
-    "scripts/hooks/igx_stop_guard.py": "0d91fcd4537b8d6b7e35bf576406198b0ab5219c",
+    # T-IGX-012-A (intentional): publication/review/decision autonomy, 0d91fcd4 -> ef8dbe3b.
+    "scripts/hooks/igx_stop_guard.py": "ef8dbe3b3dcb64d30e2c95f414281e58cac7a543",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -48,7 +49,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) pass 2: package/trace-record skill ids, legacy-only plan approval, c0b301f7 -> 120eb7a6.
     # T-IGX-178-A (intentional): reviewer writes only via review-record, 120eb7a6 -> 8c0ee6eb.
     # T-IGX-178-A (intentional) review: merger wording names the mandate exception, 8c0ee6eb -> ae11f478.
-    "governance/agent-control-plane": "ae11f478c0981414c993685f127293fd5bbf27bc",
+    # T-IGX-012-A (intentional): publication/review/decision autonomy, ae11f478 -> c2437a9a.
+    "governance/agent-control-plane": "c2437a9a776c27b135c114ddcdeb0cdebae024fb",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -59,7 +61,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) pass 2: registries re-pinned via --write-pin, 81fd125e -> a1d31e85.
     # T-IGX-178-A (intentional): registries re-pinned via --write-pin, a1d31e85 -> 38954199.
     # T-IGX-178-A (intentional) review: registries re-pinned via --write-pin, 38954199 -> 0bb4244e.
-    "governance/TRUSTED_POLICY_PIN.yaml": "0bb4244e1601fa12ab81b796f14fe2c0b47518b1",
+    # T-IGX-012-A (intentional): publication/review/decision autonomy, 0bb4244e -> 7d57afd4.
+    "governance/TRUSTED_POLICY_PIN.yaml": "7d57afd4ca23dc5224e8a5bf873786f4277d5d76",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
@@ -77,7 +80,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional): blocked step marked `- [!]`, continue, 7346bf47 -> 481f6b49.
     # T-IGX-178-A (intentional): merge bullet names all implementers and review-record, 481f6b49 -> ac3046ee.
     # Activation fix (intentional): work under a valid mandate, ac3046ee -> dcc59e97.
-    "agent-env/skills/igx-autonomy": "dcc59e9776d5a4c0b6337b07fc0fbcd35946266b",
+    # T-IGX-012-A (intentional): publication/review/decision autonomy, dcc59e97 -> d27a4b71.
+    "agent-env/skills/igx-autonomy": "d27a4b713518dd894dc5a424b066781453107a95",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
