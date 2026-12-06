@@ -61,18 +61,12 @@ Product paths (`intergrax/`, `agents/`, `applications/`), `.github/`, `scripts/`
 
 ## Review
 
-Review: FAIL @ f896de6d8d272fd4b088b59283fbbc1ef9d55341
+Review: PASS @ 0f9d5f638b40e6261a69dd6c87ce7706bdc6ecd1
 Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
-- F1 (blocking): the D-9 comment changes `governance/agent-control-plane/role_registry.yaml` (sha256 aec7bf42 ->
-  6bd747b4), but `governance/TRUSTED_POLICY_PIN.yaml` still pins aec7bf42. `verify_trusted_policy_pin.py` reports a
-  pin mismatch (GOV-06 `governance-policy-pin` red) and
-  `tests/unit/governance/test_dcp_policy_registry.py::test_verify_trusted_policy_pin_exit_zero` fails in
-  `governance-fast`; both pass on `development`. The re-pin is outside the approved write set: amend the plan (add
-  the pin file, as c7910418b did for T-IGX-154-A) and re-approve.
-- Otherwise conforming: plan digest 3492b41d matches; approval block intact since 2e347d50b; A1 `Supersedes` digest
-  545b3c0d equals the wave record row; role registry change is comment-only; register rows, T-IGX-152-A closure and
-  surface re-pin match the plan; `test_claude_surface_unchanged.py` 11 passed.
+- F1 @ f896de6d8 resolved under A2 (role_registry.yaml sha256 re-pinned in TRUSTED_POLICY_PIN.yaml). The surface
+  test pin of the TRUSTED_POLICY_PIN.yaml blob (f8ca5fad -> 4129a090) is covered: the test file is in the write set
+  since A1, the change is the direct consequence of the A2 edit, and the A2 test contract requires that test to pass.
 
 ## Lifecycle state
 
