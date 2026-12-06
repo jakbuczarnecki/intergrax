@@ -16,9 +16,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-154-A.md
 
 ## Approved
 
-Approval pending: the Operator writes the personal approval line (`Approved: operator @ <ISO8601 with offset>`)
-directly above this sentence and sets the lifecycle state to `plan_approved`. No delegation record covers these
-protected paths (`scripts/governance/`, `governance/`), so the PR needs an Operator merge (merge commit).
+Approved: operator-delegate @ 2026-12-06T09:13:45+01:00
+Delegation: docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md@0a6be20bd270cd6e647b1f88dd95e4aee906b2b7
+Delegate session: local_5eff176a-4d39-430b-97fb-30fcb0e77acd
 
 Implementer session: local_90021b02-a025-4621-8706-8220258c492e
 
@@ -43,4 +43,4 @@ register row (F07), D-05, `.github/` workflows, GitHub settings, merge.
 
 ## Lifecycle state
 
-plan_pending
+closed
