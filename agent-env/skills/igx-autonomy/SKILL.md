@@ -46,7 +46,7 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 ## Blockers and correction limit
 
 - Two ineffective attempts on the same cause: stop that item, name the blocker in one line and continue the tasks it does not block.
-- `BLOCK_PUBLICATION`: the guard refuses a publication step (branch behind base, red check, missing review); fix it within the mandate and retry. Not an escalation.
+- `BLOCK_PUBLICATION`: the guard refuses a publication step (merge conflict, red check, missing review); fix it within the mandate and retry. Not an escalation.
 - `STOP_EXECUTION`: the work cannot continue inside the mandate (exit 3 from `igx_gov merge`, post-merge mismatch, forbidden action); report as `ESCALATION:`.
 - A merge is not an escalation unless `igx_gov merge` exits 3.
 - Push only with an explicit refspec: `git push -u origin <own-branch>`. A bare `git push` (no refspec) and any push to `development` are always denied.
@@ -56,7 +56,7 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 
 - Sub-agents never launch sub-agents and never message the Operator; they report to the parent.
 - Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
-- One `uv run pytest` at a time; the parent verifies a sub-agent's `DONE` against git before ticking the step.
+- One `uv run pytest` per session at a time (machine-wide cap in core); the parent verifies a sub-agent's `DONE` against git before ticking the step.
 
 ## Model selection
 

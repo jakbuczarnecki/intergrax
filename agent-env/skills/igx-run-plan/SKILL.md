@@ -21,7 +21,7 @@ The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [
 
 `/igx-run-plan stop` runs `python scripts/hooks/igx_stop_guard.py stop`. `status` prints the next open step.
 
-The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it.
+The Stop hook blocks any other stop while a step is open; after three blocks without a checkbox change it lets one stop through with a warning. `IGX_HOOKS=off` disables it. `ESCALATION:`, `WAITING:` and `PLAN COMPLETE` stops pass. In Cursor this guard is not registered: continuation there is procedural only.
 
 ## Cursor
 

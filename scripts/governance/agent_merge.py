@@ -37,7 +37,8 @@ must hold, otherwise nothing is merged:
 
 Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
 (exit 3 on any difference). After the merge the merge commit is verified: merge parents (base, head), squash parent
-base, tree equal to the head tree; a mismatch is STOP_EXECUTION (exit 3, escalate). These are local controls.
+base, tree equal to the clean ``git merge-tree --write-tree`` result of base and head (a head behind base is
+allowed); a mismatch is STOP_EXECUTION (exit 3, escalate). These are local controls.
 
 The policy is read from the freshly fetched ``origin/development``, never from the working tree. File Exchange PRs
 (one SPEC.md or REPORT.md under ``coordination/``, D-4) skip C1/C4/C5 and need the File Exchange check plus the role
@@ -867,7 +868,12 @@ def self_check(run: Runner, root: Path = REPO) -> list[str]:
 
 
 def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: str) -> list[str]:
-    """Post-merge: parents (base, head) for a merge, (base) for a squash; tree equals the head tree."""
+    """Post-merge: parents (base, head) for a merge, (base) for a squash; tree equals the clean merge of base and head.
+
+    The expected tree is ``git merge-tree --write-tree <base> <head>``, so a head behind base with independent changes
+    on base verifies; a conflict or an unparsable merge-tree result is an error. The parents check stays the race
+    protection: if the base moved between fetch and merge, the parents differ.
+    """
     _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
     data = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", "mergeCommit") or "{}")
     target = str((data.get("mergeCommit") or {}).get("oid") or "")
@@ -878,9 +884,17 @@ def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: 
     errors = []
     if parents != expected:
         errors.append(f"merge commit {target} parents {parents} != expected {expected}")
-    trees = [_call(run, "git", "rev-parse", f"{sha}^{{tree}}").strip() for sha in (target, head)]
-    if trees[0] != trees[1]:
-        errors.append(f"merge commit {target} tree {trees[0][:12]} != head tree {trees[1][:12]}")
+    actual = _call(run, "git", "rev-parse", f"{target}^{{tree}}").strip()
+    code, out, err = run(("git", "merge-tree", "--write-tree", base, head))
+    lines = out.splitlines() if code == 0 else []
+    expected_tree = lines[0].strip() if lines else ""
+    if not SHA_RE.match(expected_tree):
+        errors.append(
+            f"merge commit {target}: expected tree unknown (conflict or merge-tree failure, exit {code}): "
+            f"{(err or out).strip()[:300]}"
+        )
+    elif actual != expected_tree:
+        errors.append(f"merge commit {target} tree {actual[:12]} != expected merge tree {expected_tree[:12]}")
     return errors
 
 

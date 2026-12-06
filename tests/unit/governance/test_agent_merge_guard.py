@@ -161,6 +161,8 @@ class FakeRunner:
             return 0, BLOB + "\n", ""
         if cmd[:2] == ["git", "ls-tree"]:
             return 0, (self.base_listed if "--" in cmd else ""), ""
+        if cmd[:2] == ["git", "merge-tree"]:
+            return 0, TREE + "\n", ""
         if cmd[:2] == ["git", "rev-list"]:
             merged_with = next((c for c in reversed(self.calls) if c[:3] == ["gh", "pr", "merge"]), [])
             default = f"{MERGED} {BASE} {HEAD}" if "--merge" in merged_with else f"{MERGED} {BASE}"

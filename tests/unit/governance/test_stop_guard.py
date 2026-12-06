@@ -81,6 +81,11 @@ def test_escalation_is_allowed(root: Path) -> None:
     assert (root / ACTIVE).is_file()
 
 
+def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
+    assert _stop(root, "WAITING: CI on PR 42\n- resume when green") == {}
+    assert (root / ACTIVE).is_file()
+
+
 def test_plan_complete_is_allowed_and_clears_active_plan(root: Path) -> None:
     assert _stop(root, "PLAN COMPLETE\nall done") == {}
     assert not (root / ACTIVE).exists()

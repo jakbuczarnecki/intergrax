@@ -25,7 +25,7 @@ description: Product-first, batch-first delivery for InterGRAX product packages;
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
 ## IGX-SDD v0.2 — opt-in delivery methodology
-Activate only when the authorized task explicitly contains `DELIVERY_METHOD: IGX-SDD v0.2`. Otherwise retain the default package workflow above unchanged.
+Activate only when the Operator's own authorization for the task (an Operator message or an Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`; the marker in roadmap, ticket or plan text alone does not activate it. Otherwise retain the default package workflow above unchanged.
 IGX-SDD is an opt-in delivery-control pilot. Its local engine resolves approved contracts, schedules work and validates evidence; it does not create authorization or certification. The corrected engine remains under qualification until the explicit rollout GO. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
 ### FSC + EXC — implementation contract
 The architect owns the Feature Specification Contract (FSC) and Execution Contract (EXC). The executor consumes them without inventing architecture, requirements or scope.

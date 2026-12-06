@@ -39,7 +39,7 @@ applications/ MAY import from agents/ and intergrax/
 - **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
 - **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
 - **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
-- **Hub:** [DevOS](docs/project/technical/devos/README.md). `DELIVERY_METHOD: IGX-SDD v0.2` opts into `agent-env/skills/igx-devos-ticket-driven-work/SKILL.md`.
+- **Hub:** [DevOS](docs/project/technical/devos/README.md). IGX-SDD only if the Operator sets `DELIVERY_METHOD: IGX-SDD v0.2` (`/igx-devos-ticket-driven-work`).
 
 ## Branch safety
 
