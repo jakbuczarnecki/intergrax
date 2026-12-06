@@ -120,7 +120,7 @@ acceptance conditions and verified publication.
 |------|----------------|--------------|-------------|---------|
 | DXA-01 First Impression Audit | COMPLETE | PARTIAL | COMPLETE | PARTIAL |
 | DXA-02 Positioning & Messaging | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
-| DXA-03 README Redesign | IMPLEMENTED | PARTIAL | PLANNED | IN_PROGRESS |
+| DXA-03 README Redesign | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
 | DXA-04 Visual Experience | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-05 Public Documentation Journey | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-06 Evaluation Accessibility | PLANNED | PLANNED | PLANNED | PLANNED |
@@ -155,8 +155,10 @@ acceptance conditions and verified publication.
   section 1 for the settlement.
 - DXA-02: deliverables are on `development` (PR #957, 4c497f5c5); CI on the PR head passed (no failed check). The
   review `Review: PASS @ 308ed73ba` was by separate session local_1630135e. T-IGX-158-A is closed by T-IGX-163-A.
-- DXA-03: the redesigned root README and the directly related onboarding and licence-consistency corrections are
-  drafted under ticket T-IGX-159-A (draft PR; the root README needs an Operator merge). Status stays IN_PROGRESS and
-  PARTIAL until the candidate is independently reviewed, rendered and merged. Claim refinement recorded in the plan of
-  T-IGX-159-A: LLM suppression under unsatisfied evidence is stated as demonstrated within the bounded Governed Evidence
-  Decision Proof only, not as a guarantee for every execution path. DXA-02 is not edited.
+- DXA-03: the redesigned root README and the directly related onboarding and licence-consistency corrections are on
+  `development` (PR #961, merge 664380ea6; Operator merge). The review `Review: PASS @ 3341b39aa` was by a separate
+  session; the later PR head 942098b44 only merged `development` in. The primary Quick Start starts at README source
+  line 12 (first command at line 17). Claim refinement recorded in the plan of T-IGX-159-A: LLM suppression under
+  unsatisfied evidence is stated as demonstrated within the bounded Governed Evidence Decision Proof only, not as a
+  guarantee for every execution path. Open non-blocking nit: the T-IGX-159-A relocation map points "North Star:
+  Autonomous Organization" at `AUTONOMOUS_WORK.md` instead of `docs/project/overview/AUTONOMOUS_ORGANIZATION.md`.
