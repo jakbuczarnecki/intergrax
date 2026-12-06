@@ -72,6 +72,12 @@ def new_ticket_legacy_error(text: str) -> str | None:
     return None
 
 
+def _approval_key(text: str) -> list[str]:
+    """Approval and delegate-block lines only, so edits elsewhere in the ticket do not count as a new approval."""
+    lines = [ln.rstrip("\r") for ln in text.replace("\r\n", "\n").split("\n")]
+    return approval_lines(text) + [ln for ln in lines if ln.startswith(("Delegation:", "Delegate session:"))]
+
+
 def legacy_change_error(base_text: str, text: str) -> str | None:
     """T-IGX-177-A: a ticket already on the trusted ref keeps only the approval block it has there.
 
@@ -82,7 +88,7 @@ def legacy_change_error(base_text: str, text: str) -> str | None:
         return None
     if mandate_mod.has_mandate_line(base_text):
         return "ticket had 'Mandate:' on origin/development; no approval block replaces it (T-IGX-177-A)"
-    if approval_lines(text) and _signature(text) != _signature(base_text):
+    if approval_lines(text) and _approval_key(text) != _approval_key(base_text):
         return (
             "new per-package approval: use a mandate or Operator merge (T-IGX-177-A; legacy approvals count only as "
             "they already exist on origin/development)"

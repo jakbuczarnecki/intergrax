@@ -643,7 +643,8 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
     base_block, _ = parse_approval_block(base) if base else (None, [])
     if base_block is None:
         # T-IGX-177-A: no per-package approval route besides the mandate; only blocks already on the base count.
-        verdict.fail("C1: new per-package approval: use a mandate or Operator merge", EXIT_HUMAN)
+        if block is not None:
+            verdict.fail("C1: new per-package approval: use a mandate or Operator merge", EXIT_HUMAN)
         return True
     if block is None or block.raw != base_block.raw:
         verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
