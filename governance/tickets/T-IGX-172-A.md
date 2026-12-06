@@ -59,6 +59,11 @@ independent audit by a separate session and the Operator merge are open, then th
   `[INFO] historical Ref evidence`, 0 errors.
 - Known limit (by design of the plan): a rerun of an old run whose head is behind a later `origin/development`
   falls back to the merge-base, which has no list, so it stays strict; a fresh run on the current head is needed.
+- Audit FAIL fix (on top of `a56240b82`): F1 `TRUSTED_EVIDENCE_REF` is now the full ref
+  `refs/remotes/origin/development` (a tag `origin/development` cannot shadow it; `git show` reads the resolved
+  sha); F2 tests added (tag shadow with a widened list, PR head extends {A} to {A,B} so B fails, no trusted ref keeps
+  every commit strict); F3 (`.github/` range base) out of scope. The test contract, `--mode push` and ruff
+  are run on the fix commit before the push; their results are in the PR #964 comment for this fix.
 
 ## Review
 

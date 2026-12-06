@@ -24,7 +24,7 @@ _CONFIG_PATH = _REPO / "governance" / "dcp-commit-ref-config.yaml"
 HISTORICAL_EVIDENCE_PATH = "governance/tickets/historical_ref_evidence.json"
 HISTORICAL_EVIDENCE_SCHEMA = "intergrax.historical_ref_evidence.v1"
 HISTORICAL_EVIDENCE_KIND = "historical_ref_evidence"
-TRUSTED_EVIDENCE_REF = "origin/development"
+TRUSTED_EVIDENCE_REF = "refs/remotes/origin/development"  # full ref: a tag named origin/development cannot shadow it
 _FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
