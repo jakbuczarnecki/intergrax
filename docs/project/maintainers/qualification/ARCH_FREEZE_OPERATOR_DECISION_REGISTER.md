@@ -13,7 +13,7 @@
 - **Status vocabulary.** `DECIDED` = the Operator accepted the option (record only). `COMPLETE` / `EXECUTED` = the action is done and recorded elsewhere. `SUPERSEDED` = replaced by a later authority; the original row is kept. `COMPENSATING` = satisfied through a compensating control, not the original action. `OPEN` = no decision yet. `WITHDRAWN` = a proposed decision removed before signature; the row is kept. Nothing here is a PASS, closure or independent verification.
 - **Row history.** The eight original rows (OD-IC-01 .. OD-ARCH-FREEZE-01) are kept. Their previous status is shown in the `Status` cell after `was`. The original columns PURPOSE / PREREQUISITES / EVIDENCE / ROLE / SIGNATURE / TIMING / CONSEQUENCE are folded into `Question` and `Authority / record`.
 - **Record published by PR #615.** Rows OD-REM-01..08, C1–C10 and DS-1..DS-6 (DP-01..DP-68) are one-line pointers to the Operator decision record `docs/project/maintainers/qualification/eqo_a_remediation/OPERATOR_DECISIONS_EQOA_REMEDIATION.md@743087d57`, merged via #615 (companions `OPERATOR_ANSWERS_CODE_WAVE_TRANSCRIPTION.md` and `README.md` in the same folder).
-- **Signing.** No agent signs any decision (plan section M). Rows marked `OPEN` stay with the Operator or a recorded delegate.
+- **Signing.** No agent signs any decision (plan section M). Rows marked `OPEN` stay with the Operator or a recorded delegate. Since OD-AF-M002 (2026-12-06) no delegate signs ARCH-FREEZE work: `OPEN` rows stay with the Operator; delegate entries below are historical.
 - **Architecture decisions.** Rows prefixed `AD-AF-` record Architecture Authority rulings for the ARCH-FREEZE program (not Operator chat decisions). They do not substitute for independent audit PASS, FRZ promotion or formal node closure.
 
 ## Register
@@ -286,7 +286,7 @@ OD-AF-23 was decided on 2026-11-26; its row stays in this table to keep row hist
 
 MEP-AF2 v2.1 section M1 lists the following as decided, to be published as record-only: OD-PDC-X-CLOSE, OD-ROUTE-DS3, OD-QUALX-ACCEPT-2026-11-07, IIAC-OD-PDC-X-P8-ACT-N11, the Path B authorization of 2026-10-22 (with DP-34/DP-35) and OD-PDC-ARCHF-01. ("C10/C15 kept" is recorded through DP-62 in the DS-6 row above.) Their text was not part of the source files used for this batch, so no rows are written for them yet and no status is asserted here.
 
-Other items stay open by design: per-wave ticket `Approved:` lines and every AR/AB authorization not listed above.
+**SUPERSEDED by OD-AF-M002 (2026-12-06)** - historical record, not an instruction; Other items stay open by design: per-wave ticket `Approved:` lines and every AR/AB authorization not listed above.
 
 
 ### Execution evidence — AF-W3-PT-FC3-F-CORRECTIVE-02 (2026-11-28)
