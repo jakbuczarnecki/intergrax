@@ -216,9 +216,14 @@ DOC_DOMAIN_RULES: Final[tuple[tuple[str, str], ...]] = (
 )
 # Exact-stem foundation docs (no broad prefix). INTELLIGENCE-X is PROPOSED (not ratified, not
 # certified); its classification here is index-only. SDD autonomous-delivery docs are
-# governance/process docs (no PDC semantic scope), also index-only.
+# governance/process docs (no PDC semantic scope), also index-only. The Developer Experience &
+# Adoption roadmap is a public-onboarding program doc (no PDC semantic scope), also index-only.
 DOC_FOUNDATION_EXACT_STEMS: Final[frozenset[str]] = frozenset(
-    {"INTEGRAX_INTELLIGENCE", "SDD_AUTONOMOUS_DELIVERY_ROADMAP"}
+    {
+        "DEVELOPER_EXPERIENCE_AND_ADOPTION_ROADMAP",
+        "INTEGRAX_INTELLIGENCE",
+        "SDD_AUTONOMOUS_DELIVERY_ROADMAP",
+    }
 )
 DOC_FOUNDATION_PREFIXES: Final[tuple[str, ...]] = (
     "ADAPTIVE_HARNESS",

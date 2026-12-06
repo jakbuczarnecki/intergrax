@@ -59,7 +59,7 @@
     },
     "PLATFORM-FOUNDATION": {
       "INSPECTED": 2,
-      "INDEX_ONLY": 201,
+      "INDEX_ONLY": 202,
       "UNINSPECTED": 0
     }
   },
@@ -1302,6 +1302,12 @@
       "path": "docs/project/maintainers/plans/DECISION_VERIFICATION.md",
       "category": "PDC-D5",
       "status": "INSPECTED"
+    },
+    {
+      "kind": "document",
+      "path": "docs/project/maintainers/plans/DEVELOPER_EXPERIENCE_AND_ADOPTION_ROADMAP.md",
+      "category": "PLATFORM-FOUNDATION",
+      "status": "INDEX_ONLY"
     },
     {
       "kind": "document",
