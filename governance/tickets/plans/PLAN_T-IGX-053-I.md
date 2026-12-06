@@ -81,3 +81,7 @@ Who fixes the `redis` import that keeps `check_integration_vendor_imports.py` re
 Product fixes, gate script changes, `unit-tests.yml`, baseline promotion (`T-IGX-052-A`), M3 pin.
 
 Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, G2 or M3. An implementer never approves or independently reviews their own work. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-053-I.md` and no AI-tool attribution.
+
+## 9. Amendment A1 (under mandate M-002, 2026-12-06)
+
+Answers section 8: the `redis` import is fixed in this ticket, not by a separate product ticket. `client.py` (a named provider vendor boundary module) exports `type RedisClient = redis.Redis`; `bundle.py` annotates with it and no longer imports `redis`. No allowlist or waiver. `check_integration_vendor_imports.py` is then wired as the fifth `boundary-gates` step; the contract test pins five gate commands and proves the vendor gate green on the clean tree and red on a seeded violation. Added write set: `intergrax/integrations/providers/key_value_cache/redis/bundle.py`, `intergrax/integrations/providers/key_value_cache/redis/client.py`. Test contract additions: the five scripts exit 0; `tests/unit/integrations/providers/key_value_cache/test_redis.py`.

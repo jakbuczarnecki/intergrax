@@ -4,7 +4,7 @@
 # boundary-gates (ARCH-FREEZE W5 PT-S06, ticket T-IGX-053-I): the tier-boundary gates on every pull request.
 # Required status of this check is a repository ruleset setting recorded outside this file.
 # It has no `paths:` filter and no job-level `if:` so that it can become required without the never-reported hazard.
-# check_integration_vendor_imports.py is not wired: wiring a further gate needs an amendment of the ticket plan.
+# check_integration_vendor_imports.py is wired after the redis bundle import fix (plan amendment A1).
 
 name: boundary-gates
 
@@ -49,3 +49,6 @@ jobs:
 
       - name: Tier boundary - agent registry bypass
         run: uv run --frozen python scripts/maintenance/check_agent_registry_bypass.py
+
+      - name: Tier boundary - integration vendor imports
+        run: uv run --frozen python scripts/maintenance/check_integration_vendor_imports.py

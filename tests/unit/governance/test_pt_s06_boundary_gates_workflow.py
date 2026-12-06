@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -12,7 +14,8 @@ import yaml
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_WORKFLOWS = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+_ROOT = Path(__file__).resolve().parents[3]
+_WORKFLOWS = _ROOT / ".github" / "workflows"
 _WORKFLOW = _WORKFLOWS / "boundary-gates.yml"
 _PIN_SOURCE = _WORKFLOWS / "ticket-governance.yml"
 _NAME = "boundary-gates"
@@ -21,8 +24,8 @@ _SCRIPTS = (
     "check_agents_no_tier3_imports",
     "check_agents_vendor_imports",
     "check_agent_registry_bypass",
+    "check_integration_vendor_imports",
 )
-_UNWIRED = "check_integration_vendor_imports"
 _GATE_COMMANDS = tuple(f"uv run --frozen python scripts/maintenance/{name}.py" for name in _SCRIPTS)
 
 
@@ -84,9 +87,30 @@ def test_workflow_contract() -> None:
     _assert_contract(_read())
 
 
-def test_integration_vendor_gate_not_wired() -> None:
-    commands = [str(step.get("run", "")) for step in yaml.safe_load(_read())["jobs"][_NAME]["steps"]]
-    assert not any(_UNWIRED in command for command in commands)
+def _load_vendor_gate() -> ModuleType:
+    path = _ROOT / "scripts" / "maintenance" / "check_integration_vendor_imports.py"
+    spec = importlib.util.spec_from_file_location("_pt_s06_vendor_gate", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_integration_vendor_gate_green_on_clean_tree() -> None:
+    assert _load_vendor_gate().main() == 0
+
+
+def test_integration_vendor_gate_red_on_seeded_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = _load_vendor_gate()
+    provider = tmp_path / "intergrax" / "integrations" / "providers" / "key_value_cache" / "redis"
+    provider.mkdir(parents=True)
+    (provider / "bundle.py").write_text("import redis\n", encoding="utf-8")
+    (provider / "client.py").write_text("import redis\n", encoding="utf-8")
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(gate, "INTERGRAX", tmp_path / "intergrax")
+    assert gate.main() == 1
+    violations = gate._scan_scope("integrations")
+    assert len(violations) == 1 and "bundle.py" in violations[0]
 
 
 @pytest.mark.parametrize("mutation", sorted(_MUTATIONS))
