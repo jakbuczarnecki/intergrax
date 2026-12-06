@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import subprocess
 from collections.abc import Sequence
 from datetime import date
@@ -566,6 +567,18 @@ Q = "docs/project/maintainers/qualification"
 OTHER = "governance/tickets/T-IGX-998-A.md"
 DELEGATION_KEY = f"{'c' * 40}:{DELEGATION_REC}"
 FAST = "Regression gate / governance-fast"
+B4 = "Regression gate / evol-x-b4-preflight"
+ENT_FAST = "Enterprise audit (ENT-AUDIT-X) / ent-audit-fast"
+INFO_RE = re.compile(r"informational_checks:\n(?:  - .*\n)+")
+
+
+def with_informational(policy: str, replacement: str) -> str:
+    """Replace the whole informational_checks block of the policy text with ``replacement``."""
+    out, n = INFO_RE.subn(replacement, policy, count=1)
+    assert n == 1 and out != policy
+    return out
+
+
 NODE = "tests/unit/x/test_y.py::test_z"
 TODAY = date(2026, 12, 5)
 
@@ -592,7 +605,7 @@ def fast_required(policy: str = POLICY) -> str:
         "required_checks:\n  - ticket-governance / ticket-governance\n",
         f"required_checks:\n  - ticket-governance / ticket-governance\n  - {FAST}\n",
     )
-    out = out.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks: []\n")
+    out = with_informational(out, "informational_checks: []\n")
     assert out != policy and f"  - {FAST}\n" in out
     return out
 
@@ -1293,8 +1306,10 @@ def test_p157_required_again_governance_fast_blocks_red_and_missing() -> None:
     "policy",
     [
         POLICY.replace("required_checks:\n", f"required_checks:\n  - {FAST}\n", 1),  # required and informational
-        POLICY.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks: nope\n"),
-        POLICY.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks:\n  - 7\n"),
+        POLICY.replace("required_checks:\n", f"required_checks:\n  - {B4}\n", 1),
+        POLICY.replace("required_checks:\n", f"required_checks:\n  - {ENT_FAST}\n", 1),
+        with_informational(POLICY, "informational_checks: nope\n"),
+        with_informational(POLICY, "informational_checks:\n  - 7\n"),
     ],
 )
 def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
@@ -1303,3 +1318,50 @@ def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
     assert run(runner, policy=policy) == am.EXIT_HUMAN
     assert "[FAIL] C8: merge policy" in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+# --- T-IGX-169-A: the two slow non-required checks are informational too; every other non-green check still blocks ---
+
+
+def test_p169_policy_lists_slow_checks_as_informational_not_required() -> None:
+    policy = am.load_policy(POLICY)
+    assert policy.informational_checks == (FAST, B4, ENT_FAST)
+    assert not set(policy.informational_checks) & set(policy.required_checks)
+
+
+@pytest.mark.parametrize("name", [B4, ENT_FAST])
+@pytest.mark.parametrize("state", [{"conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}])
+def test_p169_red_or_pending_slow_check_does_not_block_merge(name: str, state: dict) -> None:
+    runner = FakeRunner(_rollup_state(make_pr(), name, **state))
+    assert run(runner) == am.EXIT_OK, runner.err
+    assert any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+@pytest.mark.parametrize("name", [B4, ENT_FAST])
+def test_p169_slow_check_absent_from_rollup_does_not_block_merge(name: str) -> None:
+    pr = make_pr()
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != name]
+    assert run(FakeRunner(pr)) == am.EXIT_OK
+
+
+def test_p169_all_informational_checks_pending_together_do_not_block_merge() -> None:
+    pr = make_pr()
+    for name in (FAST, B4, ENT_FAST):
+        _rollup_state(pr, name, status="IN_PROGRESS", conclusion="")
+    assert run(FakeRunner(pr)) == am.EXIT_OK
+
+
+@pytest.mark.parametrize("name", ["Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate", "Regression gate / ci-smoke"])
+def test_p169_required_check_still_blocks_when_pending(name: str) -> None:
+    runner = FakeRunner(_rollup_state(make_pr(), name, status="IN_PROGRESS", conclusion=""))
+    assert run(runner) == am.EXIT_FAIL
+    assert f"[FAIL] C3: check '{name}'" in runner.err
+
+
+def test_p169_unlisted_pending_check_still_blocks_next_to_informational_ones() -> None:
+    pr = make_pr()
+    pr["statusCheckRollup"] += checks(["Regression gate / unlisted-job"], conclusion="")
+    pr["statusCheckRollup"][-1]["status"] = "IN_PROGRESS"
+    runner = FakeRunner(pr)
+    assert run(runner) == am.EXIT_FAIL
+    assert "[FAIL] C3: check 'Regression gate / unlisted-job'" in runner.err
