@@ -17,6 +17,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TEN-02 (T-IGX-078-D) and FRZ-DEBT-03 (T-IGX-051-H) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 17 RED_AT_PREFIX, 3 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-TYP-05 (T-IGX-051-G) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 18 RED_AT_PREFIX, 2 EVIDENCE_MISSING.
 - Update 2026-12-05 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-DEBT-04 (T-IGX-051-F) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 19 RED_AT_PREFIX, 1 EVIDENCE_MISSING.
+- Update 2026-12-06 (OP-B settlement, evidence ticket T-IGX-073-E): FRZ-BND-06 (T-IGX-043-J amendment A2) recorded as RED_AT_PREFIX with tracked logs; recorded rows now 20 RED_AT_PREFIX, 0 EVIDENCE_MISSING.
 
 ## Summary
 
@@ -24,7 +25,7 @@ Earlier RED_FIRST records are not edited. This record is not a waiver and adds n
 |---|---|---|---|
 | FRZ-BND-04 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-BND-05 | RED_AT_PREFIX | 13b3789c60910ccd3882bfd39641fb5f8d3530fc | T-IGX-043-H |
-| FRZ-BND-06 | EVIDENCE_MISSING | - | T-IGX-043-J |
+| FRZ-BND-06 | RED_AT_PREFIX | 020c88d86976 | T-IGX-043-J |
 | FRZ-CFG-06 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-02 | RED_AT_PREFIX | 0cee41a88274 | - |
 | FRZ-CTR-06 | RED_AT_PREFIX | 0cee41a88274 | - |
@@ -83,11 +84,16 @@ Mechanism-aligned prefix FAILED on four unauthorized Tier-2 `RuntimeContext.buil
 Historical non-counted nodes retained below.
 
 <a id="frz-bnd-06"></a>
-### FRZ-BND-06 - EVIDENCE_MISSING
+### FRZ-BND-06 - RED_AT_PREFIX
 
-Mechanism: transport adapters do not own runtime semantics (NT-BND-06-1).
+Mechanism: transport adapters do not own runtime semantics: a transport adapter selected by any of the three adapter rules that imports or annotates RuntimeEvent, or reads events through a RuntimeEventPersistence handle instead of the runtime-owned read helpers, turns the transport-semantics gate red (NT-BND-06-1).
 
-The W5 nodes fail on OTLP export payload typing. None shows a gate turning red because a transport adapter constructs or interprets a RuntimeEvent or envelope (NT-BND-06-1).
+Mechanism-aligned prefix FAILED: the gate, reading every adapter rule, named intergrax/debug/router.py and applications/local_workspace_application/serving/runtime_event_metadata.py as transport modules holding runtime event semantics. The identical test PASSED once those reads moved into intergrax/runtime/events (T-IGX-043-J amendment A2). The earlier W5 nodes fail on OTLP export payload typing and stay not counted.
+
+- Witness: `tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics`, blob `18919b8d9d01010e8b7b824d10785882ab9186e2`.
+- Prefix `020c88d86976130393db8cf0b025bf2f3cbb8c8d`: FAILED (1 failed, 61 passed in 24.67s). Fix and pin `c14e15f49793555c125215e0bbad0606c271e560`: PASSED (62 passed in 21.87s).
+- Logs: `RED_FIRST_EXECUTION_FRZ-BND-06_prefix_020c88d8.log`, `RED_FIRST_EXECUTION_FRZ-BND-06_pin_c14e15f4.log`.
+- The failure names only the two modules above (ten lines, no other offender).
 
 - `tests/unit/runtime/architecture/test_harness_w5_typed_observability_transport_gate.py::test_g1_otlp_transport_port_export_parameter` - not counted; prefix `307a871c059f` FAILED (run exit 1), pin PASSED (run exit 1); test blob `50d9dab5bca0fe954c73a6b7328af968392658e2` from `5a87046ba6b5`; log sha256 `b8c158e653827ca31f7ae2a552d1848ad7571aee3ec7f34ba990bd6562799772`
 

@@ -327,6 +327,16 @@ One pytest over the gate file, the new runtime test, `tests/unit/debug/test_api.
 - `MCP-SERVER-X` mapping (A8-022): the MCP adapter roots are inside this gate. Residual R-P8-01 still closes only after check X-A8-022 and an independent audit (MEP-AF2 v2.1, WP12-Q16); this amendment does not close it.
 - `PLAN_T-IGX-050-C` states 60 declared exceptions. That was true when its package was published; `EX-D6-05` makes the register hold one more. The signed 050-C plan is a historical record and is not edited. The correction needed is in `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md`: a dated Table A row for `EX-D6-05` and the count 61. Owner: `T-IGX-050-C` (owner of that document), by its own amendment; not done here.
 
+### 12.9 Authorization, review findings and execution notes (2026-12-06)
+
+- Authorization: mandate `governance/mandates/M-002.yaml` (OD-AF-M002) replaces the recorded-approval and delegate-signature conditions of sections 11 and 12; the review and qualification conditions stay.
+- Review findings: A2 was reviewed CHANGES_REQUIRED before M-002 (PR #927 body). No findings text exists in the PR comments, the decision register row E-8(a), `PLAN_T-IGX-152-B.md` or the records they link, so no finding is addressed here and sections 12.1 to 12.8 apply unchanged. No requirement is narrowed.
+- Inventory: a module under a `tests` directory, a `conftest.py` and a `test_*.py` or `*_test.py` file are test modules and are not selected. At base `f708701c6` rules 1, 2 and 3 select 201, 140 and 138 modules; their union is 402.
+- Item 5 is scope-aware: a handle name is visible in the function that annotates it and in nested functions that do not rebind it by a parameter; a `self` field is visible in its class. A sibling handler whose parameter of the same name has another type is not a handle use.
+- `NT-BND-06-1` reports every offending line in its assertion message, so the prefix log names each offending module.
+- `NT-BND-06-3` reads 139 decorated handlers at base `f708701c6` and finds no untyped payload parameter.
+- Extra node: `test_nt_bnd_06_2_missing_rule_root_fails` (a missing `applications/*/hosting` root fails) and `test_nt_bnd_06_2_repository_rules_each_select_modules`; synthetic negatives of `NT-BND-06-3` are `test_nt_bnd_06_3_refuses_untyped_handler_payload`.
+
 ## Plan digest
 
 Computed with `uv run python scripts/governance/plan_digest.py governance/tickets/plans/PLAN_T-IGX-043-J.md`. The value is recorded outside this file, because a plan cannot contain its own digest.

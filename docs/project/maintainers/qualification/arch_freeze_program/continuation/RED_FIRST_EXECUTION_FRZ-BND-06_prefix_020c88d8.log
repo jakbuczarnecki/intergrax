@@ -1,0 +1,46 @@
+$ git rev-parse HEAD (prefix)
+020c88d86976130393db8cf0b025bf2f3cbb8c8d
+$ uv run --frozen pytest tests/unit/architecture/test_rw_gates_transport_semantics.py
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
+cachedir: build\pytest\58924-15d75217\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-a0af659e01ef11680
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collected 62 items
+
+tests\unit\architecture\test_rw_gates_transport_semantics.py F.......... [ 17%]
+...................................................                      [100%]
+
+================================== FAILURES ===================================
+_____ test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics _____
+
+    def test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics() -> None:
+        offenders = transport_offenders(transport_modules())
+    
+>       assert offenders == [], "transport modules holding runtime event semantics:\n" + "\n".join(offenders)
+E       AssertionError: transport modules holding runtime event semantics:
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 11: imports intergrax.runtime.events.runtime_event.RuntimeEvent
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 116: annotates RuntimeEvent
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 124: annotates RuntimeEvent
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 52: annotates RuntimeEvent
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 128: uses a RuntimeEventPersistence handle
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 129: uses a RuntimeEventPersistence handle
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 134: uses a RuntimeEventPersistence handle
+E         applications/local_workspace_application/serving/runtime_event_metadata.py: line 135: uses a RuntimeEventPersistence handle
+E         intergrax/debug/router.py: line 394: uses a RuntimeEventPersistence handle
+E         intergrax/debug/router.py: line 396: uses a RuntimeEventPersistence handle
+E       assert ['application... handle', ...] == []
+E         
+E         Left contains 10 more items, first extra item: 'applications/local_workspace_application/serving/runtime_event_metadata.py: line 11: imports intergrax.runtime.events.runtime_event.RuntimeEvent'
+E         Use -v to get more diff
+
+tests\unit\architecture\test_rw_gates_transport_semantics.py:386: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+=========================== short test summary info ===========================
+FAILED tests/unit/architecture/test_rw_gates_transport_semantics.py::test_nt_bnd_06_1_transport_adapters_hold_no_runtime_event_semantics
+======================== 1 failed, 61 passed in 24.67s ========================
+exit=1
