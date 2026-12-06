@@ -1,5 +1,42 @@
 # T-IGX-043-J — ARCH-FREEZE remediation PT-WF (W-F harness and evaluation wave)
 
+Mandate: governance/mandates/M-002.yaml
+Implementer session: local_a3ac3355-af27-5728-914f-7d3a3eeb1f3e
+Previous implementer sessions: local_3271e255-3e28-4a68-bff2-fc03f72acb0e
+History: preserve
+
+Handover (2026-12-06): a new implementer sub-agent session (worktree `agent-a0af659e01ef11680`; the id above is the name-based UUID of that sub-agent, because a sub-agent has no host session id of its own) executes plan amendment A2 (section 12) for `FRZ-BND-06`. `History: preserve` keeps the red-first R2 and G2 SHAs in the merge.
+
+## Write set
+
+Amendment A2 (plan section 12.6; the 11.5 queue adapter items are already on `development`):
+
+- `tests/unit/architecture/test_rw_gates_transport_semantics.py`
+- `tests/unit/runtime/events/test_transport_read.py`
+- `intergrax/runtime/events/transport_read.py`
+- `intergrax/runtime/events/tool_event_summary.py`
+- `intergrax/debug/router.py`
+- `applications/local_workspace_application/serving/runtime_event_metadata.py`
+- `applications/local_workspace_application/tests/test_runtime_event_metadata.py`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/` (only the two new FRZ-BND-06 prefix and pin red-first logs of section 12.5)
+- `governance/tickets/T-IGX-043-J.md`
+- `governance/tickets/plans/PLAN_T-IGX-043-J.md`
+
+Ledger settlement records, owned by `T-IGX-073-E` (its own `Ref:` trailer; precedent commits `28237aa38`, `d250e49cb`, `b2358bc0e`, `7e322a808`):
+
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`
+- `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`
+- `docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.json`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/RED_FIRST_GA2R_RESULT.md`
+- `tests/unit/governance/test_build_rw_plan.py`
+- `governance/tickets/T-IGX-073-E.md`
+
+## Review
+
+Pending: independent review of the PR (reviewer session must differ from every implementer session above). Amendment A2 was reviewed CHANGES_REQUIRED before M-002 (PR #927 body); no findings text was found in `gh pr view 927 --comments`, the decision register row E-8(a), `PLAN_T-IGX-152-B.md` or the records they link, so plan section 12 is executed as written, with the execution notes of section 12.9.
+
 ## Scope
 
 Delivery ticket for master-plan node **PT-WF** (WP-12 W3, AR-44): tenant **G-09** fail-closed on harness evaluation wiring (**EX-L-09**), owner-repair batch for FRZ rows in WP-4 section C (OWN/CTR/DOC-05/DEBT/PLG/PRD/SEC-04/TEN families), and Campaign-B-conditional fixes **E2–E4** when B-1 confirms.
@@ -42,19 +79,13 @@ Designated session: one fresh, independent signing session started after the com
 
 Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
 
-## Approved
+## Legacy approval record (historical, superseded by mandate M-002)
 
-Approved: operator-delegate @ 2026-12-05T08:41:18+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556
-Delegate session: local_ddcf54c3-0c4e-4547-8126-cd958d716ebf
+Migrated to mandate `governance/mandates/M-002.yaml` (T-IGX-178-A migration rule, `governance/mandates/README.md`). The last legacy approval was an operator-delegate signature @ 2026-12-05T08:41:18+01:00 (delegate session `local_ddcf54c3-0c4e-4547-8126-cd958d716ebf`, standing delegation record at `73e60377e`); it is historical, not an authorization. The `Plan digest:` line above is a historical record of that approval; under M-002 the plan text at the PR head governs.
 
 Superseded approval (historical; ticket `Plan digest:` line before this signature was `a090ddd27cdb89434f49bb9f1b8bde8220a2ea14cfb45bc10dc8256ceaab4254`): operator-delegate @ 2026-12-04T19:27:29+01:00 | Delegation: docs/project/maintainers/qualification/arch_freeze_program/AF_STANDING_SIGNING_DELEGATION_RECORD.md@73e60377ed59bc31e909e74556509cd10c7c6556 | Delegate session: local_2ab6fe88-c831-4fa5-a4fc-5fb2cd0d84b7
 
 Superseded approval (historical; ticket `Plan digest:` line before this signature was `3f0265cdddf89229ec4921274e4cce4356574aba9b54cb887a5faf2bf786277d`): operator @ 2026-11-21T12:00:00+01:00 | Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
-
-## Implementer session
-
-Implementer session: local_3271e255-3e28-4a68-bff2-fc03f72acb0e
 
 ## Test contract
 
