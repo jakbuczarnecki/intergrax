@@ -207,7 +207,13 @@ def test_at_a10_merge_denied(case: str, tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("command", "code"),
-    [(MERGE_CMD, 2), ("python -m scripts.governance.agent_merge --pr 1", 2), ("git status", 0)],
+    [
+        (MERGE_CMD, 2),
+        ("python -m scripts.governance.agent_merge --pr 1", 2),
+        ("uv run python -m scripts.governance.igx_gov review-record --pr 1", 2),  # T-IGX-178-A
+        ("python scripts/governance/igx_gov/review_record.py --pr 1", 2),
+        ("git status", 0),
+    ],
 )
 def test_at_a10_guard_file_missing_blocks_merge_only(command: str, code: int) -> None:
     """The inline runner in .claude/settings.json exits 2 for merges when igx_bash_guard.py cannot be found."""
@@ -222,6 +228,23 @@ def test_at_a10_guard_file_missing_blocks_merge_only(command: str, code: int) ->
         )
         done = subprocess.run(inline, shell=True, cwd=outside, input=payload, text=True, env=env, check=False)  # noqa: S602
     assert done.returncode == code
+
+
+REVIEW_CMD = (
+    "uv run python -m scripts.governance.igx_gov review-record --pr 1 --ticket governance/tickets/T-IGX-900-A.md "
+    f"--sha {'a' * 40} --session {SESSION}"
+)
+
+
+def test_t_igx_178_a_review_record_is_bound_like_merge(tmp_path: Path) -> None:
+    repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
+    _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
+    assert not _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
+    assert _denied(_pub(REVIEW_CMD, repo, session="other-cli", APPDATA=str(appdata)))
+    assert _denied(_pub(REVIEW_CMD.replace(f" --session {SESSION}", ""), repo, APPDATA=str(appdata)))
+    assert _denied(_pub("python -m scripts.governance.igx_gov.review_record --pr 1", repo, APPDATA=str(appdata)))
+    (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
+    assert _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
 
 
 def test_at_a10_settings_allow_only_igx_gov_merge_and_deny_powershell_merge() -> None:
@@ -495,3 +518,12 @@ CLOSURE_DENIED = [
 def test_closure_fail_closed(tmp_path: Path, command: str, posix: bool) -> None:
     tool = "Bash" if posix else "PowerShell"
     assert _denied(_pub(command, tmp_path, tool=tool, IGX_HOOKS="off"))
+
+
+def test_t_igx_178_a_review_record_fallbacks() -> None:
+    guard = _load_guard()
+    assert guard._keyword_fallback("x `igx_gov review-record --pr 1")  # type: ignore[attr-defined]
+    assert guard._keyword_fallback("x `review_record.py --pr 1")  # type: ignore[attr-defined]
+    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    deny = settings["permissions"]["deny"]
+    assert "PowerShell(*igx_gov review-record*)" in deny and "PowerShell(*review_record*)" in deny

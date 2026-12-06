@@ -10,6 +10,13 @@ mandate only at a trusted ref (``refs/remotes/origin/development``, or the trust
 --since`` computes), never from the working tree or the PR head. ``governance/mandates/`` is Operator-merge-only
 (``protected_paths``), so the presence of a mandate on that ref is the Operator authorization.
 
+T-IGX-178-A: the requirement sources and the budget policy must be reachable at the trusted ref: every
+``requirements[].path`` exists there, every ``version`` is a full 40-hex commit sha that is an ancestor of the trusted
+ref and holds that path, and ``budget.policy`` exists there (``source_errors``). ``budget.limits`` is a process limit
+the agent applies and reports; no hook or gate reads cost or token data, so it is not mechanically enforced.
+A ticket may carry one ``History: preserve`` line (``history_mode``): the guarded merge then keeps the PR commits
+(merge commit) instead of the default squash.
+
 Honest limit: all agents and the Operator share one GitHub token, so this is a repository-process control (who can
 merge into ``governance/mandates/``), not proof of identity.
 """
@@ -40,9 +47,26 @@ DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 TS_RE = re.compile(
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]+)?)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
 )
+SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
 MANDATE_LINE_RE = re.compile(r"^Mandate:.*$", re.MULTILINE)
 MANDATE_REF_RE = re.compile(r"^Mandate: (governance/mandates/M-[0-9]{3}\.yaml)$")
-APPROVED_RE = re.compile(r"^Approved:", re.MULTILINE)
+APPROVED_RE = re.compile(r"^(?:Approved|Delegation|Delegate session):", re.MULTILINE)
+HISTORY_LINE_RE = re.compile(r"^History:.*$", re.MULTILINE)
+WRITE_SET_RE = re.compile(r"^##\s+Write set\b[^\n]*\n(.*?)(?=^##\s|\Z)", re.MULTILINE | re.DOTALL)
+_LIST_ITEM_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+_BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+
+
+@dataclass(frozen=True)
+class TrustedRef:
+    """Reader bound to a trusted ref: ``show_at(rev, path)`` (None when absent), ``is_ancestor(ancestor, ref)``."""
+
+    ref: str
+    show_at: Callable[[str, str], str | None]
+    is_ancestor: Callable[[str, str], bool]
+
+    def show(self, path: str) -> str | None:
+        return self.show_at(self.ref, path)
 
 
 @dataclass(frozen=True)
@@ -128,7 +152,12 @@ def parse_mandate(text: str, expected_id: str) -> tuple[Mandate | None, list[str
             ):
                 errors.append("each requirement must be exactly {path, version} with non-empty strings")
                 break
+            if not SHA40_RE.match(req["version"]):
+                errors.append(
+                    f"requirement {req['path']!r}: version must be a full 40-hex commit sha (free text is invalid)"
+                )
             reqs.append((req["path"], req["version"]))
+        _paths_ok(tuple(p for p, _ in reqs), "requirements.path", errors, exact_files=True)
     scope = doc["product_scope"]
     if not isinstance(scope, str) or not scope.strip():
         errors.append("product_scope must be a non-empty string")
@@ -147,6 +176,8 @@ def parse_mandate(text: str, expected_id: str) -> tuple[Mandate | None, list[str
         policy, limits = budget["policy"], budget["limits"]
         if not isinstance(policy, str) or not policy.strip():
             errors.append("budget.policy must be a non-empty path reference")
+        else:
+            _paths_ok((policy,), "budget.policy", errors, exact_files=True)
         if limits in ("null", "~", ""):
             limits = None
         elif not isinstance(limits, str):
@@ -203,8 +234,56 @@ def ticket_mandate_ref(ticket_text: str) -> tuple[str | None, str | None]:
     if not match:
         return None, "'Mandate:' must be 'Mandate: governance/mandates/M-NNN.yaml'"
     if APPROVED_RE.search(text):
-        return None, "ticket has both 'Mandate:' and 'Approved:' (ambiguous authorization)"
+        return None, (
+            "ticket has both 'Mandate:' and 'Approved:' or a legacy 'Delegation:'/'Delegate session:' line (ambiguous "
+            "authorization; a migrated ticket drops its legacy approval block)"
+        )
     return match.group(1), None
+
+
+def _without_editable_sections(text: str) -> str:
+    """Ticket text without ``## Review`` and ``## Lifecycle state`` (editable after a PASS; T-IGX-178-A)."""
+    parts = re.split(r"(?m)^(?=##\s)", text.replace("\r\n", "\n"))
+    return "".join(p for p in parts if not re.match(r"##\s+(Review|Lifecycle state)\s*$", p.split("\n", 1)[0]))
+
+
+def history_mode(ticket_text: str) -> tuple[str, str | None]:
+    """C7 merge method of a mandate ticket: ``("merge", None)`` for one ``History: preserve`` line, ``("squash",
+    None)`` without a ``History:`` line, else ``("squash", error)``."""
+    found = HISTORY_LINE_RE.findall(_without_editable_sections(ticket_text))
+    if not found:
+        return "squash", None
+    if len(found) > 1 or found[0].rstrip() != "History: preserve":
+        return "squash", "'History:' must be exactly one line 'History: preserve'"
+    return "merge", None
+
+
+def write_set_items(text: str) -> list[str] | None:
+    """Backticked paths in list items (and their indented continuation lines) of a ``## Write set`` section;
+    a trailing ``/`` is a prefix. None when the section is absent or lists no path."""
+    section = WRITE_SET_RE.search(text.replace("\r\n", "\n"))
+    if not section:
+        return None
+    items: list[str] = []
+    in_item = False
+    for line in section.group(1).split("\n"):
+        if _LIST_ITEM_RE.match(line):
+            in_item = True
+        elif not line.strip() or not line[:1].isspace():
+            in_item = False
+            continue
+        if in_item:
+            items.extend(t for t in _BACKTICK_RE.findall(line) if " " not in t and ("/" in t or "." in t))
+    return items or None
+
+
+def write_set_errors(m: Mandate, ticket_text: str) -> list[str]:
+    """Every ``## Write set`` item of the ticket lies inside the mandate (a prefix item is checked as a path)."""
+    items = write_set_items(ticket_text)
+    if items is None:
+        return ["ticket has no parseable '## Write set'"]
+    outside = [item for item in items if not path_in_mandate(m, item)]
+    return [f"write set items outside mandate {m.id}: {outside[:8]}"] if outside else []
 
 
 def mandate_errors(m: Mandate, today: date, operation: str) -> list[str]:
@@ -234,29 +313,55 @@ def path_in_mandate(m: Mandate, path: str) -> bool:
     return _match(norm, m.allowed_paths) and not _match(norm, m.excluded_paths)
 
 
-def load_trusted(show: Callable[[str], str | None], path: str) -> tuple[Mandate | None, list[str]]:
-    """Read and parse a mandate through ``show`` (a reader bound to a trusted ref)."""
+def source_errors(m: Mandate, trusted: TrustedRef) -> list[str]:
+    """T-IGX-178-A: requirement sources, their versions and the budget policy are reachable at the trusted ref."""
+    errors = []
+    for path, version in m.requirements:
+        if trusted.show(path) is None:
+            errors.append(f"mandate {m.id}: requirement {path} does not exist at the trusted ref")
+        if not SHA40_RE.match(version):
+            errors.append(f"mandate {m.id}: requirement {path} version is not a full commit sha")
+        elif not trusted.is_ancestor(version, trusted.ref):
+            errors.append(
+                f"mandate {m.id}: requirement {path} version {version[:12]} is not an ancestor of the trusted ref"
+            )
+        elif trusted.show_at(version, path) is None:
+            errors.append(f"mandate {m.id}: requirement {path} does not exist at its version {version[:12]}")
+    if trusted.show(m.budget_policy) is None:
+        errors.append(f"mandate {m.id}: budget.policy {m.budget_policy} does not exist at the trusted ref")
+    return errors
+
+
+def load_trusted(trusted: TrustedRef, path: str) -> tuple[Mandate | None, list[str]]:
+    """Read and parse a mandate at the trusted ref; its requirement sources and budget policy must be reachable."""
     match = MANDATE_REF_RE.match(f"Mandate: {path}")
     if not match:
         return None, [f"mandate path {path!r} is not governance/mandates/M-NNN.yaml"]
-    text = show(path)
+    text = trusted.show(path)
     if text is None:
         return None, [f"mandate {path} is not on the trusted ref (Operator-merged mandates only)"]
     mandate, errors = parse_mandate(text.replace("\r\n", "\n"), PurePosixPath(path).stem)
-    return mandate, [f"mandate {path}: {e}" for e in errors]
+    if mandate is None:
+        return None, [f"mandate {path}: {e}" for e in errors]
+    errors = source_errors(mandate, trusted)
+    return (None if errors else mandate), errors
 
 
 def check_trusted(
-    show: Callable[[str], str | None], ticket_text: str, today: date, operation: str
+    trusted: TrustedRef, ticket_text: str, today: date, operation: str
 ) -> tuple[Mandate | None, list[str]]:
-    """Ticket ``Mandate:`` reference resolved at a trusted ref and valid for ``operation`` on ``today``."""
+    """Ticket ``Mandate:`` reference resolved at a trusted ref and valid for ``operation`` on ``today``; the ticket
+    ``## Write set`` lies inside the mandate."""
     path, err = ticket_mandate_ref(ticket_text)
     if err:
         return None, [err]
     if path is None:
         return None, ["ticket has no 'Mandate:' line"]
-    mandate, errors = load_trusted(show, path)
+    mandate, errors = load_trusted(trusted, path)
     if mandate is None:
         return None, errors
-    errors = mandate_errors(mandate, today, operation)
+    errors = mandate_errors(mandate, today, operation) + write_set_errors(mandate, ticket_text)
+    _, history_err = history_mode(ticket_text)
+    if history_err:
+        errors.append(history_err)
     return (None if errors else mandate), errors

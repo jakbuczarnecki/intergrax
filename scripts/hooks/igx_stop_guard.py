@@ -9,8 +9,12 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * allow when ``status`` is ``error`` or ``aborted`` (a failed or cancelled run is never continued);
 * allow when no visible assistant text exists (payload or transcript tail), because an escalation
   cannot be told apart from an ordinary stop;
-* owner binding (T-IGX-177-A): ``start`` clears the owner; the first event with a ``session_id`` records it, and
-  events of another ``session_id`` are allowed silently (another session's stop is not this plan's);
+* owner binding (T-IGX-177-A): the first event with a ``session_id`` records the owner (or ``start --session`` /
+  ``autostart`` bind it), and events of another ``session_id`` are allowed silently (another session's stop is not
+  this plan's). T-IGX-178-A: while the active plan has an unblocked open step, ``start`` of another plan and
+  ``stop`` are refused unless ``--session`` names the recorded owner or ``--takeover`` is given (an explicit,
+  Operator-directed takeover); restarting the same plan keeps the owner. So a second session in the same checkout
+  neither takes the plan over nor silences it by accident (a process control: the flags are self-asserted);
 * a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
 * allow when that text starts with ``WAITING:`` (the plan stays active);
 * ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
@@ -34,10 +38,20 @@ Loop limit: the third consecutive block without any checkbox change is allowed o
 ``conversation_id`` and ``generation_id`` does not advance the counter. Any error allows the stop.
 ``IGX_HOOKS=off`` disables it.
 
+Root (T-IGX-178-A): ``find_root`` walks from the cwd up to the nearest directory with ``.git`` (a worktree's
+``.git`` file counts) and never beyond, so each worktree has its own active plan and a worktree nested under another
+checkout never sees that checkout's plan; ``CLAUDE_PROJECT_DIR`` is used only when the cwd is in no checkout.
+
+Autostart (T-IGX-178-A, Claude Code ``PostToolUse`` hook on ``ExitPlanMode`` in ``.claude/settings.json``, argument
+``autostart``): when an accepted plan is a multi-step checkbox plan (at least two steps, one open) and no active plan
+with an unblocked open step exists in that checkout, it becomes the active plan bound to the event ``session_id``.
+The plan file is taken from a path in the tool input/response, else the ``agent-env/plans/*.md`` file that contains
+the accepted plan text. Errors allow (fail open). Cursor: the generic guard is not registered there, so no autostart.
+
 CLI mode (used by the ``/igx-run-plan`` skill)::
 
-    python scripts/hooks/igx_stop_guard.py start <plan.md>   # write the active-plan file
-    python scripts/hooks/igx_stop_guard.py stop              # clear it
+    python scripts/hooks/igx_stop_guard.py start <plan.md> [--session <id>] [--takeover]
+    python scripts/hooks/igx_stop_guard.py stop [--session <id>] [--takeover]
     python scripts/hooks/igx_stop_guard.py status            # print the next open step
 """
 
@@ -59,26 +73,27 @@ _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
 
 
 def find_root(start: Path | None = None) -> Path | None:
-    """Directory that holds ``.tmp/session/autonomy/active-plan``: project dir variable, else cwd and parents."""
-    candidates: list[Path] = []
-    env = os.environ.get("CLAUDE_PROJECT_DIR")
-    if env:
-        candidates.append(Path(env))
+    """Directory that holds ``.tmp/session/autonomy/active-plan``: project dir variable, else the cwd and its
+    parents up to the nearest checkout root (``.git``), never beyond it (T-IGX-178-A worktree isolation)."""
     here = (start or Path.cwd()).resolve()
-    candidates += [here, *here.parents]
-    for base in candidates:
+    for base in [here, *here.parents]:
         if (base / ACTIVE).is_file():
             return base
+        if (base / ".git").exists():
+            return None  # the nearest checkout (worktree) wins over the project dir variable
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env and (Path(env) / ACTIVE).is_file():
+        return Path(env)
     return None
 
 
 def project_root() -> Path:
-    """Where a new active-plan file goes: project dir variable, else the nearest parent with ``.git``."""
-    env = os.environ.get("CLAUDE_PROJECT_DIR")
-    if env:
-        return Path(env)
+    """Where a new active-plan file goes: the nearest parent with ``.git`` (the worktree), else the project dir
+    variable, else the cwd."""
     here = Path.cwd().resolve()
-    return next((p for p in [here, *here.parents] if (p / ".git").exists()), here)
+    found = next((p for p in [here, *here.parents] if (p / ".git").exists()), None)
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    return found or (Path(env) if env else here)
 
 
 def read_plan(root: Path) -> tuple[Path, list[tuple[bool, str]]] | None:
@@ -378,25 +393,90 @@ def hook() -> int:
         return 0
 
 
+def _live_plan(root: Path) -> Path | None:
+    """The active plan when it still has an unblocked open step (another session may be working on it)."""
+    try:
+        loaded = read_plan(root) if (root / ACTIVE).is_file() else None
+        if loaded is None or not loaded[0].is_file():
+            return None
+        return loaded[0] if _open_unblocked(loaded[0], loaded[1]) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _conflict(root: Path, plan: Path | None, session: str, takeover: bool) -> str:
+    """Why ``start``/``stop`` may not replace or clear the live plan of another session (empty when allowed)."""
+    live = _live_plan(root)
+    if live is None or takeover:
+        return ""
+    owner = str(_load_state(root).get("owner") or "")
+    same = plan is not None and live.resolve() == plan.resolve()
+    if not owner and (plan is None or same):
+        return ""  # nobody bound yet: clearing or restarting the same plan
+    if owner and (session == owner or (same and not session)):
+        return ""  # the owner itself, or a restart of the same plan that keeps the owner
+    who = f"session {owner}" if owner else "an unbound session"
+    return (
+        f"active plan {live} (owned by {who}) still has open steps; not replaced or cleared. Pass --session <owner> "
+        "when this session owns it, or --takeover only on an explicit Operator decision.\n"
+    )
+
+
+def _start(root: Path, plan: Path, session: str) -> None:
+    """Write the active-plan file; keeps the recorded owner when the same plan is restarted without a session."""
+    target = root / ACTIVE
+    try:
+        current = target.read_text(encoding="utf-8").strip().splitlines()[0].strip() if target.is_file() else ""
+    except (OSError, IndexError):
+        current = ""
+    same = bool(current) and Path(current).resolve() == plan.resolve()
+    owner = session or (str(_load_state(root).get("owner") or "") if same else "")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(str(plan) + "\n", encoding="utf-8")
+    _save_state(root, {"owner": owner} if owner else {})
+
+
+def _cli_flags(args: list[str]) -> tuple[list[str], str, bool]:
+    rest, session, takeover, i = [], "", False, 0
+    while i < len(args):
+        if args[i] == "--takeover":
+            takeover = True
+        elif args[i] == "--session" and i + 1 < len(args):
+            session = args[i + 1]
+            i += 1
+        else:
+            rest.append(args[i])
+        i += 1
+    return rest, session, takeover
+
+
 def cli(argv: list[str]) -> int:
     command = argv[1]
+    if command == "autostart":
+        return autostart()
+    args, session, takeover = _cli_flags(argv[2:])
     root = find_root() or project_root()
     if command == "start":
-        if len(argv) < 3:
-            sys.stderr.write("usage: igx_stop_guard.py start <plan.md>\n")
+        if not args:
+            sys.stderr.write("usage: igx_stop_guard.py start <plan.md> [--session <id>] [--takeover]\n")
             return 2
-        plan = Path(argv[2]).resolve()
+        plan = Path(args[0]).resolve()
         if not plan.is_file() or not any(not done for done, _ in _steps_of(plan)):
-            sys.stderr.write(f"{argv[2]}: not found or has no open '- [ ]' step\n")
+            sys.stderr.write(f"{args[0]}: not found or has no open '- [ ]' step\n")
             return 1
-        target = root / ACTIVE
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(str(plan) + "\n", encoding="utf-8")
-        _save_state(root, {})
+        reason = _conflict(root, plan, session, takeover)
+        if reason:
+            sys.stderr.write(reason)
+            return 3
+        _start(root, plan, session)
         steps = _steps_of(plan)
         sys.stdout.write(f"active plan: {plan} ({sum(1 for d, _ in steps if not d)} open of {len(steps)} steps)\n")
         return 0
     if command == "stop":
+        reason = _conflict(root, None, session, takeover)
+        if reason:
+            sys.stderr.write(reason)
+            return 3
         _clear(root)
         sys.stdout.write("active plan cleared\n")
         return 0
@@ -408,8 +488,70 @@ def cli(argv: list[str]) -> int:
         nxt = next(iter(_open_unblocked(loaded[0], loaded[1])), None)
         sys.stdout.write(f"active plan: {loaded[0]}; next open step: {nxt or 'none'}\n")
         return 0
-    sys.stderr.write("usage: igx_stop_guard.py [start <plan.md> | stop | status]\n")
+    sys.stderr.write("usage: igx_stop_guard.py [start <plan.md> | stop | status | autostart] [--session <id>]\n")
     return 2
+
+
+PLANS_DIR = Path("agent-env") / "plans"
+
+
+def _plan_candidates(data: dict, root: Path) -> list[Path]:
+    """Plan files named by an ``ExitPlanMode`` event: path values first, else the repo plan holding the text."""
+    found: list[Path] = []
+    for part in (data.get("tool_input"), data.get("tool_response")):
+        if isinstance(part, dict):
+            for key, value in part.items():
+                if isinstance(value, str) and ("path" in key.lower() or "file" in key.lower()) and value.strip():
+                    path = Path(value.strip())
+                    found.append(path if path.is_absolute() else root / path)
+    if found:
+        return found
+    text = ""
+    for part in (data.get("tool_input"), data.get("tool_response")):
+        if isinstance(part, dict) and isinstance(part.get("plan"), str):
+            text = part["plan"].strip()
+            break
+    if not text or not (root / PLANS_DIR).is_dir():
+        return []
+    return sorted(p for p in (root / PLANS_DIR).glob("*.md") if text in p.read_text(encoding="utf-8"))
+
+
+def autostart_decide(root: Path, data: dict) -> dict | None:
+    """Make an accepted multi-step plan the active plan bound to the event session (None: nothing to do)."""
+    if not isinstance(data, dict) or str(data.get("tool_name") or "") != "ExitPlanMode":
+        return None
+    session = str(data.get("session_id") or "")
+    if _live_plan(root) is not None:
+        return None  # never take over a plan that still has open steps
+    for plan in _plan_candidates(data, root):
+        if not plan.is_file():
+            continue
+        steps = _steps_of(plan)
+        if len(steps) < 2 or not any(not done for done, _ in steps):
+            continue
+        _start(root, plan.resolve(), session)
+        note = (
+            f"igx stop guard: plan {plan.resolve()} is now the active plan ({sum(1 for d, _ in steps if not d)} open "
+            f"of {len(steps)} steps, owner {session or 'first stop event'}). Mark steps `- [x]`/`- [!]` as you go; "
+            "end with PLAN COMPLETE or ESCALATION: <type>."
+        )
+        return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
+    return None
+
+
+def autostart() -> int:
+    if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
+        return 0
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+        if not isinstance(data, dict):
+            return 0
+        start = Path(str(data.get("cwd") or "") or Path.cwd()).resolve()
+        root = find_root(start) or next((p for p in [start, *start.parents] if (p / ".git").exists()), start)
+        result = autostart_decide(root, data)
+        return _emit(result) if result else 0
+    except Exception:  # noqa: BLE001 - fail open: autostart must never break plan acceptance
+        return 0
 
 
 def _marks_of(plan: Path) -> list[tuple[str, str]]:

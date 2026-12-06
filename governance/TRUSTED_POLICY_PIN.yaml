@@ -10,7 +10,7 @@ pins:
   governance/GOVERNANCE-MANIFEST.yaml: ca2d6f694ca2e756a36e309a3c40076a8db874e94507978698d95d4e8300bbb0
   governance/policy-registry.yaml: 352578744414c360fcaca24c8d470b9509998f3c2b475f66dd78428b1a663b09
   governance/dcp-commit-ref-config.yaml: 0f8ebbb34c6b88f52610281ef1cdf70718c6e8bd6a6a89a63bd9fee1be22859b
-  governance/agent-control-plane/role_registry.yaml: f2fc511d315e73ca104a26bc76f85fbca1e1389912c2b617256414ffde28c84a
+  governance/agent-control-plane/role_registry.yaml: 603b34db1b06d976e6c0984707e3decff4fc66f8ff3f1fdcf12cbeeee566b00c
   governance/agent-control-plane/skill_routing_registry.yaml: 42960bb505dd8eb78f0415ca073983f48e196a9f11edab190642a0381f1b82f7
   governance/agent-control-plane/task_lifecycle.yaml: 5473a2e75fde741faf8cad56bc8231941c236419acfe7440b1c356155dceffb1
   governance/agent-control-plane/plan_approvers.yaml: ce58059b7869c6dc55f3d7c92b11defec7a8d2f7d43c5865140b9afe676a2d8a

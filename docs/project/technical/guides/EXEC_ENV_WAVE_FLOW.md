@@ -18,15 +18,18 @@ Each package gets its own branch and PR to `development`. Commits land in this o
 
 1. Implementation commits by the `Implementer session:` named in the record, limited to its write set and the
    mandate paths, each with the trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`.
-2. Review: `Review: PASS @ <sha>` plus `Reviewer session:` in the record `## Review`, by a session other than the
-   implementer.
+2. Review: a separate reviewer session (never any current or previous implementer) runs
+   `uv run python -m scripts.governance.igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <id>`,
+   which appends `Review: PASS @ <sha>` plus `Reviewer session:` to the record `## Review` and pushes that
+   ticket-only commit (T-IGX-178-A). The `igx-reviewer` subagent is an advisory pre-review only.
 3. Closure: lifecycle `closed`. Record-only commits after the reviewed sha are allowed.
 
 ## 3. Merge
 
 1. `uv run python -m scripts.governance.igx_gov merge --dry-run` on the PR must exit 0.
 2. Run the real `uv run python -m scripts.governance.igx_gov merge`.
-3. The merging session is never the implementer; for a mandate record the reviewer may merge after its own PASS.
+3. The merging session is never an implementer; for a mandate record the reviewer may merge after its own PASS.
+4. The merge squashes by default; a record with `History: preserve` is merged with a merge commit.
 
 ## 4. Human-merge causes
 
@@ -39,7 +42,10 @@ Each package gets its own branch and PR to `development`. Commits land in this o
 - The PR carries no review (C4), or the record lacks `Implementer session:` or `## Review`.
 
 Tickets authorized before the mandate model keep their recorded legacy approval (`/igx-devos-package-delivery`,
-Legacy contracts); no new package uses that path.
+Legacy contracts) or migrate to a mandate (`governance/mandates/README.md`); no new package uses that path.
+
+Budget: the mandate `budget.policy` must exist; `budget.limits` is a process limit. No gate reads cost or token
+data, so cost is not mechanically enforced.
 
 ## References
 

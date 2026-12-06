@@ -13,7 +13,12 @@ must hold, otherwise nothing is merged:
   ``origin/development`` only and must be valid today and permit ``guarded_merge``; ``Mandate:`` and ``Implementer
   session:`` equal the base ticket when it exists there; ``Mandate:`` together with ``Approved:`` is an error. The
   legacy approval path serves only tickets already on ``origin/development``: a ticket new in the PR without
-  ``Mandate:`` is exit 3 ("new package without a mandate");
+  ``Mandate:`` is exit 3 ("new package without a mandate"). T-IGX-178-A: a ticket already on the base without
+  ``Mandate:`` may migrate (add ``Mandate:``, drop its legacy approval block) when the mandate is valid at the base and
+  covers the ticket ``## Write set``; a base ``Mandate:`` line never changes or disappears. The mandate's requirement
+  sources (path at the base, ``version`` a full sha that is an ancestor of the base and holds the path) and its
+  ``budget.policy`` must exist (``mandate.source_errors``). ``Implementer session:`` may change only by a recorded
+  handover (``Previous implementer sessions:`` = base history + base implementer, ``handover_error``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
 - C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
@@ -23,14 +28,17 @@ must hold, otherwise nothing is merged:
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
-  merge after its own PASS (the implementer session never);
+  merge after its own PASS (the implementer session never). T-IGX-178-A: reviewer and merging session differ from
+  EVERY implementer session (current and previous) of the base and the head ticket. The reviewer records its PASS
+  with ``igx_gov review-record`` (a ticket-only commit on the PR branch; ``igx_gov/review_record.py``);
 - C6 not a draft, mergeable (no conflicts), merge state ``CLEAN``/``HAS_HOOKS``/``BEHIND``, base ``development``. A head
   behind the base tip is accepted (T-IGX-174-A): the ``development`` ruleset does not require up to date either, and
   ``development`` push CI checks the merged result;
 - C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
   an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise
   (personal-form approval, range/wildcard/prose naming); both bodies end with the ``Ref:`` trailer; never
-  ``--admin`` or ``--auto``. Mandate tickets always ``--squash``. No roadmap record path is hard-coded;
+  ``--admin`` or ``--auto``. Mandate tickets ``--squash`` by default and ``--merge`` when the ticket carries the line
+  ``History: preserve`` (T-IGX-178-A, ``mandate.history_mode``). No roadmap record path is hard-coded;
 - C8 default deny: every changed path (old and new side of a rename, case-folded) must match ``agent_mergeable`` and
   no ``never_agent_mergeable`` / ``protected_paths`` entry, and no other ticket's approval or review fields change;
   else exit 3 (human merge). The changed paths are the union of ``gh pr view`` files (capped at 100) and
@@ -79,6 +87,8 @@ from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
     POST_PLAN_STATES,
+    all_implementer_sessions,
+    handover_error,
     implementer_session,
     parse_approval_block,
     parse_state,
@@ -118,6 +128,7 @@ ARTIFACT_RE = re.compile(r"^governance-fast-[0-9a-f]{40}-([0-9]+)-([0-9]+)$")
 TICKET_PATH_RE = re.compile(r"^governance/tickets/t-igx-[0-9]{3}-[a-z]\.md$")
 TICKET_FIELD_PREFIXES = (
     "Approved:", "Delegation:", "Delegate session:", "Implementer session:", "Plan:", "Plan digest:", "Mandate:",
+    "Previous implementer sessions:", "History:",
 )  # fmt: skip
 RUN_ID_RE = re.compile(r"/actions/runs/([0-9]+)(?:/|$)")
 STAGE_RE = re.compile(r"^W[0-8]$")
@@ -648,15 +659,63 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
         return True
     if block is None or block.raw != base_block.raw:
         verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
-    for prefix in ("Implementer session:", "Delegation:", "Delegate session:", "Approved:"):
+    for prefix in ("Delegation:", "Delegate session:", "Approved:"):
         if [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)] != [
             ln for ln in ticket_protected_fields(base)[0] if ln.startswith(prefix)
         ]:
             verdict.fail(f"C1: '{prefix}' differs from the approved value on origin/development", EXIT_HUMAN)
+    # T-IGX-178-A: no handover on the legacy path (no approval names a new implementer); migrate to a mandate first.
+    check_implementer_binding(base, text, verdict, "the approved value on origin/development", handover=False)
     for regex, name in ((PLAN_RE, "Plan:"), (DIGEST_RE, "Plan digest:")):
         if regex.findall(text) != regex.findall(base):
             verdict.fail(f"C1: '{name}' differs from the approved value on origin/development", EXIT_HUMAN)
     return False
+
+
+IMPLEMENTER_PREFIXES = ("Implementer session:", "Previous implementer sessions:")
+
+
+def check_implementer_binding(base: str, text: str, verdict: Verdict, where: str, *, handover: bool = True) -> None:
+    """``Implementer session:`` equals the base or (mandate path only) changes by a recorded handover (T-IGX-178-A)."""
+    fields, base_fields = ticket_protected_fields(text)[0], ticket_protected_fields(base)[0]
+    if [ln for ln in fields if ln.startswith(IMPLEMENTER_PREFIXES)] == [
+        ln for ln in base_fields if ln.startswith(IMPLEMENTER_PREFIXES)
+    ]:
+        return
+    err = (
+        handover_error(base, text) if handover else "legacy approval: migrate the ticket to a mandate before a handover"
+    )
+    if err:
+        verdict.fail(f"C1: 'Implementer session:' differs from {where} ({err})", EXIT_HUMAN)
+
+
+def history_implementers(run: Runner, head: str, ticket: str) -> set[str]:
+    """Implementer sessions (current and previous) named by the ticket at any commit in ``origin/development..head``
+    (T-IGX-178-A: an implementer renamed inside the PR still counts for C4/C5)."""
+    code, out, err = run(("git", "log", "--format=%H", f"{BASE_REF}..{head}", "--", ticket))
+    sessions: set[str] = set()
+    if code != 0:
+        raise ToolError(f"cannot list the history of {ticket} in {BASE_REF}..{head[:12]}: {err.strip()[:200]}")
+    for commit in (ln.strip() for ln in out.splitlines()):
+        if not SHA_RE.match(commit):
+            continue
+        rc, text, _ = run(("git", "show", f"{commit}:{ticket}"))
+        if rc == 0:
+            sessions |= all_implementer_sessions(text)
+    return sessions
+
+
+def trusted_base(run: Runner) -> mandate_mod.TrustedRef:
+    """Mandate reader bound to ``origin/development`` (T-IGX-177-A/178-A)."""
+
+    def show_at(rev: str, path: str) -> str | None:
+        code, out, _ = run(("git", "show", f"{rev}:{path}"))
+        return out if code == 0 else None
+
+    def is_ancestor(ancestor: str, descendant: str) -> bool:
+        return run(("git", "merge-base", "--is-ancestor", ancestor, descendant))[0] == 0
+
+    return mandate_mod.TrustedRef(BASE_REF, show_at, is_ancestor)
 
 
 def check_write_set(run: Runner, plan: str, ticket: str, files: Sequence[str], verdict: Verdict) -> None:
@@ -673,17 +732,12 @@ def check_write_set(run: Runner, plan: str, ticket: str, files: Sequence[str], v
 
 def check_mandate_ticket(
     run: Runner, ticket: str, text: str, verdict: Verdict, files: Sequence[str], today: date
-) -> str | None:
-    """T-IGX-177-A mandate branch of C1/C8; returns the implementer session (None when invalid)."""
+) -> tuple[str | None, str]:
+    """T-IGX-177-A mandate branch of C1/C8; returns the implementer session (None when invalid) and the base text."""
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
         verdict.fail(f"C1: ticket state is {state!r}, not a post-plan state")
-
-    def show_base(path: str) -> str | None:
-        code, out, _ = run(("git", "show", f"{BASE_REF}:{path}"))
-        return out if code == 0 else None
-
-    mandate, errors = mandate_mod.check_trusted(show_base, text, today, "guarded_merge")
+    mandate, errors = mandate_mod.check_trusted(trusted_base(run), text, today, "guarded_merge")
     for err in errors:
         verdict.fail(f"C1: {err}", EXIT_HUMAN)
     impl, impl_err = implementer_session(text)
@@ -697,12 +751,17 @@ def check_mandate_ticket(
         rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
         if rc != 0 or listed.strip():
             raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
+        base = ""
     else:
-        base_fields = ticket_protected_fields(base)[0]
-        for prefix in ("Mandate:", "Implementer session:"):
-            ours = [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)]
-            if ours != [ln for ln in base_fields if ln.startswith(prefix)]:
-                verdict.fail(f"C1: '{prefix}' differs from the value on origin/{BASE_BRANCH}", EXIT_HUMAN)
+        base = base.replace("\r\n", "\n")
+        # T-IGX-178-A: a base ticket without 'Mandate:' may migrate to one (validated above at the base); a base
+        # 'Mandate:' line is fixed.
+        if mandate_mod.has_mandate_line(base):
+            ours = [ln for ln in ticket_protected_fields(text)[0] if ln.startswith("Mandate:")]
+            if ours != [ln for ln in ticket_protected_fields(base)[0] if ln.startswith("Mandate:")]:
+                verdict.fail(f"C1: 'Mandate:' differs from the value on origin/{BASE_BRANCH}", EXIT_HUMAN)
+        if implementer_session(base)[0] is not None:
+            check_implementer_binding(base, text, verdict, f"the value on origin/{BASE_BRANCH}")
     items = plan_write_set(text)
     if items is None:
         verdict.fail("C8: mandate ticket has no parseable '## Write set'", EXIT_HUMAN)
@@ -714,7 +773,7 @@ def check_mandate_ticket(
         beyond = [p for p in files if p.casefold() != ticket.casefold() and not mandate_mod.path_in_mandate(mandate, p)]
         if beyond:
             verdict.fail(f"C8: paths outside mandate {mandate.id}: {beyond[:8]}", EXIT_HUMAN)
-    return impl
+    return impl, base
 
 
 def check_ticket(
@@ -728,8 +787,10 @@ def check_ticket(
 ) -> None:
     text = _show(run, head, ticket).replace("\r\n", "\n")
     if mandate_mod.has_mandate_line(text):
-        impl = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
-        check_review(run, head, ticket, text, impl, session, verdict, mandate=True)
+        impl, base = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
+        implementers = all_implementer_sessions(base, text) | ({impl} if impl else set())
+        implementers |= history_implementers(run, head, ticket)
+        check_review(run, head, ticket, text, implementers, session, verdict, mandate=True)
         return
     # T-IGX-177-A: the legacy approval path serves only tickets already on the base (historical obligations).
     if run(("git", "show", f"{BASE_REF}:{ticket}"))[0] != 0:
@@ -740,7 +801,8 @@ def check_ticket(
             raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
         verdict.fail("C1: new package without a mandate: Operator merge or a valid mandate", EXIT_HUMAN)
         return
-    if mandate_mod.has_mandate_line(_show(run, BASE_REF, ticket)):
+    base_text = _show(run, BASE_REF, ticket).replace("\r\n", "\n")
+    if mandate_mod.has_mandate_line(base_text):
         verdict.fail(f"C1: ticket had 'Mandate:' on origin/{BASE_BRANCH}; no approval block replaces it", EXIT_HUMAN)
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
@@ -773,7 +835,9 @@ def check_ticket(
     if block is not None and block.kind == "delegate":
         code = EXIT_HUMAN if new_approval else EXIT_FAIL
         check_delegation(run, block.delegation_path or "", block.delegation_sha or "", ticket, verdict, code)
-    check_review(run, head, ticket, text, impl, session, verdict, mandate=False)
+    implementers = all_implementer_sessions(base_text, text) | ({impl} if impl else set())
+    implementers |= history_implementers(run, head, ticket)
+    check_review(run, head, ticket, text, implementers, session, verdict, mandate=False)
 
 
 def check_review(
@@ -781,13 +845,16 @@ def check_review(
     head: str,
     ticket: str,
     text: str,
-    impl: str | None,
+    implementers: set[str],
     session: str,
     verdict: Verdict,
     *,
     mandate: bool,
 ) -> None:
-    """C4 review record and C5 merging session (a mandate ticket may be merged by its reviewer session)."""
+    """C4 review record and C5 merging session (a mandate ticket may be merged by its reviewer session).
+
+    ``implementers`` holds every implementer session of the base and head ticket, previous ones included.
+    """
     section = REVIEW_SECTION_RE.search(text)
     body = section.group(1) if section else ""
     reviews = REVIEW_RE.findall(body)
@@ -802,12 +869,12 @@ def check_review(
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not SESSION_RE.match(reviewer):
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
-    if impl and reviewer == impl:
-        verdict.fail("C4: reviewer session equals the implementer session")
+    if reviewer in implementers:
+        verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
     if reviewer == session and not mandate:
         verdict.fail("C5: merging session equals the reviewer session")
-    if impl and session == impl:
-        verdict.fail("C5: merging session equals the implementer session")
+    if session in implementers:
+        verdict.fail("C5: merging session equals the implementer session (current or previous)")
     if reviewed != head:
         code, _, _ = run(("git", "merge-base", "--is-ancestor", reviewed, head))
         if code != 0:
@@ -900,6 +967,9 @@ def evaluate(
 def merge_method(run: Runner, ticket: str | None, head: str | None = None) -> str:
     """C7: ``merge`` when the ticket's own Delegation record authorizes it by exact ID, else ``squash``.
 
+    A mandate ticket squashes unless it carries the single line ``History: preserve`` (T-IGX-178-A; C1 rejects any
+    other ``History:`` value).
+
     The record is the one C1 already validated: ``Delegation: <path>@<sha>`` of an ``operator-delegate`` block at the
     head, path under ``DELEGATION_RECORD_DIRS``, ``<sha>`` an ancestor of the fetched base. Exceptions files are
     never read here.
@@ -907,8 +977,11 @@ def merge_method(run: Runner, ticket: str | None, head: str | None = None) -> st
     if not ticket or not head:
         return "squash"
     code, text, _ = run(("git", "show", f"{head}:{ticket}"))
-    if code != 0 or mandate_mod.has_mandate_line(text):
+    if code != 0:
         return "squash"
+    if mandate_mod.has_mandate_line(text):
+        method, err = mandate_mod.history_mode(text)
+        return "squash" if err else method
     block, errors = parse_approval_block(text.replace("\r\n", "\n"))
     if errors or block is None or block.kind != "delegate":
         return "squash"
@@ -925,7 +998,10 @@ def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") 
     number = str(pr["number"])
     subject = f"{pr.get('title') or 'PR'} (#{number})"
     if method == "merge":
-        body = "Merged through igx_gov merge (T-IGX-152-A guard, ticket authorized by its delegation record)."
+        body = (
+            "Merged through igx_gov merge (T-IGX-152-A guard; history kept by the ticket's delegation record or its "
+            "mandate 'History: preserve' line, T-IGX-178-A)."
+        )
     else:
         body = "Squash-merged through igx_gov merge (T-IGX-145-A guard)."
     if verdict.ticket:
