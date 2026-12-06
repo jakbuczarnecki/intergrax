@@ -1,8 +1,8 @@
 # ARCH-FREEZE full roadmap execution plan (W3 → CLOSED)
 
-> **Archive.** The canonical product roadmap is now [`ARCH_FREEZE_ROADMAP.md`](../../docs/project/maintainers/qualification/ARCH_FREEZE_ROADMAP.md) (requirement trace: [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../../docs/project/maintainers/qualification/ARCH_FREEZE_REQUIREMENT_TRACE.md)). This file is kept as history only; its execution procedure is not an active instruction.
+> **Archive.** The canonical product roadmap is now [`ARCH_FREEZE_ROADMAP.md`](../../docs/project/maintainers/qualification/ARCH_FREEZE_ROADMAP.md) (requirement trace: [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../../docs/project/maintainers/qualification/ARCH_FREEZE_REQUIREMENT_TRACE.md)). This file is kept as history and evidence only. Do not read it to determine current tasks, order or procedure.
 
-Status: **READY FOR LAUNCH (revision 5: review findings on revision 4 applied)**. Cards L-01..L-04 need nothing from the Operator; product writers wait for the packet [`ARCH_FREEZE_OPERATOR_PACKET.md`](ARCH_FREEZE_OPERATOR_PACKET.md). Prepared 2026-12-04 by the ARCH-FREEZE orchestrator (native Claude Code orchestration). No implementation was started to produce this plan.
+Status: **ARCHIVED - historical record, not an active plan (superseded 2026-12-06)**. Nothing below is a task, launch card or instruction; current tasks are only in the canonical roadmap linked above. Original status line: revision 5, ready for launch. Prepared 2026-12-04 by the ARCH-FREEZE orchestrator (native Claude Code orchestration). No implementation was started to produce this plan.
 
 Base: `development` @ `3334f1706` (PR #827 AF batch 1, #828, #829 merged; #828/#829 touch no W3 write set). Sources (all paths under `docs/project/maintainers/qualification/arch_freeze_program/` unless stated):
 - `MEP-AF2_v2.1.md` incl. Appendix V6 (MEP:937-990), which overrides sections J/K: no train branch, W3 runs on `development`, G2/R/FCS/M3 redefined, held paths frozen from G2, D-4 = max 2 writers.
