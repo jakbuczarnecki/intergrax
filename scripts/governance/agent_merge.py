@@ -10,7 +10,9 @@ must hold, otherwise nothing is merged:
   ``Authorized:`` line; see ``record_authorizes``). A ticket with a ``Mandate:`` line (T-IGX-177-A) takes the mandate
   branch instead: no plan, digest or approval block; the mandate (``scripts/governance/mandate.py``) is read at
   ``origin/development`` only and must be valid today and permit ``guarded_merge``; ``Mandate:`` and ``Implementer
-  session:`` equal the base ticket when it exists there; ``Mandate:`` together with ``Approved:`` is an error;
+  session:`` equal the base ticket when it exists there; ``Mandate:`` together with ``Approved:`` is an error. The
+  legacy approval path serves only tickets already on ``origin/development``: a ticket new in the PR without
+  ``Mandate:`` is exit 3 ("new package without a mandate");
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
 - C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
@@ -724,6 +726,15 @@ def check_ticket(
     if mandate_mod.has_mandate_line(text):
         impl = check_mandate_ticket(run, ticket, text, verdict, files, today or datetime.now(UTC).date())
         check_review(run, head, ticket, text, impl, session, verdict, mandate=True)
+        return
+    # T-IGX-177-A: the legacy approval path serves only tickets already on the base (historical obligations).
+    if run(("git", "show", f"{BASE_REF}:{ticket}"))[0] != 0:
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/{BASE_BRANCH}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
+        verdict.fail("C1: new package without a mandate: Operator merge or a valid mandate", EXIT_HUMAN)
         return
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
