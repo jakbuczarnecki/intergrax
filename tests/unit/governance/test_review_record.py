@@ -46,6 +46,7 @@ def repo(tmp_path: Path) -> Path:
     (repo / "code.py").write_text("x = 1\n", encoding="utf-8")
     _git(repo, "add", ".")
     assert _git(repo, "commit", "-q", "-m", "work").returncode == 0
+    _git(repo, "update-ref", am.BASE_REF, "HEAD")
     return repo
 
 
@@ -168,3 +169,13 @@ def test_refuses_an_implementer_renamed_inside_the_pr(repo: Path) -> None:
     sha = _head(repo)
     run = Fake(repo, sha)
     assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_FAIL and run.pushed == []
+
+
+def test_unreadable_ticket_history_is_a_tool_failure(repo: Path) -> None:
+    """``history_implementers`` fails closed: a failing ``git log`` is a tool error, never an empty set."""
+    _git(repo, "update-ref", "-d", am.BASE_REF)
+    sha = _head(repo)
+    run = Fake(repo, sha)
+    with pytest.raises(am.ToolError):
+        am.history_implementers(run, sha, TICKET)
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER) == am.EXIT_TOOL and run.pushed == []

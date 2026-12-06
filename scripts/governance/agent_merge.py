@@ -692,10 +692,10 @@ def check_implementer_binding(base: str, text: str, verdict: Verdict, where: str
 def history_implementers(run: Runner, head: str, ticket: str) -> set[str]:
     """Implementer sessions (current and previous) named by the ticket at any commit in ``origin/development..head``
     (T-IGX-178-A: an implementer renamed inside the PR still counts for C4/C5)."""
-    code, out, _ = run(("git", "log", "--format=%H", f"{BASE_REF}..{head}", "--", ticket))
+    code, out, err = run(("git", "log", "--format=%H", f"{BASE_REF}..{head}", "--", ticket))
     sessions: set[str] = set()
     if code != 0:
-        return sessions
+        raise ToolError(f"cannot list the history of {ticket} in {BASE_REF}..{head[:12]}: {err.strip()[:200]}")
     for commit in (ln.strip() for ln in out.splitlines()):
         if not SHA_RE.match(commit):
             continue
