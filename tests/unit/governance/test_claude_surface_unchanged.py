@@ -39,7 +39,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-170-A (intentional): D-9 delegate/reviewer commit sentence in role_registry.yaml, d2add09e -> 63f77efd.
     # T-IGX-176-A (intentional): role_registry.yaml pytest comment aligned with core, 63f77efd -> 243b8256.
     # T-IGX-177-A (intentional): reviewer may merge mandate tickets; lead may implement them, 243b8256 -> c0b301f7.
-    "governance/agent-control-plane": "c0b301f7a531c0e6712af0aed6661a400c692c74",
+    # T-IGX-177-A (intentional) pass 2: package/trace-record skill ids, legacy-only plan approval, c0b301f7 -> 120eb7a6.
+    "governance/agent-control-plane": "120eb7a623977ca6f25494d999b8031c0c187847",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -47,7 +48,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-170-A (intentional): role_registry.yaml re-pinned after the D-9 sentence (A2), f8ca5fad -> 4129a090.
     # T-IGX-176-A (intentional): role_registry.yaml re-pinned via --write-pin, 4129a090 -> 11c69017.
     # T-IGX-177-A (intentional): role_registry.yaml re-pinned via --write-pin, 11c69017 -> 81fd125e.
-    "governance/TRUSTED_POLICY_PIN.yaml": "81fd125e0e1ee9da126079af45b51d5398ebaa27",
+    # T-IGX-177-A (intentional) pass 2: registries re-pinned via --write-pin, 81fd125e -> a1d31e85.
+    "governance/TRUSTED_POLICY_PIN.yaml": "a1d31e8509b970ec944fd0ee74035c17a0a181f6",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
@@ -67,14 +69,17 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-152-A (intentional): commit only as ticket Implementer session; protected paths human, 8bed326d -> ed8ad716.
     # EXEC-ENV product first (intentional): Product first section, 1e8caf4b -> 285ef051.
     # T-IGX-177-A (intentional): plan registration and blocked-step bullet, L0 budget kept, 285ef051 -> 6dfe7321.
-    "agent-env/rules/intergrax-core.md": "6dfe7321c83f53bcf0fa562adb33d3673dad5cf3",
+    # T-IGX-177-A (intentional) pass 2: mandate authorizes, package delivery skill, 6dfe7321 -> ff5c8fb7.
+    "agent-env/rules/intergrax-core.md": "ff5c8fb7b1e3c232565039f4b7da3a77724106a6",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
-    "agent-env/agents": "093eed61ab3befe8a65fb60cb168eb9cb59bf7d5",
+    # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
+    "agent-env/agents": "e4692d533dc75e9461d2b243cf70339c338403a1",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
-    ".claude/settings.json": "eeade0721c8cc4f573aec1cc2a0bb45d5de03722",
+    # T-IGX-177-A (intentional) pass 2: skill override renamed to igx-devos-trace-record, eeade072 -> c9bab51b.
+    ".claude/settings.json": "c9bab51b7e5db1a9382cd8e3a73550869fc576b0",
 }
 
 
