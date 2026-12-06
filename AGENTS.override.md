@@ -248,7 +248,7 @@ receipt, not an additional inline report.
 - Keep state and proofs under `.tmp/session/codex/` or `.tmp/codex-setup/`.
   Do not read `.env`, `.env.local`, or `.env.production` or expose secrets via
   shell, connectors, source, arguments, or logs.
-- Keep Windows, `uv`, tier boundaries, ticket-first delivery, serial test
-  execution, and English-only VCS text exactly as required by shared rules.
+- Keep Windows, `uv`, tier boundaries, product-first package delivery, serial
+  test execution, and English-only VCS text exactly as required by shared rules.
 - The project config deliberately inherits model, sandbox, approvals, network,
   credentials, and MCP connections. It adds no vendor or production settings.
