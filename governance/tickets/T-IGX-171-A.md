@@ -39,6 +39,10 @@ Product paths, `scripts/`, `.github/`, `governance/merge_policy/`, rulesets and 
 Review: PASS @ 85ee93372717dc3520725e23b8415cd82c0bee6d
 Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
 
+## Checkpoint
+
+- 2026-12-06: guide implemented at 85ee93372717dc3520725e23b8415cd82c0bee6d; review PASS by local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0; merge by a third session via `igx_gov merge` pending (DoD-1).
+
 ## Lifecycle state
 
-in_progress
+closed
