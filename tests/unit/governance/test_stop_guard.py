@@ -228,16 +228,68 @@ def test_autostart_never_takes_over_or_starts_single_step_plans(root: Path) -> N
     assert not (root / ACTIVE).exists()
 
 
+MAX_BLOCKS = 3  # igx_stop_guard.MAX_BLOCKS
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "stop_guard"
+PENDING = Path(".tmp/session/autonomy/pending-plan.json")
+_REQ = "docs/req.md"
+_BUDGET = "docs/budget.md"
+
+
+def _git(root: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+         "-c", "core.hooksPath=.no-hooks", "-C", str(root), *args],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    return done.stdout.strip()
+
+
+def _mandate_yaml(mid: str, req_sha: str, *, until: str = "2099-12-31", ops: str = "[implement, test]") -> str:
+    return (
+        f'schema: intergrax.mandate.v1\nid: {mid}\nrequirements:\n  - path: {_REQ}\n    version: "{req_sha}"\n'
+        "product_scope: test scope\nallowed_paths:\n  - tests/\nexcluded_paths: []\n"
+        f"operations: {ops}\nbudget:\n  policy: {_BUDGET}\n  limits: null\n"
+        f'valid_from: "2020-01-01"\nvalid_until: "{until}"\nauthorization:\n  by: Operator\n'
+        '  decided_at: "2026-01-01T10:00:00+01:00"\n  statement: test authorization\n'
+    )
+
+
 def _mandate_repo(tmp_path: Path) -> Path:
-    """Checkout with mandate M-001 and an empty ``agent-env/plans`` directory."""
-    (tmp_path / ".git").mkdir()
-    (tmp_path / "governance" / "mandates").mkdir(parents=True)
-    (tmp_path / "governance" / "mandates" / "M-001.yaml").write_text("id: M-001\n", encoding="utf-8")
-    (tmp_path / "agent-env" / "plans").mkdir(parents=True)
-    return tmp_path
+    """Real git checkout whose ``origin/development`` ref holds valid mandate M-001 (with its requirement and budget
+    sources), expired M-003 and M-004 without ``implement``; ``agent-env/plans`` is empty in the working tree."""
+    root = tmp_path
+    _git(root, "init", "-q")
+    (root / "docs").mkdir()
+    (root / _REQ).write_text("# Requirement\n", encoding="utf-8")
+    (root / _BUDGET).write_text("# Budget\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "sources")
+    sha = _git(root, "rev-parse", "HEAD")
+    mandates = root / "governance" / "mandates"
+    mandates.mkdir(parents=True)
+    (mandates / "M-001.yaml").write_text(_mandate_yaml("M-001", sha), encoding="utf-8")
+    (mandates / "M-003.yaml").write_text(_mandate_yaml("M-003", sha, until="2021-01-31"), encoding="utf-8")
+    (mandates / "M-004.yaml").write_text(_mandate_yaml("M-004", sha, ops="[test]"), encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "mandates")
+    _git(root, "update-ref", "refs/remotes/origin/development", "HEAD")
+    (root / "agent-env" / "plans").mkdir(parents=True)
+    return root
 
 
 MANDATE_PLAN = "# Plan\n\nMandate: governance/mandates/M-001.yaml\n\n- [ ] first\n- [ ] second\n"
+
+
+def _write_event(root: Path, plan: Path, session: str, tool: str = "Write") -> dict:
+    return _autostart(root, {"session_id": session, "tool_name": tool, "tool_input": {"file_path": str(plan)}})
+
+
+def _not_active(out: dict) -> str:
+    assert out.get("decision") == "block"
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+    assert context.startswith("igx stop guard NOT ACTIVE:")
+    return context
 
 
 def test_autostart_on_write_of_a_mandate_plan_binds_the_session(tmp_path: Path) -> None:
@@ -245,8 +297,10 @@ def test_autostart_on_write_of_a_mandate_plan_binds_the_session(tmp_path: Path) 
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "work.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
-    out = _autostart(root, {"session_id": "w-1", "tool_name": "Write", "tool_input": {"file_path": str(plan)}})
-    assert "active plan" in out["hookSpecificOutput"]["additionalContext"]
+    out = _write_event(root, plan, "w-1")
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert context.startswith("igx stop guard ACTIVE:") and "mandate M-001" in context and "owner w-1" in context
+    assert "2 open of 2 steps" in context and "decision" not in out
     assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
     assert "work.md" in (root / ACTIVE).read_text(encoding="utf-8")
     base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Shall I start?"}
@@ -264,7 +318,7 @@ def test_autostart_on_edit_of_a_mandate_plan(tmp_path: Path) -> None:
     plan = root / "agent-env" / "plans" / "edit.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
     for tool in ("Edit", "MultiEdit"):
-        out = _autostart(root, {"session_id": "e-1", "tool_name": tool, "tool_input": {"file_path": str(plan)}})
+        out = _write_event(root, plan, "e-1", tool)
         assert out and "edit.md" in (root / ACTIVE).read_text(encoding="utf-8")
         (root / ACTIVE).unlink()
 
@@ -272,21 +326,19 @@ def test_autostart_on_edit_of_a_mandate_plan(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("rel", "body"),
     [
-        ("agent-env/plans/nomandate.md", "# Plan\n- [ ] first\n- [ ] second\n"),
         ("docs/outside.md", MANDATE_PLAN),
         ("agent-env/plans/sub/nested.md", MANDATE_PLAN),
-        ("agent-env/plans/missing.md", MANDATE_PLAN.replace("M-001", "M-404")),
         ("agent-env/plans/single.md", "Mandate: governance/mandates/M-001.yaml\n- [ ] only\n"),
         ("agent-env/plans/notes.txt", MANDATE_PLAN),
     ],
 )
-def test_autostart_on_write_ignores_non_mandate_plans(tmp_path: Path, rel: str, body: str) -> None:
+def test_autostart_on_write_ignores_non_plans(tmp_path: Path, rel: str, body: str) -> None:
     root = _mandate_repo(tmp_path)
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
-    assert _autostart(root, {"session_id": "n-1", "tool_name": "Write", "tool_input": {"file_path": str(path)}}) == {}
-    assert not (root / ACTIVE).exists()
+    assert _write_event(root, path, "n-1") == {}
+    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
 
 
 def test_autostart_on_write_never_replaces_another_live_plan(tmp_path: Path) -> None:
@@ -296,8 +348,127 @@ def test_autostart_on_write_never_replaces_another_live_plan(tmp_path: Path) -> 
     assert _cli(root, "start", str(live), "--session", "owner-1").returncode == 0
     plan = root / "agent-env" / "plans" / "new.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
-    assert _autostart(root, {"session_id": "s-2", "tool_name": "Write", "tool_input": {"file_path": str(plan)}}) == {}
+    assert _write_event(root, plan, "s-2") == {}
     assert "live.md" in (root / ACTIVE).read_text(encoding="utf-8")
+
+
+def test_repro_bad_mandate_line_is_not_active_and_blocks_the_stop(tmp_path: Path) -> None:
+    # Real failure on development f708701c6: `Mandate: governance/mandates (product-first; ...)` was ignored
+    # silently, no plan was active and the session stopped to ask the Operator for consent.
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
+    plan.write_bytes((FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_bytes())
+    context = _not_active(_write_event(root, plan, "r-1"))
+    assert "'Mandate:' must be 'Mandate: governance/mandates/M-NNN.yaml'" in context
+    assert "do not guess another mandate" in context and "governance/mandates/M-001.yaml" in context
+    assert not (root / ACTIVE).exists()
+    pending = json.loads((root / PENDING).read_text(encoding="utf-8"))
+    assert pending["session"] == "r-1" and pending["plan"].endswith("ARCH_FREEZE_CLOSE_PLAN.md")
+    assert "M-NNN" in pending["reason"]
+    base = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "r-1"}
+    ask = {**base, "last_assistant_message": "The plan is ready. Do you consent to start step 1?"}
+    assert _stop_raw(root, {**base, "session_id": "r-2", "last_assistant_message": "q?"}) == {}  # other session
+    for _ in range(MAX_BLOCKS - 1):
+        out = _stop_raw(root, ask)
+        assert _blocked(out) and "is not active" in out["reason"] and "M-NNN" in out["reason"]
+        assert "ESCALATION: missing_access" in out["reason"]
+    out = _stop_raw(root, ask)
+    assert "decision" not in out and "NOT complete" in out["systemMessage"]
+    assert (root / PENDING).exists()  # an emergency stop is never completion
+    assert _stop_raw(root, {**base, "last_assistant_message": "WAITING: CI run"}) == {}
+
+
+def test_repro_with_a_valid_mandate_line_is_active(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
+    body = (FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_text(encoding="utf-8")
+    plan.write_text(body, encoding="utf-8")
+    _not_active(_write_event(root, plan, "v-1"))
+    assert (root / PENDING).exists()
+    fixed = body.replace(
+        "Mandate: governance/mandates (product-first; see PRODUCT_FIRST_MANDATE_PLAN.md)",
+        "Mandate: governance/mandates/M-001.yaml",
+    )
+    assert fixed != body
+    plan.write_text(fixed, encoding="utf-8")
+    out = _write_event(root, plan, "v-1", "Edit")
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert context.startswith("igx stop guard ACTIVE:") and "mandate M-001" in context and "of 9 steps" in context
+    assert not (root / PENDING).exists()
+    ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "v-1", "last_assistant_message": "May I go on?"}
+    out = _stop_raw(root, ask)
+    assert _blocked(out) and "Open plan step" in out["reason"]
+
+
+@pytest.mark.parametrize(
+    ("line", "error"),
+    [
+        ("Mandate: governance/mandates/M-009.yaml", "is not on the trusted ref"),
+        ("Mandate: governance/mandates/M-003.yaml", "expired on 2021-01-31"),
+        ("Mandate: governance/mandates/M-004.yaml", "does not permit 'implement'"),
+        (
+            "Mandate: governance/mandates/M-001.yaml\nMandate: governance/mandates/M-003.yaml",
+            "more than one 'Mandate:' line",
+        ),
+    ],
+)
+def test_invalid_mandate_is_not_active(tmp_path: Path, line: str, error: str) -> None:
+    root = _mandate_repo(tmp_path)
+    # A mandate that exists only in the working tree (not at origin/development) never counts.
+    (root / "governance" / "mandates" / "M-009.yaml").write_text("id: M-009\n", encoding="utf-8")
+    plan = root / "agent-env" / "plans" / "bad.md"
+    plan.write_text(f"# Plan\n\n{line}\n\n- [ ] first\n- [ ] second\n", encoding="utf-8")
+    context = _not_active(_write_event(root, plan, "i-1"))
+    assert error in context
+    assert not (root / ACTIVE).exists()
+    assert error in json.loads((root / PENDING).read_text(encoding="utf-8"))["reason"]
+
+
+def test_plan_without_mandate_line_gets_feedback_and_start_clears_pending(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "nomandate.md"
+    plan.write_text("# Plan\n- [ ] first\n- [ ] second\n", encoding="utf-8")
+    context = _not_active(_write_event(root, plan, "n-1"))
+    assert "plan has no `Mandate:` line" in context and "igx_stop_guard.py start <plan>" in context
+    assert not (root / ACTIVE).exists() and (root / PENDING).exists()
+    assert _cli(root, "start", str(plan), "--session", "n-1").returncode == 0
+    assert not (root / PENDING).exists()
+
+
+def test_pending_without_session_applies_and_done_plan_clears_it(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "nomandate.md"
+    plan.write_text("# Plan\n- [ ] first\n- [ ] second\n", encoding="utf-8")
+    _not_active(_write_event(root, plan, ""))
+    ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "any", "last_assistant_message": "Continue?"}
+    assert _blocked(_stop_raw(root, ask))
+    assert _stop_raw(root, {**ask, "last_assistant_message": "ESCALATION: missing_access - no mandate"}) == {}
+    plan.write_text("# Plan\n- [x] first\n- [x] second\n", encoding="utf-8")
+    assert _write_event(root, plan, "") == {}
+    assert not (root / PENDING).exists()
+    assert _stop_raw(root, ask) == {}
+
+
+def test_mandate_plan_escalation_and_blocked_operator_steps(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "esc.md"
+    plan.write_text(
+        "# Plan\n\nMandate: governance/mandates/M-001.yaml\n\n- [x] done\n- [!] FCS - Operator decision OD-AF-12\n"
+        "- [!] ruleset activation - Operator GitHub settings\n- [ ] independent step\n- [ ] another step\n",
+        encoding="utf-8",
+    )
+    assert "ACTIVE" in _write_event(root, plan, "x-1")["hookSpecificOutput"]["additionalContext"]
+    base = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "x-1"}
+    ask = {**base, "last_assistant_message": "Operator: do you approve the FCS decision before I continue?"}
+    out = _stop_raw(root, ask)
+    assert _blocked(out) and "independent step" in out["reason"]
+    esc = {**base, "last_assistant_message": "ESCALATION: scope - FCS needs the Operator"}
+    out = _stop_raw(root, esc)
+    assert _blocked(out) and "- [!]" in out["reason"] and "next independent step" in out["reason"]
+    assert _stop_raw(root, esc) == {}
+    out = _stop_raw(root, {**base, "last_assistant_message": "PLAN COMPLETE"})
+    assert _blocked(out) and "independent step" in out["reason"]
+    assert (root / ACTIVE).exists()
 
 
 def test_no_open_steps_allows_and_clears(root: Path) -> None:

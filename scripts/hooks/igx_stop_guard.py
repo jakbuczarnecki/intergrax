@@ -48,10 +48,20 @@ steps, one open) and no active plan with an unblocked open step exists in that c
 bound to the event ``session_id``.
 The plan file is taken from a path in the tool input/response, else the ``agent-env/plans/*.md`` file that contains
 the accepted plan text. Outside Plan Mode the same hook runs on ``Write``/``Edit``/``MultiEdit``: a written
-``*.md`` file directly under ``<root>/agent-env/plans/`` starts the guard the same way when it is a multi-step checkbox
-plan with an open step and holds a line ``Mandate: governance/mandates/M-NNN.yaml`` naming an existing mandate file.
-A live plan with an unblocked open step is never replaced; restarting the same plan keeps its owner. Errors allow
-(fail open). Cursor: the generic guard is not registered there, so no autostart.
+``*.md`` file directly under ``<root>/agent-env/plans/`` that is a multi-step checkbox plan with an open step is checked
+against the shared mandate contract (``scripts/governance/mandate.py``): its own single ``Mandate:`` line must be
+``Mandate: governance/mandates/M-NNN.yaml`` and that mandate must load at ``refs/remotes/origin/development`` and be
+valid for ``implement`` today. No mandate is ever picked automatically. Valid: the guard starts and the model gets
+``igx stop guard ACTIVE: plan ..., mandate M-NNN, ...`` as PostToolUse context. Otherwise (no line, malformed line,
+several lines, mandate absent, expired or not permitting ``implement``) it does not start; the model gets ``igx stop
+guard NOT ACTIVE: <contract error>`` (PostToolUse ``decision: block`` plus context) and the one pending entry
+``.tmp/session/autonomy/pending-plan.json`` ``{plan, session, reason}`` is written. A start clears it; a plan with no
+open step clears its own entry. While no plan is active, a Stop of the pending session (or any session when the entry
+has none) with an unblocked open step in that plan is blocked with the pending reason; ``WAITING:`` and
+``ESCALATION:`` pass; after ``MAX_BLOCKS`` blocks without progress one stop is allowed with an ``emergency stop, plan
+NOT complete`` system message (the entry stays). A live plan with an unblocked open step is never replaced; restarting
+the same plan keeps its owner. Internal errors allow (fail open), but a detected ``Mandate:`` line whose check fails
+is reported NOT ACTIVE. Cursor: the generic guard is not registered there, so no autostart.
 
 CLI mode (used by the ``/igx-run-plan`` skill)::
 
@@ -72,22 +82,24 @@ from urllib.parse import unquote
 ACTIVE = Path(".tmp") / "session" / "autonomy" / "active-plan"
 STATE = Path(".tmp") / "session" / "autonomy" / "stop-state.json"
 KEYS = Path(".tmp") / "session" / "autonomy" / "stop-last-keys.json"
+PENDING = Path(".tmp") / "session" / "autonomy" / "pending-plan.json"
 MAX_BLOCKS = 3
 _TAIL_BYTES = 65536
 _STEP = re.compile(r"^\s*[-*]\s+\[( |x|X|!)\]\s+(.*\S)\s*$")
 
 
 def find_root(start: Path | None = None) -> Path | None:
-    """Directory that holds ``.tmp/session/autonomy/active-plan``: project dir variable, else the cwd and its
-    parents up to the nearest checkout root (``.git``), never beyond it (T-IGX-178-A worktree isolation)."""
+    """Directory that holds ``.tmp/session/autonomy/active-plan`` (or a pending, not activated plan): project dir
+    variable, else the cwd and its parents up to the nearest checkout root (``.git``), never beyond it (T-IGX-178-A
+    worktree isolation)."""
     here = (start or Path.cwd()).resolve()
     for base in [here, *here.parents]:
-        if (base / ACTIVE).is_file():
+        if (base / ACTIVE).is_file() or (base / PENDING).is_file():
             return base
         if (base / ".git").exists():
             return None  # the nearest checkout (worktree) wins over the project dir variable
     env = os.environ.get("CLAUDE_PROJECT_DIR")
-    if env and (Path(env) / ACTIVE).is_file():
+    if env and ((Path(env) / ACTIVE).is_file() or (Path(env) / PENDING).is_file()):
         return Path(env)
     return None
 
@@ -133,6 +145,81 @@ def _clear(root: Path) -> None:
             (root / rel).unlink()
         except OSError:
             pass
+
+
+def _load_pending(root: Path) -> dict:
+    try:
+        data = json.loads((root / PENDING).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) and isinstance(data.get("plan"), str) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_pending(root: Path, plan: Path, session: str, reason: str) -> None:
+    """One pending entry (overwritten): a plan that was written but not activated, and why."""
+    try:
+        (root / PENDING).parent.mkdir(parents=True, exist_ok=True)
+        payload = {"plan": str(plan), "session": session, "reason": reason}
+        (root / PENDING).write_text(json.dumps(payload), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _clear_pending(root: Path, plan: Path | None = None) -> None:
+    """Remove the pending entry (only when it names ``plan``, if given)."""
+    if plan is not None:
+        named = _load_pending(root).get("plan")
+        if not named or Path(named).resolve() != plan.resolve():
+            return
+    try:
+        (root / PENDING).unlink()
+    except OSError:
+        pass
+
+
+def _decide_pending(root: Path, data: dict) -> dict | None:
+    """No active plan: block the owning session's stop while a written, not activated plan has open steps."""
+    pending = _load_pending(root)
+    if not pending:
+        return None
+    owner = str(pending.get("session") or "")
+    sid = str(data.get("session_id") or "")
+    if owner and sid and sid != owner:
+        return None  # another session's stop is not this plan's
+    if str(data.get("status") or "").strip().lower() in ("error", "aborted"):
+        return None
+    plan = Path(pending["plan"])
+    plan = plan if plan.is_absolute() else root / plan
+    if not plan.is_file():
+        _clear_pending(root)
+        return None
+    steps = _steps_of(plan)
+    open_steps = _open_unblocked(plan, steps)
+    if not open_steps:
+        if not any(not done for done, _ in steps):
+            _clear_pending(root)
+        return None
+    text = _visible_message(data)
+    if not text or text.startswith(("WAITING:", "ESCALATION:")):
+        return None
+    state = _load_state(root)
+    signature = f"pending|{plan}|{sum(1 for done, _ in steps if done)}|{len(open_steps)}"
+    blocks = int(state.get("blocks", 0)) + 1 if state.get("signature") == signature else 1
+    why = str(pending.get("reason") or "not activated")
+    if blocks >= MAX_BLOCKS:
+        _save_state(root, {})
+        return {
+            "systemMessage": (
+                f"igx stop guard: emergency stop, plan NOT complete: plan {plan} is not active ({why[:200]}); "
+                f"{MAX_BLOCKS} blocks without progress, allowing this stop once."
+            )
+        }
+    _save_state(root, {"signature": signature, "blocks": blocks})
+    reason = (
+        f"Plan {plan} is not active: {why[:300]}. Fix the `Mandate:` line (see the contract) and save the plan, or "
+        "ESCALATION: missing_access if no valid mandate covers it."
+    )
+    return {"decision": "block", "reason": reason}
 
 
 def _emit(payload: dict) -> int:
@@ -260,6 +347,8 @@ def decide(root: Path, data: dict) -> dict | None:
     """Hook decision as a JSON-able dict, or None to allow silently."""
     if not isinstance(data, dict):
         return None
+    if not (root / ACTIVE).is_file():
+        return None if _native_cursor(data) else _decide_pending(root, data)
     loaded = read_plan(root)
     if loaded is None:
         return None
@@ -439,6 +528,7 @@ def _start(root: Path, plan: Path, session: str) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(str(plan) + "\n", encoding="utf-8")
     _save_state(root, {"owner": owner} if owner else {})
+    _clear_pending(root)
 
 
 def _cli_flags(args: list[str]) -> tuple[list[str], str, bool]:
@@ -522,33 +612,163 @@ def _plan_candidates(data: dict, root: Path) -> list[Path]:
 
 
 _WRITE_TOOLS = ("Write", "Edit", "MultiEdit")
-_MANDATE_LINE = re.compile(r"^Mandate: (governance/mandates/M-\d{3}\.yaml)\s*$", re.MULTILINE)
+TRUSTED_REF = "refs/remotes/origin/development"
+_MARKING = "Mark steps `- [x]`/`- [!]` as you go; end with PLAN COMPLETE or ESCALATION: <type>."
 
 
-def _mandate_plan(data: dict, root: Path) -> list[Path]:
-    """A written ``agent-env/plans/<name>.md`` file whose ``Mandate:`` line names an existing mandate file."""
+def _written_plan(data: dict, root: Path) -> Path | None:
+    """The ``agent-env/plans/<name>.md`` file (direct child) a ``Write``/``Edit``/``MultiEdit`` event wrote."""
     tool_input = data.get("tool_input")
     raw = tool_input.get("file_path") if isinstance(tool_input, dict) else None
     if not isinstance(raw, str) or not raw.strip():
-        return []
+        return None
     path = Path(raw.strip())
     path = (path if path.is_absolute() else root / path).resolve()
     if path.suffix.lower() != ".md" or path.parent != (root / PLANS_DIR).resolve() or not path.is_file():
+        return None
+    return path
+
+
+def _mandate_contract():
+    """``scripts/governance/mandate.py`` (the shared mandate contract), loaded by file path next to this hook."""
+    import importlib.util
+
+    name = "igx_stop_guard_mandate_contract"
+    if name in sys.modules:
+        return sys.modules[name]
+    path = Path(__file__).resolve().parents[1] / "governance" / "mandate.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"mandate contract not found at {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses resolve their module through sys.modules
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def _git(root: Path, *args: str) -> tuple[int, str]:
+    import subprocess
+
+    done = subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", timeout=20, check=False
+    )
+    return done.returncode, done.stdout
+
+
+def _trusted_ref(contract, root: Path):
+    """Mandate reader bound to ``origin/development`` (same shape as ``agent_merge.trusted_base``)."""
+
+    def show_at(rev: str, path: str) -> str | None:
+        code, out = _git(root, "show", f"{rev}:{path}")
+        return out if code == 0 else None
+
+    def is_ancestor(ancestor: str, descendant: str) -> bool:
+        return _git(root, "merge-base", "--is-ancestor", ancestor, descendant)[0] == 0
+
+    return contract.TrustedRef(TRUSTED_REF, show_at, is_ancestor)
+
+
+def _trusted_mandates(root: Path) -> list[str]:
+    try:
+        code, out = _git(root, "ls-tree", "--name-only", TRUSTED_REF, "governance/mandates/")
+    except Exception:  # noqa: BLE001 - information only
         return []
-    match = _MANDATE_LINE.search(path.read_text(encoding="utf-8"))
-    if match is None or not (root / match.group(1)).is_file():
+    if code != 0:
         return []
-    return [path]
+    return sorted(line.strip() for line in out.splitlines() if re.search(r"/M-\d{3}\.yaml$", line.strip()))
+
+
+def _plan_mandate(root: Path, text: str) -> tuple[str | None, str | None]:
+    """``(mandate id, None)`` when the plan's own ``Mandate:`` line names a mandate valid for ``implement`` today at
+    the trusted ref; ``(None, None)`` without a ``Mandate:`` line; else ``(None, contract error)``. Never picks or
+    widens a mandate."""
+    from datetime import date
+
+    try:
+        contract = _mandate_contract()
+        path, err = contract.ticket_mandate_ref(text)
+        if err:
+            return None, err
+        if path is None:
+            return None, None
+        mandate, errors = contract.load_trusted(_trusted_ref(contract, root), path)
+        if mandate is None:
+            return None, "; ".join(errors) or f"mandate {path} could not be loaded"
+        errors = contract.mandate_errors(mandate, date.today(), "implement")
+        return (None, "; ".join(errors)) if errors else (mandate.id, None)
+    except Exception as exc:  # noqa: BLE001 - a detected Mandate: line is never dropped silently
+        if not re.search(r"^Mandate:", text.replace("\r\n", "\n"), re.MULTILINE):
+            raise
+        return None, f"mandate check failed: {type(exc).__name__}: {exc}"
+
+
+def _not_active(root: Path, plan: Path, session: str, error: str | None) -> dict:
+    """Feedback the model sees (PostToolUse block + context) and the pending entry the Stop path enforces."""
+    if error is None:
+        reason = (
+            "igx stop guard NOT ACTIVE: plan has no `Mandate:` line; add the line for the authorizing mandate, or "
+            "register an approved plan with `python scripts/hooks/igx_stop_guard.py start <plan>`"
+        )
+        pending = "plan has no `Mandate:` line"
+    else:
+        known = ", ".join(_trusted_mandates(root)) or "none"
+        reason = (
+            f"igx stop guard NOT ACTIVE: {error}. Fix the plan line to `Mandate: governance/mandates/M-NNN.yaml` "
+            "naming the mandate that authorizes this work (do not guess another mandate), then save the plan again. "
+            f"(Information only, no automatic choice: mandates at {TRUSTED_REF}: {known}.)"
+        )
+        pending = error
+    _save_pending(root, plan, session, pending)
+    text = f"{reason} Plan: {plan}."
+    return {
+        "decision": "block",
+        "reason": text,
+        "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text},
+    }
+
+
+def _autostart_written(root: Path, data: dict) -> dict | None:
+    """``Write``/``Edit``/``MultiEdit`` of a plan: start it under its own valid mandate, else say why not."""
+    plan = _written_plan(data, root)
+    if plan is None:
+        return None
+    steps = _steps_of(plan)
+    if not any(not done for done, _ in steps):
+        _clear_pending(root, plan)
+        return None
+    if len(steps) < 2:
+        return None
+    live = _live_plan(root)
+    if live is not None and live.resolve() == plan:
+        return None  # the live plan itself was edited: keep it and its owner
+    session = str(data.get("session_id") or "")
+    mandate_id, error = _plan_mandate(root, plan.read_text(encoding="utf-8"))
+    if mandate_id is None:
+        return _not_active(root, plan, session, error)
+    if live is not None:
+        return None  # never take over (or re-announce) another plan that still has open steps
+    _start(root, plan, session)
+    note = (
+        f"igx stop guard ACTIVE: plan {plan}, mandate {mandate_id}, {sum(1 for d, _ in steps if not d)} open of "
+        f"{len(steps)} steps, owner {session or 'first stop event'}. {_MARKING}"
+    )
+    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
 
 
 def autostart_decide(root: Path, data: dict) -> dict | None:
-    """Make an accepted multi-step plan (``ExitPlanMode``) or a written mandate plan (``Write``/``Edit``/``MultiEdit``
-    of ``agent-env/plans/<name>.md`` with a ``Mandate:`` line) the active plan bound to the event session (None:
-    nothing to do)."""
+    """Make an accepted multi-step plan (``ExitPlanMode``) or a written plan under a valid mandate (``Write``/``Edit``/
+    ``MultiEdit`` of ``agent-env/plans/<name>.md``) the active plan bound to the event session (None: nothing to
+    do). A written plan that is not activated returns NOT ACTIVE feedback and a pending entry."""
     tool = str(data.get("tool_name") or "") if isinstance(data, dict) else ""
-    if tool not in ("ExitPlanMode", *_WRITE_TOOLS):
+    if tool in _WRITE_TOOLS:
+        return _autostart_written(root, data)
+    if tool != "ExitPlanMode":
         return None
-    candidates = _plan_candidates(data, root) if tool == "ExitPlanMode" else _mandate_plan(data, root)
+    candidates = _plan_candidates(data, root)
     if not candidates:
         return None
     session = str(data.get("session_id") or "")
@@ -563,8 +783,7 @@ def autostart_decide(root: Path, data: dict) -> dict | None:
         _start(root, plan.resolve(), session)
         note = (
             f"igx stop guard: plan {plan.resolve()} is now the active plan ({sum(1 for d, _ in steps if not d)} open "
-            f"of {len(steps)} steps, owner {session or 'first stop event'}). Mark steps `- [x]`/`- [!]` as you go; "
-            "end with PLAN COMPLETE or ESCALATION: <type>."
+            f"of {len(steps)} steps, owner {session or 'first stop event'}). {_MARKING}"
         )
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
     return None
