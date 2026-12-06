@@ -228,6 +228,78 @@ def test_autostart_never_takes_over_or_starts_single_step_plans(root: Path) -> N
     assert not (root / ACTIVE).exists()
 
 
+def _mandate_repo(tmp_path: Path) -> Path:
+    """Checkout with mandate M-001 and an empty ``agent-env/plans`` directory."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "governance" / "mandates").mkdir(parents=True)
+    (tmp_path / "governance" / "mandates" / "M-001.yaml").write_text("id: M-001\n", encoding="utf-8")
+    (tmp_path / "agent-env" / "plans").mkdir(parents=True)
+    return tmp_path
+
+
+MANDATE_PLAN = "# Plan\n\nMandate: governance/mandates/M-001.yaml\n\n- [ ] first\n- [ ] second\n"
+
+
+def test_autostart_on_write_of_a_mandate_plan_binds_the_session(tmp_path: Path) -> None:
+    # Autonomy activation fix (2026-12-06): writing a mandate plan outside Plan Mode starts the guard.
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "work.md"
+    plan.write_text(MANDATE_PLAN, encoding="utf-8")
+    out = _autostart(root, {"session_id": "w-1", "tool_name": "Write", "tool_input": {"file_path": str(plan)}})
+    assert "active plan" in out["hookSpecificOutput"]["additionalContext"]
+    assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+    assert "work.md" in (root / ACTIVE).read_text(encoding="utf-8")
+    base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Shall I start?"}
+    assert _stop_raw(root, {**base, "session_id": "w-2"}) == {}  # bound to w-1
+    assert _blocked(_stop_raw(root, {**base, "session_id": "w-1"}))
+    # A later edit of the same live plan keeps it and its owner.
+    rel = {"file_path": "agent-env/plans/work.md"}
+    assert _autostart(root, {"session_id": "w-2", "tool_name": "Edit", "tool_input": rel}) == {}
+    state = json.loads((root / ".tmp/session/autonomy/stop-state.json").read_text(encoding="utf-8"))
+    assert state.get("owner") == "w-1"
+
+
+def test_autostart_on_edit_of_a_mandate_plan(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    plan = root / "agent-env" / "plans" / "edit.md"
+    plan.write_text(MANDATE_PLAN, encoding="utf-8")
+    for tool in ("Edit", "MultiEdit"):
+        out = _autostart(root, {"session_id": "e-1", "tool_name": tool, "tool_input": {"file_path": str(plan)}})
+        assert out and "edit.md" in (root / ACTIVE).read_text(encoding="utf-8")
+        (root / ACTIVE).unlink()
+
+
+@pytest.mark.parametrize(
+    ("rel", "body"),
+    [
+        ("agent-env/plans/nomandate.md", "# Plan\n- [ ] first\n- [ ] second\n"),
+        ("docs/outside.md", MANDATE_PLAN),
+        ("agent-env/plans/sub/nested.md", MANDATE_PLAN),
+        ("agent-env/plans/missing.md", MANDATE_PLAN.replace("M-001", "M-404")),
+        ("agent-env/plans/single.md", "Mandate: governance/mandates/M-001.yaml\n- [ ] only\n"),
+        ("agent-env/plans/notes.txt", MANDATE_PLAN),
+    ],
+)
+def test_autostart_on_write_ignores_non_mandate_plans(tmp_path: Path, rel: str, body: str) -> None:
+    root = _mandate_repo(tmp_path)
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    assert _autostart(root, {"session_id": "n-1", "tool_name": "Write", "tool_input": {"file_path": str(path)}}) == {}
+    assert not (root / ACTIVE).exists()
+
+
+def test_autostart_on_write_never_replaces_another_live_plan(tmp_path: Path) -> None:
+    root = _mandate_repo(tmp_path)
+    live = root / "live.md"
+    live.write_text("- [ ] a\n- [ ] b\n", encoding="utf-8")
+    assert _cli(root, "start", str(live), "--session", "owner-1").returncode == 0
+    plan = root / "agent-env" / "plans" / "new.md"
+    plan.write_text(MANDATE_PLAN, encoding="utf-8")
+    assert _autostart(root, {"session_id": "s-2", "tool_name": "Write", "tool_input": {"file_path": str(plan)}}) == {}
+    assert "live.md" in (root / ACTIVE).read_text(encoding="utf-8")
+
+
 def test_no_open_steps_allows_and_clears(root: Path) -> None:
     (root / "plan.md").write_text("- [x] a\n- [x] b\n", encoding="utf-8")
     assert _stop(root, "finished") == {}

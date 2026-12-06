@@ -1,5 +1,7 @@
 # AF routine tasks addendum (F04, decision EC-S7)
 
+> **SUPERSEDED by mandate M-002 / OD-AF-M002 (2026-12-06).** Historical record; it grants nothing and is not an instruction. The current authorization is governance/mandates/M-002.yaml.
+
 **Status:** in force via decision EC-S7 of [`../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md)
 when the Operator merges it. This addendum does not edit or widen the signed
 [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](./AF_EXECUTION_AUTHORIZATION_RECORD.md); it classifies items the record

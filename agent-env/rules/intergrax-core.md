@@ -57,11 +57,12 @@ loading: always
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Execute the approved plan step by step. Never ask for a go-ahead or whether to continue, commit, run tests, retry or start the next step: decide from plan, ADRs, rules or code.
-- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility decision; plan/rules/code contradiction; forbidden action; missing access). One batched message with options, recommendation, consequence, cost.
+- Under a valid mandate or approved plan, execute step by step; never ask for a go-ahead or whether to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility; plan/rules/code contradiction; forbidden action; missing access): one batched message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
-- Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE: <line>` or `BLOCKED: <type>: <what, options, recommendation>`; the parent decides alone when plan, ADR, rules or code answer it (`/igx-autonomy`).
-- Multi-step/mandate work: register the plan with `/igx-run-plan` unasked; `PLAN COMPLETE` only with no open step; mark a blocked step `- [!]` and continue.
+- Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE:` or `BLOCKED: <type>: ...`; the parent decides alone when plan, ADR, rules or code answer (`/igx-autonomy`).
+- Multi-step/mandate work: first write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), unasked: starts the Claude Code stop guard, else `/igx-run-plan <plan>`. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
+- Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`), never wait for a signature; exclusions, Operator-reserved decisions, review, qualification still apply.
 <!-- igx:authority end -->
 
 ## Model selection

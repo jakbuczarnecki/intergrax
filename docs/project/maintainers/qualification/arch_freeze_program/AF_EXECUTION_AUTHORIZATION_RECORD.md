@@ -1,5 +1,7 @@
 # ARCH-FREEZE execution authorization record (`development`, 2026-12-05)
 
+> **SUPERSEDED by mandate M-002 / OD-AF-M002 (2026-12-06).** Historical record; it grants nothing and is not an instruction. The current authorization is governance/mandates/M-002.yaml.
+
 **Status:** UNSIGNED. Prepared under ticket 152-B (its plan in `governance/tickets/plans/`, decisions E-1..E-15 of the ARCH-FREEZE execution contract plan rev. 3, re-disposed in `../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`). The record grants nothing until the signature block below is signed, by the Operator in person or by an `operator-delegate` session named in the block that neither implemented nor reviewed this record, acting on a verbatim-quoted Operator instruction, and the Operator merges the pull request that publishes it into `development`; the merge uses a merge commit, not a squash. No implementing or reviewing session signs this record; after the merge no agent extends or amends it. Assurance: `process_enforced`.
 
 ## Grant (E-1)

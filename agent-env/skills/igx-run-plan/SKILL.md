@@ -1,7 +1,6 @@
 ---
 name: igx-run-plan
-description: Operator command - run an approved plan to the end without questions; a Stop hook keeps the session working while plan steps are open
-disable-model-invocation: true
+description: Run an approved or mandate plan to the end without questions (the model and the Operator may start it); a Stop hook keeps the session working while plan steps are open
 ---
 
 # igx-run-plan
@@ -12,7 +11,7 @@ The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [
 
 ## Start
 
-1. Run `python scripts/hooks/igx_stop_guard.py start <plan.md>`. It writes `.tmp/session/autonomy/active-plan`; on an error (no file, no open step) stop and report it. Exit 3 means another session's plan in this checkout still has open steps: do not pass `--takeover` unless the Operator says so; report `ESCALATION:` or work in your own worktree. In Claude Code, accepting a multi-step checkbox plan in plan mode (`ExitPlanMode`) starts the guard automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`; Cursor has no such hook).
+1. Run `python scripts/hooks/igx_stop_guard.py start <plan.md>`. It writes `.tmp/session/autonomy/active-plan`; on an error (no file, no open step) stop and report it. Exit 3 means another session's plan in this checkout still has open steps: do not pass `--takeover` unless the Operator says so; report `ESCALATION:` or work in your own worktree. In Claude Code, accepting a multi-step checkbox plan in plan mode (`ExitPlanMode`) starts the guard automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`; Cursor has no such hook). In Claude Code, writing a mandate plan file (`agent-env/plans/<name>.md` with checkbox steps and a `Mandate: governance/mandates/M-NNN.yaml` line) also starts the guard automatically (PostToolUse on `Write|Edit|MultiEdit`); otherwise run `python scripts/hooks/igx_stop_guard.py start <plan.md>` yourself.
 2. Execute the steps in order, following `intergrax-core` (Autonomy): no go-ahead questions, decide from the plan, ADRs, rules and code. Delegate through the typed `igx-*` agents per `/igx-autonomy`.
 3. Stop only with `ESCALATION: <type>` (unplanned architectural problem; decision that changes scope or cost or is hard to reverse; contradiction between plan and code or rules; forbidden action needed; missing access). Batch all open items in that one message.
 4. When no step is open print `PLAN COMPLETE` and a short summary. The hook then clears the active plan; `PLAN COMPLETE` while an unblocked step is open is blocked with that step named.

@@ -34,7 +34,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) review: PLAN COMPLETE refused while a `- [!]` step remains, e1c97291 -> 51e802b0.
     # T-IGX-178-A (intentional): no takeover by another session, .git root, autostart, 51e802b0 -> 60bdfeae.
     # T-IGX-178-A (intentional) review: checkout root wins over CLAUDE_PROJECT_DIR, 60bdfeae -> e65c5b02.
-    "scripts/hooks/igx_stop_guard.py": "e65c5b02cae5f81d9527e4091cff4c273e63ed72",
+    # Activation fix (intentional): autostart on Write/Edit of a mandate plan, e65c5b02 -> 73049a6c.
+    "scripts/hooks/igx_stop_guard.py": "73049a6ccfeda10b7ef79c5c2034d159fa75890a",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -62,7 +63,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
     # T-IGX-177-A (intentional) review: PLAN COMPLETE only when every step is done, 307e3a52 -> 45d70639.
     # T-IGX-178-A (intentional): exit 3, --takeover, autostart, worktree root, 45d70639 -> e7c49592.
-    "agent-env/skills/igx-run-plan": "e7c495921d2d8db8959d6faacc3045d2d6a8e11d",
+    # Activation fix (intentional): model-invocable, plan file starts guard, e7c49592 -> 730a3c09.
+    "agent-env/skills/igx-run-plan": "730a3c0908187b20708784c815c1cea971c1ac2c",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -70,7 +72,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-176-A (intentional): merge conflict example and per-session pytest, 14538805 -> 7346bf47.
     # T-IGX-177-A (intentional): blocked step marked `- [!]`, continue, 7346bf47 -> 481f6b49.
     # T-IGX-178-A (intentional): merge bullet names all implementers and review-record, 481f6b49 -> ac3046ee.
-    "agent-env/skills/igx-autonomy": "ac3046eecd5b7d77dd2e83f8b60d0ea361b851ec",
+    # Activation fix (intentional): work under a valid mandate, ac3046ee -> dcc59e97.
+    "agent-env/skills/igx-autonomy": "dcc59e9776d5a4c0b6337b07fc0fbcd35946266b",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -80,7 +83,8 @@ CLAUDE_SURFACE_PINS = {
     # EXEC-ENV product first (intentional): Product first section, 1e8caf4b -> 285ef051.
     # T-IGX-177-A (intentional): plan registration and blocked-step bullet, L0 budget kept, 285ef051 -> 6dfe7321.
     # T-IGX-177-A (intentional) pass 2: mandate authorizes, package delivery skill, 6dfe7321 -> ff5c8fb7.
-    "agent-env/rules/intergrax-core.md": "ff5c8fb7b1e3c232565039f4b7da3a77724106a6",
+    # Activation fix (intentional): mandate work, plan file first, history, ff5c8fb7 -> a35a1ec8.
+    "agent-env/rules/intergrax-core.md": "a35a1ec85a69c83a70328f3bcfd68d6ab7d04bc0",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -93,7 +97,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) pass 2: skill override renamed to igx-devos-trace-record, eeade072 -> c9bab51b.
     # T-IGX-178-A (intentional): PostToolUse ExitPlanMode runs igx_stop_guard.py autostart, c9bab51b -> 07885552.
     # T-IGX-178-A (intentional) review: review-record in missing-guard runner + PS denies, 07885552 -> b3941bc3.
-    ".claude/settings.json": "b3941bc3e08997592e5e010c057ae39d530ce812",
+    # Activation fix (intentional): PostToolUse Write|Edit|MultiEdit runs autostart, b3941bc3 -> dcf96503.
+    ".claude/settings.json": "dcf9650320afefb2d95f7be1d939331b98db953f",
 }
 
 
