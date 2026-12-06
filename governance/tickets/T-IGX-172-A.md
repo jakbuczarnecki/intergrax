@@ -38,4 +38,24 @@ history rewrite.
 
 ## Lifecycle state
 
-plan_approved
+quality_gate
+
+State note: implemented on branch `igx/t-igx-172-a` (implementer session above). Draft PR to `development`; an
+independent audit by a separate session and the Operator merge are open, then the PR #866 rerun (DoD-4).
+
+## Checkpoint (implementation)
+
+- Step 0: `.github/workflows/ticket-governance.yml` checks out the PR head sha with `fetch-depth: 0`, which fetches
+  all branches as `refs/remotes/origin/*`, so `origin/development` resolves in the PR #866 checkout; for PR #866 the
+  head is `development` itself, so `origin/development` is equal to (or an ancestor of) HEAD and is the trusted ref.
+  No `.github/` change. The CI-mode gate over `origin/main..origin/development` (`origin/development` @
+  `8befb120d`) reported exactly the six SHAs of the plan, so the list was written unchanged.
+- `uv run pytest tests/unit/governance/test_ticket_ref_historical_evidence.py tests/unit/governance/test_ticket_ref_ci_mode.py tests/unit/governance/test_dcp_commit_ticket_refs.py -q`: 20 passed.
+- `uv run python scripts/governance/verify_commit_ticket_refs.py --mode push`: OK.
+- `verify_commit_ticket_refs.py --ci --mode range --rev-range origin/main..origin/development` (local, before the
+  merge): exit 1, the same six SHAs, as designed: the list is not yet on the trusted ref `origin/development`, and
+  the PR-head copy is ignored. Simulation with the list applied as it will be at the trusted ref after the merge
+  (`verify_range(..., strict=True, historical=<list>)` over the same range): the six SHAs are printed as
+  `[INFO] historical Ref evidence`, 0 errors.
+- Known limit (by design of the plan): a rerun of an old run whose head is behind a later `origin/development`
+  falls back to the merge-base, which has no list, so it stays strict; a fresh run on the current head is needed.
