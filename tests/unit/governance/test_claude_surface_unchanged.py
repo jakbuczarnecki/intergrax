@@ -81,7 +81,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional): merge bullet names all implementers and review-record, 481f6b49 -> ac3046ee.
     # Activation fix (intentional): work under a valid mandate, ac3046ee -> dcc59e97.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, dcc59e97 -> d27a4b71.
-    "agent-env/skills/igx-autonomy": "d27a4b713518dd894dc5a424b066781453107a95",
+    # T-IGX-012-A (intentional): headless review-run route in the merge bullet, d27a4b71 -> 69317da9.
+    "agent-env/skills/igx-autonomy": "69317da995536994c55ff222e60a9776ce7d02ac",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.

@@ -18,8 +18,9 @@ and fast-forward pushes it to the PR branch. It refuses when:
 The commit is built with plumbing (``hash-object``, a temporary index, ``write-tree``, ``commit-tree``), so the
 working tree is never touched, and pushed without force (a moved branch is rejected by git). The C4 guarantee of
 ``agent_merge.check_review`` (commits after the reviewed sha touch only Review/Lifecycle) therefore holds for the
-result. Honest limit: all sessions share one GitHub token; the session id is self-asserted and bound by the bash
-guard to the desktop session record (a process control, not identity proof).
+result. A ``cli_<uuid>`` session (``review-run``, in-process) must also pass
+``agent_merge.headless_review_error``. Honest limit: all sessions share one GitHub token; the session id is
+self-asserted and bound by the bash guard to the desktop session record (a process control, not identity proof).
 Exit codes: 0 ok, 2 refused, 3 human required (self-check), 125 tool failure.
 """
 
@@ -170,8 +171,12 @@ def record(
     state: str | None = None,
     dry_run: bool = False,
 ) -> int:
+    """Record the review. A ``cli_<uuid>`` session (from ``review-run``) must have a valid headless transcript."""
     try:
-        if not am.SESSION_RE.match(session):
+        if am.CLI_SESSION_RE.match(session):
+            if error := am.headless_review_error(session, number, sha, ticket):
+                raise Refused(f"headless reviewer session refused: {error}")
+        elif not am.SESSION_RE.match(session):
             raise Refused("--session is not a host session id (local_/cloud_/remote_<uuid>)")
         if not am.SHA_RE.match(sha):
             raise Refused("--sha is not a 40-hex SHA")

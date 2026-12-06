@@ -301,6 +301,38 @@ def test_c4_reviewer_equal_implementer_blocks() -> None:
     assert any(e.startswith("C4: reviewer session equals") for e in verdict.errors)
 
 
+CLI_UUID = "0b8f6c1e-2d3a-4f5b-8c7d-9e0a1b2c3d4e"
+
+
+def _cli_transcript(home: Path, prompt: str, verdict: str) -> None:
+    records = [
+        {"type": "user", "sessionId": CLI_UUID, "message": {"content": prompt}},
+        {
+            "type": "assistant",
+            "sessionId": CLI_UUID,
+            "message": {"content": [{"type": "text", "text": f"ok\n{verdict}"}]},
+        },
+    ]
+    path = home / ".claude" / "projects" / "p" / f"{CLI_UUID}.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
+
+
+def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    text = ticket_text(reviewer=f"cli_{CLI_UUID}")
+    assert any(e.startswith("C4:") for e in evaluate(make_pr(), ticket=text).errors)  # no transcript
+    _cli_transcript(tmp_path, am.render_review_prompt(42, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
+    assert not any(e.startswith("C4") for e in evaluate(make_pr(), ticket=text).errors)
+
+
+def test_c4_headless_cli_reviewer_with_a_wrong_prompt_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    _cli_transcript(tmp_path, am.render_review_prompt(41, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
+    verdict = evaluate(make_pr(), ticket=ticket_text(reviewer=f"cli_{CLI_UUID}"))
+    assert any("fixed review prompt" in e for e in verdict.errors)
+
+
 def test_c4_missing_review_blocks() -> None:
     text = ticket_text().split("## Review")[0] + "## Lifecycle state\n\nplan_approved\n"
     assert any(e.startswith("C4:") for e in evaluate(make_pr(), ticket=text).errors)
