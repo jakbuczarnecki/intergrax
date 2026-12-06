@@ -34,6 +34,11 @@ Merged by `igx_gov merge` with exit 0 (DoD-1), by a session that is neither the 
 
 Product paths, `scripts/`, `.github/`, `governance/merge_policy/`, rulesets and GitHub settings, other guides.
 
+## Review
+
+Review: PASS @ 85ee93372717dc3520725e23b8415cd82c0bee6d
+Reviewer session: local_facf9ef3-de69-4aa7-b6ef-7e195d8929c0
+
 ## Lifecycle state
 
 in_progress
