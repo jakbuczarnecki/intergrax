@@ -12,8 +12,9 @@ Plan: governance/tickets/plans/PLAN_T-IGX-163-A.md
 
 ## Approved
 
-Approval is pending; the delegate session will record it under
-`docs/project/maintainers/qualification/DELEGATION_RECORD_DXA_CLOSEOUT.md`.
+Approved: operator-delegate @ 2026-12-06T12:05:00+01:00
+Delegation: docs/project/maintainers/qualification/DELEGATION_RECORD_DXA_CLOSEOUT.md@af8d75a1c46c2d3806785e76be3c10348f23f367
+Delegate session: local_4d11ddef-f07e-476e-8ee8-330b0f89c8a8
 
 Implementer session: local_ce4826af-77e1-479a-81d9-c9c513446188
 
@@ -31,4 +32,4 @@ approval or review field of another ticket.
 
 ## Lifecycle state
 
-plan_pending
+plan_approved
