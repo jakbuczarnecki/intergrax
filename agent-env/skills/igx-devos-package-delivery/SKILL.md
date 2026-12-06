@@ -13,23 +13,16 @@ description: Product-first, batch-first delivery for InterGRAX product packages;
 
 ## Mandate model (the only route for new packages, T-IGX-177-A)
 
-- A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no plan
-  digest, approval block, Delegate session or plan published beforehand.
+- A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no per-package approval, delegation or plan published beforehand.
 - The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
-- One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs
-  `igx_gov merge`; the implementer session never reviews or merges.
-- Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (post-plan, e.g.
-  `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
+- One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs `igx_gov merge`; the implementer session never reviews or merges.
+- Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (e.g. `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
 - Executors receive the extracted functional requirements and acceptance criteria, never roadmap orchestration text.
 - Out-of-mandate or protected work goes to the Operator. IGX-SDD only per the Operator activation rule below.
 
 ## Legacy contracts
 
-Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_approved` guard, exact-ID delegation
-records) applies only to tickets authorized before the mandate model and already on `origin/development`. It is
-never used for a new package: a new ticket without `Mandate:` is not an authorization and goes to the Operator.
-The validators (`ticket_approval.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `agent_merge.py`)
-keep that path only to honor those historical obligations.
+Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_approved` guard, exact-ID delegation records) applies only to tickets authorized before the mandate model and already on `origin/development`. It is never used for a new package: a new ticket without `Mandate:` is not an authorization and goes to the Operator. The validators (`ticket_approval.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `agent_merge.py`) keep that path only to honor those historical obligations.
 
 ## Batch-first (Product first)
 
@@ -119,7 +112,6 @@ Only for an eligible, expressly authorized live SDD enrollment (not a controlled
 A handoff `DELIVERY_METHOD` marker is valid only downstream of the Operator's authorization that activated IGX-SDD. Do not bind the plan digest to a self-referential commit. A GitHub read-only architect may emit only these fields; the trusted local renderer builds the executable contract.
 ### Authorized receiver (R02)
 Run `uv run python -m scripts.governance.igx_gov sdd preflight --handoff-file <temporary-handoff-file>` with the four fields (or `--handoff` with the complete text). Keep temporary files under `.tmp`; never write a new instruction file into tracked scope. Verify plan digest, approval, write set and test contract before editing. For normal serial execution use `sdd advance --handoff-file <temporary-handoff-file>` to obtain the task; after committing the task's scoped changes, use the same command with `--completed-task <id>`. The engine supplies revision/event keys and executes the bound witnesses before dispatching the next task. A real blocker uses `--blocked-task <id> --blocker-json <owner/reason/resume JSON>`. On the final newly completed task, advance performs at most one required final-tree qualification and reuses only fully verified exact-tree local witnesses; dependency-bound or invalidated witnesses rerun. A failed validation is returned with its exact error; a bare advance does not rerun it. After correcting the condition, explicitly invoke advance --qualify to resume without manually calculating revisions. If policy requires a fresh run of all witnesses, use the explicit qualify --force-rerun command; mandatory test commands and gates remain separate. When the engine returns MANDATORY_GATES_REQUIRED, run the approved gates and authorized publication route. This is not a publication or independent acceptance verdict. Low-level next/record/finish/report remain available for diagnosis and controlled recovery. Plain fields, Polish prose with the same four logical fields, and English prose must resolve to the same contract.
-
 
 ### Executable contract compatibility
 The internal `igx.sdd.executable.v2` schema preserves domain-native IDs while the public activation marker remains v0.2. Embed one JSON block under `## SDD executable contract` in the canonical plan before approval. Its fields are `schema`, `identity` (feature_id, feature_revision, session_prefix, branch), `requirements` (ID to source locator `plan#anchor` or `path@full-SHA#anchor` and observable oracle), `tasks` (id, requires, depends_on, owner), `deltas` (named objects containing `tasks` and exact subset `write_set`), `write_set` (exact paths), `test_commands`, `baseline_sha`, `publication_mode`, `authority` (explicit approved role/decision reference), `witness_nodes` (requirement to exact pytest nodes) and optional `external_dependencies`. The plan digest binds all fields. Every requirement must have exactly one task owner and a real witness mapping. The selected delta may never expand to the full plan write set implicitly. Preserve the plan's mandatory test commands and exact scope; do not infer missing bindings from legacy prose. Domain plans without these explicit bindings need an approved amendment or the existing authorized bootstrap route; they are not production-enrollable merely because this parser exists. Do not edit domain records as part of this SDD qualification campaign. Independent authorized domain batches may resume only under the published OD-SDD-CONTROLLED-FALLBACK-01 or later applicable authority; that fallback does not authorize new live SDD enrollments. The earlier v1 K/R parser remains supported. A live Cursor prompt supplies host identity, not the approved plan. No rollout authority follows from parser compatibility or synthetic tests.
