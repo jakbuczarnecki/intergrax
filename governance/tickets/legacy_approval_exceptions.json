@@ -106,17 +106,17 @@
     },
     {
       "ticket": "governance/tickets/T-IGX-022-A.md",
-      "kind": "no_approval_line",
-      "finding_ref": "EQOA-A6-002",
-      "decision_ref": "DP-68",
-      "reason": "Legacy ticket in state 'quality_gate' without any 'Approved:' line; the ticket file is left untouched (DP-68). A new approval line added later must validate on its own."
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match; replaces a stale no_approval_line entry)",
+      "ticket_sha256": "0e38550ec6d6fa82827aa5d6898608398970777c33c8cd331a6509461bd02115"
     },
     {
       "ticket": "governance/tickets/T-IGX-022-B.md",
-      "kind": "no_approval_line",
-      "finding_ref": "EQOA-A6-002",
-      "decision_ref": "DP-68",
-      "reason": "Legacy ticket in state 'ready_for_audit' without any 'Approved:' line; the ticket file is left untouched (DP-68). A new approval line added later must validate on its own."
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match; replaces a stale no_approval_line entry)",
+      "ticket_sha256": "dabcd5adcd1ea54323f5d4466074a04b2a450f04317dd88546820255b4aac7a5"
     },
     {
       "ticket": "governance/tickets/T-IGX-022-B_AUDIT_REPORT.md",
@@ -127,17 +127,17 @@
     },
     {
       "ticket": "governance/tickets/T-IGX-023-A.md",
-      "kind": "no_approval_line",
-      "finding_ref": "EQOA-A6-002",
-      "decision_ref": "DP-68",
-      "reason": "Legacy ticket in state 'quality_gate' without any 'Approved:' line; the ticket file is left untouched (DP-68). A new approval line added later must validate on its own."
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match; replaces a stale no_approval_line entry)",
+      "ticket_sha256": "dd993dabc6f0a911f46959e410e2f79656ad7f8a9055c08a38ab10b89be44be2"
     },
     {
       "ticket": "governance/tickets/T-IGX-024-A.md",
-      "kind": "no_approval_line",
-      "finding_ref": "EQOA-A6-002",
-      "decision_ref": "DP-68",
-      "reason": "Legacy ticket in state 'in_progress' without any 'Approved:' line; the ticket file is left untouched (DP-68). A new approval line added later must validate on its own."
+      "kind": "historical_approval_evidence",
+      "decision_ref": "T-IGX-154-A",
+      "reason": "historical approval evidence, no authority (strict grammar failure at 369903c01: approval line does not match; replaces a stale no_approval_line entry)",
+      "ticket_sha256": "6fa93e63ccc42402a37cf28ca7877e4fb400e7528749f9fcc3c17b564b5045fc"
     },
     {
       "ticket": "governance/tickets/T-IGX-024-B.md",
