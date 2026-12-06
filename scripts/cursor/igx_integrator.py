@@ -28,12 +28,14 @@ DOC_CI_PROFILE = frozenset(
         "ci-smoke",
         "ticket-governance",
         "governance-policy-pin",
-        "governance-fast",
         "evol-x-b4-preflight",
         "ent-audit-fast",
         "ent-audit-pr-gate",
     }
 )
+# Not required on `development` (T-IGX-157-A; required on `main` by its own ruleset): runs on every PR, but a
+# pending, red or missing result never blocks a docs integration into `development`.
+DOC_CI_INFORMATIONAL = frozenset({"governance-fast"})
 CI_PASS = frozenset({"SUCCESS", "PASS", "NEUTRAL"})
 CI_PENDING = frozenset({"PENDING", "IN_PROGRESS", "QUEUED", "WAITING"})
 CI_SKIP = frozenset({"SKIPPING", "SKIPPED", "CANCELLED"})
@@ -310,6 +312,8 @@ def qualify_ci(number: int, kind: str) -> None:
         state = item.get("state")
         if not isinstance(state, str):
             raise Blocked("CI check information unavailable")
+        if kind == "docs" and item.get("name") in DOC_CI_INFORMATIONAL:
+            continue
         if state in CI_SKIP:
             continue
         if state in CI_PENDING:

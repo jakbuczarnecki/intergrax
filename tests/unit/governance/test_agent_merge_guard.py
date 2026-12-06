@@ -80,7 +80,7 @@ def make_pr(**over: object) -> dict:
         "title": "Demo change",
         "body": f"Summary.\n\nRef: {TICKET}\n",
         "files": [{"path": "docs/project/demo.md"}],
-        "statusCheckRollup": checks(policy.required_checks),
+        "statusCheckRollup": checks([*policy.required_checks, *policy.informational_checks]),
     }
     pr.update(over)
     return pr
@@ -586,13 +586,24 @@ def red_pr() -> dict:
     return pr
 
 
+def fast_required(policy: str = POLICY) -> str:
+    """The policy as it was before T-IGX-157-A: governance-fast required again, not informational."""
+    out = policy.replace(
+        "required_checks:\n  - ticket-governance / ticket-governance\n",
+        f"required_checks:\n  - ticket-governance / ticket-governance\n  - {FAST}\n",
+    )
+    out = out.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks: []\n")
+    assert out != policy and f"  - {FAST}\n" in out
+    return out
+
+
 def policy_with_red(*nodes: str, expires: str = "2026-12-31", check: str = FAST) -> str:
     ids = "".join(f"      - {json.dumps(n)}\n" for n in nodes)
     entry = (
         f"expected_red:\n  - check: {check}\n    node_ids:\n{ids}    stage: W1\n    rung: R1\n"
         f"    expires: '{expires}'\n    register_ref: KR-1\n"
     )
-    return POLICY.replace("expected_red: []\n", entry)
+    return fast_required(POLICY.replace("expected_red: []\n", entry))
 
 
 def other_ticket(**repl: str) -> str:
@@ -811,14 +822,14 @@ def test_at_a13_expected_red_refusals(policy: str, junit: str | None, pr_fn: obj
 def test_at_a13_expected_red_entry_only_in_the_pr_refused() -> None:
     """The PR adds the entry to its own policy file; the guard reads the policy at origin/development only."""
     runner = FakeRunner(red_pr(), junit=junit_xml(NODE), head_policy=policy_with_red(NODE))
-    assert run(runner, policy=None, today=TODAY) == am.EXIT_FAIL
+    assert run(runner, policy=fast_required(), today=TODAY) == am.EXIT_FAIL
     assert "[FAIL] C3: check" in runner.err
     assert "no expected_red entry for this check in origin/development" in runner.err
     assert ["git", "show", f"{HEAD}:{am.POLICY_REL}"] not in runner.calls
     pr = red_pr()
     pr["files"] = [{"path": "docs/a.md"}, {"path": am.POLICY_REL}]
     edits = FakeRunner(pr, junit=junit_xml(NODE), head_policy=policy_with_red(NODE))
-    assert run(edits, policy=None, today=TODAY) == am.EXIT_HUMAN
+    assert run(edits, policy=fast_required(), today=TODAY) == am.EXIT_HUMAN
     assert "[FAIL] C8: paths outside agent_mergeable" in edits.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls + edits.calls)
 
@@ -1217,3 +1228,78 @@ def test_r9_unnamed_ticket_exits_3() -> None:
     runner = FakeRunner(make_pr(), shows={DELEGATION_KEY: "# Delegation\n\nAuthorized: T-IGX-001-A\n"})
     assert run(runner) == am.EXIT_HUMAN
     assert "does not authorize T-IGX-999-A (Operator merge or exact-ID addendum)" in runner.err
+
+
+# --- T-IGX-157-A: governance-fast is informational for development, still required when the policy says so ---
+
+
+def _rollup_state(pr: dict, name: str, **fields: str) -> dict:
+    entry = next(e for e in pr["statusCheckRollup"] if am.check_name(e) == name)
+    entry.update(fields)
+    return pr
+
+
+def test_p157_policy_lists_governance_fast_as_informational_not_required() -> None:
+    policy = am.load_policy(POLICY)
+    assert FAST in policy.informational_checks and FAST not in policy.required_checks
+    assert am.load_policy(fast_required()).informational_checks == ()
+
+
+@pytest.mark.parametrize("state", [{"conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}])
+def test_p157_red_or_pending_governance_fast_does_not_block_merge(state: dict) -> None:
+    runner = FakeRunner(_rollup_state(make_pr(), FAST, **state))
+    assert run(runner) == am.EXIT_OK, runner.err
+    assert any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+    assert not any(c[:3] == ["gh", "run", "download"] for c in runner.calls)  # no JUnit lookup needed
+
+
+def test_p157_governance_fast_absent_from_rollup_does_not_block_merge() -> None:
+    pr = make_pr()
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != FAST]
+    assert run(FakeRunner(pr)) == am.EXIT_OK
+
+
+@pytest.mark.parametrize("state", [{"conclusion": "FAILURE"}, {"status": "QUEUED", "conclusion": ""}])
+@pytest.mark.parametrize(
+    "name", ["Regression gate / ci-smoke", "ticket-governance / ticket-governance", "boundary-gates / boundary-gates"]
+)
+def test_p157_other_required_check_still_blocks(name: str, state: dict) -> None:
+    runner = FakeRunner(_rollup_state(make_pr(), name, **state))
+    assert run(runner) == am.EXIT_FAIL
+    assert f"[FAIL] C3: check '{name}'" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_p157_other_non_required_red_check_still_blocks() -> None:
+    pr = make_pr()
+    pr["statusCheckRollup"] += checks(["Some workflow / unlisted-job"], conclusion="FAILURE")
+    runner = FakeRunner(pr)
+    assert run(runner) == am.EXIT_FAIL
+    assert "[FAIL] C3: check 'Some workflow / unlisted-job'" in runner.err
+
+
+def test_p157_required_again_governance_fast_blocks_red_and_missing() -> None:
+    red = FakeRunner(red_pr())
+    assert run(red, policy=fast_required()) == am.EXIT_FAIL
+    assert f"[FAIL] C3: check '{FAST}'" in red.err
+    pr = make_pr()
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != FAST]
+    missing = FakeRunner(pr)
+    assert run(missing, policy=fast_required()) == am.EXIT_FAIL
+    assert f"required check '{FAST}' has not run" in missing.err
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        POLICY.replace("required_checks:\n", f"required_checks:\n  - {FAST}\n", 1),  # required and informational
+        POLICY.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks: nope\n"),
+        POLICY.replace(f"informational_checks:\n  - {FAST}\n", "informational_checks:\n  - 7\n"),
+    ],
+)
+def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
+    assert policy != POLICY
+    runner = FakeRunner(make_pr())
+    assert run(runner, policy=policy) == am.EXIT_HUMAN
+    assert "[FAIL] C8: merge policy" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)

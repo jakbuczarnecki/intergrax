@@ -10,9 +10,10 @@ must hold, otherwise nothing is merged:
   ``Authorized:`` line; see ``record_authorizes``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
-- C3 every required check is green on that head SHA and no check is pending; a failed ``governance-fast`` passes only
-  through an ``expected_red`` entry of the base policy that equals the failing JUnit node IDs of the exact head SHA
-  and has not expired;
+- C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
+  the base policy (``governance-fast`` while it is not required on ``development``), whose state never blocks; a
+  failed ``governance-fast`` that is required again passes only through an ``expected_red`` entry of the base policy
+  that equals the failing JUnit node IDs of the exact head SHA and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer;
@@ -272,6 +273,7 @@ class Policy:
     mergeable: tuple[str, ...] = ()
     never: tuple[str, ...] = ()
     expected_red: tuple[dict[str, Any], ...] = ()
+    informational_checks: tuple[str, ...] = ()
 
 
 def load_policy(text: str) -> Policy:
@@ -290,6 +292,12 @@ def load_policy(text: str) -> Policy:
         raise ValueError("merge policy expected_red must be a list of mappings")
     for entry in expected:
         validate_expected_red(entry)
+    info_raw = data.get("informational_checks") or []
+    if not isinstance(info_raw, list) or not all(isinstance(c, str) and c for c in info_raw):
+        raise ValueError("merge policy informational_checks must be a list of check names")
+    informational = tuple(info_raw)
+    if overlap := sorted(set(informational) & set(required)):
+        raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
     return Policy(
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
@@ -299,6 +307,7 @@ def load_policy(text: str) -> Policy:
         mergeable=mergeable,
         never=never,
         expected_red=tuple(expected),
+        informational_checks=informational,
     )
 
 
@@ -415,14 +424,18 @@ def check_rollup(
     rollup: Sequence[dict[str, Any]],
     required: Sequence[str],
     red_ok: Callable[[dict[str, Any]], str | None] | None = None,
+    informational: Sequence[str] = (),
 ) -> list[str]:
-    """``red_ok(entry)``: None when a FAILURE of that rollup entry is an accepted expected-red, else the reason."""
+    """``red_ok(entry)``: None when a FAILURE of that rollup entry is an accepted expected-red, else the reason.
+
+    ``informational``: exact check names whose state (pending, red, missing) never blocks; ignored for ``required``.
+    """
     errors: list[str] = []
     seen: dict[str, str] = {}
     for entry in rollup:
         name, state = check_name(entry), check_state(entry)
         seen[name] = state
-        if state in GREEN:
+        if state in GREEN or (name in informational and name not in required):
             continue
         reason = red_ok(entry) if state == "FAILURE" and red_ok is not None else ""
         if reason is None:
@@ -785,7 +798,7 @@ def evaluate(
     def red_ok(entry: dict[str, Any]) -> str | None:
         return expected_red_reason(run, policy, entry, head, today=today)
 
-    for err in check_rollup(rollup, policy.required_checks, red_ok):
+    for err in check_rollup(rollup, policy.required_checks, red_ok, policy.informational_checks):
         verdict.fail(err)
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
