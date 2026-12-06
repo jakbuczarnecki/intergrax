@@ -28,6 +28,19 @@ Implementer session: local_236b16ce-52fa-44bf-9b26-d3f4cbdc6c65
 - Relative-link existence check of the artifact and the roadmap.
 - `uv run pytest tests/unit/governance/test_pdc_x_inventory.py`.
 
+## Review
+
+Review: PASS @ 308ed73ba624a6004f96f8ea728c4c41b67936aa
+Reviewer session: local_1630135e-326d-4843-b804-12dc7daaa8b9
+
+Peer documentation review in a separate Sonnet session, not G6 or IIAC certification. It re-checked the delta
+58eabcdbb..308ed73ba (word counts, Opus residual wording, approval block), recomputed the plan digest, confirmed the
+four-file write set and a clean `git diff --check`, and re-spot-checked AC-02..AC-10.
+History: a first review of 58eabcdbbb8bd6cf68b10822697cf67fe7f00c3b by session
+local_82099bd9-31a7-4680-9cfc-ff8749fb5f9e returned PASS with no blocking findings; its non-blocking points on word
+counts and the Opus residual wording were fixed in 308ed73ba. Its re-review request was held, so a new reviewer
+session issued the PASS above. AC-11 and AC-12 are completed by this review and by the publication record.
+
 ## Out of scope
 
 DXA-01 redo, DXA-03..DXA-13, root `README.md`, `LICENSE`, other public documents, Quick Start documents and scripts,
