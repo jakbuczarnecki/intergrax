@@ -15,12 +15,12 @@ import re
 import sys
 from pathlib import Path
 
+from scripts.governance.mandate import MANDATE_LINE_RE, ticket_mandate_ref
 from scripts.governance.plan_digest import digest_file
 
 _REPO = Path(__file__).resolve().parents[2]
 _DIGEST_RE = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
 _APPROVED_RE = re.compile(r"^Approved:\s*.+$", re.MULTILINE)
-_MANDATE_RE = re.compile(r"^Mandate:", re.MULTILINE)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -39,9 +39,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     body = ticket_path.read_text(encoding="utf-8")
-    if _MANDATE_RE.search(body):
-        if _APPROVED_RE.search(body):
-            print("[ERROR] ticket has both Mandate: and Approved: (ambiguous authorization)", file=sys.stderr)
+    if MANDATE_LINE_RE.search(body.replace("\r\n", "\n")):
+        # Shared interpretation (mandate.ticket_mandate_ref): a malformed Mandate: line is an error, not an exemption.
+        _ref, mandate_err = ticket_mandate_ref(body)
+        if mandate_err:
+            print(f"[ERROR] {mandate_err}", file=sys.stderr)
             return 1
         print("[INFO] verify_plan_approval: mandate ticket, no plan digest or approval required")
         return 0

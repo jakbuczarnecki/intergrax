@@ -124,15 +124,16 @@ def _scenario(
 ) -> tuple[Repo, str, str]:
     """Return (repo, record_sha, approval_commit). ``approval_fn(record_sha) -> approval block text``.
 
-    Legacy approvals apply only to tickets that already exist on the trusted base (T-IGX-177-A), so by default the
-    ticket is seeded on ``main`` as an unapproved ``plan_pending`` record; ``new=True`` adds it on the branch only.
+    Legacy approvals count only as they already exist on the trusted base (T-IGX-177-A), so by default the ticket
+    with the same approval block is seeded on ``main`` in ``plan_pending`` and the branch advances its state;
+    ``new=True`` adds the ticket on the branch only.
     """
 
     repo = Repo(tmp_path / "repo")
-    base: dict[str, str | None] = {RECORD: record_text, "README.md": "base\n"}
+    record_sha = repo.commit({RECORD: record_text, "README.md": "base\n"}, "base")
     if not new:
-        base[TICKET] = _ticket("PENDING. No approval has been given.", state="plan_pending", implementer=implementer)
-    record_sha = repo.commit(base, "base")
+        seeded = _ticket(approval_fn(record_sha), state="plan_pending", implementer=implementer)
+        repo.commit({TICKET: seeded}, "legacy ticket on the base")
     repo.branch("feature")
     files: dict[str, str | None] = {TICKET: _ticket(approval_fn(record_sha), state=state, implementer=implementer)}
     approval_commit = repo.commit(files, "add ticket")
@@ -256,12 +257,13 @@ def test_delegation_sha_unknown_fails(tmp_path: Path) -> None:
 
 def test_delegation_sha_not_an_ancestor_fails(tmp_path: Path) -> None:
     repo = Repo(tmp_path / "repo")
-    repo.commit({"README.md": "base\n", TICKET: _ticket("PENDING.", state="plan_pending")}, "base")
+    repo.commit({"README.md": "base\n"}, "base")
     repo.branch("side")
     side_sha = repo.commit({RECORD: "Scope T-IGX-900-A\n"}, "record on a side branch")
     repo.checkout("main")
+    repo.commit({TICKET: _ticket(_delegate_block(side_sha), state="plan_pending")}, "legacy ticket on the base")
     repo.branch("feature")
-    repo.commit({TICKET: _ticket(_delegate_block(side_sha))}, "add ticket")
+    repo.commit({TICKET: _ticket(_delegate_block(side_sha))}, "advance ticket")
     assert _failed(vta.run_since(repo.git, "main"), "not a strict ancestor")
 
 
@@ -308,9 +310,10 @@ def test_new_ticket_with_legacy_approval_fails(tmp_path: Path) -> None:
 
 def test_missing_lifecycle_state_fails(tmp_path: Path) -> None:
     repo = Repo(tmp_path / "repo")
-    repo.commit({"README.md": "base\n", TICKET: _ticket("PENDING.", state="plan_pending")}, "base")
+    approved = "# T-IGX-900-A\n\nApproved: operator @ " + TS + "\n"
+    repo.commit({"README.md": "base\n", TICKET: approved + "\n## Lifecycle state\n\nplan_pending\n"}, "base")
     repo.branch("feature")
-    repo.commit({TICKET: "# T-IGX-900-A\n\nApproved: operator @ " + TS + "\n"}, "add")
+    repo.commit({TICKET: approved}, "drop the lifecycle state")
     assert _failed(vta.run_since(repo.git, "main"), "Lifecycle state")
 
 
@@ -386,7 +389,7 @@ def test_new_ticket_cannot_use_an_exception_that_already_exists_at_the_merge_bas
 def test_an_exception_does_not_excuse_an_approval_line_that_is_invalid(tmp_path: Path) -> None:
     repo = _legacy_repo(tmp_path, exceptions_in_base=True)
     repo.commit({TICKET: _ticket("Approved: fine by me", state="in_progress")}, "free-text approval on a legacy ticket")
-    assert _failed(vta.run_since(repo.git, "main"), "does not match")
+    assert _failed(vta.run_since(repo.git, "main"), "new per-package approval")
 
 
 def test_unresolvable_delegation_exception_is_bound_to_the_exact_approval_lines(tmp_path: Path) -> None:
@@ -523,7 +526,7 @@ def test_p2_dev_to_main_replay_uses_entries_on_the_trusted_ref(tmp_path: Path) -
 
 def test_p3_strict_new_approval_still_validates_with_a_trusted_ref(tmp_path: Path) -> None:
     text = _ticket("Approved: fine by me", state="in_progress")
-    pending_b = _ticket("PENDING.", state="plan_pending").replace("900-A", "900-B")
+    pending_b = _ticket(f"Approved: operator @ {TS}", state="plan_pending").replace("900-A", "900-B")
     repo = _dev_repo(tmp_path, {TICKET: text, TICKET_B: pending_b, EXCEPTIONS_REL: _exceptions([_hist(TICKET, text)])})
     repo.branch("feature")
     repo.commit({TICKET_B: _ticket(f"Approved: operator @ {TS}").replace("900-A", "900-B")}, "legacy ticket approved")
@@ -555,7 +558,7 @@ def test_historical_entry_preregistered_for_text_not_on_trusted_ref_fails(tmp_pa
     repo = _dev_repo(tmp_path, {TICKET: old, EXCEPTIONS_REL: _exceptions([_hist(TICKET, new)])})
     repo.branch("feature")
     repo.commit({TICKET: new}, "ticket text matching a pre-registered entry")
-    assert _failed(vta.run_since(repo.git, "development"), "does not match")
+    assert _failed(vta.run_since(repo.git, "development"), "new per-package approval")
 
 
 def test_n3_entry_added_only_on_the_pr_head_is_not_applied(tmp_path: Path) -> None:

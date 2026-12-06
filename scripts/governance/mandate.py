@@ -83,10 +83,13 @@ def _date(value: Any, name: str, errors: list[str]) -> date | None:
         return None
 
 
-def _paths_ok(items: tuple[str, ...], name: str, errors: list[str]) -> None:
+def _paths_ok(items: tuple[str, ...], name: str, errors: list[str], *, exact_files: bool = False) -> None:
+    """Prefixes ending '/' or fnmatch globs; ``exact_files`` also admits exact repo-relative file paths."""
     for item in items:
-        if item.startswith("/") or ".." in PurePosixPath(item).parts or "\\" in item:
+        if not item or item.startswith("/") or ".." in PurePosixPath(item).parts or "\\" in item:
             errors.append(f"{name} entry {item!r} is not a repo-relative path")
+        elif exact_files:
+            continue
         elif not item.endswith("/") and not any(ch in item for ch in "*?["):
             errors.append(f"{name} entry {item!r} must be a prefix ending '/' or an fnmatch glob")
 
@@ -132,7 +135,7 @@ def parse_mandate(text: str, expected_id: str) -> tuple[Mandate | None, list[str
     allowed = _strs(doc["allowed_paths"], "allowed_paths", errors, non_empty=True)
     excluded = _strs(doc["excluded_paths"], "excluded_paths", errors, non_empty=False)
     _paths_ok(allowed, "allowed_paths", errors)
-    _paths_ok(excluded, "excluded_paths", errors)
+    _paths_ok(excluded, "excluded_paths", errors, exact_files=True)
     ops = _strs(doc["operations"], "operations", errors, non_empty=True)
     if set(ops) - OPERATIONS:
         errors.append(f"unknown operations: {sorted(set(ops) - OPERATIONS)}")

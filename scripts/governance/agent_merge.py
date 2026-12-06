@@ -642,11 +642,8 @@ def check_approval_binding(run: Runner, ticket: str, text: str, block: Any, verd
     base = base.replace("\r\n", "\n") if code == 0 else ""
     base_block, _ = parse_approval_block(base) if base else (None, [])
     if base_block is None:
-        if block is not None and block.kind != "delegate":
-            verdict.fail(
-                "C1: personal-form approval is not on origin/development (a new approval must be operator-delegate)",
-                EXIT_HUMAN,
-            )
+        # T-IGX-177-A: no per-package approval route besides the mandate; only blocks already on the base count.
+        verdict.fail("C1: new per-package approval: use a mandate or Operator merge", EXIT_HUMAN)
         return True
     if block is None or block.raw != base_block.raw:
         verdict.fail("C1: approval block differs from origin/development", EXIT_HUMAN)
@@ -691,10 +688,15 @@ def check_mandate_ticket(
     impl, impl_err = implementer_session(text)
     if impl_err:
         verdict.fail(f"C1: {impl_err}")
-    code, base, _ = run(("git", "show", f"{BASE_REF}:{ticket}"))
-    if code != 0 and run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
-        verdict.fail(f"C1: cannot read {ticket} on origin/{BASE_BRANCH}", EXIT_HUMAN)
-    elif code == 0:
+    code, base, berr = run(("git", "show", f"{BASE_REF}:{ticket}"))
+    if code != 0:
+        # Same decision as the legacy branch: absent on the base = new record; otherwise a tool failure.
+        if run(("git", "cat-file", "-e", f"{BASE_REF}:{ticket}"))[0] == 0:
+            raise ToolError(f"cannot read {ticket} on origin/{BASE_BRANCH}: {berr.strip()[:200]}")
+        rc, listed, lerr = run(("git", "ls-tree", "--name-only", BASE_REF, "--", ticket))
+        if rc != 0 or listed.strip():
+            raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
+    else:
         base_fields = ticket_protected_fields(base)[0]
         for prefix in ("Mandate:", "Implementer session:"):
             ours = [ln for ln in ticket_protected_fields(text)[0] if ln.startswith(prefix)]
@@ -737,6 +739,8 @@ def check_ticket(
             raise ToolError(f"cannot decide whether {ticket} exists on origin/{BASE_BRANCH}: {lerr.strip()[:200]}")
         verdict.fail("C1: new package without a mandate: Operator merge or a valid mandate", EXIT_HUMAN)
         return
+    if mandate_mod.has_mandate_line(_show(run, BASE_REF, ticket)):
+        verdict.fail(f"C1: ticket had 'Mandate:' on origin/{BASE_BRANCH}; no approval block replaces it", EXIT_HUMAN)
     state = parse_state(text)
     if state not in POST_PLAN_STATES:
         verdict.fail(f"C1: ticket state is {state!r}, not an approved state")

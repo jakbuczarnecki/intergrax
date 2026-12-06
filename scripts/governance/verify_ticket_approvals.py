@@ -72,6 +72,24 @@ def new_ticket_legacy_error(text: str) -> str | None:
     return None
 
 
+def legacy_change_error(base_text: str, text: str) -> str | None:
+    """T-IGX-177-A: a ticket already on the trusted ref keeps only the approval block it has there.
+
+    A non-mandate ticket may not gain or change an approval block (no per-package approval route besides the
+    mandate), and a ticket that carried ``Mandate:`` may not drop it.
+    """
+    if mandate_mod.has_mandate_line(text):
+        return None
+    if mandate_mod.has_mandate_line(base_text):
+        return "ticket had 'Mandate:' on origin/development; no approval block replaces it (T-IGX-177-A)"
+    if approval_lines(text) and _signature(text) != _signature(base_text):
+        return (
+            "new per-package approval: use a mandate or Operator merge (T-IGX-177-A; legacy approvals count only as "
+            "they already exist on origin/development)"
+        )
+    return None
+
+
 def _reader(git: Git, ref: str | None) -> Callable[[str], str | None] | None:
     """Mandate reader bound to a trusted ref (T-IGX-177-A); None when the ref cannot be resolved (fail closed)."""
     if not ref:
@@ -104,7 +122,10 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
     merge_base = (git.out("merge-base", base_commit, head) or "").strip()
     if not merge_base:
         raise RuntimeError(f"no merge-base between '{base_ref}' and HEAD (shallow clone?)")
-    trusted = git.rev_parse(TRUSTED_REF)
+    # T-IGX-177-A: mandates are read only at the trusted ref (fail closed when it cannot be resolved); the
+    # merge-base fallback serves the exceptions file and the ticket base text only.
+    mandate_ref = git.rev_parse(TRUSTED_REF)
+    trusted = mandate_ref
     if not trusted or not git.is_ancestor(trusted, head):
         trusted = merge_base
     exceptions_text = git.show(trusted, EXCEPTIONS_REL)
@@ -124,13 +145,13 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
             res.notes.append("approval block and lifecycle state unchanged since the merge-base (not re-validated)")
             results.append(res)
             continue
-        if before is None and not git.exists(trusted, path):
-            new_err = new_ticket_legacy_error(text)
-            if new_err:
-                res = TicketResult(path)
-                res.errors.append(new_err)
-                results.append(res)
-                continue
+        base_text = git.show(trusted, path) if git.exists(trusted, path) else before
+        gate_err = new_ticket_legacy_error(text) if base_text is None else legacy_change_error(base_text, text)
+        if gate_err:
+            res = TicketResult(path)
+            res.errors.append(gate_err)
+            results.append(res)
+            continue
         commit = _approval_commit(git, merge_base, path, text)
         known = before is not None or (trusted != merge_base and git.exists(trusted, path))
         entry = exceptions.get(path)
@@ -148,7 +169,7 @@ def run_since(git: Git, base_ref: str) -> list[TicketResult]:
                 exceptions,
                 allow_exceptions=known,
                 allow_historical=True,
-                mandate_reader=_reader(git, trusted),
+                mandate_reader=_reader(git, mandate_ref),
             ),
         )
     return results

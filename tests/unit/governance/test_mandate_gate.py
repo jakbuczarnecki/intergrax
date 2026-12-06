@@ -281,8 +281,8 @@ def test_t8_legacy_ticket_does_not_take_the_mandate_branch() -> None:
 
 
 def test_new_legacy_approved_ticket_without_mandate_needs_operator(tmp_path: Path) -> None:
-    # Addendum: a ticket new in the PR cannot start on the legacy approval path (an existing one still can, see
-    # test_agent_merge_guard.py::test_b1_new_delegate_approved_ticket_without_mandate_exit_3).
+    # Addendum: a ticket new in the PR cannot start on the legacy approval path; an existing one keeps only the
+    # approval block it already has on the base (T-IGX-177-A review, test_agent_merge_guard.py).
     approved = (
         "Approved: operator-delegate @ 2026-12-01T10:00:00+01:00\n"
         "Delegation: docs/project/maintainers/qualification/x.md@" + "c" * 40 + "\n"
@@ -298,7 +298,9 @@ def test_new_legacy_approved_ticket_without_mandate_needs_operator(tmp_path: Pat
 LONG_MANDATE = MANDATE.replace('valid_until: "2026-12-31"', 'valid_until: "2099-12-31"')
 
 
-def _since(tmp_path: Path, ticket_text: str, *, base_files: dict[str, str] | None = None) -> list[ta.TicketResult]:
+def _since(
+    tmp_path: Path, ticket_text: str, *, base_files: dict[str, str] | None = None, trusted: bool = True
+) -> list[ta.TicketResult]:
     repo = tmp_path / "repo"
     repo.mkdir(parents=True)
     _git(repo, "init", "-q", "-b", "development")
@@ -306,7 +308,8 @@ def _since(tmp_path: Path, ticket_text: str, *, base_files: dict[str, str] | Non
     _git(repo, "config", "user.email", "test@example.invalid")
     _git(repo, "config", "commit.gpgsign", "false")
     _write(repo, {"README.md": "base\n", MANDATE_REL: LONG_MANDATE, **(base_files or {})})
-    _git(repo, "update-ref", vta.TRUSTED_REF, "HEAD")
+    if trusted:
+        _git(repo, "update-ref", vta.TRUSTED_REF, "HEAD")
     _git(repo, "checkout", "-q", "-b", BRANCH)
     _write(repo, {TICKET: ticket_text})
     return vta.run_since(ta.Git(repo), "development")
@@ -333,10 +336,59 @@ def test_ci_new_pre_plan_record_without_mandate_authorizes_nothing_but_passes(tm
     assert res.ok
 
 
-def test_ci_existing_legacy_ticket_keeps_the_legacy_path(tmp_path: Path) -> None:
+def test_ci_existing_legacy_ticket_without_approval_cannot_advance(tmp_path: Path) -> None:
     base = {TICKET: "# T-IGX-900-A\n\n## Lifecycle state\n\nplan_pending\n"}
     (res,) = _since(tmp_path, "# T-IGX-900-A\n\n## Lifecycle state\n\nin_progress\n", base_files=base)
     assert not res.ok and "requires an approval line" in res.errors[0]
+
+
+def test_ci_existing_ticket_cannot_gain_a_new_approval(tmp_path: Path) -> None:
+    # T-IGX-177-A review: no per-package approval route besides the mandate, also for existing tickets.
+    base = {TICKET: "# T-IGX-900-A\n\n## Lifecycle state\n\nplan_pending\n"}
+    approved = "# T-IGX-900-A\n\nApproved: operator @ 2026-12-01T10:00:00+01:00\n\n## Lifecycle state\n\nin_progress\n"
+    (res,) = _since(tmp_path, approved, base_files=base)
+    assert not res.ok and "new per-package approval" in res.errors[0]
+
+
+def test_ci_existing_ticket_keeps_its_base_approval_block(tmp_path: Path) -> None:
+    approved = "# T-IGX-900-A\n\nApproved: operator @ 2026-12-01T10:00:00+01:00\n\n## Lifecycle state\n\n"
+    (res,) = _since(tmp_path, approved + "in_progress\n", base_files={TICKET: approved + "plan_pending\n"})
+    assert not any("new per-package approval" in e for e in res.errors), res.errors
+
+
+def test_ci_mandate_ticket_cannot_drop_its_mandate_for_an_approval(tmp_path: Path) -> None:
+    switched = _ticket(("a/b.py",)).replace(
+        "Mandate: governance/mandates/M-001.yaml", "Approved: operator @ 2026-12-01T10:00:00+01:00"
+    )
+    (res,) = _since(tmp_path, switched, base_files={TICKET: _ticket(("a/b.py",))})
+    assert not res.ok and "no approval block replaces it" in res.errors[0]
+
+
+def test_ci_mandates_are_read_only_at_the_trusted_ref(tmp_path: Path) -> None:
+    # T-IGX-177-A review: without origin/development the mandate cannot be read (fail closed, no merge-base).
+    (res,) = _since(tmp_path, _ticket(("applications/sample/app.py",)), trusted=False)
+    assert not res.ok
+
+
+def test_malformed_mandate_line_is_an_error_not_an_exemption(tmp_path: Path) -> None:
+    from scripts.governance import verify_plan_approval as vpa
+
+    plan = tmp_path / "plan.md"
+    plan.write_text("# plan\n", encoding="utf-8")
+    ticket = tmp_path / "t.md"
+    ticket.write_text(_ticket(("a/b.py",)).replace("M-001.yaml", "M-1.yaml"), encoding="utf-8")
+    assert vpa.main([str(ticket), "--plan", str(plan)]) == 1
+    assert vtl.main([str(ticket), "--plan", str(plan)]) == 1
+
+
+def test_excluded_paths_accept_exact_files_allowed_paths_do_not() -> None:
+    exact = MANDATE.replace("  - applications/sample/secrets/", "  - applications/sample/config.py")
+    mandate, errors = md.parse_mandate(exact, "M-001")
+    assert errors == [] and mandate is not None
+    assert not md.path_in_mandate(mandate, "applications/sample/config.py")
+    assert md.path_in_mandate(mandate, "applications/sample/app.py")
+    allowed = MANDATE.replace("  - applications/sample/\n", "  - applications/sample/app.py\n", 1)
+    assert md.parse_mandate(allowed, "M-001")[1]
 
 
 def test_plan_approval_verifier_exempts_mandate_tickets(tmp_path: Path) -> None:
