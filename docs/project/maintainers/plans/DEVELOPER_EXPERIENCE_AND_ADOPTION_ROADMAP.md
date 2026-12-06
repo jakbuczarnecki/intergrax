@@ -121,7 +121,7 @@ acceptance conditions and verified publication.
 | DXA-01 First Impression Audit | COMPLETE | PARTIAL | COMPLETE | PARTIAL |
 | DXA-02 Positioning & Messaging | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
 | DXA-03 README Redesign | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
-| DXA-04 Visual Experience | IMPLEMENTED | PARTIAL | PLANNED | PARTIAL |
+| DXA-04 Visual Experience | IMPLEMENTED | COMPLETE | COMPLETE | COMPLETE |
 | DXA-05 Public Documentation Journey | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-06 Evaluation Accessibility | PLANNED | PLANNED | PLANNED | PLANNED |
 | DXA-07 Quick Start Qualification | PLANNED | PLANNED | PLANNED | PLANNED |
@@ -162,9 +162,9 @@ acceptance conditions and verified publication.
   unsatisfied evidence is stated as demonstrated within the bounded Governed Evidence Decision Proof only, not as a
   guarantee for every execution path. Open non-blocking nit: the T-IGX-159-A relocation map points "North Star:
   Autonomous Organization" at `AUTONOMOUS_WORK.md` instead of `docs/project/overview/AUTONOMOUS_ORGANIZATION.md`.
-- DXA-04: PR for T-IGX-175-A (branch `igx/t-igx-175-a-dxa-04`, base 18395fe36): logo banner, readable Quick Start (heading
-  at README line 17, first command at line 29) with the expected markers labelled as documented historical execution
-  evidence, one conceptual operating-layer visual (SVG light/dark, marked conceptual), clearer lower sections, and the
-  scenario overview PNGs re-encoded in place (about 1.41/1.53 MB to 0.53/0.58 MB). Verification is PARTIAL: local render
-  checks only until the PR is rendered on GitHub and reviewed by a separate session; Publication stays PLANNED until the
-  Operator merge. No new Quick Start run and no new OS qualification are claimed.
+- DXA-04: on `development` (PR #971, merge 32b66dd5d; Operator merge; ticket T-IGX-175-A): logo banner, readable
+  Quick Start (heading at README line 17, first command at line 29) with the expected markers labelled as documented
+  historical execution evidence, one conceptual operating-layer visual (SVG light/dark, marked conceptual), clearer
+  lower sections, and the scenario overview PNGs re-encoded in place (about 1.41/1.53 MB to 0.53/0.58 MB). Review
+  `REVIEW: PASS 2 findings @ a191c5f84` by a separate session, recorded on the PR and in the ticket. No new Quick
+  Start run and no new OS qualification are claimed.
