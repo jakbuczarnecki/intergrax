@@ -407,7 +407,9 @@ def path_tier(path: str, policy: Policy) -> str:
             return "operator"
         return "elevated" if is_protected(path, _explicit(policy.elevated)) else "operator"
     if is_protected(path, policy.elevated):
-        return "elevated"
+        # A never entry that is a file or glob (e.g. conftest.py) beats a directory entry of mandate_mergeable.
+        never_files = [n for n in policy.never if not n.endswith("/")]
+        return "operator" if is_protected(path, never_files) else "elevated"
     if is_protected(path, policy.never):
         return "operator"
     return "product" if is_protected(path, policy.mergeable) else "operator"
@@ -643,45 +645,60 @@ def _blob(run: Runner, rev: str, path: str) -> str | None:
     return out.replace(chr(13) + chr(10), chr(10)) if code == 0 else None
 
 
-def _truthy(v: Any) -> bool:
-    return v is True or (isinstance(v, str) and v.strip().lower() == "true")
+def _triggers(doc: dict[Any, Any]) -> dict[str, Any]:
+    raw = doc.get("on", doc.get(True))  # YAML 1.1 reads a bare ``on`` key as True
+    if isinstance(raw, str):
+        return {raw: None}
+    if isinstance(raw, list):
+        return {str(k): None for k in raw}
+    return {str(k): v for k, v in raw.items()} if isinstance(raw, dict) else {}
+
+
+def _canon(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, default=str)
 
 
 def _workflow_weakened(base: str, head: str) -> list[str]:
+    """Strict: triggers, existing job keys (but ``steps``/``name``) and existing step keys (but ``run``/``name``)
+    stay equal; a step run may only gain lines; unnamed steps stay unchanged; new triggers, jobs, steps are free."""
     try:
         old, new = yaml.safe_load(base) or {}, yaml.safe_load(head) or {}
     except yaml.YAMLError as exc:
         return [f"unparseable YAML ({str(exc)[:60]})"]
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return ["not a mapping"]
     problems: list[str] = []
+    new_trig = _triggers(new)
+    for name, value in _triggers(old).items():
+        if name not in new_trig or _canon(new_trig[name]) != _canon(value):
+            problems.append(f"trigger {name!r} removed or changed")
     old_jobs, new_jobs = old.get("jobs") or {}, new.get("jobs") or {}
     for jid, ojob in old_jobs.items():
         njob = new_jobs.get(jid)
         if not isinstance(njob, dict) or not isinstance(ojob, dict):
             problems.append(f"job {jid!r} removed")
             continue
-        if njob.get("if") != ojob.get("if") or (
-            _truthy(njob.get("continue-on-error")) and not _truthy(ojob.get("continue-on-error"))
-        ):
-            problems.append(f"job {jid!r} gained if/continue-on-error")
-        nsteps = {
-            str(st.get("id") or st.get("name")): st
-            for st in njob.get("steps") or ()
-            if isinstance(st, dict) and (st.get("id") or st.get("name"))
-        }
+        for key in sorted((set(ojob) | set(njob)) - {"steps", "name"}):
+            if _canon(ojob.get(key)) != _canon(njob.get(key)):
+                problems.append(f"job {jid!r} key {key!r} changed, added or removed")
+        nsteps = [st for st in njob.get("steps") or () if isinstance(st, dict)]
+        named = {str(st.get("id") or st.get("name")): st for st in nsteps if st.get("id") or st.get("name")}
+        unnamed = [_canon(st) for st in nsteps if not (st.get("id") or st.get("name"))]
         for st in ojob.get("steps") or ():
-            key = (
-                str(st.get("id") or st.get("name")) if isinstance(st, dict) and (st.get("id") or st.get("name")) else ""
-            )
-            if not key:
+            if not isinstance(st, dict):
                 continue
-            nst = nsteps.get(key)
+            key = str(st.get("id") or st.get("name") or "")
+            if not key:
+                if _canon(st) not in unnamed:
+                    problems.append(f"job {jid!r}: unnamed step changed or removed")
+                continue
+            nst = named.get(key)
             if nst is None:
                 problems.append(f"step {key!r} of job {jid!r} removed")
                 continue
-            if nst.get("if") != st.get("if") or (
-                _truthy(nst.get("continue-on-error")) and not _truthy(st.get("continue-on-error"))
-            ):
-                problems.append(f"step {key!r} of job {jid!r} gained if/continue-on-error")
+            for k in sorted((set(st) | set(nst)) - {"run", "name"}):
+                if _canon(st.get(k)) != _canon(nst.get(k)):
+                    problems.append(f"step {key!r} of job {jid!r} key {k!r} changed, added or removed")
             have = {ln.strip() for ln in str(nst.get("run") or "").splitlines()}
             if any(ln.strip() and ln.strip() not in have for ln in str(st.get("run") or "").splitlines()):
                 problems.append(f"step {key!r} of job {jid!r} lost run lines")

@@ -1440,6 +1440,8 @@ def pol() -> am.Policy:
         ("scripts/hooks/igx_stop_guard.py", "operator"),
         ("governance/mandates/M-002.yaml", "operator"),
         ("scripts/other.py", "operator"),
+        ("tests/unit/governance/conftest.py", "operator"),  # never glob beats the elevated directory
+        ("tests/unit/governance/sub/conftest.py", "operator"),
     ],
 )
 def test_path_tier_precedence(path: str, tier: str) -> None:
@@ -1535,6 +1537,10 @@ def _weak(tmp_path: Path, rel: str, before: str, after: str | None) -> list[str]
     return verdict.errors
 
 
+JOB = "jobs:\n  gate:\n    runs-on: x\n    steps:\n"
+STEP = "      - name: test\n        run: pytest\n"
+WF_ON = "name: g\non:\n  push:\n  pull_request:\n" + JOB + STEP
+WF_UN = "name: g\non:\n  push:\n" + JOB + "      - uses: actions/checkout@v4\n" + STEP
 TEST_BASE = "import pytest\n\n\ndef test_a():\n    assert 1\n\n\ndef test_b():\n    assert 1\n"
 
 
@@ -1549,6 +1555,41 @@ TEST_BASE = "import pytest\n\n\ndef test_a():\n    assert 1\n\n\ndef test_b():\n
         (WF, WF_BASE, WF_BASE.replace("    steps:", "    continue-on-error: true\n    steps:"), True),
         (WF, WF_BASE, "name: g\njobs:\n  other:\n    runs-on: x\n    steps: []\n", True),  # job removed
         (WF, WF_BASE, None, True),  # deleted
+        (WF, WF_ON, WF_ON.replace("  pull_request:\n", ""), True),  # trigger removed
+        (WF, WF_ON, WF_ON.replace("  push:\n", "  push:\n    branches: [main]\n"), True),  # filter added
+        (
+            WF,
+            WF_ON,
+            WF_ON.replace("  pull_request:\n", "  pull_request:\n  workflow_dispatch:\n"),
+            False,
+        ),  # new trigger
+        (WF, WF_BASE, WF_BASE.replace("runs-on: x", "runs-on: y"), True),  # existing job key changed
+        (
+            WF,
+            WF_BASE,
+            WF_BASE.replace("    runs-on: x\n", "    runs-on: x\n    timeout-minutes: 1\n"),
+            True,
+        ),  # new job key
+        (WF, WF_BASE, WF_BASE.replace("    runs-on: x\n", "    runs-on: x\n    env:\n      A: b\n"), True),
+        (WF, WF_BASE, WF_BASE.replace("        run: pytest\n", "        run: pytest\n        shell: bash\n"), True),
+        (
+            WF,
+            WF_BASE,
+            WF_BASE.replace("        run: pytest\n", "        run: pytest\n        env:\n          A: b\n"),
+            True,
+        ),
+        (WF, WF_UN, WF_UN.replace("name: g", "name: h"), False),  # unnamed step unchanged
+        (WF, WF_UN, WF_UN.replace("checkout@v4", "checkout@v3"), True),  # unnamed step changed
+        (WF, WF_UN, WF_UN.replace("      - uses: actions/checkout@v4\n", ""), True),  # unnamed step removed
+        (
+            WF,
+            WF_UN,
+            WF_UN.replace(
+                "      - uses: actions/checkout@v4\n", "      - uses: actions/checkout@v4\n      - run: new\n"
+            ),
+            False,
+        ),
+        (WF, WF_UN, WF_UN + "  extra:\n    runs-on: z\n    steps:\n      - run: q\n", False),  # new job is free
         (GOV_TEST, TEST_BASE, TEST_BASE + "\n\ndef test_c():\n    assert 1\n", False),
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),  # test removed/renamed
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "@pytest.mark.skip\ndef test_b"), True),
@@ -1610,3 +1651,16 @@ def test_review_record_kind_needs_ticket_only_and_a_reviewed_pr_line(tmp_path: P
     assert not am.is_review_record(repo, [TICKET], repo.commit("scope edit"), TICKET)
     repo.write(TICKET, base.replace("pending\n", block.replace(f"Reviewed PR: #7 merged as {merged}\n", "")))
     assert not am.is_review_record(repo, [TICKET], repo.commit("no pr line"), TICKET)
+
+
+def test_weakened_workflow_under_a_mandate_ticket_is_exit_3_and_never_merges(monkeypatch: pytest.MonkeyPatch) -> None:
+    weak = WF_BASE.replace("          b\n", "")
+    monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)  # C1/C4/C5 are covered elsewhere
+    monkeypatch.setattr(am.mandate_mod, "has_mandate_line", lambda text: True)
+    runner = FakeRunner(make_pr(files=[{"path": WF}]), shows={f":{WF}": WF_BASE, f"{HEAD}:{WF}": weak})
+    assert run(runner) == am.EXIT_HUMAN
+    assert "elevated path weakened" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+    grown = WF_BASE + "      - name: x\n        run: y\n"
+    ok = FakeRunner(make_pr(files=[{"path": WF}]), shows={f":{WF}": WF_BASE, f"{HEAD}:{WF}": grown})
+    assert run(ok, dry=True) == am.EXIT_OK

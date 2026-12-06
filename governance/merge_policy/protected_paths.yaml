@@ -9,7 +9,8 @@
 # ticket whose mandate covers the path, all of C1-C7 green and the non-weakening check passing), `product`.
 # Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
 # mandate_mergeable > any other protected_paths entry (directory prefix or glob) > mandate_mergeable (directory or
-# file) > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
+# file; but a never_agent_mergeable file/glob entry such as **/conftest.py beats a mandate_mergeable DIRECTORY entry)
+# > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
 # path (mandates, control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
 # policy invalid (exit 3). A new tier-3 hit never short-circuits C1-C7: they still run and are all reported.
 schema: intergrax.agent_merge_policy.v1
