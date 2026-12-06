@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 660" role="img" aria-labelledby="t d">
+  <title id="t">Operating layer and responsibility boundary (conceptual)</title>
+  <desc id="d">Conceptual diagram. The application and domain own meaning. The Intergrax operating layer enforces policy, authority, evidence and recovery at configured execution boundaries, over models and agents, tools and actions, knowledge and connected resources. Not every path is wired or qualified.</desc>
+  <rect width="640" height="660" rx="16" fill="#0d1117"/>
+  <text x="24" y="44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#f0f6fc">Who owns what</text>
+  <rect x="470" y="22" width="146" height="32" rx="16" fill="#388bfd"/>
+  <text x="543" y="45" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#0d1117" letter-spacing="1">CONCEPTUAL</text>
+  <rect x="24" y="74" width="592" height="92" rx="12" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <text x="44" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#f0f6fc">Your application and domain</text>
+  <text x="44" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#9198a1">Owns meaning: rules, what counts as evidence</text>
+  <path d="M320 174 V198 M312 190 L320 200 L328 190" fill="none" stroke="#9198a1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="206" width="592" height="258" rx="12" fill="#0c2d6b" stroke="#388bfd" stroke-width="3"/>
+  <text x="44" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#f0f6fc">Intergrax operating layer</text>
+  <text x="44" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#f0f6fc">Enforces at the execution boundaries you configure</text>
+  <rect x="44" y="288" width="272" height="72" rx="10" fill="#0d1117" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="60" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f0f6fc">Policy</text>
+  <text x="60" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#9198a1">what may proceed</text>
+  <rect x="330" y="288" width="272" height="72" rx="10" fill="#0d1117" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="346" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f0f6fc">Authority</text>
+  <text x="346" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#9198a1">who may act</text>
+  <rect x="44" y="372" width="272" height="72" rx="10" fill="#0d1117" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="60" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f0f6fc">Evidence</text>
+  <text x="60" y="428" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#9198a1">what is recorded</text>
+  <rect x="330" y="372" width="272" height="72" rx="10" fill="#0d1117" stroke="#388bfd" stroke-width="1.5"/>
+  <text x="346" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f0f6fc">Recovery</text>
+  <text x="346" y="428" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#9198a1">how a failed run continues</text>
+  <path d="M320 472 V496 M312 488 L320 498 L328 488" fill="none" stroke="#9198a1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="24" y="526" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#9198a1">Over what it governs access to</text>
+  <rect x="24" y="540" width="288" height="46" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <text x="40" y="571" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#f0f6fc">Models and agents</text>
+  <rect x="328" y="540" width="288" height="46" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <text x="344" y="571" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#f0f6fc">Tools and actions</text>
+  <rect x="24" y="596" width="288" height="46" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <text x="40" y="627" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#f0f6fc">Knowledge</text>
+  <rect x="328" y="596" width="288" height="46" rx="10" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <text x="344" y="627" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#f0f6fc">Connected resources</text>
+  <text x="24" y="652" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#9198a1">Conceptual. Not every path is wired or qualified.</text>
+</svg>
