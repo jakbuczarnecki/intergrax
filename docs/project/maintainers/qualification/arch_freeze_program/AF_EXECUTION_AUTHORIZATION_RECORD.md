@@ -130,7 +130,7 @@ The initial list is empty: `expected_red: []`. Entries live only in the merge po
 ## Execution limits
 
 - One implementer at a time; one active `uv run pytest` at a time.
-- Budget (E-9): <Operator writes amounts>. Work stops at 100 % of a cap and at the stop conditions of the execution contract plan rev. 3 section J.
+- Budget (E-9): no product execution budget is granted by this record (the Operator set no amounts at signing); ARCH-FREEZE product execution starts only after an Operator register row in ../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md sets the amounts. Work stops at 100 % of a cap and at the stop conditions of the execution contract plan rev. 3 section J.
 
 ## Reserved (never delegated, rev. 3 E.3)
 
