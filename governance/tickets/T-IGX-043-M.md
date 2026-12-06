@@ -16,13 +16,47 @@ Scaffold only — no PASS, FRZ promotion, or independent-verification claim.
 
 ## Plan digest
 
-Plan digest: d372ef70e739d0dca69859dbf49435d6446f0695f0ebe52017a3f7dd7422ddb6
+Plan digest: 3b6deaed2ee9c34588c8500f54a88ad849c6a194d4423fe8e4ddcc1e38d3f4ef
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-M.md`](plans/PLAN_T-IGX-043-M.md).
 
+## Operator signing delegation (batch of 2026-12-04)
+
+Commission date: 2026-12-04 (Europe/Warsaw), Operator chat with the ARCH-FREEZE orchestrator.
+
+Authority: the Operator decision in the orchestrator session `0d598241-50e8-40bb-9989-9ab0901e09ba`, 2026-12-04.
+
+Question put to the Operator (verbatim, Polish):
+
+> "Czy udzielasz jednej delegacji na podpisanie wszystkich tych planów według rekomendacji, razem z domyślnymi odpowiedziami B1–B14?"
+
+Operator answer (verbatim, Polish):
+
+> "Tak, deleguję"
+
+English rendering: "Do you grant one delegation to sign all of these plans as recommended, together with the default answers B1-B14?" - "Yes, I delegate."
+
+The list the question referred to: T-IGX-043-M (amendment A1), 052-I, 078-C (amendment A1), 053-H, 053-I, 052-B, 115-A to 115-G, 115-M, 043-A, 043-J, 051-F, 051-G, 051-H, 052-E and 065-A. The B1-B14 defaults are recorded in `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 3.
+
+Plan digest covered: 3b6deaed2ee9c34588c8500f54a88ad849c6a194d4423fe8e4ddcc1e38d3f4ef
+
+The canonical plan file carries Amendment A1 (Part E truthfulness corrective). Approving the digest accepts option A of its A1.5 (default B9).
+
+Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-043-M, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
+
+Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
+
 ## Approved
 
-Approved: operator @ 2026-11-23T07:30:00+01:00
+Earlier approval (history only): operator @ 2026-11-23T07:30:00+01:00
+
+Approved: operator-delegate @ 2026-12-04T14:03:47+01:00
+Delegation: governance/tickets/T-IGX-043-M.md@71f4c93c504a83f27337a918a840e51d440cd7f0
+Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
+
+R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
+
+> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
 
 
 
@@ -56,8 +90,62 @@ Part E manifest / consumer write set: **UNBLOCKED** (operator D3); implementatio
 | E2 impact map | slice 4 + SSOT regen; NT-043M-S1..S4 |
 | E3 consumers / R4 | `test_r4` manifest count 91; annex C alignment green |
 
+## Implementation record (amendment A1)
+
+Branch `af-impl-043m-052e`, base `a2ab8e0b9`, session `local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796`. No PASS, FRZ promotion or certification claim; EQOA-A6-004 stays open.
+
+| Step (plan A1.3 / A1.4) | Evidence |
+|------|----------|
+| Red, A1.3 pytest command, test commit `9266e2d68` | **6 failed, 28 passed**, exit **1** (assertion-level) |
+| Wrapper generation, A1.3 command | wrote 91 wrappers; the 85 existing ones differed by one blank line (removed by repo ruff I001) and were reverted, not committed (escalated); `acceptance/__init__.py` unchanged; the six new files received `ruff check --fix` after generation |
+| Impact map | regenerated with `build_impact_map.py --emit-ssot` |
+| Green at `e0cb419a9`, A1.3 files plus the six new wrappers (`ENT_AUDIT_X_SEMANTIC=1`), L3 and semantic-matrix files | **44 passed, 95 skipped**, exit **0** |
+| Green after review 13 fixes, exact A1.3 pytest command | **34 passed**, exit **0** |
+| Independent review 13 at `e0cb419a9` | PASS_WITH_FINDINGS; findings 2 to 4 addressed in the follow-up commit |
+| Escalation: Annex G2 builder | dry run into `.tmp/`: 65 of 91 rows differ from the shipped manifest in a field or mode order (pre-existing); the six new rows differ in mode order only; manifest not regenerated |
+| Not verified | env-gated L3 certifying runs; 91-check semantic gate matrix |
+
+## Implementer session
+
+Implementer session: local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796
+
 ## Lifecycle state
 
-in_progress
+quality_gate
+
+State note: Part E E0–E3 qualified on `development` @ AF-W3-BATCH-12-14 (stale manifest guards corrected; no independent PASS).
 
 Part E E0–E3 authorized OD-W06-AUTH-01 @ 2026-11-23
+
+## AF-W3-BATCH-12-14 — Part E qualification & stale manifest guards (2026-11-28)
+
+Session: `INTEGRAX | ARCH-FREEZE | W3 | ENT-FC1-WF | AF-W3-BATCH-12-14`. Write set: two `p6_impact` manifest-count tests + this checkpoint (`PRODUCT_CODE_CHANGES: NONE`; manifest **91** unchanged).
+
+| Slice | Qualification |
+|-------|----------------|
+| E0 | Parts A–D on `development`; FRZ attribution / stage_gate_only / FAST / CHANGED-SINCE via ENT unit suite |
+| E1 | Manifest **91**; ENT-A-AUD-01, ENT-A-CTL-01, ENT-A-DEBT-01, ENT-A-FRZ-01, ENT-A-HRN-01, ENT-A-TRC-01 — wrappers `test_wd_mapped_stage_gate_check_attribution[…]` |
+| E2 | PDC mapping **5/5** green + exact-file guard green |
+| E3 | Consumers on `development`; bounded ENT unit regression (no acceptance cert) |
+
+**Stale guards:** RED `91 == 85` (exit 1, 2 failed); GREEN after `_MANIFEST_SIZE=91` + `test_manifest_still_has_exactly_91_checks` (exit 0, 2 passed). Log sha256 red `274d925d72ef71a25a044505a9fcdfd4bf09a48da71302fd621151d49bfef5fb`; green `b2b9306dbe1c80fb53c80e95050e4d5b32c072c55e58d5b655381fd9332268b9`.
+
+**ENT unit batch:** 305 collected, **304 passed**, 1 failed (`test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` — `uv` not on Windows subprocess PATH). **Residuals:** baseline digest 85-check window; `regression_nodes_split2.txt` absent (Q2 overlap inventory only).
+
+## AF-W3-BATCH-15-19 — ENT environment residual (2026-11-28)
+
+Only `tests/qualification/ent_audit_x/unit/test_run_qual_wave.py::test_acceptance_tests_not_collected_as_ent_l2` was replayed: **PASSED**, execution/end SHA `69815bdcf6382b9a1111125b19cbf9534a95dcda`. The corrected session PATH exposes the existing `C:/Users/XPS/.local/bin/uv.exe` to Python subprocess (`uv 0.13.4`, explicit subprocess exit 0). No global PATH or repository/dependency change was made for recovery, and the runner repeats the same PATH prefix for subsequent processes.
+
+Mixed residual-batch exit **1** is caused by FC1/queue nodes, not this ENT control. Log `.tmp/session/codex/af-w3-15-19/residuals/pytest.log`, SHA256 `0e8517c4c26f231d3e516b21058b957d7736b30cfcf25ea5bd171439096ab9dd`; per-node result in `residuals/results.xml`. The other 304 green ENT nodes were not rerun. The historical split2 inventory is now located at `.tmp/session/arch-freeze/w3-packet-2/043-I/regression_nodes_split2.txt`; its presence does not establish 98/98 execution. No accepted baseline, plan digest, approval or lifecycle change. Actual executor: Codex under the Operator's batch-only commit/push exception.
+
+## ENT-WAVE-DIFF-COMPLETION-01 — PDC wave-diff residual (2026-12-01)
+
+**Session:** `INTEGRAX | ARCH-FREEZE | W3 | ENT-WAVE-DIFF-COMPLETION-01` · start **08:57** / end **~09:05** CET · operator interventions **0**.
+
+**Root cause (3 RED @ `a38cb4405`):** prior Tier-1 log cited `intergrax/fastapi_core/app_factory.py`; reproduction on current HEAD showed **`intergrax/runtime/decision_exposure_mapping.py`** unmapped (T-078-C, exact-file only). `app_factory.py` already mapped — not touched.
+
+**Fix (E2):** exact-file entry in `WAVE_DIFF_FULL_IMPACT_PREFIXES`; JSON regenerated via `build_impact_map.py --emit-ssot`. Witness samples in `test_development_wave_diff_residual_modules_map_to_manifest_ids`.
+
+**Mandatory verify:** 24 passed (§8.4 slice + PDC trio + evol_x B01–B09 + exact-file guard + three `*_exactly_91_checks` successors). Manifest **91** unchanged. X-A6-003 green.
+
+**Historical Tier-1 node successors (not executed as 85):** `test_manifest_still_has_exactly_85_checks` → `test_manifest_still_has_exactly_91_checks` (`p6_impact_map_coverage`, `p6_impact_tier3_root_rule`); `test_the_manifest_still_has_exactly_85_checks` → `test_the_manifest_still_has_exactly_91_checks` (`p8_repair/test_r4_impact_map_classification`).

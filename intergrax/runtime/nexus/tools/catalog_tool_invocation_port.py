@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
-    ExecutionBoundCatalogToolInvokeRequest,
     ExecutionBoundCatalogToolInvoker,
+    ExecutionBoundCatalogToolInvokeRequest,
 )
 
 __all__ = [

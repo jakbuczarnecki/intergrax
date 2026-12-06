@@ -98,6 +98,15 @@ class AuditTrailListingTruncated(RuntimeError):
         self.limit = limit
 
 
+class AuditTrailPaginationError(RuntimeError):
+    """Paged audit-stream read violated execution-order or scope invariants (fail closed)."""
+
+    def __init__(self, tenant_id: str, detail: str) -> None:
+        super().__init__(f"security audit stream pagination for tenant {tenant_id!r}: {detail}")
+        self.tenant_id = tenant_id
+        self.detail = detail
+
+
 def _canonical_metadata(metadata: dict[str, Any] | None) -> dict[str, Any]:
     redacted = secret_safety.redact_secret_shaped_mapping(json.loads(json.dumps(dict(metadata or {}), default=str)))
     return json.loads(json.dumps(redacted, default=str))
@@ -344,23 +353,50 @@ class EvidencePlaneSecurityAuditTrail:
         self._evidence = port
         self._lock = threading.Lock()
 
+    def _validate_stream_page(
+        self,
+        tenant: str,
+        expected_run_id: RunId,
+        page: list[PositionedRuntimeEvent],
+        *,
+        after: ExecutionEventPosition | None,
+    ) -> None:
+        if not page:
+            return
+        previous_position = after
+        for row in page:
+            if row.event.tenant_id != tenant:
+                raise AuditTrailPaginationError(tenant, "foreign tenant_id in audit stream page")
+            if row.event.run_id != expected_run_id:
+                raise AuditTrailPaginationError(tenant, "foreign run_id in audit stream page")
+            if previous_position is not None and row.position.value <= previous_position.value:
+                raise AuditTrailPaginationError(
+                    tenant,
+                    "execution positions must be strictly increasing across audit stream pages",
+                )
+            previous_position = row.position
+
     def _iter_stream(self, tenant: str, after: ExecutionEventPosition | None) -> list[PositionedRuntimeEvent]:
         """Every stored event of the tenant's stream after ``after``, oldest first (paged)."""
         run_id = _tenant_stream(tenant).run_id
+        if not callable(getattr(self._evidence, "list_positioned_for_run", None)):
+            raise AuditTrailPaginationError(
+                tenant,
+                "port cannot read audit stream without list_positioned_for_run",
+            )
         collected: list[PositionedRuntimeEvent] = []
         cursor = after
         while True:
             page = self._evidence.list_positioned_for_run(run_id, tenant_id=tenant, limit=_PAGE_LIMIT, after=cursor)
+            self._validate_stream_page(tenant, run_id, page, after=cursor)
             collected.extend(page)
             if len(page) < _PAGE_LIMIT:
                 return collected
             cursor = page[-1].position
 
     def _stored_head(self, tenant: str) -> str:
-        """Digest of the tenant's last chained entry as stored; pages the stream only when the task listing is full."""
-        events = self._evidence.list_for_task(_tenant_stream(tenant).task_id, tenant_id=tenant, limit=_PAGE_LIMIT)
-        if len(events) >= _PAGE_LIMIT:
-            events = [positioned.event for positioned in self._iter_stream(tenant, None)]
+        """Digest of the tenant's last chained entry as stored; always reads the tenant's evidence stream."""
+        events = [positioned.event for positioned in self._iter_stream(tenant, None)]
         head = SECURITY_AUDIT_CHAIN_GENESIS
         for event in events:
             if event.event_kind != SECURITY_AUDIT_EVENT_KIND or event.tenant_id != tenant:

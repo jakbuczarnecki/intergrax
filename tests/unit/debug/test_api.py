@@ -2,7 +2,6 @@
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.debug.app import create_debug_app
 from intergrax.runtime.nexus.tracing.persistence_models import RunMetadata, RunStats
 from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore

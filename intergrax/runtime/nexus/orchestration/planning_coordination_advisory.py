@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.architecture.multi_agent_coordination import (
     PlanningConstraints,
     PlanningDimensionLevel,
     select_coordination_pattern,
 )
-from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.runtime_event_identity import runtime_event_identity_kwargs
 

@@ -435,3 +435,28 @@ def test_cursor_integrator_not_exposed_as_a_claude_agent() -> None:
     )
     assert "**integrator**" not in fragment
     assert "| igx-integrator |" not in fragment
+
+
+def test_docs_profile_ignores_governance_fast_state(mod, monkeypatch) -> None:
+    """T-IGX-157-A: governance-fast is not required on development; pending/red/missing never blocks a docs PR."""
+    assert "governance-fast" not in mod.DOC_CI_PROFILE
+    base = [{"name": name, "state": "SUCCESS"} for name in mod.DOC_CI_PROFILE]
+    states = ("PENDING", "FAILURE")
+    for extra in ([], *[[{"name": "governance-fast", "state": s}] for s in states]):
+        _patch_pr_checks(monkeypatch, mod, required=[], all_checks=[*base, *extra])
+        mod.required_checks(756, kind="docs")
+
+
+def test_docs_profile_other_red_or_pending_check_still_blocks(mod, monkeypatch) -> None:
+    base = [{"name": name, "state": "SUCCESS"} for name in mod.DOC_CI_PROFILE]
+    for bad in ("FAILURE", "PENDING"):
+        _patch_pr_checks(monkeypatch, mod, required=[], all_checks=[*base, {"name": "other-job", "state": bad}])
+        with pytest.raises(mod.Blocked):
+            mod.required_checks(756, kind="docs")
+
+
+def test_product_kind_still_blocks_on_red_governance_fast(mod, monkeypatch) -> None:
+    ok = [{"name": "smoke", "state": "SUCCESS"}]
+    _patch_pr_checks(monkeypatch, mod, required=ok, all_checks=[*ok, {"name": "governance-fast", "state": "FAILURE"}])
+    with pytest.raises(mod.Blocked):
+        mod.required_checks(17, kind="product")

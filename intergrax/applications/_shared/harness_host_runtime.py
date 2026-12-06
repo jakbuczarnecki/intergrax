@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from intergrax.contracts.execution_continuation_state_store import (
         ExecutionContinuationStateStore,
     )
+    from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
     from intergrax.harness.application_host import ApplicationHost
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
@@ -188,6 +189,7 @@ from intergrax.contracts.meaningful_side_effect_policy import (
     MeaningfulSideEffectPolicyEvaluator,
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -342,6 +344,8 @@ def build_harness_host_runtime(
     tool_life_durable_db_path: Path | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
     disable_human_decision_persistence: bool = False,
+    runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -406,6 +410,7 @@ def build_harness_host_runtime(
         application_skill_registry=application_skill_registry,
         agent_contract_authority=resolved_agent_contract_authority,
         human_decision_store=human_decision_store,
+        plugin_provenance=plugin_provenance,
     )
     from intergrax.skills.skill_execution_pinning_wiring import (
         resolve_skill_execution_pinning_wiring,
@@ -612,6 +617,7 @@ def build_harness_host_runtime(
         resolved_registry,
         env=effective_environment,
         governance_evidence_recorder=orchestration_governance_evidence_recorder,
+        runtime_policy_bundle=runtime_policy_bundle,
         child_context_inheritance=profile_child_context_inheritance,
         trace_store=observability.trace_store,
         checkpoint_store=checkpoint_store,

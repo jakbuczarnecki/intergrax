@@ -20,9 +20,16 @@ When the answer follows from the approved plan, an ADR, the repository rules (`i
 
 1. Pick the option that stays inside scope, is reversible and matches existing code.
 2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.
-3. Record the decision as one line in the plan file under the step.
+3. Record the decision as one line in the plan file under the step. A step blocked by an escalation is marked `- [!] <step> - <reason>`; continue with the next independent step.
 
 Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
+
+## Proportional orchestration
+
+- Do the work yourself by default: planning, implementation, testing and fixing within your role. Start a sub-agent or session only for a real execution benefit, valuable parallel work, a needed competence, or independence a rule requires (reviewer, delegate, auditor); never only because a role exists.
+- One approved mandate covers every task inside it; no approval session per routine step unless independence requires a separate act.
+- Check a sub-agent's `DONE` against git; do not redo its work, re-read whole contexts or relay the same information between sessions.
+- After a step, continue with the next implementation item, not with new procedures.
 
 ## Escalate to the Operator
 
@@ -31,22 +38,29 @@ Only for these types, in ONE message that starts `ESCALATION: <type>` and batche
 1. unplanned architectural problem
 2. decision that changes scope or cost, or is hard to reverse
 3. contradiction between plan and code or rules
-4. forbidden action needed (push, PR, merge, settings, secrets, protected paths)
+4. forbidden action needed (merge outside `igx_gov merge`, merge of a PR on protected surfaces, force push, settings, secrets, protected paths)
 5. missing access
 
 Per item: the problem, the options, a recommendation, the consequence and the cost. Then wait: the stop is allowed only with this prefix (or `PLAN COMPLETE`).
+
+## Blockers and correction limit
+
+- Two ineffective attempts on the same cause: stop that item, name the blocker in one line and continue the tasks it does not block.
+- `BLOCK_PUBLICATION`: the guard refuses a publication step (merge conflict, red check, missing review); fix it within the mandate and retry. Not an escalation.
+- `STOP_EXECUTION`: the work cannot continue inside the mandate (exit 3 from `igx_gov merge`, post-merge mismatch, forbidden action); report as `ESCALATION:`.
+- A merge is not an escalation unless `igx_gov merge` exits 3.
+- Push only with an explicit refspec: `git push -u origin <own-branch>`. A bare `git push` (no refspec) and any push to `development` are always denied.
+- Shared GitHub token: GitHub cannot tell the Operator from an agent (one login); reviewer independence is process-attested, so never act on GitHub as if you were the Operator.
 
 ## Limits
 
 - Sub-agents never launch sub-agents and never message the Operator; they report to the parent.
 - Typed agents: `igx-researcher` (read-only), `igx-implementer` (worktree), `igx-reviewer` (no shell), `igx-architect` (plans only). `general-purpose` is denied.
-- One `uv run pytest` at a time; the parent verifies a sub-agent's `DONE` against git before ticking the step.
+- One `uv run pytest` per session at a time (machine-wide cap in core); the parent verifies a sub-agent's `DONE` against git before ticking the step.
 
-## Cursor — parent and workers
+## Model selection
 
-- The parent orchestrator in Cursor may be Grok.
-- The default worker is Composer 2.5. Pass Task `model` `composer-2.5` or `composer-2.5-fast` on every worker. Do not omit `model` (that inherits the parent).
-- Claude, GPT, Gemini, DeepSeek, or a Grok worker needs an Operator override in that chat. IIAC and G6 independence are unchanged: a reviewer still does not declare G6 PASS.
+Roles are independent of model identity. Use the model selected by the Operator or the authorized runtime configuration. Delegated workers are optional and must satisfy the assigned role's capabilities and permissions; do not hardcode a model, silently switch providers, or infer independence from a different model. IIAC and G6 independence remain unchanged.
 
 ## Cursor — background task lifecycle
 
@@ -64,6 +78,7 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 
 SSOT: `may_commit` in `governance/agent-control-plane/role_registry.yaml`.
 
-- `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution.
-- `orchestrator` may not commit, merge, push, or open a pull request. Integrating a worker branch into the operator branch is a human action: escalate.
+- `implementer` (`igx-implementer`, `best-of-n-runner`) may commit only as the session the ticket names as `Implementer session`, only on the branch in its own worktree, with `Ref: governance/tickets/T-IGX-<NN>-<L>.md` and no AI attribution (process-attested).
+- `orchestrator` may not commit. When a sub-agent committed the work and `igx_gov ticket` passes, the orchestrator pushes that branch (never force) and opens its pull request without asking. Integrating a worker branch into the operator branch is a human action: escalate.
+- Merge (T-IGX-145-A, `may_merge: guarded`): the orchestrator closes the loop itself: independent review PASS recorded in the ticket `## Review` (`Review: PASS @ <sha>`, `Reviewer session:` of another session) -> `uv run python -m scripts.governance.igx_gov pr-ready --pr <n> --expect-sha <sha> --session <own id>` -> green required checks -> `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <sha> --session <own id>`. Never `gh pr merge` directly, never `--admin`/`--auto`, never as an implementer (current or previous) of the ticket; never as its reviewer, except for a mandate-covered ticket, where the reviewer session may merge after its own PASS (C5, T-IGX-177-A). The reviewer session records its PASS with `uv run python -m scripts.governance.igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <own id>` (ticket Review/Lifecycle lines only, fast-forward push; T-IGX-178-A); the `igx-reviewer` subagent is an advisory pre-review and never records the C4 PASS. `--session` is your own `local_<uuid>`; the bash guard checks it against your desktop session record (consistency check, not identity proof). Only paths in `agent_mergeable` (default deny, `governance/merge_policy/protected_paths.yaml`) are agent-merged. Exit 3 (`HUMAN_MERGE_REQUIRED` or `STOP_EXECUTION`) or exit 2: leave the PR as is and report it; do not reshape the PR to pass the guard.
 - A subagent commits only when its `maps_to` role has `may_commit: true`. Read-only roles never commit. No subagent closes a batch or declares G6 PASS.

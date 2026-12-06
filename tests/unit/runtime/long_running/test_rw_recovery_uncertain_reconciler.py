@@ -184,6 +184,25 @@ class _FailingEvidence(_Evidence):
         return super().terminal_record_present(tenant_id=tenant_id, task_id=task_id)
 
 
+def test_rw_rec_06f_negative_attempts_is_not_valid_execution_evidence() -> None:
+    from intergrax.runtime.long_running.uncertain_reconciler import (
+        DoubleExecutionCheck,
+        UncertainOutcome,
+        UncertainReconciler,
+    )
+
+    source = _InMemoryUncertainSource([_uncertain("s-neg", "task-neg")])
+    evidence = _Evidence(terminal={"task-neg": True}, attempts={"task-neg": -1})
+    record = UncertainReconciler(source, evidence).reconcile_once(T0)[0]
+
+    assert record.double_execution is DoubleExecutionCheck.NOT_OBSERVABLE
+    assert record.outcome is UncertainOutcome.UNPROVEN
+    assert record.resolve_applied is False
+    assert record.redrive_eligible is False
+    assert source.resolve_calls == []
+    assert source.rows["s-neg"].status is ScheduledResumeStatus.UNCERTAIN
+
+
 def test_rw_rec_06e_one_failing_entry_does_not_block_the_others() -> None:
     from intergrax.runtime.long_running.uncertain_reconciler import UncertainOutcome, UncertainReconciler
 
@@ -226,12 +245,15 @@ class _RecordingStore(SQLiteTaskCheckpointStore):
         self.releases = 0
         self.skips = 0
         self.fail_eligibility_read = False
+        self.fail_skip_claim = False
 
     def release_claim(self, claim: ScheduledResumeClaim) -> None:
         self.releases += 1
         super().release_claim(claim)
 
     def skip_claim(self, claim: ScheduledResumeClaim) -> None:
+        if self.fail_skip_claim:
+            raise RuntimeError("permanent skip_claim error")
         self.skips += 1
         super().skip_claim(claim)
 
@@ -301,6 +323,76 @@ async def test_rw_rec_07_permanent_failure_release_is_capped(
     assert store.releases == 3, "the claim was released without a cap"
     assert store.skips == 1
     assert executor.fired == []
+    assert len(_cap_logs(caplog)) == 1
+
+
+async def test_rw_rec_07d_cap_skip_failure_does_not_reset_release_counter(tmp_path: Path) -> None:
+    store = _RecordingStore(db_path=tmp_path / "rec07d.db")
+    _start_chain(store)
+    claim = store.claim_due(
+        before_utc_iso=(T0 + timedelta(seconds=1)).isoformat(),
+        owner_id="cap-test",
+        lease_seconds=60,
+    )[0]
+    scheduler = LongRunningScheduler(
+        store,
+        RecordingExecutor(),
+        schedule_store=store,
+        max_claim_release_attempts=3,
+    )
+    scheduler._release_counts[claim.schedule_id] = 3
+
+    store.fail_skip_claim = True
+    with pytest.raises(RuntimeError, match="permanent skip_claim"):
+        scheduler._release_claim(claim)
+    assert scheduler._release_counts[claim.schedule_id] == 3
+
+    store.fail_skip_claim = False
+    scheduler._release_claim(claim)
+    assert claim.schedule_id not in scheduler._release_counts
+    assert store.skips == 1
+
+    store_b = _RecordingStore(db_path=tmp_path / "rec07d-b.db")
+    _start_chain(store_b)
+    scheduler2 = LongRunningScheduler(
+        store_b,
+        RecordingExecutor(),
+        schedule_store=store_b,
+        owner_id="sched-rw-rec-07d-2",
+        recurrence=_FailingMaterializer(store_b, RuntimeError("permanent store error")),
+        max_claim_release_attempts=3,
+    )
+    await _tick_many(scheduler2, 4)
+    assert store_b.releases == 3 and store_b.skips == 1
+
+
+async def test_rw_rec_07e_cap_skip_failure_logs_only_after_success(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = _RecordingStore(db_path=tmp_path / "rec07e.db")
+    _start_chain(store)
+    claim = store.claim_due(
+        before_utc_iso=(T0 + timedelta(seconds=1)).isoformat(),
+        owner_id="cap-log",
+        lease_seconds=60,
+    )[0]
+    scheduler = LongRunningScheduler(
+        store,
+        RecordingExecutor(),
+        schedule_store=store,
+        max_claim_release_attempts=3,
+    )
+    scheduler._release_counts[claim.schedule_id] = 3
+
+    store.fail_skip_claim = True
+    with caplog.at_level(logging.ERROR):
+        with pytest.raises(RuntimeError):
+            scheduler._release_claim(claim)
+    assert _cap_logs(caplog) == []
+
+    store.fail_skip_claim = False
+    with caplog.at_level(logging.ERROR):
+        scheduler._release_claim(claim)
     assert len(_cap_logs(caplog)) == 1
 
 

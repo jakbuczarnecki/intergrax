@@ -6,6 +6,15 @@
     "pr": ""
   },
   "permissions": {
+    "allow": [
+      "Bash(git push -u origin *)",
+      "Bash(git push origin *)",
+      "PowerShell(git push -u origin *)",
+      "PowerShell(git push origin *)",
+      "Bash(gh pr create *)",
+      "PowerShell(gh pr create *)",
+      "Bash(uv run python -m scripts.governance.igx_gov merge *)"
+    ],
     "ask": [
       "Bash(git checkout -b *)",
       "Bash(git switch -c *)",
@@ -16,7 +25,59 @@
       "Read(./.env)",
       "Read(./.env.local)",
       "Read(./.env.production)",
-      "Agent(general-purpose)"
+      "Agent(general-purpose)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push origin development*)",
+      "Bash(git push -u origin development*)",
+      "Bash(gh pr merge *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push origin development*)",
+      "PowerShell(git push -u origin development*)",
+      "PowerShell(gh pr merge *)",
+      "Bash(git push *:development)",
+      "Bash(git push *:development *)",
+      "Bash(git push *:refs/heads/development*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(gh api *-X PUT*)",
+      "Bash(gh api *-XPUT*)",
+      "Bash(gh api *--method PUT*)",
+      "Bash(gh api *--method=PUT*)",
+      "Bash(gh api *-X PATCH*)",
+      "Bash(gh api *-X POST*)",
+      "Bash(gh api */git/refs*)",
+      "Bash(gh api */merges*)",
+      "Bash(gh api graphql *mutation*)",
+      "Bash(curl *api.github.com*)",
+      "Bash(wget *api.github.com*)",
+      "PowerShell(git push *:development)",
+      "PowerShell(git push *:development *)",
+      "PowerShell(git push *:refs/heads/development*)",
+      "PowerShell(git push *--no-verify*)",
+      "PowerShell(gh api *-X PUT*)",
+      "PowerShell(gh api *-XPUT*)",
+      "PowerShell(gh api *--method PUT*)",
+      "PowerShell(gh api *--method=PUT*)",
+      "PowerShell(gh api *-X PATCH*)",
+      "PowerShell(gh api *-X POST*)",
+      "PowerShell(gh api */git/refs*)",
+      "PowerShell(gh api */merges*)",
+      "PowerShell(gh api graphql *mutation*)",
+      "PowerShell(curl *api.github.com*)",
+      "PowerShell(wget *api.github.com*)",
+      "PowerShell(Invoke-RestMethod *api.github.com*)",
+      "PowerShell(Invoke-WebRequest *api.github.com*)",
+      "PowerShell(irm *api.github.com*)",
+      "PowerShell(iwr *api.github.com*)",
+      "PowerShell(*igx_gov merge*)",
+      "PowerShell(*agent_merge*)",
+      "PowerShell(*igx_gov review-record*)",
+      "PowerShell(*review_record*)"
     ]
   },
   "skillOverrides": {
@@ -57,7 +118,7 @@
     "igx-devos-parallel-orchestration": "name-only",
     "igx-devos-qc-orchestrator": "name-only",
     "igx-devos-role-architect": "name-only",
-    "igx-devos-ticket-scaffold": "name-only",
+    "igx-devos-trace-record": "name-only",
     "init": "name-only",
     "intergrax-agent-roles": "name-only",
     "intergrax-ci-hotfix": "name-only",
@@ -79,10 +140,22 @@
   },
   "effortLevel": "medium",
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000"
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
+    "BASH_MAX_OUTPUT_LENGTH": "5000",
+    "MAX_MCP_OUTPUT_TOKENS": "10000",
+    "ENABLE_TOOL_SEARCH": "true"
   },
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_orch_handoff_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+          }
+        ]
+      },
       {
         "matcher": "Read",
         "hooks": [
@@ -93,11 +166,31 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_bash_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__')) or (lambda s: sys.exit(2 if ('agent_merge' in s or 'review_record' in s or ('igx_gov' in s and ('merge' in s or 'review-record' in s))) else 0))(sys.stdin.read())\""
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_budget.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_bash_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_test_log_hint.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "timeout": 10
           }
         ]
       }
@@ -109,6 +202,16 @@
           {
             "type": "command",
             "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" epoch"
+          }
+        ]
+      },
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_compact_pointer.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "timeout": 10
           }
         ]
       }
@@ -129,6 +232,27 @@
           {
             "type": "command",
             "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_stop_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_context_budget.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_stop_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" autostart",
+            "timeout": 10
           }
         ]
       }

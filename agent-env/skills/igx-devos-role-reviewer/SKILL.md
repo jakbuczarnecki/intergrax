@@ -7,3 +7,6 @@ description: Reviewer role — code review handoff; not organizational G6 audit.
 
 - Review diffs against ticket scope and tier boundaries.
 - Cursor subagent review ≠ G6 certification (see INDEPENDENT-REVIEW-HANDOFF.md).
+- The C4 PASS comes from a separate reviewer session (not the `igx-reviewer` subagent, which is an advisory pre-review), never from any current or previous Implementer session of the ticket.
+- Record it only with `uv run python -m scripts.governance.igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <own id>`: it appends `Review: PASS @ <sha>` / `Reviewer session:` to the ticket `## Review` (optional `--state`), commits only that file with the `Ref:` trailer and fast-forward pushes the PR branch; it refuses another head, another path or an implementer session (T-IGX-178-A).
+- Then `igx_gov pr-ready` and, for a mandate-covered ticket, `igx_gov merge` with the same session (C5); otherwise a third session merges.

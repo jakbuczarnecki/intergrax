@@ -6,8 +6,8 @@
 #     (scripts/governance/verify_ticket_approvals.py --since), and
 #   * the commit Ref gate in CI mode (skip env ignored, unreadable range is an error, Ref must name a tracked ticket).
 #
-# This job is NOT a required check (Plan A Stage 4 / node PT-S05 is a separate Operator decision). It has no
-# `paths:` filter and no job-level `if:` so that it can become required later without the never-reported hazard.
+# Required status of this check is a repository ruleset setting recorded outside this file (node PT-S05).
+# It has no `paths:` filter and no job-level `if:` so that it can become required later without the never-reported hazard.
 
 name: ticket-governance
 
@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout (full history for the merge-base and ancestry checks)
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}

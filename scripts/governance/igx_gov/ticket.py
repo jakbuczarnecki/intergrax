@@ -20,6 +20,17 @@ def _push_touches_runtime(paths: frozenset[str]) -> bool:
 
 
 def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
+    try:
+        from scripts.governance.igx_gov import sdd
+
+        ok, detail = sdd.verify_publication_alignment(_REPO, read_remote=False)
+        if detail.get("enrolled") and not ok:
+            print(f"[ERROR] SDD enrolled contract invalid: {detail.get('error')}", file=sys.stderr)
+            return 14
+    except Exception as exc:  # noqa: BLE001
+        print(f"[ERROR] SDD enrollment check failed: {exc}", file=sys.stderr)
+        return 14
+
     ref = subprocess.run(
         [sys.executable, str(_REPO / "scripts/governance/verify_commit_ticket_refs.py"), "--mode", "push"],
         cwd=_REPO,
@@ -36,16 +47,17 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
     if registry.returncode != 0:
         return registry.returncode
 
-    gate = subprocess.run(
-        [
-            sys.executable,
-            str(_REPO / "scripts/ci/run_regression_gate_ci.py"),
-            "--profile",
-            profile,
-        ],
-        cwd=_REPO,
-        check=False,
-    )
+    gate_command = [
+        sys.executable,
+        str(_REPO / "scripts/ci/run_regression_gate_ci.py"),
+        "--profile",
+        profile,
+    ]
+    if profile == "fast":
+        # Match the existing pre-push fast path: validate the active environment
+        # and lock without synchronizing a venv another process may be using.
+        gate_command.append("--skip-uv-sync")
+    gate = subprocess.run(gate_command, cwd=_REPO, check=False)
     if gate.returncode != 0:
         return gate.returncode
 

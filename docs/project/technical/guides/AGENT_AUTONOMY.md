@@ -19,6 +19,16 @@ How agents execute an approved plan without go-ahead questions and come back to 
 4. forbidden action needed (push, PR, merge, settings, secrets, protected paths)
 5. missing access
 
+## Subagent turn limits (Claude Code)
+
+`maxTurns` in `agent-env/agents/`: implementer 150, architect 60, reviewer 40, researcher 15. It is a ceiling, not a target.
+
+1. On a stop at `maxTurns`, resume the SAME subagent with `SendMessage` (keeps context, worktree and results). No replacement subagent; the parent does not redo the work. This applies only to turn-limit stops; other failures follow `igx-autonomy` (resume, or one new launch).
+2. A turn limit is never task completion and never waives a quality gate (`igx_gov ticket`, listed tests, independent review).
+3. An incomplete change to a protected mechanism (hooks, merge guard, settings, rules, agent definitions, policy) is not pushed as done, not integrated and not merged until it is complete and independently reviewed.
+4. Resume cost counts toward the active budget. After two resumes without progress on the same cause, escalate with `ESCALATION:`. A turn-limit stop follows the two-attempt rule per cause; after two resumes without progress, name the blocker (`STOP_EXECUTION` for that item) and continue unblocked work.
+5. No new orchestrator, scheduler, recovery subsystem or hook.
+
 ## Running a plan (Claude Code)
 
 1. Write the plan as markdown with `- [ ]` step lines (a plan from plan mode in `agent-env/plans/` works).

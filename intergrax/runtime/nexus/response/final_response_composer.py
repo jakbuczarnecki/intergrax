@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any
 
-from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.orchestration_enums import MergeStrategy
 
 
 class FinalResponseComposer:
@@ -16,7 +16,7 @@ class FinalResponseComposer:
     def __init__(self, *, merge_strategy: MergeStrategy = MergeStrategy.CONCAT) -> None:
         self._merge_strategy = merge_strategy
 
-    def compose_summary(self, results: List[AgentExecutionResult]) -> str:
+    def compose_summary(self, results: list[AgentExecutionResult]) -> str:
         if not results:
             return ""
         if len(results) == 1:
@@ -44,7 +44,7 @@ class FinalResponseComposer:
                         entry["citations"] = citations
                 payload.append(entry)
             return json.dumps({"agents": payload}, ensure_ascii=False)
-        parts: List[str] = []
+        parts: list[str] = []
         for result in results:
             label = result.agent_id or "agent"
             summary = (result.summary or "").strip()
@@ -54,12 +54,12 @@ class FinalResponseComposer:
 
     @staticmethod
     def compose_metadata(
-        results: List[AgentExecutionResult],
+        results: list[AgentExecutionResult],
         *,
         classification: str = "",
         plan_id: str = "",
         retry_count: int = 0,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         return {
             "classification": classification,
             "plan_id": plan_id,

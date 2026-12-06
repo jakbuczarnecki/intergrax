@@ -122,7 +122,7 @@ Prior doc-only follow-ups (`T-IGX-003-A`) are **closed**; they do not replace ex
 | Mode | When |
 |------|------|
 | **Orchestrator** | Closure wave spans multiple independent trees, CI investigation, or read-only fan-out; load `@intergrax-agent-roles` / default `orchestrator` from [`role_registry.yaml`](./agent-control-plane/role_registry.yaml). |
-| **Single-role** | One ticket, one worktree, one cohesive diff (typical implementer / tester / delivery-closure). |
+| **Single-role** | One package, one worktree, one cohesive diff (typical implementer / tester / delivery-closure). |
 
 Orchestrator **must not** commit product paths; parent synthesizes subagent output, runs verification, commits with `Ref:` trailer.
 
@@ -142,7 +142,7 @@ Orchestrator **must not** commit product paths; parent synthesizes subagent outp
    | security-review | independent-quality-auditor | 1 | yes |
    | best-of-n-runner | implementer | 2 | no (worktree) |
 
-5. **Multitask / batch:** one ticket = one worktree. Split closure waves into **parallel tickets** only when **no shared file conflicts** (e.g. W2 pin file vs W6 tests-only).
+5. **Multitask / batch:** one package = one worktree. Split work into **parallel packages** only when **no shared file conflicts** (e.g. W2 pin file vs W6 tests-only).
 6. **Pre-push:** `uv run python -m scripts.governance.igx_gov ticket`; document smoke profile for risky diffs in ticket **Test contract**.
 7. **G6:** implementer **never** sets `ready_for_audit` to PASS or edits `global_certification.*` to true; use independent session + `AUDIT_PROTOCOL`.
 

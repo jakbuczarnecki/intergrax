@@ -14,9 +14,25 @@ description: Create and use git worktrees for agents - the _agent layout, slugs,
 
 Worktrees live in ONE place **outside the repository**, never inside it, inside another worktree or at a drive root.
 
+## Forbidden worktree locations
+
+Never run `git worktree add` under:
+
+- `.tmp/` (including `.tmp/session/<task>/`, `.tmp/worktrees/`, `.tmp/proof/`)
+- `_agent/`, `.claude/worktrees/`, or any path inside the main checkout
+- Cursor-managed trees under `%USERPROFILE%/.cursor/worktrees/` for **new** agent worktrees (leave existing IDE trees alone)
+
+Session evidence, handoffs and logs stay under `.tmp/session/<task>/` only — that directory is **not** a worktree root.
+
+Cursor `beforeShellExecution` denies `git worktree add` unless the destination is under `<parent>/_wt/<repo-name>/<slug>`. Use the layout helper before adding:
+
+```powershell
+uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug <slug> --detach <sha>
+```
+
 ## Layout
 
-- Location: `<parent-of-main-checkout>/_wt/<repo-name>/<slug>`:
+- Location: `<parent-of-main-checkout>/_wt/<repo-name>/<slug>` (example: `D:/Projekty/_wt/intergrax/af-0003-qual`):
 
 ```bash
 MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"   # main checkout root, also inside a worktree

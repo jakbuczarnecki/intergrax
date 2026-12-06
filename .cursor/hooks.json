@@ -14,6 +14,17 @@
         "matcher": "([gG][iI][tT]|[gG][hH]|[cC][uU][rR][lL])",
         "failClosed": true
       }
+    ],
+    "stop": [
+      {
+        "command": "scripts/hooks/igx_sdd_cursor_stop.cmd",
+        "loop_limit": 5
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "scripts/hooks/igx_sdd_cursor_stop.cmd --prompt"
+      }
     ]
   }
 }

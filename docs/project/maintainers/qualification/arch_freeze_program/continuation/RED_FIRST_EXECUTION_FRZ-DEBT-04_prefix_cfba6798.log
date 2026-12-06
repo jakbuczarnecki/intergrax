@@ -1,0 +1,119 @@
+$ git rev-parse HEAD (prefix)
+cfba6798fb530b0808c518b5493c9194c7f22073
+$ uv run --frozen pytest tests/unit/architecture/test_rw_gates_partial_inventory.py
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
+cachedir: build\pytest\22824-11eed160\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\d4-pre
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collected 19 items
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py ...........F. [ 68%]
+FFFFFF                                                                   [100%]
+
+================================== FAILURES ===================================
+___________ test_nt_debt_04_3_undisposed_partial_declaration_fails ____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_nt_debt_04_3_undisposed_p0')
+
+    def test_nt_debt_04_3_undisposed_partial_declaration_fails(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D1-99 | DEBT: synthetic; keeps row PDC-D1-R999 PARTIAL |")
+    
+        violations = check_pdc_partial_inventory(register_path=register)
+    
+>       assert "undisposed PARTIAL declaration: PDC-D1-R999" in violations
+E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R999' in []
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:127: AssertionError
+__________________ test_backticked_partial_is_a_declaration ___________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_backticked_partial_is_a_d0')
+
+    def test_backticked_partial_is_a_declaration(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D1-99 | row PDC-D1-R999 stays `PARTIAL` |")
+    
+>       assert "undisposed PARTIAL declaration: PDC-D1-R999" in check_pdc_partial_inventory(register_path=register)
+E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R999' in []
+E        +  where [] = check_pdc_partial_inventory(register_path=WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_backticked_partial_is_a_d0/register.md'))
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:137: AssertionError
+____________ test_shorthand_ids_after_a_full_id_are_each_reported _____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_shorthand_ids_after_a_ful0')
+
+    def test_shorthand_ids_after_a_full_id_are_each_reported(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D1-99 | rows PDC-D1-R997, R998, R999 PARTIAL |")
+    
+        violations = check_pdc_partial_inventory(register_path=register)
+    
+        for row in ("PDC-D1-R997", "PDC-D1-R998", "PDC-D1-R999"):
+>           assert f"undisposed PARTIAL declaration: {row}" in violations
+E           AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R997' in []
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:146: AssertionError
+_____________ test_one_cell_with_a_disposed_and_an_undisposed_row _____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_one_cell_with_a_disposed_0')
+
+    def test_one_cell_with_a_disposed_and_an_undisposed_row(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D1-99 | rows PDC-D1-R009 and PDC-D1-R999 PARTIAL |")
+    
+        violations = check_pdc_partial_inventory(register_path=register)
+    
+>       assert "undisposed PARTIAL declaration: PDC-D1-R999" in violations
+E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D1-R999' in []
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:154: AssertionError
+___________ test_exception_row_for_another_finding_disposes_nothing ___________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_exception_row_for_another0')
+
+    def test_exception_row_for_another_finding_disposes_nothing(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D6-99 | row PDC-D6-R020 PARTIAL |")
+    
+>       assert "undisposed PARTIAL declaration: PDC-D6-R020" in check_pdc_partial_inventory(register_path=register)
+E       AssertionError: assert 'undisposed PARTIAL declaration: PDC-D6-R020' in []
+E        +  where [] = check_pdc_partial_inventory(register_path=WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_exception_row_for_another0/register.md'))
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:161: AssertionError
+_______________ test_shorthand_without_a_full_id_is_unreadable ________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_shorthand_without_a_full_0')
+
+    def test_shorthand_without_a_full_id_is_unreadable(tmp_path: Path) -> None:
+        register = _register_with(tmp_path, "| F-D1-99 | row R999 PARTIAL |")
+    
+        violations = check_pdc_partial_inventory(register_path=register)
+    
+>       assert any(item.startswith("unreadable PARTIAL declaration: line ") for item in violations)
+E       assert False
+E        +  where False = any(<generator object test_shorthand_without_a_full_id_is_unreadable.<locals>.<genexpr> at 0x000001D4A5AC7B90>)
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:169: AssertionError
+_________________ test_register_without_any_declaration_fails _________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/d4-pre/build/pytest/22824-11eed160/test_register_without_any_decl0')
+
+    def test_register_without_any_declaration_fails(tmp_path: Path) -> None:
+        canonical = PDC_DEBT_REGISTER.read_text(encoding="utf-8")
+        silent = tmp_path / "register.md"
+        silent.write_text(canonical[canonical.index("## 13.") :], encoding="utf-8")
+    
+        violations = check_pdc_partial_inventory(register_path=silent)
+    
+>       assert "register declares no PARTIAL rows outside section 13" in violations
+E       AssertionError: assert 'register declares no PARTIAL rows outside section 13' in []
+
+tests\unit\architecture\test_rw_gates_partial_inventory.py:179: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_nt_debt_04_3_undisposed_partial_declaration_fails
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_backticked_partial_is_a_declaration
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_shorthand_ids_after_a_full_id_are_each_reported
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_one_cell_with_a_disposed_and_an_undisposed_row
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_exception_row_for_another_finding_disposes_nothing
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_shorthand_without_a_full_id_is_unreadable
+FAILED tests/unit/architecture/test_rw_gates_partial_inventory.py::test_register_without_any_declaration_fails
+======================== 7 failed, 12 passed in 1.43s =========================
+exit=1

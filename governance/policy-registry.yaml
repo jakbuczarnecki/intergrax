@@ -16,13 +16,23 @@ policies:
       - agent-env/rules/intergrax-token-budget.md
     description: Input/output token budget; subagent exception when control plane active.
 
-  ticket-first:
-    id: POL-DCP-TICKET
+  package-traceability:
+    id: POL-DCP-TRACE
     enforcement: technical
     artifacts:
       - governance/tickets/README.md
       - scripts/governance/verify_commit_ticket_refs.py
-    description: Product-path commits require Ref trailer to governance ticket.
+    description: Product-path commits carry a Ref trailer to the package traceability record (Ref trailer gate).
+
+  mandate-authorization:
+    id: POL-DCP-MANDATE
+    enforcement: technical
+    artifacts:
+      - governance/mandates/README.md
+      - scripts/governance/mandate.py
+      - scripts/governance/agent_merge.py
+      - scripts/governance/verify_ticket_approvals.py
+    description: An Operator mandate read at origin/development authorizes packages; a new ticket without one is not an authorization.
 
   push-gate:
     id: POL-PUSH-GATE
@@ -53,14 +63,14 @@ policies:
       - scripts/governance/verify_control_plane_consistency.py
     description: Seven roles, skill routing, subagent caps.
 
-  plan-approval:
+  legacy-plan-approval:
     id: POL-DCP-PLAN
     enforcement: technical
     artifacts:
       - governance/agent-control-plane/plan_approvers.yaml
       - scripts/governance/plan_digest.py
       - scripts/governance/verify_plan_approval.py
-    description: Plan digest + operator Approved line in ticket.
+    description: Legacy only - historical plan digest and approval lines of tickets authorized before the mandate model; never used for new packages.
 
   independent-audit:
     id: POL-G6-AUDIT
@@ -77,7 +87,7 @@ policies:
       - governance/workflows/WORKTREES.md
       - docs/project/technical/devos/PARALLEL-EXECUTION.md
       - scripts/governance/worktree/new-worktree.ps1
-    description: One ticket = one executor = one worktree; no PostgreSQL lease.
+    description: One package = one executor = one worktree; no PostgreSQL lease.
 
   qualification-freeze:
     id: POL-FRZ-REF

@@ -13,7 +13,18 @@ What the strict mode checks, mechanically:
   line below that, and an ``Implementer session:`` field in the ticket that differs from the delegate session;
 * the delegation record is a TRACKED file at that sha (``git cat-file -e``), the sha is a strict ancestor of the
   commit that adds the approval, and the record text names the ticket (exact id, ``X..Y`` range or ``NNN-*``);
-* the lifecycle state requires an approval when it is a post-plan state.
+* the lifecycle state requires an approval when it is a post-plan state;
+* T-IGX-177-A: a ticket with a ``Mandate:`` line needs no approval line; the mandate must be valid (and permit
+  ``implement``) as read through ``mandate_reader`` (a reader bound to the trusted ref); ``Mandate:`` together with
+  ``Approved:`` is an error.
+* T-IGX-178-A: an implementer handover keeps one ``Implementer session:`` line and records every earlier implementer
+  in one ``Previous implementer sessions: <id>, <id>`` line (``handover_error``); review and merge sessions must
+  differ from every implementer session of the base and head ticket (``all_implementer_sessions``).
+
+Legacy kind ``historical_approval_evidence`` (T-IGX-154-A): a per-ticket entry pinned to ``ticket_sha256``, the sha256
+of the whole LF-normalised ticket text. It records that a past approval exists as evidence only and grants no
+authority. It is honoured only when ``check_ticket(..., allow_historical=True)`` (``verify_ticket_approvals.py``) and
+the digest matches; any edit of the ticket voids it. ``agent_merge.py`` never loads exceptions.
 
 What it cannot check (honest limit, label kept as ``process_enforced``): who actually typed the line, and whether a
 session id was copied from another session. Host session ids are self-asserted by the writer of the line.
@@ -26,15 +37,18 @@ import json
 import re
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+
+from scripts.governance import mandate as mandate_mod
 
 POST_PLAN_STATES = frozenset({"plan_approved", "in_progress", "quality_gate", "ready_for_audit", "closed"})
 PRE_PLAN_STATES = frozenset({"draft", "plan_pending"})
 
 EXCEPTIONS_SCHEMA = "intergrax.ticket_legacy_approval_exceptions.v1"
 EXCEPTIONS_REL = "governance/tickets/legacy_approval_exceptions.json"
-EXCEPTION_KINDS = frozenset({"no_approval_line", "unresolvable_delegation_reference"})
+HISTORICAL_KIND = "historical_approval_evidence"
+EXCEPTION_KINDS = frozenset({"no_approval_line", "unresolvable_delegation_reference", HISTORICAL_KIND})
 
 TICKET_NAME_RE = re.compile(r"^governance/tickets/(T-IGX-[0-9]{3}-[A-Z])\.md$")
 _APPROVED_ANY_RE = re.compile(r"^Approved:", re.MULTILINE)
@@ -47,6 +61,7 @@ _SESSION_ID = r"(?:local|cloud|remote)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 _DELEGATE_SESSION_RE = re.compile(rf"^Delegate session: ({_SESSION_ID})$")
 _IMPLEMENTER_SESSION_RE = re.compile(r"^Implementer session:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _IMPLEMENTER_SESSION_VALUE_RE = re.compile(rf"^{_SESSION_ID}$")
+_PREVIOUS_SESSIONS_RE = re.compile(r"^Previous implementer sessions:[ 	]*(.*?)[ 	]*$", re.MULTILINE)
 _TICKET_ID_RE = re.compile(r"T-IGX-([0-9]{3})-([A-Z])(?:\.\.([A-Z])|\*)?")
 _BATCH_WILDCARD_RE = re.compile(r"T-IGX-([0-9]{3})-\*")
 
@@ -144,6 +159,64 @@ def implementer_session(text: str) -> tuple[str | None, str | None]:
     if not _IMPLEMENTER_SESSION_VALUE_RE.match(found[0]):
         return None, "'Implementer session:' value is not a host session id (expected local_/cloud_/remote_<uuid>)"
     return found[0], None
+
+
+def previous_implementers(text: str) -> tuple[list[str], str | None]:
+    """Return (ids, error) of the optional ``Previous implementer sessions: <id>, <id>`` line (handover history)."""
+
+    found = _PREVIOUS_SESSIONS_RE.findall(text.replace("\r\n", "\n"))
+    if not found:
+        return [], None
+    if len(found) > 1:
+        return [], "ticket has more than one 'Previous implementer sessions:' line"
+    ids = [part.strip() for part in found[0].split(",")]
+    if not ids or not all(_IMPLEMENTER_SESSION_VALUE_RE.match(i) for i in ids) or len(set(ids)) != len(ids):
+        return [], "'Previous implementer sessions:' must list distinct host session ids separated by ', '"
+    return ids, None
+
+
+def all_implementer_sessions(*texts: str) -> set[str]:
+    """Every implementer session (current and previous) named by any of ``texts`` (C4/C5 separation)."""
+
+    sessions: set[str] = set()
+    for text in texts:
+        if not text:
+            continue
+        impl, _ = implementer_session(text)
+        if impl:
+            sessions.add(impl)
+        sessions.update(previous_implementers(text)[0])
+    return sessions
+
+
+def handover_error(base_text: str, text: str) -> str | None:
+    """None when the implementer fields equal the base or form a valid handover, else the error.
+
+    A handover appends the base ``Implementer session:`` to the base history: the head ``Previous implementer
+    sessions:`` equals the base list plus the base implementer (in that order), and the new implementer is none of
+    them. History is never rewritten or shortened.
+    """
+
+    base_impl, base_err = implementer_session(base_text)
+    impl, impl_err = implementer_session(text)
+    base_prev, base_prev_err = previous_implementers(base_text)
+    prev, prev_err = previous_implementers(text)
+    if impl_err or prev_err:
+        return impl_err or prev_err
+    if base_err or base_prev_err:
+        return f"base ticket implementer fields are invalid: {base_err or base_prev_err}"
+    if impl == base_impl:
+        if prev != base_prev:
+            return "'Previous implementer sessions:' differs from the base without a handover"
+        return None
+    if prev != [*base_prev, base_impl]:
+        return (
+            "implementer handover must record the base implementer: 'Previous implementer sessions:' must equal the "
+            "base list followed by the base 'Implementer session:'"
+        )
+    if impl in prev:
+        return "implementer handover returns to an earlier implementer session"
+    return None
 
 
 def normalize_record_path(path: str) -> str | None:
@@ -267,6 +340,13 @@ def load_exceptions(text: str | None) -> tuple[dict[str, dict], list[str]]:
         ):
             errors.append(f"exception entry {ticket}: 'approval_block_sha256' (64 hex) is required for kind {kind}")
             continue
+        if kind == HISTORICAL_KIND:
+            if not TICKET_NAME_RE.match(ticket):
+                errors.append(f"exception entry {ticket}: kind {kind} needs one exact ticket path (no wildcard/range)")
+                continue
+            if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("ticket_sha256", ""))):
+                errors.append(f"exception entry {ticket}: 'ticket_sha256' (64 hex) is required for kind {kind}")
+                continue
         if ticket in by_ticket:
             errors.append(f"exception entry {ticket} is listed twice")
             continue
@@ -282,6 +362,12 @@ def legacy_approval_digest(text: str) -> str:
     return hashlib.sha256("\n".join(keep).encode("utf-8")).hexdigest()
 
 
+def ticket_text_digest(text: str) -> str:
+    """sha256 of the whole ticket text with CRLF normalised to LF (binds ``historical_approval_evidence``)."""
+
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
 def check_ticket(
     git: Git,
     rel_path: str,
@@ -290,8 +376,15 @@ def check_ticket(
     exceptions: dict[str, dict],
     *,
     allow_exceptions: bool,
+    allow_historical: bool = False,
+    mandate_reader: mandate_mod.TrustedRef | None = None,
+    today: date | None = None,
 ) -> TicketResult:
-    """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it."""
+    """Strict check of one ticket text. ``approval_commit`` is the commit that adds (or the HEAD that holds) it.
+
+    ``allow_historical`` (default False) enables ``historical_approval_evidence`` entries; only
+    ``verify_ticket_approvals.py`` sets it. Such an entry is evidence of a past approval, never authority.
+    """
 
     result = TicketResult(rel_path)
     match = TICKET_NAME_RE.match(rel_path)
@@ -299,11 +392,52 @@ def check_ticket(
         result.errors.append("path is not governance/tickets/T-IGX-<NNN>-<L>.md")
         return result
     ticket_id = match.group(1)
+    entry = exceptions.get(rel_path) if allow_exceptions else None
+    historical_void = False
+    if entry and entry["kind"] == HISTORICAL_KIND:
+        if allow_historical and entry.get("ticket_sha256") == ticket_text_digest(text):
+            result.exception_applied = f"{HISTORICAL_KIND}: {entry['reason']}"
+            result.notes.append(f"[EXCEPTION] {HISTORICAL_KIND} (evidence only, no authority): {entry['reason']}")
+            return result
+        historical_void = allow_historical
+        entry = None
+    if mandate_mod.has_mandate_line(text):
+        return _check_mandate(result, text, mandate_reader, today or datetime.now(UTC).date())
+    result_strict = _check_strict(git, result, ticket_id, text, approval_commit, entry)
+    if historical_void and not result_strict.ok:
+        result_strict.notes.append(f"{HISTORICAL_KIND} entry exists but the ticket text changed since: void")
+    return result_strict
+
+
+def _check_mandate(result: TicketResult, text: str, reader: mandate_mod.TrustedRef | None, today: date) -> TicketResult:
+    """Mandate-covered ticket: no approval line; the mandate must be valid at the trusted ref (fail closed), its
+    sources reachable there and the ticket ``## Write set`` inside it."""
+    if parse_state(text) is None:
+        result.errors.append("ticket has no '## Lifecycle state' section")
+        return result
+    _, impl_err = implementer_session(text)
+    if impl_err:
+        result.errors.append(impl_err)
+    _, prev_err = previous_implementers(text)
+    if prev_err:
+        result.errors.append(prev_err)
+    if reader is None:
+        result.errors.append("mandate cannot be verified: no trusted-ref reader (mandates are read at the trusted ref)")
+        return result
+    mandate, errors = mandate_mod.check_trusted(reader, text, today, "implement")
+    result.errors.extend(errors)
+    if mandate is not None and not result.errors:
+        result.notes.append(f"mandate {mandate.id} OK")
+    return result
+
+
+def _check_strict(
+    git: Git, result: TicketResult, ticket_id: str, text: str, approval_commit: str, entry: dict | None
+) -> TicketResult:
     state = parse_state(text)
     if state is None:
         result.errors.append("ticket has no '## Lifecycle state' section")
         return result
-    entry = exceptions.get(rel_path) if allow_exceptions else None
     lines = approval_lines(text)
 
     if not lines:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from intergrax.platform.enterprise_audit.contracts import AuditMode, EnterpriseAuditExitCode
+from intergrax.platform.enterprise_audit.manifest import load_default_manifest
 from intergrax.platform.enterprise_audit.runner import EnterpriseAuditRunner
 from intergrax.platform.enterprise_audit.validators import (
     validate_all_artifacts_in_dir,
@@ -26,7 +27,7 @@ def _git_head(root: Path) -> str:
 @pytest.mark.ent_l3_heavy
 def test_l3_full_real_85_cli_certifying(tmp_path: Path) -> None:
     if os.environ.get("ENT_AUDIT_RUN_L3_FULL") != "1":
-        pytest.skip("Set ENT_AUDIT_RUN_L3_FULL=1 for certifying FULL 85/85 via public CLI (long-running)")
+        pytest.skip("Set ENT_AUDIT_RUN_L3_FULL=1 for certifying FULL manifest via public CLI (long-running)")
     root = _repo_root()
     head = _git_head(root)
     os.environ["TEST_EXECUTION_SHA"] = head
@@ -56,8 +57,8 @@ def test_l3_full_real_85_cli_certifying(tmp_path: Path) -> None:
     em = payload["execution_manifest"]
     assert payload["current_sha"] == head
     assert em["qualification_sha"] == head
-    assert em["checks_planned"] == 85
-    assert em["checks_executed"] == 85
+    assert em["checks_planned"] == len(load_default_manifest())
+    assert em["checks_executed"] == len(load_default_manifest())
     assert em["checks_skipped"] == 0
     assert em["coverage_label"] == "FULL"
     assert payload["exit_code"] == 0

@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from scripts.governance.mandate import MANDATE_LINE_RE, ticket_mandate_ref
+
 _REPO = Path(__file__).resolve().parents[2]
 _LIFECYCLE = _REPO / "governance" / "agent-control-plane" / "task_lifecycle.yaml"
 _STATE_RE = re.compile(r"^##\s+Lifecycle state\s*\n+\s*(\w+)\s*$", re.MULTILINE | re.IGNORECASE)
@@ -73,12 +75,21 @@ def main(argv: list[str] | None = None) -> int:
 
     has_digest = _DIGEST_RE.search(body) is not None
     has_approved = _APPROVED_RE.search(body) is not None
+    mandate_lines = MANDATE_LINE_RE.findall(body.replace("\r\n", "\n"))
+    if mandate_lines:
+        # T-IGX-177-A: shared format rule (mandate.ticket_mandate_ref); validity is checked by
+        # verify_ticket_approvals (CI) and agent_merge. A malformed line is an error, never an exemption.
+        _ref, mandate_err = ticket_mandate_ref(body)
+        if mandate_err:
+            print(f"[ERROR] {mandate_err}", file=sys.stderr)
+            return 1
+        has_approved = True
 
     if state in _POST_PLAN_STATES and not has_approved:
         print("[ERROR] state requires Approved: line (plan_pending_to_plan_approved guard)", file=sys.stderr)
         return 1
 
-    if has_digest:
+    if has_digest and not mandate_lines:  # T-IGX-177-A: a mandate ticket has no plan digest to check
         plan_path = args.plan
         if plan_path is None:
             if state in _POST_PLAN_STATES:

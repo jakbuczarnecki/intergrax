@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -29,7 +29,7 @@ class EvaluatorLoopProducerNotFoundError(ExecutionGraphConstructionError):
     """evaluator_loop.v1 references a producer agent absent from the generated graph."""
 
 
-class ExecutionNodeStatus(str, Enum):
+class ExecutionNodeStatus(str, Enum):  # noqa: UP042
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -42,15 +42,15 @@ class ExecutionNode(BaseModel):
 
     node_id: str
     orchestration_slot_id: OrchestrationSlotId | None = None
-    agent_id: Optional[str] = None
-    capability: Optional[str] = None
+    agent_id: str | None = None
+    capability: str | None = None
     description: str = ""
-    depends_on: List[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
     status: ExecutionNodeStatus = ExecutionNodeStatus.PENDING
     batch_index: int = 0
-    execution_result: Optional[AgentExecutionResult] = None
-    delegation: Optional[DelegationSpec] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    execution_result: AgentExecutionResult | None = None
+    delegation: DelegationSpec | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ExecutionGraph(BaseModel):
@@ -58,7 +58,7 @@ class ExecutionGraph(BaseModel):
 
     graph_id: str
     task_id: str
-    nodes: List[ExecutionNode] = Field(default_factory=list)
+    nodes: list[ExecutionNode] = Field(default_factory=list)
 
     def node_by_id(self, node_id: str) -> ExecutionNode:
         for node in self.nodes:
@@ -66,25 +66,23 @@ class ExecutionGraph(BaseModel):
                 return node
         raise KeyError(f"ExecutionNode not found: {node_id}")
 
-    def batches(self) -> List[List[ExecutionNode]]:
+    def batches(self) -> list[list[ExecutionNode]]:
         """Topological batches: nodes in a batch may run in parallel (§25)."""
         if not self.nodes:
             return []
 
         node_map = {n.node_id: n for n in self.nodes}
-        in_degree: Dict[str, int] = {n.node_id: len(n.depends_on) for n in self.nodes}
-        batches: List[List[ExecutionNode]] = []
+        in_degree: dict[str, int] = {n.node_id: len(n.depends_on) for n in self.nodes}
+        batches: list[list[ExecutionNode]] = []
         batch_index = 0
 
         while in_degree:
             ready_ids = [nid for nid, deg in in_degree.items() if deg == 0]
             if not ready_ids:
                 remaining = list(in_degree.keys())
-                raise ExecutionGraphCycleError(
-                    f"cycle detected in execution graph; remaining nodes: {remaining}"
-                )
+                raise ExecutionGraphCycleError(f"cycle detected in execution graph; remaining nodes: {remaining}")
 
-            batch: List[ExecutionNode] = []
+            batch: list[ExecutionNode] = []
             for nid in ready_ids:
                 node = node_map[nid]
                 node.batch_index = batch_index

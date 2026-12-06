@@ -26,6 +26,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId, TaskId, validate_run_id
+from intergrax.contracts.execution_terminal import (
+    ExecutionTerminalConflictError,
+    ExecutionTerminalError,
+    ExecutionTerminalOutcome,
+)
+from intergrax.contracts.idempotency_store import (
+    ClaimOutcome,
+    IdempotencyStore,
+    InvocationClaim,
+)
+from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
 from intergrax.integrations.contracts.document_store import (
     ConditionalDocumentStore,
     DocumentRecord,
@@ -43,8 +55,22 @@ from intergrax.queueing.contracts.task_queue import (
     TaskSummary,
     is_terminal_task_status,
 )
+from intergrax.queueing.providers.document_store.task_row_lease import (
+    invocation_claim_for_new_attempt,
+    invocation_claim_from_row,
+    read_claim_from_row,
+    row_claim_is_live,
+    row_claim_matches,
+    task_row_ledger_key,
+    write_claim_to_row,
+)
 from intergrax.queueing.worker.retry_backoff import calculate_retry_countdown
 from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.events.queue_lifecycle import record_queue_lifecycle_event
+from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.execution.execution_terminal.persistence import validate_terminal_run_id_consistency
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 
 DOCUMENT_STORE_TASK_QUEUE_PROVIDER = "document_store"
 _PARTITION_PREFIX = "intergrax.task_queue.v1"
@@ -89,19 +115,407 @@ class _CasResult:
     updated: dict[str, object] | None = None
 
 
+@dataclass(frozen=True)
+class TaskRowClaimContext:
+    """Fencing context applied during ``claim_pending`` (existing idempotency ledger)."""
+
+    owner_id: str
+    lease_seconds: int = 300
+
+
+@dataclass(frozen=True)
+class DocumentStoreWakeClaim:
+    """Successful durable-row claim for a targeted Celery wake delivery."""
+
+    request: TaskRequest
+    presented_claim: LeaseOwnership
+
+
+class DocumentStoreWakeClaimNotGrantedError(RuntimeError):
+    """The wake target row could not be claimed; the broker message must not be acknowledged."""
+
+
+class TaskDeliveryMismatchError(ValueError):
+    """Delivery tenant or identity does not match the durable task row."""
+
+
+def _identity_has_present_fields(identity: TaskExecutionIdentity) -> bool:
+    return any(
+        (
+            identity.task_id,
+            identity.run_id,
+            identity.attempt_id,
+            identity.execution_id,
+            identity.principal_id,
+            identity.trace_id,
+        )
+    )
+
+
+def _assert_identity_authority_between(
+    *,
+    row: dict[str, object],
+    claimed_identity: TaskExecutionIdentity | None,
+) -> None:
+    raw = row.get("identity")
+    if raw is not None and not isinstance(raw, dict):
+        raise TaskDeliveryMismatchError("stored task identity is malformed")
+    if raw is None:
+        if claimed_identity is not None and _identity_has_present_fields(claimed_identity):
+            raise TaskDeliveryMismatchError("injected identity on identity-absent row")
+        return
+    try:
+        stored = TaskExecutionIdentity.from_dict(raw)
+    except ValueError as exc:
+        raise TaskDeliveryMismatchError("stored task identity is malformed") from exc
+    if not _identity_has_present_fields(stored):
+        if claimed_identity is not None and _identity_has_present_fields(claimed_identity):
+            raise TaskDeliveryMismatchError("injected identity on identity-absent row")
+        return
+    if claimed_identity is None:
+        raise TaskDeliveryMismatchError("claimed request missing identity required by durable row")
+    if stored.has_canonical_execution_ids():
+        if not claimed_identity.has_canonical_execution_ids():
+            raise TaskDeliveryMismatchError("claimed request missing full identity required by durable row")
+        if stored != claimed_identity:
+            raise TaskDeliveryMismatchError("claimed identity does not match authoritative row identity")
+        return
+    for field in ("task_id", "run_id", "attempt_id", "execution_id"):
+        stored_value = getattr(stored, field)
+        if stored_value is None:
+            continue
+        if getattr(claimed_identity, field) != stored_value:
+            raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
+    for field in ("principal_id", "trace_id"):
+        stored_value = getattr(stored, field)
+        claimed_value = getattr(claimed_identity, field)
+        if stored_value is None and claimed_value is not None:
+            raise TaskDeliveryMismatchError("claimed identity injects optional field absent on row")
+        if stored_value is not None and claimed_value != stored_value:
+            raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
+
+
+def _assert_delivery_matches_row(
+    row: dict[str, object],
+    *,
+    tenant_id: str,
+    identity: TaskExecutionIdentity | None,
+) -> None:
+    row_tenant = str(row.get("tenant_id") or "").strip()
+    if row_tenant != tenant_id:
+        raise TaskDeliveryMismatchError(
+            f"delivery tenant {tenant_id!r} does not match row tenant {row_tenant!r}",
+        )
+    if identity is None:
+        return
+    raw_identity = row.get("identity")
+    if not isinstance(raw_identity, dict):
+        return
+    row_identity = TaskExecutionIdentity.from_dict(raw_identity)
+    for field in ("task_id", "run_id", "attempt_id", "execution_id"):
+        delivered = getattr(identity, field, None)
+        stored = getattr(row_identity, field, None)
+        if delivered is not None and stored is not None and delivered != stored:
+            raise TaskDeliveryMismatchError(
+                f"delivery identity field {field} does not match stored row",
+            )
+
+
+def _delivery_idempotency_key(idempotency_key: str | None) -> str | None:
+    if idempotency_key is None or idempotency_key == "":
+        return None
+    return idempotency_key
+
+
+def _stored_idempotency_key(row: dict[str, object]) -> str | None:
+    raw = row.get("idempotency_key")
+    if not raw:
+        return None
+    return str(raw)
+
+
+def _row_idempotency_key(row: dict[str, object]) -> str | None:
+    return _stored_idempotency_key(row)
+
+
+def _assert_wake_envelope_matches_row(
+    row: dict[str, object],
+    *,
+    tenant_id: str,
+    logical_task_name: str,
+    transport_run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+    identity: TaskExecutionIdentity | None,
+) -> None:
+    _assert_delivery_matches_row(row, tenant_id=tenant_id, identity=identity)
+    stored_name = str(row.get("task_name") or "")
+    if stored_name != logical_task_name:
+        raise TaskDeliveryMismatchError(
+            f"delivery logical task name {logical_task_name!r} does not match row {stored_name!r}",
+        )
+    stored_run = str(row.get("run_id") or "")
+    if stored_run != transport_run_id:
+        raise TaskDeliveryMismatchError(
+            f"delivery transport run_id {transport_run_id!r} does not match row {stored_run!r}",
+        )
+    stored_payload = base64.b64decode(str(row["payload_base64"]).encode("ascii"))
+    if stored_payload != payload:
+        raise TaskDeliveryMismatchError("delivery payload does not match stored row payload bytes")
+    if _stored_idempotency_key(row) != _delivery_idempotency_key(idempotency_key):
+        raise TaskDeliveryMismatchError("delivery idempotency_key does not match stored row")
+
+
+def _assert_claimed_request_matches_wake_envelope(
+    request: TaskRequest,
+    *,
+    logical_task_name: str,
+    transport_run_id: str,
+    payload: bytes,
+    idempotency_key: str | None,
+) -> None:
+    if (
+        request.task_name != logical_task_name
+        or request.run_id != transport_run_id
+        or request.payload != payload
+        or _delivery_idempotency_key(request.idempotency_key) != _delivery_idempotency_key(idempotency_key)
+    ):
+        raise TaskDeliveryMismatchError("claimed durable request does not match validated wake envelope")
+
+
+def _require_live_row_claim(
+    row: dict[str, object],
+    *,
+    presented: LeaseOwnership | None,
+) -> InvocationClaim:
+    parsed = read_claim_from_row(row)
+    if parsed is None:
+        raise StaleClaimError("task row has no active claim fence")
+    if presented is None or not row_claim_matches(row, presented):
+        raise StaleClaimError("task row claim fence does not match presented ownership")
+    if not row_claim_is_live(row):
+        raise StaleClaimError("task row claim lease expired")
+    tenant_id = str(row.get("tenant_id") or "").strip()
+    claim = invocation_claim_from_row(row, tenant_id=tenant_id)
+    if claim is None:
+        raise StaleClaimError("task row claim could not be decoded")
+    return claim
+
+
 class DocumentStoreTaskQueue(TaskQueue):
     """Crash-safe local MessageBus using DocumentStore as the durable log."""
 
-    def __init__(self, document_store: DocumentStore) -> None:
+    def __init__(
+        self,
+        document_store: DocumentStore,
+        *,
+        idempotency_store: IdempotencyStore | None = None,
+        default_lease_seconds: int = 300,
+        runtime_event_bus: RuntimeEventBus | None = None,
+    ) -> None:
         self._store = document_store
+        self._idempotency_store = idempotency_store
+        self._default_lease_seconds = default_lease_seconds
+        self._runtime_event_bus = runtime_event_bus
         self._lock = threading.RLock()
         self._conditional: ConditionalDocumentStore | None = (
             document_store if isinstance(document_store, ConditionalDocumentStore) else None
         )
 
+    def assert_delivery_matches(
+        self,
+        handle: TaskHandle,
+        *,
+        tenant_id: str,
+        identity: TaskExecutionIdentity | None,
+    ) -> None:
+        row = self._load(handle)
+        if row is None:
+            raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
+        _assert_delivery_matches_row(row, tenant_id=tenant_id, identity=identity)
+
+    def assert_wake_envelope_matches(
+        self,
+        handle: TaskHandle,
+        *,
+        tenant_id: str,
+        logical_task_name: str,
+        transport_run_id: str,
+        payload: bytes,
+        idempotency_key: str | None,
+        identity: TaskExecutionIdentity | None = None,
+    ) -> TaskRequest:
+        """Validate a Celery wake envelope against the durable row before claim or terminal ack."""
+        row = self._load(handle)
+        if row is None:
+            raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
+        _assert_wake_envelope_matches_row(
+            row,
+            tenant_id=tenant_id,
+            logical_task_name=logical_task_name,
+            transport_run_id=transport_run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            identity=identity,
+        )
+        return self._request_from_row(tenant_id, row)
+
+    def assert_claimed_request_matches_wake_envelope(
+        self,
+        request: TaskRequest,
+        *,
+        logical_task_name: str,
+        transport_run_id: str,
+        payload: bytes,
+        idempotency_key: str | None,
+    ) -> None:
+        _assert_claimed_request_matches_wake_envelope(
+            request,
+            logical_task_name=logical_task_name,
+            transport_run_id=transport_run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
+
+    def assert_authoritative_claimed_request(
+        self,
+        handle: TaskHandle,
+        request: TaskRequest,
+        *,
+        presented_claim: LeaseOwnership | None = None,
+    ) -> None:
+        """Fail closed when a claimed worker request does not match the durable row authority."""
+        row = self._load(handle)
+        if row is None:
+            raise TaskDeliveryMismatchError(f"task row {handle.task_id!r} is missing")
+        row_tenant = str(row.get("tenant_id") or "").strip()
+        if row_tenant != request.tenant_id:
+            raise TaskDeliveryMismatchError(
+                f"claimed tenant {request.tenant_id!r} does not match row tenant {row_tenant!r}",
+            )
+        row_task_id = str(row.get("task_id") or "").strip()
+        if row_task_id != handle.task_id:
+            raise TaskDeliveryMismatchError("claimed task id does not match durable row task id")
+        if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+            raise TaskDeliveryMismatchError("authoritative claim validation requires a RUNNING row")
+        if read_claim_from_row(row) is not None:
+            _require_live_row_claim(row, presented=presented_claim)
+        authoritative = self._request_from_row(request.tenant_id, row)
+        if (
+            authoritative.task_name != request.task_name
+            or authoritative.run_id != request.run_id
+            or authoritative.payload != request.payload
+            or _delivery_idempotency_key(authoritative.idempotency_key)
+            != _delivery_idempotency_key(request.idempotency_key)
+        ):
+            raise TaskDeliveryMismatchError("claimed durable request does not match authoritative row fields")
+        _assert_identity_authority_between(row=row, claimed_identity=request.identity)
+
+    def settle_running_row_for_recorded_terminal(
+        self,
+        handle: TaskHandle,
+        *,
+        execution_terminal: ExecutionTerminalService,
+        tenant_id: str,
+        task_id: str,
+        run_id: str | None,
+        presented_claim: LeaseOwnership | None,
+    ) -> None:
+        """Reconcile a claimed RUNNING row with durable terminal authority without fabricating success."""
+        try:
+            record = execution_terminal.get_terminal_record(tenant_id=tenant_id, task_id=task_id)
+        except ExecutionTerminalError as exc:
+            raise TaskDeliveryMismatchError(str(exc)) from exc
+        if record is None:
+            raise TaskDeliveryMismatchError("missing execution terminal record for recorded terminal reentry")
+        incoming = validate_run_id(run_id) if run_id is not None else None
+        try:
+            validate_terminal_run_id_consistency(record, incoming)
+        except ExecutionTerminalConflictError as exc:
+            raise TaskDeliveryMismatchError(str(exc)) from exc
+
+        if record.outcome in (
+            ExecutionTerminalOutcome.FAILED,
+            ExecutionTerminalOutcome.CANCELLED,
+        ):
+            reason = f"terminal_outcome:{record.outcome.value}"
+            if record.reason:
+                reason = f"{reason}:{record.reason[:400]}"
+            self.mark_failed(
+                handle,
+                error_message=reason[:500],
+                presented_claim=presented_claim,
+            )
+            settled = self.get_result(handle)
+            if settled is None or settled.status is not TaskStatus.FAILED:
+                raise TaskDeliveryMismatchError("terminal failure settlement unconfirmed")
+            return
+
+        if record.outcome is ExecutionTerminalOutcome.COMPLETED:
+            row = self._load(handle)
+            if row is None:
+                raise TaskDeliveryMismatchError("missing row for completed terminal reconciliation")
+            encoded = row.get("output_base64")
+            if not isinstance(encoded, str) or not encoded:
+                raise TaskDeliveryMismatchError(
+                    "completed terminal without authoritative queue result",
+                )
+            output = base64.b64decode(encoded.encode("ascii"))
+            self.mark_succeeded(handle, output=output, presented_claim=presented_claim)
+            settled = self.get_result(handle)
+            if settled is None or settled.status is not TaskStatus.SUCCEEDED:
+                raise TaskDeliveryMismatchError("terminal duplicate settlement unconfirmed")
+            return
+
+        raise TaskDeliveryMismatchError(f"unsupported terminal outcome {record.outcome!r}")
+
     @property
     def document_store(self) -> DocumentStore:
         return self._store
+
+    @staticmethod
+    def _canonical_identity_from_row(row: dict[str, object]) -> TaskExecutionIdentity | None:
+        raw_identity = row.get("identity")
+        if not isinstance(raw_identity, dict):
+            return None
+        try:
+            identity = TaskExecutionIdentity.from_dict(raw_identity)
+        except ValueError:
+            return None
+        if not identity.has_canonical_execution_ids():
+            return None
+        return identity
+
+    def _emit_queue_lifecycle_event(
+        self,
+        row: dict[str, object],
+        *,
+        event_type: RuntimeEventType,
+    ) -> None:
+        bus = self._runtime_event_bus
+        if bus is None:
+            return
+        identity = self._canonical_identity_from_row(row)
+        if identity is None:
+            return
+        tenant_id = str(row.get("tenant_id") or "").strip()
+        document_task_id = str(row.get("task_id") or "").strip()
+        if not tenant_id or not document_task_id:
+            return
+        if identity.task_id is None or identity.run_id is None:
+            return
+        if identity.attempt_id is None or identity.execution_id is None:
+            return
+        record_queue_lifecycle_event(
+            bus,
+            tenant_id=tenant_id,
+            task_id=TaskId(identity.task_id),
+            run_id=RunId(identity.run_id),
+            attempt_id=AttemptId(identity.attempt_id),
+            execution_id=ExecutionId(identity.execution_id),
+            document_task_id=document_task_id,
+            event_type=event_type,
+        )
 
     def enqueue(self, request: TaskRequest) -> TaskHandle:
         with self._lock:
@@ -277,6 +691,7 @@ class DocumentStoreTaskQueue(TaskQueue):
         *,
         tenant_id: str | None = None,
         limit: int = 8,
+        claim_context: TaskRowClaimContext | None = None,
     ) -> list[tuple[TaskHandle, TaskRequest]]:
         """Atomically transition PENDING → RUNNING and return claimed work.
 
@@ -308,8 +723,70 @@ class DocumentStoreTaskQueue(TaskQueue):
                     if available_at > time.time():
                         self._relocate_to_delayed(tid, task_id, available_at)
                         continue
-                    result = self._cas_update(tid, task_id, self._claim_mutation)
+                    ledger_claim: InvocationClaim | None = None
+                    if claim_context is not None and self._idempotency_store is not None:
+                        request_probe = self._request_from_row(tid, row)
+                        ledger_key = task_row_ledger_key(
+                            logical_task_name=request_probe.task_name,
+                            idempotency_key=request_probe.idempotency_key,
+                            task_id=task_id,
+                        )
+                        claim_result = self._idempotency_store.claim(
+                            tenant_id=tid,
+                            key=ledger_key,
+                            owner_id=claim_context.owner_id,
+                            lease_seconds=claim_context.lease_seconds,
+                        )
+                        if claim_result.outcome is ClaimOutcome.BLOCKED_ACTIVE:
+                            continue
+                        if claim_result.outcome is ClaimOutcome.UNCERTAIN:
+                            ledger_claim = None
+                        elif claim_result.outcome is ClaimOutcome.REPLAY_COMPLETED:
+                            self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
+                            continue
+                        else:
+                            ledger_claim = claim_result.claim
+                            if ledger_claim is None:
+                                continue
+
+                    def _claim(row: dict[str, object]) -> dict[str, object] | None:
+                        updated = DocumentStoreTaskQueue._claim_mutation(row)
+                        if updated is None:
+                            return None
+                        if claim_context is not None:
+                            ledger_key = task_row_ledger_key(
+                                logical_task_name=str(row["task_name"]),
+                                idempotency_key=(str(row["idempotency_key"]) if row.get("idempotency_key") else None),
+                                task_id=task_id,
+                            )
+                            claim_to_write = ledger_claim or invocation_claim_for_new_attempt(
+                                updated,
+                                tenant_id=tid,
+                                owner_id=claim_context.owner_id,
+                                lease_seconds=claim_context.lease_seconds,
+                                ledger_key=ledger_key,
+                            )
+                            write_claim_to_row(updated, claim=claim_to_write, ledger_key=ledger_key)
+                        return updated
+
+                    result = self._cas_update(tid, task_id, _claim)
                     if result.kind != "applied" or result.updated is None:
+                        if ledger_claim is not None and self._idempotency_store is not None:
+                            ledger_key = task_row_ledger_key(
+                                logical_task_name=str(row.get("task_name") or ""),
+                                idempotency_key=(
+                                    str(row.get("idempotency_key")) if row.get("idempotency_key") else None
+                                ),
+                                task_id=task_id,
+                            )
+                            try:
+                                self._idempotency_store.abandon_pre_effect_with_claim(
+                                    tenant_id=tid,
+                                    key=ledger_key,
+                                    claim=ledger_claim,
+                                )
+                            except StaleClaimError:
+                                pass
                         continue  # another instance won the compare-and-set
                     self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
                     self._store.put(
@@ -324,6 +801,7 @@ class DocumentStoreTaskQueue(TaskQueue):
                         provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
                         tenant_id=tid,
                     )
+                    self._emit_queue_lifecycle_event(result.updated, event_type=RuntimeEventType.TASK_PROGRESS)
                     claimed.append((handle, self._request_from_row(tid, result.updated)))
                     if len(claimed) >= limit:
                         return claimed
@@ -331,6 +809,105 @@ class DocumentStoreTaskQueue(TaskQueue):
                 if not cursor:
                     break
             return claimed
+
+    def claim_task_for_wake(
+        self,
+        handle: TaskHandle,
+        *,
+        claim_context: TaskRowClaimContext,
+    ) -> DocumentStoreWakeClaim | None:
+        """Transition one pending row to running for a targeted Celery wake."""
+        with self._lock:
+            tenant_id = handle.tenant_id or ""
+            task_id = handle.task_id
+            row = self._load(handle)
+            if row is None:
+                return None
+            if TaskStatus(str(row["status"])) is not TaskStatus.PENDING:
+                return None
+            if _float_field(row, "available_at_epoch") > time.time():
+                return None
+            ledger_claim: InvocationClaim | None = None
+            if self._idempotency_store is not None:
+                request_probe = self._request_from_row(tenant_id, row)
+                ledger_key = task_row_ledger_key(
+                    logical_task_name=request_probe.task_name,
+                    idempotency_key=request_probe.idempotency_key,
+                    task_id=task_id,
+                )
+                claim_result = self._idempotency_store.claim(
+                    tenant_id=tenant_id,
+                    key=ledger_key,
+                    owner_id=claim_context.owner_id,
+                    lease_seconds=claim_context.lease_seconds,
+                )
+                if claim_result.outcome is ClaimOutcome.BLOCKED_ACTIVE:
+                    return None
+                if claim_result.outcome is ClaimOutcome.UNCERTAIN:
+                    ledger_claim = None
+                elif claim_result.outcome is ClaimOutcome.REPLAY_COMPLETED:
+                    self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+                    return None
+                else:
+                    ledger_claim = claim_result.claim
+                    if ledger_claim is None:
+                        return None
+
+            def _claim(row: dict[str, object]) -> dict[str, object] | None:
+                updated = DocumentStoreTaskQueue._claim_mutation(row)
+                if updated is None:
+                    return None
+                ledger_key = task_row_ledger_key(
+                    logical_task_name=str(row["task_name"]),
+                    idempotency_key=(str(row["idempotency_key"]) if row.get("idempotency_key") else None),
+                    task_id=task_id,
+                )
+                claim_to_write = ledger_claim or invocation_claim_for_new_attempt(
+                    updated,
+                    tenant_id=tenant_id,
+                    owner_id=claim_context.owner_id,
+                    lease_seconds=claim_context.lease_seconds,
+                    ledger_key=ledger_key,
+                )
+                write_claim_to_row(updated, claim=claim_to_write, ledger_key=ledger_key)
+                return updated
+
+            result = self._cas_update(tenant_id, task_id, _claim)
+            if result.kind != "applied" or result.updated is None:
+                if ledger_claim is not None and self._idempotency_store is not None:
+                    ledger_key = task_row_ledger_key(
+                        logical_task_name=str(row.get("task_name") or ""),
+                        idempotency_key=(str(row.get("idempotency_key")) if row.get("idempotency_key") else None),
+                        task_id=task_id,
+                    )
+                    try:
+                        self._idempotency_store.abandon_pre_effect_with_claim(
+                            tenant_id=tenant_id,
+                            key=ledger_key,
+                            claim=ledger_claim,
+                        )
+                    except StaleClaimError:
+                        pass
+                return None
+            self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+            self._store.put(
+                DocumentRecord(
+                    partition_key=_RUNNING_INDEX_PARTITION,
+                    row_key=_index_row(tenant_id, task_id),
+                    data={"tenant_id": tenant_id, "task_id": task_id},
+                )
+            )
+            request = self._request_from_row(tenant_id, result.updated)
+            self._emit_queue_lifecycle_event(result.updated, event_type=RuntimeEventType.TASK_PROGRESS)
+            row_claim = invocation_claim_from_row(result.updated, tenant_id=tenant_id)
+            if row_claim is None:
+                return None
+            presented = LeaseOwnership(
+                owner_id=row_claim.owner_id,
+                lease_expires_at=row_claim.lease_expires_at,
+                fence=row_claim.fence,
+            )
+            return DocumentStoreWakeClaim(request=request, presented_claim=presented)
 
     @staticmethod
     def _claim_mutation(row: dict[str, object]) -> dict[str, object] | None:
@@ -378,10 +955,15 @@ class DocumentStoreTaskQueue(TaskQueue):
         handle: TaskHandle,
         *,
         output: bytes | None = None,
+        presented_claim: LeaseOwnership | None = None,
     ) -> None:
         def _succeed(row: dict[str, object]) -> dict[str, object] | None:
             if self._standing_terminal(handle, row, "mark_succeeded"):
                 return None
+            if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+                return None
+            if read_claim_from_row(row) is not None:
+                _require_live_row_claim(row, presented=presented_claim)
             row["status"] = TaskStatus.SUCCEEDED.value
             row["output_base64"] = base64.b64encode(output).decode("ascii") if output else None
             row["error_message"] = None
@@ -390,13 +972,29 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         with self._lock:
             tenant_id = handle.tenant_id or ""
-            if self._cas_update(tenant_id, handle.task_id, _succeed).kind == "applied":
+            result = self._cas_update(tenant_id, handle.task_id, _succeed)
+            if result.kind == "applied":
                 self._drop_indexes(tenant_id, handle.task_id)
+                if result.updated is not None:
+                    self._emit_queue_lifecycle_event(
+                        result.updated,
+                        event_type=RuntimeEventType.TASK_COMPLETED,
+                    )
 
-    def mark_failed(self, handle: TaskHandle, *, error_message: str) -> None:
+    def mark_failed(
+        self,
+        handle: TaskHandle,
+        *,
+        error_message: str,
+        presented_claim: LeaseOwnership | None = None,
+    ) -> None:
         def _fail(row: dict[str, object]) -> dict[str, object] | None:
             if self._standing_terminal(handle, row, "mark_failed"):
                 return None
+            if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+                return None
+            if read_claim_from_row(row) is not None:
+                _require_live_row_claim(row, presented=presented_claim)
             row["status"] = TaskStatus.FAILED.value
             row["error_message"] = error_message[:500]
             row["updated_at_epoch"] = time.time()
@@ -404,8 +1002,14 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         with self._lock:
             tenant_id = handle.tenant_id or ""
-            if self._cas_update(tenant_id, handle.task_id, _fail).kind == "applied":
+            result = self._cas_update(tenant_id, handle.task_id, _fail)
+            if result.kind == "applied":
                 self._drop_indexes(tenant_id, handle.task_id)
+                if result.updated is not None:
+                    self._emit_queue_lifecycle_event(
+                        result.updated,
+                        event_type=RuntimeEventType.TASK_FAILED,
+                    )
 
     def mark_dead_lettered(
         self,
@@ -423,8 +1027,14 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         with self._lock:
             tenant_id = handle.tenant_id or ""
-            if self._cas_update(tenant_id, handle.task_id, _dead_letter).kind == "applied":
+            result = self._cas_update(tenant_id, handle.task_id, _dead_letter)
+            if result.kind == "applied":
                 self._drop_indexes(tenant_id, handle.task_id)
+                if result.updated is not None:
+                    self._emit_queue_lifecycle_event(
+                        result.updated,
+                        event_type=RuntimeEventType.TASK_FAILED,
+                    )
 
     def retry_or_dead_letter(
         self,
@@ -432,6 +1042,7 @@ class DocumentStoreTaskQueue(TaskQueue):
         *,
         error_message: str,
         retry_policy: RetryPolicy,
+        presented_claim: LeaseOwnership | None = None,
     ) -> TaskStatus:
         """Settle a failed delivery against the retry budget.
 
@@ -444,6 +1055,10 @@ class DocumentStoreTaskQueue(TaskQueue):
         def _settle(row: dict[str, object]) -> dict[str, object] | None:
             if self._standing_terminal(handle, row, "retry_or_dead_letter"):
                 return None
+            if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+                return None
+            if read_claim_from_row(row) is not None:
+                _require_live_row_claim(row, presented=presented_claim)
             return self._settled_fields(
                 row,
                 error_message=error_message,
@@ -459,7 +1074,13 @@ class DocumentStoreTaskQueue(TaskQueue):
             if result.kind == "rejected" and result.previous is not None:
                 return TaskStatus(str(result.previous["status"]))
             assert result.updated is not None
-            return self._after_settle(tenant_id, result.updated)
+            status = self._after_settle(tenant_id, result.updated)
+            if status is TaskStatus.DEAD_LETTERED:
+                self._emit_queue_lifecycle_event(
+                    result.updated,
+                    event_type=RuntimeEventType.TASK_FAILED,
+                )
+            return status
 
     @staticmethod
     def _standing_terminal(handle: TaskHandle, row: dict[str, object], operation: str) -> bool:
@@ -601,6 +1222,8 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         def _settle(row: dict[str, object]) -> dict[str, object] | None:
             if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
+                return None
+            if row_claim_is_live(row):
                 return None
             if max_retries is not None:
                 return self._settled_fields(

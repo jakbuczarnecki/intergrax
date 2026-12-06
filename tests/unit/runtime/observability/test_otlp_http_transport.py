@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
@@ -40,13 +39,12 @@ from intergrax.runtime.observability.otlp_exporter import (
     OtlpTransport,
 )
 from intergrax.runtime.observability.otlp_http_transport import OtlpHttpTransport
+from intergrax.runtime.observability.otlp_json_payload import OtlpLogsJsonPayload
 
 pytestmark = pytest.mark.unit
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
-_OTLP_HTTP_TRANSPORT_PATH = (
-    _PROJECT_ROOT / "intergrax" / "runtime" / "observability" / "otlp_http_transport.py"
-)
+_OTLP_HTTP_TRANSPORT_PATH = _PROJECT_ROOT / "intergrax" / "runtime" / "observability" / "otlp_http_transport.py"
 
 _FORBIDDEN_VENDOR_TOKENS = (
     "langfuse",
@@ -60,7 +58,7 @@ _FORBIDDEN_VENDOR_TOKENS = (
 
 class ExampleApplicationObservabilityAttributes(ApplicationObservabilityAttributes):
     namespace: str = "example"
-    operation: str = "example.run"
+    operation: str | None = "example.run"
     result_count: int = 0
     strategy: str | None = None
 
@@ -79,7 +77,7 @@ def _default_config() -> OtlpObservabilityExporterConfig:
     )
 
 
-def _sample_payload() -> dict[str, Any]:
+def _sample_payload() -> OtlpLogsJsonPayload:
     return {
         "resourceLogs": [
             {
@@ -123,9 +121,15 @@ def _mock_client(*, status_code: int = 200) -> httpx.AsyncClient:
     return client
 
 
+def _post_mock(client: httpx.AsyncClient) -> AsyncMock:
+    return cast(AsyncMock, client.post)
+
+
 def _post_kwargs(client: httpx.AsyncClient) -> dict[str, Any]:
-    assert client.post.await_count == 1
-    return client.post.await_args.kwargs
+    post = _post_mock(client)
+    assert post.await_count == 1
+    assert post.await_args is not None
+    return dict(post.await_args.kwargs)
 
 
 @pytest.mark.asyncio
@@ -145,7 +149,9 @@ async def test_sends_json_post_to_configured_endpoint() -> None:
 
     kwargs = _post_kwargs(client)
     assert kwargs["content"] == json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    assert client.post.await_args.args[0] == config.endpoint
+    post = _post_mock(client)
+    assert post.await_args is not None
+    assert post.await_args.args[0] == config.endpoint
 
 
 @pytest.mark.asyncio
@@ -218,7 +224,7 @@ async def test_transport_failure_is_isolated_through_try_export() -> None:
 
     assert result.exported is False
     assert result.reason == "exporter_failed"
-    assert client.post.await_count == 1
+    assert _post_mock(client).await_count == 1
 
 
 @pytest.mark.asyncio
@@ -295,9 +301,10 @@ async def test_end_to_end_through_try_export_strips_raw_runtime_payload_content(
     )
 
     assert result.exported is True
+    assert result.envelope is not None
     body = json.loads(_post_kwargs(client)["content"].decode("utf-8"))
     serialized = json.dumps(body)
-    assert envelope_is_content_safe(result.envelope)  # type: ignore[arg-type]
+    assert envelope_is_content_safe(result.envelope)
     assert "secret prompt" not in serialized
     assert "raw body" not in serialized
     assert "C:\\Users\\secret" not in serialized
@@ -310,9 +317,7 @@ async def test_end_to_end_through_try_export_strips_raw_runtime_payload_content(
 def test_otlp_http_transport_has_no_vendor_sdk_coupling() -> None:
     source = _OTLP_HTTP_TRANSPORT_PATH.read_text(encoding="utf-8")
     for token in _FORBIDDEN_VENDOR_TOKENS:
-        assert token not in source, (
-            f"otlp_http_transport.py contains forbidden vendor coupling token: {token}"
-        )
+        assert token not in source, f"otlp_http_transport.py contains forbidden vendor coupling token: {token}"
 
 
 @pytest.mark.asyncio
@@ -322,4 +327,4 @@ async def test_does_not_perform_real_network_calls() -> None:
 
     await transport.send(_sample_payload(), config=_default_config())
 
-    client.post.assert_awaited_once()
+    _post_mock(client).assert_awaited_once()

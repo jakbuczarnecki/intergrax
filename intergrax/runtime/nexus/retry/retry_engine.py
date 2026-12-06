@@ -3,27 +3,24 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Awaitable, Callable, List, Optional, Union
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.hooks.governance_hooks import hook_context_for_task, run_hook_pair
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
-from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from intergrax.runtime.task.task import Task
-from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.runtime.nexus.retry.retry_types import RetryDecision, RetryRecord
+from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.resilience.policy_resolver import resolve_failure_action
+from intergrax.runtime.task.task import Task
 
 ExecuteFn = Callable[[Tier2Agent], Awaitable[AgentExecutionResult]]
-RetryNotifyFn = Union[
-    Callable[[RetryRecord], None],
-    Callable[[RetryRecord], Awaitable[None]],
-]
+RetryNotifyFn = Callable[[RetryRecord], None] | Callable[[RetryRecord], Awaitable[None]]
 
 
 @dataclass(frozen=True)
@@ -39,8 +36,8 @@ class RetryEngine:
         self,
         registry: AgentRegistryRead,
         *,
-        policy: Optional[RetryPolicy] = None,
-        middleware: Optional[MiddlewarePipeline] = None,
+        policy: RetryPolicy | None = None,
+        middleware: MiddlewarePipeline | None = None,
     ) -> None:
         self._registry = registry
         self._policy = policy or RetryPolicy()
@@ -87,9 +84,9 @@ class RetryEngine:
         *,
         validate_fn: Callable[[AgentExecutionResult, Tier2Agent], ValidationResult],
         on_retry: RetryNotifyFn | None = None,
-    ) -> tuple[AgentExecutionResult, List[RetryRecord], ValidationResult]:
+    ) -> tuple[AgentExecutionResult, list[RetryRecord], ValidationResult]:
         agent = initial_agent
-        records: List[RetryRecord] = []
+        records: list[RetryRecord] = []
         attempt = 0
         validation = ValidationResult(valid=False, errors=["not executed"])
 
@@ -146,7 +143,7 @@ class RetryEngine:
         task: Task,
         *,
         excluded: set[str],
-    ) -> Optional[str]:
+    ) -> str | None:
         capability = task.context.capability
         if capability:
             for agent in self._registry.find_by_capability(capability):

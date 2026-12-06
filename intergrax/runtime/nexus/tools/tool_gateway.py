@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING, Optional, Sequence
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
 from intergrax.runtime.hooks.tool_hooks import run_tool_call_hooks, tool_hook_context
@@ -48,10 +49,10 @@ class RuntimeToolGateway:
     def __init__(
         self,
         *,
-        state: "RuntimeState",
-        allowed_tools: Optional[Sequence[str]] = None,
+        state: RuntimeState,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "ToolGateway",
-        middleware: Optional[MiddlewarePipeline] = None,
+        middleware: MiddlewarePipeline | None = None,
     ) -> None:
         self._state = state
         self._allowed_tools = list(allowed_tools) if allowed_tools is not None else None
@@ -61,12 +62,12 @@ class RuntimeToolGateway:
     @classmethod
     def for_state(
         cls,
-        state: "RuntimeState",
+        state: RuntimeState,
         *,
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "ToolGateway",
-        middleware: Optional[MiddlewarePipeline] = None,
-    ) -> "RuntimeToolGateway":
+        middleware: MiddlewarePipeline | None = None,
+    ) -> RuntimeToolGateway:
         return cls(
             state=state,
             allowed_tools=allowed_tools,

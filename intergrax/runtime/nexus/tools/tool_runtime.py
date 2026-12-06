@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Optional, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.tools.unified.constants import (
     RAG_RETRIEVE_TOOL_ID,
@@ -20,17 +20,11 @@ if TYPE_CHECKING:
 
 
 def plan_includes_rag(tool_ids: Sequence[str]) -> bool:
-    return any(
-        tool_id in RAG_TOOL_ALIASES or tool_id.startswith("rag.")
-        for tool_id in tool_ids
-    )
+    return any(tool_id in RAG_TOOL_ALIASES or tool_id.startswith("rag.") for tool_id in tool_ids)
 
 
 def plan_includes_websearch(tool_ids: Sequence[str]) -> bool:
-    return any(
-        tool_id in WEBSEARCH_TOOL_ALIASES or tool_id.startswith("websearch.")
-        for tool_id in tool_ids
-    )
+    return any(tool_id in WEBSEARCH_TOOL_ALIASES or tool_id.startswith("websearch.") for tool_id in tool_ids)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,9 +51,7 @@ class ToolInvocationPlan:
         )
 
     @classmethod
-    def from_tool_ids(
-        cls, tool_ids: Sequence[str], *, use_tools: bool = False
-    ) -> ToolInvocationPlan:
+    def from_tool_ids(cls, tool_ids: Sequence[str], *, use_tools: bool = False) -> ToolInvocationPlan:
         return cls(tool_ids=tuple(tool_ids), use_tools=use_tools).normalized()
 
 
@@ -71,9 +63,7 @@ def capability_payload_to_tool_ids(payload: Mapping[str, Any]) -> tuple[str, ...
     """
     raw_ids = payload.get("tool_ids")
     if isinstance(raw_ids, (list, tuple)) and raw_ids:
-        return tuple(
-            dict.fromkeys(str(item).strip() for item in raw_ids if str(item).strip())
-        )
+        return tuple(dict.fromkeys(str(item).strip() for item in raw_ids if str(item).strip()))
 
     ids: list[str] = []
     if bool(payload.get("use_rag", False)):
@@ -154,16 +144,11 @@ class ToolRuntime:
     @staticmethod
     async def invoke(
         *,
-        state: "RuntimeState",
+        state: RuntimeState,
         plan: ToolInvocationPlan,
         trace_step: str = "ToolRuntime",
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
     ) -> ToolRuntimeResult:
-        from intergrax.runtime.nexus.tools.plan_context_invocation import (
-            run_rag_context,
-            run_tools_context,
-            run_websearch_context,
-        )
         from intergrax.runtime.nexus.context.memory_context_invocation import (
             run_longterm_memory_context,
             run_session_semantic_recall_context,
@@ -171,10 +156,15 @@ class ToolRuntime:
         from intergrax.runtime.nexus.context.runtime_state_handle_bridge import (
             merge_provider_metadata_into_request,
         )
-        from intergrax.runtime.nexus.tools.tool_access_policy import ToolAccessPolicy
         from intergrax.runtime.nexus.policy.tool_policy_resolution_adapter import (
             resolve_allowed_tools_from_runtime_config,
         )
+        from intergrax.runtime.nexus.tools.plan_context_invocation import (
+            run_rag_context,
+            run_tools_context,
+            run_websearch_context,
+        )
+        from intergrax.runtime.nexus.tools.tool_access_policy import ToolAccessPolicy
         from intergrax.runtime.nexus.tracing.trace_models import (
             TraceComponent,
             TraceLevel,
@@ -182,18 +172,12 @@ class ToolRuntime:
 
         cfg = state.context.config
         incoming_plan = plan.normalized()
-        effective_allowed = resolve_allowed_tools_from_runtime_config(
-            cfg, explicit=allowed_tools
-        )
+        effective_allowed = resolve_allowed_tools_from_runtime_config(cfg, explicit=allowed_tools)
         has_authoritative_scope = (
-            allowed_tools is not None
-            or effective_allowed is not None
-            or bool(incoming_plan.tool_ids)
+            allowed_tools is not None or effective_allowed is not None or bool(incoming_plan.tool_ids)
         )
         authoritative_empty_scope = (
-            has_authoritative_scope
-            and effective_allowed is not None
-            and len(effective_allowed) == 0
+            has_authoritative_scope and effective_allowed is not None and len(effective_allowed) == 0
         )
         plan = ToolAccessPolicy.apply(
             incoming_plan,
@@ -225,9 +209,7 @@ class ToolRuntime:
             )
         modality_profile = cfg.modality_profile
         if modality_profile is not None:
-            plan = ToolAccessPolicy.apply_modality_profile(
-                plan, profile=modality_profile
-            )
+            plan = ToolAccessPolicy.apply_modality_profile(plan, profile=modality_profile)
 
         await run_longterm_memory_context(state)
         await run_session_semantic_recall_context(state)
@@ -309,21 +291,19 @@ class ToolRuntime:
     @staticmethod
     async def invoke_request(
         *,
-        state: "RuntimeState",
+        state: RuntimeState,
         request: ToolRequest,
-        allowed_tools: Optional[Sequence[str]] = None,
+        allowed_tools: Sequence[str] | None = None,
         trace_step: str = "ToolRuntime",
     ) -> ToolResponse:
         """§42.12 gateway entry — prefer over direct ``invoke`` from agent code."""
-        from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
         from intergrax.runtime.nexus.policy.tool_policy_resolution_adapter import (
             resolve_allowed_tools_from_runtime_config,
         )
+        from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 
         cfg = state.context.config
-        effective_allowed = resolve_allowed_tools_from_runtime_config(
-            cfg, explicit=allowed_tools
-        )
+        effective_allowed = resolve_allowed_tools_from_runtime_config(cfg, explicit=allowed_tools)
         gateway = RuntimeToolGateway.for_state(
             state,
             allowed_tools=effective_allowed,

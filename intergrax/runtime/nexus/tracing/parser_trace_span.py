@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from intergrax.runtime.nexus.tracing.persistence_models import RunTraceWriter
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel, utc_now_iso
@@ -47,9 +47,9 @@ def append_parser_trace_event(
 
 
 def maybe_append_parser_trace(
-    trace_writer: Optional[RunTraceWriter],
+    trace_writer: RunTraceWriter | None,
     *,
-    run_id: Optional[str],
+    run_id: str | None,
     source: str,
     trace: dict[str, Any],
     session_id: str = "",

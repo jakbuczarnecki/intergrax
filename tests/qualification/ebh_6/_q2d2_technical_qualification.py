@@ -26,7 +26,7 @@ POST_PATH_B_RECON_EXIT: Final[str] = (
 
 PATH_B_PRODUCTION_SCOPE: Final[str] = (
     "OD-EBH6-01: narrow NexusLoop._resolve_authoritative_decision_exposure and TaskResult "
-    "projection to AuthoritativeDecisionExposure[object] | None (FRZ-TYP-03); regression via "
+    "projection to AuthoritativeDecisionExposure[AgentExecutionResult] | None (FRZ-TYP-03); regression via "
     "tests/unit/runtime/nexus/test_authoritative_decision_exposure_propagation.py @ new SHA."
 )
 
@@ -60,7 +60,7 @@ class PathBRemediationAssessment:
 def _nexus_resolve_methods_typed(nexus_source: str) -> bool:
     return (
         "def _resolve_authoritative_decision_exposure(" in nexus_source
-        and "AuthoritativeDecisionExposure[object] | None" in nexus_source
+        and "AuthoritativeDecisionExposure[AgentExecutionResult] | None" in nexus_source
         and "def _resolve_authoritative_decision_exposure_for_build(" in nexus_source
     )
 
@@ -80,8 +80,8 @@ def assess_q2d2_adr_scope() -> Q2D2AdrAssessment:
         and "nexus_loop" in adr_text.lower()
         and ("accepted" in adr_text.lower() or "deferred" in adr_text.lower())
     )
-    resolver_typed = "-> AuthoritativeDecisionExposure[object]" in resolver
-    nexus_erasure = "-> object | None:" in nexus and "_resolve_authoritative_decision_exposure" in nexus
+    resolver_typed = "-> AuthoritativeDecisionExposure[AgentExecutionResult]" in resolver
+    nexus_erasure = "AuthoritativeDecisionExposure[object]" in nexus
     return Q2D2AdrAssessment(
         adr_path=AUTHORITATIVE_ADR_PATH,
         adr_exists=adr_file.is_file(),

@@ -16,12 +16,13 @@ from pathlib import Path
 from typing import Any
 
 from scripts.governance.iiac_common import (
+    PRODUCT_PATH_PREFIXES,
     REPO,
+    changed_paths_strict,
     git_merge_base_is_ancestor,
     git_rev_parse,
     is_v2,
     manifest_schema_version,
-    product_paths_changed_between,
     resolve_delegation_ref,
     split_ref,
     validate_manifest_dict,
@@ -74,6 +75,7 @@ BINDING_KEYS = (
     "governance_implementation_sha",
     "corrective_implementation_sha",
     "audit_execution_sha",
+    "product_qualification_sha",
     "evidence_publication_sha",
     "certification_publication_sha",
     "session_b_manifest_digest",
@@ -480,21 +482,11 @@ def _companion_errors(repo: Path, manifest_path: Path) -> list[str]:
 
 
 def _material_changes(repo: Path, audit_sha: str, head: str) -> list[str]:
-    proc = subprocess.run(
-        ["git", "-c", "core.autocrlf=false", "diff", "--name-only", audit_sha, head],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        return [proc.stderr.strip() or "git diff failed for stale-audit check"]
-    changed: list[str] = []
-    for line in proc.stdout.splitlines():
-        rel = line.strip().replace("\\", "/")
-        if rel in MATERIAL_GOVERNANCE_PATHS:
-            changed.append(rel)
-    return changed
+    try:
+        paths = changed_paths_strict(audit_sha, head, repo=repo)
+    except RuntimeError as exc:
+        return [str(exc) or "git diff failed for stale-audit check"]
+    return [rel for rel in paths if rel in MATERIAL_GOVERNANCE_PATHS]
 
 
 def evaluate_activation(
@@ -731,12 +723,67 @@ def evaluate_activation(
     if audit_sha and head:
         for rel in _material_changes(repo, audit_sha, head):
             errors.append(f"ACT-N11 stale audit after material governance change: {rel}")
-        try:
-            product_changes = product_paths_changed_between(audit_sha, head, repo=repo)
-        except RuntimeError as exc:
-            errors.append(str(exc))
-            product_changes = []
-        for rel in product_changes:
-            errors.append(f"ACT-N11 product path changed after the audited SHA: {rel}")
-
     return errors
+
+
+STATE_CERTIFIED = "IN_FORCE_PRODUCT_CERTIFIED"
+STATE_NOT_CERTIFIED = "IN_FORCE_PRODUCT_NOT_CERTIFIED"
+STATE_POLICY_INVALID = "POLICY_INVALID"
+
+
+def product_qualification_state(record: dict[str, Any], *, repo: Path, candidate_sha: str) -> tuple[str, list[str]]:
+    """Product certification of one candidate commit against ``product_qualification_sha``.
+
+    Assumes the policy itself was already validated. Absent or invalid baseline is never
+    replaced by another SHA: the candidate is then NOT_CERTIFIED.
+    """
+    base = str(record.get("product_qualification_sha") or "").strip()
+    if not _SHA40.fullmatch(base):
+        return STATE_NOT_CERTIFIED, ["ACT-C02 product_qualification_sha missing or not a 40-hex commit"]
+    resolved = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{candidate_sha}^{{commit}}"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    candidate = resolved.stdout.strip()
+    if (
+        resolved.returncode != 0
+        or not _SHA40.fullmatch(candidate)
+        or not git_merge_base_is_ancestor(base, candidate, repo=repo)
+    ):
+        return STATE_NOT_CERTIFIED, [
+            f"ACT-C03 candidate is not a commit or not a descendant of product_qualification_sha: {candidate_sha}"
+        ]
+    try:
+        paths = changed_paths_strict(base, candidate, repo=repo)
+    except RuntimeError as exc:
+        return STATE_NOT_CERTIFIED, [f"ACT-C04 git diff failed: {exc}"]
+    changed = [rel for rel in paths if rel.startswith(PRODUCT_PATH_PREFIXES)]
+    if changed:
+        return STATE_NOT_CERTIFIED, [
+            f"ACT-C01 product path changed after product_qualification_sha: {rel}" for rel in changed
+        ]
+    return STATE_CERTIFIED, []
+
+
+def evaluate_candidate_qualification(
+    record: dict[str, Any],
+    *,
+    repo: Path,
+    record_path: Path,
+    evidence_root: Path | None,
+    candidate_sha: str,
+) -> tuple[str, list[str]]:
+    """Policy validity first (dominates), then product qualification of the candidate."""
+    policy_errors = evaluate_activation(
+        record,
+        repo=repo,
+        record_path=record_path,
+        evidence_root=evidence_root,
+        require_in_force=True,
+    )
+    if policy_errors:
+        return STATE_POLICY_INVALID, policy_errors
+    return product_qualification_state(record, repo=repo, candidate_sha=candidate_sha)

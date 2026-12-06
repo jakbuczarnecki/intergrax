@@ -25,6 +25,7 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.package_wiring import (
@@ -138,6 +139,10 @@ def create_governed_contractor_backend_app(
     observability_export: ObservabilityExportOperatorConfig | None = None,
 ) -> FastAPI:
     settings = settings or GovernedContractorBackendSettings.from_env()
+    bootstrap_application_integration_catalog(
+        integration_preset="full",
+        discover_entry_points=False,
+    )
     if (
         registry_projection is not None
         and process_composition is not None
@@ -300,6 +305,8 @@ def create_governed_contractor_backend_app(
             serving_handoff.runtime_agent_factory_resolver,
             host_runtime=resolved_host_runtime,
             manifest=manifest_for_runtime,
+            environment=env,
+            immutable_policy_bundle=settings.runtime_policy_bundle,
         )
     elif (
         strict_topology_reliability
@@ -490,6 +497,7 @@ def create_governed_contractor_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
+        from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from governed_contractor_application.mcp.server import build_governed_contractor_mcp_server
 
@@ -498,6 +506,7 @@ def create_governed_contractor_backend_app(
             registry=runtime.registry,
             route_prefix=settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
+            fails_closed=wiring_fails_closed(env),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

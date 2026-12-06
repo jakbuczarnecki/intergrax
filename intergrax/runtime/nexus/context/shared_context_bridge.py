@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.runtime.nexus.context.shared_task_context import SharedTaskContext
 from intergrax.runtime.task_memory.coordinator import TaskMemoryCoordinator
 from intergrax.runtime.task_memory.limits import TaskMemoryLimits
@@ -19,7 +17,7 @@ def hydrate_shared_context_memory(
     tenant_id: str,
     task_id: str,
     shared: SharedTaskContext,
-    limits: Optional[TaskMemoryLimits] = None,
+    limits: TaskMemoryLimits | None = None,
 ) -> None:
     """
     Mirror ``SharedTaskContext`` into task memory for agent reads via ``MemoryView``.

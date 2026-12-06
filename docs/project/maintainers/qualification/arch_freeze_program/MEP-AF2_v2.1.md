@@ -41,6 +41,7 @@
   - (f) PT-D08 and PT-E05 depend on SCOPE, because they ride in the RW train (REV-MASTER RM-07);
   - (g) **SCOPE ← REV-MASTER, T-AF2-RW-PLAN and T-AF2-RW-PLAN-AUDIT** (REV-MASTER RM-02/RM-03);
   - (h) **M3 is in W6**: it is the EBH-7 pin, the last event of W6. W7 starts with LOCK = M3 (REV-MASTER RM-04).
+  - (i) **PT-FRZ-RR Path B (AD-AF-PTFRZ-001, AF-02B).** When WP-4 primary artefacts are irrecoverably absent, PT-FRZ-RR meets its **substantive** obligation through an independent **225-row** FRZ census and Path B protection audit at a pinned SHA (not a WP-4 row-level re-read). Evidence: dossier `.tmp/session/arch-freeze/frz-rr/FRZ_RR.md`, audit SHA `aaabfc6c8d3a0f7dd43ebd43f47d830bdf1c7a20`, verdict **PASS_WITH_FINDINGS**, findings F-PT-001..003. Normative text: [`PT_FRZ_RR_PATH_B_AMENDMENT.md`](./PT_FRZ_RR_PATH_B_AMENDMENT.md). **`PT_FRZ_RR_CLOSED`**, **DS-4** admission and FRZ row promotion are **unchanged** formal gates.
 
   T-AF2-DAG-REGEN (W0) applies these in `WP-12/plan_data.py`, re-runs the **full** WP-12 pipeline (`reconcile.py`, `blockers.py`, `build_plan.py`, `gen_auth.py`, `gen_master.py`), and re-checks acyclicity, phase check 1 and ENTRY reachability before W0 exits (REV-MASTER RM-01).
 - **Ticket series (OD-AF-01a, packet 2).** EQO-A owns `T-IGX-042-*` through `T-IGX-049-*` (its drafts already use `T-IGX-043-A..F` for FC-1..FC-4 and E/F). New tickets use **`T-IGX-050-*`** (W0–W2), **`T-IGX-051-*`** (RW product train) and **`T-IGX-052-*`** (W4–W8).
@@ -86,7 +87,7 @@ This plan joins both into one executable program. It ends at `ARCH-FREEZE CLOSED
    - FREEZE_CERTIFICATION_SHA.
 
 **State of WP-12 itself:**
-- Its own review verdict is ACCEPT_WITH_CONDITIONS; the delta review **REV-MASTER** is still open.
+- Its own review verdict is ACCEPT_WITH_CONDITIONS; **AF-02E** (2026-11-24) reconciled historical RM-01..RM-08 against published WP-12/MEP ([`REV_MASTER_CORRECTIVE_CLOSURE_RECORD.md`](./REV_MASTER_CORRECTIVE_CLOSURE_RECORD.md)). Corrective **data and DAG edges are complete**; formal **REV-MASTER** closeout **AF-02F** records `REV_MASTER_FORMAL_PASSED=YES` ([`REV_MASTER_FORMAL_CLOSEOUT_RECORD.md`](./REV_MASTER_FORMAL_CLOSEOUT_RECORD.md)).
 - Phase check 3 (negative tests for every CODE_FIX) **FAILS**.
 - 53 of the 60 PDC exceptions are `NOT_IN_RW`.
 - MEP-AF2 v2 closes these gaps through T-AF2-DS-EXC-PACKAGE, T-AF2-FRZ-MATRIX and T-AF2-RW-PLAN.
@@ -109,7 +110,7 @@ This plan joins both into one executable program. It ends at `ARCH-FREEZE CLOSED
 | `origin/development` | `7960ae7f6` (PR #604); the local checkout `76516c4dd` is 44 behind |
 | PDC-X | CLOSED: closure `feaa2a87d` (PR #603), SHA fill-in `399d194e5` (PR #604); global audit PASS_SCOPED @ `969cbd964`; OD-PDC-X-CLOSE signed in chat; the handoff still carries DRAFT headers, but its effective status is HANDOFF READY (SCOPED) and its limitations bind |
 | IIAC | IN_FORCE; policy `IIAC-2026-11-05.1`; effective_from `9f05749bc`; corrective `969cbd964`; audit_execution `a73d15ab3`. **ACT-N11 is measured from `audit_execution_sha` `a73d15ab3`** (`iiac_activation_gate.py`); zero product changes since |
-| EQO-A phase 2 | W0 decision sessions DS-1..DS-6 answered (DP-01..DP-68); DS-EXC, DS-Q, REV-MASTER and PT-FRZ-RR still open; W1/W2 docs batches in flight (#605, #606, #607, drafts) |
+| EQO-A phase 2 | W0 decision sessions DS-1..DS-6 answered (DP-01..DP-68); **DS-4** DAG complete (AF-02D; [DS4_DECISION_RECONCILIATION_RECORD.md](./DS4_DECISION_RECONCILIATION_RECORD.md)); **REV-MASTER** corrective data **AF-02E** ([REV_MASTER_CORRECTIVE_CLOSURE_RECORD.md](./REV_MASTER_CORRECTIVE_CLOSURE_RECORD.md)); **REV-MASTER** formal session **CLOSED** (AF-02F); DS-EXC, DS-Q still open; **PT-FRZ-RR**: **CLOSED** (AF-02C; PASS_WITH_FINDINGS @ `aaabfc6c8…`; [PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md](./PT_FRZ_RR_FORMAL_CLOSEOUT_RECORD.md)); W1/W2 docs batches in flight (#605, #606, #607, drafts) |
 | Branch protection | none on `development` (404); ruleset "Protect development" has `deletion` + `non_fast_forward` and no bypass actors |
 | CI on `development` | "Regression gate" failed on the last 12 runs (`governance-fast`: IIAC A-01 tests from before the rebind); no run at HEAD |
 | FRZ | 225 / 26; PASS 108 + 8 variants; OPEN 109 |
@@ -860,3 +861,161 @@ Sources: WP-12 `TICKETS_DRAFT.md` for the PT-* nodes, and this file (sections E,
 | DS-ADM | T-B7-FRZ-FRZ + T-B8-ROADMAP admission steps |
 
 All other PT-* nodes are added to the WBS as their own rows under batch `EQOA-W<n>`.
+
+---
+
+## Appendix V5. Execution amendment (package ANNEX — binding for implementers)
+
+**Status:** authoritative execution pin and recovery doctrine for ARCH-FREEZE package V5. **Does not** set `G2`, `R`, `FCS`, `M3`, `SCOPE`, `ENTRY`, or `ARCH-FREEZE CLOSED`. **Does not** amend or replace sections A–Q above. Packages **P1–P9** remain governed by sections J and N1–N13; this appendix does not close them.
+
+### V5.1 Read pins and ladder discipline
+
+| Ref | SHA / branch | Role |
+| --- | --- | --- |
+| Integration head | `origin/development` `5935fa4f0cd3596852b3a6500f9d4e1d613a53df` | **Canonical integration read pin** for V5 recounts and docs SSOT. **Not** `G2`, **not** `R`, **not** `FCS`, **not** `M3`, **not** a ladder rung promotion. |
+| RW train (published) | `origin/arch-freeze/rw-train` `e9bebe0aca6f6e80d4f1aa7d52d51292133e8e4a` | Train tip for RW evidence and G2 candidacy base lineage; **not** `G2` by itself. |
+| Stale PT-Q02 candidate | `ea923cf03d88fc9d22637796e9002eb9d68e6e59` | **Stale**; **not** an ancestor of the V5 integration head; **not** `G2`. |
+| Historical V4 integration pin | `7657745c38500653c57980b0b477f611a86cccdc` | Superseded for **read** purposes by `5935fa4f`; retained for cite-only audit trails. |
+| Historical P0 pin | `11787a7e196cbfea32a982bfa260f02a34fe05fc` | Ancestor; not the V5 read pin. |
+
+**G2 candidacy (expectation, not a pin decision):** a new `arch-freeze/rw-train` tip **after** `e9bebe0ac`, carrying RW product drift observable on `5935fa4f`, then published as `af2/pin-<sha>`. **Do not** pin `5935fa4f` as `G2`. `ACT-N11` failure before RB-2 remains **expected-red**, not a waiver trigger.
+
+### V5.2 Red-first and phase-check 3 evidence
+
+Positive red-first evidence is **only** the `RED_AT_PREFIX` class whose log names the **exact negative test node** and the **FRZ mechanism** under audit. A file-level pytest exit code `1` **without** that pairing is **insufficient**.
+
+`verify_rw_plan_phase_check3.py` **must** continue to reject `RED_FIRST_UNREPRODUCIBLE` and `GREEN_AT_PREFIX`. The note in `RED_FIRST_G2_DISPOSITION.md` is **non-blocking** and **historical**; it **does not** close WP-12 phase-check 3 or satisfy REV-MASTER red-first.
+
+#### V5.2.1 RW-PLAN acceptance vs evidence completeness (OD-AF-CLOSE-B6, clarifies B2)
+
+**Status:** **DECIDED** variant **A** (2026-11-27; register [../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md#OD-AF-CLOSE-B6)). **Does not** supersede OD-AF-CLOSE-B2 obligations; **does not** set SCOPE, RW_PLAN_AUDIT, G2, or RED_FIRST_EVIDENCE=COMPLETE.
+
+| Dimension | Rule |
+| --- | --- |
+| **Plan structure acceptance (W2 default)** | Default invocation `verify_rw_plan_phase_check3.py` (no flags) validates structure only. Between **0** and **12** OP-B rows may remain `EVIDENCE_MISSING`, each a member of the authorized OP-B set with full OD-AF-CLOSE-B2 metadata. **Does not** require exactly twelve open rows. |
+| **Independent RW-PLAN audit acceptance** | May proceed while a progressive pending set remains; **does not** imply PASS or closure of RW_PLAN_AUDIT. |
+| **RED_FIRST_EVIDENCE completeness** | Stays **INCOMPLETE** until every owed inventory row records accepted `RED_AT_PREFIX` replay (including FRZ-DEBT-02/03 seeded-red when promoted). Progressive delivery is allowed. |
+| **SCOPE formal closure** | All **12** canonical hard SCOPE predecessors (the WP-12 `dependencies.SCOPE` set) must each be settled per its own contract before formal SCOPE closure. OD-AF-CLOSE-B6 does **not** add a second twelve-item predecessor list beyond that canonical set. OP-B evidence may still be outstanding while other predecessors close. **Does not** auto-close SCOPE. |
+| **Pre-G2 / G2 qualification** | Mandatory mechanical check: `uv run python scripts/governance/verify_rw_plan_phase_check3.py --pre-g2` with `PRE_G2_OP_B_SETTLEMENT=PASS` and exit **0**. Engages `validate_pre_g2_op_b_settlement` **independently** of `post_freeze_policy_schedule.pre_g2_op_b_gate_enforce`. All **12** OP-B obligations must be `RED_AT_PREFIX` with complete red-first evidence (not status alone). **G2** remains **OPEN** while settlement fails. |
+| **Progressive OP-B evidence contract (AF-W2-FINAL-01)** | Promotions to `RED_AT_PREFIX`: `pin_sha` may equal `fix_commit` when both are explicit and green-after-fix is measured; **`prefix_sha` must not equal `fix_commit`**; `test_blob_sha` **must equal** `pin_blob_sha` with git blob validation at `pin_sha` (historical test-only overlay allowed at `prefix_sha`); GA2R evidence files **must** declare schema `af2.red_first_ga2r.v1`. |
+
+### V5.3 Prefix recovery path (no waiver by default)
+
+1. Worktree at the **prefix SHA** (negative-test era).
+2. Overlay **only** the test file from the fix commit (minimal surface).
+3. Run **one** pytest node for the mapped negative test.
+4. **Rebind** the evidence SHA only if the defect is still present **and** the test collects.
+5. **No** waiver on this path.
+6. **OUT** / operator disposition (`OD-*`) **only** after the mechanical path above is exhausted.
+
+### V5.4 Campaign B alpha baseline
+
+Campaign B **alpha** anchors at **`AUDIT_BASELINE_2`** `7960ae7f6c82da60ca9acdc0ceebf63810002a42`, **not** at `HEAD_DIAGNOSTIC`. Nodes **R04**, **R24**, and **R25** must be **recovered or rebuilt** to the AB contract with an explicit **assertion map**. **Omega** remains at **`FCS`** (placeholder rung until set; this appendix does not set `FCS`).
+
+### V5.5 Operator signatures — reserved, not decided
+
+The following operator cards remain **reserved**; implementers **must not** mark them **DECIDED** in product or qualification paths:
+
+| Card | Note |
+| --- | --- |
+| **OD-AF-12** | Reserved. |
+| **RB-2** certifier and activation delegate | Reserved. |
+| **OD-AF-17** | Reserved; MEP **option A** remains the documented recommendation only. |
+| **OD-AF-15** | Reserved. |
+| **OD-AF-16b** | Reserved. |
+| **OD-ARCH-FREEZE-01** | Reserved. |
+| **ENTRY** | Reserved. |
+
+### V5.6 Package boundary
+
+Delivery packages **P1** through **P9** follow the wave map in section J and obligations in sections N1–N13. Appendix V5 records pins and execution doctrine only; it **does not** close any package or promote ledger row statuses.
+
+---
+
+## Appendix V6. AD-AF-DEVTRAIN: development as the train
+
+**Status: SIGNED 2026-11-26 (Operator, OP-A item 3), as relayed.** Records AF-CLOSE decision D-1, with the parts of D-2 and D-4 that touch this plan (Operator, 2026-11-26; register rows OD-AF-CLOSE-D1..D4 and AD-AF-DEVTRAIN in [`../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md)). Ticket: T-IGX-078-A. This appendix does **not** set `SCOPE`, `RW_PLAN_AUDIT`, `G2`, `R`, `FCS`, `M3`, `ENTRY` or `ARCH-FREEZE CLOSED`, and earlier text is not rewritten. It governs wherever it names a section below.
+
+**Signature record.** The Operator's words in the AF-CLOSE orchestrator chat, quoted as given: "Accept recommendations". Source: `.tmp/session/arch-freeze/close/OP-A_RECORD.md`, an untracked session artefact written by the orchestrator session, which is also the session that receives the D-3 merge authority. That file says the answer covers OP-A items 3 to 5 and DW0-01..DW0-13, recommended option each, and its item 3 row records AD-AF-DEVTRAIN (D-1, this appendix) and the D-3 orchestrator merge-only override as signed. The writer of ticket T-IGX-078-A received this by relay and did not see the chat. The file was last modified on 2026-11-26 at 16:10:03 +01:00, before this appendix was first committed (`ac0bca160`, 16:18:33 +01:00), so it does not show that the Operator read the committed text; no confirmation against a commit is recorded. This records a decision. It is not a cryptographic signature and not a ticket `Approved:` line.
+
+### V6.1 Train and history
+
+- Remaining product work lands on `development`. There is no separate RW train branch.
+- `11787a7e196cbfea32a982bfa260f02a34fe05fc` is the **historical train absorption**. It is neither `G2` nor `FCS`.
+- Until `G2`, no session outside AF-CLOSE merges product changes into `development` (D-2). AF-CLOSE absorbs the EC-V7-A residuals, T-IGX-077-*, EC campaign F and the ownerless `PT-*` tickets.
+
+### V6.2 Ladder definitions (replace the section J definitions of these four rungs)
+
+| Rung | Definition |
+|---|---|
+| `G2` | The `development` commit after the last product change; the wave-audited SHA. The held-path freeze (V6.3) starts at this commit. |
+| `R` | The RB-2 phase-2 docs commit. `git diff G2 R` is docs only. |
+| `FCS` | The "product freeze confirmation" docs commit. Its held paths equal `G2`. It is not a train merge commit. |
+| `M3` | The EBH-7 pin. Product tree equal to `G2`. |
+
+All four stay **NOT SET** in [`../ARCH_FREEZE_SHA_LADDER.md`](../ARCH_FREEZE_SHA_LADDER.md). The definitions of the other rungs do not change.
+
+### V6.3 Held-path freeze from G2
+
+From `G2`, no change under: `intergrax/`, `agents/`, `applications/`, `pyproject.toml`, `uv.lock`, `scripts/`, `.github/`, and the IIAC paths (the IIAC protocol document, the 5 IIAC scripts and the 6 material governance paths of section K). A CI guard enforces this. The guard is a separate K3 ticket; this appendix does not build it.
+
+**Consequences:**
+
+- Section K allows edits to `scripts/maintenance`, non-IIAC `scripts/governance` gates and `.github/workflows` between `FCS` and `M3`. That allowance ends. PT-S05, PT-S06, the manifest drift gate, the held-path guard and any `scripts/` or `.github/` part of ECAP-EXEC (DP-54, W5, before LOCK) must land **before** `G2`.
+- Docs, `tests/` (within the EBH-7 allowlist ordering) and `governance/tickets/` stay as in section K. After `M3` the section K and section N rules do not change. Neither does the IIAC rule after RB-2.
+- `ACT-N11` measures product changes from `a73d15ab3`, so with product changes on `development` that check fails there until RB-2. Appendix V5.1 treats such a failure before RB-2 as expected-red. This appendix adds no waiver.
+
+### V6.4 Text this appendix amends
+
+| Place | Amendment |
+|---|---|
+| Section J ladder table | `G2`, `R`, `FCS`, `M3` as in V6.2. |
+| Section J waves W3 and W4, and the critical path | W3 runs on `development`; it ends with `G2` and CI green except the exact expected-red set. In W4, PT-Q02 and PT-Q03 stay; there is no train merge, and `FCS` is the V6.2 docs commit after `R`. |
+| Section K, concurrency | D-4: at most 6 live sub-sessions, at most 2 of them writing (disjoint write sets), one `uv run pytest` at a time. |
+| Section K, branches and merges | The `arch-freeze/rw-train` branch lines and "train PRs into the train" no longer apply. D-3 (the orchestrator merges reviewed worktree branches into local `development`; the Operator pushes) needs the separate merge-only override recorded in the register. |
+| Section K, development hold and held-path table | The hold "from now until FCS" and the "from FCS until M3" allowance are replaced by V6.1 and V6.3. |
+| N2 | Read as: every ladder SHA is an ancestor of `development`; `git diff G2 R` is docs only; the held paths at `FCS` and the product tree at `M3` equal those of `G2`. The rest of N2 stands. |
+| Appendix Z, `T-AF2-RW-MERGE` | No train merge. The DAG node id `FCS` is kept and retitled. |
+| Appendix V5.1, RW train row and G2 candidacy | Historical. No `arch-freeze/rw-train` tip is a `G2` candidate. |
+| Appendix V5.4 | "Omega remains at `FCS`" refers to the V6.2 rung. |
+| OD-AF-02 | Superseded in part (train branches, train PRs, development hold). The row is kept. |
+| OD-AF-22 | The approval-packet and delegate mechanism stands; only the "RW train" branch target changes. The row is kept. |
+
+### V6.5 EC campaign F
+
+Group B of the EC campaign F packet keeps its `SCOPE` and product-path-go gates. Only its branch target changes, from `arch-freeze/rw-train` to `development`. This is not a signature for that packet.
+
+### V6.6 `P1`-`P9` withdrawn
+
+The "packages P1-P9" named in the Appendix V5 status line and in V5.6 were never defined. They are **withdrawn**. Read section J and obligations N1-N13. The V5 text is not rewritten.
+
+## Appendix V7. Procedure neutrality (T-IGX-152-B, 2026-12-05)
+
+This appendix applies decision E-11 (register row E-11; plan `governance/tickets/plans/PLAN_T-IGX-152-B.md`, dispositions N1-N8). This plan carries product scope, requirements, dependencies, acceptance and quality only. Where a section below states procedure or grants authority, that text is superseded by the named canonical source and is kept as history; it is not followed. Authority for ARCH-FREEZE execution lives only in [`AF_EXECUTION_AUTHORIZATION_RECORD.md`](./AF_EXECUTION_AUTHORIZATION_RECORD.md) and in [`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md). Sections C-H, J, N, V5.1-V5.4 and V6.2-V6.3, the 225-row FRZ matrix and the counters 225/26 are unchanged. No product requirement is removed.
+
+### V7.1 Disposition of procedural text
+
+| # | Section | Disposition | Canonical source |
+|---|---|---|---|
+| N1 | K (models, session counts, session types, dashboard) | procedure, superseded; the dashboard stays "not evidence" | `governance/agent-control-plane/role_registry.yaml`, `agent-env/rules/intergrax-core.md`, `docs/project/technical/devos/PARALLEL-EXECUTION.md`, skill `igx-autonomy` |
+| N2 | I, process budget (one pytest across all sessions, lock path) | procedure, superseded; Q4 kept | `intergrax-core.md` section Test budget; for this mandate the record: one active pytest |
+| N3 | K (merge-commit rule, plan check before a sub-session) | procedure, superseded; Q1 kept | `governance/merge_policy/protected_paths.yaml` and `scripts/governance/agent_merge.py` (C7 merge method), `governance/agent-control-plane/task_lifecycle.yaml` |
+| N4 | L (auditor start, model, handoff fields) | procedure, superseded; START authority is decision E-4 in the record; Q2 kept | `docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md`, `/intergrax-independent-audit`, IIAC verifiers |
+| N5 | M (execution authority) | authority, superseded by the register and the record; the decision list stays as required outcomes (G2, FCS, M3, ENTRY, FRZ-FRZ, CLOSED and the OD items) | `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`, `AF_EXECUTION_AUTHORIZATION_RECORD.md` |
+| N6 | O (STOP and recovery) | the invalidating conditions 1-15 stay as outcomes (V7.3); the STOP, re-entry and corrective-loop procedure is superseded | `igx-autonomy` (ESCALATION types) |
+| N7 | P (orchestrator loop, operating instruction, task contract) | procedure, superseded; the product fields of the P.3 task contract (scope, requirement and finding IDs, dependencies, test contract, negative test, evidence output, acceptance) stay as task-card fields | `igx-autonomy`, `intergrax-core.md`; product fields live in each ticket and its plan |
+| N8 | V6.1 (train and history mechanics) | procedure, superseded; remaining product work lands on `development` and history is preserved (Q1) | merge policy and `agent_merge.py` |
+
+The orchestrator merge-only override named in section K and Appendix V6 (D-3) is SUPERSEDED (register row E-2); AD-AF-DEVTRAIN stays DECIDED.
+
+### V7.2 Quality requirements kept (rev. 3 B.2, verbatim)
+
+**Q1** evidence SHAs stay ancestors of `development`; **Q2** independence of verification, audit and certification; **Q3** red-first evidence, non-reproducible RED → Operator case, never RED_AT_PREFIX; **Q4** certifying runs reproducible at the pinned SHA; **Q5** ladder G2 → R → FCS → M3 → ENTRY → CLOSED, held paths frozen from G2, no product change after FCS; **Q6** one consolidated verification at one SHA; FRZ PASS only at M3.
+
+### V7.3 Invalidating conditions (section O, restated as outcomes)
+
+Each of the section O causes 1-15 is an outcome that invalidates the affected stage result: for example, an evidence SHA not reachable from `development` invalidates the pin (cause 14), and counters different from 225/26 invalidate the FRZ state (cause 4). How a session reacts is set by `igx-autonomy`, not by this plan.
+
+### V7.4 Scope limit
+
+ARCH-FREEZE CLOSED is not production admission of real integrations. Real vendor or provider integrations stay under their own admission: the C10/C15 operator freeze, `/intergrax-env-vendor-qualification` and `docs/project/architecture/satellites/PLATFORM_PLUGINS_provider_qualification.md`.

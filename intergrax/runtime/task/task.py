@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.decision_authoritative_exposure import AuthoritativeDecisionExposure
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     RunId,
@@ -17,13 +18,9 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     validate_task_id,
 )
-from intergrax.contracts.decision_authoritative_exposure import (
-    ExposureAccepted,
-    ExposureResolution,
-    ExposureUnevaluated,
-)
 from intergrax.contracts.partial_result_contract import PartialResultContract
 from intergrax.contracts.task_envelope import TaskEnvelope
+
 if TYPE_CHECKING:
     from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 
@@ -41,9 +38,9 @@ from intergrax.runtime.task.task_state import (
 class TaskContext(BaseModel):
     """Lightweight task context for capability routing."""
 
-    capability: Optional[str] = None
-    intent: Optional[str] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    capability: str | None = None
+    intent: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class Task(BaseModel):
@@ -65,18 +62,19 @@ class Task(BaseModel):
         if not value or not str(value).strip():
             raise ValueError("tenant_id must be non-empty")
         return str(value).strip()
-    session_id: Optional[str] = None
-    agent_id: Optional[str] = None
+
+    session_id: str | None = None
+    agent_id: str | None = None
     message: str = ""
     state: TaskState = TaskState.CREATED
     context: TaskContext = Field(default_factory=TaskContext)
     options: TaskExecutionOptions = Field(default_factory=TaskExecutionOptions)
     runtime: TaskRuntimeState = Field(default_factory=TaskRuntimeState)
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
     canonical_identity: RequestIdentity | None = None
     execution_authority: ParentExecutionAuthority | None = None
 
-    _registry: Optional[Any] = PrivateAttr(default=None)
+    _registry: Any | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def _hydrate_from_legacy_metadata(self) -> Task:
@@ -87,14 +85,12 @@ class Task(BaseModel):
 
         if self.metadata.get("_hydrate_legacy") is False:
             return self
-        if self.metadata.get("_hydrate_legacy") is True or metadata_needs_hydration(
-            self
-        ):
+        if self.metadata.get("_hydrate_legacy") is True or metadata_needs_hydration(self):
             hydrate_task_from_metadata(self)
         return self
 
     @property
-    def classification(self) -> Optional[str]:
+    def classification(self) -> str | None:
         return self.runtime.classification.value
 
     def sync_metadata(self) -> None:
@@ -109,9 +105,7 @@ class Task(BaseModel):
         risk_raw = self.metadata.get("risk_tier", TaskRiskTier.LOW.value)
         constraints = self.metadata.get("constraints", {})
         meta = {
-            k: v
-            for k, v in self.metadata.items()
-            if k not in {"workspace_id", "sla_class", "risk_tier", "constraints"}
+            k: v for k, v in self.metadata.items() if k not in {"workspace_id", "sla_class", "risk_tier", "constraints"}
         }
         return TaskEnvelope(
             tenant_id=self.tenant_id,
@@ -146,13 +140,11 @@ class Task(BaseModel):
             canonical_identity=envelope.canonical_identity,
         )
 
-    def with_trusted_execution_authority(
-        self, authority: ParentExecutionAuthority
-    ) -> Task:
+    def with_trusted_execution_authority(self, authority: ParentExecutionAuthority) -> Task:
         """Assign host/runtime-minted authority after the public intake boundary."""
         return self.model_copy(update={"execution_authority": authority})
 
-    def to_runtime_request(self, *, run_id: RunId) -> "RuntimeRequest":
+    def to_runtime_request(self, *, run_id: RunId) -> RuntimeRequest:
         from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
         from intergrax.runtime.task.task_metadata_bridge import task_to_request_metadata
 
@@ -162,18 +154,16 @@ class Task(BaseModel):
         metadata = task_to_request_metadata(self)
         metadata.setdefault("task_id", self.task_id)
         metadata.setdefault("run_id", run_id)
+        from intergrax.runtime.human.pause import HumanPauseCoordinator
         from intergrax.runtime.task.task_contract import (
             VERDICT_APPROVE,
             VERDICT_ESCALATE,
             VERDICT_REJECT,
         )
-        from intergrax.runtime.human.pause import HumanPauseCoordinator
 
         human_verdict = self.options.human.verdict
         resumed = HumanPauseCoordinator.is_resumed(self)
-        if human_verdict == VERDICT_APPROVE or (
-            resumed and human_verdict not in (VERDICT_REJECT, VERDICT_ESCALATE)
-        ):
+        if human_verdict == VERDICT_APPROVE or (resumed and human_verdict not in (VERDICT_REJECT, VERDICT_ESCALATE)):
             metadata["human_approved"] = True
         elif human_verdict == VERDICT_REJECT or HumanPauseCoordinator.is_rejected(self):
             metadata["human_rejected"] = True
@@ -199,17 +189,15 @@ class Task(BaseModel):
 
 class TaskResult(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: TaskState
     answer: str = ""
-    agent_id: Optional[str] = None
-    execution_result: Optional[AgentExecutionResult] = None
+    agent_id: str | None = None
+    execution_result: AgentExecutionResult | None = None
     summary: TaskResultSummary = Field(default_factory=TaskResultSummary)
     partial: PartialResultContract | None = None
-    authoritative_decision_exposure: (
-        ExposureAccepted[object] | ExposureResolution | ExposureUnevaluated | None
-    ) = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    authoritative_decision_exposure: AuthoritativeDecisionExposure[AgentExecutionResult] | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="before")
     @classmethod
@@ -217,8 +205,7 @@ class TaskResult(BaseModel):
         if isinstance(data, dict) and "summary" not in data:
             metadata = data.get("metadata")
             if isinstance(metadata, dict) and (
-                metadata.get("task_result.v1") is not None
-                or metadata.get("validation_valid") is not None
+                metadata.get("task_result.v1") is not None or metadata.get("validation_valid") is not None
             ):
                 from intergrax.runtime.task.task_metadata_bridge import (
                     result_summary_from_metadata,
@@ -230,10 +217,7 @@ class TaskResult(BaseModel):
 
     @model_validator(mode="after")
     def _validate_authoritative_decision_exposure_terminality(self) -> TaskResult:
-        if (
-            task_state_requires_authoritative_exposure(self.state)
-            and self.authoritative_decision_exposure is None
-        ):
+        if task_state_requires_authoritative_exposure(self.state) and self.authoritative_decision_exposure is None:
             raise ValueError(
                 "terminal TaskResult requires authoritative_decision_exposure",
             )

@@ -721,7 +721,7 @@ class NexusLoop:
     def _resolve_authoritative_decision_exposure(
         self,
         task: Task,
-    ) -> AuthoritativeDecisionExposure[object] | None:
+    ) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
         from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
             resolve_authoritative_decision_exposure_for_task,
         )
@@ -1078,7 +1078,7 @@ class NexusLoop:
     def _resolve_authoritative_decision_exposure_for_build(
         self,
         task: Task,
-    ) -> AuthoritativeDecisionExposure[object] | None:
+    ) -> AuthoritativeDecisionExposure[AgentExecutionResult] | None:
         return self._resolve_authoritative_decision_exposure(task)
 
     def _build_result(

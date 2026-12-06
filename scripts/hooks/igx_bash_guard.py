@@ -1,16 +1,33 @@
 # © Artur Czarnecki. All rights reserved.
-"""PreToolUse guard for ``Bash``: deny whole-file dumps of large files and wide ``sed -n`` ranges.
+"""PreToolUse guard for ``Bash`` and ``PowerShell``.
 
-Denies only ``cat``/``type``/``Get-Content`` on files over 80 KB and ``sed -n 'A,Bp'`` ranges over
-600 lines. The same dump commands are checked inside ``powershell`` / ``pwsh`` ``-Command`` strings;
-any other PowerShell command (``Get-ChildItem`` ...) is untouched. ``IGX_HOOKS=off`` disables the guard.
+Publication checks (T-IGX-152-A; always on, before the kill switch): a ``git push`` needs an explicit refspec and
+never targets ``development`` (``HEAD`` resolved in ``cwd``), never ``--no-verify``/``--all``/``--mirror``; git
+``-c``/``config`` overrides of ``alias.*``, ``remote.*.push``, ``core.hooksPath`` are denied; ``gh pr merge`` and
+every ``gh api`` write (non-GET method, fields without ``-X GET``, graphql mutation or uninspectable query) are
+denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov merge`` / ``agent_merge`` and
+``igx_gov review-record`` / ``review_record`` (T-IGX-178-A; it writes only the ticket review lines) run only
+with ``--session local_<uuid>`` whose single desktop record (``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``)
+has that ``sessionId`` and the payload ``session_id`` as ``cliSessionId`` (a consistency check, not identity proof),
+and when the merge-control files equal ``origin/development`` (self-check). These are local controls.
+Commands are split on ``;``, ``&&``, ``||``, ``|``, ``&`` and newlines (quote-aware); ``NAME=value``, ``env``,
+``command``, ``time``, ``exec``, ``nohup``, ``&`` and ``uv run`` prefixes are stripped. Heredoc bodies are data
+unless fed to a shell; ``$(...)``, backticks, ``bash/sh -c``, ``cmd /c``, ``pwsh -Command``, ``wsl``, ``xargs``,
+``iex``/``Invoke-Expression`` and ``Start-Process -ArgumentList`` are analysed recursively with the same rules.
+Only text that cannot be tokenised falls back to a word-bounded keyword scan (push, gh, merge, api.github.com).
+Any guard error denies (never fails open).
+
+Dump checks (``IGX_HOOKS=off`` disables only these): ``cat``/``type``/``Get-Content`` on files over 80 KB and
+``sed -n 'A,Bp'`` ranges over 600 lines, also inside ``powershell`` / ``pwsh`` ``-Command`` strings.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -90,14 +107,755 @@ def check(command: str, cwd: str, *, posix: bool = True) -> str:
     return ""
 
 
+# --- T-IGX-152-A publication guard (runs before the kill switch; IGX_HOOKS=off disables only the dump checks) ---
+
+BASE_REF = "refs/remotes/origin/development"
+# Same list as scripts/governance/agent_merge.py SELF_CHECK_FILES (a unit test keeps them equal).
+SELF_CHECK_FILES = (
+    "scripts/governance/agent_merge.py",
+    "scripts/governance/mandate.py",
+    "scripts/governance/ticket_approval.py",
+    "scripts/governance/plan_digest.py",
+    "scripts/governance/verify_plan_approval.py",
+    "scripts/governance/verify_ticket_lifecycle.py",
+    "scripts/hooks/igx_bash_guard.py",
+    "scripts/hooks/igx_hooklib.py",
+    "governance/merge_policy/protected_paths.yaml",
+    "governance/agent-control-plane/role_registry.yaml",
+    "scripts/__init__.py",
+    "scripts/governance/__init__.py",
+    "governance/agent-control-plane/task_lifecycle.yaml",
+)
+SELF_CHECK_DIR = "scripts/governance/igx_gov"
+_LOCAL_SESSION = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_GIT_VALUE_OPTS = {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+_GIT_FLAG_OPTS = {"--no-pager", "-p", "--paginate", "--bare", "--no-replace-objects", "--literal-pathspecs"}
+_PUSH_VALUE_OPTS = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
+_PUSH_DENY = {"--no-verify", "--all", "--mirror"}
+_CONFIG_READ = {"--get", "--get-all", "--get-regexp", "--list", "-l", "--show-origin", "--name-only"}
+_CONFIG_READ_SUB = {"get", "list", "get-regexp", "get-all"}
+_CONFIG_WRITE_SUB = {"set", "unset", "unset-all", "replace-all", "add", "rename-section", "remove-section", "edit"}
+_CONFIG_VALUE_OPTS = {"--file", "-f", "--blob", "--type", "--default", "--comment", "--value", "--url"}
+_GH_FIELD = {"-f", "-F", "--field", "--raw-field"}
+_PYTHON = re.compile(r"^(?:python(?:3(?:\.\d+)?)?|py)(?:\.exe)?$")
+_KEYWORDS = re.compile(r"\bpush\b|\bgh\b|\bmerge\b|review[-_]record|api\.github\.com", re.IGNORECASE)
+_SEPARATOR = re.compile(r"^[;&|\n]+$")
+_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_WRAPPERS = {"env", "command", "time", "exec", "nohup", "&", "(", "{", "!"}
+_POSIX_SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "wsl"}
+_HEREDOC = re.compile(r"<<(-?)[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+_SUBST_TOKEN = "__IGX_SUBST__"
+_MAX_DEPTH = 8
+_XARGS_VALUE_OPTS = {"-I", "-L", "-n", "-P", "-d", "-E", "-s", "-a", "--max-args", "--max-procs", "--delimiter"}
+_PS_PARAM = re.compile(r"^-[A-Za-z]")
+_XARGS_PROBES = ("development", "HEAD:development", "--all")
+_FEED_SHELLS = {*_POSIX_SHELLS, "cmd", "pwsh", "powershell", "xargs", "source", "iex", "invoke-expression"}
+_SHELL_WORD = re.compile(
+    r"(?:^|[\s|;&(`])(?:bash|sh|zsh|dash|ksh|wsl|cmd|pwsh|powershell|xargs|source|iex)(?:\.exe)?(?=$|[\s|;&)`])",
+    re.IGNORECASE,
+)
+# Git config injected through the environment (GIT_CONFIG_KEY_<n>, GIT_CONFIG_PARAMETERS), env prefix or $env:.
+_GIT_ENV_CONFIG = re.compile(r"GIT_CONFIG_(?:COUNT|KEY_\d+|PARAMETERS)", re.IGNORECASE)
+_PS_HERESTRING = re.compile(r"@(['\"])[ \t]*\r?\n(.*?)\r?\n\1@", re.DOTALL)
+_PS_LITERALS = re.compile(r"@'.*?'@|@\".*?\"@|'(?:[^']|'')*'", re.DOTALL)
+
+
+def _strip_quotes(token: str) -> str:
+    return token[1:-1] if len(token) > 1 and token[0] == token[-1] and token[0] in "\"'" else token
+
+
+def _heredoc_starts(text: str) -> list[int]:
+    """Offsets of ``<<`` operators in code context: not inside quotes or comments (``<<<`` excluded)."""
+    return _scan_code(text)[0]
+
+
+def _strip_comments(text: str) -> str:
+    """POSIX text with ``#`` comments removed (quote-aware); the newline that ends a comment is kept."""
+    for start, end in reversed(_scan_code(text)[1]):
+        text = text[:start] + text[end:]
+    return text
+
+
+def _scan_code(text: str) -> tuple[list[int], list[tuple[int, int]]]:
+    """(``<<`` offsets, comment spans) in code context; ``$(...)`` and backticks open a fresh code context."""
+    starts: list[int] = []
+    comments: list[tuple[int, int]] = []
+    stack, i, n = ["code"], 0, len(text)
+    while i < n:
+        ch, top = text[i], stack[-1]
+        if top == "sq":
+            if ch == "'":
+                stack.pop()
+            i += 1
+            continue
+        if ch == "\\":
+            i += 2
+            continue
+        if top == "dq":
+            if ch == '"':
+                stack.pop()
+            elif text.startswith("$(", i):
+                stack.append("sub")
+                i += 2
+                continue
+            elif ch == "`":
+                stack.append("bt")
+            i += 1
+            continue
+        if ch == "#" and (i == 0 or text[i - 1] in " \t\n;&|("):
+            newline = text.find("\n", i)
+            end = n if newline < 0 else newline
+            comments.append((i, end))
+            i = end
+            continue
+        if ch == "'":
+            stack.append("sq")
+        elif ch == '"':
+            stack.append("dq")
+        elif text.startswith("$(", i):
+            stack.append("sub")
+            i += 2
+            continue
+        elif ch == "(" and top in ("sub", "paren"):
+            stack.append("paren")
+        elif ch == ")" and top in ("sub", "paren"):
+            stack.pop()
+        elif ch == "`":
+            if top == "bt":
+                stack.pop()
+            else:
+                stack.append("bt")
+        elif text.startswith("<<<", i):
+            i += 3
+            continue
+        elif text.startswith("<<", i):
+            starts.append(i)
+            i += 2
+            continue
+        i += 1
+    return starts, comments
+
+
+def _split_heredocs(command: str, *, posix: bool) -> tuple[str, list[tuple[str, str, bool]]] | None:
+    """Text without heredoc bodies, plus (whole command line holding ``<<``, body, quoted delimiter) per heredoc.
+
+    Only ``<<`` in code context counts (quote- and comment-aware); an unparsed ``<<`` keeps its lines as code."""
+    if not posix:
+        return command, []
+    out, docs, pos = command, [], 0
+    while True:
+        start = next((s for s in _heredoc_starts(out) if s >= pos), -1)
+        if start < 0:
+            return out, docs
+        match = _HEREDOC.match(out, start)
+        if not match:
+            pos = start + 2
+            continue
+        newline = out.find("\n", match.end())
+        if newline < 0:
+            return out, docs
+        delim, strip_tabs = match.group(3), match.group(1) == "-"
+        lines, cursor, end = [], newline + 1, -1
+        while cursor <= len(out):
+            nxt = out.find("\n", cursor)
+            line = out[cursor : nxt if nxt >= 0 else len(out)]
+            probe = line.lstrip("\t") if strip_tabs else line
+            if probe.rstrip() in (delim, delim + ")"):
+                end = cursor + len(line) - (1 if probe.rstrip().endswith(")") else 0)
+                break
+            lines.append(line)
+            if nxt < 0:
+                break
+            cursor = nxt + 1
+        if end < 0:
+            return None  # unterminated heredoc: cannot tell data from commands
+        line_start = out.rfind("\n", 0, start) + 1
+        docs.append((out[line_start:newline], "\n".join(lines), bool(match.group(2))))
+        out = out[: newline + 1] + out[end:]
+        pos = newline + 1
+
+
+def _split_substitutions(command: str, *, posix: bool) -> tuple[str, list[str]] | None:
+    """Text with each ``$(...)`` (and, in POSIX shells, backtick) substitution replaced; None when unbalanced."""
+    out: list[str] = []
+    subs: list[str] = []
+    i, quote, n = 0, "", len(command)
+    escape = "\\" if posix else "`"
+    while i < n:
+        ch = command[i]
+        if ch == escape and quote != "'" and i + 1 < n:
+            out.append(command[i : i + 2])
+            i += 2
+            continue
+        if quote == "'":
+            if ch == "'":
+                quote = ""
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "'" and not quote:
+            quote = "'"
+        elif ch == '"':
+            quote = "" if quote == '"' else '"'
+        if ch == "$" and command[i + 1 : i + 2] == "(":
+            depth, j, inner_quote = 1, i + 2, ""
+            while j < n and depth:
+                c = command[j]
+                if c == "\\" and j + 1 < n and inner_quote != "'":
+                    j += 2
+                    continue
+                if inner_quote:
+                    inner_quote = "" if c == inner_quote else inner_quote
+                elif c in "'\"":
+                    inner_quote = c
+                elif c == "(":
+                    depth += 1
+                elif c == ")":
+                    depth -= 1
+                j += 1
+            if depth:
+                return None
+            subs.append(command[i + 2 : j - 1])
+            out.append(_SUBST_TOKEN)
+            i = j
+            continue
+        if ch == "`" and posix:
+            j = command.find("`", i + 1)
+            if j < 0:
+                return None
+            subs.append(command[i + 1 : j])
+            out.append(_SUBST_TOKEN)
+            i = j + 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out), subs
+
+
+def _pub_segments(command: str, *, posix: bool) -> list[list[str]] | None:
+    """Quote-aware split on ``;`` ``&`` ``|`` (any run) and newlines; None when the text cannot be tokenised."""
+    if posix:
+        command = _strip_comments(command)
+    lexer = shlex.shlex(command, posix=posix, punctuation_chars=";&|\n()")
+    lexer.whitespace = " \t\r"
+    if posix:
+        lexer.commenters = ""  # comments were removed above; shlex would swallow the newline that ends them
+    lexer.whitespace_split = True
+    out: list[list[str]] = []
+    current: list[str] = []
+    try:
+        for token in lexer:
+            if _SEPARATOR.match(token):
+                if current:
+                    out.append(current)
+                current = []
+            else:
+                current.append(token if posix else _strip_quotes(token))
+    except ValueError:
+        return None
+    if current:
+        out.append(current)
+    return [seg for seg in (_unwrap(t) for t in out) if seg]
+
+
+def _unwrap(tokens: list[str]) -> list[str]:
+    """Drop ``NAME=value``, ``env``/``command``/``time``/``exec``/``nohup``/``&`` and ``uv run [opts]`` prefixes."""
+    i = 0
+    while i < len(tokens):
+        low = _base(tokens[i])
+        if tokens[i] in (")", "}"):
+            i += 1
+        elif _ASSIGN.match(tokens[i]) or low in _WRAPPERS:
+            i += 1
+            while low == "env" and i < len(tokens) and tokens[i].startswith("-"):
+                i += 1
+        elif low in {"uv", "uv.exe"} and i + 1 < len(tokens) and tokens[i + 1] == "run":
+            i += 2
+            while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
+                i += 1
+                if tokens[i - 1] in ("--with", "--project", "--directory", "--python", "--env-file", "--group"):
+                    i += 1
+        else:
+            break
+    return [t for t in tokens[i:] if t not in (")", "}")]
+
+
+def _shell_inner(tokens: list[str], command: str) -> tuple[str, bool] | None:
+    """(inner text, posix) of a nested shell call; ("", True) for a script file; None when not a shell."""
+    name = _base(tokens[0]).removesuffix(".exe")
+    args = tokens[1:]
+    if name in _POSIX_SHELLS:
+        if name == "wsl":
+            i = 0
+            while i < len(args) and args[i].startswith("-"):
+                i += 2 if args[i] in ("-d", "--distribution", "-u", "--user", "--cd") else 1
+            return " ".join(args[i:]), True
+        herestrings: list[str] = []
+        rest: list[str] = []
+        i = 0
+        while i < len(args):
+            if args[i].startswith("<<<"):  # here-string fed to the shell's stdin
+                herestrings.append(args[i][3:] or (args[i + 1] if i + 1 < len(args) else ""))
+                i += 1 if args[i][3:] else 2
+                continue
+            rest.append(args[i])
+            i += 1
+        c_mode, operand, i = False, None, 0
+        while i < len(rest):
+            arg = rest[i]
+            if arg in ("--", "-"):
+                operand = rest[i + 1] if i + 1 < len(rest) else None
+                break
+            if arg in ("--rcfile", "--init-file"):
+                i += 2
+            elif arg.startswith("--"):
+                i += 1
+            elif len(arg) > 1 and arg[0] in "-+":
+                letters = arg[1:]
+                c_mode = c_mode or (arg[0] == "-" and "c" in letters)
+                i += 2 if ("o" in letters or "O" in letters) else 1  # -o/+o/-O/+O take a value
+            else:
+                operand = arg
+                break
+        texts = [operand or ""] if c_mode else []
+        texts += herestrings
+        if c_mode or herestrings:
+            return "\n".join(texts), True
+        if operand is not None:
+            return "", True  # script file: its content is not a command line here
+        return ("__IGX_STDIN__ " + command if _KEYWORDS.search(command) else ""), True  # stdin-fed shell
+    if name == "cmd":
+        for idx, arg in enumerate(args):
+            if arg.casefold() in ("/c", "/k", "/r"):
+                return " ".join(args[idx + 1 :]), True
+        return "", True
+    if name in ("pwsh", "powershell"):
+        for idx, arg in enumerate(args):
+            low = arg.casefold()
+            if low in ("-encodedcommand", "-e", "-ec", "-enc"):
+                return "__IGX_ENCODED__", False
+            if low in ("-c", "-command", "-com", "-comm", "-comma", "-comman", "-commandwithargs", "-cwa"):
+                return " ".join(args[idx + 1 :]), False
+            if low in ("-file", "-f"):
+                return "", False
+        return "", False
+    return None
+
+
+def _start_process_inner(tokens: list[str]) -> str:
+    """Command line run by ``Start-Process <exe> -ArgumentList a,b``."""
+    exe, words, i = "", [], 1
+    while i < len(tokens):
+        low = tokens[i].casefold()
+        if low in ("-filepath", "-file", "-path"):
+            exe, i = tokens[i + 1] if i + 1 < len(tokens) else "", i + 2
+        elif low in ("-argumentlist", "-args", "-argument") or low.startswith("-argumentlist:"):
+            i += 1
+            while i < len(tokens) and not _PS_PARAM.match(tokens[i]):
+                words.append(tokens[i])
+                i += 1
+        elif _PS_PARAM.match(tokens[i]):
+            i += 2 if low in ("-workingdirectory", "-verb", "-windowstyle", "-credential") else 1
+        else:
+            exe = exe or tokens[i]
+            i += 1
+    pieces = [p.strip().strip("'\"") for p in ",".join(words).split(",")]
+    return " ".join([exe, *[p for p in pieces if p]])
+
+
+def _nested_text(tokens: list[str], command: str) -> tuple[str, bool] | None:
+    """Inner command text of shells, xargs, iex/Invoke-Expression and Start-Process; None otherwise."""
+    name = _base(tokens[0]).removesuffix(".exe")
+    if name == "xargs":
+        i, repl = 1, ""
+        while i < len(tokens) and tokens[i].startswith("-"):
+            opt = tokens[i]
+            if opt == "-I":
+                repl = tokens[i + 1] if i + 1 < len(tokens) else ""
+                i += 2
+                continue
+            if opt.startswith("-I") or opt.startswith("--replace") or opt == "-i":
+                repl = opt[2:] if opt.startswith("-I") else (opt.split("=", 1)[1] if "=" in opt else "{}")
+                i += 1
+                continue
+            i += 2 if opt in _XARGS_VALUE_OPTS else 1
+        inner = tokens[i:]
+        if not inner:
+            return "", True
+        # The composed command is analysed with stdin arguments that would make it a publication.
+        variants = [inner]
+        for arg in _XARGS_PROBES:
+            variants.append([t.replace(repl, arg) for t in inner] if repl else [*inner, arg])
+        return "\n".join(shlex.join(v) for v in variants), True
+    if name in ("iex", "invoke-expression"):
+        args = [t for t in tokens[1:] if t.casefold() not in ("-command", "-c")]
+        return " ".join(args), False
+    if name in ("start-process", "saps", "start"):
+        return _start_process_inner(tokens), False
+    return _shell_inner(tokens, command)
+
+
+def _line_feeds_shell(line: str, *, posix: bool) -> bool:
+    """True when any command of the heredoc's pipeline line is a shell (or xargs/source/iex) reading stdin."""
+    segments = _pub_segments(line, posix=posix)
+    if segments is None:
+        return bool(_SHELL_WORD.search(line))
+    return any(_base(t[0]).removesuffix(".exe") in _FEED_SHELLS for t in segments) or bool(
+        _SHELL_WORD.search(line) and "|" in line
+    )
+
+
+def _env_config_reason(command: str) -> str:
+    """Deny any command naming GIT_CONFIG_COUNT, GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS (any assignment form)."""
+    match = _GIT_ENV_CONFIG.search(command)
+    if match:
+        return f"{match.group(0)} is denied (git config injection through the environment)."
+    return ""
+
+
+def _inline_herestring(match: re.Match[str]) -> str:
+    """A PowerShell here-string as an equivalent one-line string literal (same tokens, same value)."""
+    quote, body = match.group(1), match.group(2).replace("\r\n", " ").replace("\n", " ")
+    return "'" + body.replace("'", "''") + "'" if quote == "'" else '"' + body.replace('"', '`"') + '"'
+
+
+def _keyword_fallback(command: str) -> str:
+    """Unparseable text: deny on any publication keyword (word boundaries), literals included."""
+    if _KEYWORDS.search(command):
+        return "command could not be parsed and names push, gh, merge, review-record or api.github.com; denied."
+    return ""
+
+
+def _base(token: str) -> str:
+    return re.split(r"[\\/]", token)[-1].casefold()
+
+
+def _git(cwd: str, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        ["git", *args],
+        cwd=cwd or None,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,  # noqa: S607
+    )
+
+
+def _risky_git_key(key: str) -> bool:
+    key = key.casefold()
+    return (
+        key.startswith("alias.")
+        or key.startswith("core.hookspath")
+        or (key.startswith("remote.") and key.endswith(".push"))
+    )
+
+
+def _current_branch(cwd: str) -> str:
+    done = _git(cwd, "symbolic-ref", "--quiet", "--short", "HEAD")
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def _push_reason(args: list[str], cwd: str) -> str:
+    positional: list[str] = []
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+            continue
+        low = arg.casefold()
+        if low in _PUSH_DENY:
+            return f"git push {arg} is denied; push only your own branch with an explicit refspec."
+        if low in _PUSH_VALUE_OPTS:
+            skip = True
+        elif not arg.startswith("-"):
+            positional.append(arg)
+    if len(positional) < 2:
+        return "git push needs an explicit remote and refspec (e.g. git push -u origin <own-branch>)."
+    for spec in positional[1:]:
+        if _SUBST_TOKEN in spec or "$" in spec or "%" in spec:
+            return "git push with a refspec built from a substitution or variable is denied; name the branch."
+        if "*" in spec:
+            return "git push with a wildcard refspec is denied; push one explicit branch."
+        dest = spec.lstrip("+").split(":", 1)[-1]
+        if dest.casefold() in ("head", "@"):
+            dest = _current_branch(cwd)
+            if not dest:
+                return "git push HEAD: the current branch cannot be resolved; name the branch explicitly."
+        dest = dest.removeprefix("refs/heads/").casefold()
+        if dest == "development":
+            return "git push to development is denied; publish through a PR and igx_gov merge."
+    return ""
+
+
+def _config_reason(rest: list[str]) -> str:
+    """``git config`` writes of risky keys (old and ``set``/``unset`` subcommand forms, any scope or file)."""
+    positional: list[str] = []
+    i = 0
+    while i < len(rest):
+        arg = rest[i]
+        low = arg.casefold()
+        if low in _CONFIG_READ:
+            return ""
+        if low in _CONFIG_VALUE_OPTS:
+            i += 2
+            continue
+        if not arg.startswith("-"):
+            positional.append(arg)
+        i += 1
+    if positional and positional[0].casefold() in _CONFIG_READ_SUB:
+        return ""
+    if positional and positional[0].casefold() in _CONFIG_WRITE_SUB:
+        positional = positional[1:]
+    if positional and _risky_git_key(positional[0]):
+        return f"git config {positional[0]} writes are denied (alias, push refspec or hooks override)."
+    return ""
+
+
+def _git_reason(tokens: list[str], cwd: str) -> str:
+    i = 1
+    while i < len(tokens) and tokens[i].startswith("-"):
+        opt, _, inline = tokens[i].partition("=")
+        if opt in _GIT_VALUE_OPTS:
+            value = inline or (tokens[i + 1] if i + 1 < len(tokens) else "")
+            if opt in ("-c", "--config-env") and _risky_git_key(value.split("=", 1)[0]):
+                return f"git {opt} {value.split('=', 1)[0]} is denied (alias, push refspec or hooks override)."
+            if opt == "-C" and value:
+                cwd = str(Path(cwd or ".") / value)
+            i += 1 if inline else 2
+        elif opt in _GIT_FLAG_OPTS:
+            i += 1
+        else:
+            i += 1
+    if i >= len(tokens):
+        return ""
+    sub, rest = tokens[i].casefold(), tokens[i + 1 :]
+    if sub == "config":
+        return _config_reason(rest)
+    if sub == "push":
+        return _push_reason(rest, cwd)
+    return ""
+
+
+def _gh_reason(tokens: list[str]) -> str:
+    args = tokens[1:]
+    if args[:2] == ["pr", "merge"]:
+        return "gh pr merge is denied; merge only through igx_gov merge."
+    if not args or args[0] != "api":
+        return ""
+    rest = args[1:]
+    method = ""
+    has_field = False
+    values: list[str] = []
+    positional: list[str] = []
+    i = 0
+    while i < len(rest):
+        arg = rest[i]
+        nxt = rest[i + 1] if i + 1 < len(rest) else ""
+        if arg in ("-X", "--method"):
+            method, i = nxt, i + 2
+            continue
+        if arg.startswith("--method="):
+            method = arg.split("=", 1)[1]
+        elif arg.startswith("-X") and len(arg) > 2:
+            method = arg[2:]
+        elif arg in _GH_FIELD or arg == "--input":
+            has_field = True
+            values.append("@input" if arg == "--input" else nxt)
+            i += 2
+            continue
+        elif arg.startswith("--input="):
+            has_field = True
+            values.append("@input")
+        elif arg.startswith(("--field=", "--raw-field=")):
+            has_field = True
+            values.append(arg.split("=", 1)[1])
+        elif len(arg) > 2 and arg[0] == "-" and arg[1] in "fF" and arg[1] != "-":
+            has_field = True
+            values.append(arg[2:])
+        elif not arg.startswith("-"):
+            positional.append(arg)
+        i += 1
+    if positional[:1] == ["graphql"]:
+        if any(v.split("=", 1)[-1].startswith("@") or v.startswith("@") for v in values) or any(
+            a == "--input" or a.startswith("--input=") for a in rest
+        ):
+            return "gh api graphql with a query from a file or --input is denied (cannot be inspected)."
+        if any("mutation" in v.casefold() for v in values) or any("mutation" in a.casefold() for a in rest):
+            return "gh api graphql mutations are denied."
+        return ""
+    method = method.upper()
+    if (method and method != "GET") or (has_field and method != "GET"):
+        return "gh api writes are denied (only GET reads are allowed)."
+    return ""
+
+
+def _merge_invocation(tokens: list[str]) -> bool:
+    """``python``/``uv run`` ``-m``/``--module`` ``igx_gov merge``/``review-record``, ``agent_merge`` or
+    ``review_record``, or their script paths (T-IGX-178-A: review-record is bound like merge)."""
+    starts = [0] + [i + 1 for i, t in enumerate(tokens) if _PYTHON.match(_base(t))]
+    for i in starts:
+        while i < len(tokens) and tokens[i].startswith("-") and tokens[i] not in ("-m", "--module"):
+            if tokens[i].startswith("--module="):
+                break
+            i += 2 if tokens[i] in ("-X", "-W") else 1
+        if i >= len(tokens):
+            continue
+        token = tokens[i]
+        if token in ("-m", "--module"):
+            target, rest = (tokens[i + 1] if i + 1 < len(tokens) else ""), tokens[i + 2 :]
+        elif token.startswith("--module="):
+            target, rest = token.split("=", 1)[1], tokens[i + 1 :]
+        else:
+            target, rest = token, tokens[i + 1 :]
+        norm = target.replace("\\", "/").replace(".", "/").casefold()
+        if norm.endswith(("agent_merge", "agent_merge/py", "review_record", "review_record/py")):
+            return True
+        if norm.endswith(("igx_gov", "igx_gov/__main__/py", "igx_gov/cli/py")) and (
+            "merge" in rest or "review-record" in rest
+        ):
+            return True
+    return False
+
+
+def _flag(tokens: list[str], name: str) -> str:
+    for idx, token in enumerate(tokens):
+        if token == name and idx + 1 < len(tokens):
+            return tokens[idx + 1]
+        if token.startswith(name + "="):
+            return token.split("=", 1)[1]
+    return ""
+
+
+def _self_check(cwd: str) -> list[str]:
+    top = _git(cwd, "rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        return ["<not a git checkout>"]
+    root = top.stdout.strip()
+    paths: set[str] = set(SELF_CHECK_FILES)
+    paths.update(p.relative_to(root).as_posix() for p in (Path(root) / SELF_CHECK_DIR).glob("*.py"))
+    listed = _git(root, "ls-tree", "--name-only", f"{BASE_REF}:{SELF_CHECK_DIR}")
+    if listed.returncode == 0:
+        paths.update(f"{SELF_CHECK_DIR}/{n}" for n in listed.stdout.split() if n.endswith(".py"))
+    differs = []
+    for path in sorted(paths):
+        local = _git(root, "hash-object", "--", path)
+        base = _git(root, "rev-parse", "--verify", "--quiet", f"{BASE_REF}:{path}")
+        if local.returncode or base.returncode or local.stdout.strip() != base.stdout.strip():
+            differs.append(path)
+    return differs
+
+
+def _session_reason(tokens: list[str], payload_session: str) -> str:
+    session = _flag(tokens, "--session")
+    if not _LOCAL_SESSION.match(session):
+        return "merge needs --session local_<uuid> of this session; other ids go to the Operator."
+    appdata = os.environ.get("APPDATA", "")
+    matches = sorted(Path(appdata).glob(f"Claude/claude-code-sessions/*/*/{session}.json")) if appdata else []
+    if len(matches) != 1:
+        return f"merge --session: expected one desktop session record, found {len(matches)}."
+    try:
+        record = json.loads(matches[0].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "merge --session: the desktop session record is unreadable."
+    if not isinstance(record, dict) or record.get("sessionId") != session:
+        return "merge --session: the record sessionId differs from --session."
+    if not payload_session or record.get("cliSessionId") != payload_session:
+        return "merge --session: the record belongs to another session (cliSessionId mismatch)."
+    return ""
+
+
+def publication_reason(command: str, cwd: str, payload_session: str, *, posix: bool = True, _depth: int = 0) -> str:
+    """Deny reason for pushes to development, GitHub writes and unbound merges, else an empty string."""
+    if _depth > _MAX_DEPTH:
+        return "command nesting is too deep to inspect; denied."
+
+    def nested(text: str, inner_posix: bool) -> str:
+        return publication_reason(text, cwd, payload_session, posix=inner_posix, _depth=_depth + 1)
+
+    original = command
+    reason = _env_config_reason(original)
+    if reason:
+        return reason
+    if not posix:
+        command = _PS_HERESTRING.sub(_inline_herestring, command)
+    split = _split_heredocs(command, posix=posix)
+    if split is None:
+        return _keyword_fallback(original)
+    command, docs = split
+    for line, body, quoted in docs:
+        reason = nested(body, posix) if _line_feeds_shell(line, posix=posix) else ""
+        if not reason and not quoted:  # an unquoted heredoc expands $(...) and backticks
+            subs = _split_substitutions(body, posix=posix)
+            reason = (
+                _keyword_fallback(body)
+                if subs is None
+                else next(filter(None, map(lambda t: nested(t, posix), subs[1])), "")
+            )
+        if reason:
+            return reason
+    subs = _split_substitutions(command, posix=posix)
+    if subs is None:
+        return _keyword_fallback(original)
+    command, inner_texts = subs
+    if not posix:
+        # Conservative: a PowerShell command may be relayed to a POSIX shell, so backtick spans are analysed too,
+        # except inside single-quoted strings and here-strings, which PowerShell never expands.
+        inner_texts = [*inner_texts, *re.findall(r"`([^`]+)`", _PS_LITERALS.sub("", command))]
+    for text in inner_texts:
+        reason = nested(text, posix)
+        if reason:
+            return reason
+    segments = _pub_segments(command, posix=posix)
+    if segments is None:
+        return _keyword_fallback(original)
+    for tokens in segments:
+        first = _base(tokens[0])
+        inner = _nested_text(tokens, command)
+        if inner is not None:
+            text, inner_posix = inner
+            if text.startswith(("__IGX_STDIN__", "__IGX_ENCODED__", "__IGX_XARGS__")):
+                return f"{tokens[0]} runs text that cannot be inspected and names a publication command; denied."
+            reason = nested(text, inner_posix) if text else ""
+            if reason:
+                return reason
+            continue
+        if "api.github.com" in " ".join(tokens).casefold() and first not in {"gh", "gh.exe"}:
+            return "direct HTTP calls to api.github.com are denied; use gh (reads only)."
+        reason = ""
+        if first in {"git", "git.exe"}:
+            reason = _git_reason(tokens, cwd)
+        elif first in {"gh", "gh.exe"}:
+            reason = _gh_reason(tokens)
+        if reason:
+            return reason
+        if _merge_invocation(tokens):
+            reason = _session_reason(tokens, payload_session)
+            if reason:
+                return reason
+            differs = _self_check(cwd)
+            if differs:
+                return f"merge self-check: working copy differs from origin/development: {differs[:5]}"
+    return ""
+
+
 def main() -> int:
+    try:
+        data = lib.load_input()
+        tool = data.get("tool_name")
+        if tool not in ("Bash", "PowerShell"):
+            return 0
+        command = str((data.get("tool_input") or {}).get("command", ""))
+        cwd = str(data.get("cwd", ""))
+        posix = tool == "Bash"
+        reason = publication_reason(command, cwd, str(data.get("session_id") or ""), posix=posix)
+    except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
+        print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
+        return 2
+    if reason:
+        return lib.deny(reason)
     if lib.disabled():
         return 0
-    data = lib.load_input()
-    if data.get("tool_name") != "Bash":
-        return 0
-    command = str((data.get("tool_input") or {}).get("command", ""))
-    reason = check(command, str(data.get("cwd", "")))
+    reason = check(command, cwd, posix=posix)
     return lib.deny(reason) if reason else 0
 
 

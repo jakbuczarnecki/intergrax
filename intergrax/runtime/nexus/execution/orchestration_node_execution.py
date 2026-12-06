@@ -5,8 +5,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Generic, Mapping, Protocol, TypeVar
+from typing import Generic, Protocol, TypeVar
 
 from intergrax.contracts.orchestration_topology import (
     OrchestrationSlotContinuationExecutor,
@@ -29,12 +30,11 @@ class OrchestrationNodeExecutionPort(Protocol[PayloadT, ResultT]):
         self,
         *,
         slot_id: OrchestrationSlotId,
-    ) -> OrchestrationSlotOutcome[ResultT]:
-        ...
+    ) -> OrchestrationSlotOutcome[ResultT]: ...
 
 
 @dataclass(frozen=True, slots=True)
-class BoundOrchestrationNodeExecution(Generic[PayloadT, ResultT]):
+class BoundOrchestrationNodeExecution(Generic[PayloadT, ResultT]):  # noqa: UP046
     """Slot executor bound to an immutable payload map for one topology submission."""
 
     payloads: Mapping[OrchestrationSlotId, PayloadT]
@@ -67,7 +67,7 @@ class BoundOrchestrationNodeExecution(Generic[PayloadT, ResultT]):
         )
 
 
-def bind_orchestration_node_execution(
+def bind_orchestration_node_execution(  # noqa: UP047
     *,
     payloads: Mapping[OrchestrationSlotId, PayloadT],
     slot_executor: OrchestrationSlotExecutor[PayloadT, ResultT],
@@ -79,7 +79,7 @@ def bind_orchestration_node_execution(
 
 
 @dataclass(frozen=True, slots=True)
-class BoundOrchestrationSlotContinuationExecution(Generic[PayloadT, ResultT]):
+class BoundOrchestrationSlotContinuationExecution(Generic[PayloadT, ResultT]):  # noqa: UP046
     """Slot continuation executor bound to an immutable payload map."""
 
     payloads: Mapping[OrchestrationSlotId, PayloadT]
@@ -112,7 +112,7 @@ class BoundOrchestrationSlotContinuationExecution(Generic[PayloadT, ResultT]):
         )
 
 
-def bind_orchestration_slot_continuation_execution(
+def bind_orchestration_slot_continuation_execution(  # noqa: UP047
     *,
     payloads: Mapping[OrchestrationSlotId, PayloadT],
     slot_continuation_executor: OrchestrationSlotContinuationExecutor[PayloadT, ResultT],

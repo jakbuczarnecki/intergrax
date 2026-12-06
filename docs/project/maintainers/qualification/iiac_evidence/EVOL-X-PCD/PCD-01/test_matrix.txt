@@ -1,0 +1,25 @@
+EVOL-X post-closure delta PCD-01 - test matrix
+Auditor session: subagent:independent-quality-auditor:PCD-01
+Audited SHA X: ae71b803f41bec84353cf9e8a2b776b3cfdb7224 (git rev-parse HEAD, clean worktree _wt/intergrax/evolx-frz-restore)
+Platform: Windows 11, uv-managed Python 3.12. One pytest process at a time, never parallel.
+
+Run 0 (aborted before collection, no test executed):
+  uv run pytest <same node ids as run 1> -q --tb=short -p no:cacheprovider
+  Result: "ERROR: Unknown config option: cache_dir", no tests ran (the repo config needs the cache provider).
+
+Run 1 (the scoped run of plan step 4):
+  F=tests/unit/qualification/test_evol_x_closure_preflight_b4.py
+  IDS = every "def test_" in $F whose name matches pcd|lane|w402_03|stale_audit|yields_a11|ra_b4_02 (47 functions,
+        passed as explicit node ids $F::<name>, parametrised ids expand):
+    test_stale_audit_after_scope_change, test_stale_audit_after_ladder_moves_tes,
+    test_ra_b4_02_* (20 functions), test_w4_ra_b4_02_blocker_baseline_cannot_be_moved_to_a_commit_that_already_dropped_a_blocker,
+    test_w402_03_* (9 functions),
+    test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11,
+    test_pcd_valid_entry_clears_exactly_its_path_and_another_change_still_yields_a11,
+    test_pcd_n01 .. test_pcd_n13 (13 functions; n03 x3, n08 x2, n12 x2 parameters)
+  uv run pytest $IDS tests/unit/architecture/test_closed_world_tier_gate.py tests/qualification/evol_x/gates/test_evol_x_closed_world_gates.py tests/qualification/evol_x/gates/test_evol_x_closed_world_smoke.py -q --tb=short
+  Result: 117 passed in 1260.76s (0:21:00), exit 0. 0 failed, 0 skipped, 0 errors.
+  All three listed files exist at X.
+
+Run 2 (full tests/qualification/evol_x): NOT RUN. Condition of plan step 4 / design step 3 is false: the S1 diff does
+  not touch closed-world inventory construction (build_closed_world_inventory, node/edge/digest, extractor manifest).

@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-04T12:00:00+00:00",
+  "tested_sha": "29b9438b2462a9ae4db86e35a80e60ee51f46c2d",
+  "moa_count": 57,
+  "dispositions": {
+    "ALREADY_CORRECTED_VERIFIED": 5,
+    "BLOCKED_EXACT_AUTHORITY": 12,
+    "BLOCKED_FORMAL_ACCEPTANCE": 1,
+    "OWNER_PATCH_DELIVERED": 26,
+    "PARTIAL_OWNER_PATCH": 13
+  },
+  "session": "EC | S6 | T-IGX-098-D-B1",
+  "session_start_utc": "2026-12-04T00:00:00+00:00",
+  "residuals_closed_this_session": [
+    "EQOA-A4-021"
+  ]
+}

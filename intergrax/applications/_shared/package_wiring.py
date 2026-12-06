@@ -4,7 +4,13 @@
 
 from __future__ import annotations
 
+import atexit
+import contextlib
 import json
+import shutil
+import tempfile
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from intergrax.applications._shared.capability_graph_wiring import EnvironmentCapabilityGraphView
@@ -41,22 +47,44 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.architecture.capability_graph_applications import application_capability_node_id
 from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
 from intergrax.tools.registry.factory import enabled_tool_ids_for_profile
 
 PACKAGE_GATE_TENANT_ID = "ci-package-gate-tenant"
+PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT = "http://127.0.0.1:0/v1/logs"
+_PACKAGE_GATE_SANDBOX_PREFIX = "igx-package-gate-sandbox-"
+_SIDE_EFFECT_TOOL_PREFIXES = ("sandbox.", "workspace.", "gitlab.", "websearch.")
+
+_active_package_gate_qualifications: list[PackageGateQualificationRun] = []
 
 
-def package_gate_integration_profile() -> IntegrationProfile:
-    """Lab bindings for CI package/capability gates (RAG vector store without vendor embedding)."""
+def package_gate_integration_profile(env: ApplicationEnvironmentProfile) -> IntegrationProfile:
+    """CI package-gate bindings: STABLE Qdrant under guarded posture, in-memory vector store for LAB."""
+    from intergrax.applications._shared.wiring_posture import wiring_fails_closed
     from intergrax.integrations.contracts.integration_profile import (
         DOCLING,
         INMEMORY,
         LOG,
+        QDRANT,
         SQLITE,
     )
+    from intergrax.integrations.contracts.ref import normalize_integration_binding
+    from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 
+    if wiring_fails_closed(env):
+        return IntegrationProfile(
+            relational_store=SQLITE,
+            notification_channel=LOG,
+            document_parser=DOCLING,
+            # Explicit binding so gate wiring never falls back to INTERGRAX_EMBEDDING_PROVIDER (binds offline).
+            embedding_provider=normalize_integration_binding(lab_embedding_provider_slug()),
+            vector_store=QDRANT,
+            options={QDRANT.slug: {"tenant_id": PACKAGE_GATE_TENANT_ID}},
+        )
     return IntegrationProfile(
         relational_store=SQLITE,
         notification_channel=LOG,
@@ -65,19 +93,179 @@ def package_gate_integration_profile() -> IntegrationProfile:
     )
 
 
-def package_gate_environment(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
-    """Lab integration swap for CI package closure checks (no vendor drivers required)."""
+@dataclass
+class PackageGateQualificationRun:
+    """One CI package-gate qualification run with owned temporary sandbox resources."""
+
+    metadata_env: ApplicationEnvironmentProfile
+    composition_env: ApplicationEnvironmentProfile
+    _qualification_root: Path | None = field(default=None, repr=False)
+    _released: bool = field(default=False, init=False, repr=False)
+
+    def release(self) -> None:
+        if self._released:
+            return
+        root = self._qualification_root
+        if root is not None and root.is_dir():
+            shutil.rmtree(root)
+        self._qualification_root = None
+        self._released = True
+        try:
+            _active_package_gate_qualifications.remove(self)
+        except ValueError:
+            pass
+
+
+def _package_gate_has_side_effect_tools(env: ApplicationEnvironmentProfile) -> bool:
+    enabled = set(env.tool_profile.enabled)
+    for bundle in env.tool_profile.enabled_bundles:
+        enabled.add(bundle)
+    return any(tool_id.startswith(_SIDE_EFFECT_TOOL_PREFIXES) or tool_id == "sandbox.exec" for tool_id in enabled)
+
+
+def _shipped_bundles_referenced_by_package_gate_profile(
+    env: ApplicationEnvironmentProfile,
+) -> list[str]:
+    from intergrax.tools.registry.shipped_plugins import shipped_tool_bundle_ids
+
+    shipped = shipped_tool_bundle_ids()
+    profile = env.tool_profile
+    if profile.register_all_catalog_bundles:
+        return sorted(shipped)
+    referenced: set[str] = set()
+    for bundle_id in profile.enabled_bundles:
+        normalized = bundle_id.strip().lower()
+        if normalized and normalized in shipped:
+            referenced.add(normalized)
+    return sorted(referenced)
+
+
+def _ensure_package_gate_tool_catalog_for_qualification(
+    env: ApplicationEnvironmentProfile,
+) -> None:
+    """Register shipped bundles required before sandbox admission resolves bundle members."""
+    from intergrax.tools.registry.bootstrap import register_default_tools
+    from intergrax.tools.registry.catalog import is_tool_bundle_registered
+
+    profile = env.tool_profile
+    if profile.register_all_catalog_bundles:
+        bundle_ids = _shipped_bundles_referenced_by_package_gate_profile(env)
+        missing = [bid for bid in bundle_ids if not is_tool_bundle_registered(bid)]
+        if missing:
+            register_default_tools(bundle_ids=missing)
+        return
+
+    missing = [
+        bid for bid in _shipped_bundles_referenced_by_package_gate_profile(env) if not is_tool_bundle_registered(bid)
+    ]
+    if missing:
+        register_default_tools(bundle_ids=missing)
+
+
+def _package_gate_requires_sandbox_root(gate_env: ApplicationEnvironmentProfile) -> bool:
+    from intergrax.applications._shared.sandbox_wiring import product_requires_sandbox
+    from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+
+    _ensure_package_gate_tool_catalog_for_qualification(gate_env)
+    if product_requires_sandbox(gate_env):
+        return True
+    if wiring_fails_closed(gate_env) and gate_env.sandbox is not None and gate_env.sandbox.enable_exec_tool:
+        return True
+    if wiring_fails_closed(gate_env) and _package_gate_has_side_effect_tools(gate_env):
+        return True
+    return False
+
+
+def package_gate_metadata_environment(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
+    """Deterministic package-gate projection (integration + qualification OTLP only).
+
+    Does not inject a sandbox root or change posture, sandbox enablement, or other source fields.
+    """
     return env.model_copy(
         update={
-            "integration_profile": package_gate_integration_profile(),
-            "meta": env.meta.model_copy(
-                update={
-                    "execution_mode": ExecutionMode.BALANCED,
-                    "application_profile": ApplicationProfile.LAB,
-                },
+            "integration_profile": package_gate_integration_profile(env),
+            "observability_profile": env.observability_profile.model_copy(
+                update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
             ),
         },
     )
+
+
+def _compose_package_gate_environment(
+    metadata_env: ApplicationEnvironmentProfile,
+) -> tuple[ApplicationEnvironmentProfile, Path | None]:
+    from intergrax.contracts.sandbox_profile import SandboxProfile
+
+    if not _package_gate_requires_sandbox_root(metadata_env):
+        return metadata_env, None
+    sandbox = metadata_env.sandbox
+    if sandbox is not None and sandbox.root is not None:
+        return metadata_env, None
+    sandbox = sandbox or SandboxProfile()
+    qualification_root = Path(tempfile.mkdtemp(prefix=_PACKAGE_GATE_SANDBOX_PREFIX))
+    qualification_root.mkdir(parents=True, exist_ok=True)
+    composition_env = metadata_env.model_copy(
+        update={
+            "sandbox": sandbox.model_copy(update={"root": qualification_root}),
+        },
+    )
+    return composition_env, qualification_root
+
+
+def _register_package_gate_qualification(run: PackageGateQualificationRun) -> None:
+    _active_package_gate_qualifications.append(run)
+
+
+@contextlib.contextmanager
+def package_gate_qualification(
+    env: ApplicationEnvironmentProfile,
+) -> Iterator[PackageGateQualificationRun]:
+    """Isolate one package-gate qualification run and release temporary resources."""
+    metadata_env = package_gate_metadata_environment(env)
+    composition_env, qualification_root = _compose_package_gate_environment(metadata_env)
+    run = PackageGateQualificationRun(
+        metadata_env=metadata_env,
+        composition_env=composition_env,
+        _qualification_root=qualification_root,
+    )
+    _register_package_gate_qualification(run)
+    try:
+        yield run
+    finally:
+        run.release()
+
+
+def package_gate_qualification_release(run: PackageGateQualificationRun) -> None:
+    """Release a package-gate qualification run started via :func:`package_gate_environment`."""
+    run.release()
+
+
+def release_all_package_gate_qualifications() -> None:
+    """Release every active package-gate qualification run (process shutdown helper)."""
+    for run in tuple(_active_package_gate_qualifications):
+        run.release()
+    _active_package_gate_qualifications.clear()
+
+
+def package_gate_environment(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
+    """Start an owned qualification run and return its composition environment.
+
+    Prefer :func:`package_gate_qualification` or :func:`package_gate_metadata_environment`
+    for deterministic package metadata. Callers that only need package projection should use
+    ``metadata_env`` from :func:`package_gate_qualification`.
+    """
+    metadata_env = package_gate_metadata_environment(env)
+    composition_env, qualification_root = _compose_package_gate_environment(metadata_env)
+    run = PackageGateQualificationRun(
+        metadata_env=metadata_env,
+        composition_env=composition_env,
+        _qualification_root=qualification_root,
+    )
+    _register_package_gate_qualification(run)
+    return composition_env
+
+
+atexit.register(release_all_package_gate_qualifications)
 
 
 def package_id_for_app(app_id: str) -> str:
@@ -408,3 +596,39 @@ def _validate_graph_spec_capabilities(
         violations.append(str(exc))
 
     return violations
+
+
+_PACKAGE_GATE_MEMORY_QUALIFICATION_PREFIX = "igx-package-gate-memory-qual-"
+_package_gate_memory_admission_cache: list[MemoryProviderAdmissionEvidenceContext] = []
+
+
+def package_gate_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceContext:
+    """Qualify the built-in durable SQLite memory providers once per gate process (T-IGX-125-A).
+
+    Runs the canonical UserProfile suite plus restart-reopen proofs in an owned temp root and
+    returns platform-owned admission evidence. Failed proofs produce non-qualified / non-durable
+    evidence, so STRICT/PRODUCT admission still fails closed.
+    """
+    if _package_gate_memory_admission_cache:
+        return _package_gate_memory_admission_cache[0]
+    import asyncio
+    import uuid
+    from datetime import UTC, datetime
+
+    from intergrax.applications._shared.memory_builtin_qualification import (
+        qualify_builtin_sqlite_memory_providers,
+    )
+
+    root = Path(tempfile.mkdtemp(prefix=_PACKAGE_GATE_MEMORY_QUALIFICATION_PREFIX))
+    try:
+        result = asyncio.run(
+            qualify_builtin_sqlite_memory_providers(
+                root,
+                qualification_run_id=f"package-gate-memory-{uuid.uuid4().hex}",
+                reference_time_iso=datetime.now(UTC).isoformat(),
+            ),
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    _package_gate_memory_admission_cache.append(result.admission_evidence)
+    return result.admission_evidence

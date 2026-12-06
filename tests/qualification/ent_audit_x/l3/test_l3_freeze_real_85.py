@@ -7,6 +7,7 @@ import pytest
 from intergrax.platform.enterprise_audit.baseline import candidate_baseline_path
 from intergrax.platform.enterprise_audit.contracts import AuditMode, EnterpriseAuditExitCode
 from intergrax.platform.enterprise_audit.digests import manifest_digest
+from intergrax.platform.enterprise_audit.manifest import load_default_manifest
 from intergrax.platform.enterprise_audit.runner import EnterpriseAuditRunner
 
 
@@ -18,7 +19,7 @@ def _repo_root():
 def test_l3_first_candidate_freeze_85_no_accepted_baseline(tmp_path) -> None:
     """First FREEZE candidate: bootstrap only; no accepted baseline authority."""
     if os.environ.get("ENT_AUDIT_RUN_L3_FREEZE") != "1":
-        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE 85/85 (long-running)")
+        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)")
     root = _repo_root()
     baseline_dir = tmp_path / "baseline"
     baseline_dir.mkdir()
@@ -30,8 +31,8 @@ def test_l3_first_candidate_freeze_85_no_accepted_baseline(tmp_path) -> None:
         bootstrap_baseline=True,
         certifying_run=True,
     )
-    assert manifest.checks_planned == 85
-    assert manifest.checks_executed == 85
+    assert manifest.checks_planned == len(load_default_manifest())
+    assert manifest.checks_executed == len(load_default_manifest())
     assert manifest.checks_skipped == 0
     assert manifest.coverage_label == "FULL"
     assert code is EnterpriseAuditExitCode.CLEAN
@@ -44,7 +45,7 @@ def test_l3_first_candidate_freeze_85_no_accepted_baseline(tmp_path) -> None:
 def test_l3_laboratory_normal_freeze_85_synthetic_accepted_fixture(tmp_path) -> None:
     """Laboratory-only: synthetic accepted fixture — not operator OD-ENT-01 acceptance."""
     if os.environ.get("ENT_AUDIT_RUN_L3_FREEZE") != "1":
-        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE 85/85 (long-running)")
+        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)")
     if os.environ.get("ENT_AUDIT_LAB_FREEZE") != "1":
         pytest.skip("Laboratory FREEZE requires ENT_AUDIT_LAB_FREEZE=1 (synthetic accepted fixture)")
     root = _repo_root()
@@ -72,8 +73,8 @@ def test_l3_laboratory_normal_freeze_85_synthetic_accepted_fixture(tmp_path) -> 
         baseline_dir=baseline_dir,
         certifying_run=True,
     )
-    assert manifest.checks_planned == 85
-    assert manifest.checks_executed == 85
+    assert manifest.checks_planned == len(load_default_manifest())
+    assert manifest.checks_executed == len(load_default_manifest())
     assert manifest.checks_skipped == 0
     assert code is EnterpriseAuditExitCode.CLEAN
 
@@ -84,7 +85,7 @@ def test_l3_production_normal_freeze_85_after_od_ent_01(tmp_path) -> None:
     if os.environ.get("ENT_AUDIT_OD_ENT_01") != "1":
         pytest.skip("Production FREEZE requires OD-ENT-01; do not treat lab fixture as production")
     if os.environ.get("ENT_AUDIT_RUN_L3_FREEZE") != "1":
-        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE 85/85 (long-running)")
+        pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)")
     root = _repo_root()
     baseline_dir = tmp_path / "baseline"
     baseline_dir.mkdir()
@@ -98,7 +99,7 @@ def test_l3_production_normal_freeze_85_after_od_ent_01(tmp_path) -> None:
         baseline_dir=baseline_dir,
         certifying_run=True,
     )
-    assert manifest.checks_executed == 85
+    assert manifest.checks_executed == len(load_default_manifest())
     assert code is EnterpriseAuditExitCode.CLEAN
 
 

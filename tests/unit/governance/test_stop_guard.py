@@ -76,13 +76,155 @@ def test_question_with_open_steps_is_blocked_and_names_next_step(root: Path) -> 
     assert "step two" in out["reason"] and "ESCALATION:" in out["reason"]
 
 
-def test_escalation_is_allowed(root: Path) -> None:
+def test_escalation_with_independent_open_step_is_blocked_once(root: Path) -> None:
+    # T-IGX-177-A (intentional): an escalation while another open step remains is blocked once.
+    out = _stop(root, "ESCALATION: missing access\n- need a token")
+    assert _blocked(out) and "- [!]" in out["reason"] and "next independent step" in out["reason"]
     assert _stop(root, "ESCALATION: missing access\n- need a token") == {}
     assert (root / ACTIVE).is_file()
 
 
-def test_plan_complete_is_allowed_and_clears_active_plan(root: Path) -> None:
+def test_escalation_without_unblocked_open_step_is_allowed(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - needs a token\n", encoding="utf-8")
+    assert _stop(root, "ESCALATION: missing access\n- need a token") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
+    assert _stop(root, "WAITING: CI on PR 42\n- resume when green") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_plan_complete_with_open_steps_is_blocked(root: Path) -> None:
+    # T-IGX-177-A (intentional): PLAN COMPLETE is refused while an unblocked open step remains.
+    out = _stop(root, "PLAN COMPLETE\nall done")
+    assert _blocked(out) and "step two" in out["reason"]
+    assert (root / ACTIVE).is_file()
+
+
+def test_plan_complete_without_open_steps_clears_active_plan(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [x] b\n", encoding="utf-8")
     assert _stop(root, "PLAN COMPLETE\nall done") == {}
+    assert not (root / ACTIVE).exists()
+
+
+def test_plan_complete_with_blocked_step_is_refused_and_plan_kept(root: Path) -> None:
+    # T-IGX-177-A review (intentional): a `- [!]` step is unfinished work, never PLAN COMPLETE.
+    (root / "plan.md").write_text("- [x] a\n- [!] b - blocked on access\n", encoding="utf-8")
+    out = _stop(root, "PLAN COMPLETE\nall done")
+    assert _blocked(out) and "ESCALATION" in out["reason"] and "blocked on access" in out["reason"]
+    assert (root / ACTIVE).is_file()
+    assert _stop(root, "ESCALATION: missing access\n- need a token") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_blocked_steps_are_skipped_and_kept(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - no access\n- [ ] c\n", encoding="utf-8")
+    out = _stop(root, "Shall I go on?")
+    assert _blocked(out) and "step: c." in out["reason"] and "no access" not in out["reason"]
+    (root / "plan.md").write_text("- [x] a\n- [!] b - no access\n", encoding="utf-8")
+    assert _stop(root, "finished") == {}
+    assert (root / ACTIVE).is_file()  # a blocked step is not done: the plan stays
+
+
+def test_other_session_stop_is_allowed_silently(root: Path) -> None:
+    base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Continue?"}
+    assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
+    assert _stop_raw(root, {**base, "session_id": "other-2"}) == {}
+    assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
+    # T-IGX-178-A (intentional): restarting the same plan keeps the owner, so session B is still not bound to it.
+    assert _cli(root, "start", str(root / "plan.md")).returncode == 0
+    assert _stop_raw(root, {**base, "session_id": "other-2"}) == {}
+    assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
+
+
+def _owned(root: Path) -> Path:
+    base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Continue?"}
+    assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
+    other = root / "other.md"
+    other.write_text("- [ ] x\n- [ ] y\n", encoding="utf-8")
+    return other
+
+
+def test_other_session_cannot_replace_or_clear_a_live_plan(root: Path) -> None:
+    other = _owned(root)
+    start = _cli(root, "start", str(other))
+    assert start.returncode == 3 and "owner-1" in start.stderr
+    assert _cli(root, "start", str(other), "--session", "other-2").returncode == 3
+    stop = _cli(root, "stop", "--session", "other-2")
+    assert stop.returncode == 3 and (root / ACTIVE).is_file()
+    assert "plan.md" in (root / ACTIVE).read_text(encoding="utf-8")
+
+
+def test_owner_or_takeover_may_replace_or_clear(root: Path) -> None:
+    other = _owned(root)
+    assert _cli(root, "start", str(other), "--session", "owner-1").returncode == 0
+    assert "other.md" in (root / ACTIVE).read_text(encoding="utf-8")
+    state = json.loads((root / ".tmp/session/autonomy/stop-state.json").read_text(encoding="utf-8"))
+    assert state.get("owner") == "owner-1"
+    assert _cli(root, "stop", "--takeover").returncode == 0 and not (root / ACTIVE).exists()
+
+
+def test_start_session_binds_owner(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+    plan = tmp_path / "p.md"
+    plan.write_text("- [ ] a\n- [ ] b\n", encoding="utf-8")
+    assert _cli(tmp_path, "start", str(plan), "--session", "me-1").returncode == 0
+    base = {"hook_event_name": "Stop", "cwd": str(tmp_path), "last_assistant_message": "q"}
+    assert _stop_raw(tmp_path, {**base, "session_id": "other-2"}) == {}
+    assert _blocked(_stop_raw(tmp_path, {**base, "session_id": "me-1"}))
+
+
+def test_nested_worktree_does_not_see_the_outer_plan(root: Path) -> None:
+    nested = root / "_wt" / "repo" / "slug"
+    nested.mkdir(parents=True)
+    (nested / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+    assert _stop(root, "q", cwd=nested) == {}
+    assert _blocked(_stop(root, "q", cwd=root / "_wt"))  # still inside the outer checkout
+
+
+def _autostart(root: Path, payload: dict) -> dict:
+    done = subprocess.run(
+        [sys.executable, str(HOOK), "autostart"],
+        input=json.dumps({"cwd": str(root), "tool_name": "ExitPlanMode", **payload}),
+        capture_output=True,
+        text=True,
+        cwd=root,
+        env=_env(),
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout) if done.stdout.strip() else {}
+
+
+def test_autostart_from_path_and_from_plan_text(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+    plan = tmp_path / "p.md"
+    plan.write_text("- [ ] a\n- [ ] b\n", encoding="utf-8")
+    out = _autostart(tmp_path, {"session_id": "s-1", "tool_input": {"planFilePath": str(plan)}})
+    assert "active plan" in out["hookSpecificOutput"]["additionalContext"]
+    assert "p.md" in (tmp_path / ACTIVE).read_text(encoding="utf-8")
+    base = {"hook_event_name": "Stop", "cwd": str(tmp_path), "last_assistant_message": "q"}
+    assert _stop_raw(tmp_path, {**base, "session_id": "s-2"}) == {}  # bound to s-1
+    (tmp_path / ACTIVE).unlink()
+    plans = tmp_path / "agent-env" / "plans"
+    plans.mkdir(parents=True)
+    body = "# Plan X\n- [ ] first\n- [ ] second\n"
+    (plans / "x.md").write_text(body, encoding="utf-8")
+    out = _autostart(tmp_path, {"session_id": "s-3", "tool_input": {"plan": body}})
+    assert out and "x.md" in (tmp_path / ACTIVE).read_text(encoding="utf-8")
+
+
+def test_autostart_never_takes_over_or_starts_single_step_plans(root: Path) -> None:
+    other = root / "o.md"
+    other.write_text("- [ ] a\n- [ ] b\n", encoding="utf-8")
+    assert _autostart(root, {"session_id": "s-9", "tool_input": {"planFilePath": str(other)}}) == {}
+    assert "plan.md" in (root / ACTIVE).read_text(encoding="utf-8")
+    (root / ACTIVE).unlink()
+    single = root / "s.md"
+    single.write_text("- [ ] only\n", encoding="utf-8")
+    assert _autostart(root, {"session_id": "s-9", "tool_input": {"planFilePath": str(single)}}) == {}
+    assert _autostart(root, {"session_id": "s-9", "tool_name": "Bash", "tool_input": {"path": str(other)}}) == {}
     assert not (root / ACTIVE).exists()
 
 
@@ -188,6 +330,7 @@ def test_completed_status_with_visible_message_still_blocks(root: Path) -> None:
 
 
 def test_visible_escalation_is_allowed_with_native_status(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - forbidden action\n", encoding="utf-8")
     assert _stop_raw(root, {"status": "completed", "last_assistant_message": "ESCALATION: forbidden action"}) == {}
 
 
@@ -225,3 +368,10 @@ def test_high_loop_count_does_not_replace_the_stall_limit(root: Path) -> None:
     out = _stop_raw(root, {"status": "completed", "loop_count": 50, "last_assistant_message": "still working"})
     assert _blocked(out)
     assert "followup_message" not in out
+
+
+def test_worktree_root_wins_over_the_project_dir_variable(root: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+    worktree = tmp_path_factory.mktemp("wt")
+    (worktree / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+    assert _stop(root, "q", cwd=worktree, CLAUDE_PROJECT_DIR=str(root)) == {}
+    assert _blocked(_stop(root, "q", cwd=root, CLAUDE_PROJECT_DIR=str(worktree)))

@@ -3,15 +3,16 @@
 
 from __future__ import annotations
 
-from datetime import timezone
+from collections.abc import Sequence
+from datetime import UTC
 from enum import Enum
-from typing import Optional, Sequence, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.session.chat_session import ChatSession
+from intergrax.runtime.nexus.session.session_profile_instructions import build_consolidation_diag
 from intergrax.runtime.nexus.tracing.session.session_consolidation_diag import SessionConsolidationDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
-from intergrax.runtime.nexus.session.session_profile_instructions import build_consolidation_diag
 from intergrax.runtime.user_profile.session_memory_consolidation_service import (
     SessionMemoryConsolidationService,
 )
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 
 
-class SessionConsolidationReason(str, Enum):
+class SessionConsolidationReason(str, Enum):  # noqa: UP042
     """Triggers for session memory consolidation (JSON-serializable values)."""
 
     MID_SESSION = "mid_session"
@@ -39,7 +40,7 @@ class SessionMemoryConsolidationCoordinator:
     def __init__(
         self,
         *,
-        service: Optional[SessionMemoryConsolidationService],
+        service: SessionMemoryConsolidationService | None,
         user_turns_interval: int,
         cooldown_seconds: int,
         consolidation_mode: str = "manual",
@@ -82,7 +83,7 @@ class SessionMemoryConsolidationCoordinator:
         user_id: str,
         session_id: str,
         messages: Sequence[ChatMessage],
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
     ) -> SessionConsolidationDiagV1:
         if self._service is None:
             return build_consolidation_diag(())
@@ -100,7 +101,7 @@ class SessionMemoryConsolidationCoordinator:
         session: ChatSession,
         *,
         reason: SessionConsolidationReason,
-        turn: Optional[int] = None,
+        turn: int | None = None,
     ) -> None:
         session.last_consolidated_at = SystemTimeProvider.utc_now()
         session.last_consolidated_reason = reason.value
@@ -129,6 +130,6 @@ class SessionMemoryConsolidationCoordinator:
         if last_dt is None:
             return True
         if last_dt.tzinfo is None:
-            last_dt = last_dt.replace(tzinfo=timezone.utc)
+            last_dt = last_dt.replace(tzinfo=UTC)
         elapsed = (SystemTimeProvider.utc_now() - last_dt).total_seconds()
         return elapsed >= cooldown

@@ -1,0 +1,37 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_______________ test_p2c_01_positive_http_admission_continuity ________________
+tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:389: in test_p2c_01_positive_http_admission_continuity
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = <Response [502 Bad Gateway]>.status_code
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+_______________ test_p2c_03_release_after_successful_execution ________________
+tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:445: in test_p2c_03_release_after_successful_execution
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = <Response [502 Bad Gateway]>.status_code
+______________ test_p2c_04_release_after_inner_execution_failure ______________
+tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:469: in test_p2c_04_release_after_inner_execution_failure
+    assert "RuntimeError" in response.json()["detail"]
+E   AssertionError: assert 'RuntimeError' in 'run_error: CriticalEventDeliveryError'
+__________________ test_p2c_05_identity_and_scope_continuity __________________
+tests\qualification\prod_q\test_prod_q_r1_r7_q_p2_c_http_execution_admission.py:632: in test_p2c_05_identity_and_scope_continuity
+    assert response.status_code == 200
+E   assert 502 == 200
+E    +  where 502 = <Response [502 Bad Gateway]>.status_code
+============================== warnings summary ===============================
+intergrax\applications\_shared\venv_bundle_runtime_agent_factory_resolver.py:166
+  D:\Projekty\intergrax\intergrax\applications\_shared\venv_bundle_runtime_agent_factory_resolver.py:166: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    return _OriginalBuiltinImport(name, globals, locals, fromlist, level)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: D:\Projekty\intergrax\.tmp\session\codex\ec-acceleration-03\p2c-diagnostic.xml -
+=========================== short test summary info ===========================
+FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py::test_p2c_01_positive_http_admission_continuity
+FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py::test_p2c_03_release_after_successful_execution
+FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py::test_p2c_04_release_after_inner_execution_failure
+FAILED tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py::test_p2c_05_identity_and_scope_continuity
+4 failed, 3 deselected, 1 warning in 56.82s

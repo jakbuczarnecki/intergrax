@@ -19,14 +19,19 @@ from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapt
 from intergrax.applications._shared.colocated_serving_runtime_composition import (
     ColocatedServingActivationCommitResolutionError,
     ColocatedServingAdmissionTopologyError,
-    close_colocated_serving_execution_admission_on_strict_session_close,
     begin_colocated_serving_execution_drain_on_strict_session_close,
-    revoke_colocated_serving_execution_admission_fail_closed_on_strict_session_close,
     bind_colocated_serving_runtime_after_activation,
+    close_colocated_serving_execution_admission_on_strict_session_close,
     resolve_traffic_serving_activation_commit,
+    revoke_colocated_serving_execution_admission_fail_closed_on_strict_session_close,
 )
 from intergrax.applications._shared.deploy_activate_pipeline import (
     ReferenceProductionLifecycleGovernanceBlockedError,
+)
+from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
+    cleanup_errors_from_close_failure,
+    raise_grouped_exceptions,
+    raise_primary_with_cleanup_errors,
 )
 from intergrax.applications._shared.production_control_plane_governance_wiring import (
     ProductionControlPlaneGovernance,
@@ -41,14 +46,6 @@ from intergrax.applications._shared.production_lifecycle import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
-from intergrax.contracts.governed_external_work_host_store_lifecycle import (
-    OwnedGovernedExternalWorkHostStoreBundle,
-)
-from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
-    cleanup_errors_from_close_failure,
-    raise_grouped_exceptions,
-    raise_primary_with_cleanup_errors,
-)
 from intergrax.applications._shared.production_process_lifecycle import (
     ProductionProcessLifecycle,
     ProductionServingReconciliationError,
@@ -58,15 +55,18 @@ from intergrax.applications._shared.production_process_serving_reconciliation im
     RECONCILIATION_OUTCOME_READY,
     ProductionServingReconciliationResult,
 )
+from intergrax.applications._shared.production_registry_projection_input_bundle import (
+    resolve_production_artifact_root,
+)
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
 from intergrax.applications._shared.serving_runtime_handoff import ServingRuntimeHandoff
 from intergrax.applications._shared.venv_bundle_colocated_serving_unit_runtime_accessor import (
     VenvBundleColocatedServingUnitRuntimeAccessor,
 )
-from intergrax.applications._shared.production_registry_projection_input_bundle import (
-    resolve_production_artifact_root,
-)
 from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.governed_external_work_host_store_lifecycle import (
+    OwnedGovernedExternalWorkHostStoreBundle,
+)
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
@@ -176,8 +176,7 @@ class StrictProductionServingSession:
             )
         if self.lifecycle._process_closed:
             raise StrictProductionServingLauncherError(
-                "strict production serving session close incomplete; "
-                "process lifecycle resources already released",
+                "strict production serving session close incomplete; process lifecycle resources already released",
             )
         try:
             self._close_strict_production_serving_session_resources()
@@ -385,9 +384,7 @@ def open_strict_production_serving_session(
         ProductionProcessComposition,
     ]
     | None = None,
-    owned_governed_external_work_host_store_bundle: (
-        OwnedGovernedExternalWorkHostStoreBundle | None
-    ) = None,
+    owned_governed_external_work_host_store_bundle: (OwnedGovernedExternalWorkHostStoreBundle | None) = None,
 ) -> StrictProductionServingSession:
     """
     Open one strict production serving session: lifecycle, reconciliation, handoff binding.
@@ -404,8 +401,7 @@ def open_strict_production_serving_session(
         revision = activation_intent.projection_input.runtime_revision
         if (
             revision.application_id != environment.application_id
-            or revision.application_environment_id
-            != environment.application_environment_id
+            or revision.application_environment_id != environment.application_environment_id
         ):
             raise StrictProductionServingLauncherError(
                 "activation intent revision scope does not match serving environment",
@@ -424,12 +420,8 @@ def open_strict_production_serving_session(
                 provider_invocation_db=storage.provider_invocation_db,
                 application_composition=application_composition,
                 composition_builder=composition_builder,
-                owned_governed_external_work_host_store_bundle=(
-                    owned_governed_external_work_host_store_bundle
-                ),
-                serving_reconciliation_targets=(
-                    (environment.application_id, environment.application_environment_id),
-                ),
+                owned_governed_external_work_host_store_bundle=(owned_governed_external_work_host_store_bundle),
+                serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
             )
         except ProductionServingReconciliationError as reconcile_exc:
             raise StrictProductionServingLauncherError(str(reconcile_exc)) from reconcile_exc
@@ -460,15 +452,11 @@ def open_strict_production_serving_session(
         )
         lifecycle.composition = updated
         handoff = updated.serving_runtime_handoff
-        admission_eligible = (
-            handoff is not None and handoff.colocated_execution_admission is not None
-        )
+        admission_eligible = handoff is not None and handoff.colocated_execution_admission is not None
         readiness = StrictProductionServingReadiness(
             process_lifecycle_open=True,
             production_dependencies_validated=True,
-            serving_state_reconciled=(
-                reconciliation.evidence.outcome is RECONCILIATION_OUTCOME_READY
-            ),
+            serving_state_reconciled=(reconciliation.evidence.outcome is RECONCILIATION_OUTCOME_READY),
             serving_handoff_bound=handoff is not None,
             execution_admission_eligible=admission_eligible,
             ready_for_traffic=handoff is not None and admission_eligible,

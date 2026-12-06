@@ -30,3 +30,6 @@ docs/project/maintainers/qualification/IIAC_SESSION_HANDOFF_RECORD_2026_11_05_CE
 # committed with LF blobs but digested as CRLF, so it is left on the default attribute and is waived explicitly in the tests.
 docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_*/** -text
 docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_89c76eb7b53a0a3ce6f75ab395cf4a2802638a91/** !text
+
+# L0 byte budget and pins are LF-based regardless of checkout EOL (T-IGX-100-A W1.1)
+agent-env/rules/*.md text eol=lf

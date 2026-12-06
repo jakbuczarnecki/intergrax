@@ -1,0 +1,122 @@
+# T-IGX-145-A / T-IGX-152-A guarded agent merge policy (read by scripts/governance/agent_merge.py from the fetched
+# origin/development, never from the working tree).
+# This file is itself a protected surface: a PR that changes it is always Operator-merged.
+# Patterns are case-folded and matched with fnmatchcase ("*" crosses "/"). Entries ending in "/" are directory
+# prefixes. A path is agent-mergeable only when it matches agent_mergeable and no never_agent_mergeable or
+# protected_paths entry (default deny: everything else, e.g. AGENTS.md, CLAUDE.md, .cursor/, .claude/, .codex/,
+# .githooks/, .github/, scripts/, agent-env/, pyproject.toml, uv.lock, governance/ other than tickets).
+schema: intergrax.agent_merge_policy.v1
+base_branch: development
+
+agent_mergeable:
+  - intergrax/
+  - agents/
+  - applications/
+  - tests/
+  - docs/
+  - coordination/*/SPEC.md
+  - coordination/*/REPORT.md
+  # Tickets and plans fall under the approval-block rule in agent_merge.py (other tickets' protected fields -> exit 3).
+  - governance/tickets/T-IGX-*.md
+  - governance/tickets/plans/PLAN_T-IGX-*.md
+
+# Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
+never_agent_mergeable:
+  - tests/unit/governance/
+  - "**/conftest.py"
+  - conftest.py
+  - docs/*delegation*
+  - docs/*decision_register*
+  - docs/*/operator_decisions/*
+  - docs/*authorization_record*
+  - docs/project/technical/devos/
+  - docs/project/technical/guides/agent_*.md
+  - docs/project/technical/guides/cursor_token_setup.md
+  - docs/project/technical/guides/enterprise_quality_workflow.md
+  - docs/project/maintainers/bootstrap/
+  - governance/POLICY-HIERARCHY.md
+  # Operator / certification state loaded by a CI gate or verifier (docs/ literals in scripts/governance|maintenance|ci).
+  - docs/project/maintainers/qualification/iiac_*
+  - docs/project/maintainers/qualification/integrax_internal_independent_agent_certification_*
+  - docs/project/maintainers/qualification/schemas/
+  - docs/project/maintainers/qualification/examples/
+  - docs/project/maintainers/qualification/arch_freeze_sha_ladder.md
+  - docs/project/maintainers/qualification/arch_freeze_frz_acceptance_matrix.md
+  - docs/project/maintainers/qualification/arch_freeze_b1_mandatory_dispositions.json
+  - docs/project/maintainers/qualification/pdc_to_arch_freeze_residual_qualification.md
+  - docs/project/maintainers/qualification/enterprise_debt_register/
+  - docs/project/maintainers/qualification/ent_audit_x/od_ent_02_*
+  - docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/known_red_register.v1.json
+  - docs/project/maintainers/qualification/arch_freeze_program/sources.sha256
+  - docs/project/maintainers/qualification/arch_freeze_program/mep-af2_v2.1.md
+  - docs/project/maintainers/qualification/arch_freeze_program/operator_*
+  - docs/project/maintainers/qualification/arch_freeze_program/manifests/
+  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_*_result.json
+  - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md
+  # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
+  - docs/audit_results/
+
+protected_paths:
+  - .claude/settings*.json
+  - .claude/hooks/
+  - .cursor/hooks*
+  - scripts/hooks/
+  - agent-env/rules/
+  - agent-env/agents/
+  - agent-env/skills/igx-autonomy/
+  - agent-env/skills/igx-run-plan/
+  - governance/agent-control-plane/
+  - governance/TRUSTED_POLICY_PIN.yaml
+  - governance/merge_policy/
+  - tests/unit/governance/test_claude_surface_unchanged.py
+  - tests/unit/governance/fixtures/team_settings_base.json
+  - tests/unit/governance/test_agent_merge_guard.py
+  - .github/
+  - scripts/governance/agent_merge.py
+  - scripts/governance/igx_gov/
+  # T-IGX-177-A: Operator mandates and their shared interpretation are Operator-merge-only; a mandate on
+  # origin/development is the Operator authorization for the packages inside it.
+  - governance/mandates/
+  - scripts/governance/mandate.py
+  - scripts/governance/sync_agent_env.py
+
+# Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a ticket PR. This guard only merges
+# into `development` (C6), so this list mirrors the `development` ruleset. `Regression gate / governance-fast` is not
+# in it (T-IGX-157-A): it is informational for `development` and stays required for `main` by its own ruleset.
+# Names are "<workflow name> / <job name>" as reported by `gh pr view --json statusCheckRollup`.
+# T-IGX-173-A: `development` requires three checks only (ticket Ref, tier boundaries, smoke); the other fast jobs
+# (governance-policy-pin, held-path-freeze, arch-freeze-manifest-drift, enterprise-debt-register, ent-audit-pr-gate)
+# still run on every PR and still block C3 while pending or red, but are no longer required to have run.
+required_checks:
+  - ticket-governance / ticket-governance
+  - Regression gate / ci-smoke
+  - boundary-gates / boundary-gates
+
+# Informational checks (T-IGX-157-A, T-IGX-169-A): the job still runs on every PR, but its result (pending, red or
+# missing) never blocks an agent merge into `development`. Listed because they are slow, are not required on
+# `development` (not in its ruleset, not in required_checks) and would otherwise hold every agent merge while pending:
+# governance-fast (~11 min), evol-x-b4-preflight (~8 min), ent-audit-fast (~11-17 min). Exact "<workflow name> /
+# <job name>" only; an entry must not also be in required_checks (invalid policy, exit 3). Any other non-green check
+# on the head still blocks (C3, fail-closed).
+informational_checks:
+  - Regression gate / governance-fast
+  - Regression gate / evol-x-b4-preflight
+  - Enterprise audit (ENT-AUDIT-X) / ent-audit-fast
+
+# Expected-red entries (Operator-merged). A red required check passes only when the check name and the
+# exact set of failing node IDs (JUnit of the exact head SHA) equal one entry and today (UTC) <= expires. Only
+# "Regression gate / governance-fast" is eligible (the only check that uploads JUnit). While it is informational
+# (above) no entry is needed: the mechanism stays for the case it is required again.
+# Entry fields: check, node_ids (exact pytest node IDs), stage (W0..W8), rung, expires (ISO date, UTC),
+# (stage and rung are type-checked provenance labels only; no stage is enforced),
+# register_ref (known_red_register.v1.json row id; cited reference only, not read for the decision).
+expected_red: []
+
+# File Exchange SPEC/REPORT PRs (D-4): only paths under coordination/, at most one SPEC.md or REPORT.md.
+file_exchange:
+  path_prefix: coordination/
+  required_checks:
+    - File Exchange / validate-file-exchange

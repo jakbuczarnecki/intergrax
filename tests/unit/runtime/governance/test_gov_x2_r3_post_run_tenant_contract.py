@@ -240,7 +240,8 @@ class _UaepPostRunTenantAgent(HarnessReferenceAgent):
             session_manager=build_in_memory_session_manager(),
         )
 
-    def get_steps(self) -> list[AgentStep]:
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        _ = context
         return [AgentStep(step_id="s1", step_name="only", step_index=0)]
 
     async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:

@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "plansDirectory": "agent-env/plans",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git push -u origin *)",
+      "Bash(git push origin *)",
+      "PowerShell(git push -u origin *)",
+      "PowerShell(git push origin *)",
+      "Bash(gh pr create *)",
+      "PowerShell(gh pr create *)",
+      "Bash(uv run python -m scripts.governance.igx_gov merge *)"
+    ],
+    "ask": [
+      "Bash(git checkout -b *)",
+      "Bash(git switch -c *)",
+      "Bash(git switch --detach *)",
+      "Bash(git checkout --detach *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Agent(general-purpose)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push origin development*)",
+      "Bash(git push -u origin development*)",
+      "Bash(gh pr merge *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push origin development*)",
+      "PowerShell(git push -u origin development*)",
+      "PowerShell(gh pr merge *)",
+      "Bash(git push *:development)",
+      "Bash(git push *:development *)",
+      "Bash(git push *:refs/heads/development*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(gh api *-X PUT*)",
+      "Bash(gh api *-XPUT*)",
+      "Bash(gh api *--method PUT*)",
+      "Bash(gh api *--method=PUT*)",
+      "Bash(gh api *-X PATCH*)",
+      "Bash(gh api *-X POST*)",
+      "Bash(gh api */git/refs*)",
+      "Bash(gh api */merges*)",
+      "Bash(gh api graphql *mutation*)",
+      "Bash(curl *api.github.com*)",
+      "Bash(wget *api.github.com*)",
+      "PowerShell(git push *:development)",
+      "PowerShell(git push *:development *)",
+      "PowerShell(git push *:refs/heads/development*)",
+      "PowerShell(git push *--no-verify*)",
+      "PowerShell(gh api *-X PUT*)",
+      "PowerShell(gh api *-XPUT*)",
+      "PowerShell(gh api *--method PUT*)",
+      "PowerShell(gh api *--method=PUT*)",
+      "PowerShell(gh api *-X PATCH*)",
+      "PowerShell(gh api *-X POST*)",
+      "PowerShell(gh api */git/refs*)",
+      "PowerShell(gh api */merges*)",
+      "PowerShell(gh api graphql *mutation*)",
+      "PowerShell(curl *api.github.com*)",
+      "PowerShell(wget *api.github.com*)",
+      "PowerShell(Invoke-RestMethod *api.github.com*)",
+      "PowerShell(Invoke-WebRequest *api.github.com*)",
+      "PowerShell(irm *api.github.com*)",
+      "PowerShell(iwr *api.github.com*)",
+      "PowerShell(*igx_gov merge*)",
+      "PowerShell(*agent_merge*)",
+      "PowerShell(*igx_gov review-record*)",
+      "PowerShell(*review_record*)"
+    ]
+  },
+  "skillOverrides": {
+    "igx-run-plan": "user-invocable-only",
+    "sfx-blueprint": "user-invocable-only",
+    "sfx-discover": "user-invocable-only",
+    "sfx-integration-setup": "user-invocable-only",
+    "sfx-present": "user-invocable-only",
+    "sfx-resolve": "user-invocable-only",
+    "sfx-session": "user-invocable-only",
+    "sfx-specify": "user-invocable-only",
+    "sfx-test-plan": "user-invocable-only",
+    "anthropic-skills:built-in-browser": "name-only",
+    "anthropic-skills:chrome-browser": "name-only",
+    "anthropic-skills:computer-use": "name-only",
+    "anthropic-skills:consolidate-memory": "name-only",
+    "anthropic-skills:deep-research": "name-only",
+    "anthropic-skills:docs": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:explain-usage": "name-only",
+    "anthropic-skills:google-workspace": "name-only",
+    "anthropic-skills:import-memory": "name-only",
+    "anthropic-skills:morning": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:setup-claude": "name-only",
+    "anthropic-skills:skill-creator": "name-only",
+    "anthropic-skills:xlsx": "name-only",
+    "artifact-capabilities": "name-only",
+    "artifact-design": "name-only",
+    "artifact-diagramming": "name-only",
+    "claude-api": "name-only",
+    "code-review": "name-only",
+    "dataviz": "name-only",
+    "fewer-permission-prompts": "name-only",
+    "igx-autonomy": "name-only",
+    "igx-devos-github-pr-workflow": "name-only",
+    "igx-devos-parallel-orchestration": "name-only",
+    "igx-devos-qc-orchestrator": "name-only",
+    "igx-devos-role-architect": "name-only",
+    "igx-devos-trace-record": "name-only",
+    "init": "name-only",
+    "intergrax-agent-roles": "name-only",
+    "intergrax-ci-hotfix": "name-only",
+    "intergrax-env-vendor-qualification": "name-only",
+    "intergrax-hep-step": "name-only",
+    "intergrax-independent-audit": "name-only",
+    "intergrax-iteration": "name-only",
+    "intergrax-micro-implement": "name-only",
+    "intergrax-scenario-factory": "name-only",
+    "keybindings-help": "name-only",
+    "loop": "name-only",
+    "plugin-authoring": "name-only",
+    "run": "name-only",
+    "schedule": "name-only",
+    "security-review": "name-only",
+    "simplify": "name-only",
+    "update-config": "name-only",
+    "workflow-authoring": "name-only"
+  },
+  "effortLevel": "medium",
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_bash_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__')) or (lambda s: sys.exit(2 if ('agent_merge' in s or 'review_record' in s or ('igx_gov' in s and ('merge' in s or 'review-record' in s))) else 0))(sys.stdin.read())\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" epoch"
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_read_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\" epoch"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys,runpy,pathlib;c=pathlib.Path.cwd();n='igx_stop_guard.py';p=next((q for q in [os.path.join(x,'scripts','hooks',n) for x in [os.environ.get('CLAUDE_PROJECT_DIR') or '.',*map(str,[c,*c.parents])]] if os.path.isfile(q)),None);p and (sys.argv.__setitem__(0,p),runpy.run_path(p,run_name='__main__'))\""
+          }
+        ]
+      }
+    ]
+  },
+  "bashOutputMaxChars": 12000
+}

@@ -1,0 +1,17 @@
+$ git rev-parse HEAD (pin)
+4fad6fe94883e46317235a2cdc1ee108b304cf6a
+$ uv run --frozen pytest tests/unit/architecture/test_rw_gates_transport_semantics.py
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0
+cachedir: build\pytest\16200-33a764ff\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\b6-pin
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collected 31 items
+
+tests\unit\architecture\test_rw_gates_transport_semantics.py ........... [ 35%]
+....................                                                     [100%]
+
+============================= 31 passed in 2.73s ==============================
+exit=0

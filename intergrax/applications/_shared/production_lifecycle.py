@@ -8,14 +8,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from intergrax.agent_distribution.activation import ActivationService
+from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
+from intergrax.agent_distribution.control_plane_governance import (
+    ApplicationEnvironmentTenantResolver,
+)
 from intergrax.agent_distribution.deployment import (
     FakeInMemoryRuntimeDeploymentAdapter,
     RuntimeDeploymentAdapter,
 )
-from intergrax.agent_distribution.runtime_revision_service import RuntimeRevisionService
 from intergrax.agent_distribution.effective_roster_authority import (
     EffectiveRosterAuthorityService,
 )
+from intergrax.agent_distribution.runtime_revision_service import RuntimeRevisionService
 from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedRuntimeDeploymentAdapter,
@@ -23,32 +27,28 @@ from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapt
 from intergrax.applications._shared.colocated_serving_runtime_composition import (
     validate_colocated_serving_admission_topology,
 )
-from intergrax.applications._shared.production_process_composition import (
-    ProductionProcessComposition,
+from intergrax.applications._shared.deploy_activate_pipeline import (
+    DeployActivatePipelineContext,
+    run_deploy_and_activate,
 )
 from intergrax.applications._shared.durable_registry_projection_input_store import (
     DescriptorBackedRegistryProjectionInputStore,
 )
-from intergrax.applications._shared.registry_projection import (
-    ApplicationRegistryProjectionCoordinator,
-    RegistryProjectionInputStore,
-)
-from intergrax.applications._shared.registry_projection_authority_resolver import (
-    RegistryProjectionAuthorityResolver,
-)
-from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
-from intergrax.agent_distribution.control_plane_governance import (
-    ApplicationEnvironmentTenantResolver,
-)
-from intergrax.applications._shared.deploy_activate_pipeline import (
-    DeployActivatePipelineContext,
-    run_deploy_and_activate,
+from intergrax.applications._shared.production_process_composition import (
+    ProductionProcessComposition,
 )
 from intergrax.applications._shared.reference_production_lifecycle import (
     ReferenceProductionLifecycleResult,
     ReferenceProductionLifecycleServices,
 )
-from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
+from intergrax.applications._shared.registry_projection import (
+    ApplicationRegistryProjectionCoordinator,
+    RegistryProjectionInputBundle,
+    RegistryProjectionInputStore,
+)
+from intergrax.applications._shared.registry_projection_authority_resolver import (
+    RegistryProjectionAuthorityResolver,
+)
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -160,8 +160,8 @@ def wire_production_lifecycle_services(
     )
     stores = composition.agent_platform_runtime.stores
     revision_store = durable_store_bundle.revision_store
-    projection_input_store: RegistryProjectionInputStore = (
-        build_descriptor_backed_projection_input_store(durable_store_bundle)
+    projection_input_store: RegistryProjectionInputStore = build_descriptor_backed_projection_input_store(
+        durable_store_bundle
     )
     descriptor_store = durable_store_bundle.projection_descriptor_store
     projection_coordinator = ApplicationRegistryProjectionCoordinator(

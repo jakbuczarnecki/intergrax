@@ -72,7 +72,10 @@ def test_builder_quickstart_linked_files_resolve(quickstart_text: str) -> None:
 
 def test_readme_start_building_routes_to_builder_quickstart() -> None:
     readme = README_PATH.read_text(encoding="utf-8")
-    assert "AI Engineer / Builder" in readme
+    route_start = readme.index("## Choose your route")
+    route_end = readme.index("## Explore the Intergrax Platform")
+    build_row = next(line for line in readme[route_start:route_end].splitlines() if line.startswith("| **Build**"))
+    assert "[Builder Quick Start](docs/project/builders/BUILDER_QUICKSTART.md)" in build_row
     assert "docs/project/builders/BUILDER_QUICKSTART.md" in readme
 
 
