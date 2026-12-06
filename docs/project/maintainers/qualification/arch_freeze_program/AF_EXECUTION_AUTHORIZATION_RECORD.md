@@ -1,12 +1,12 @@
 # ARCH-FREEZE execution authorization record (`development`, 2026-12-05)
 
-**Status:** UNSIGNED. Prepared under ticket 152-B (its plan in `governance/tickets/plans/`, decisions E-1..E-15 of the ARCH-FREEZE execution contract plan rev. 3, re-disposed in `../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`). The record grants nothing until the Operator signs the signature block below and merges the pull request that publishes it into `development`; the merge uses a merge commit, not a squash. Agents never sign, extend or amend this record. Assurance: `process_enforced`.
+**Status:** UNSIGNED. Prepared under ticket 152-B (its plan in `governance/tickets/plans/`, decisions E-1..E-15 of the ARCH-FREEZE execution contract plan rev. 3, re-disposed in `../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`). The record grants nothing until the signature block below is signed, by the Operator in person or by an `operator-delegate` session named in the block that neither implemented nor reviewed this record, acting on a verbatim-quoted Operator instruction, and the Operator merges the pull request that publishes it into `development`; the merge uses a merge commit, not a squash. No implementing or reviewing session signs this record; after the merge no agent extends or amends it. Assurance: `process_enforced`.
 
 ## Grant (E-1)
 
 Once signed and merged, this record is the only grant for ARCH-FREEZE execution. It authorizes only the tickets named in section Authorized tickets and in section Annex A, only within each ticket's own approved plan write set, and only through the canonical execution contract: `governance/agent-control-plane/role_registry.yaml`, `governance/agent-control-plane/task_lifecycle.yaml`, the ticket approval grammar and the guarded merge route `igx_gov merge` (merge policy `governance/merge_policy/protected_paths.yaml`, `scripts/governance/agent_merge.py`). The record restates no write set: each ticket's own approved plan digest governs it. A write-set amendment needs a new independent review and a delegate signature.
 
-It grants no authority over other roadmaps, protected surfaces, GitHub settings, environment or vendors. No session may self-sign, self-grant or extend it.
+It grants no authority over other roadmaps, protected surfaces, GitHub settings, environment or vendors. No implementing or reviewing session may sign it, and no session may self-grant or extend it.
 
 Ticket naming in this record: the full ticket form appears only for authorized tickets. Every other ticket is written in the short form `NNN-L` (for example `044-F (excluded)`, `152-A`, `152-B`).
 
@@ -180,9 +180,11 @@ Rows owned elsewhere: PT-S07 is VOID (ledger line 251, DP-67); EX-D7-03 is owned
 
 ## Signature (Operator)
 
-Approved: <Operator signs>
-Date: <Operator writes>
-Signed text: <commit SHA of this file named by the Operator>
+Approved: <operator @ ISO-8601 | operator-delegate @ ISO-8601>
+Delegation: <operator-delegate only: date and labelled English rendering of the Operator's verbatim instruction>
+Delegate session: <operator-delegate only: session id; must differ from the implementer and reviewer sessions>
+Date: <date>
+Signed text: <commit SHA of this file that is signed>
 
 ## Ancestry and merge rule
 
