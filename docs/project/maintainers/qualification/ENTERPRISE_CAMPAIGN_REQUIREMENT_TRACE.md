@@ -1,31 +1,57 @@
 # Enterprise Campaign requirement trace
 
-Snapshot: `8cde539138a572f1f40769ab906e75b509fa9bc9`. This is coverage/ownership accounting, not an accepted closure matrix. The source files are the authorities for literal original requirements; no historical procedural instruction is activated here. Acceptance references point to section 3 of [product roadmap](ENTERPRISE_CAMPAIGN_ROADMAP.md), or to the relevant external owner's canonical contract. Archived source rows retain all original text and provenance.
+Snapshot: `8cde539138a572f1f40769ab906e75b509fa9bc9`. This is coverage/ownership accounting, not an accepted closure matrix. The source files are the authorities for literal original requirements; no historical procedural instruction is activated here. Acceptance references point to section 6 of [product roadmap](ENTERPRISE_CAMPAIGN_ROADMAP.md), or to the relevant external owner's canonical contract. Archived source rows retain all original text and provenance.
 
 ## EC04 requirements
 
-| Source | Product acceptance |
-|---|---|
-| R01 | EC-01 |
-| R02 | EC-02 |
-| R03 | EC-03 |
-| R04 | EC-04 |
-| R05–09 | EC-05/06/07 |
-| R10–12 | EC-08 |
-| R13 | EC-09–13 |
-| R14 | EC-14 |
-| R15 | EC-15 |
-| R16 | EC-16 |
-| R17 | EC-17 |
-| R18 | EC-18 |
-| R19 | EC-19 |
-| R20 | EC-23 |
+This classification is binding. "Binding" elements are product or qualification conditions. "Not a roadmap condition" elements are historical procedure or one-time state; safeguards among them stay in force wherever the repository's own rules impose them, and this document neither repeats nor relaxes them. Literal text: [source record](enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md).
+| Source | Task | Binding | Not a roadmap condition |
+|---|---|---|---|
+| R01 | EC-01 | A GCA smoke obtained with `production_mode=False` is invalid; the non-qualifying GCA candidate is not part of the product. | Keeping a local checkpoint, changed-path inventory and others' uncommitted changes. |
+| R02 | EC-02 | All: the locked OpenTelemetry SDK contract behind the existing `OtlpTransportPort`; resource and scope preservation; real SDK export, record mapping, serialization, collector success, explicit result, attribute preservation, timeout units, flush before close, idempotent close, no false pass or silent loss. | none |
+| R03 | EC-03 | All: OTLP event delivery does not block valid admission executions; full admission qualification 7/7; fail-closed, identity, authorization and ownership-release assertions kept. | none |
+| R04 | EC-04 | All: 4/4 lifecycle contracts with valid OTLP configuration; production refusal of a missing endpoint stays. | none |
+| R05 | EC-05..07 | All: `production_mode=True`, exact environment and dependency admission, real composition and registry, canonical governance boundary, no LAB fallback, refusal without strict composition. | none |
+| R06 | EC-05..07 | All: real policy bundle id, revision and digest, decision provenance, tenant and principal, task/run/execution/attempt and artifact binding; no synthetic bundle id. | none |
+| R07 | EC-05..07 | All: same-instance authorized agent and operation port, durable invocation authority, execution/receipt/bundle/continuation ownership, cleanup, no in-memory substitutes. | none |
+| R08 | EC-07 | All: health 200, agent listing, completed `external_contractor.adapt`, smoke 3/3, explicit STRICT witness. | none |
+| R09 | EC-05..07 | All: affected D4, AC3, revision-mismatch and tier-boundary tests pass; no assertion weakened. | none |
+| R10 | EC-08 | Exact membership of three new heuristic hits and one removed candidate; classifier unchanged; COMPAT-X gates pass; negative controls for extra path, hidden removal and balanced substitution; no baseline or heuristic change to obtain a pass. | The act of approving the membership. |
+| R11 | EC-08 | 26 production paths settled on owner provenance and valid witnesses; exact membership; regression evidence; mechanical exit contract; counters recomputed; DUP-X pin kept; no path with failing or missing witnesses. | Owner binding in ticket form; approval of scope extensions. |
+| R12 | EC-08 | Exactly the stale row `intergrax/runtime/__init__.py` removed, blobs shown identical, other records and assertions unchanged. | none |
+| R13 | EC-09..13 | 186 finding IDs; 34 earlier dispositions kept; 77 obligation patches used; the corrections possible among the 57 delivered, exact blockers otherwise; no new exception or BLOCKS change without the reserved decision. | Per-item authorization steps. |
+| R14 | EC-14 | 1073 unique `reg_id`; before values verified, after values deterministic, reconciliation consistent, delta independently reviewable; owner, impact, exception, lifecycle and meta-link holds change only by the reserved decisions. | The steward role that applied the first delta. |
+| R15 | EC-15 | All: the four evidence dispositions and equality conditions; doubt revalidates. | The delivery-method contract it cites as source. |
+| R16 | EC-16 | 18/18 layers accounted, real change impact, targeted replays run, full requalification kept where required, PT-Q gates stay with their owner. | Approval of individual replays. |
+| R17 | EC-17 | 13 W2 items, 12 work areas, 51 findings: evidence, disposition, independent audit, defect correction and closure, or an exact blocker; probes and oracles fixed and hashed before execution; results meet the stated acceptance criteria. | The stage codes (DES..CLS) as a work organisation. |
+| R18 | EC-18 | 151 task IDs, their dependencies, the C01-C25 matrix, no promotion without evidence, changes since the previous checkpoint. | none |
+| R19 | EC-19 | See the element table below. | See the element table below. |
+| R20 | EC-23 | Results of all requirements with real gate results, residuals and measurement sources; missing measurements marked unavailable; one consolidated record of all 20 results. | Delivery-process metrics and the report layout. |
 
-Literal definitions of R01–R20: [source record](enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md). R05–R09 are delivered jointly by EC-05/06/07 and accepted individually. R15–R18/R20 adopted by signed 133-A. Source: tickets named in roadmap and published definitions. EC-P historical task trace: 00/00b/01→snapshot/provenance; 02→EC-04; 03/04/05/06/11/12/13→EC-05–07 (12 also R13 in later inconsistent checkpoint); 07/09→EC-01/19; 08→EC-04 historical deviation; 10→EC-08; 14→EC-09–13; 15→EC-14; 16→EC-02/03; 17→EC-15–18/23; 18/26→EC-19; 19→EC-21; 20→EC-20; 21→EC-22/external gates; 22→EC-18; 23→EC-23. Original plan remains archived unchanged below banner.
+R19 (original title "Governance and publication"), element by element:
+
+| Original element | Binding | Not a roadmap condition |
+|---|---|---|
+| authorized write-set | No scope exclusion or unaccounted product change in the qualified revision (C10, C12). | Declaring a write set in advance. |
+| applicable approved plan digest | none | Whole element. |
+| required gates | Required quality and security gates pass on the qualified revision. | Who runs them. |
+| actual commit | The result exists at an identifiable revision. | How it is committed. |
+| correct Ref trailers | Results are traceable to their revision (roadmap section 8). | Trailer format. |
+| push to origin/development | Qualified code and evidence is on the integration branch (C21). | Push, PR and merge procedure. |
+| verified remote SHA | Evidence is bound to the published revision it qualifies (C11). | none |
+| preserved candidate ancestry | Evidence revisions are ancestors of the candidate or the evidence is rerun. | none |
+| zero force push | Qualified history and evidence revisions stay resolvable. | The push rule itself. |
+| zero gate bypass | No required gate is bypassed. | none |
+| zero self-approval | none | Whole element: who may authorize. |
+| zero self-certification | Independent qualification evidence exists. | How an independent assessment is organised. |
+
+The owner-binding condition of the earlier adopted R19 wording (observability, compatibility/replay, W4, evidence debt, strict GCA; OTLP, P2C and lifecycle results preserved) is retained in EC-19.
+
+EC-P historical task trace: 00/00b/01→snapshot/provenance; 02→EC-04; 03/04/05/06/11/12/13→EC-05–07 (12 also R13 in later inconsistent checkpoint); 07/09→EC-01/19; 08→EC-04 historical deviation; 10→EC-08; 14→EC-09–13; 15→EC-14; 16→EC-02/03; 17→EC-15–18/23; 18/26→EC-19; 19→EC-21; 20→EC-20; 21→EC-22/external gates; 22→EC-18; 23→EC-23. Original plan remains archived unchanged below banner.
 
 ## WBS coverage — 151 unique source IDs
 
-The table maps every exact WBS ID; acceptance wording remains in [WBS source](enterprise_quality_oversight/eqo_closure/EQO_MASTER_COMPLETION_WBS.json) and is retained at the source, including historical artefact names. The mapping is a responsibility and acceptance crosswalk, not reassignment or certification. W0 historical provenance, W2 13 AF-owned nodes, W3 96 (12×8) EQO workstream evidence, W4 6, C 6, E 6, X 8, CL/RV 1 each, W7 4, W8 3, W9 2. No procedure, roles or publication sequencing copied into the product DAG.
+From the WBS and DAG only an item's product condition and technical dependencies bind; wording there about merges, reports or stages is historical, and where an item names only such a step its binding result is that of the EC task it maps to. The table maps every exact WBS ID; acceptance wording remains in [WBS source](enterprise_quality_oversight/eqo_closure/EQO_MASTER_COMPLETION_WBS.json) and is retained at the source, including historical artefact names. The mapping is a responsibility and acceptance crosswalk, not reassignment or certification. W0 historical provenance, W2 13 AF-owned nodes, W3 96 (12×8) EQO workstream evidence, W4 6, C 6, E 6, X 8, CL/RV 1 each, W7 4, W8 3, W9 2. No procedure, roles or publication sequencing copied into the product DAG.
 
 | WBS ID | Product acceptance / owner | Source dependencies (historical IDs, not product scheduling) |
 |---|---|---|
@@ -183,9 +209,9 @@ The table maps every exact WBS ID; acceptance wording remains in [WBS source](en
 
 ## Finding coverage — 240 unique source rows
 
-Source [master finding matrix](enterprise_quality_oversight/eqo_closure/EQO_A_REM_MASTER_FINDING_MATRIX.jsonl), [B2](enterprise_quality_oversight/eqo_closure/EQO_B2_DISPOSITION.jsonl), [B1](enterprise_quality_oversight/eqo_closure/EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl), [owner evidence](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_EVIDENCE.jsonl), and original campaign A FINDINGS.jsonl. B2 186 (95 DOC_FIX_BY_OWNER, 79 OWNER_DECISION, 7 REQUALIFY, 5 NONE), B1 51, no overlap, remaining 3 (A3-004/A6-004 Campaign C and A2-025 historical AF merge). Owner evidence is 57-row subset of B2; its historic disposition is not an independent closure. For every row source final_closure_criterion remains authoritative; historical status preserved and never upgraded.
+Source [master finding matrix](enterprise_quality_oversight/eqo_closure/EQO_A_REM_MASTER_FINDING_MATRIX.jsonl), [B2](enterprise_quality_oversight/eqo_closure/EQO_B2_DISPOSITION.jsonl), [B1](enterprise_quality_oversight/eqo_closure/EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl), [owner evidence](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_EVIDENCE.jsonl), and original campaign A FINDINGS.jsonl. B2 186 (95 DOC_FIX_BY_OWNER, 79 OWNER_DECISION, 7 REQUALIFY, 5 NONE), B1 51, no overlap, remaining 3 (A3-004/A6-004 Campaign C and A2-025 historical AF merge). Owner evidence is 57-row subset of B2; its historic disposition is not an independent closure. Historical status is preserved and never upgraded.
 
-**Per-finding acceptance text** is not the matrix field `final_closure_criterion` (identical in all rows). It is: `acceptance_preserved` in the [W4 accounting](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl) (the 186 non-B1, non-C findings); `closure_condition` in the [evidence-debt register](enterprise_debt_register/register.jsonl) (239 findings, including B1); title and recommendation in [Campaign A findings](enterprise_quality_oversight/campaign_a/findings/FINDINGS.jsonl). Only the product condition is binding; wording about tickets, sessions, pull requests or merge windows in those files is historical procedure. A required independence or exact-revision condition stays binding. Severity and W4 status are copied from those sources and are not re-evaluated.
+**Per-finding acceptance text** is not the matrix field `final_closure_criterion` (identical in all rows). It is: `acceptance_preserved` in the [W4 accounting](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl) (the 186 non-B1, non-C findings); `closure_condition` in the [evidence-debt register](enterprise_debt_register/register.jsonl) (239 findings, including B1); title and recommendation in [Campaign A findings](enterprise_quality_oversight/campaign_a/findings/FINDINGS.jsonl). Only the product condition is binding; wording about tickets, sessions, pull requests or merge windows in those files is historical procedure. A required independence or exact-revision condition stays binding. `closure_condition` is read at the register version pinned by the authorization of the work; later edits of the register record dispositions and may add a more specific condition for a row, but never remove or weaken the pinned one. Severity and W4 status are copied from those sources and are not re-evaluated.
 
 | Finding | Severity | Source route / product acceptance | Canonical owner | Historical D subset disposition | Latest published W4 status |
 |---|---|---|---|---|---|
@@ -352,7 +378,7 @@ Source [master finding matrix](enterprise_quality_oversight/eqo_closure/EQO_A_RE
 | EQOA-A4-037 | MEDIUM | WB03 / EC-17 | GOV-X / PROD-Q | — | — |
 | EQOA-A4-038 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EVOL-X / ENT-AUDIT-X / PDC-X owners (ARCH-FREEZE documentation) | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
 | EQOA-A4-039 | LOW | WB12 / EC-17 | PDC-X D8 / PROOF_RECEIPTS owner | — | — |
-| EQOA-A4-040 | MEDIUM | WB09 / EC-17 | PDC-X D4 / PROD-Q | — | — |
+| EQOA-A4-040 | MEDIUM | WB09 / EC-17 | PDC-X D4 / PROD-Q (delivery held under ARCH-FREEZE) | — | — |
 | EQOA-A4-041 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE documentation; QUAL-X owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
 | EQOA-A4-042 | LOW | WB06 / EC-17 | CONFIG-X owner | — | — |
 | EQOA-A4-043 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROOF_RECEIPTS owner / LKW-PROOF-04..05 | — | OWNER_DECISION_REQUIRED |

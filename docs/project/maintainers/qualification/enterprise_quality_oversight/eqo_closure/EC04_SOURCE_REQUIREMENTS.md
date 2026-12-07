@@ -2,7 +2,7 @@
 
 Literal text of the requirement definitions, in the original Polish. Source: the Operator prompt "EC-ACCELERATION-04 strict contract recovery" (2026-11-28), local Cursor session `4cf3956d-bdb5-4c0f-9168-0209d0f1b438`, SHA-256 of the transcript's first line `4a7c6505fad774e1639836e30acb5c7b5a3f5c4e4ac45af524ed9810da954415`. Recovered 2026-12-07.
 
-This record defines what must be true of the product and its evidence. Any wording about how work is organised, approved or published (for example plan digests, commit trailers or push targets in R19) is historical and has no procedural force. The [product roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md) is the entry point.
+This record is a historical source kept for provenance. Which of its elements bind the product is decided only by the [requirement trace](../../ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md#ec04-requirements). Wording about how work is organised, approved or published has no procedural force. The [product roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md) is the entry point.
 
 ## EC04-R01 — Candidate preservation
 Source: poprzedni EC04 execution report oraz canonical governance.

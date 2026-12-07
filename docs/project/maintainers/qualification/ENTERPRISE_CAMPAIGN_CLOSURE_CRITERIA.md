@@ -8,6 +8,8 @@ Recovered on 2026-12-07 from the EQO-CLOSURE v2 master plan, which was never com
 
 Statuses recorded in the source are historical and are not repeated here. The latest published status is in the [closure matrix](enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md).
 
+Binding: the "Met when" column, the closure rule and the acceptance rules below. The Polish source wording is a historical title kept for traceability; words in it about publication mechanics (C21: commits and PR) add no condition beyond "Met when". "Independent" is a property of the evidence, not a way of organising work.
+
 ## Criteria
 
 | ID | Source wording (Polish) | Met when |
@@ -44,7 +46,9 @@ Statuses recorded in the source are historical and are not repeated here. The la
 
 ### Finding disposition (C01-C04)
 
-- Campaign B and C findings aside, every remaining open finding has a disposition. Disposition does not require closure with evidence, but an accepted limitation needs an Operator decision. A defect never becomes a residual by silence.
+For C01-C04 an exact blocker is not a disposition: a finding is disposed only by a delivered fix, a completed requalification, a recorded owner decision that settles the finding (not one that defers or holds it), a written and justified "no action", or a limitation accepted by the Operator. A recorded blocker keeps the criterion unmet.
+
+- Campaign B and C findings aside, every remaining open finding has a disposition. Disposition does not always require closure with evidence, but an accepted limitation needs an Operator decision. A defect never becomes a residual by silence.
 - A finding marked for no further action carries a written reason why that is complete.
 - Each of the 51 Campaign B IDs has exactly one owning work area:
 
