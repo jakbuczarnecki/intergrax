@@ -38,7 +38,9 @@ Public readers looking for product value, proof paths, evaluation, partnership o
 | Strategy, invariants, authoring guides | [guides/README.md](guides/README.md) |
 | **Documentation Design System** (domain / feature hub standard) | [DOCUMENTATION_DESIGN_SYSTEM.md](guides/DOCUMENTATION_DESIGN_SYSTEM.md) |
 | Work with Cursor (AI agent) | [AGENTS.md](../../../AGENTS.md) + [AGENT_INSTRUCTIONS.md](guides/AGENT_INSTRUCTIONS.md) |
-| **Delivery DevOS** (tickets, roles, `igx_gov`, CI tier map) | [devos/README.md](devos/README.md) · tickets [`governance/tickets/`](../../../governance/tickets/) · [ENTERPRISE_QUALITY_WORKFLOW.md](guides/ENTERPRISE_QUALITY_WORKFLOW.md) |
+| **Delivery DevOS** (two layers: agent operating layer + delivery layer) | [devos/ARCHITECTURE.md](devos/ARCHITECTURE.md) · [AGENT-OPERATING-LAYER.md](devos/AGENT-OPERATING-LAYER.md) · [DELIVERY-LAYER.md](devos/DELIVERY-LAYER.md) · hub [devos/README.md](devos/README.md) · [ENTERPRISE_QUALITY_WORKFLOW.md](guides/ENTERPRISE_QUALITY_WORKFLOW.md) |
+| Operator mandates, merge policy, package flow | [`governance/mandates/README.md`](../../../governance/mandates/README.md) · [`governance/merge_policy/`](../../../governance/merge_policy/) · [EXEC_ENV_WAVE_FLOW.md](guides/EXEC_ENV_WAVE_FLOW.md) · tickets [`governance/tickets/`](../../../governance/tickets/) |
+| File Exchange (SPEC / REPORT between sessions) | [`coordination/README.md`](../../../coordination/README.md) |
 | Cursor token budget (F2 / F3) | [CURSOR_TOKEN_SETUP.md](guides/CURSOR_TOKEN_SETUP.md) |
 | Platform audit procedure | [audit_results/README.md](../../audit_results/README.md) |
 | **Platform proofs** (methodology, scenario/conformance library) | [platform_proofs/README.md](../../../platform_proofs/README.md) |
@@ -96,9 +98,9 @@ Decision System
 | [DOCUMENTATION_DESIGN_SYSTEM.md](guides/DOCUMENTATION_DESIGN_SYSTEM.md) | **Hub authoring standard** - front section, visuals, gates, maintenance for `architecture/<DOMAIN>.md` and feature hubs | Domain content, plan rows |
 | [platform/governed_external_execution.md](platform/governed_external_execution.md) | Cross-cutting platform capability: governed external execution (ownership · lifecycle · invariants) | ADR text, GEC product trackers |
 | [integrations/impeachmentright_validation_readiness.md](../integrations/impeachmentright_validation_readiness.md) | Partner-facing readiness / five-point compatibility matrix for governed external execution | Platform architecture canon, attestation/EBE design |
-| [AGENTS.md](../../../AGENTS.md) | Cursor auto-load **stub** (~350 tok) | Full agent instructions |
+| [AGENTS.md](../../../AGENTS.md) | Agent auto-load **stub** (about 730 tokens, size-gated at 60 lines) | Full agent instructions |
 | [AGENT_INSTRUCTIONS.md](guides/AGENT_INSTRUCTIONS.md) | Full AI agent reference (routing, verification, ADR, O1 output) | Human onboarding doc |
-| [agent-env/](../../../agent-env/README.md) | Shared agent environment: rules, skills, plans (Cursor + Claude Code adapters generated) | Replacement for AGENT_INSTRUCTIONS |
+| [agent-env/](../../../agent-env/README.md) | Single source of truth for rules, skills, subagents and plans (Cursor, Claude Code and Codex adapters are generated) | Routing and O1 report format (those stay in AGENT_INSTRUCTIONS) |
 | [bootstrap/*.txt](../maintainers/bootstrap/README.md) | Copy-paste **first message** for a new agent chat (HEP, CI preflight, micro implement) | Stored audit results |
 | [platform_proofs/](../../../platform_proofs/) | **Proof Library** - protocol, authoring, scenario/conformance packages; execution via `scripts/proof/` | Product proofs, public dashboard, duplicate runners |
 | [audit_results/](../../audit_results/) | **Canonical** platform audit methodology, campaigns, results, remediation status | Architecture canon or implementation plan |

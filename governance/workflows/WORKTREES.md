@@ -1,16 +1,23 @@
 # Git worktrees (Delivery DevOS)
 
-## Convention
+Layer A guidance. Canonical skill: `/igx-worktree` (`agent-env/skills/igx-worktree/SKILL.md`). Context:
+[ARCHITECTURE.md](../../docs/project/technical/devos/ARCHITECTURE.md).
 
-- Branch: `feat/T-IGX-<NN>-<letter>`
-- Worktree path: sibling directory `<repo>-wt-T-IGX-<NN>-<letter>` (or operator-defined)
-- One active executor per ticket
+## Default
 
-## Create (Windows)
+A single checkout on `development` is the default delivery surface. Create a worktree only for an approved parallel
+implementer, a plan slug or an explicit Operator request. One active executor per ticket.
+
+## Layout
+
+Worktrees live outside the repository at `<parent>/_wt/<repo-name>/<slug>`, never under `.tmp/`, `.claude/worktrees/` or
+inside the main checkout. Get the exact command from the helper:
 
 ```powershell
-./scripts/governance/worktree/new-worktree.ps1 -TicketId T-IGX-002-A
+uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug <slug> --detach <sha>
 ```
+
+The Cursor shell guard denies `git worktree add` to any other destination. Session evidence stays under `.tmp/session/`.
 
 ## After checkout
 
@@ -22,6 +29,13 @@ uv run python -m scripts.governance.igx_gov doctor
 
 ## Merge back
 
-Operator merges via PR from worktree branch; ticket **Lifecycle state** → `closed` with merge note.
+Open one PR per package from the worktree branch. After `igx_gov ticket` passes and the C4 review is recorded, the agent
+merges with `uv run python -m scripts.governance.igx_gov merge` (checks C1-C8). Only PRs that touch operator-tier paths
+wait for an Operator merge (`OPERATOR MERGE READY`). The ticket lifecycle state becomes `closed` per the lifecycle rules.
 
-See [`docs/project/technical/devos/PARALLEL-EXECUTION.md`](../../docs/project/technical/devos/PARALLEL-EXECUTION.md).
+## Legacy
+
+`scripts/governance/worktree/new-worktree.ps1` is legacy: it creates a sibling `<repo>-wt-<id>` on `feat/...`, which does
+not match the layout above. It is left in place and not maintained.
+
+See [`PARALLEL-EXECUTION.md`](../../docs/project/technical/devos/PARALLEL-EXECUTION.md).

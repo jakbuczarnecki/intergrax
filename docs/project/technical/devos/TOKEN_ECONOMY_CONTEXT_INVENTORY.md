@@ -1,3 +1,5 @@
+> Historical. A point-in-time measurement; numbers and file lists may be stale. Current system: [ARCHITECTURE.md](./ARCHITECTURE.md).
+
 # Token economy - always-on context inventory
 
 Ticket: [`T-IGX-103-B`](../../../../governance/tickets/T-IGX-103-B.md). Part of [`TOKEN_ECONOMY.md`](TOKEN_ECONOMY.md).
