@@ -1,8 +1,8 @@
 # SCENARIO-FACTORY-X product roadmap (canonical entry)
 
-**Status: ACCEPTED. Active from the merge of this change into `development`; a candidate for activation on any other ref. Authorizes no work.**
+**Status: ACCEPTED. Active on every ref that contains the merge of PR #1057 into `development`; a candidate for activation on a ref that does not contain it. Authorizes no work.**
 
-**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On a ref that does not contain the merge of pull request #1057 into `development`, the set is a candidate for activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of truth. At no time are two plans normative.
 
 This document states WHAT SFX must deliver. A mandate states what is authorized; the shared Execution Environment states how work is carried out ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)). Preparing, reviewing, merging or accepting this document starts no work. `IMPLEMENTATION_AUTHORIZED = NO`.
 
@@ -718,7 +718,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P12-01: REF-1 acceptance of the reference annex: extraction accuracy at or above the OD-SFX-07 target; 100% of exceptions routed; both engineering modes; stops at `ADMISSION_DOSSIER_READY`<br>D3: Three-way match: the receipt is required before a match is complete; REF1-O-01..08 re-reported with the receipt |
+| Acceptance | SFX-P12-01: REF-1 acceptance of the reference annex: extraction accuracy at or above the OD-SFX-07 target; 100% of exceptions routed; both engineering modes; stops at `ADMISSION_DOSSIER_READY`<br>D3: Three-way match: the receipt is required before a match is complete; all eight oracles REF1-O-01..08 are `PASS` (8/8) with the receipt (section 6.2: everything of 6.1, plus three-way matching) |
 | Evidence | SFX-P12-01: evidence bundle at SHA; tokens per invoice, p50 and p95 latency, cost per run<br>D3: REF1-O bundle with receipt fixtures |
 | Historical | SFX-P12-01 |
 | Requirements | REQ-SFX-010, REQ-SFX-036, REQ-SFX-042, REQ-R2-013 |
@@ -1118,7 +1118,7 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 
 ## 13. Source contradictions and review findings
 
-`RESOLVED` means settled in the accepted model by a recorded decision; it takes normative effect with the merge of this change into `development`. On any other ref the master plan governs.
+`RESOLVED` means settled in the accepted model by a recorded decision; it takes normative effect with the merge of this change into `development`. On a ref that does not contain the merge of PR #1057 into `development` the master plan governs.
 
 ### 13.1 Source contradictions
 

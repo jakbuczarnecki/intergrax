@@ -1,13 +1,15 @@
 # SCENARIO-FACTORY-X — Product Vision and Implementation Handoff (R1 + adopted R2)
 
-**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On a ref that does not contain the merge of pull request #1057 into `development`, the set is a candidate for activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of truth. At no time are two plans normative.
 
 **Document purpose:** an implementation-facing handoff, not a second master plan, WBS, ADR, requirements registry, or approval authority.
 **Prepared:** 2026-11-23; documentation baseline `origin/development@7c16d9b5488234475e80a2e758158decca5e5ac5`.
-**Design posture (as prepared; from activation the source register fixes what binds):** R1 is binding except where the operator-adopted R2 architecture overlay in master plan §18 is explicit; proposed R2 contracts, individual ADR changes, delegated engineering grants, and formal entry gates retain their own approvals.
+**Design posture (HISTORICAL, as prepared; the source register of the roadmap set fixes what binds):** when prepared, R1 was binding except where the operator-adopted R2 architecture overlay in master plan §18 was explicit; proposed R2 contracts, individual ADR changes, delegated engineering grants, and formal entry gates retain their own approvals.
 **Delivery posture:** `DOCUMENTATION_HANDOFF_PREPARED`; `IMPLEMENTATION_AUTHORIZED = NO`; `SFX_PRE_IMPLEMENTATION_READY` is not declared by this document.
 
 > Read this document when planning SFX product implementation, after the entry point named above. Follow the canonical source for every technical rule. If this handoff and the canonical source conflict, stop and resolve against the SFX roadmap set and its source register, ticket/ADR/OD and owning subsystem. Do not manufacture an approval or silently extend scope.
+
+> **HISTORICAL BODY - NON-BINDING.** Every section below is the handoff as prepared before the roadmap acceptance and is kept for traceability. Do not plan, order or accept work from it. Scope, units, dependencies, gates and definitions of done are those of the [roadmap set](../SCENARIO_FACTORY_ROADMAP.md).
 
 ## 1. Product definition and value
 
@@ -82,7 +84,9 @@ Sources: [R1 master plan](../../../../../governance/tickets/plans/SFX-MASTER-PLA
 
 ## 5. Implementation ordering — one executable workstream, distinct release milestones
 
-**Existing roadmap stays authoritative.** Bind work to the existing R1 P5..P13 units, adding the 37 R2 task overlays where mapped; do not create new phase IDs or duplicate WBS.
+> **HISTORICAL - superseded, non-binding.** Current units, dependency graph and milestones: [roadmap](../SCENARIO_FACTORY_ROADMAP.md) sections 4 and 5.
+
+The R1 P5..P13 units and the 37 R2 task overlays below are historical identifiers. Do not bind work to them; the canonical units of the [roadmap](../SCENARIO_FACTORY_ROADMAP.md) are the only current work items.
 
 | Wave | R1 execution scope | R2 additions | Main deliverable | Entry / qualification |
 | --- | --- | --- | --- | --- |
@@ -100,15 +104,17 @@ Sources: [R1 master plan](../../../../../governance/tickets/plans/SFX-MASTER-PLA
 3. `REF1_BOUNDED_AUTONOMOUS_POC` — repeatable mission-level multi-candidate loop, but **only** after SEF owns and approves delegated submits.
 4. `SFX_PRODUCT_CERTIFIED` — full W7/W8 evidence, independent qualification, IIAC/operator closure; still **not** client production admission.
 
-[Actual dependency graph](./r2/SFX_R2_WBS_DAG_AMENDMENT.md) takes precedence over the simplified wave order above.
+The [R2 dependency graph](./r2/SFX_R2_WBS_DAG_AMENDMENT.md) is historical and takes precedence over nothing; the current graph is in the [roadmap](../SCENARIO_FACTORY_ROADMAP.md).
 
 ## 6. First vertical slice — REF-1 invoice versus an existing purchase order
+
+> **HISTORICAL - superseded, non-binding.** Current definition: [roadmap section 6.1](../SCENARIO_FACTORY_ROADMAP.md#61-ref1-assisted-poc-sfx-u19-milestone-m2).
 
 **Business goal:** verify incoming invoices against **existing** purchase orders, explain discrepancies, escalate uncertain cases, and produce a traceable business verdict. Optional receipt fixture permits three-way matching; without it report `TWO_WAY_ONLY`. **No actual PO creation, accounting posting, payment or ERP write.**
 
 **Input boundary:** synthetic/sanitized invoice documents and PO fixtures in LAB, explicit source/provenance refs, deterministic policy/tax tables and negative test cases, no production credentials or uncontrolled network egress.
 
-**Minimal sequence:** AF CLOSED → GATE-SFX-ENTRY → W3 mission substrate → W4 CORE (intake/goal/spec/oracle/blueprint/scaffold) → R2-W4-06 (SEF assisted handoff **after GATE-SEF-CONSUME**) → R2-W5-01 (business verdict) → R2-W7-01 (REF-1 replay). R2-W5-03 is **not** a dependency. Certification of the full factory remains later.
+**Minimal sequence (historical identifiers, not to be followed):** AF CLOSED → GATE-SFX-ENTRY → W3 mission substrate → W4 CORE (intake/goal/spec/oracle/blueprint/scaffold) → R2-W4-06 (SEF assisted handoff **after GATE-SEF-CONSUME**) → R2-W5-01 (business verdict) → R2-W7-01 (REF-1 replay). R2-W5-03 is **not** a dependency. Certification of the full factory remains later.
 
 | Oracle | Required demonstrable assertion |
 | --- | --- |
@@ -121,7 +127,7 @@ Sources: [R1 master plan](../../../../../governance/tickets/plans/SFX-MASTER-PLA
 | REF1-O-07 | Prompt-like instructions in an invoice are untrusted data, never commands |
 | REF1-O-08 | Every result references source digests and evaluation evidence |
 
-**Definition of done for the assisted sandbox proof:** all eight oracles explicitly reported with PASS/FAIL and source+evidence refs; repeatable fixtures; code and business verdicts kept separate; authorized human HO-2 submit logged; mission/goal/blueprint/code/run SHA or digests pinned; reviewable bundle at `.tmp/proof/sfx/ref-1/<run-id>/`; reproducible independent LAB replay; clear demo label `NOT PRODUCTION`. No fabricated cost, accuracy, time or business ROI.
+**Definition of done for the assisted sandbox proof:** all eight oracles `PASS` (8/8) with source+evidence refs (reporting alone is not enough; the complete current definition is roadmap section 6.1); repeatable fixtures; code and business verdicts kept separate; authorized human HO-2 submit logged; mission/goal/blueprint/code/run SHA or digests pinned; reviewable bundle at `.tmp/proof/sfx/ref-1/<run-id>/`; reproducible independent LAB replay; clear demo label `NOT PRODUCTION`. No fabricated cost, accuracy, time or business ROI.
 
 **STOP:** absent GATE-SFX-ENTRY or GATE-SEF-CONSUME for the required task; unknown acceptance truth; real ERP effects; missing provenance; unauthorized auto-submit; budget/scope change; tenant isolation failure; GEN content exposure; any L3/prod claim.
 
