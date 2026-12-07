@@ -29,14 +29,20 @@ Left unchanged:
 
 ## Write set
 
-- `intergrax/agents/persistence/{compensation_enqueue,declarative_tool_executor,idempotency_ledger_bridge,tool_action_validation}.py`
+- `governance/tickets/T-IGX-204-A.md`
+- `intergrax/agents/persistence/compensation_enqueue.py`
+- `intergrax/agents/persistence/declarative_tool_executor.py`
+- `intergrax/agents/persistence/idempotency_ledger_bridge.py`
+- `intergrax/agents/persistence/tool_action_validation.py`
 - `intergrax/applications/_shared/adaptive_wiring.py`
 - `intergrax/llm_adapters/routing/context_bridge.py`
 - `intergrax/memory/session_turn_index_service.py`
-- `tests/unit/agents/persistence/`
+- `tests/unit/agents/persistence/test_acp_prod_persistence.py`
+- `tests/unit/agents/persistence/test_compensation_enqueue.py`
+- `tests/unit/agents/persistence/test_declarative_tool_executor.py`
+- `tests/unit/agents/persistence/test_tenant_required_ten10.py`
 - `tests/unit/runtime/adaptive/test_adaptive_apply_wave4.py`
 - `tests/unit/runtime/architecture/test_adr3_imp_04_consumer_migration.py`
-- `governance/tickets/T-IGX-204-A.md`
 
 ## Out of scope
 
