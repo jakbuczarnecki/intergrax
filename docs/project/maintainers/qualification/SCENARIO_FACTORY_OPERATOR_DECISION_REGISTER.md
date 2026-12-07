@@ -1,10 +1,10 @@
 # SCENARIO-FACTORY-X Operator decision register (CANDIDATE)
 
-**Status: CANDIDATE. Not accepted. Authorizes nothing. Signs nothing and changes no decision text.**
+**Status: CANDIDATE. Not accepted. Authorizes nothing. Signs nothing and changes no signed decision text.**
 
 **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
 
-Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Status basis: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). The decision records in [`operator_decisions/`](scenario_factory_x/operator_decisions/) are the source; this table is an index.
+Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Status basis: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `13c8bc1df` (enterprise debt register and two tickets) touches no SFX source. The decision records in [`operator_decisions/`](scenario_factory_x/operator_decisions/) are the source; this table is an index.
 
 ## 1. Signed decisions
 
@@ -29,49 +29,61 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption is not executed (SC-10) |
 | R10, R11 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | II-FIND-11 reconciliation contract (a `T-IGX-070-C` change only by a separate authorized batch); II-FIND-12 SCENARIO-READINESS-X is a required, not the only, predecessor |
 
+### 2.1 Decisions D1-D5 (later scoped supersession)
+
+Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION - PR #1057, 2026-12-07. They are recorded chat decisions, not signed records. Each supersedes earlier text only inside its scope. They accept no ADR, sign nothing, activate nothing and authorize no implementation.
+
+| ID | Decision | Scoped effect on earlier sources |
+|---|---|---|
+| D1 | The IDE toolkit is an isolated SFX product component: canonical `sfx` CLI, MCP, a product extension installed and invoked explicitly, and the shared SFX service layer, with the same contracts, authorization and artifacts as the Studio. REQ-SFX-026 stays in full. No default change to the shared Execution Environment (`sync_agent_env.py`, `role_registry.yaml`, `agent-env/`, `.claude/`, `.cursor/`, `.codex/`). SFX-P4-B01/B02 are superseded for this requirement, kept with provenance and not marked implemented | OD-SFX-03 (the `agent-env/` offline front door wording), OD-SFX-16 answer (2) (adapters through the shared environment), OD-SFX-12 (no remaining subject for this requirement), MP §10 and §15.1 for these items; ADR-SFX-004 needs an amendment before acceptance |
+| D2 | One canonical, acyclic product graph of outcome units with stable IDs, typed dependencies and no artificial whole-wave dependencies; historical R1 and R2 IDs are traceability only | MP §10, §11, §18.5 unit graphs and the R2 WBS DAG, in the target model |
+| D3 | Two REF-1 scopes: REF1-ASSISTED-POC (two-way matching suffices) and REF1-FULL-BUSINESS-QUALIFICATION (three-way matching mandatory) | MP §12 and the R2 REF/GEN plan on the match scope (SC-11) |
+| D4 | Assisted first, bounded autonomous next; modes `MANUAL`, `ASSISTED`, `BOUNDED_AUTONOMOUS`; SFX milestones M1-M5; autonomy is required for full qualification | The two-mode unit R2-W7-01 |
+| D5 | The canonical set is the future single source of truth under a closed source register and cut-over contract. It is not activated: the master plan stays normative until independent qualification and Operator acceptance | None today ([source register](SCENARIO_FACTORY_SOURCE_REGISTER.md)) |
+
 ## 3. Open decisions
 
 | ID | Subject | Blocks | Recommendation recorded in source |
 |---|---|---|---|
-| OD-SFX-05 | Node toolchain, lockfile and npm audit policy for the web client | GATE-SFX-ENTRY; P5-06, P10-04 | Node LTS, npm, committed lockfile as an enumerated IIAC row |
+| OD-SFX-05 | Node toolchain, lockfile and npm audit policy for the web client | GATE-SFX-ENTRY; SFX-U03, SFX-U17 | Node LTS, npm, committed lockfile as an enumerated IIAC row |
 | OD-SFX-06 | Accept ADR-SFX-001..006 and their open questions | GATE-SFX-ENTRY | Accept after independent review and the checks named in the gap analysis |
-| OD-SFX-09 | IIAC scope and per-wave re-bind | GATE-SFX-ENTRY; every wave from W3 | Per-wave re-bind |
-| OD-SFX-14 | SAST and dependency tools in the PR pipeline | GATE-SFX-ENTRY; P9-03, P10-04 | SFX-scoped jobs first |
-| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | P12 acceptance (P6-01 acceptance, P12-04, P12-05); decided by the operator at P3 exit | Set from the round-0 baseline (round 0 is `NOT_RUN`) |
-| OD-SFX-08 | Inclusion of REF-2 and REF-3 | P12 scope (P12-02, P12-03); decided by the operator at P2 exit | Include both with the C-RDY-01 guard |
-| OD-SFX-10 | One-way edge SFX to SEF-X; SFX as SEF intake consumer | GATE-SEF-CONSUME; P8-03 | Sign now as a one-way edge |
-| OD-SFX-11 | SFX stage closure | P13-04 | At W8 after P13-03 |
-| OD-SFX-12 (optional) | Pull P4-B01/B02 before the freeze | nothing | Keep in W3 (see PROP-SFX-IDE-01) |
+| OD-SFX-09 | IIAC scope and per-wave re-bind | GATE-SFX-ENTRY; every post-freeze re-bind; SFX-U36 | Per-wave re-bind |
+| OD-SFX-14 | SAST and dependency tools in the PR pipeline | GATE-SFX-ENTRY; SFX-U10, SFX-U17 | SFX-scoped jobs first |
+| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Set from the round-0 baseline (round 0 is `NOT_RUN`) |
+| OD-SFX-08 | Inclusion of REF-2 and REF-3 | SFX-U30, SFX-U31; source timing: decided by the Operator at the exit of the design phase | Include both with the C-RDY-01 guard |
+| OD-SFX-10 | One-way edge SFX to SEF-X; SFX as SEF intake consumer | GATE-SEF-CONSUME; SFX-U13 | Sign now as a one-way edge |
+| OD-SFX-11 | SFX stage closure | SFX-U37 | After the certification of SFX-U36 |
+| OD-SFX-12 (optional) | Pull SFX-P4-B01/B02 before the freeze | nothing; after D1 these items are not required, so the question has no subject for REQ-SFX-026. Not signed, kept | Source: keep in W3 (before D1) |
 | OD-SFX-13 | Owner of per-scenario production admission | Production admission only; not an entry condition | Agent Runtime Governance |
-| OD-SFX-R2-01 (PROPOSED ID) | Bounded autonomy envelope model | `BOUNDED_AUTONOMOUS` | Adopt with the SEF package |
+| OD-SFX-R2-01 (PROPOSED ID) | Bounded autonomy envelope model | SFX-U21, U22, U23, U25 (`BOUNDED_AUTONOMOUS`) | Adopt with the SEF package |
 | OD-SFX-R2-03 (PROPOSED ID) | REF-1 as first commercial slice | roadmap priority | Yes |
-| OD-SFX-R2-04 (PROPOSED ID) | Internal sandbox demo before GATE-SFX-FULL | W5 milestone | Allow with `NOT PRODUCTION` label |
-| OD-SEF-R2 (SEF owner) | Delegated derived intents under a grant | R2-W4-07, R2-W5-03, transitively R2-W8 (SC-04) | none by SFX |
+| OD-SFX-R2-04 (PROPOSED ID) | Internal sandbox demo before GATE-SFX-FULL | Demonstration use of SFX-U18 | Allow with `NOT PRODUCTION` label |
+| OD-SEF-R2 (SEF owner) | Delegated derived intents under a grant | SFX-U22, U23, U25; therefore SFX-U36 (D4) | none by SFX |
 | OD-SEF-04 (SEF owner) | Engineering FSM to ticket binding (SEF plan); R2 documents also use the ID for delegation semantics (SC-07) | GATE-SEF-CONSUME | none by SFX |
 | OD-SEF-07 or new (SEF owner) | Register SFX as intake consumer (C-SEF-01) | GATE-SEF-CONSUME | none by SFX |
-| OD-ECAP-16 (C-ECAP-01) | ECAP section 16 applicability to a Tier-2 product module | R2-W8-03 | Reviewed with ADR-SFX-001; no record found (SC-08) |
+| OD-ECAP-16 (C-ECAP-01) | ECAP section 16 applicability to a Tier-2 product module | SFX-U36 | Reviewed with ADR-SFX-001; no record found (SC-08) |
 
 ## 4. Proposed decisions
 
 | ID | Subject | Recommendation recorded in source | Affects |
 |---|---|---|---|
-| OD-SFX-17 | Which doors may record approvals and human submits; API-key MCP identity | Every door only with a human-attributable principal | CON-13, before W3 |
-| OD-SFX-18 | Self-approval; dossier export as human decision | Forbid self-approval; human dossier decision | Contracts before W3 |
-| OD-SFX-19 | Document upload in v1 and allowed data classes | Synthetic only | P10-05, P9-05 |
+| OD-SFX-17 | Which doors may record approvals and human submits; API-key MCP identity | Every door only with a human-attributable principal | SFX-U06, U13, U14; before the contracts of SFX-U01 are accepted |
+| OD-SFX-18 | Self-approval; dossier export as human decision | Forbid self-approval; human dossier decision | SFX-U06, U27; before the contracts of SFX-U01 are accepted |
+| OD-SFX-19 | Document upload in v1 and allowed data classes | Synthetic only | SFX-U04, U15 |
 | OD-SFX-20 | Handover of platform-owned findings | Record now with the owners | Platform scope |
-| PROP-SFX-IDE-01 (new in this set) | Deliver toolkit v1 as isolated product component, CLI, MCP or explicitly invoked extension; P4-B01/B02 not needed by default | Accept. Consequence: deviates from the OD-SFX-03 wording and MP §10 and §15.1, touches OD-SFX-16 answer (2); possible ADR-SFX-004 amendment | P4-B01, P4-B02, P10-08 |
-| PROP-SFX-ROADMAP-01 (new in this set) | Accept this roadmap set and supersede the master plan | Only after independent qualification; resolve SC-01..SC-10 first or accept them explicitly | Normative source |
+| PROP-SFX-IDE-01 | Isolated product IDE toolkit | Decided by D1 (section 2.1); no longer open | SFX-U28 |
+| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | D5 approves the target model only, not the activation. Accept after independent qualification, with the retained contradictions (SC-07, SC-08, SC-10) stated explicitly | Normative source |
 
 ## 5. Other items needing an owner action
 
 | Item | State |
 |---|---|
 | `SFX_PRE_IMPLEMENTATION_READY` and its SHA | Not granted |
-| GEN set restricted custody before SFX-P12-04 | Open; the seal is integrity only |
+| GEN set restricted custody before the SFX-U32 reveal | Open; the seal is integrity only |
 | IDE toolkit v0 Operator walkthrough | Open (only a simulated dry run exists) |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Not accepted |
-| Formal adoption of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority; until then it is a pending note, not a roadmap gate (roadmap section 3.4) |
+| Formal adoption of `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority; until then it is a pending note, not a roadmap gate (roadmap section 3.4) |
 | II-FIND-11 and II-FIND-12 edits | Contract and wording accepted; not executed |
 | Source binding of the SFX master plan | II-W0-06 records the exact blob `41650185…`; any edit of that file needs the binding to be re-recorded by its owner |
 

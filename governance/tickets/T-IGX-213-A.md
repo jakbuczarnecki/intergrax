@@ -7,6 +7,7 @@ Implementer session: igx-implementer subagent of session 37b88e57-fd09-4984-84ec
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (rebase onto 2562ca78c and reconciliation)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (review findings fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (second-round review findings fix)
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final canonical roadmap correction)
 
 ## Lifecycle state
 
@@ -23,11 +24,17 @@ Second round, on `741d254a0`: CHANGES REQUIRED, 2 blocking, 6 non-blocking findi
 Disposition: both blocking findings (GEN integrity rules, closure criteria) and M1-M6 addressed; SC-11 stays unresolved,
 with MP section 12 governing. No re-review of these fixes is recorded here.
 
+Final canonical roadmap correction (Operator chat order FINAL CANONICAL ROADMAP CORRECTION - PR #1057, 2026-12-07).
+Validation and review results for the final SHA are recorded in the PR description, not in this file.
+
 ## Scope
 
-Consolidate the SFX roadmap into one candidate product roadmap with requirement trace, progress register and Operator
-decision register; add navigation notes to the existing SFX documents. The SFX master plan stays the only normative
-plan. No requirement, decision, ADR, gate, status or authorization change.
+Consolidate the SFX roadmap into one candidate product roadmap with requirement trace, progress register, Operator
+decision register and source register; add navigation notes to the existing SFX documents. The correction replaces
+the R1 and R2 graphs with one canonical outcome-unit graph, records the Operator decisions D1-D5 as later scoped
+supersession, and adds the closed source register with the cut-over contract. The set stays CANDIDATE and is not
+activated: the SFX master plan stays the only normative plan. No ADR is accepted, nothing is signed, no gate or status
+is passed and nothing is authorized.
 
 ## Test contract
 
@@ -42,6 +49,7 @@ plan. No requirement, decision, ADR, gate, status or authorization change.
 - `docs/project/maintainers/qualification/SCENARIO_FACTORY_REQUIREMENT_TRACE.md`
 - `docs/project/maintainers/qualification/SCENARIO_FACTORY_PROGRESS_REGISTER.md`
 - `docs/project/maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md`
+- `docs/project/maintainers/qualification/SCENARIO_FACTORY_SOURCE_REGISTER.md`
 - `docs/project/maintainers/qualification/scenario_factory_x/SFX_INDEX.md`
 - `docs/project/maintainers/qualification/scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md`
 - `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
