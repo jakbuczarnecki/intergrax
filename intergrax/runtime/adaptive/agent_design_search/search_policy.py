@@ -82,7 +82,7 @@ class AgentDesignSearchPolicy:
             limits.deadline_at,
         )
 
-    def admit_root_execution(
+    def admit_search_root(
         self,
         *,
         search_run_id: str,
