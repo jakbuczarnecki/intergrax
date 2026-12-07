@@ -1,6 +1,6 @@
 # EC-19 / R19 — integrity and ownership of the strict GCA result
 
-Ticket: `governance/tickets/T-IGX-298-A.md`. Date: 2026-12-07.
+Ticket: `governance/tickets/T-IGX-312-A.md`. Date: 2026-12-07.
 Tested revision: `178c06b6f` (`development` `fa54a2345` plus one test-fixture commit; no product file differs).
 
 **Verdict: PARTIAL — EC-19 is not closed.** The lifecycle results hold; the blockers are listed below.

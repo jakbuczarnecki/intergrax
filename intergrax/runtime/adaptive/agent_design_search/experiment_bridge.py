@@ -22,8 +22,13 @@ class AdasScenarioDispatch:
 
 @dataclass(frozen=True, slots=True)
 class AdasScenarioResult:
+    """Output of one scenario; each measurement is None when the port did not measure it."""
+
     scenario_id: str
     final_response: str
+    tokens: int | None = None
+    cost: float | None = None
+    latency_ms: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +43,8 @@ class AdasRootExecutionRequest:
     admitted_run_budget: RunBudget
     # Empty: the root executes ``task_input``. Otherwise it executes these inputs instead.
     scenario_inputs: tuple[AdasScenarioDispatch, ...] = ()
+    # W2 admitted surface; None leaves the composition default.
+    max_parallel_nodes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +57,7 @@ class AdasRootExecutionOutcome:
     succeeded: bool
     failure_reason: str | None = None
     scenario_outputs: tuple[AdasScenarioResult, ...] = ()
+    effective_max_parallel_nodes: int | None = None
 
 
 class AdasRootExecutionPort(Protocol):
@@ -85,7 +93,10 @@ class AdasExperimentBridge:
         outcome = await self._port.execute_root(request)
         if outcome.execution_id:
             validate_execution_id(outcome.execution_id)
-        if outcome.effective_merge_strategy != request.merge_strategy:
+        if (
+            outcome.effective_merge_strategy != request.merge_strategy
+            or outcome.effective_max_parallel_nodes != request.max_parallel_nodes
+        ):
             # The observed strategy stays on the outcome; it is never replaced with the requested one.
             return replace(outcome, succeeded=False, failure_reason="effective configuration mismatch")
         if outcome.succeeded and sorted(item.scenario_id for item in outcome.scenario_outputs) != sorted(

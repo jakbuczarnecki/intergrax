@@ -8,7 +8,7 @@ import json
 from collections.abc import Mapping
 from typing import Protocol
 
-from pydantic import ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasJsonValue,
@@ -59,7 +59,57 @@ class AgentDesignArchiveScopeError(AgentDesignArchiveError):
     """Scope or access violation without foreign detail."""
 
 
+class AgentCandidateDeploymentState(BaseModel):
+    """Post-selection state of a candidate. Candidate snapshots and sealed bundles stay unchanged."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    candidate_id: str = Field(min_length=1)
+    tenant_id: str = Field(min_length=1)
+    workspace_id: str = Field(min_length=1)
+    status: AgentCandidateStatus
+    operation_id: str = Field(min_length=1)
+    recorded_at: AwareDatetime
+
+
+_DEPLOYMENT_TRANSITIONS: dict[AgentCandidateStatus | None, frozenset[AgentCandidateStatus]] = {
+    None: frozenset({AgentCandidateStatus.SHADOW}),
+    AgentCandidateStatus.SHADOW: frozenset({AgentCandidateStatus.CANARY, AgentCandidateStatus.RETIRED}),
+    AgentCandidateStatus.CANARY: frozenset({AgentCandidateStatus.PROMOTED, AgentCandidateStatus.RETIRED}),
+    AgentCandidateStatus.PROMOTED: frozenset({AgentCandidateStatus.RETIRED}),
+}
+
+
+def replayed_deployment_state(
+    history: list[AgentCandidateDeploymentState],
+    incoming: AgentCandidateDeploymentState,
+    latest_snapshot: AgentCandidateRecord | None,
+) -> AgentCandidateDeploymentState | None:
+    """Return the stored entry of a replayed operation, ``None`` when ``incoming`` may be appended."""
+    for item in history:
+        if item.operation_id == incoming.operation_id:
+            if item.status is not incoming.status:
+                raise AgentDesignArchiveError("operation already recorded a different deployment state")
+            return item
+    if latest_snapshot is None or latest_snapshot.status is not AgentCandidateStatus.EVALUATED:
+        raise AgentDesignArchiveError("deployment state requires an evaluated candidate in this scope")
+    prior = history[-1].status if history else None
+    if incoming.status not in _DEPLOYMENT_TRANSITIONS.get(prior, frozenset()):
+        raise AgentDesignArchiveError("invalid deployment state transition")
+    return None
+
+
 class AgentDesignArchive(Protocol):
+    def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState: ...
+
+    def get_deployment_history(
+        self,
+        candidate_id: str,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> list[AgentCandidateDeploymentState]: ...
+
     def append_candidate_snapshot(
         self,
         record: AgentCandidateRecord,
@@ -429,6 +479,28 @@ class InMemoryAgentDesignArchive:
         self._history: dict[str, list[AgentCandidateRecord]] = {}
         self._snapshots: dict[str, AgentCandidateRecord] = {}
         self._bundles: dict[str, AgentCandidateEvidenceBundle] = {}
+        self._deployments: dict[tuple[str, str, str], list[AgentCandidateDeploymentState]] = {}
+
+    def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState:
+        scope = {"tenant_id": state.tenant_id, "workspace_id": state.workspace_id}
+        history = self.get_deployment_history(state.candidate_id, **scope)
+        latest = self.get_latest_candidate_snapshot(state.candidate_id, **scope)
+        replayed = replayed_deployment_state(history, state, latest)
+        if replayed is not None:
+            return replayed
+        key = (state.tenant_id, state.workspace_id, state.candidate_id)
+        self._deployments.setdefault(key, []).append(state)
+        return state
+
+    def get_deployment_history(
+        self,
+        candidate_id: str,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> list[AgentCandidateDeploymentState]:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        return list(self._deployments.get((tenant_id, workspace_id, candidate_id), ()))
 
     def _get_scoped_snapshot(
         self,

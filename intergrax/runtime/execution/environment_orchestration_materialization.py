@@ -50,6 +50,12 @@ class EnvironmentOrchestrationMaterialization:
     ) -> DeferredPersistedTraceFinalizePort | None:
         return self._backend.take_deferred_persisted_trace_finalize()
 
+    async def finalize_deferred_persisted_trace(
+        self,
+        deferred: DeferredPersistedTraceFinalizePort,
+    ) -> None:
+        await self._backend.finalize_deferred_persisted_trace(deferred)
+
 
 def materialize_host_orchestration_backend(
     registry: AgentRegistryRead,

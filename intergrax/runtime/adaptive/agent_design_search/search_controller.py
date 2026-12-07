@@ -9,12 +9,14 @@ import logging
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.evaluation_contracts import EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasContinuationGate,
     AdasTrialObservation,
@@ -51,12 +53,17 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     evidence_bundle_id_for_candidate,
     infer_w1_terminal_evidence_outcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperiencePublicationDenied
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
-from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasBudgetRefusal,
+    AdasExperimentScope,
+    is_known_amount,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasEconomicReport,
@@ -87,6 +94,11 @@ def _binding_rejection_detail(reason: str | None, rule_ids: tuple[str, ...]) -> 
     if "scope_mismatch" in named:
         explained = f"{explained}: tenant or workspace differs from the admission context"
     return f"{explained} [{','.join(named)}]" if named else explained
+
+
+def _reservation_refusal(exc: Exception) -> str:
+    refusal = getattr(exc, "refusal", None)
+    return str(refusal.value) if isinstance(refusal, AdasBudgetRefusal) else type(exc).__name__
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,14 +140,91 @@ class AdasEconomicsSettings:
     tool_ids: frozenset[str] = frozenset()
 
 
+class AdasBudgetAccountingPort(Protocol):
+    """Durable reserve and settle of one experiment scope; the scope is opened by its owner."""
+
+    def reserve(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None: ...
+
+    def settle(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+    ) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasAccountingSettings:
+    """Upper bounds reserved for one arm before it is dispatched.
+
+    The token bound also caps the admitted run budget. The monetary bound is a reservation only:
+    the execution owner enforces it, and an overshoot is recorded as it happened.
+    """
+
+    accounting: AdasBudgetAccountingPort
+    max_tokens_per_execution: int
+    max_monetary_per_execution: float
+
+    def __post_init__(self) -> None:
+        if type(self.max_tokens_per_execution) is not int or self.max_tokens_per_execution <= 0:
+            raise ValueError("max_tokens_per_execution must be a positive integer")
+        if not is_known_amount(self.max_monetary_per_execution):
+            raise ValueError("max_monetary_per_execution must be finite and non-negative")
+
+
+class AdasExperiencePublisher(Protocol):
+    """``AdasExperienceMemory.publish``: its authority consents or denies."""
+
+    def publish(
+        self,
+        identity: RequestIdentity,
+        *,
+        objective: AgentDesignObjective,
+        candidate_id: str,
+        retention: timedelta,
+    ) -> object: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AdasPublicationSettings:
+    publisher: AdasExperiencePublisher
+    identity: RequestIdentity
+    retention: timedelta
+
+
+def _reservation_id(request: AdasRootExecutionRequest) -> str:
+    """Accounting key of one arm; Execution's own id exists only after dispatch."""
+    return f"{request.search_run_id}:{request.label}"
+
+
+def _selection_record(settings: AdasSelectionSettings, decision: SelectionDecision) -> dict[str, AdasJsonValue]:
+    # The blinding salt is a secret of the run and is never recorded.
+    return {
+        "policy": settings.policy.model_dump(mode="json"),
+        "decision_kind": decision.kind.value,
+        "decision_digest": decision.decision_digest,
+        "assessor_configured": settings.assessor is not None,
+    }
+
+
 def _combined_outcome(w1: SearchSelectionOutcome, decision: SelectionDecision) -> SearchSelectionOutcome:
     w3 = decision.search_outcome
     if w3 is SearchSelectionOutcome.ABSTAIN:
         return w3
     if w1 is w3 or w1 is not SearchSelectionOutcome.SELECT_CANDIDATE:
         return w1
-    # A withdrawn selection abstains: sealing RETAIN_BASELINE would publish a counterexample under
-    # a W3 policy the bundle does not record.
+    # A withdrawn selection abstains: sealing RETAIN_BASELINE would publish a counterexample that
+    # the comparison itself did not show.
     return SearchSelectionOutcome.ABSTAIN
 
 
@@ -180,6 +269,8 @@ class AgentDesignSearchController:
         selection: AdasSelectionSettings | None = None,
         trial_history: AdasTrialHistoryPort | None = None,
         economics: AdasEconomicsSettings | None = None,
+        accounting: AdasAccountingSettings | None = None,
+        publication: AdasPublicationSettings | None = None,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -196,6 +287,8 @@ class AgentDesignSearchController:
         self._selection = selection
         self._trial_history = trial_history
         self._economics = economics
+        self._accounting = accounting
+        self._publication = publication
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         arms: list[AdasTaskTrial] = []
@@ -272,23 +365,29 @@ class AgentDesignSearchController:
             detail = stop.detail if stop and stop.detail else str(admission.value)
             return self._admission_stopped_run(objective, search_run, started, admission, detail)
 
-        admitted_run_budget = self._policy.admitted_run_budget
-        self._policy.mark_dispatched()
-        baseline_exec = await self._run_dispatched_arm(
-            objective,
-            arms,
-            AdasRootExecutionRequest(
-                tenant_id=tenant_id,
-                workspace_id=workspace_id,
-                task_input=self._task_input,
-                merge_strategy=self._baseline_merge,
-                search_run_id=search_run_id,
-                objective_id=objective.objective_id,
-                label="baseline",
-                admitted_run_budget=admitted_run_budget,
-                scenario_inputs=scenario_inputs,
-            ),
+        baseline_request = AdasRootExecutionRequest(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            task_input=self._task_input,
+            merge_strategy=self._baseline_merge,
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            label="baseline",
+            admitted_run_budget=self._policy.admitted_run_budget,
+            scenario_inputs=scenario_inputs,
         )
+        try:
+            baseline_request = self._reserve(objective, baseline_request)
+        except Exception as exc:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="budget reservation refused",
+                detail=_reservation_refusal(exc),
+            )
+        self._policy.mark_dispatched()
+        baseline_exec = await self._run_dispatched_arm(objective, arms, baseline_request)
         if not baseline_exec.succeeded:
             accounting = self._account_failed_arm(baseline_exec)
             if self._policy.cancelled:
@@ -548,24 +647,33 @@ class AgentDesignSearchController:
                 generated=(draft.candidate_id,),
             )
 
-        candidate_admitted = self._policy.admitted_run_budget
+        candidate_request = AdasRootExecutionRequest(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            task_input=self._task_input,
+            merge_strategy=draft.configuration_delta.replacement_value,
+            search_run_id=search_run_id,
+            objective_id=objective.objective_id,
+            label="candidate",
+            admitted_run_budget=self._policy.admitted_run_budget,
+            scenario_inputs=scenario_inputs,
+        )
+        try:
+            candidate_request = self._reserve(objective, candidate_request)
+        except Exception as exc:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="budget reservation refused",
+                detail=_reservation_refusal(exc),
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+                generated=(draft.candidate_id,),
+            )
         self._policy.mark_dispatched()
         try:
-            candidate_exec = await self._run_dispatched_arm(
-                objective,
-                arms,
-                AdasRootExecutionRequest(
-                    tenant_id=tenant_id,
-                    workspace_id=workspace_id,
-                    task_input=self._task_input,
-                    merge_strategy=draft.configuration_delta.replacement_value,
-                    search_run_id=search_run_id,
-                    objective_id=objective.objective_id,
-                    label="candidate",
-                    admitted_run_budget=candidate_admitted,
-                    scenario_inputs=scenario_inputs,
-                ),
-            )
+            candidate_exec = await self._run_dispatched_arm(objective, arms, candidate_request)
         except BaseException:
             # Cancelled mid-dispatch: consumption is unknown and stays unknown in the history.
             self._record_trial(
@@ -789,6 +897,11 @@ class AgentDesignSearchController:
                     gate_passed=True,
                 ),
                 sealed=True,
+                selection_policy=(
+                    None
+                    if self._selection is None or decision is None
+                    else _selection_record(self._selection, decision)
+                ),
                 static_gate_result=dict(gate.as_record_payload()),
                 objective_digest=hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest(),
                 dataset_content_digest=objective.dataset_content_digest,
@@ -814,6 +927,7 @@ class AgentDesignSearchController:
         if history_error is not None:
             # The evidence is sealed; a history that misses the success only errs on the safe side.
             _LOGGER.warning("ADAS trial outcome not recorded: %s", history_error)
+        self._publish_experience(objective, draft.candidate_id, outcome)
 
         return self._completed_run(
             objective,
@@ -882,9 +996,82 @@ class AgentDesignSearchController:
             outcome = await self._run_arm(request)
         except BaseException:
             arms.append(self._task_trial(objective, request.search_run_id, request.label, None))
+            self._settle(objective, request, None)
             raise
         arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
-        return outcome
+        settle_error = self._settle(objective, request, outcome)
+        if settle_error is None:
+            return outcome
+        # An arm the durable accounting did not take cannot support a success.
+        note = f"budget settlement failed: {settle_error}"
+        reason = f"{outcome.failure_reason}; {note}" if outcome.failure_reason else note
+        return replace(outcome, succeeded=False, failure_reason=reason)
+
+    def _reserve(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+    ) -> AdasRootExecutionRequest:
+        """Charge the upper bound of one arm and cap its run budget to it; raises when refused."""
+        settings = self._accounting
+        if settings is None:
+            return request
+        admitted: RunBudget = request.admitted_run_budget
+        tokens = settings.max_tokens_per_execution
+        if admitted.max_total_tokens is not None:
+            tokens = min(tokens, admitted.max_total_tokens)
+        settings.accounting.reserve(
+            AdasExperimentScope.from_envelope(objective.envelope),
+            _reservation_id(request),
+            tokens=tokens,
+            monetary=settings.max_monetary_per_execution,
+            now=datetime.now(UTC),
+        )
+        return replace(request, admitted_run_budget=replace(admitted, max_total_tokens=tokens))
+
+    def _settle(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+        outcome: AdasRootExecutionOutcome | None,
+    ) -> str | None:
+        """Record what the arm consumed (None is unknown); returns the failure type, if any."""
+        settings = self._accounting
+        if settings is None:
+            return None
+        try:
+            settings.accounting.settle(
+                AdasExperimentScope.from_envelope(objective.envelope),
+                _reservation_id(request),
+                tokens=None if outcome is None else outcome.tokens_consumed,
+                monetary=None if outcome is None else outcome.monetary_consumed,
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS budget settlement failed: %s", type(exc).__name__)
+            return type(exc).__name__
+        return None
+
+    def _publish_experience(
+        self,
+        objective: AgentDesignObjective,
+        candidate_id: str,
+        outcome: SearchSelectionOutcome,
+    ) -> None:
+        """Offer a sealed outcome to Memory; it never changes the search result."""
+        settings = self._publication
+        if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
+            return
+        try:
+            settings.publisher.publish(
+                settings.identity,
+                objective=objective,
+                candidate_id=candidate_id,
+                retention=settings.retention,
+            )
+        except ExperiencePublicationDenied:
+            _LOGGER.info("ADAS experience publication denied by its authority")
+        except Exception as exc:
+            _LOGGER.warning("ADAS experience publication failed: %s", type(exc).__name__)
 
     def _task_trial(
         self,
