@@ -31,6 +31,7 @@ Intergrax uses procedural fencing, typed subagents and git worktrees. There is n
   lowercase `[a-z0-9-]`, at most 24 characters. Never inside the repository, `.tmp/` or `.claude/worktrees/`.
 - Create with `uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug <slug> ...`, then
   `git worktree add -b <branch> <path> <base>` (or `--detach <sha>`).
+  `scripts/governance/worktree/new-worktree.ps1 -TicketId <id>` does both: path `<parent>/_wt/<repo>/<slug>`, branch `igx/<slug>`, base `origin/development`.
 - Never alter another worktree or the main checkout. Remove your own with `git worktree remove` and `git worktree prune`.
 - After creating one: `uv sync`, then `igx_gov bootstrap` and `igx_gov doctor`.
 

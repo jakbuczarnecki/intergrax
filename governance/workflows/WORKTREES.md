@@ -33,9 +33,10 @@ Open one PR per package from the worktree branch. After `igx_gov ticket` passes 
 merges with `uv run python -m scripts.governance.igx_gov merge` (checks C1-C8). Only PRs that touch operator-tier paths
 wait for an Operator merge (`OPERATOR MERGE READY`). Lifecycle states and transitions are defined in `governance/agent-control-plane/task_lifecycle.yaml`.
 
-## Legacy
+## Helper script
 
-`scripts/governance/worktree/new-worktree.ps1` is legacy: it creates a sibling `<repo>-wt-<id>` on `feat/...`, which does
-not match the layout above. It is left in place and not maintained.
+`scripts/governance/worktree/new-worktree.ps1 -TicketId <id> [-Slug <slug>] [-BaseBranch development]` follows the
+`igx-worktree` skill: it creates `<parent>/_wt/<repo-name>/<slug>` on branch `igx/<slug>` from `origin/<BaseBranch>`
+(slug lowercased to `[a-z0-9-]`, at most 24 characters), also when run from inside another worktree.
 
 See [`PARALLEL-EXECUTION.md`](../../docs/project/technical/devos/PARALLEL-EXECUTION.md).

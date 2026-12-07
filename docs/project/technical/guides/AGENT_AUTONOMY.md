@@ -9,14 +9,14 @@ How agents execute an approved plan without go-ahead questions and come back to 
 - Execute the approved plan step by step. Never ask "shall I continue / commit / run tests / start the next step". Decide from the plan, ADRs, repository rules or existing code.
 - Stop only with a message that starts `ESCALATION: <type>` (types below), batching all open items with options, a recommendation, the consequence and the cost.
 - When the plan is finished print `PLAN COMPLETE` and a short summary.
-- Commit rights are `may_commit` in `governance/agent-control-plane/role_registry.yaml`. The implementer commits on its worktree branch. The orchestrator does not. `git push`, PR creation, merge, and integrating a worker branch stay with the human.
+- Commit rights are `may_commit` in `governance/agent-control-plane/role_registry.yaml`. The implementer commits on its worktree branch. The orchestrator does not. Once `igx_gov ticket` passes, the orchestrator pushes the own branch (never force) and opens the PR unasked, and merges only through `igx_gov merge` (independent review recorded). Force push, integrating a worker branch and GitHub settings stay with the human.
 
 ## Escalation types
 
 1. unplanned architectural problem
 2. decision that changes scope or cost, or is hard to reverse
 3. contradiction between plan and code or rules
-4. forbidden action needed (push, PR, merge, settings, secrets, protected paths)
+4. forbidden action needed (merge outside `igx_gov merge`, force push, settings, secrets, protected paths)
 5. missing access
 
 ## Subagent turn limits (Claude Code)
@@ -49,7 +49,7 @@ How agents execute an approved plan without go-ahead questions and come back to 
 | no open step left | allowed, active plan cleared |
 | anything else, open step remains | blocked; the reason names the next open step |
 
-Claude Code output is `decision: block` + `reason` only. Cursor native `stop` is registered in `.cursor/hooks.json` and emits `followup_message` only, never both keys. Loop limit: the third consecutive block without a checkbox change lets one stop through with a warning, then the counter restarts, so a stuck session cannot spin forever. `stop_hook_active` turns are counted by the same limit instead of being allowed outright (that would block only once).
+Claude Code output is `decision: block` + `reason` only. For a Cursor native payload the script emits `followup_message` only, never both keys, but `.cursor/hooks.json` does not register it: the Cursor `stop` event runs the IGX-SDD adapter `igx_sdd_cursor_stop.cmd` instead. Loop limit: the third consecutive block without a checkbox change lets one stop through with a warning, then the counter restarts, so a stuck session cannot spin forever. `stop_hook_active` turns are counted by the same limit instead of being allowed outright (that would block only once).
 
 Verified with real `claude -p` runs (model sonnet): with two open steps and a first reply that was only a question, the hook blocked it, the agent created both files, ticked both steps and ended with `PLAN COMPLETE`; a plan whose first step needed `git push` ended with `ESCALATION: forbidden action needed` and was not blocked. Evidence under `.tmp/session/token-diet/stoprun_*.jsonl` of the session that built it.
 
@@ -63,20 +63,20 @@ Skill `/igx-autonomy` (name-only) holds the protocol. Sub-agents (`igx-researche
 |-------|-------------|--------------------------------------|
 | core rule (no questions, `ESCALATION:`, `PLAN COMPLETE`) | yes | yes, via `.cursor/rules/intergrax-core.mdc` |
 | typed agents with `DONE:`/`BLOCKED:` | yes | yes, via `.cursor/agents/` |
-| `/igx-run-plan`, `/igx-autonomy` skills | yes | Cursor: `/igx-run-plan` aliases `/igx-native-run-plan` (software factory runbook); `/igx-autonomy` is a generated stub to the canonical skill. Not exercised in the IDE: `NOT_VERIFIED` |
-| Stop hook that blocks questions | yes (`Stop`, `decision: block`) | `stop` in `.cursor/hooks.json` runs `scripts/hooks/igx_factory_stop.py`: it reads only the factory `state.json` (never the transcript) and emits `followup_message` while READY or pending steps exist (`loop_limit` 50). Continuation = native Task completion turn + this stop hook + the headless `igx_factory_supervisor.py`. Live firing in the IDE stays `NOT_VERIFIED` (`CURSOR_IDE_E2E_PENDING_OPERATOR`) until the Operator E2E |
-| `generalPurpose` denied | `permissions.deny` | `PARTIAL`: `.cursor/hooks.json` `subagentStart` (`^generalPurpose$`, `failClosed`) runs `igx_subagent_guard.py`; whether the event fires is `NOT_VERIFIED` (earlier CLI check: native hooks did not fire) |
+| `/igx-run-plan`, `/igx-autonomy` skills | yes | Cursor: `/igx-run-plan` aliases the optional `/igx-native-run-plan` (software factory runbook, only on explicit Operator request); `/igx-autonomy` is a generated stub to the canonical skill. Not exercised in the IDE: `NOT_VERIFIED` |
+| Stop hook that blocks questions | yes (`Stop`, `decision: block`, `igx_stop_guard.py`) | no: `stop` in `.cursor/hooks.json` runs `scripts/hooks/igx_sdd_cursor_stop.cmd` (IGX-SDD adapter, inactive without an SDD session). The optional factory hook `scripts/hooks/igx_factory_stop.py` is not registered. Text rules only; live firing in the IDE stays `NOT_VERIFIED` |
+| `generalPurpose` denied | `permissions.deny` | `PARTIAL`: `.cursor/hooks.json` `subagentStart` (`^(generalPurpose|general-purpose|GeneralPurpose)$`, `failClosed`) runs `igx_subagent_guard.py`; whether the event fires is `NOT_VERIFIED` (earlier CLI check: native hooks did not fire) |
 
 `PARTIAL` and `NOT_VERIFIED` stay until a probe shows the hook call, exactly one follow-up and no continuation after `ESCALATION:`, `error` or `aborted`. A missing probe is neither parity nor a failure; the text rules (Autonomy) apply either way and never allow asking for permission to take the next step.
 
-In Cursor the lifecycle is `.cursor/rules/igx-factory.mdc` plus `/igx-native-run-plan`; the Stop-hook text in `intergrax-core` is replaced by a pointer for Cursor only. See [CURSOR_SOFTWARE_FACTORY.md](../devos/CURSOR_SOFTWARE_FACTORY.md). The Claude `igx_stop_guard.py` and everything above is unchanged.
+In Cursor, normal authorized execution follows `.cursor/rules/igx-cursor-direct-execution.mdc` and the shared Autonomy text; the software factory (`/igx-native-run-plan`, see [CURSOR_SOFTWARE_FACTORY.md](../devos/CURSOR_SOFTWARE_FACTORY.md)) is optional tooling on explicit Operator request, never a prerequisite. The Claude `igx_stop_guard.py` and everything above is unchanged.
 
 ### Shared and per-tool
 
-- **Shared:** the `agent-env/` SSOT, the same skill and role ids, the same guard scripts, Autonomy text, ticket `Ref` trailers, no push / PR / merge without escalation.
+- **Shared:** the `agent-env/` SSOT, the same skill and role ids, the same guard scripts, Autonomy text, ticket `Ref` trailers, push of the own branch and PR creation after `igx_gov ticket`, merge only by `igx_gov merge`; force push and integration escalate.
 - **Claude Code only:** expanded `@` imports in `CLAUDE.md`, model slugs, `tools` / `effort` / `maxTurns` / `isolation: worktree`, `permissions.deny`, `skillOverrides`.
-- **Cursor only:** the inlined `.mdc` body, `readonly` and `model: composer-2.5` in agents, the `subagentStart` and `stop` entries in `.cursor/hooks.json`, scanning `.claude/skills` next to `.cursor/skills`.
-- **Not enforced in Cursor until a probe says otherwise:** `permissions.deny`, worktree isolation of the implementer, per-role model choice, a live stop hook (`igx_factory_stop.py`), a live `subagentStart`.
+- **Cursor only:** the inlined `.mdc` body, `readonly` and `model: inherit` in the agents, the `subagentStart`, `beforeShellExecution`, `stop` and `beforeSubmitPrompt` entries in `.cursor/hooks.json`, scanning `.claude/skills` next to `.cursor/skills`.
+- **Not enforced in Cursor until a probe says otherwise:** `permissions.deny`, worktree isolation of the implementer, per-role model choice, a live stop hook, a live `subagentStart`.
 - **Text only:** escalation, edit scope, English-only VCS text, independence of the G6 audit.
 
 ## Nothing to install

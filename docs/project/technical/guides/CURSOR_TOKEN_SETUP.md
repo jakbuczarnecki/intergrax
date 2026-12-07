@@ -8,16 +8,18 @@
 
 ## F2 - AGENTS.md stub
 
-| File | Auto-loaded | ~tok |
-|------|-------------|------|
-| `AGENTS.md` (root stub) | Yes (Cursor) | ~350 |
-| `.cursor/rules/intergrax-core.mdc` (extract of `agent-env/rules/intergrax-core.md`) | Yes (`loading: always` → `alwaysApply: true`, text inlined) | ~850 |
-| `.cursor/rules/intergrax-english-only-commits.mdc` (full body) | Yes (`loading: always` → `alwaysApply: true`) | ~100 |
-| `agent-env/rules/intergrax-hep-step.md` | On demand / `@` | ~120 |
-| `agent-env/rules/intergrax-iteration.md` | On demand / `@` | ~350 |
-| `docs/project/technical/guides/AGENT_INSTRUCTIONS.md` | No - `@` on demand | ~3,300 |
+Sizes are bytes, measured the way `check_cursor_token_setup.py` measures them (UTF-8 bytes of the `.mdc` body after the frontmatter; file size otherwise). The checker enforces bytes and lines, not tokens; as a rough guide divide by 4.
 
-**Always-on rules are exactly `intergrax-core` and `intergrax-english-only-commits`.** `intergrax-token-budget.md` is a retired tombstone (`loading: retired`, no adapter); its I1/O1 content lives in `intergrax-core.md` § Token use. Cursor does not expand `@` inside a rule body, so `sync_agent_env.py` inlines the `igx:active` blocks of core (and the whole short English-only rule) into the `.mdc` files, together at most 6 KB. All other rules and full guides load on explicit `@` or operator request - see root `AGENTS.md` § Rule loading.
+| File | Auto-loaded | Bytes |
+|------|-------------|-------|
+| `AGENTS.md` (root stub, 31 lines; CI max 45) | Yes (Cursor) | 2,248 |
+| `.cursor/rules/intergrax-core.mdc` (extract of `agent-env/rules/intergrax-core.md`) | Yes (`loading: always` → `alwaysApply: true`, text inlined) | 5,199 |
+| `.cursor/rules/intergrax-english-only-commits.mdc` (full body) | Yes (`loading: always` → `alwaysApply: true`) | 579 |
+| `agent-env/rules/intergrax-hep-step.md` | On demand / `@` | 907 |
+| `agent-env/rules/intergrax-iteration.md` | On demand / `@` | 1,964 |
+| `docs/project/technical/guides/AGENT_INSTRUCTIONS.md` | No - `@` on demand | 19,297 |
+
+**Always-on rules are exactly `intergrax-core` and `intergrax-english-only-commits`.** `intergrax-token-budget.md` is a retired tombstone (`loading: retired`, no adapter); its I1/O1 content lives in `intergrax-core.md` § Token use. Cursor does not expand `@` inside a rule body, so `sync_agent_env.py` inlines the `igx:active` blocks of core (and the whole short English-only rule) into the `.mdc` files; the two bodies together are 5,778 bytes against the 6,144-byte cap. All other rules and full guides load on explicit `@` or operator request - see root `AGENTS.md` § Rule loading.
 
 **Do not delete** root `AGENTS.md` via Cursor Settings trash icon.
 
@@ -40,7 +42,7 @@ ONE DOMAIN = ONE NEW CHAT
 CI HOTFIX = NEW CHAT
 ```
 
-No Background Agents / Task subagents for layer audits unless operator opts in.
+No Background Agents for layer audits unless operator opts in. Typed `igx-*` subagents are the delegation path (`general-purpose` is denied).
 
 Bootstraps encode `SESSION:` + `READ_BUDGET:` + `OUTPUT_BUDGET:` on lines 1–3.
 
@@ -50,13 +52,13 @@ HEP implement steps: [`docs/project/maintainers/bootstrap/hep_step.txt`](../../m
 
 ## I1 - Input token budget (always-on)
 
-| Always-on | ~tok |
-|-----------|------|
-| I1 + mandatory preflight in `intergrax-core` § Token use | ~180 |
+| Always-on | Bytes |
+|-----------|-------|
+| I1/O1 + mandatory preflight: `intergrax-core` § Token use (whole section, I1 and O1 together) | 405 |
 
 **Mandatory preflight** (before any implementation step): state read scope, edit scope, tests. Reading beyond the listed scope: take the minimum needed (max 3 files), note why and continue. Editing outside the edit scope is a scope change: `ESCALATION: <type>` (one batched message). Do not load `AGENT_INSTRUCTIONS.md`, `intergrax-iteration.md`, full hubs, `docs/audit_results/AUDIT_PROTOCOL.md`, or domain guides unless explicitly requested.
 
-**Default:** `offset`/`limit` or `grep` before full file; max 2 plan files on docs-only steps; no parallel full hub reads; no subagents unless operator asks.
+**Default:** `offset`/`limit` or `grep` before full file; max 2 plan files on docs-only steps; no parallel full hub reads; no `general-purpose` subagent (denied; Claude Code `permissions.deny`, Cursor `subagentStart` hook); delegate only to the typed `igx-*` subagents when a step warrants it.
 
 **Expand context** (full hub, >3 files): take the minimum needed and note why; a scope change to edits is an `ESCALATION:`. Typed `igx-*` subagents are the delegation path (`/igx-autonomy`).
 
@@ -66,9 +68,9 @@ Domain read scope (when load is allowed): arch/plan hub read-scope blocks + one 
 
 ## O1 - Terse operator replies (output token budget)
 
-| Always-on | ~tok |
-|-----------|------|
-| O1 lines in `intergrax-core` § Token use | ~100 |
+| Always-on | Bytes |
+|-----------|-------|
+| O1 lines in `intergrax-core` § Token use (inside the 405 bytes above) | see I1 |
 | Full 12-point template | `AGENT_INSTRUCTIONS.md` § Operator communication - **not** auto-loaded |
 
 **Default:** terse (≤12 lines) - outcome, paths, tests, blockers. **No** diff recap or doc restatement.
@@ -85,7 +87,7 @@ Domain read scope (when load is allowed): arch/plan hub read-scope blocks + one 
 |------|------|
 | [`agent-env/rules/intergrax-hep-step.md`](../../../../agent-env/rules/intergrax-hep-step.md) | Operator asks for HEP / EVID implementation step (C13+) |
 
-Operator instruction + listed files = source of truth. No repo search, no full docs, no subagents, no full test suite unless listed. Token usage in final report: only if Cursor provides it - no guesses.
+Operator instruction + listed files = source of truth. No repo search, no full docs, no full test suite unless listed. Token usage in final report: only if Cursor provides it - no guesses.
 
 ---
 
@@ -202,8 +204,8 @@ uv run python scripts/ci/check_cursor_token_setup.py
 
 ## Cursor hooks and parity limits
 
-- **`.cursor/hooks.json`** registers one event: `subagentStart` with matcher `^generalPurpose$`, `failClosed: true`, script `scripts/hooks/igx_subagent_guard.py` (denies `generalPurpose`, allows `explore` and the `igx-*` roles). It also registers `stop` on `scripts/hooks/igx_stop_guard.py` with `loop_limit: null`. Native Cursor input continues with `followup_message` only; a Claude-shaped `last_assistant_message` still uses `decision: block` and `reason`. The script never emits both keys.
-- The stop guard continues only when a plan is active, `status` is not `error` / `aborted`, a non-empty last assistant message is visible and it does not start with `ESCALATION:`.
-- The bash guard also checks `Get-Content` / `gc` / `type` inside `powershell` / `pwsh` `-Command` strings (files over 80 KiB).
+- **`.cursor/hooks.json`** registers four events. `subagentStart` (matcher `^(generalPurpose|general-purpose|GeneralPurpose)$`, `failClosed: true`) runs `scripts/hooks/igx_subagent_guard.py`, which denies the generic aliases and allows `explore` and the typed `igx-*` roles. `beforeShellExecution` (matcher on `git`/`gh`/`curl`, `failClosed: true`) runs `scripts/hooks/igx_cursor_integration_guard.py`: guarded push, no force push, no destructive git, no `git worktree add` outside the allowed layout, no direct `gh` remote mutations. `stop` and `beforeSubmitPrompt` run `scripts/hooks/igx_sdd_cursor_stop.cmd` (`--prompt` for the prompt event), a narrow IGX-SDD adapter that does nothing when no SDD session is active (`loop_limit: 5` on `stop`).
+- Claude Code only (registered in `.claude/settings.json`, not in Cursor): the plan stop guard `scripts/hooks/igx_stop_guard.py` continues only when a plan is active, `status` is not `error` / `aborted`, a non-empty last assistant message is visible and it does not start with `ESCALATION:`.
+- Claude Code only: `scripts/hooks/igx_bash_guard.py` also checks `Get-Content` / `gc` / `type` inside `powershell` / `pwsh` `-Command` strings (files over 80 KiB).
 - `IGX_HOOKS=off` disables every igx guard, including in Cursor (`subagentStart` then answers `allow`). After a sync restart the session; hook calls appear in the Hooks output.
-- Whether the stop and `subagentStart` hooks fire in a given Cursor version is `NOT_VERIFIED` until a probe records it - see [`AGENT_AUTONOMY.md`](AGENT_AUTONOMY.md) and [`AGENT_TOKEN_ECONOMY.md`](AGENT_TOKEN_ECONOMY.md).
+- Whether the Cursor `stop` and `subagentStart` hooks fire in a given Cursor version is `NOT_VERIFIED` until a probe records it - see [`AGENT_AUTONOMY.md`](AGENT_AUTONOMY.md) and [`AGENT_TOKEN_ECONOMY.md`](AGENT_TOKEN_ECONOMY.md).
