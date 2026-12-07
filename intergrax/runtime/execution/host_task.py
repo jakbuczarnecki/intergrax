@@ -132,6 +132,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
     is_resumed_invocation,
+    refused_follow_on_task_result,
     withhold_task_result_output,
 )
 from intergrax.runtime.human.declarative_hitl_grant import (
@@ -241,6 +242,10 @@ class TaskBoundAgenticDelegate:
         if not task.agent_id:
             agent = self._agent_router.route(task, run_id=run_id)
             task = task.model_copy(update={"agent_id": agent.get_contract().id})
+        if self._post_run_governance is not None:
+            refusal = self._post_run_governance.follow_on_refusal(tenant_id=task.tenant_id, run_id=run_id)
+            if refusal is not None:
+                return refused_follow_on_task_result(task, run_id=run_id, refusal=refusal)
         runtime_request = task.to_runtime_request(run_id=run_id)
         runtime_request = DeclarativeHitlGrantCoordinator.transfer_persisted_grant_for_resume(
             task,

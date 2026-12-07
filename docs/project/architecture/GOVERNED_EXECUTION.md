@@ -662,6 +662,8 @@ These compose sequentially; they are **not** interchangeable. Authorization ALLO
 
 **Strict post-run `max_steps`.** The rule counts the agent steps executed through `UAEPExecutor` in one invocation. It fails closed: a resumed run is refused (steps are not carried across checkpoints), and so is a run with no recorded step, which includes agents that call `HarnessKernel` directly.
 
+**Strict post-run follow-on limit.** The run record is immutable and keyed by run, so only one invocation per run can be judged. When post-run governance is bound and the run already has a record, the next invocation on that run (including external-work accept and cancel after create) is refused before execution, with no provider call, as `post-run governance: follow-on refused before execution: run_already_recorded`. An unreadable record store refuses as `run_record_unreadable`. Accept and cancel follow-ons are therefore unavailable under strict post-run governance until records can be keyed by execution invocation. Hosts without the binding are unchanged.
+
 **Typed context rule:** critical live evaluation points must move toward explicit typed request/context contracts. Opaque `dict[str, Any]` semantic bags are not the target architecture for security-sensitive enforcement. Plugin/domain extension payloads may exist at ingestion boundaries only behind domain-owned validation ([Platform Plugins](PLATFORM_PLUGINS.md)).
 
 **Failure posture:** security-sensitive indeterminate outcomes at meaningful external side effects and explicitly restricted authorization paths **fail closed**. Declarative `AUDIT_ONLY` may record would-deny without blocking. Other boundaries are evaluation-point-specific (see ADR).

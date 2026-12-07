@@ -27,6 +27,7 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 )
 from intergrax.runtime.governance.execution_guard import GovernanceEvaluation
 from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunFollowOnRefusal,
     PostRunGovernanceBinding,
     PostRunGovernanceBindingError,
 )
@@ -244,3 +245,25 @@ async def test_blocked_nexus_result_carries_no_agent_output(store) -> None:
     assert result.execution_result is not None
     assert result.execution_result.status is AgentExecutionStatus.FAILED
     assert _LEAK not in result.model_dump_json()
+
+
+def test_follow_on_is_refused_when_the_record_exists_or_cannot_be_read(tmp_path) -> None:
+    class _Store:
+        error: Exception | None = LookupError("missing")
+
+        def save(self, *args: object) -> None:
+            return None
+
+        def get(self, tenant_id: str, run_id: str) -> object:
+            if self.error is not None:
+                raise self.error
+            return object()
+
+    store = _Store()
+    binding = PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig())  # type: ignore[arg-type]
+
+    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is None
+    store.error = None
+    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is PostRunFollowOnRefusal.RUN_ALREADY_RECORDED
+    store.error = OSError("unreadable")
+    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is PostRunFollowOnRefusal.RUN_RECORD_UNREADABLE

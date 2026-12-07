@@ -7,6 +7,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import StrEnum
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -48,6 +49,17 @@ class PostRunGovernanceBindingError(ValueError):
     """Raised at composition when the binding cannot be fail-closed."""
 
 
+class PostRunFollowOnRefusal(StrEnum):
+    """Why an invocation is refused before it executes."""
+
+    RUN_ALREADY_RECORDED = "run_already_recorded"
+    RUN_RECORD_UNREADABLE = "run_record_unreadable"
+
+    @property
+    def reason(self) -> str:
+        return f"post-run governance: follow-on refused before execution: {self.value}"
+
+
 def is_resumed_invocation(task: Task) -> bool:
     """Whether this invocation continues an earlier one; read it before execution starts.
 
@@ -86,6 +98,23 @@ class PostRunGovernanceBinding:
             raise PostRunGovernanceBindingError(
                 f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"
             )
+
+    def follow_on_refusal(self, *, tenant_id: str, run_id: str) -> PostRunFollowOnRefusal | None:
+        """Ask before execution whether this run could still be judged afterwards.
+
+        A run record is immutable and keyed by run, so an invocation on a recorded run
+        (for example accept or cancel after create) could only fail after its side effects.
+        """
+        try:
+            self.run_record_store.get(tenant_id, run_id)
+        except LookupError:
+            return None
+        except Exception as exc:  # noqa: BLE001 - an unknown state refuses the invocation
+            IntergraxLogging.get_logger(__name__, component="governance").error(
+                "post-run governance run record read failed for run %s: %s", run_id, type(exc).__name__
+            )
+            return PostRunFollowOnRefusal.RUN_RECORD_UNREADABLE
+        return PostRunFollowOnRefusal.RUN_ALREADY_RECORDED
 
     def failure_reason(
         self,
@@ -154,6 +183,22 @@ def compose_post_run_governance_binding(
         run_record_store=run_record_store,
         replay_policy_config=inputs.replay_policy_config,
     )
+
+
+def refused_follow_on_task_result(task: Task, *, run_id: str, refusal: PostRunFollowOnRefusal) -> TaskResult:
+    """Failed result for an invocation that never started."""
+    refused = TaskResult(
+        task_id=task.task_id,
+        run_id=run_id,
+        state=TaskState.FAILED,
+        agent_id=task.agent_id,
+        summary=TaskResultSummary(
+            validation=TaskValidationSummary(valid=False, errors=[refusal.reason]),
+        ),
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+    )
+    refused.sync_metadata()
+    return refused
 
 
 def withhold_task_result_output(result: TaskResult, failure: str) -> TaskResult:
