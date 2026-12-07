@@ -19,6 +19,9 @@ from intergrax.applications.contracts.graph_spec import (
 )
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.core.manifest import IntegrationManifest
+from intergrax.integrations.providers.notification_channel.log.manifest import (
+    MANIFEST as LOG_NOTIFICATION_CHANNEL,
+)
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
 )
@@ -93,6 +96,7 @@ def build_local_workspace_integration_profile(
     options: dict[str, dict[str, object]] = {
         OTEL.slug: {},
         SQLITE.slug: {},
+        LOG_NOTIFICATION_CHANNEL.slug: {},
         vector_store.slug: {},
         FILESYSTEM_OBJECT_STORAGE.slug: {
             "root_dir": resolved_settings.managed_file_storage_dir,
@@ -114,6 +118,7 @@ def build_local_workspace_integration_profile(
         message_bus=(IntegrationBinding.from_manifest(KAFKA) if enable_message_bus else None),
         object_storage=IntegrationBinding.from_manifest(FILESYSTEM_OBJECT_STORAGE),
         document_parser=IntegrationBinding.from_manifest(DOCLING),
+        notification_channel=IntegrationBinding.from_manifest(LOG_NOTIFICATION_CHANNEL),
         observability_backend=IntegrationBinding.from_manifest(OTEL),
         embedding_provider=embedding_provider,
         options=options,

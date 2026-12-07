@@ -51,6 +51,7 @@ from local_workspace_application.host.environment_profile import (
     build_local_workspace_integration_profile,
 )
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -223,12 +224,7 @@ def test_lkw_docker_compose_uses_persistent_otel_collector_storage_contract() ->
 
 
 def test_lkw_package_closure_accepts_pipeline_graph_trigger(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
-        apply_strict_product_memory_test_patches,
-    )
-
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
-    apply_strict_product_memory_test_patches(monkeypatch)
+    use_lkw_strict_composition(monkeypatch)
     manifest = LOCAL_WORKSPACE_APPLICATION_MANIFEST
     env = build_local_workspace_environment_profile()
     env.observability_profile = env.observability_profile.model_copy(

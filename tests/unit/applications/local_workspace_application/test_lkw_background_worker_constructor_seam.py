@@ -10,13 +10,17 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
+from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
 from intergrax.hosting import HostedProcessBootstrapContext
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+from scripts.proof.dg001b_r5_qualification_contracts import (
+    ControlledFailingBackgroundWorkerConstructor,
+    qualification_secret_sentinel,
+)
+
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     BlockingBackgroundWorker,
@@ -34,15 +38,12 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from scripts.proof.dg001b_r5_qualification_contracts import (
-    ControlledFailingBackgroundWorkerConstructor,
-    qualification_secret_sentinel,
-)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PRODUCTION_GUARD_PATHS = (

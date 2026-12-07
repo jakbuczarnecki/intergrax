@@ -6,36 +6,33 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
-from local_workspace_application.workspaces.ask_models import AskRunStatus
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.ask_service import WorkspaceAskService
 from local_workspace_application.workspaces.knowledge_ask_scope_models import KnowledgeAskScopeV1
-from local_workspace_application.workspaces.knowledge_ask_scope_resolver import (
-    KnowledgeAskScopeResolver,
-)
-from local_workspace_application.workspaces.models import WorkspaceDocumentReference
-from local_workspace_application.workspaces.search_evidence import SearchEvidenceIncompleteError
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -62,6 +59,7 @@ def _search_task_result(*, workspace_id: str, evidence: list[dict[str, Any]]) ->
         task_id="search-1",
         run_id="search-1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",
@@ -90,7 +88,7 @@ def scoped_ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -115,7 +113,9 @@ def scoped_ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         )
     )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
     app.state.lkw_ask_service.llm_adapter = llm
 
     with TestClient(app) as client:

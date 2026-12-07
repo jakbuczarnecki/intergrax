@@ -7,8 +7,9 @@ from fastapi.testclient import TestClient
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
-pytestmark = [pytest.mark.unit]
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 

@@ -392,7 +392,7 @@ def wire_application_environment(
     if normalized_tenant_id is not None:
         rag_llm_adapter = llm_adapter
         if rag_llm_adapter is None:
-            rag_llm_adapter = resolve_optional_environment_llm_adapter(env)
+            rag_llm_adapter = resolve_optional_environment_llm_adapter(env, tenant_id=normalized_tenant_id)
         rag_stack = resolve_rag_stack_for_memory_wiring(
             env,
             tenant_id=normalized_tenant_id,

@@ -20,6 +20,9 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
@@ -47,6 +50,7 @@ def _search_task_result(
         task_id=task_id,
         run_id=run_id,
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         agent_id="local_search",
         execution_result=AgentExecutionResult(
@@ -86,6 +90,7 @@ async def test_run_task_intake_mints_canonical_task_id_and_reaches_executor() ->
         task_id=result_task_id,
         run_id=result_run_id,
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="answer",
         agent_id="local_search",
         metadata={},

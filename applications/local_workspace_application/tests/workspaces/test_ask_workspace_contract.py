@@ -6,30 +6,37 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
-
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
-from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
 from local_workspace_application.workspaces.ask_models import AskRunStatus
 from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
 from local_workspace_application.workspaces.models import WorkspaceDocumentReference
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -52,9 +59,9 @@ class RecordingFakeLLM(BaseLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         _ = temperature, max_tokens, run_id
         self.calls += 1
@@ -79,6 +86,7 @@ def _search_task_result(
         task_id="search-1",
         run_id="search-1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",
@@ -107,7 +115,7 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -132,7 +140,9 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         )
     )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
     app.state.lkw_ask_service.llm_adapter = llm
 
     with TestClient(app) as client:
@@ -508,9 +518,7 @@ def test_ask_insufficient_evidence_skips_model(ask_api) -> None:
     tenant = _unique_tenant()
     workspace_id = _create_workspace(client, tenant)
     executor = app.state.lkw_ask_service._executor
-    executor.execute = AsyncMock(
-        return_value=_search_task_result(workspace_id=workspace_id, evidence=[])
-    )
+    executor.execute = AsyncMock(return_value=_search_task_result(workspace_id=workspace_id, evidence=[]))
 
     response = client.post(
         f"{_PREFIX}/workspaces/{workspace_id}/ask",

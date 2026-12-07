@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import os
-
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
@@ -42,7 +40,6 @@ def build_lkw_test_registry_projection(
     revision_id: str = "lkw-test-runtime-revision",
 ) -> MaterializedRegistryProjection:
     """Revision-bound projection covering the full LKW manifest roster."""
-    os.environ.setdefault("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
     resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(resolved_settings)
     return build_test_registry_projection(

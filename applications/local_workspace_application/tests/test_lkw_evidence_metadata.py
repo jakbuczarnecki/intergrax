@@ -10,6 +10,9 @@ from intergrax.contracts.agent_execution_result import AgentExecutionResult, Age
 from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
@@ -42,6 +45,7 @@ async def test_run_task_attaches_lkw_evidence_metadata() -> None:
         task_id="task-api",
         run_id="run-api",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="answer",
         agent_id="local_search",
         execution_result=execution,

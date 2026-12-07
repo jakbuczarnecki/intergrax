@@ -10,7 +10,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
@@ -30,11 +29,11 @@ from intergrax.hosting import (
 from intergrax.hosting.contracts.context import HostedApplicationEventPublisher
 from intergrax.hosting.contracts.events import HostedApplicationEvent
 from intergrax.hosting.eventing import ObservabilityHostedApplicationEventPublisher
-from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
 from intergrax.runtime.diagnostics.diagnostic_orchestration_models import (
     DiagnosticOrchestrationRequest,
     DiagnosticOrchestrationResult,
 )
+from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
 from intergrax.runtime.diagnostics.diagnostic_read_service import DiagnosticReadService
 from intergrax.runtime.diagnostics.in_memory_problem_persistence import InMemoryProblemPersistence
 from intergrax.runtime.diagnostics.problem_occurrence_persistence import ProblemOccurrencePersistence
@@ -44,6 +43,11 @@ from intergrax.runtime.observability.export_boundary import (
     ObservabilityExporter,
 )
 from intergrax.runtime.observability.export_policy import ObservabilityExportPolicy
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    build_diagnostic_orchestrator_stack_for_tests,
+    query_all_problems_for_tenant,
+)
+
 from local_workspace_application.host.background_worker_factory import (
     LocalWorkspaceBackgroundWorkerWiring,
 )
@@ -58,20 +62,15 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 from local_workspace_application.workspaces.document_store_factory import (
     resolve_lkw_runtime_document_store,
 )
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    build_diagnostic_orchestrator_stack_for_tests,
-    query_all_problems_for_tenant,
-)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_WORKER_MAIN_PATH = (
-    _REPO_ROOT / "applications/local_workspace_application/host/background_worker_main.py"
-)
+_WORKER_MAIN_PATH = _REPO_ROOT / "applications/local_workspace_application/host/background_worker_main.py"
 _PROCESS_ROLE = "background_worker"
 
 _FORBIDDEN_IMPORT_SYMBOLS = frozenset(
@@ -162,11 +161,7 @@ def _build_worker_bootstrap_diagnostic_harness(
 
 
 def _failure_events(events: list[HostedApplicationEvent]) -> list[HostedApplicationEvent]:
-    return [
-        event
-        for event in events
-        if event.event_type is HostedApplicationEventType.APPLICATION_FAILED
-    ]
+    return [event for event in events if event.event_type is HostedApplicationEventType.APPLICATION_FAILED]
 
 
 def _activated_projection(monkeypatch: pytest.MonkeyPatch):

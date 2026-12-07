@@ -7,16 +7,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
 from intergrax.contracts.execution_identity import (
     mint_execution_id,
     require_active_execution_id,
@@ -37,18 +28,22 @@ from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
 from intergrax.runtime.execution.task_adapter import TaskExecutionInput
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     encode_background_ingest_job,
 )
 from local_workspace_application.background_ingest.handler import LKW_BACKGROUND_INGEST_CAPABILITY
+from local_workspace_application.host.background_worker_factory import (
+    build_local_workspace_background_worker_wiring,
+)
 from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-from local_workspace_application.host.background_worker_factory import (
-    build_local_workspace_background_worker_wiring,
-)
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.tests.background_ingest.test_background_ingest_handler import (
     _sample_job,
@@ -56,8 +51,9 @@ from local_workspace_application.tests.background_ingest.test_background_ingest_
 from local_workspace_application.tests.background_ingest.test_background_ingest_worker_handler import (
     _KV,
 )
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
-pytestmark = [pytest.mark.unit]
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 
 def _settings(monkeypatch: pytest.MonkeyPatch) -> LocalWorkspaceBackendSettings:
@@ -135,6 +131,7 @@ async def test_background_worker_handler_invokes_execution_facade_once(
                 task_id=identity.task_id,
                 run_id=identity.run_id,
                 state=TaskState.COMPLETED,
+                authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                 answer="indexed",
                 agent_id="local_indexer",
                 metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
@@ -178,6 +175,7 @@ async def test_background_identity_propagates_to_strategy_router(
             task_id=identity.task_id,
             run_id=identity.run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id="local_indexer",
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
@@ -218,6 +216,7 @@ def test_runtime_task_preserves_background_task_id(
             task_id=self._task.task_id,
             run_id=identity.run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id="local_indexer",
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
@@ -277,6 +276,7 @@ def test_redelivery_preserves_task_and_run_with_new_attempt_and_execution(
             task_id=self._task.task_id,
             run_id=first_identity.run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id="local_indexer",
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
@@ -335,6 +335,7 @@ def test_canonical_run_id_not_broker_run_id(
             task_id=identity.task_id,
             run_id=identity.run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id="local_indexer",
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},
@@ -390,6 +391,7 @@ async def test_background_index_does_not_root_call_nexus_handle_task(
             task_id=identity.task_id,
             run_id=identity.run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id="local_indexer",
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},

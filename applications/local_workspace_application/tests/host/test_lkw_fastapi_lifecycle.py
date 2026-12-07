@@ -11,13 +11,13 @@ from fastapi.testclient import TestClient
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.lifecycle import HostLifecycleState
 from local_workspace_application.host.readiness import LocalWorkspaceReadinessSnapshot
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.readiness_routes import (
     mount_local_workspace_readiness_routes,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -57,7 +57,7 @@ class _FakeReadiness:
 
 
 def test_fastapi_startup_moves_host_to_ready() -> None:
-    settings = LocalWorkspaceBackendSettings(include_mcp=False, include_scheduler=False)
+    settings = lkw_test_settings(include_mcp=False, include_scheduler=False)
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
@@ -70,7 +70,7 @@ def test_fastapi_startup_moves_host_to_ready() -> None:
 
 
 def test_readiness_endpoint_reports_ready_while_running() -> None:
-    settings = LocalWorkspaceBackendSettings(include_mcp=False, include_scheduler=False)
+    settings = lkw_test_settings(include_mcp=False, include_scheduler=False)
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
@@ -89,7 +89,7 @@ def test_readiness_endpoint_reports_ready_while_running() -> None:
 
 
 def test_health_contract_remains_compatible() -> None:
-    settings = LocalWorkspaceBackendSettings(include_mcp=False, include_scheduler=False)
+    settings = lkw_test_settings(include_mcp=False, include_scheduler=False)
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
@@ -100,7 +100,7 @@ def test_health_contract_remains_compatible() -> None:
 
 
 def test_shutdown_moves_host_to_stopped() -> None:
-    settings = LocalWorkspaceBackendSettings(include_mcp=False, include_scheduler=False)
+    settings = lkw_test_settings(include_mcp=False, include_scheduler=False)
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
@@ -111,7 +111,7 @@ def test_shutdown_moves_host_to_stopped() -> None:
 
 
 def test_hosted_mode_uses_injected_readiness_without_local_lifecycle() -> None:
-    settings = LocalWorkspaceBackendSettings(include_mcp=False, include_scheduler=False)
+    settings = lkw_test_settings(include_mcp=False, include_scheduler=False)
     fake = _FakeReadiness(
         snapshot=LocalWorkspaceReadinessSnapshot(
             ready=False,
