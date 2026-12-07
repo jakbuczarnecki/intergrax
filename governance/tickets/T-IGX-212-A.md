@@ -14,6 +14,17 @@ Implementer session: local_2f9a9667-c71f-4b3a-8e66-5259632a21cc
 
 - `uv run pytest tests/unit/qualification/test_ec_register_triage.py tests/unit/qualification/test_ec_evidence_reuse.py tests/unit/governance/test_check_enterprise_debt_register.py`
 
+## Recorded run
+
+`ec_evidence_reuse.py run` at `c9ebf113f` (Windows, Python 3.12.11, `uv sync --frozen --inexact` with the
+`dev`, `dev-ci`, `dev-unit-cert`, `llm-ollama`, `llm-langchain-ollama` extras on top of the worktree
+environment). Record: `eqo_closure/runs/ec15/results.json`.
+
+- Exit 0: WB01, WB03, WB04, WB05, WB06, WB08, WB12.
+- Exit 1: WB02, WB07, WB09, WB10, WB11 (failing tests are listed in the record).
+- WB05 is `REVALIDATION_REQUIRED`: its command differs from the preregistered hash.
+- EC-15 stays open until EC-01..14, 19 and 20 are final.
+
 ## Write set
 
 - `.github/workflows/enterprise-debt-register.yml`

@@ -53,6 +53,11 @@ def test_timeout_is_not_a_reexecution() -> None:
     assert _classify(reexecution={"exit_code": "TIMEOUT"}) == "REVALIDATION_REQUIRED"
 
 
+def test_reexecution_of_an_unpreregistered_command_requires_revalidation() -> None:
+    probe = dataclasses.replace(_PROBE, command="uv run pytest tests/y.py")
+    assert _classify(probe, reexecution={"exit_code": 0}) == "REVALIDATION_REQUIRED"
+
+
 def test_uncomparable_revision_requires_revalidation() -> None:
     assert _classify(changed=None) == "REVALIDATION_REQUIRED"
     assert reuse.changed_paths(reuse.ROOT, "0" * 40, "HEAD") is None

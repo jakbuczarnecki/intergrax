@@ -90,10 +90,13 @@ def classify(
     probe: Probe, *, changed: list[str] | None, reexecution: dict[str, object] | None, environment: str
 ) -> tuple[str, str]:
     """Return ``(disposition, reason)`` for one evidence item."""
+    preregistered = command_sha256(probe.command) == probe.preregistered_sha256
     if reexecution is not None:
         code = reexecution["exit_code"]
         if not isinstance(code, int):
             return "REVALIDATION_REQUIRED", f"re-execution ended without an exit code: {code}"
+        if not preregistered:
+            return "REVALIDATION_REQUIRED", f"exit code {code}, but the command differs from its preregistered hash"
         return "REEXECUTED", f"exit code {code} at the target revision"
     if changed is None:
         return "REVALIDATION_REQUIRED", "recorded revision is missing or not an ancestor of the target"
@@ -103,7 +106,7 @@ def classify(
     if changed:
         # Probes also read records and configuration outside the input roots.
         return "REVALIDATION_REQUIRED", f"{len(changed)} other path(s) changed since the recorded revision"
-    if command_sha256(probe.command) != probe.preregistered_sha256:
+    if not preregistered:
         return "REVALIDATION_REQUIRED", "command differs from its preregistered hash"
     if probe.environment != environment:
         return "REVALIDATION_REQUIRED", "environment is not recorded as equal"
