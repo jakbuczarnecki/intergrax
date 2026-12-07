@@ -2,7 +2,7 @@
 
 Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 Mandate: governance/mandates/M-002.yaml
-Base: origin/development 13c8bc1df
+Base: origin/development 78e10d66a
 
 ## Scope
 
