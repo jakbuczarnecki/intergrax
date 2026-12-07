@@ -28,6 +28,10 @@ class ModelCallRuntimeEvidenceAdapter:
         self._inner = inner
 
     @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._inner
+
+    @property
     def provider(self):
         return self._inner.provider
 
