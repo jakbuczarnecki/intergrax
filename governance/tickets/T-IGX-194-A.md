@@ -52,8 +52,11 @@ Change:
 
 ## Lifecycle state
 
-in_progress
+quality_gate
 
 ## Review
 
 Independent review pending.
+
+Review: PASS @ a2bd999c4ba6a203defdd1c68d836120de96d6e6
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
