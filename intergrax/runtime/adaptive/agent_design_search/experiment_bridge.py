@@ -22,8 +22,13 @@ class AdasScenarioDispatch:
 
 @dataclass(frozen=True, slots=True)
 class AdasScenarioResult:
+    """Output of one scenario; each measurement is None when the port did not measure it."""
+
     scenario_id: str
     final_response: str
+    tokens: int | None = None
+    cost: float | None = None
+    latency_ms: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

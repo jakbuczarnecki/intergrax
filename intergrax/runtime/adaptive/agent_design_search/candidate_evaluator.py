@@ -161,9 +161,13 @@ class AgentCandidateEvaluator:
 
     def _run(self, tenant_id: str, arm: AdasArmOutput) -> EvalRun:
         def observed_output(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
-            # Nothing is measured per scenario: unknown, not zero. Arm totals are accounted by the ledger.
+            # Only what the port measured per scenario: unknown, not zero. Arm totals are not split.
+            measured = next((item for item in arm.scenario_outputs if item.scenario_id == scenario.scenario_id), None)
             return EvalSubjectOutput(
-                output_text=arm.output_for(scenario.scenario_id), cost=None, latency_ms=None, tokens=None
+                output_text=arm.output_for(scenario.scenario_id),
+                cost=None if measured is None else measured.cost,
+                latency_ms=None if measured is None else measured.latency_ms,
+                tokens=None if measured is None else measured.tokens,
             )
 
         return execute_eval_run(

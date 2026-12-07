@@ -189,6 +189,7 @@ def _dim10_http_fixture(
         environment=d4._ac3_environment(),
         revision_id=revision_id,
     )
+    app: FastAPI | None = None
     try:
         assert session.readiness.ready_for_traffic is True
         handoff = session.serving_runtime_handoff
@@ -260,8 +261,13 @@ def _dim10_http_fixture(
             resolve_factory_observations=resolve_factory_observations,
         )
     finally:
-        if not session._closed and not session.lifecycle._process_closed:
-            session.close()
+        try:
+            # The app owns the host runtime; requests here do not enter its ASGI lifespan.
+            if app is not None:
+                app.state.harness_runtime.close()
+        finally:
+            if not session._closed and not session.lifecycle._process_closed:
+                session.close()
 
 
 def _exercise_handoff_resolver_resolve_factory_observation(

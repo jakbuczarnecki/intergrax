@@ -1056,6 +1056,7 @@ def test_c06_eight_adas_contract_field_inventories() -> None:
             "static_gate_result",
             "policy_gate_result",
             "cost_report",
+            "selection_policy",
             "security_adversarial_result",
             "approval_record",
             "promotion_decision",
