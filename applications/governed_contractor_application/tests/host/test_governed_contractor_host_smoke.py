@@ -13,15 +13,13 @@ from testing_support.host_fixture_wiring import (
     install_host_llm_stub,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     _QUAL_USER,
     strict_http_auth_headers,
     with_strict_http_api_keys,
-)
-from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
-    strict_post_run_governance_settings_fields,
 )
 from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
     _GCA_ENV,
