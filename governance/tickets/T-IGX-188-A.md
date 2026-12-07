@@ -17,6 +17,8 @@ Follow-up (orchestrator decision under M-002):
 - Profile and diagnostic readiness tests: test-setup defects (undefined helper name, missing strict backends). A STRICT
   build without a document store is denied by the profile revision requirement before diagnostics are checked.
 - EX-L-13 step events were already fixed by PR #1008.
+- Bridged `LLM_CALL` is unchanged: `runtime_inspection/model_projection.py` projects every `LLM_CALL` event and ACP routing
+  rule evidence (`record_acp_routing_rule_evaluation`) is emitted through the bridge as `LLM_CALL`.
 
 ## Test contract
 
