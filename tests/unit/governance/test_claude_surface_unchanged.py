@@ -38,8 +38,8 @@ CLAUDE_SURFACE_PINS = {
     # Mandate plan activation (intentional): mandate contract check, ACTIVE/NOT ACTIVE feedback, pending plan,
     # 73049a6c -> 0d91fcd4.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0d91fcd4 -> ef8dbe3b.
-    # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> c3d51b44.  # noqa: E501
-    "scripts/hooks/igx_stop_guard.py": "c3d51b44097a631a9d2bf5e0152ba54307467aa3",
+    # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> 776ff286.  # noqa: E501
+    "scripts/hooks/igx_stop_guard.py": "776ff28699af0b30946dc629a83653c34f2edc4e",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
