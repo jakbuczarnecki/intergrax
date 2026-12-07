@@ -1,12 +1,15 @@
-# T-IGX-217-A | publication proposal of execution mandate M-005 (INTELLIGENCE-X)
+# T-IGX-217-A | publication proposal of execution mandates M-005 (INTELLIGENCE-X) and M-006 (D11), and D12 record
 
 Implementer session: igx-implementer subagent of session 2204c711-b2c3-49a2-af65-08cffd3ef95f
 
 ## Scope
 
 Trace record of the Operator chat order of 2026-12-07 to prepare, independently review and propose mandate M-005 for
-the canonical INTELLIGENCE-X roadmap (renumbered from M-004, which Adaptive Harness Evolution took in #1060). This ticket authorizes nothing. The mandate takes effect only through the
-Operator's own merge of the publishing pull request. No roadmap package is executed under this ticket.
+the canonical INTELLIGENCE-X roadmap (renumbered from M-004, which Adaptive Harness Evolution took in #1060). It also traces the later order of the same day: the
+proposal of the narrow mandate M-006 for `T-IGX-150-A` (decision D11) and the record of the limited authorization D12
+for candidates R and C. This ticket authorizes nothing. The mandates and decisions take effect only through the
+Operator's own merge of the publishing pull request. No roadmap package or `T-IGX-150-A` work is executed under this
+ticket.
 
 ## Write set
 
