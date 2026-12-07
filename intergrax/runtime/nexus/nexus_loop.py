@@ -29,6 +29,7 @@ from intergrax.contracts.diagnostics.terminal_execution_diagnostic_port import (
     TerminalExecutionDiagnosticPort,
     TerminalExecutionDiagnosticRequest,
 )
+from intergrax.contracts.executed_step_collector import bind_step_collector
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
@@ -54,6 +55,7 @@ from intergrax.contracts.execution_terminal import (
 )
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
@@ -121,6 +123,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    is_resumed_invocation,
     withhold_task_result_output,
 )
 from intergrax.runtime.governance.service import GovernanceService
@@ -865,10 +868,11 @@ class NexusLoop:
             resolved_run_id,
         )
         try:
-            result = await self._handle_task_impl(
-                task,
-                runtime_event_metric_scope=metric_scope,
-            )
+            with bind_step_collector(resumed=is_resumed_invocation(task)):
+                result = await self._handle_task_impl(
+                    task,
+                    runtime_event_metric_scope=metric_scope,
+                )
             return apply_runtime_events_metric_to_task_result(
                 result,
                 metric_scope.count(),
@@ -988,7 +992,9 @@ class NexusLoop:
                 phase=ExecutionPhase.COMPLETION,
                 error=exc,
             )
-            refusal = self._apply_post_run_governance(task, answer=answer)
+            refusal = self._apply_post_run_governance(
+                task, answer=answer, trace_emitter=trace_emitter, executions=executions
+            )
             if refusal is not None:
                 answer = ""
             resolution = self._commit_durable_terminal_authority(task)
@@ -1018,7 +1024,9 @@ class NexusLoop:
             governance_evidence_recorder=self._governance_evidence_recorder,
         )
 
-        failure = self._apply_post_run_governance(task, answer=answer)
+        failure = self._apply_post_run_governance(
+            task, answer=answer, trace_emitter=trace_emitter, executions=executions
+        )
         if failure is not None:
             validation = ValidationResult(valid=False, errors=[failure])
             answer = ""
@@ -1070,12 +1078,30 @@ class NexusLoop:
         )
         return result
 
-    def _apply_post_run_governance(self, task: Task, *, answer: str | None) -> str | None:
+    def _apply_post_run_governance(
+        self,
+        task: Task,
+        *,
+        answer: str | None,
+        trace_emitter: TaskTraceEmitter,
+        executions: list[AgentExecutionResult],
+    ) -> str | None:
         """Fail a terminal task before it is committed when the bound verdict is not a pass."""
         if self._post_run_governance is None or terminal_outcome_from_task_state(task.state) is None:
             return None
         run_id, _ = require_active_execution_identity()
+
+        def _record_run_trace() -> int:
+            if not isinstance(trace_emitter, PersistingTaskTraceEmitter):
+                return 0
+            recorded_steps = trace_emitter.record_executed_steps(task)
+            # Evaluation reads the finalized run; the later trace finalize replaces this row.
+            metrics = aggregate_execution_metrics(executions)
+            trace_emitter.finalize(duration_ms=metrics.duration_ms, llm_usage=metrics.as_llm_usage())
+            return recorded_steps
+
         failure = self._post_run_governance.failure_reason(
+            record_run_trace=_record_run_trace,
             tenant_id=task.tenant_id,
             run_id=run_id,
             agent_id=task.agent_id or "",

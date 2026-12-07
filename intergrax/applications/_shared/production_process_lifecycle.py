@@ -13,6 +13,9 @@ from types import TracebackType
 from typing import TYPE_CHECKING
 
 from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
+from intergrax.agent_distribution.errors import AgentDistributionError
+from intergrax.agent_distribution.runtime_revision import RuntimeRevision
+from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.applications._shared.durable_agent_platform_runtime import (
     build_durable_production_agent_platform_runtime,
 )
@@ -106,6 +109,8 @@ class ProductionProcessLifecycle:
     _owned_governed_external_work_host_store_bundle: OwnedGovernedExternalWorkHostStoreBundle | None = field(
         default=None, repr=False
     )
+    # Trust re-check of the ACTIVE revision before its serving unit is reconciled; raises to refuse.
+    serving_revision_admission: Callable[[RuntimeRevision], None] | None = field(default=None, repr=False)
     _continuation_closed: bool = field(default=False, repr=False)
     _invocation_closed: bool = field(default=False, repr=False)
     _governed_external_work_host_store_closed: bool = field(default=False, repr=False)
@@ -128,6 +133,7 @@ class ProductionProcessLifecycle:
     ) -> ProductionServingReconciliationResult:
         """Reconcile one environment after process restart; does not open execution admission."""
         serving_store = self.composition.agent_platform_runtime.stores.serving_store
+        self._assert_active_revision_admissible(application_id, application_environment_id)
         return reconcile_production_serving_environment_on_process_open(
             lifecycle_services=self.lifecycle_services,
             serving_store=serving_store,
@@ -136,6 +142,31 @@ class ProductionProcessLifecycle:
             application_environment_id=application_environment_id,
             expected_serving_pointer_revision=expected_serving_pointer_revision,
         )
+
+    def _assert_active_revision_admissible(
+        self,
+        application_id: str,
+        application_environment_id: str,
+    ) -> None:
+        admission = self.serving_revision_admission
+        if admission is None:
+            return
+        stores = self.composition.agent_platform_runtime.stores
+        serving = stores.serving_store.get_serving_record(application_id, application_environment_id)
+        if serving is None or serving.traffic_serving_revision_id is None:
+            return
+        revision_id = serving.traffic_serving_revision_id
+        revision = stores.revision_store.get_revision(revision_id)
+        if revision is None:
+            raise ProductionServingReconciliationError(
+                f"ACTIVE revision {revision_id!r} is missing; trust admission cannot be evaluated",
+            )
+        try:
+            admission(revision)
+        except (AgentDistributionError, ValueError) as exc:
+            raise ProductionServingReconciliationError(
+                f"trust admission refused ACTIVE revision {revision_id!r}: {exc}",
+            ) from exc
 
     def close_process_resources(self) -> None:
         """Release lifecycle-owned resources exactly once."""
@@ -296,6 +327,11 @@ def open_production_process_lifecycle(
     ]
     | None = None,
     owned_governed_external_work_host_store_bundle: (OwnedGovernedExternalWorkHostStoreBundle | None) = None,
+    serving_revision_admission_builder: Callable[
+        [ProductionProcessComposition, SqliteAgentDistributionStoreBundle],
+        Callable[[RuntimeRevision], None],
+    ]
+    | None = None,
 ) -> ProductionProcessLifecycle:
     """
     Open one sanctioned production process lifecycle for supported A1 co-located deployment.
@@ -428,6 +464,11 @@ def open_production_process_lifecycle(
             _owned_invocation_store=owned_invocation,
             _owned_governed_external_work_host_store_bundle=(owned_governed_external_work_host_store_bundle),
             registry_projection_rehydrator=durable_runtime.registry_projection_rehydrator,
+            serving_revision_admission=(
+                serving_revision_admission_builder(composition, durable_runtime.distribution_store_bundle)
+                if serving_revision_admission_builder is not None
+                else None
+            ),
         )
         serving_store = durable_runtime.distribution_store_bundle.serving_store
         reconciliation_targets = resolve_mandatory_production_serving_reconciliation_targets(

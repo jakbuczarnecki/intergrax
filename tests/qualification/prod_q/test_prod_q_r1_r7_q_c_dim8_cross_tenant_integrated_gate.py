@@ -256,6 +256,7 @@ def _open_tenant_b_serving_session(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
 
@@ -619,6 +620,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     baseline_snap = _serving_snapshot(stores, adapter, handoff_present=True)

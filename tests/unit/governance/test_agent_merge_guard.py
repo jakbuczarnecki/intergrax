@@ -12,6 +12,7 @@ import subprocess
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from scripts.governance import agent_merge as am
@@ -728,7 +729,7 @@ def test_at_a06_unnamed_ticket_or_conflicted_merger_or_draft_refused(
         ".cursor/rules/x",
         ".githooks/x",
         "scripts/ci/x",
-        "pyproject.toml",
+        "setup.cfg",
         "scripts/governance/ticket_approval.py",
         "governance/POLICY-HIERARCHY.md",
         f"{Q}/DELEGATION_RECORD_T-IGX-120-A.md",
@@ -752,7 +753,7 @@ def test_at_a07_never_agent_mergeable_classes_exit_3(path: str) -> None:
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
-@pytest.mark.parametrize("path", ["Agents.md", "docs/a.md\nAGENTS.md", "README.md"])
+@pytest.mark.parametrize("path", ["Agents.md", "docs/a.md\nAGENTS.md", "SECURITY.md"])
 def test_at_a08_case_variant_delete_or_unlisted_root_path_exit_3(path: str) -> None:
     """A deleted file is listed by gh and by the base diff like any change; root files are default-deny."""
     paths = path.split("\n")
@@ -1696,3 +1697,328 @@ def test_weakened_workflow_under_a_mandate_ticket_is_exit_3_and_never_merges(mon
     grown = WF_BASE + "      - name: x\n        run: y\n"
     ok = FakeRunner(make_pr(files=[{"path": WF}]), shows={f":{WF}": WF_BASE, f"{HEAD}:{WF}": grown})
     assert run(ok, dry=True) == am.EXIT_OK
+
+
+# T-IGX-285-A
+
+
+def test_p1_headless_transcript_under_a_desktop_profile_is_found_exactly_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _cli_transcript(tmp_path, am.render_review_prompt(42, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
+    plain = tmp_path / ".claude" / "projects" / "p" / f"{CLI_UUID}.jsonl"
+    desktop = tmp_path / "AppData/Local/ClaudeDesktopProfiles/x/code/projects/p" / f"{CLI_UUID}.jsonl"
+    desktop.parent.mkdir(parents=True)
+    plain.replace(desktop)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "elsewhere"))
+    session = f"cli_{CLI_UUID}"
+    assert am.headless_review_error(session, 42, HEAD, TICKET, home=tmp_path) is None
+    plain.write_text(desktop.read_text(encoding="utf-8"), encoding="utf-8")
+    assert "found 2" in str(am.headless_review_error(session, 42, HEAD, TICKET, home=tmp_path))
+
+
+class QueueRunner(FakeRunner):
+    """Each ``gh pr view`` of the guard fields answers the next PR of the queue; the last one repeats."""
+
+    def __init__(self, *prs: dict) -> None:
+        super().__init__(prs[0])
+        self.queue = list(prs)
+
+    def __call__(self, cmd: Sequence[str]) -> tuple[int, str, str]:
+        if list(cmd[:3]) == ["gh", "pr", "view"] and am.PR_FIELDS in cmd:
+            self.pr = self.queue.pop(0) if len(self.queue) > 1 else self.queue[0]
+        return super().__call__(cmd)
+
+
+def pending_pr(**over: object) -> dict:
+    first, *rest = make_pr()["statusCheckRollup"]
+    rollup = [{**first, "status": "IN_PROGRESS", "conclusion": ""}, *rest]
+    return make_pr(**{"statusCheckRollup": rollup, "mergeStateStatus": "BLOCKED", **over})
+
+
+def waiting_run(runner: FakeRunner, *, wait: float = 5, dry: bool = False) -> tuple[int, list[float]]:
+    now, slept = [0.0], []
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        now[0] += seconds
+
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        code = am.run_guard(
+            "merge", 42, expect_sha=HEAD, session=MERGER, dry_run=dry, run=runner, policy_text=POLICY,
+            wait_minutes=wait, sleep=sleep, clock=lambda: now[0],
+        )  # fmt: skip
+    runner.err = buf.getvalue()
+    return code, slept
+
+
+def merged(runner: FakeRunner) -> bool:
+    return any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        pending_pr(),
+        make_pr(statusCheckRollup=[], mergeStateStatus="BLOCKED"),
+        make_pr(mergeable="UNKNOWN", mergeStateStatus="UNKNOWN"),
+    ],
+)
+def test_p3_transient_refusal_is_waited_for_and_then_merges(first: dict, capsys: pytest.CaptureFixture[str]) -> None:
+    runner = QueueRunner(first, first, make_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20, 20] and merged(runner)
+    assert capsys.readouterr().out.count("[WAIT]") == 1
+
+
+def test_p3_wait_is_bounded() -> None:
+    runner = QueueRunner(pending_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and sum(slept) == 300 and not merged(runner)
+
+
+@pytest.mark.parametrize(
+    ("prs", "kw", "waits"),
+    [
+        ((make_pr(statusCheckRollup=checks(["Regression gate / ci-smoke"], "FAILURE")),), {}, 0),
+        ((make_pr(mergeStateStatus="BLOCKED"),), {}, 0),
+        ((pending_pr(mergeable="CONFLICTING"),), {}, 0),
+        ((pending_pr(),), {"dry": True}, 0),
+        ((pending_pr(),), {"wait": 0}, 0),
+        ((pending_pr(), pending_pr(headRefOid="c" * 40)), {}, 1),
+    ],
+)
+def test_p3_non_transient_refusal_dry_run_and_zero_return_at_once(prs: tuple, kw: dict, waits: int) -> None:
+    runner = QueueRunner(*prs)
+    code, slept = waiting_run(runner, **kw)
+    assert code == am.EXIT_FAIL and len(slept) == waits and not merged(runner)
+
+
+def test_p3_cli_wait_minutes_defaults_to_five(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[float] = []
+    monkeypatch.setattr(am, "run_guard", lambda *a, **k: seen.append(k["wait_minutes"]) or 0)
+    base = ["--pr", "1", "--expect-sha", HEAD, "--session", MERGER]
+    am.main(base)
+    am.main([*base, "--wait-minutes", "0"], action="pr-ready")
+    assert seen == [5, 0]
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("README.md", "elevated"),
+        ("testing_support/builders.py", "elevated"),
+        ("pyproject.toml", "elevated"),
+        ("uv.lock", "elevated"),
+        ("testing_support/conftest.py", "operator"),
+        ("scripts/pyproject.toml", "operator"),
+        ("scripts/uv.lock", "operator"),
+        ("scripts/README.md", "operator"),
+    ],
+)
+def test_p5_root_surfaces_are_mandate_mergeable(path: str, tier: str) -> None:
+    assert am.path_tier(path, am.load_policy(POLICY)) == tier
+
+
+PYPROJECT = '[project]\nname = "x"\n[tool.ruff]\nline-length = 100\n'
+P5_FILES = ["README.md", "testing_support/builders.py", "pyproject.toml", "uv.lock"]
+
+
+@pytest.mark.parametrize(("mandate", "code"), [(True, am.EXIT_OK), (False, am.EXIT_HUMAN)])
+def test_p5_only_a_mandate_ticket_may_merge_the_root_surfaces(
+    monkeypatch: pytest.MonkeyPatch, mandate: bool, code: int
+) -> None:
+    monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)
+    monkeypatch.setattr(am.mandate_mod, "has_mandate_line", lambda text: mandate)
+    shows = {":pyproject.toml": PYPROJECT, f"{HEAD}:pyproject.toml": PYPROJECT}
+    shows |= {":uv.lock": "version = 1\n", f"{HEAD}:uv.lock": "version = 1\n"}
+    runner = FakeRunner(make_pr(files=[{"path": p} for p in P5_FILES]), shows=shows)
+    assert run(runner, dry=True) == code, runner.err
+
+
+def test_p5_a_surface_outside_the_mandate_is_still_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(am.mandate_mod, "check_trusted", lambda *a: (SimpleNamespace(id="M-999"), []))
+    monkeypatch.setattr(am.mandate_mod, "path_in_mandate", lambda mandate, path: path == "uv.lock")
+    verdict = am.Verdict()
+    am.check_mandate_ticket(FakeRunner(make_pr()), TICKET, ticket_text(), verdict, ["README.md", "uv.lock"], TODAY)
+    assert "C8: paths outside mandate M-999: ['README.md']" in verdict.errors and verdict.code == am.EXIT_HUMAN
+
+
+@pytest.mark.parametrize(
+    ("after", "bad"),
+    [
+        (PYPROJECT.replace('name = "x"\n', 'name = "x"\nversion = "2"\n'), False),
+        (PYPROJECT.replace("100", "200"), True),
+        (PYPROJECT + '[tool.pytest.ini_options]\naddopts = "-k a"\n', True),
+        (PYPROJECT + "[tool.mypy]\nignore_errors = true\n", True),
+        ("[project\n", True),
+        (None, True),
+    ],
+)
+def test_p5_pyproject_tool_table_change_is_a_weakening(tmp_path: Path, after: str | None, bad: bool) -> None:
+    errors = _weak(tmp_path, "pyproject.toml", PYPROJECT, after)
+    assert bool(errors) == bad, errors
+
+
+FULL_PYPROJECT = (
+    '[project]\nname = "x"\nversion = "1"\ndescription = "d"\ndependencies = ["a>=1"]\n'
+    '[project.optional-dependencies]\ne = ["b"]\n[dependency-groups]\ndev = ["c"]\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("after", "bad"),
+    [
+        (FULL_PYPROJECT.replace('version = "1"', 'version = "2"').replace('"d"', '"new @ text"'), False),
+        (
+            FULL_PYPROJECT.replace('["a>=1"]', '["a>=2", "z"]').replace('["b"]', "[]").replace('["c"]', '["c", "y"]'),
+            False,
+        ),
+        (FULL_PYPROJECT.replace('name = "x"', 'name = "y"'), True),
+        (FULL_PYPROJECT + '[project.entry-points.pytest11]\np = "m"\n', True),
+        (FULL_PYPROJECT + "[tool.uv]\noverride-dependencies = []\n", True),
+        (FULL_PYPROJECT + '[tool.intergrax]\nk = "v"\n', True),
+        (FULL_PYPROJECT + '[build-system]\nrequires = ["evil"]\n', True),
+        (FULL_PYPROJECT.replace('["a>=1"]', '["a @ https://example.invalid/a.whl"]'), True),
+        (FULL_PYPROJECT.replace('["b"]', '["b", "q@git+https://example.invalid/q"]'), True),
+        (FULL_PYPROJECT.replace('["c"]', '["c @ file:///tmp/c"]'), True),
+    ],
+)
+def test_p5_pyproject_changes_outside_the_allowlist_are_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "pyproject.toml", FULL_PYPROJECT, after)
+    assert bool(errors) == bad, errors
+
+
+LOCK = (
+    '[[package]]\nname = "x"\nversion = "1"\nsource = { editable = "." }\n'
+    '[[package]]\nname = "a"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("after", "bad"),
+    [
+        (LOCK + '[[package]]\nname = "b"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n', False),
+        (LOCK.replace("https://pypi.org/simple", "https://example.invalid/simple"), True),
+        (LOCK + '[[package]]\nname = "b"\nsource = { git = "https://example.invalid/b" }\n', True),
+        (LOCK + '[[package]]\nname = "b"\ndependencies = [{ name = "c", source = { url = "u" } }]\n', True),
+        ("[[package\n", True),
+    ],
+)
+def test_p5_uv_lock_new_source_is_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "uv.lock", LOCK, after)
+    assert bool(errors) == bad, errors
+
+
+LOCK_WHEELS = LOCK + (
+    'sdist = { url = "https://files.pythonhosted.org/a-1.tar.gz", hash = "sha256:0" }\n'
+    'wheels = [{ url = "https://files.pythonhosted.org/a-1.whl", hash = "sha256:1" }]\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "bad"),
+    [
+        ("a-1.whl", "a-2.whl", False),
+        ("https://files.pythonhosted.org/a-1.whl", "https://example.invalid/a-1.whl", True),
+        ("https://files.pythonhosted.org/a-1.tar.gz", "https://example.invalid/a-1.tar.gz", True),
+        ("https://files.pythonhosted.org/a-1.whl", "http://files.pythonhosted.org/a-1.whl", True),
+        ("https://files.pythonhosted.org/a-1.whl", "https://files.pythonhosted.org@example.invalid/a-1.whl", True),
+        ('url = "https://files.pythonhosted.org/a-1.whl"', "url = 1", True),
+    ],
+)
+def test_p5_uv_lock_new_download_host_is_a_weakening(tmp_path: Path, old: str, new: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "uv.lock", LOCK_WHEELS, LOCK_WHEELS.replace(old, new))
+    assert bool(errors) == bad, errors
+
+
+@pytest.mark.parametrize("name", ["pytest_temp_plugin.py", "pytest_temp_root.py", "PyTest_Temp_Plugin.py"])
+def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
+    assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
+
+
+SUPPORT = "def helper():\n    return 1\n\n\ndef test_a():\n    assert helper()\n"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "bad"),
+    [
+        (SUPPORT, SUPPORT.replace("return 1", "return 2"), False),
+        (SUPPORT, SUPPORT.replace("def test_a", "def other_a"), True),
+        (SUPPORT, SUPPORT + "\n\ndef b():\n    pytest.skip('x')\n", True),
+        (SUPPORT, SUPPORT + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n", True),
+        (SUPPORT, 'pytest_plugins = ["x"]\n' + SUPPORT, True),
+        ("", "def pytest_ignore_collect():\n    return True\n", True),
+        ("", 'pytest_plugins = ("x",)\n', True),
+        ("", "x = 1\n", False),
+    ],
+)
+def test_p5_testing_support_weakening(before: str, after: str, bad: bool) -> None:
+    path = "testing_support/helpers.py"
+    runner = FakeRunner(make_pr(), shows={f":{path}": before, f"{HEAD}:{path}": after})
+    verdict = am.Verdict()
+    am.check_non_weakening(runner, HEAD, [path], am.load_policy(POLICY), verdict)
+    assert bool(verdict.errors) == bad, verdict.errors
+
+
+def unstable_pr(**state: str) -> dict:
+    """One extra informational check in ``state``; GitHub reports UNSTABLE."""
+    extra = {"workflowName": "Regression gate", "name": "governance-fast", **state}
+    return make_pr(statusCheckRollup=[*make_pr()["statusCheckRollup"], extra], mergeStateStatus="UNSTABLE")
+
+
+RUNNING = {"status": "IN_PROGRESS", "conclusion": ""}
+
+
+@pytest.mark.parametrize("first", [pending_pr(mergeStateStatus="UNSTABLE"), unstable_pr(**RUNNING)])
+def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None:
+    runner = QueueRunner(first, make_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20] and merged(runner)
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [
+        unstable_pr(status="COMPLETED", conclusion="FAILURE"),
+        make_pr(mergeStateStatus="UNSTABLE"),
+        {**pending_pr(mergeStateStatus="UNSTABLE"), "statusCheckRollup": [
+            *pending_pr()["statusCheckRollup"], {"name": "extra", "status": "COMPLETED", "conclusion": "FAILURE"},
+        ]},
+    ],
+)  # fmt: skip
+def test_p3_unstable_with_a_failed_or_no_pending_check_returns_at_once(pr: dict) -> None:
+    runner = QueueRunner(pr)
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+
+
+def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
+    title = "ok 中\U0001f600 a\x1b[2Jb​c‮d\x00e"
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/中.py"}], title=title)
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1250")
+    monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)
+    monkeypatch.setattr(am, "merge_method", lambda *a, **k: "squash")
+    monkeypatch.setattr(am.sys, "stdout", out)
+    assert run(FakeRunner(pr)) == am.EXIT_HUMAN
+    out.flush()
+    text = out.buffer.getvalue().decode("cp1250")
+    assert "OPERATOR MERGE READY" in text and "--subject 'ok ?? a[2Jbcde (#42)'" in text
+
+
+@pytest.mark.parametrize("method", ["squash", "merge"])
+def test_p6_operator_merge_ready_prints_one_paste_ready_command(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], method: str
+) -> None:
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}], title='it\'s "x" $(y)\nRef: z')
+    runner = FakeRunner(pr)
+    monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)
+    monkeypatch.setattr(am, "merge_method", lambda *a, **k: method)
+    assert run(runner) == am.EXIT_HUMAN
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("gh pr merge")]
+    assert lines == [
+        f"gh pr merge 42 --{method} --match-head-commit {HEAD} --subject 'it''s ''x'' $(y) Ref: z (#42)' "
+        f"--body 'Ref: {TICKET}'"
+    ]
+    assert not merged(runner)

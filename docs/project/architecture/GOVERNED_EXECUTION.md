@@ -660,6 +660,8 @@ A **Governance Evaluation Point** is a named execution boundary at which Intergr
 
 These compose sequentially; they are **not** interchangeable. Authorization ALLOW does not imply policy ALLOW; post-run BLOCK is not retroactive pre-execution DENY.
 
+**Strict post-run `max_steps`.** The rule counts the agent steps executed through `UAEPExecutor` in one invocation. It fails closed: a resumed run is refused (steps are not carried across checkpoints), and so is a run with no recorded step, which includes agents that call `HarnessKernel` directly.
+
 **Typed context rule:** critical live evaluation points must move toward explicit typed request/context contracts. Opaque `dict[str, Any]` semantic bags are not the target architecture for security-sensitive enforcement. Plugin/domain extension payloads may exist at ingestion boundaries only behind domain-owned validation ([Platform Plugins](PLATFORM_PLUGINS.md)).
 
 **Failure posture:** security-sensitive indeterminate outcomes at meaningful external side effects and explicitly restricted authorization paths **fail closed**. Declarative `AUDIT_ONLY` may record would-deny without blocking. Other boundaries are evaluation-point-specific (see ADR).

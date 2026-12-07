@@ -308,6 +308,7 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     stores = baseline_session.composition.agent_platform_runtime.stores
@@ -401,6 +402,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
         governance=governance_b,
         deployment_adapter=adapter,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     inner_mock = AsyncMock(return_value=_completed_task_result())

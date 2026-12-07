@@ -117,6 +117,7 @@ class Env:
         self.claude_calls: list[tuple[list[str], Path]] = []
         self.verdict = verdict or f"VERDICT: PASS {SHA}"
         self.fail_claude = False
+        self.fail_stdout = ""
         self.pr = {
             "number": 7,
             "state": "OPEN",
@@ -144,7 +145,7 @@ class Env:
     def claude(self, argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
         self.claude_calls.append((list(argv), cwd))
         if self.fail_claude:
-            return 1, "", "boom"
+            return 1, self.fail_stdout, "boom"
         uuid = argv[argv.index("--session-id") + 1]
         records = [json.loads(json.dumps(r).replace(UUID, uuid)) for r in transcript(verdict=self.verdict)]
         records[0]["message"]["content"] = argv[2]
@@ -224,6 +225,17 @@ def test_claude_failure_is_a_tool_error_and_cleans_up(tmp_path: Path, home: Path
     records: list = []
     assert run_review(env, records) == am.EXIT_TOOL and records == []
     assert not ctx_of(env).exists()
+
+
+def test_claude_failure_reports_the_result_from_stdout(
+    tmp_path: Path, home: Path, capsys: pytest.CaptureFixture
+) -> None:
+    env = Env(tmp_path, home)
+    env.fail_claude = True
+    env.fail_stdout = json.dumps({"is_error": True, "result": "Not logged in " + "x" * 400})
+    assert run_review(env, []) == am.EXIT_TOOL
+    err = capsys.readouterr().err
+    assert "claude exited 1: boom" in err and "Not logged in" in err and "x" * 301 not in err
 
 
 def _which(monkeypatch: pytest.MonkeyPatch, found: str | None, os_name: str = "nt") -> None:

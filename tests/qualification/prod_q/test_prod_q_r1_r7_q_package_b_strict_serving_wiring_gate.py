@@ -110,7 +110,7 @@ def _run_package_b_command_with_hosted_return(
             on_hosted_return()
 
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
@@ -144,6 +144,7 @@ def _patch_package_b_serve_preamble() -> tuple[MagicMock, ...]:
         patch.object(pb_serve_cmd, "load_single_node_production_profile_v1_from_env"),
         patch.object(pb_serve_cmd, "validate_configured_single_node_production_profile_v1"),
         patch.object(pb_serve_cmd, "VenvBundleColocatedRuntimeDeploymentAdapter"),
+        patch.object(pb_serve_cmd, "load_strict_serving_package_trust_from_env"),
         settings,
     )
 
@@ -179,7 +180,7 @@ def test_pb_s07_post_session_open_factory_failure_closes_session_and_releases_wr
 
     session.bind_process_scoped_release_on_close(_release_writer)
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
@@ -212,7 +213,7 @@ def test_pb_s08_uvicorn_failure_with_failed_close_retains_writer_lock() -> None:
         raise StrictProductionServingLauncherError("pb_close_drain_fail")
 
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
@@ -253,7 +254,7 @@ def test_pb_s09_command_shutdown_skips_close_when_session_already_closed() -> No
 
     session.bind_process_scoped_release_on_close(_release_writer)
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
@@ -283,7 +284,7 @@ def test_pb_s10_command_shutdown_surfaces_close_incomplete_without_writer_releas
     session.bind_process_scoped_release_on_close(_release_writer)
     session.lifecycle.close_process_resources()
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
@@ -346,7 +347,7 @@ def test_pb_s13_uvicorn_normal_return_surfaces_close_failure() -> None:
         raise StrictProductionServingLauncherError("post-uvicorn-close-fail")
 
     patches = _patch_package_b_serve_preamble()
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch.object(
             pb_serve_cmd,
             "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",

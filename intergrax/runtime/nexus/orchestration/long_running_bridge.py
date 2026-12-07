@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.executed_step_collector import mark_run_resumed
 from intergrax.contracts.execution_identity import (
     peek_active_execution_identity,
     validate_attempt_id,
@@ -54,6 +55,7 @@ async def maybe_restore_long_running(
     )
     if restored is None:
         return
+    mark_run_resumed()
     if restored.runtime is not None:
         resolved_attempt_id = restored.runtime.attempt_id
     else:

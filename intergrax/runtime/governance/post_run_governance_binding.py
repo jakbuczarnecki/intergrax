@@ -5,16 +5,22 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.executed_step_collector import active_run_is_resumed
 from intergrax.logging import IntergraxLogging
+from intergrax.runtime.execution.active_execution_resume import (
+    peek_active_execution_resume_plan,
+)
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
 )
+from intergrax.runtime.governance.policy_actions import PolicyBlockedError
 from intergrax.runtime.governance.post_run_governance_bridge import (
     PostRunGovernanceService,
     invoke_post_run_governance,
@@ -23,22 +29,40 @@ from intergrax.runtime.governance.production_governance_composition import (
     ProductionGovernanceInputs,
     compose_production_governance_service,
 )
+from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.replay.contracts.run_record_dto import RunRecordDTO
 from intergrax.runtime.replay.contracts.run_record_store import RunRecordStore
 from intergrax.runtime.replay.policy import PolicyDecisionType
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
-from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import TaskResultSummary, TaskValidationSummary
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
 
-# Persisted traces yield no replay steps, so these rules would be judged on empty data.
-_STEP_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls", "max_steps")
+# Replay steps carry no LLM or tool calls, so these rules would be judged on empty data.
+_UNSUPPORTED_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls")
 
 
 class PostRunGovernanceBindingError(ValueError):
     """Raised at composition when the binding cannot be fail-closed."""
+
+
+def is_resumed_invocation(task: Task) -> bool:
+    """Whether this invocation continues an earlier one; read it before execution starts.
+
+    Signals come from the checkpoint and resume context, never from the step count.
+    """
+    orchestration = task.runtime.orchestration
+    return (
+        orchestration.runtime_checkpoint is not None
+        or orchestration.checkpoint_id is not None
+        or orchestration.resume_token is not None
+        or task.options.long_running.resume_token is not None
+        or task.runtime.governance.hitl_resolution is not None
+        or HumanPauseCoordinator.is_resumed(task)
+        or peek_active_execution_resume_plan() is not None
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,10 +81,10 @@ class PostRunGovernanceBinding:
         # Exact type: a subclass could add step or artifact rules this binding cannot judge.
         if type(self.replay_policy_config) is not ExecutionPolicyConfig:
             raise PostRunGovernanceBindingError("replay_policy_config must be ExecutionPolicyConfig")
-        unsupported = [name for name in _STEP_RULES if getattr(self.replay_policy_config, name) is not None]
+        unsupported = [name for name in _UNSUPPORTED_RULES if getattr(self.replay_policy_config, name) is not None]
         if unsupported:
             raise PostRunGovernanceBindingError(
-                f"rules need replay steps, which are not persisted: {', '.join(unsupported)}"
+                f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"
             )
 
     def failure_reason(
@@ -73,13 +97,20 @@ class PostRunGovernanceBinding:
         status: str,
         final_answer: str | None,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        record_run_trace: Callable[[], int] | None = None,
     ) -> str | None:
         """Return ``None`` only when the run may succeed; any other outcome is a reason."""
         for name, value in (("tenant_id", tenant_id), ("run_id", run_id), ("agent_id", agent_id)):
             if not (value or "").strip():
                 return f"post-run governance: blank {name}"
-        stage = "run record save"
+        stage = "run trace write"
         try:
+            recorded_steps = record_run_trace() if record_run_trace is not None else 0
+            if self.replay_policy_config.max_steps is not None and active_run_is_resumed():
+                return "post-run governance: resumed run cannot be judged by max_steps"
+            if self.replay_policy_config.max_steps is not None and not recorded_steps:
+                return "post-run governance: no step evidence for max_steps"
+            stage = "run record save"
             self.run_record_store.save(
                 tenant_id,
                 RunRecordDTO(
@@ -102,6 +133,8 @@ class PostRunGovernanceBinding:
                 return "post-run governance: no verdict"
             if evaluation.decision.decision == PolicyDecisionType.BLOCK:
                 return f"post-run governance: blocked: {evaluation.decision.reasons}"
+        except PolicyBlockedError as exc:
+            return f"post-run governance: blocked: {exc.reasons}"
         except Exception as exc:  # noqa: BLE001 - any failure fails the run
             IntergraxLogging.get_logger(__name__, component="governance").error(
                 "post-run governance %s failed for run %s: %s", stage, run_id, type(exc).__name__
