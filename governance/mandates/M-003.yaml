@@ -1,0 +1,84 @@
+schema: intergrax.mandate.v1
+id: M-003
+requirements:
+  - path: docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_ROADMAP.md
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_SUMMARY.json
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_a/findings/FINDINGS.jsonl
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+  - path: docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl
+    version: "9969e1375d8ffbb5e6f08762520da5739d16c524"
+product_scope: >-
+  All Enterprise Campaign product work EC-01 to EC-26 of the listed roadmap: implementation,
+  tests, defect fixes, documentation and evidence, up to the closure conditions of its section 12.
+  Functionality owned by ARCH-FREEZE or another roadmap is reused, not reimplemented. Not covered:
+  the decisions the roadmap reserves to the Operator, any change of the listed requirement
+  documents (other than recording evidence-debt dispositions and triage fields in the register, EC-14), A4-040 and the GCA strict production serving command.
+allowed_paths:
+  - intergrax/
+  - agents/
+  - applications/
+  - tests/
+  - scripts/
+  - .github/
+  - docs/
+  - governance/tickets/
+  - "[p]yproject.toml"
+  - "[u]v.lock"
+excluded_paths:
+  - agent-env/
+  - .claude/
+  - .cursor/
+  - .codex/
+  - AGENTS.md
+  - CLAUDE.md
+  - governance/mandates/
+  - governance/agent-control-plane/
+  - governance/merge_policy/
+  - scripts/hooks/
+  - scripts/governance/
+  - docs/project/technical/devos/
+  - docs/project/technical/guides/AGENT_*
+  - docs/project/maintainers/bootstrap/
+  - docs/project/technical/guides/CURSOR_TOKEN_SETUP.md
+  - docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md
+  - docs/project/maintainers/plans/*ROADMAP*.md
+  - docs/project/overview/*ROADMAP*.md
+  - docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_COMMERCIALIZATION_ROADMAP.md
+  - docs/project/maintainers/qualification/platform_domain_completeness/PDC_ROADMAP_CLOSURE_TEXT.md
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_UNSCOPED_PATHS.jsonl
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/REPLAY_SUMMARY.json
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/campaign_a/findings/FINDINGS.jsonl
+  - docs/*ARCH_FREEZE*
+  - docs/*arch_freeze_program/*
+  - docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_*.md
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md
+operations: [implement, test, push, open_pr, guarded_merge]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    No separate Enterprise Campaign money cap. Work runs inside the Operator's existing Claude plan
+    and the shared environment policy (test budget, concurrency). At a platform usage limit work
+    pauses and resumes in the next window; no paid overage, extra plan or new vendor without a
+    separate Operator decision.
+valid_from: "2026-12-07"
+valid_until: "2027-06-30"
+authorization:
+  by: Operator
+  decided_at: "2026-12-07T08:37:16+01:00"
+  statement: "Prepared by an agent session on the Operator's chat instruction of 2026-12-07 08:37 +01:00 (written in Polish; rendered here in English). The Operator accepted the Enterprise Campaign roadmap consolidation of PR #1005 at 4217ec5099e97173cc92e84de50b27de31112644 (merged as 9969e1375d8ffbb5e6f08762520da5739d16c524) and approved decisions D1-D7 as presented in the final packet (docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_MANDATE_PROPOSAL.md): D1 one mandate M-003 for the whole Enterprise Campaign; D2 budget as M-002; D3 valid until 2027-06-30; D4 initial strict GCA governance is logging, alerting and blocking, history window 20, no default thresholds, blocking only on an actual BLOCK decision; D5 EC-06 closes the UAEP and terminal-event-ordering gaps, the other three limits stay under roadmap section 6; D6 original R19 kept as source, product conditions separated from historical procedure, owner bindings retained; D7 A4-040 and the GCA strict production serving command stay held under ARCH-FREEZE (T-IGX-052-E is already delivered, PR #993). For A4-040 the preferred outcome is real delivery of the missing functionality by its owner under ARCH-FREEZE, not an accepted exception. decided_at is the time of that instruction. The Operator's acceptance of this file is the Operator's own merge of the pull request that publishes it; before that merge it is not on origin/development and authorizes nothing. No agent may extend or amend it."
