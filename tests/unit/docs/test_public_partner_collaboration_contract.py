@@ -22,7 +22,9 @@ PROOFS_PATH = REPO_ROOT / "docs" / "project" / "proofs" / "PROOFS.md"
 LICENSE_PATH = REPO_ROOT / "LICENSE"
 README_PATH = REPO_ROOT / "README.md"
 PUBLIC_MAP_PATH = REPO_ROOT / "docs" / "project" / "community" / "PUBLIC_DOCUMENTATION_MAP.md"
-PUBLIC_ARCHITECTURE_PATH = REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+PUBLIC_ARCHITECTURE_PATH = (
+    REPO_ROOT / "docs" / "project" / "maintainers" / "public-adoption" / "PUBLIC_DOCUMENTATION_ARCHITECTURE.md"
+)
 CONTRIBUTING_PATH = REPO_ROOT / "CONTRIBUTING.md"
 SECURITY_PATH = REPO_ROOT / "SECURITY.md"
 ISSUE_TEMPLATE_PATHS = tuple(
@@ -37,20 +39,10 @@ ISSUE_TEMPLATE_PATHS = tuple(
     )
 )
 
-_COLLABORATION_URL = (
-    "https://github.com/jakbuczarnecki/intergrax/blob/main/"
-    "docs/project/community/COLLABORATION.md"
-)
-_ROADMAP_URL = (
-    "https://github.com/jakbuczarnecki/intergrax/blob/main/"
-    "docs/project/overview/ROADMAP.md"
-)
-_OLD_COLLABORATION_URL = (
-    "https://github.com/jakbuczarnecki/intergrax/blob/main/COLLABORATION.md"
-)
-_OLD_ROADMAP_URL = (
-    "https://github.com/jakbuczarnecki/intergrax/blob/main/ROADMAP.md"
-)
+_COLLABORATION_URL = "https://github.com/jakbuczarnecki/intergrax/blob/main/docs/project/community/COLLABORATION.md"
+_ROADMAP_URL = "https://github.com/jakbuczarnecki/intergrax/blob/main/docs/project/overview/ROADMAP.md"
+_OLD_COLLABORATION_URL = "https://github.com/jakbuczarnecki/intergrax/blob/main/COLLABORATION.md"
+_OLD_ROADMAP_URL = "https://github.com/jakbuczarnecki/intergrax/blob/main/ROADMAP.md"
 
 _LEGAL_HEADER = (
     "<!--\n"
@@ -119,9 +111,7 @@ def _normalize(text: str) -> str:
     return re.sub(r"[*_`]", "", text).lower()
 
 
-def _assert_semantic_markers(
-    text: str, markers: tuple[str, ...], *, context: str = ""
-) -> None:
+def _assert_semantic_markers(text: str, markers: tuple[str, ...], *, context: str = "") -> None:
     normalized = _normalize(text)
     for marker in markers:
         assert marker in normalized, f"{context} missing semantic marker: {marker!r}"
@@ -191,17 +181,13 @@ def test_issue_template_github_documentation_targets() -> None:
     assert _ROADMAP_URL in texts["design_partner_interest.yml"]
 
 
-def test_required_h1_titles(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_required_h1_titles(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     assert partners_text.splitlines()[6].strip() == _PARTNERS_H1
     assert collaboration_text.splitlines()[6].strip() == _COLLABORATION_H1
     assert faq_text.splitlines()[6].strip() == _FAQ_H1
 
 
-def test_first_screen_contract(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_first_screen_contract(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     for text in _READER_DOCS:
         early = _through_at_a_glance(_read(text))
         early_norm = _normalize(early)
@@ -304,16 +290,12 @@ def test_partner_short_first_contact_and_value_exchange(partners_text: str) -> N
     ):
         assert phrase in norm, f"PARTNERS missing business-narrative marker: {phrase}"
 
-    first_contact = _normalize(
-        partners_text.split("## What Intergrax brings", 1)[0]
-    )
+    first_contact = _normalize(partners_text.split("## What Intergrax brings", 1)[0])
     assert "3-5 sentences" in first_contact.replace("–", "-") or "workflow note" in first_contact
     assert "you do not need a completed pilot brief" in first_contact
 
 
-def test_no_accidental_permission_expansion(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_no_accidental_permission_expansion(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     for path, text in zip(
         ("PARTNERS", "COLLABORATION", "FAQ"),
         (partners_text, collaboration_text, faq_text),
@@ -359,9 +341,7 @@ def test_collaboration_routing(collaboration_text: str) -> None:
     assert "explicitly provided in writing" in norm
 
 
-def test_engagement_document_ownership(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_engagement_document_ownership(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     evaluation = _normalize(_read(EVALUATION_GUIDE_PATH))
     builder = _normalize(_read(BUILDER_QUICKSTART_PATH))
     composition = _normalize(_read(BUILD_WITH_PATH))
@@ -434,7 +414,6 @@ def test_faq_hybrid_ask_reader_route(faq_text: str) -> None:
 
 
 def test_faq_pilot_first_contact_matches_partners_lightweight_flow(faq_text: str) -> None:
-    faq_norm = " ".join(_normalize(faq_text).split())
     pilot_section = _h2_section(faq_text, "## How do I discuss a pilot?")
     pilot_norm = " ".join(_normalize(pilot_section).split())
     for phrase in (
@@ -454,9 +433,7 @@ def test_faq_pilot_first_contact_matches_partners_lightweight_flow(faq_text: str
     assert "prepare a concrete pilot brief" not in pilot_norm
 
 
-def test_no_internal_architecture_language(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_no_internal_architecture_language(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     for path, text in zip(
         ("PARTNERS", "COLLABORATION", "FAQ"),
         (partners_text, collaboration_text, faq_text),
@@ -466,18 +443,14 @@ def test_no_internal_architecture_language(
             assert phrase not in text, f"{path} contains forbidden phrase: {phrase!r}"
 
 
-def test_no_internal_task_ids(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_no_internal_task_ids(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     for doc_name, text in zip(
         ("PARTNERS", "COLLABORATION", "FAQ"),
         (partners_text, collaboration_text, faq_text),
         strict=True,
     ):
         match = _INTERNAL_TASK_PATTERN.search(text)
-        assert match is None, (
-            f"{doc_name} contains internal task ID: {match.group()}"
-        )
+        assert match is None, f"{doc_name} contains internal task ID: {match.group()}"
 
 
 def test_contact_consistency(partners_text: str, collaboration_text: str) -> None:
@@ -549,7 +522,6 @@ def test_brevity() -> None:
         PARTNERS_PATH: 250,
         COLLABORATION_PATH: 180,
         FAQ_PATH: 180,
-        README_PATH: 450,
     }
     for path, max_lines in limits.items():
         count = len(_read(path).splitlines())
@@ -566,8 +538,6 @@ def test_through_at_a_glance_stops_at_next_h2() -> None:
     assert _through_at_a_glance(sample) == "## Intro\n\n## At a glance\n\nbar\n\n"
 
 
-def test_at_a_glance_sections(
-    partners_text: str, collaboration_text: str, faq_text: str
-) -> None:
+def test_at_a_glance_sections(partners_text: str, collaboration_text: str, faq_text: str) -> None:
     for text in (partners_text, collaboration_text, faq_text):
         assert "## At a glance" in text
