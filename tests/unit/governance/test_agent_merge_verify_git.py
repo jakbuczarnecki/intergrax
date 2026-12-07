@@ -96,6 +96,39 @@ def test_wrong_parents_are_refused(repo: dict[str, object]) -> None:
     assert any("parents" in e for e in errors)
 
 
+@pytest.fixture
+def development(repo: dict[str, object]):
+    """Point origin/development of the shared repo at a commit for one test only."""
+    root = repo["root"]
+    yield lambda sha: _git(root, "update-ref", am.BASE_REF, sha)
+    _git(root, "update-ref", "-d", am.BASE_REF)
+
+
+@pytest.mark.parametrize("method", ["squash", "merge"])
+def test_newer_development_parent_verifies(repo: dict[str, object], development, method: str) -> None:
+    root, head = repo["root"], str(repo["head"])
+    parents = ["-p", str(repo["B"])] + (["-p", head] if method == "merge" else [])
+    merged = _git(root, "commit-tree", str(repo["tree"]), *parents, "-m", "landed after a parallel merge")
+    development(merged)
+    # The guard evaluated base A; development had moved to B before the merge landed.
+    assert am.verify_merge_commit(GitRunner(root, merged), PR, method, str(repo["A"]), head) == []
+
+
+@pytest.mark.parametrize("case", ["wrong_tree", "parent_not_on_development", "parent_not_from_base", "second_parent"])
+def test_other_parent_is_refused(repo: dict[str, object], development, case: str) -> None:
+    root, head, base_a, base_b = repo["root"], str(repo["head"]), str(repo["A"]), str(repo["B"])
+    tree, parents, base, method = str(repo["tree"]), ["-p", base_b], base_a, "squash"
+    if case == "wrong_tree":
+        tree = _git(root, "rev-parse", f"{head}^{{tree}}")
+    if case == "parent_not_from_base":
+        base = head
+    if case == "second_parent":
+        parents, method = ["-p", base_b, "-p", base_a], "merge"
+    merged = _git(root, "commit-tree", tree, *parents, "-m", case)
+    development(base_a if case == "parent_not_on_development" else merged)
+    assert am.verify_merge_commit(GitRunner(root, merged), PR, method, base, head)
+
+
 def test_conflicting_base_and_head_fail_closed(repo: dict[str, object]) -> None:
     root, head = repo["root"], str(repo["head"])
     blob = _git(root, "hash-object", "-w", "--stdin", stdin="x-conflict\n")
