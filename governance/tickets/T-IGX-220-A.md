@@ -27,6 +27,7 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `intergrax/runtime/nexus/nexus_loop.py`
 - `intergrax/runtime/execution/host_task.py` (direct agent terminal point, the real strict HTTP path)
 - `intergrax/runtime/execution/nexus_host_execution.py`
+- `intergrax/runtime/nexus/agents/acp_uaep_shim.py` (close replaced invoker: smoke exit hang)
 - `intergrax/runtime/nexus/uaep/uaep_executor.py`
 - `tests/unit/runtime/governance/test_post_run_governance_binding.py`
 - `intergrax/runtime/replay/policy.py`
@@ -64,12 +65,12 @@ Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC
 `ExecutionPolicyConfig.block_on_breach` (default off, no default thresholds).
 Done: strict serving GCA with sanctioned external work composes the binding from explicit settings and
 hands it to the host loop (EC-05/07 wiring); other hosts are unchanged.
-Open: (3) authenticated STRICT `external_contractor.adapt` fails before post-run governance: the strict
-agent injection never receives a `GovernanceService` (`strict_sanctioned_external_work_registry_projection.py`),
-so `RuntimeContext.build` raises and the request returns `CriticalEventDeliveryError`; smoke 3/3,
-end-to-end `handle_task` coverage; (4) check whether a BLOCKED result still carries answer text.
-Note: step-based thresholds are rejected by the binding; verify that `fail_on_answer_change` can actually
-breach on the strict path before claiming the thresholds row.
+Done: the strict HTTP run is served by `TaskBoundAgenticDelegate` (not `NexusLoop._finalize`); post-run
+governance is applied there once per run (3 runs, 3 durable records); BLOCK fails the run and blanks the
+answer (unit proof). Exit hang fixed (replaced tool invoker is now closed).
+Open (Operator/architect decision): no existing rule can breach on this path, so no end-to-end BLOCK smoke:
+step rules are rejected (replay steps are not persisted), `fail_on_answer_change` is never set by the
+history evaluator, history ratios feed no reachable rule. PR stays draft.
 Pre-existing, not caused here: `test_uaep_agent_decision_deny_blocks_subsequent_protected_step` fails with
 `EvalScenarioStepSignatureError` also with `origin/development` sources.
 

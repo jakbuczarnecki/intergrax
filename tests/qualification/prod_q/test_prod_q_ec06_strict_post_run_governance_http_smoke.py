@@ -71,4 +71,3 @@ def test_three_consecutive_authenticated_strict_runs_are_recorded(
     for body, run_id in zip(bodies, run_ids, strict=True):
         assert body["run_id"] == run_id, body
         assert store.get(fx.tenant_id, run_id).status == "completed"
-    print(bodies[0])

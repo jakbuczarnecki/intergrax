@@ -11,17 +11,26 @@ import pytest
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.contracts.agent_execution_result import (
+    AgentExecutionResult,
+    AgentExecutionStatus,
+)
 from intergrax.runtime.execution.environment_orchestration_materialization import (
     materialize_host_orchestration_backend,
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import (
     HostOrchestrationLoopInitSpec,
 )
+from intergrax.runtime.execution.host_task import (
+    TaskBoundAgenticDelegate,
+    task_result_from_agent_execution,
+)
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
+from intergrax.runtime.task.task import Task, TaskState
 from testing_support.nexus_hitl_test_agent import NexusBasicHitlTestAgent
 
 pytestmark = pytest.mark.unit
@@ -92,3 +101,40 @@ def test_harness_host_runtime_puts_the_binding_on_the_loop_spec(
                 post_run_governance=binding,
             )
     assert captured.value.spec.post_run_governance is binding
+
+
+@pytest.mark.parametrize("failure", [None, "post-run governance: blocked: ['x']"])
+def test_direct_agent_terminal_point_applies_verdict_exactly_once(failure: str | None) -> None:
+    calls: list[str] = []
+
+    class _Verdict:
+        def failure_reason(self, **kwargs: object) -> str | None:
+            calls.append(str(kwargs["final_answer"]))
+            return failure
+
+    task = Task(tenant_id="tenant-a", user_id="user-a", message="m", agent_id="agent-a")
+    result = task_result_from_agent_execution(
+        task,
+        run_id="run-a",
+        execution_result=AgentExecutionResult(
+            agent_id="agent-a",
+            run_id="run-a",
+            status=AgentExecutionStatus.COMPLETED,
+            summary="answer",
+        ),
+    )
+    delegate = TaskBoundAgenticDelegate(
+        task, agent_engine=object(), agent_router=object(), post_run_governance=_Verdict()
+    )
+
+    governed = delegate._apply_post_run_governance(task, result, run_id="run-a", started_at=0.0)
+
+    assert calls == ["answer"]
+    if failure is None:
+        assert governed is result
+    else:
+        assert governed.state is TaskState.FAILED
+        assert governed.answer == ""
+        assert governed.execution_result.summary == ""
+        assert governed.execution_result.status is AgentExecutionStatus.FAILED
+        assert failure in governed.execution_result.errors
