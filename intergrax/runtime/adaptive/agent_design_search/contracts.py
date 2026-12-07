@@ -1937,6 +1937,8 @@ class AgentCandidateEvidenceBundle(BaseModel):
     static_gate_result: Mapping[str, AdasJsonValue] | None = None
     policy_gate_result: Mapping[str, AdasJsonValue] | None = None
     cost_report: Mapping[str, AdasJsonValue] | None = None
+    #: Pinned W3 selection policy and decision digest, when the selection was gated by one.
+    selection_policy: Mapping[str, AdasJsonValue] | None = None
     security_adversarial_result: Mapping[str, AdasJsonValue] | None = None
     approval_record: Mapping[str, AdasJsonValue] | None = None
     promotion_decision: None = None
@@ -2075,6 +2077,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
         "static_gate_result",
         "policy_gate_result",
         "cost_report",
+        "selection_policy",
         "security_adversarial_result",
         "approval_record",
         mode="before",
@@ -2087,6 +2090,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
         "static_gate_result",
         "policy_gate_result",
         "cost_report",
+        "selection_policy",
         "security_adversarial_result",
         "approval_record",
         mode="after",
@@ -2102,6 +2106,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
         "static_gate_result",
         "policy_gate_result",
         "cost_report",
+        "selection_policy",
         "security_adversarial_result",
         "approval_record",
     )
@@ -2280,6 +2285,7 @@ def compute_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> str:
         "objective",
         "baseline_scenario_outputs",
         "candidate_scenario_outputs",
+        "selection_policy",
     )
     for key in binding_keys:
         if payload.get(key) is None:
