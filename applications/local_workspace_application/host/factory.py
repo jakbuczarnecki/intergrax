@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, cast
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from intergrax.applications._shared.harness_host_auxiliary_wiring import (
     wire_harness_host_long_running_scheduler,
 )
@@ -82,6 +82,7 @@ from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.request_principal import bind_request_principal
 
 
 def create_local_workspace_backend_app(
@@ -227,6 +228,7 @@ def create_local_workspace_backend_app(
         api_key_config=api_key_config,
     )
     app = create_app(api_cfg)
+    app.router.dependencies.append(Depends(bind_request_principal))
 
     if resolved_settings.openapi_enabled_override is True:
         app.docs_url = "/docs"

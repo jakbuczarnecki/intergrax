@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Mapping, Protocol
+from typing import Protocol
 
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity
 from intergrax.tools.providers.message_bus.service import message_bus_enqueue
 from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.workspaces.knowledge_ingestion import (
     KnowledgeIngestionJob,
     build_knowledge_ingestion_enqueue_input,
@@ -26,6 +29,7 @@ from local_workspace_application.workspaces.models import (
     WorkspaceSource,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.request_principal import current_request_principal_id
 
 
 class KnowledgeInputIdempotencyConflict(Exception):
@@ -352,12 +356,8 @@ class KnowledgeIntakeService:
                     source=existing,
                     suggested_source_id=suggested_source_id,
                 )
-                if not (
-                    existing.source_id == resolved.source_id == suggested_source_id
-                ):
-                    raise KnowledgeIntakeStateConflict(
-                        "knowledge_input_source_state_conflict"
-                    )
+                if not (existing.source_id == resolved.source_id == suggested_source_id):
+                    raise KnowledgeIntakeStateConflict("knowledge_input_source_state_conflict")
                 return existing
 
         persisted = self._repository.get_source(
@@ -372,9 +372,7 @@ class KnowledgeIntakeService:
                 suggested_source_id=suggested_source_id,
             )
             if persisted.source_id != suggested_source_id:
-                raise KnowledgeIntakeStateConflict(
-                    "knowledge_input_source_state_conflict"
-                )
+                raise KnowledgeIntakeStateConflict("knowledge_input_source_state_conflict")
             return persisted
         return self._repository.put_source(resolved)
 
@@ -406,10 +404,7 @@ class KnowledgeIntakeService:
         knowledge_input: KnowledgeInput,
         source: WorkspaceSource,
     ) -> KnowledgeInput:
-        if (
-            knowledge_input.source_id == source.source_id
-            and knowledge_input.status is KnowledgeInputStatus.RESOLVED
-        ):
+        if knowledge_input.source_id == source.source_id and knowledge_input.status is KnowledgeInputStatus.RESOLVED:
             return knowledge_input
         updated = knowledge_input.model_copy(
             update={
@@ -447,6 +442,7 @@ class KnowledgeIntakeService:
             return existing
         now = _utc_now()
         operation = WorkspaceOperation(
+            originating_principal_id=current_request_principal_id(),
             operation_id=knowledge_input.operation_id,
             tenant_id=knowledge_input.tenant_id,
             workspace_id=knowledge_input.workspace_id,
@@ -511,9 +507,12 @@ class KnowledgeIntakeService:
             operation_id=operation.operation_id,
         )
         try:
+            if not operation.originating_principal_id:
+                raise RuntimeError("originating_principal_required")
             output = message_bus_enqueue(
                 self._wiring_context,
                 build_knowledge_ingestion_enqueue_input(job),
+                identity=TaskExecutionIdentity(principal_id=operation.originating_principal_id),
             )
         except Exception as exc:  # noqa: BLE001 - persist fail-closed evidence
             failed = operation.model_copy(
