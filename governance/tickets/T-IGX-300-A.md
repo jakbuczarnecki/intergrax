@@ -52,6 +52,10 @@ in_progress
 - A rolled-back workspace stays pinned to its baseline version, so a later tenant-wide apply does
   not reach it.
 - No operator release of a stuck pending operation.
+- After a later activation is rolled back, the pointer names it as previous, so the earlier
+  activation is refused by the lineage check; this needs pointer history.
+- A tenant-wide rollback drafts a version that another workspace override still names as
+  previous.
 - Existing on `development`, outside this ticket: the STATE-X closed-world gate reports
   `agent_design_search/sqlite_experience_store.py` as an unclassified durable mechanism.
 
@@ -75,4 +79,7 @@ PR 1131 (head 4a823e0bc) was merged before its review ended. Verdict: FAIL, fixe
   registration rollback restores the candidate by version.
 - N3: the bridge requires a registration store.
 
-Review of the follow-up: pending.
+PR 1138 at 8c95e2648: FAIL. Fixed: a superseded rollback now needs proof that its effect was
+applied, and a tenant rollback accepts an already active previous version.
+
+Review of the fixes: pending.

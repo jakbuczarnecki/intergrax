@@ -222,10 +222,12 @@ class InMemoryAdaptiveProfileMutationStore:
                 current=ProfileVersionStatus.ACTIVE,
                 target=ProfileVersionStatus.DRAFT,
             )
-        validate_profile_transition(
-            current=previous.status,
-            target=ProfileVersionStatus.ACTIVE,
-        )
+        # A workspace rollback may have reactivated the previous version already.
+        if previous.status != ProfileVersionStatus.ACTIVE:
+            validate_profile_transition(
+                current=previous.status,
+                target=ProfileVersionStatus.ACTIVE,
+            )
 
         if current.status == ProfileVersionStatus.ACTIVE:
             self._version_store.save_status(current.model_copy(update={"status": ProfileVersionStatus.DRAFT}))
@@ -559,10 +561,12 @@ class SQLiteAdaptiveProfileMutationStore:
                     current=ProfileVersionStatus.ACTIVE,
                     target=ProfileVersionStatus.DRAFT,
                 )
-            validate_profile_transition(
-                current=previous.status,
-                target=ProfileVersionStatus.ACTIVE,
-            )
+            # A workspace rollback may have reactivated the previous version already.
+            if previous.status != ProfileVersionStatus.ACTIVE:
+                validate_profile_transition(
+                    current=previous.status,
+                    target=ProfileVersionStatus.ACTIVE,
+                )
 
             if current.status == ProfileVersionStatus.ACTIVE:
                 self._update_version_status(
@@ -570,10 +574,10 @@ class SQLiteAdaptiveProfileMutationStore:
                     current.version_id,
                     ProfileVersionStatus.DRAFT,
                 )
-            restored = self._update_version_status(
-                conn,
-                previous.version_id,
-                ProfileVersionStatus.ACTIVE,
+            restored = (
+                previous
+                if previous.status == ProfileVersionStatus.ACTIVE
+                else self._update_version_status(conn, previous.version_id, ProfileVersionStatus.ACTIVE)
             )
             result = self._write_pointer(
                 conn,

@@ -11,6 +11,7 @@ import pytest
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentCandidateDeploymentState
 from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateStatus
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    PromotionConflictError,
     PromotionOperation,
     PromotionOperationState,
     PromotionStage,
@@ -18,7 +19,11 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
 from intergrax.runtime.adaptive.agent_design_search.promotion_registration import (
     AgentActiveRegistration,
 )
-from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionStatus
+from intergrax.runtime.adaptive.contracts import (
+    ProfileArtifactType,
+    ProfileVersionDraft,
+    ProfileVersionStatus,
+)
 from tests.unit.runtime.adaptive.agent_design_search.test_w6_promotion import (
     _SCOPE,
     _activate,
@@ -187,3 +192,91 @@ async def test_new_shadow_restarts_the_deployment_cycle(tmp_path: Path, durable:
     )
 
     assert _states(world)[-1] is AgentCandidateStatus.SHADOW
+
+
+def _journal_state(world: _World, activation: PromotionOperation) -> PromotionOperationState | None:
+    entry = world.bridge.journal.get(f"{activation.operation_id}_rollback", **_SCOPE)
+    return None if entry is None else entry.state
+
+
+def _begin_rollback_without_effect(world: _World, activation: PromotionOperation, patch: pytest.MonkeyPatch) -> None:
+    with patch.context() as crash:
+        crash.setattr(world.bridge.mutation_store, "commit_workspace_rollback", _fail_effect)
+        with pytest.raises(OSError):
+            world.rollback(activation)
+    assert _journal_state(world, activation) is PromotionOperationState.PENDING
+    assert world.active() == activation.request.target_version_id
+
+
+def _fail_effect(**_: object) -> None:
+    raise OSError("the rollback effect failed")
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_failed_rollback_effect_is_applied_on_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, durable: bool
+) -> None:
+    world = await _world(tmp_path if durable else None)
+    activation = _activate(world)
+    _begin_rollback_without_effect(world, activation, monkeypatch)
+
+    assert world.rollback(activation).state is PromotionOperationState.COMMITTED
+
+    assert world.active() == "baseline-v1"
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_later_registrations_do_not_prove_a_failed_rollback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, durable: bool
+) -> None:
+    world = await _world(tmp_path if durable else None)
+    activation = _activate(world)
+    target = activation.request.target_version_id
+    _begin_rollback_without_effect(world, activation, monkeypatch)
+
+    # Another candidate is activated over this one and rolled back, so this one is live again.
+    for new_active, expected in (("later-v1", target), (target, "later-v1")):
+        world.pointers.swap_active(
+            **_SCOPE, **_POINTER, new_active_version_id=new_active, expected_active_version_id=expected
+        )
+    entry = _history(world, activation.request.objective_id)[-1]
+    later = {"candidate_id": "later", "version_id": "later-v1", "operation_id": "later-op"}
+    world.bridge.registrations.record(entry.model_copy(update=later))
+    undone = {"version_id": target, "operation_id": "later-op_rollback", "rollback_of": "later-op"}
+    world.bridge.registrations.record(entry.model_copy(update=undone))
+
+    with pytest.raises(PromotionConflictError):
+        world.rollback(activation)
+
+    assert _journal_state(world, activation) is PromotionOperationState.PENDING
+    assert world.active() == target
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_tenant_rollback_after_workspace_rollback_revived_the_baseline(tmp_path: Path, durable: bool) -> None:
+    world = await _world(tmp_path if durable else None)
+    activation = _activate(world)
+    draft = ProfileVersionDraft(
+        version_id="tenant-v2",
+        artifact_type=ProfileArtifactType.ORCHESTRATION,
+        artifact_payload={},
+        parent_version_id="baseline-v1",
+        created_by="test",
+        status=ProfileVersionStatus.DRAFT,
+    )
+    record = world.versions.create_from_draft(draft, tenant_id="tenant-a", task_class="merge-lab")
+    world.versions.save_status(record.model_copy(update={"status": ProfileVersionStatus.SHADOW}))
+    mutations = world.bridge.mutation_store
+    mutations.commit_apply(
+        tenant_id="tenant-a",
+        **_POINTER,
+        target_version_id="tenant-v2",
+        expected_active_version_id="baseline-v1",
+    )
+    world.rollback(activation)
+
+    pointer = mutations.commit_rollback(tenant_id="tenant-a", **_POINTER, expected_active_version_id="tenant-v2")
+
+    assert pointer.active_version_id == "baseline-v1"
+    assert _version_status(world, "baseline-v1") is ProfileVersionStatus.ACTIVE
+    assert _version_status(world, "tenant-v2") is ProfileVersionStatus.DRAFT

@@ -452,11 +452,17 @@ class AgentCandidatePromotionBridge:
         *,
         restored: bool,
     ) -> bool:
-        """Whether a pending rollback was applied and later work moved on before it was recorded."""
+        """Whether a pending rollback was applied and later work moved on before it was recorded.
+
+        Needs proof of the effect: otherwise the replay takes the lineage check and authorization.
+        """
         history = self._registration_history(request)
         ids = [entry.operation_id for entry in history]
-        if activation_id in ids and any(entry.rollback_of is None for entry in history[ids.index(activation_id) + 1 :]):
-            return True
+        if activation_id in ids and any(
+            entry.rollback_of is None and entry.version_id == request.target_version_id
+            for entry in history[ids.index(activation_id) + 1 :]
+        ):
+            return True  # activating the same version again requires the baseline to have been restored
         record = self.profile_store.get(request.target_version_id)
         return (
             not restored
