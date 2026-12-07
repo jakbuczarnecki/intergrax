@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from statistics import NormalDist
 
-from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.canonical_payload_hash import canonical_json_text, stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -155,8 +155,19 @@ def task_class(scenario: EvalScenario) -> str | None:
     return names[0] if len(names) == 1 else None
 
 
+def _normalized(value: object) -> object:
+    """Case and whitespace of every nested string removed; key order is settled by serialization."""
+    if isinstance(value, str):
+        return " ".join(value.lower().split())
+    if isinstance(value, Mapping):
+        return {key: _normalized(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_normalized(item) for item in value]
+    return value
+
+
 def _normalized_input(scenario: EvalScenario) -> str:
-    return " ".join(str(sorted(scenario.input_payload.items())).lower().split())
+    return canonical_json_text({key: _normalized(item) for key, item in scenario.input_payload.items()})
 
 
 def check_datasets(protocol: Protocol, datasets: Mapping[Partition, EvalDataset]) -> tuple[str, ...]:

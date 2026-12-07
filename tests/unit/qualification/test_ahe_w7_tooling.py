@@ -203,3 +203,97 @@ def test_cli_dry_run_check_and_refusal(tmp_path, capsys: pytest.CaptureFixture[s
     assert main(["dossier", *inputs, "--evidence", str(tmp_path / "evidence.json"), "--out", str(tmp_path / "r")]) == 1
     assert "REFUSED" in capsys.readouterr().err
     assert not (tmp_path / "r").exists()
+
+
+def test_extra_or_repeated_verdicts_are_refused() -> None:
+    protocol, datasets, bundle = _campaign()
+    run = bundle.holdout_runs[0].run
+    padding = run.outcomes[0].model_copy(update={"scenario_id": "padded-task"})
+    padded = run.model_copy(update={"outcomes": (*run.outcomes, padding)})
+    assert "outside the holdout" in _refusal(protocol, datasets, _replace_run(bundle, 0, run=padded))
+    doubled = run.model_copy(update={"outcomes": (*run.outcomes, run.outcomes[0])})
+    assert "repeated verdict" in _refusal(protocol, datasets, _replace_run(bundle, 0, run=doubled))
+
+
+def test_reformatted_or_reordered_input_is_still_contamination() -> None:
+    protocol, datasets, _ = _campaign()
+    search, holdout = datasets[Partition.SEARCH], datasets[Partition.HOLDOUT]
+    original = {"question": "What is due?", "context": {"b": ["Two  words"], "a": "one"}}
+    disguised = {"context": {"a": " ONE\n", "b": ["two words "]}, "question": "what is  due?\n"}
+    changed = {}
+    for partition, dataset, payload in ((Partition.SEARCH, search, original), (Partition.HOLDOUT, holdout, disguised)):
+        first = dataset.scenarios[0].model_copy(update={"input_payload": payload})
+        changed[partition] = EvalDataset(
+            dataset_id=dataset.dataset_id, version=dataset.version, scenarios=(first, *dataset.scenarios[1:])
+        )
+    problems = check_datasets(protocol, {**datasets, **changed})
+    assert any("repeats the input" in item for item in problems)
+
+
+@pytest.mark.parametrize(("field", "value"), [("latency_ms", float("inf")), ("cost", float("inf"))])
+def test_non_finite_telemetry_is_refused(field: str, value: float) -> None:
+    protocol, datasets, bundle = _campaign()
+    run = bundle.holdout_runs[0].run
+    broken = run.telemetry[0].model_copy(update={field: value})
+    run = run.model_copy(update={"telemetry": (broken, *run.telemetry[1:])})
+    assert "not finite" in _refusal(protocol, datasets, _replace_run(bundle, 0, run=run))
+
+
+def test_omitted_telemetry_reading_is_refused() -> None:
+    protocol, datasets, bundle = _campaign()
+    run = bundle.holdout_runs[0].run
+    first = run.telemetry[0]
+    omitted = type(first)(scenario_id=first.scenario_id, output_digest=first.output_digest, tokens=1, cost=1.0)
+    run = run.model_copy(update={"telemetry": (omitted, *run.telemetry[1:])})
+    assert "telemetry omits" in _refusal(protocol, datasets, _replace_run(bundle, 0, run=run))
+
+
+def test_foreign_protocol_digest_tenant_and_copied_measured_run_are_refused() -> None:
+    protocol, datasets, bundle = _campaign()
+    other = bundle.model_copy(update={"protocol_digest": "sha256:" + "0" * 64})
+    assert "another protocol" in _refusal(protocol, datasets, other)
+    foreign = bundle.holdout_runs[0].run.model_copy(update={"tenant_id": "other"})
+    assert "foreign tenant" in _refusal(protocol, datasets, _replace_run(bundle, 0, run=foreign))
+    seeds = len(protocol.sample.search_seeds)
+    copied = _replace_run(bundle, seeds, run=bundle.holdout_runs[0].run)
+    copied = copied.model_copy(update={"evidence_class": EvidenceClass.MEASURED})
+    assert "identical telemetry" in _refusal(protocol, datasets, copied)
+
+
+def test_empty_search_spend_is_not_a_matched_budget() -> None:
+    protocol, datasets, bundle = _campaign()
+    empty = tuple(item.model_copy(update={"executions": 0, "tokens": 0.0, "monetary": 0.0}) for item in bundle.spend)
+    dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"spend": empty}))
+    assert _statuses(dossier)["budget_matched_search"] is CriterionStatus.NOT_MEASURABLE
+
+
+def test_lost_gain_class_regression_cost_and_latency_are_not_met() -> None:
+    protocol, datasets, bundle = _campaign()
+    lost = {s.scenario_id for s in datasets[Partition.HOLDOUT].scenarios if "class:a" in s.risk_tags}
+    runs = []
+    for item in bundle.holdout_runs:
+        failed = item.arm is Arm.ADAPTIVE
+        outcomes = tuple(
+            o.model_copy(
+                update={
+                    "status": EvaluatorOutcomeStatus.FAILED
+                    if failed and o.scenario_id in lost
+                    else EvaluatorOutcomeStatus.PASSED
+                }
+            )
+            for o in item.run.outcomes
+        )
+        scale = 10.0 if failed else 1.0
+        telemetry = tuple(
+            r.model_copy(update={"cost": scale, "latency_ms": 100.0 * scale, "error": None}) for r in item.run.telemetry
+        )
+        run = item.run.model_copy(update={"outcomes": outcomes, "telemetry": telemetry})
+        runs.append(item.model_copy(update={"run": run}))
+    dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"holdout_runs": tuple(runs)}))
+    statuses = _statuses(dossier)
+    for criterion in ("gain_vs_control", "gain_vs_baseline", "class_regression:adaptive"):
+        assert statuses[criterion] is CriterionStatus.NOT_MET
+    assert statuses["cost_per_success:adaptive"] is CriterionStatus.NOT_MET
+    assert statuses["latency:adaptive"] is CriterionStatus.NOT_MET
+    assert dossier.evidence_digest != build_dossier(protocol, datasets, bundle).evidence_digest
+    assert len(dossier.run_result_digests) == len(bundle.holdout_runs)

@@ -8,6 +8,7 @@ supplied by their owners; ``None`` is unknown and is never counted as zero.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from enum import StrEnum
 
@@ -91,8 +92,22 @@ def _run_problems(protocol: Protocol, holdout: EvalDataset, item: HoldoutRun) ->
     expected = sorted(scenario.scenario_id for scenario in holdout.scenarios)
     if sorted(record.scenario_id for record in run.telemetry) != expected:
         problems.append(f"{name}: scenario telemetry is incomplete or repeated")
+    held = set(expected)
+    if any(o.scenario_id not in held for o in run.outcomes):
+        problems.append(f"{name}: verdict for a task outside the holdout")
+    verdicts = [(o.evaluator_id, o.scenario_id) for o in run.outcomes]
+    if len(set(verdicts)) != len(verdicts):
+        problems.append(f"{name}: repeated verdict of one evaluator on one task")
+    for record in run.telemetry:
+        # The contract defaults these to zero, so an omitted reading would pass as free and instant.
+        if not {"cost", "latency_ms", "tokens"} <= record.model_fields_set:
+            problems.append(f"{name}: telemetry omits cost, latency or tokens (use null for unknown)")
+            break
+        if any(value is not None and not math.isfinite(value) for value in (record.cost, record.latency_ms)):
+            problems.append(f"{name}: telemetry cost or latency is not finite")
+            break
     ruled = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.DETERMINISTIC}
-    if not ruled.issuperset(expected):
+    if not held <= ruled:
         problems.append(f"{name}: scenario without a deterministic verdict")
     safe = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.SAFETY}
     if any(SAFETY_TAG in s.risk_tags and s.scenario_id not in safe for s in holdout.scenarios):
@@ -114,6 +129,10 @@ def check_evidence(
             problems.append("measured evidence needs an approved frozen protocol")
         if not bundle.root_composition_ref:
             problems.append("measured evidence needs the Execution-owned root composition reference")
+        records = [item.run.telemetry for item in bundle.holdout_runs]
+        if any(first in records[index + 1 :] for index, first in enumerate(records)):
+            # Independent measured runs do not reproduce each other's timings exactly.
+            problems.append("two holdout runs carry identical telemetry: a copied run is not a measurement")
     holdout = datasets.get(Partition.HOLDOUT)
     if holdout is None:
         raise EvidenceRefusedError(tuple(problems))

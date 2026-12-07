@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import Literal
 
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvaluatorKind
 from pydantic import BaseModel, ConfigDict
 from scripts.qualification.ahe_w7.evidence import (
@@ -76,6 +77,8 @@ class Dossier(_Frozen):
     verdict: Literal["NOT_ISSUED"] = "NOT_ISSUED"
     protocol_digest: str
     protocol_approved: bool
+    evidence_digest: str
+    run_result_digests: dict[str, str]
     evidence_class: EvidenceClass
     holdout_tasks: int
     arms: tuple[ArmSummary, ...]
@@ -184,15 +187,16 @@ def _budget_match(spend: Sequence[Spend], seeds: Sequence[int], tolerance: float
     worst: float | None = 0.0
     for seed in seeds:
         group = [item for item in spend if item.seed == seed and item.kind is SpendKind.SEARCH]
-        for values in (
-            [item.executions for item in group],
-            [item.tokens for item in group],
-            [item.monetary for item in group],
-        ):
+        money = [item.monetary for item in group]
+        for values in ([item.executions for item in group], [item.tokens for item in group], money):
             known = [value for value in values if value is not None]
             if len(known) != len(SEARCH_ARMS):
                 worst = None
-            elif worst is not None and max(known) > 0:
+            elif max(known) <= 0:
+                # No consumption at all is not a matched search; a free model may still cost zero.
+                if values is not money:
+                    worst = None
+            elif worst is not None:
                 worst = max(worst, (max(known) - min(known)) / max(known))
     return Criterion(
         criterion_id="budget_matched_search",
@@ -347,6 +351,8 @@ def build_dossier(
     return Dossier(
         protocol_digest=protocol.digest,
         protocol_approved=protocol.approved,
+        evidence_digest=stable_payload_hash(bundle.model_dump(mode="json")),
+        run_result_digests={f"{item.arm}/seed {item.seed}": item.run.result_digest for item in bundle.holdout_runs},
         evidence_class=bundle.evidence_class,
         holdout_tasks=tasks,
         arms=tuple(arms.values()),
@@ -367,6 +373,7 @@ def render_markdown(dossier: Dossier, spend: Sequence[Spend]) -> str:
         f"Verdict: **{dossier.verdict}** · evidence: **{dossier.evidence_class}** · "
         f"protocol approved: **{dossier.protocol_approved}** · holdout tasks: {dossier.holdout_tasks}",
         f"Protocol digest: `{dossier.protocol_digest}`",
+        f"Evidence digest: `{dossier.evidence_digest}`",
         "",
         "| Arm | Success | Quality | Safety fails | Cost/success | Latency ms | Interventions | Search spend |",
         "|---|---|---|---|---|---|---|---|",
@@ -392,6 +399,8 @@ def render_markdown(dossier: Dossier, spend: Sequence[Spend]) -> str:
         for g in dossier.gains
         if g.regressed_tasks
     ]
+    lines += ["", "## Holdout run result digests", ""]
+    lines += [f"- {name}: `{digest}`" for name, digest in sorted(dossier.run_result_digests.items())]
     lines += ["", "## Limitations", ""]
     lines += [f"- {text}" for text in dossier.limitations]
     return "\n".join(lines) + "\n"

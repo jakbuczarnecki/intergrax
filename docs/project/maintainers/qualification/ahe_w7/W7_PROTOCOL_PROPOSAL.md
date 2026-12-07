@@ -39,7 +39,9 @@ W7-03/04 paired per-task gains; W7-05 partition, contamination and safety-verdic
 (success, quality, cost, latency, intervention, spend, negative findings, limitations).
 
 The tool refuses evidence that is incomplete, contaminated, bound to another dataset, model or code SHA, or
-labelled `measured` without an approval and a root composition reference. It checks that an approval record is
+labelled `measured` without an approval and a root composition reference. It also refuses verdicts outside the
+holdout or repeated, omitted or non-finite telemetry and identical telemetry across measured runs; the dossier
+records the evidence and run result digests. It checks that an approval record is
 present and bound to the digest, not who wrote it. Unknown spend gives `not_measurable`, never zero.
 
 ## 2. Proposed thresholds
