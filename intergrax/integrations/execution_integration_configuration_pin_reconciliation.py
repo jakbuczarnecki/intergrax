@@ -12,7 +12,6 @@ from intergrax.contracts.execution_integration_configuration_provenance import (
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
     ExecutionIntegrationConfigurationRequirementRecoveryStaging,
-    find_pin_record_for_subject,
     obligation_requires_recovery_staging,
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pinning import (
@@ -39,11 +38,13 @@ def reconcile_requirement_recovery_staging_for_pin(
     CONFIGURED_ADOPTED obligations when no row exists.
     """
     validate_pin_subject_against_provenance(subject=subject, provenance=provenance)
-    records = pinning_store.read_pin_records(
+    # Read the subject row only: an index entry whose row was never written must not
+    # block the retry that writes it.
+    existing = pinning_store.read_pin_record(
         tenant_id=tenant_id,
         execution_id=execution_id,
+        subject=subject,
     )
-    existing = find_pin_record_for_subject(records, subject)
     if existing is not None:
         if existing.provenance != provenance:
             raise ExecutionIntegrationConfigurationPinningError(

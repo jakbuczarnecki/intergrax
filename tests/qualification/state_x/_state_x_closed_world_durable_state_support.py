@@ -360,7 +360,7 @@ def classify_candidate(
             "task memory plane; agent/application scoped memory not platform execution SSOT",
             evidence=(
                 "intergrax/runtime/task_memory/ — application memory plane",
-                "tests/qualification/state_x/_state_x_final_r1_closed_world_tests.py::test_sxf_r1_q29",
+                "tests/qualification/state_x/_state_x_final_r1_closed_world_tests.py::test_sxf_r1_q29_task_memory_disposition",
             ),
         )
 

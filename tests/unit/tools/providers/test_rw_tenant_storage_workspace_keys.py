@@ -342,7 +342,7 @@ def _composed_host_context(storage: SharedMemoryStorage, tenant: str) -> ToolWir
 
 
 def test_ten_02i_composed_hosts_isolate_tenants_and_audit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env: None)
+    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env, **_: None)
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
     storage = SharedMemoryStorage()
     ctx_a = _composed_host_context(storage, "tenant-a")

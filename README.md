@@ -1,12 +1,15 @@
 # Intergrax
 
-Intergrax helps teams build specialized AI applications where policy, authority,
-and evidence can determine whether an answer or action is allowed to proceed -
-instead of leaving that decision entirely to the model.
+**Beyond AI agents. Toward governed autonomous organizations.**
 
-It provides reusable governed foundations for knowledge, actions, approvals,
-integrations, recovery, and reviewable evidence so product teams do not rebuild
-those mechanisms for every workflow.
+Intergrax is a governed foundation for AI that acts: it is being built so
+organizations can entrust AI with real decisions and actions step by step,
+while policy, authority, and evidence - not the model alone - decide what may
+proceed.
+
+**[Quick evaluation](#quick-evaluation)** · **[Scenario Proofs](docs/project/proofs/PROOF_LIBRARY.md)** · **[North Star: Autonomous Organization](#north-star-autonomous-organization)** · **[Architecture](#explore-the-intergrax-platform)**
+
+Also: [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) · [See LKW](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) · [Choose your path](#start-here)
 
 [![Proprietary — all rights reserved](https://img.shields.io/badge/proprietary-all%20rights%20reserved-6c5ce7.svg)](LICENSE)
 [![Active R&D](https://img.shields.io/badge/active-R%26D-0969da.svg)](#license-and-collaboration)
@@ -16,11 +19,224 @@ those mechanisms for every workflow.
 >
 > Intergrax is proprietary software. Public access to this repository does not grant a license to run, modify, develop software based on the protected Intergrax code, use it commercially, redistribute it, host it, sublicense it, or resell it. Separate explicit written permission from the Licensor is required, except for rights under the GitHub Terms of Service, rights effectively granted under an earlier license for a copy obtained under that earlier text, or rights that applicable law does not allow to be restricted. See [LICENSE](LICENSE).
 
-**[Explore Proof Library](docs/project/proofs/PROOF_LIBRARY.md)** · **[See LKW](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md)** · **[Why Intergrax](docs/project/overview/WHY_INTERGRAX.md)**
+---
+
+<a id="quick-evaluation"></a>
+## Quick evaluation
+
+**Featured scenario: AI Incident Investigation** (synthetic data). A wrong root
+cause sends people to fix the wrong thing. The scenario tests whether the system
+can separate decisive evidence from a persuasive guess: **RESOLVED** only when
+the evidence decides, an honest **UNRESOLVED** when it does not.
+
+> **Evaluation conditions.** This is an executable scenario on synthetic data -
+> **not** an accepted public Scenario Proof and not a real enterprise deployment;
+> no run has been verified for publication and there is no published reference
+> run to compare against yet. Running any part of Intergrax requires
+> prior written permission from the Licensor, except for the rights preserved in
+> [LICENSE](LICENSE) (rights effectively granted under an earlier license, and
+> rights applicable law does not allow to be restricted). Public access to the
+> repository is not that permission - see [Partners](docs/project/community/PARTNERS.md).
+
+1. **Read (no setup):** [scenario design](platform_proofs/scenarios/ai_incident_investigation/README.md) → [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) → [what is and is not claimed](docs/project/proofs/PROOFS.md).
+2. **Run (written permission required):** Python 3.12, [uv](https://docs.astral.sh/uv/), no external API credentials.
+
+   ```bash
+   git clone https://github.com/jakbuczarnecki/intergrax.git
+   cd intergrax
+   uv sync
+   uv run python scripts/proof/run-intergrax-proof-suite.py --profile quick --proof-id SCENARIO-AI-INCIDENT-INVESTIGATION-SKELETON
+   ```
+
+   The [scenario document](platform_proofs/scenarios/ai_incident_investigation/README.md#run-the-proof)
+   describes the expected proof status and the HTML reports and evidence files
+   that the documented execution is expected to write. These are expected
+   artifacts of that execution, not results verified for publication.
+3. **Earlier reference application:** the [LKW Product Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md)
+   (Docker, uv, local model download) ends with the answer marker `AURORA-17` -
+   see [Try LKW](#try-lkw). LKW product development is not an active direction.
+
+---
+
+## Real problems. Executable evidence.
+
+**Scenario Proof Library**
+
+<a href="docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/intergrax-scenarios-overview-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/intergrax-scenarios-overview-light.png">
+  <img src="docs/project/assets/public/readme/intergrax-scenarios-overview-light.png" alt="Scenario Proof path from real problem through adversarial test and execution to evidence, verdict, and reproduction.">
+</picture>
+</a>
+
+[View full-size diagram](docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md)
+
+Intergrax is easier to understand by watching it handle difficult problems - not by reading feature lists.
+
+Scenario Proofs start where AI systems can fail: conflicting evidence, stale information, unsafe actions, crash after an external side effect, missing required evidence, or false confident diagnosis.
+
+Scenario Proofs are executable falsification attempts against bounded real-world
+system claims - designed to be run, inspected, challenged, and reproduced.
+
+Each accepted Scenario Proof exposes: problem → failure risk → adversarial scenario → execution → evidence → verdict → reproduction.
+
+Scenario Proofs are how Intergrax intends to show the same governed mechanisms surviving different bounded problems - observable evidence of reuse, not just a claim of reuse.
+
+They are **not** a marketing demo, feature showcase, or product claim. Product, user, and commercial validation are tracked separately.
+
+**[Explore Proof Library](docs/project/proofs/PROOF_LIBRARY.md)** · **[Propose a Scenario](https://github.com/jakbuczarnecki/intergrax/issues/new?template=scenario_proposal.yml)**
+
+### Featured scenario in development
+
+**AI Incident Investigation with Independent Verification**
+
+> Can an AI investigate an operational incident without turning correlation into a confident false diagnosis?
+
+Initial production signals make workload overload plausible - but evidence is conflicting, stale, and incomplete. Independent verification must challenge unsupported causality, gather targeted evidence to distinguish competing hypotheses, and produce a bounded **RESOLVED** or honest **UNRESOLVED** outcome.
+
+**Status:** FULL-1 RESOLVED and FULL-2 UNRESOLVED are implemented and executable; public Scenario Proof not yet accepted or published.
+
+<a href="docs/project/assets/public/readme/fullsize/scenario-ai-incident-investigation.md">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/scenario-ai-incident-investigation-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/scenario-ai-incident-investigation-light.png">
+  <img src="docs/project/assets/public/readme/scenario-ai-incident-investigation-light.png" alt="AI incident investigation scenario - operational signals, conflicting evidence, independent verification, and bounded RESOLVED or UNRESOLVED outcomes.">
+</picture>
+</a>
+
+[View full-size diagram](docs/project/assets/public/readme/fullsize/scenario-ai-incident-investigation.md)
+
+**[Scenario design document](platform_proofs/scenarios/ai_incident_investigation/README.md)** · **[Proof Library](docs/project/proofs/PROOF_LIBRARY.md)**
+
+### Planned product: Scenario Factory
+
+**Status:** `Planned` - `Not yet implemented`. Scenario Factory is a planned product layer that is designed to turn a business need into a designed and checked scenario on the governed Intergrax platform. It is **not** a Scenario Proof, it is **not** available today, and it is not a call to action: the actions on this page are the [Quick evaluation](#quick-evaluation) paths.
+
+<a href="docs/project/assets/public/scenario-factory/fullsize/scenario-factory-hero.md">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/scenario-factory/scenario-factory-hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/scenario-factory/scenario-factory-hero-light.png">
+  <img src="docs/project/assets/public/scenario-factory/scenario-factory-hero-light.png" alt="Planned architecture, not yet implemented: a business need enters the planned Scenario Factory (discovery, specification, blueprint, design, composition and test planning) and leaves as a checked scenario with reviewable evidence, on top of the governed Intergrax platform (existing runtime, policy, capabilities and evidence).">
+</picture>
+</a>
+
+[View full-size diagram](docs/project/assets/public/scenario-factory/fullsize/scenario-factory-hero.md) · **[Scenario Factory overview](docs/project/overview/SCENARIO_FACTORY.md)**
+
+---
+
+<a id="what-intergrax-is-working-toward"></a>
+## What Intergrax is working toward
+
+Intergrax is being built so organizations can give AI real work: help solve
+complex enterprise problems, automate processes that need decisions and actions
+rather than answers alone, gradually entrust AI with real responsibility, and,
+in the long run, grow autonomous capabilities that adapt as the organization's
+mission changes. These are the goals Intergrax is working toward and testing
+scenario by scenario - not results it claims today.
+
+Governance is the foundation that makes this possible, not the goal in itself:
+AI can only be trusted with more responsibility when it is clear what it may do,
+on which evidence, under whose authority, and what happens when something fails
+halfway.
+
+Intergrax helps teams build specialized AI applications where policy, authority,
+and evidence can determine whether an answer or action is allowed to proceed -
+instead of leaving that decision entirely to the model.
+
+It provides reusable governed foundations for knowledge, actions, approvals,
+integrations, recovery, and reviewable evidence so product teams do not rebuild
+those mechanisms for every workflow.
+
+**Questions Intergrax is built to answer**
+
+- Can an AI investigate an operational incident without turning correlation into a confident false diagnosis? → [AI Incident Investigation](#quick-evaluation) *(executable, synthetic; not yet an accepted Scenario Proof)*
+- Can an AI act when the outcome of a payment is unknown, without doubling it? → [Payment Uncertainty Recovery](platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/README.md) *(implementation initialized)*
+- Can an AI be given a privileged action when untrusted content tries to steer it? → [Indirect Prompt Injection](platform_proofs/scenarios/indirect_prompt_injection/README.md) *(in development; no verified proof run)*
+- What if an organization could give an AI system a business mission, instead of having to manually design every agent, workflow, team, and responsibility required to achieve it? → [North Star](#north-star-autonomous-organization) *(strategic vision; not implemented)*
+
+**Bring a real enterprise AI challenge.** If your organization has a difficult
+problem where AI would have to decide or act, you can submit it for
+consideration: [propose a scenario](https://github.com/jakbuczarnecki/intergrax/issues/new?template=scenario_proposal.yml)
+or discuss it through [Partners](docs/project/community/PARTNERS.md).
+Submitted problems are considered under Scenario Proof-first development.
+Submitting a problem is not a commitment to implement it, to run a pilot, or
+to make anything commercially available, and evaluating Intergrax still
+requires written permission.
+
+---
+
+<a id="the-problem"></a>
+## The problem: AI that acts needs more than a good model
+
+A wrong AI answer can mislead people and lead to costly decisions even when it
+is only text. When an AI system acts inside an organization, a wrong output can
+also become an incident, a payment, a data change, or a decision someone must
+later defend. These are concrete
+problems Intergrax is working on. The scenarios below are synthetic test
+designs, not enterprise deployments, and their status differs:
+
+| Business problem | What goes wrong without control | How Intergrax approaches it | Where to look | Current status |
+| --- | --- | --- | --- | --- |
+| **Confident false diagnosis** | An AI turns correlation in conflicting, stale, or incomplete operational data into a confident root cause; people act on it | In the scenario, independent verification challenges unsupported causality; an honest **UNRESOLVED** is a valid outcome | [AI Incident Investigation](platform_proofs/scenarios/ai_incident_investigation/README.md) | Implemented and executable on synthetic data; public Scenario Proof **not yet accepted** |
+| **Untrusted content steering privileged actions** | Hidden instructions in a document or note make the agent request a write it should never perform | Designed so the tool call is evaluated at the governed execution boundary before execution - the model may be fooled, the boundary must still hold | [Indirect Prompt Injection](platform_proofs/scenarios/indirect_prompt_injection/README.md) | In development; no verified proof run yet |
+| **Actions with an unknown outcome** | A payment or external operation ran, the result is unknown, and a naive retry doubles the effect | Designed to distinguish retry, idempotency, compensation, degradation, and human-in-the-loop, and to establish the truth before further execution | [Enterprise Payment Uncertainty Recovery](platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/README.md) | Implementation initialized; not executable as a proof yet |
+| **Answers nobody can justify** | An answer or decision cannot show which evidence, policy version, and authority allowed it | In the Governed Evidence Decision Proof: policy-derived evidence requirements, execution-time authority, admissibility checks, and persisted evidence; in that proof the model is not called when admissibility is unsatisfied | [Governed Evidence Decision Proof](applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md) | **Bounded proof** inside the LKW stack over controlled live providers - not external SaaS validation and not a claim about every platform path |
+| **The same control layer rebuilt for every AI product** | Each team re-implements policy, approvals, evidence, and recovery around its own workflow, inconsistently | One shared governed foundation beneath specialized products: product owns meaning, platform owns enforcement | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) | Design direction - cross-product acceleration is **not yet established** |
+
+The wider frozen portfolio records 34 selected enterprise problems - from
+cross-tenant isolation and deceptive human approval to regional outage recovery.
+They are problems selected for future scenario design, not 34 finished scenario
+designs, and most of them are not yet implemented. See the
+[Enterprise E2E Scenario Catalog](docs/project/maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) for the
+selection and the [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) for what is published.
+
+---
+
+<a id="the-approach"></a>
+## The approach: controlled autonomy, proven scenario by scenario
+
+Intergrax does not start from a feature list. It starts from a difficult problem
+and asks whether the system can survive it:
+
+```text
+Real problem → Scenario → Platform gap → Reusable capability → Executable proof
+```
+
+- **Scenario Proofs** are executable falsification attempts against bounded
+  claims. PASS, FAIL, and UNRESOLVED have to be earned.
+- Not every problem becomes a Scenario Proof, and not every gap becomes a
+  platform mechanism. Where a scenario exposes a missing mechanism and the
+  architecture decision and qualification show it is genuinely shared, it is
+  built **once, in the platform**, as a reusable capability - not as a local
+  workaround inside the scenario.
+- Reusing those capabilities across the next scenarios and products is the
+  hypothesis Intergrax is testing in the open; it is a design direction, not a
+  measured result.
+- The direction of travel is the [North Star: Autonomous Organization](#north-star-autonomous-organization):
+  an organization gives an AI system a mission, and the system organizes the
+  capabilities and responsibilities needed to pursue it, under governance.
+  Today Intergrax builds and verifies the foundations; it is **not** an
+  autonomous organization and does not claim to be one.
+
+| Class | Examples | Where it is tracked |
+| --- | --- | --- |
+| **Implemented** (within stated scopes) | Multiplayer AI enterprise core MP-1…MP-7; multiple Platform Extensibility slices | [Future strategic directions](#future-strategic-directions) |
+| **Executable, not yet an accepted Scenario Proof** | AI Incident Investigation (RESOLVED and UNRESOLVED paths, synthetic data) | [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) |
+| **Bounded proof** | Governed Evidence Decision Proof; LKW Product Quick Start, Trusted Ask, and Core Platform Proof | [PROOFS](docs/project/proofs/PROOFS.md) |
+| **Business hypothesis** | Automating decision-heavy processes; gradually delegating real responsibility to AI; faster delivery of each next governed AI product; real-user and commercial value | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) |
+| **Strategic vision** | Virtual Workers, Virtual Workforce, Autonomous Organization | [Future strategic directions](#future-strategic-directions) |
+
+---
+
+<a id="where-intergrax-stands-today"></a>
+## Where Intergrax stands today
 
 > Intergrax is not trying to win by having more agent-framework features. Agent frameworks help build agent behavior and workflows; managed platforms help deploy and operate agentic workloads. Intergrax targets the **shared operating boundaries** across specialized AI products - policy, authority, evidence, execution, recovery, and canonical history - so they do not have to be rebuilt independently around every application.
 >
 > The hypothesis is that each next governed AI product can reuse more of this operating model. That acceleration is **not yet established** and remains a validation goal.
+
+The ecosystem view below shows the earlier product-portfolio framing: Local Knowledge Workspace was the first reference application, and the other portfolio directions shown are selected pre-bootstrap, not implemented.
 
 <a href="docs/project/assets/public/readme/fullsize/intergrax-ecosystem-hero.md">
 <picture>
@@ -32,7 +248,7 @@ those mechanisms for every workflow.
 
 > Intergrax is **proprietary** and under **active R&D**. No general license is granted. See [LICENSE](LICENSE).
 
-**Current reality:** [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the active reference product at **Backend Product Alpha / MVP** with bounded proof paths. **Real-user validation** and **commercial validation** remain incomplete. Additional portfolio directions are **selected pre-bootstrap** only - their presence does not imply implementation or runtime proof.
+**Current reality:** development follows the Scenario Proof-first direction above. [Local Knowledge Workspace](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) is the earlier reference application at **Backend Product Alpha / MVP** and the source of part of the bounded proof paths; LKW product development is not an active direction. **Real-user validation** and **commercial validation** remain incomplete. Additional portfolio directions are **selected pre-bootstrap** only - their presence does not imply implementation or runtime proof.
 
 ---
 
@@ -44,9 +260,10 @@ those mechanisms for every workflow.
 | AI Engineer / Builder | [Builder Quick Start](docs/project/builders/BUILDER_QUICKSTART.md) | Build a runnable agent + application stack |
 | Architect / Principal Engineer | [Architecture Overview](docs/project/architecture/ARCHITECTURE_OVERVIEW.md) | Understand responsibilities, boundaries, and system design |
 | CTO / Engineering Leader | [Use Cases](docs/project/overview/USE_CASES.md) | Decide whether Intergrax fits a concrete workflow |
+| Scenario evaluator | [Quick evaluation](#quick-evaluation) | Read or run the featured scenario and see exactly what is and is not claimed |
 | Scenario explorer | [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) | Explore difficult real-world problems and executable Scenario Proofs |
 | Technical Reviewer | [PROOFS](docs/project/proofs/PROOFS.md) | Audit evidence and public claims - what is implemented / boundedly proven |
-| Investor / Strategic Evaluator | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) | Understand the platform thesis, LKW wedge, and open validation gates |
+| Investor / Strategic Evaluator | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) | Understand the platform thesis, the Scenario Proof-first direction, and open validation gates |
 | Design Partner / Integrator | [Partners](docs/project/community/PARTNERS.md) | Discuss one workflow. Evaluation and pilots require separate written permission |
 
 Looking for configuration, evaluation guidance, roadmap, collaboration,
@@ -106,78 +323,14 @@ Three useful ways to evaluate Intergrax - each answers a different question. The
 
 ---
 
-## Real problems. Executable evidence.
-
-**Scenario Proof Library**
-
-Intergrax is easier to understand by watching it handle difficult problems - not by reading feature lists.
-
-Scenario Proofs start where AI systems can fail: conflicting evidence, stale information, unsafe actions, crash after an external side effect, missing required evidence, or false confident diagnosis.
-
-Scenario Proofs are executable falsification attempts against bounded real-world
-system claims - designed to be run, inspected, challenged, and reproduced.
-
-Each accepted Scenario Proof exposes: problem → failure risk → adversarial scenario → execution → evidence → verdict → reproduction.
-
-Scenario Proofs are how Intergrax intends to show the same governed mechanisms surviving different bounded problems - observable evidence of reuse, not just a claim of reuse.
-
-They are **not** a marketing demo, feature showcase, or product claim. Product, user, and commercial validation are tracked separately.
-
-<a href="docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/intergrax-scenarios-overview-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/intergrax-scenarios-overview-light.png">
-  <img src="docs/project/assets/public/readme/intergrax-scenarios-overview-light.png" alt="Scenario Proof path from real problem through adversarial test and execution to evidence, verdict, and reproduction.">
-</picture>
-</a>
-
-[View full-size diagram](docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md)
-
-**[Explore Proof Library](docs/project/proofs/PROOF_LIBRARY.md)** · **[Propose a Scenario](https://github.com/jakbuczarnecki/intergrax/issues/new?template=scenario_proposal.yml)**
-
-### Featured scenario in development
-
-**AI Incident Investigation with Independent Verification**
-
-> Can an AI investigate an operational incident without turning correlation into a confident false diagnosis?
-
-Initial production signals make workload overload plausible - but evidence is conflicting, stale, and incomplete. Independent verification must challenge unsupported causality, gather targeted evidence to distinguish competing hypotheses, and produce a bounded **RESOLVED** or honest **UNRESOLVED** outcome.
-
-**Status:** FULL-1 RESOLVED and FULL-2 UNRESOLVED are implemented and executable; public Scenario Proof not yet accepted or published.
-
-<a href="docs/project/assets/public/readme/fullsize/scenario-ai-incident-investigation.md">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/scenario-ai-incident-investigation-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/scenario-ai-incident-investigation-light.png">
-  <img src="docs/project/assets/public/readme/scenario-ai-incident-investigation-light.png" alt="AI incident investigation scenario - operational signals, conflicting evidence, independent verification, and bounded RESOLVED or UNRESOLVED outcomes.">
-</picture>
-</a>
-
-[View full-size diagram](docs/project/assets/public/readme/fullsize/scenario-ai-incident-investigation.md)
-
-**[Scenario design document](platform_proofs/scenarios/ai_incident_investigation/README.md)** · **[Proof Library](docs/project/proofs/PROOF_LIBRARY.md)**
-
-### Planned product: Scenario Factory
-
-**Status:** `Planned` - `Not yet implemented`. Scenario Factory is a planned product layer that is designed to turn a business need into a designed and checked scenario on the governed Intergrax platform. It is **not** a Scenario Proof, it is **not** available today, and it is not a call to action: the action on this page stays **Try LKW**.
-
-<a href="docs/project/assets/public/scenario-factory/fullsize/scenario-factory-hero.md">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/scenario-factory/scenario-factory-hero-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/scenario-factory/scenario-factory-hero-light.png">
-  <img src="docs/project/assets/public/scenario-factory/scenario-factory-hero-light.png" alt="Planned architecture, not yet implemented: a business need enters the planned Scenario Factory (discovery, specification, blueprint, design, composition and test planning) and leaves as a checked scenario with reviewable evidence, on top of the governed Intergrax platform (existing runtime, policy, capabilities and evidence).">
-</picture>
-</a>
-
-[View full-size diagram](docs/project/assets/public/scenario-factory/fullsize/scenario-factory-hero.md) · **[Scenario Factory overview](docs/project/overview/SCENARIO_FACTORY.md)**
-
----
 
 ## Local Knowledge Workspace (LKW)
 
 LKW is a governed AI knowledge workspace for approved organizational knowledge,
 grounded Ask workflows, source references, and persisted evidence. Intergrax
 provides the governed evidence mechanisms underneath.
+
+LKW is the earlier reference application built on Intergrax and the source of part of its bounded proofs. LKW product development is not an active direction: the material below is kept as historical reference, and platform development follows the Scenario Proof-first direction.
 
 ### Product workflow
 
@@ -244,6 +397,8 @@ validation incomplete): [LKW Platform Proof](applications/local_workspace_applic
 Run the supported Product Quick Start on Windows, Linux, or macOS. The expected
 answer marker is `AURORA-17`. Prerequisites, commands, and troubleshooting live
 in the [LKW Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md).
+
+Running it requires prior written permission from the Licensor - see the notice in the [LKW Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md) and [LICENSE](LICENSE).
 
 <a id="try-lkw"></a>
 
@@ -447,11 +602,13 @@ What if an AI platform could organize capabilities, responsibilities, and resour
 
 **Today**, Intergrax provides governed execution foundations. **Next**, real enterprise scenarios expose missing organizational capabilities. **Then**, those capabilities become reusable platform mechanisms. **North Star**: a governed self-organizing virtual organization — explored honestly as a long-term direction, not a shipped product.
 
+<a href="docs/project/assets/public/autonomous-organization/fullsize/autonomous-organization-hero.md">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/autonomous-organization/autonomous-organization-hero-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/autonomous-organization/autonomous-organization-hero-light.png">
   <img src="docs/project/assets/public/autonomous-organization/autonomous-organization-hero-light.png" alt="Mission, goals, constraints, resources, and constitution flow into a self-organizing virtual organization that discovers capabilities, assigns responsibilities, executes under governance, learns, and can reorganize while preserving commitments and auditability.">
 </picture>
+</a>
 
 ```text
 Mission → Capabilities → Responsibilities → Organization → Execution → Learning → Reorganization

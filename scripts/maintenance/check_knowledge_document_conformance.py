@@ -24,6 +24,17 @@ EXPECTED_PUBLIC_EXPORTS: tuple[str, ...] = (
     "KnowledgeDocumentScope",
     "dump_knowledge_document",
     "load_knowledge_document",
+    # Scoped reference-read port (docs/project/architecture/RAG.md, MP-5F B2).
+    "KnowledgeChunkCanonicalRef",
+    "KnowledgeReferenceReadOutcome",
+    "KnowledgeReferenceReadPort",
+    "KnowledgeReferenceReadQuery",
+    "KnowledgeReferenceReadRequest",
+    "KnowledgeReferenceReadResult",
+    "KnowledgeReferenceReadScope",
+    "KnowledgeReferenceReadScopeError",
+    "KnowledgeScopedResourceRef",
+    "validate_knowledge_reference_read_request",
 )
 
 EXPECTED_MODEL_FIELDS: dict[str, tuple[str, ...]] = {
@@ -179,16 +190,12 @@ def scan_ast_boundary(repo_root: Path) -> list[str]:
             source = path.read_text(encoding="utf-8-sig")
             tree = ast.parse(source, filename=str(path))
         except SyntaxError as exc:
-            diagnostics.append(
-                f"KNOWLEDGE_DOCUMENT_AST_VIOLATION:{rel_path}:{exc.lineno or 0}:syntax error: {exc.msg}"
-            )
+            diagnostics.append(f"KNOWLEDGE_DOCUMENT_AST_VIOLATION:{rel_path}:{exc.lineno or 0}:syntax error: {exc.msg}")
             continue
         visitor = _KnowledgeImportVisitor()
         visitor.visit(tree)
         for lineno, description in sorted(visitor.violations, key=lambda item: (item[0], item[1])):
-            diagnostics.append(
-                f"KNOWLEDGE_DOCUMENT_AST_VIOLATION:{rel_path}:{lineno}:{description}"
-            )
+            diagnostics.append(f"KNOWLEDGE_DOCUMENT_AST_VIOLATION:{rel_path}:{lineno}:{description}")
     return sorted(diagnostics)
 
 
@@ -210,9 +217,7 @@ def check_public_surface() -> list[str]:
     expected_exports = tuple(sorted(EXPECTED_PUBLIC_EXPORTS))
     if actual_exports != expected_exports:
         violations.append(
-            _public_surface_violation(
-                f"__all__ mismatch: expected {expected_exports!r}, got {actual_exports!r}"
-            )
+            _public_surface_violation(f"__all__ mismatch: expected {expected_exports!r}, got {actual_exports!r}")
         )
 
     models = {

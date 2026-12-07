@@ -32,6 +32,13 @@ def test_b5_path_allowlist_rejects_intergrax_change() -> None:
     assert not _path_allowed("intergrax/runtime/foo.py")
 
 
+def test_b5_path_allowlist_admits_only_the_exact_ent_audit_baseline() -> None:
+    folder = "tests/qualification/ent_audit_x"
+    assert _path_allowed(f"{folder}/ENTERPRISE_AUDIT_BASELINE.json")
+    assert not _path_allowed(f"{folder}/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json")
+    assert not _path_allowed(f"{folder}/conftest.py")
+
+
 def test_b5_immutable_digests_git_objects_at_replay_head() -> None:
     verify_immutable_digests_at_git_sha(_REPLAY_SHA)
 

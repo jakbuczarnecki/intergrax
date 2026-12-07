@@ -1,11 +1,13 @@
 # Adaptive Harness Evolution — Execution Register
 
 **Roadmap:** [ADAPTIVE_HARNESS_EVOLUTION.md](ADAPTIVE_HARNESS_EVOLUTION.md) · **Mapping:** [AHE_REQUIREMENTS_TRACEABILITY.md](AHE_REQUIREMENTS_TRACEABILITY.md) · **Archive:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
-**Observed at:** `development` `266357417e253c1b3cb39a5b1175ef8b152dbba7`
+**Observed at:** `development` `5617c23b5c46314d407fd979c3f405a22a0b084a`
 
-Records state. It grants nothing, and no entry here is an acceptance. Evidence was read, not re-executed: no tests or campaigns were run to build this register. Test results below are as **reported** by their sources, including CI results read from GitHub Actions.
+Records state. It grants nothing, and no entry here is an acceptance. Test results of the observed SHA are in the [W1 and W2-B01 decision package](../../qualification/ahe_w1/W1_W2B01_DECISION_PACKAGE.md); other results below are as **reported** by their sources, including CI results read from GitHub Actions. No campaign was run.
 
-Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPLEMENTED`, `DOCUMENT`. Acceptance state: `ACCEPTED` / `CLOSED` only where an authority recorded it; otherwise `NOT_RECORDED`.
+**Certification authority:** on 2026-12-07 the Operator stated in chat that the Operator is the certification authority for W1 and W2-B01. This designates the authority; it records no acceptance.
+
+Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPLEMENTED`, `DOCUMENT`. `PENDING_QUALIFICATION` = implemented on `development`, not independently qualified. Acceptance state: `ACCEPTED` / `CLOSED` only where an authority recorded it; otherwise `NOT_RECORDED`.
 
 ## 1. Package status
 
@@ -14,22 +16,20 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W0-01 | DOCUMENT | CLOSED (AHE-W0-SETTLEMENT-01, revision 1.3) | AHE-W0-IQ-01; F-AHE-01 waiver | Revision 2.0 not audited |
 | AHE-W0-02 | DOCUMENT | CLOSED | OD-AHE-02 | — |
 | AHE-W0-03 | DOCUMENT | CLOSED | W1 contract (archive A4) | — |
-| AHE-W1-01 | INTEGRATED | NOT_RECORDED | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
-| AHE-W1-02 | INTEGRATED | NOT_RECORDED | PR #815 and corrective PRs | §3 residuals |
-| AHE-W1-03 | INTEGRATED (test-owned execution port) | NOT_RECORDED | same | No qualified real root execution composition owned by Execution (R-11) |
-| AHE-W1-04 | INTEGRATED | NOT_RECORDED | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
-| AHE-W1-05 | INTEGRATED (witnesses executed) | NOT_RECORDED | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
+| AHE-W1-01 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
+| AHE-W1-02 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PR #815 and corrective PRs | §3 residuals |
+| AHE-W1-03 | INTEGRATED, PENDING_QUALIFICATION (test-owned execution port) | NOT_RECORDED | same | No qualified real root execution composition owned by Execution (R-11) |
+| AHE-W1-04 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
+| AHE-W1-05 | INTEGRATED, PENDING_QUALIFICATION (witnesses executed) | NOT_RECORDED | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
 | AHE-W2-01 | INTEGRATED (contracts, static gate) | NOT_RECORDED | PR #896, T-IGX-132-A | W2-B01 acceptance |
 | AHE-W2-02 | PARTIAL (W2 caps and rule-based strategy) | NOT_RECORDED | PR #896 | Search controller does not use W2 |
 | AHE-W2-03 | NOT_IMPLEMENTED | NOT_RECORDED | — | No parallel trials |
 | AHE-W2-04 | NOT_IMPLEMENTED | NOT_RECORDED | — | No composition module |
 | AHE-W2-05 | NOT_IMPLEMENTED | NOT_RECORDED | — | — |
-| AHE-W3-01 | PARTIAL (W1 comparison through canonical evaluation) | NOT_RECORDED | `candidate_evaluator.py` | Multi-criteria scope |
-| AHE-W3-02 … W3-04 | NOT_IMPLEMENTED | NOT_RECORDED | — | — |
-| AHE-W4-01 … W4-05 | NOT_IMPLEMENTED | NOT_RECORDED | — | No hooks, events or experience modules |
-| AHE-W5-01 | PARTIAL (finite W1 limits and W2 caps) | NOT_RECORDED | `search_policy.py` | Durable aggregate accounting unproven |
-| AHE-W5-02 … W5-05 | NOT_IMPLEMENTED | NOT_RECORDED | — | — |
-| AHE-W6-01 … W6-06 | NOT_IMPLEMENTED | NOT_RECORDED | — | No promotion module; AHI obligations open |
+| AHE-W3-01 … W3-04 | INTEGRATED (modules), PENDING_QUALIFICATION | NOT_RECORDED | PR #1063, T-IGX-231-A | Not wired into the search controller; blinding removes known identity tokens only; human intervention counts have no canonical producer; AHI-ADAS-30 status unchanged |
+| AHE-W4-01 … W4-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PR #1065, T-IGX-233-A | No production experience authority (default denies; Memory owner consent reserved); no ADAS hooks or lifecycle events |
+| AHE-W5-01 … W5-05 | INTEGRATED (consumed ports), PENDING_QUALIFICATION | NOT_RECORDED | PR #1064, T-IGX-232-A | No durable canonical aggregate accounting; no monetary ledger dimension; no atomic cross-search reservation; no further-experiment loop (W2 gated) |
+| AHE-W6-01 … W6-06 | NOT_IMPLEMENTED | NOT_RECORDED | — | No promotion module on the observed SHA; AHI obligations open; W6 work in progress elsewhere is not counted |
 | AHE-W7-01 … W7-06 | NOT_IMPLEMENTED | NOT_RECORDED | — | Protocol not approved |
 | AHE-W8-01 … W8-05 | NOT_IMPLEMENTED | NOT_RECORDED | — | Consumer owners |
 
@@ -49,7 +49,7 @@ G6/IIAC and freeze gates were not commissioned or reached for AHE.
 
 Package `intergrax/runtime/adaptive/agent_design_search/`: `contracts`, `archive`, `sqlite_archive`, `static_gate`, `strategies`, `search_policy`, `candidate_evaluator`, `experiment_bridge`, `search_controller`.
 
-Test functions counted (not run): 198 unit tests under `tests/unit/runtime/adaptive/agent_design_search/`, 18 in the minimum adaptive loop integration module, none under `tests/security/` for ADAS. The unit-test workflow runs both directories on pull requests and on pushes to `main` and `development` and fails on a skipped or missing tier.
+Added after the previous observation: W3 selection (PR #1063), W5 limits, stopping and economics (PR #1064), W4 experience (PR #1065) and W1 gap closure (PR #1069), all merged 2026-12-07. The `adas-tests` job passed on the observed SHA (588 passed, run 47859097078); the regression gate on the same SHA failed in `governance-fast` and `evol-x-b4-preflight`.
 
 ### 3.2 Pull requests
 
@@ -69,8 +69,6 @@ Test functions counted (not run): 198 unit tests under `tests/unit/runtime/adapt
 Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`, `88b853925`; W1-B02/B03 `4cb2ce92d`, `3bf663a3a`, `1ef05e454`, `36d699858`, `eaa998906`, `db194a97a`, `de8a8f9e5`, `d20a3eac1`; W1-B05 documentation `2f3a84802`; W2-B01 `9cd949b95`, `7ef9d0611`, `cfa130817`, `28b4a9db8`, `fcf9169d3`; PR #911 `323957f5e`, `27b39b967`, `5d17dc1d4`, `e4829bcf3`, `f50ffdcca`, `272597e48`, `f83c7810c`, `9cb6a392d`.
 
 **Later on `development`:** PR #1035 (head `ce8ee1b0f6`, merge `199e09db0`, 2026-12-07) makes `tenant_id` a required non-empty argument of `wire_adaptive_profile` (`intergrax/applications/_shared/adaptive_wiring.py`; previously defaulted) and updates `test_adaptive_apply_wave4`. It changes no ADAS package file and closes no AHE package.
-
-**Open at observation:** PR #1037 (T-IGX-202-A, head `d0ba1cc4d7`) changes `search_controller.py`, `search_policy.py`, two test modules, the trace bridge and TRACE-X registries. It is not on `development` and is not counted.
 
 ### 3.3 Corrective reports (`coordination/adaptive-harness-evolution/`)
 
@@ -120,7 +118,8 @@ All seven workflows succeeded on the heads of PR #911, PR #896 and PR #1046. The
 | G-SC | ADAS dispatches per-scenario inputs to a port that supports it; no canonical root composition runs them (part of R-11) |
 | G-EV | Objective and output texts are persisted and digest-verified; token counts are not re-derivable; baseline records are tenant-scoped only |
 | G-AUD | AUD-09, AUD-11 and AUD-12 await disposition; AUD-13 is reduced to R-11. State: [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) |
-| G-EXT | No hooks, lifecycle events, trusted experience or promotion code |
+| G-EXT | No hooks, lifecycle events, production experience authority or promotion code |
+| G-W345 | W3 not wired into the controller; W5 has no production accounting implementation |
 | G-SF | Scaffold materialization deferred (D-2) |
 
 Two gaps named in earlier planning are closed at the observed SHA: evaluation references are produced by real evaluation runs, and evidence bundles carry objective and dataset digests. Cancellation after the baseline keeps its reference and accounting.
@@ -135,7 +134,10 @@ Two gaps named in earlier planning are closed at the observed SHA: evaluation re
 - W2-B01 entry required accepted AHE-0004. No acceptance of AHE-0004 was found (report PARTIAL, certification pending), yet W2-B01 is merged (PR #896).
 - Gate-coverage accounting for the commits that entered through `d20a3eac1` remains open.
 - CI/EQO residuals (IIAC, EVOL-X, NumPy consistency) remain explicit under `OD-DEVOS-DELIVERY-RESUME-01`.
-- Independent certification of the W1 and W2 exits.
+- Independent certification of the W1 and W2 exits (authority: the Operator, see header).
+- Independent qualification of W3, W4 and W5.
+- Green regression gate and enterprise audit on a certification SHA.
+- Six test failures that predate PRs #1063–#1069 (3 adaptive, 3 execution budget; decision package §5).
 - LAB evidence only; nothing is STRICT or PRODUCT qualified.
 
 ## 6. External dependencies

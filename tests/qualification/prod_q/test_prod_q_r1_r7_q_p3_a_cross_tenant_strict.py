@@ -62,10 +62,12 @@ from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     strict_http_auth_headers,
     with_strict_http_api_keys,
 )
+from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
+    _patch_gca_strict_http_wiring_for_tmp_path,
+)
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _APP,
     _ENV,
-    _ac3_revision_bound_strict_external_work_host_manifest,
     _activation_request,
 )
 
@@ -172,48 +174,6 @@ def _run_request_json(tenant_id: str) -> dict[str, str]:
         "message": "cross-tenant admission probe",
         "capability": "external_contractor.adapt",
     }
-
-
-def _strict_http_environment_profile(
-    _settings: GovernedContractorBackendSettings,
-) -> ApplicationEnvironmentProfile:
-    from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
-        build_dependency_concurrency_admission_for_tool_ids,
-    )
-
-    profile = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
-    return profile.model_copy(
-        update={
-            "observability_profile": profile.observability_profile.model_copy(
-                update={"otel_enabled": False},
-            ),
-            "reliability_profile": profile.reliability_profile.model_copy(
-                update={
-                    "dependency_concurrency_admission": (
-                        build_dependency_concurrency_admission_for_tool_ids(
-                            ("qualification-http-tool",),
-                        )
-                    ),
-                },
-            ),
-        },
-    )
-
-
-def _patch_gca_strict_http_wiring(monkeypatch: pytest.MonkeyPatch, d4) -> None:
-    d4._patch_gca_manifest_for_ac3_serving(monkeypatch)
-    for module in (
-        "governed_contractor_application.host.main",
-        "governed_contractor_application.host.factory",
-    ):
-        monkeypatch.setattr(
-            f"{module}.build_governed_contractor_manifest",
-            _ac3_revision_bound_strict_external_work_host_manifest,
-        )
-        monkeypatch.setattr(
-            f"{module}.build_governed_contractor_environment_profile",
-            _strict_http_environment_profile,
-        )
 
 
 def test_p3t01_cross_tenant_activation_blocked_before_handoff(
@@ -399,7 +359,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
 
     environment = _serving_environment()
     storage, adapter = d4._storage_and_adapter(tmp_path)

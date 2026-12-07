@@ -38,7 +38,7 @@ Use this map when you know what you want to do but not which document to open.
 ```mermaid
 flowchart TD
     S[Primary reader intent]
-    S -->|Try the primary product| Q[LKW Quick Start]
+    S -->|Try the reference application| Q[LKW Quick Start]
     S -->|Understand the product| T[LKW Product Tour]
     S -->|Check workflow fit| U[Use Cases]
     S -->|Evaluate business or strategic fit| W[WHY_INTERGRAX]
@@ -59,10 +59,9 @@ flowchart TD
     A --> R
 ```
 
-The primary product route leads from orientation to execution
+The reference application route leads from orientation to execution
 and optionally to deeper proof.
-Other branches serve distinct reader intents and do not compete
-with Try LKW as the repository’s primary product action.
+Other branches serve distinct reader intents.
 
 | I want to… | Primary action |
 |------------|----------------|
@@ -130,9 +129,9 @@ Bounded product and capability proof routes - not a second proof dashboard. For 
 
 ### Local Knowledge Workspace
 
-**Active reference product** - **Backend Product Alpha / MVP** - **PARTIAL**
+**Earlier reference application** - **Backend Product Alpha / MVP** - **PARTIAL**
 
-Local Knowledge Workspace (LKW) is the current primary product-development and platform-validation program. The reader route is:
+Local Knowledge Workspace (LKW) is the earlier reference application and a source of bounded platform proofs. The reader route is:
 
 ```text
 Product Tour

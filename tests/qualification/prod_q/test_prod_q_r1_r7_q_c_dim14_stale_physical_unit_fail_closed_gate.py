@@ -125,18 +125,18 @@ def _stop_colocated_physical_unit(
     return unit_ref
 
 
-def _install_strict_http_wiring(monkeypatch: pytest.MonkeyPatch, d4) -> None:
+def _install_strict_http_wiring(monkeypatch: pytest.MonkeyPatch, d4, tmp_path: Path) -> None:
     from testing_support.host_fixture_wiring import (
         install_diagnostic_cursor_secret,
         install_host_llm_stub,
     )
     from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
-        _patch_gca_strict_http_wiring,
+        _patch_gca_strict_http_wiring_for_tmp_path,
     )
 
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
 
 
 def test_c_dim14_01_valid_physical_baseline(
@@ -146,7 +146,7 @@ def test_c_dim14_01_valid_physical_baseline(
     """DIM14-01 — D4 baseline: durable ACTIVE, attestation, handoff, authorized HTTP."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
-    _install_strict_http_wiring(monkeypatch, d4)
+    _install_strict_http_wiring(monkeypatch, d4, tmp_path)
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim14-01-baseline"
     storage, adapter, governance, composition_builder, stores = _activate_durable_traffic_serving(
@@ -288,7 +288,7 @@ def test_c_dim14_04_stale_asgi_cannot_admit_new_execution(
     """DIM14-04 — HTTP on pre-built strict ASGI after physical stop; no inner execution."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
-    _install_strict_http_wiring(monkeypatch, d4)
+    _install_strict_http_wiring(monkeypatch, d4, tmp_path)
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim14-04-http"
     storage, adapter, governance, composition_builder, stores = _activate_durable_traffic_serving(

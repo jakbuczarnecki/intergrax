@@ -110,8 +110,8 @@ def test_catalog_truth(proof_library_text: str) -> None:
 
 
 def _readme_incident_scenario_section(readme_text: str) -> str:
-    start = readme_text.index("## Real-world scenarios")
-    end = readme_text.index('<a id="start-here">')
+    start = readme_text.index("## Real problems. Executable evidence.")
+    end = readme_text.index('<a id="what-intergrax-is-working-toward">')
     return readme_text[start:end]
 
 
