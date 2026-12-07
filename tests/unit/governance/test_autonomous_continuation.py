@@ -123,3 +123,10 @@ def test_waiting_refusal_counts_toward_loop_bound(repo: Path) -> None:
     assert _blocked(_stop(repo, "plain"))
     assert _blocked(_stop(repo, "plain"))
     assert _stop(repo, "WAITING: CI") == {}  # loop limit reached: WAITING is not refused again
+
+
+def test_bad_escalation_refusal_counts_toward_loop_bound(repo: Path) -> None:
+    assert _blocked(_stop(repo, "plain"))
+    assert _blocked(_stop(repo, "ESCALATION: please decide"))  # not an Operator type: refused once
+    out = _stop(repo, "plain")
+    assert not _blocked(out) and "systemMessage" in out

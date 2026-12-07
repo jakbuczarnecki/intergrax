@@ -338,7 +338,7 @@ def decide(root: Path, data: dict) -> dict | None:
         if state.get("bad_escalation") == signature:
             _save_state(root, keep)
             return None
-        _save_state(root, {**keep, "bad_escalation": signature})
+        _save_state(root, {**keep, "bad_escalation": signature, "signature": signature, "blocks": prior + 1})
         reason = (
             "Not an Operator escalation type. Decide procedural choices (review recording, tests, retry, next task, "
             "reversible steps) from the rules and continue; Operator-reserved merges are reported with "
