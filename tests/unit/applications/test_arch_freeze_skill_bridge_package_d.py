@@ -246,3 +246,21 @@ def test_clearing_require_human_fails() -> None:
     )
     with pytest.raises(SkillBridgeCompositionError, match="require_human_on_critical"):
         merge_skill_policy_fragments(bundle, pack)
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({"allowed_tools": ["tool.new"]}, "adds tools"),
+        ({"tool_access": {"allowed_tools": ["tool.new"]}}, "adds tools"),
+        ({"allowed_tenants": ["tenant-a"], "skill_allowed_tenants": ["tenant-b"]}, "widens tenant scope"),
+    ],
+)
+def test_skill_fragment_cannot_add_tool_or_widen_tenant(payload: dict[str, object], message: str) -> None:
+    bundle = _policy_bundle_with_fragment("frag.widen", payload)
+    pack = replace(
+        SkillResolver(SkillRegistry()).resolve_composition([]).pack,
+        policy_fragment_ids=frozenset({"frag.widen"}),
+    )
+    with pytest.raises(SkillBridgeCompositionError, match=message):
+        merge_skill_policy_fragments(bundle, pack)

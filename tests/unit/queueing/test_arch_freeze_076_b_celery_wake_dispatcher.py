@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 from celery import Celery
+from celery.exceptions import Reject
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -1652,3 +1653,43 @@ def test_durable_wake_refuses_unresolved_terminal(tmp_path: Path) -> None:
         app.tasks["intergrax.execute"].apply(kwargs=_af0006_wake_kwargs(handle), task_id=_AF0006_CELERY_TRANSPORT)
     assert calls["n"] == 0
     assert queue.get_status(handle) is TaskStatus.RUNNING
+
+
+@pytest.mark.parametrize("failed_write", ["mark_succeeded", "mark_failed", "mark_failed_after_raise"])
+def test_durable_wake_unrecorded_end_requeues_message_instead_of_ack(tmp_path: Path, failed_write: str) -> None:
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"af0005-wake-requeue-secret-32-bytes",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(
+            tenant_id="tenant-a",
+            run_id="run-transport-1",
+            task_name="demo.echo",
+            payload=b"{}",
+            identity=_af0006_carried_identity(),
+        ),
+    )
+
+    def _handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+        if failed_write == "mark_failed_after_raise":
+            raise RuntimeError("handler raised")
+        if failed_write == "mark_failed":
+            return ToolExecutionResult.fail("demo_fail", "logical_handler_failed")
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry = TaskExecutionRegistry()
+    registry.register("demo.echo", _handler)
+    task = _register_wake_dispatcher(registry, queue).tasks["intergrax.execute"]
+    assert task.acks_late is True
+    assert task.reject_on_worker_lost is True
+    write = failed_write.removesuffix("_after_raise")
+    task.push_request(is_eager=False, id=_AF0006_CELERY_TRANSPORT)
+    try:
+        with patch.object(queue, write, side_effect=OSError("store unavailable")):
+            with pytest.raises(Reject) as rejected:
+                task.run(**_af0006_wake_kwargs(handle))
+    finally:
+        task.pop_request()
+    assert rejected.value.requeue is True
