@@ -27,6 +27,7 @@ from intergrax.contracts.agent_execution_result import (
 from intergrax.contracts.delegation_authority import (
     resolve_root_parent_execution_authority,
 )
+from intergrax.contracts.executed_step_collector import bind_step_collector
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
@@ -60,7 +61,6 @@ from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
-from intergrax.contracts.tracing import TraceComponent
 from intergrax.runtime.execution.active_execution_resume import (
     ActiveExecutionResumePlan,
     bind_active_execution_resume_plan,
@@ -257,19 +257,20 @@ class TaskBoundAgenticDelegate:
         inject_acp_skill_host_wiring_metadata(metadata, self._skill_host_wiring)
         runtime_request = replace(runtime_request, metadata=metadata)
         started_at = time.time()
-        execution_result = await self._agent_engine.run_with_result(runtime_request)
-        result = task_result_from_agent_execution(
-            task,
-            run_id=run_id,
-            execution_result=execution_result,
-        )
-        return self._apply_post_run_governance(
-            task,
-            result,
-            run_id=run_id,
-            attempt_id=attempt_id,
-            started_at=started_at,
-        )
+        with bind_step_collector():
+            execution_result = await self._agent_engine.run_with_result(runtime_request)
+            result = task_result_from_agent_execution(
+                task,
+                run_id=run_id,
+                execution_result=execution_result,
+            )
+            return self._apply_post_run_governance(
+                task,
+                result,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                started_at=started_at,
+            )
 
     def _apply_post_run_governance(
         self,
@@ -309,13 +310,13 @@ class TaskBoundAgenticDelegate:
         *,
         run_id: RunId,
         attempt_id: AttemptId,
-    ) -> Callable[[], None] | None:
+    ) -> Callable[[], int] | None:
         """Persist the run the evaluation reads; without a trace store evaluation fails closed."""
         trace_store = self._trace_store
         if trace_store is None:
             return None
 
-        def _record() -> None:
+        def _record() -> int:
             emitter = PersistingTaskTraceEmitter(
                 run_id=run_id,
                 attempt_id=attempt_id,
@@ -324,16 +325,13 @@ class TaskBoundAgenticDelegate:
                 user_id=task.user_id,
                 session_id=task.session_id or "",
             )
-            for step in ("STEP_STARTED", "STEP_FINISHED"):
-                emitter.emit_trace_step(
-                    task,
-                    component=TraceComponent.RUNTIME,
-                    step=step,
-                    message=f"direct agent run {result.state.value}",
-                )
+            # The run needs an event of its own: finalize() skips an empty trace.
+            emitter.emit(task, message=f"direct agent run {result.state.value}")
+            recorded_steps = emitter.record_executed_steps(task)
             execution = result.execution_result
             metrics = aggregate_execution_metrics([execution] if execution is not None else [])
             emitter.finalize(duration_ms=metrics.duration_ms, llm_usage=metrics.as_llm_usage())
+            return recorded_steps
 
         return _record
 
