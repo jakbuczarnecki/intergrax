@@ -217,6 +217,7 @@ class ProductionLifecycleLauncher:
             services=services,
             mutation_authorization_boundary=mutation_authorization_boundary,
             environment_tenant_resolver=environment_tenant_resolver,
+            require_composed_trust_admission=True,
         )
 
     @property

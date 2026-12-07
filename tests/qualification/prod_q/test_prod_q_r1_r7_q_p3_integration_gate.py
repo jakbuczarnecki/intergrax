@@ -11,7 +11,6 @@ import types
 from typing import Final
 
 import pytest
-
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedDeploymentError,
     VenvBundleColocatedRuntimeDeploymentAdapter,
@@ -108,9 +107,8 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         good_bundle, good_locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -142,9 +140,7 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         fail_bundle, fail_locator, fail_artifact_root, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -160,7 +156,7 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
     resolved_fail_root = resolve_production_artifact_root(fail_locator)
     assert resolved_fail_root == fail_artifact_root.resolve()
     corrupted_marker = resolved_fail_root / "site-packages" / "bundle_marker.py"
-    assert 'ig-e01-physical-corruption' in corrupted_marker.read_text(encoding="utf-8")
+    assert "ig-e01-physical-corruption" in corrupted_marker.read_text(encoding="utf-8")
     fail_intent = StrictProductionActivationIntent(
         projection_input=fail_bundle,
         activation_request=_activation_request(fail_bundle, fail_locator),
@@ -178,6 +174,7 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
             deployment_adapter=adapter,
             activation_intent=fail_intent,
             composition_builder=composition_builder,
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
     assert failed_session is None
@@ -200,10 +197,7 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
     try:
         assert healthy_session.readiness.ready_for_traffic is True
         assert healthy_session.serving_runtime_handoff is not None
-        assert (
-            healthy_session.composition.serving_runtime_handoff
-            is healthy_session.serving_runtime_handoff
-        )
+        assert healthy_session.composition.serving_runtime_handoff is healthy_session.serving_runtime_handoff
         handoff = healthy_session.serving_runtime_handoff
         assert handoff.colocated_execution_admission is not None
         assert handoff.identity.runtime_revision_id == traffic_before

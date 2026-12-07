@@ -20,6 +20,7 @@ import hashlib
 import inspect
 import math
 import re
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -523,8 +524,14 @@ class EvalComparison(BaseModel):
         return stable_payload_hash(self.model_dump(mode="json"))
 
 
+class EvalScenarioStepSource(Protocol):
+    """Agent surface read by ``resolve_eval_scenario_steps``."""
+
+    def get_steps(self, context: RuntimeExecutionContext) -> Sequence[AgentStep]: ...
+
+
 def resolve_eval_scenario_steps(
-    agent: object,
+    agent: EvalScenarioStepSource,
     context: RuntimeExecutionContext,
 ) -> tuple[AgentStep, ...]:
     """Resolve scenario steps; refuse legacy ``get_steps()`` without context (no reflection bypass)."""

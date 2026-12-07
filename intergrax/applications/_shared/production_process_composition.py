@@ -26,6 +26,7 @@ from intergrax.contracts.governed_external_work_host_store_bundle import (
 )
 
 if TYPE_CHECKING:
+    from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
     from intergrax.applications._shared.production_agent_capability_runtime import (
         AgentCapabilityApplicationComposition,
         ProductionAgentCapabilityRuntime,
@@ -45,9 +46,7 @@ class ProductionProcessComposition:
     agent_capability_runtime: ProductionAgentCapabilityRuntime | None = None
     provider_invocation_store: ProviderInvocationStore | None = None
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None
-    governed_external_work_host_store_bundle: (
-        GovernedExternalWorkHostStoreBundlePort | None
-    ) = None
+    governed_external_work_host_store_bundle: GovernedExternalWorkHostStoreBundlePort | None = None
     serving_runtime_handoff: ServingRuntimeHandoff | None = None
 
 
@@ -57,6 +56,7 @@ def assemble_durable_production_process_composition(
     application_composition: AgentCapabilityApplicationComposition | None = None,
     provider_invocation_store: ProviderInvocationStore | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    durable_store_bundle: SqliteAgentDistributionStoreBundle | None = None,
 ) -> ProductionProcessComposition:
     """Bind durable platform runtime and optional capability wiring (production opener only)."""
     capability_runtime = None
@@ -68,6 +68,7 @@ def assemble_durable_production_process_composition(
         capability_runtime = build_production_agent_capability_runtime(
             agent_platform_runtime=agent_platform_runtime,
             application_composition=application_composition,
+            durable_store_bundle=durable_store_bundle,
         )
     return ProductionProcessComposition(
         agent_platform_runtime=agent_platform_runtime,

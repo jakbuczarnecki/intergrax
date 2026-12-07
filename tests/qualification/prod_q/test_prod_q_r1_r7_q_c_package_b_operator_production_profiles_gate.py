@@ -16,8 +16,6 @@ from typing import Final
 from unittest.mock import patch
 
 import pytest
-
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
     authorize_scoped_control_plane_mutation,
@@ -30,6 +28,9 @@ from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapt
     VenvBundleColocatedRuntimeDeploymentAdapter,
     VenvBundleDeploymentArtifactError,
     resolve_venv_bundle_artifact_directory,
+)
+from intergrax.applications._shared.durable_agent_platform_runtime import (
+    build_durable_production_agent_platform_runtime,
 )
 from intergrax.applications._shared.harness_control_plane_policy_wiring import (
     build_reference_production_lifecycle_policy_bundle,
@@ -56,9 +57,6 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     open_strict_production_serving_session,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.durable_agent_platform_runtime import (
-    build_durable_production_agent_platform_runtime,
-)
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
@@ -73,19 +71,21 @@ from tests.unit.agent_distribution.test_prod_q_r1_r7_d1_venv_bundle_colocated_de
 )
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _DenyEvaluator,
+)
+from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance as d2_governance,
 )
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _activation_request,
 )
 
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 _EXPECTED_START_HEAD: Final = "fd10a76eb0a35c08441ca5e3fab5f48e393695ea"
 _REFERENCE_LAB_POLICY_BUNDLE_ID: Final = "reference_production.control_plane"
-_OPERATOR_MUTATION_POLICY_PROFILE_ENV: Final = (
-    "INTERGRAX_OPERATOR_PRODUCTION_MUTATION_POLICY_BUNDLE_ID"
-)
+_OPERATOR_MUTATION_POLICY_PROFILE_ENV: Final = "INTERGRAX_OPERATOR_PRODUCTION_MUTATION_POLICY_BUNDLE_ID"
 
 
 def test_c_pkg_b_g00_qualification_baseline_ancestor() -> None:
@@ -207,6 +207,7 @@ def test_c_pkg_b_b6_02_unauthorized_mutation_denied_before_physical_prepare(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     assert physical_prepare.call_count == 0
@@ -266,6 +267,7 @@ def test_c_pkg_b_b6_03_missing_governance_and_deny_policy_fail_closed(
             deployment_adapter=adapter,
             activation_intent=intent,
             composition_builder=d4._composition_builder(tmp_path),
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
     request = build_admit_runtime_revision_mutation_request(
