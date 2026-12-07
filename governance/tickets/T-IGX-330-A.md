@@ -1,4 +1,4 @@
-# T-IGX-301-A | AHE-W8 consumer contracts and tooling
+# T-IGX-330-A | AHE-W8 consumer contracts and tooling
 
 Mandate: governance/mandates/M-004.yaml
 Implementer session: local_f6d84072-36ed-46a7-97bf-5578e323f385
@@ -16,7 +16,7 @@ authority, no provider call, no benefit claim, no acceptance verdict.
 
 ## Write set
 
-- `governance/tickets/T-IGX-301-A.md`
+- `governance/tickets/T-IGX-330-A.md`
 - `docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md`
 - `intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py`
 - `intergrax/runtime/adaptive/agent_design_search/intelligence_evidence.py`
@@ -46,7 +46,7 @@ authority, no provider call, no benefit claim, no acceptance verdict.
 
 quality_gate
 
-## Review
+## Ticket id
 
-Review: PASS @ 92c1dcb3176d8779782b7daeda80e0ae564c0375
-Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
+Renamed before merge: the first id was already taken on `development`; earlier branch commits carry that
+id in their `Ref:` trailer.

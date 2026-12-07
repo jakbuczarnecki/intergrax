@@ -31,7 +31,7 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W5-01 … W5-05 | INTEGRATED (consumed ports), PENDING_QUALIFICATION | NOT_RECORDED | PR #1064, T-IGX-232-A | No durable canonical aggregate accounting; no monetary ledger dimension; no atomic cross-search reservation; no further-experiment loop (W2 gated) |
 | AHE-W6-01 … W6-06 | NOT_IMPLEMENTED | NOT_RECORDED | — | No promotion module on the observed SHA; AHI obligations open; W6 work in progress elsewhere is not counted |
 | AHE-W7-01 … W7-06 | NOT_IMPLEMENTED | NOT_RECORDED | — | Protocol not approved |
-| AHE-W8-01 … W8-05 | PARTIAL (AHE-side contracts and tooling) | NOT_RECORDED | T-IGX-301-A | Consumer wiring, measured W7 evidence, independent audit |
+| AHE-W8-01 … W8-05 | PARTIAL (AHE-side contracts and tooling) | NOT_RECORDED | T-IGX-330-A | Consumer wiring, measured W7 evidence, independent audit |
 
 ## 2. Gate status
 
