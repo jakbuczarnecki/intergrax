@@ -3,7 +3,6 @@
 Ref: governance/tickets/T-IGX-244-A.md
 Mandate: governance/mandates/M-003.yaml
 Implementer session: local_2f9a9667-c71f-4b3a-8e66-5259632a21cc
-Lifecycle state: quality_gate
 
 ## Scope
 
@@ -24,6 +23,10 @@ the register integrity step. The workflow and its checks are unchanged.
 ## Out of scope
 
 The workflow file, `scripts/governance/`, register content.
+
+## Lifecycle state
+
+quality_gate
 
 ## Review
 
