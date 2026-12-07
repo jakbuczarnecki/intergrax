@@ -408,6 +408,27 @@ def test_pb_s14_main_exits_2_and_reports_both_serving_and_close_failures(
     assert secret_shaped not in stderr
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        "connect failed for postgresql://fake_user:FAKE-PASSWORD@db.invalid:5432/fake today",
+        "connect failed (dsn='redis://:FAKE-PASSWORD@cache.invalid:6379/0')",
+        "[retry redis://fake_user:FAKE-PASSWORD@cache.invalid]",
+        "login rejected, password=FAKE-PASSWORD for the fake user",
+    ],
+)
+def test_pb_s15_failure_text_hides_dsn_and_inline_passwords(message: str) -> None:
+    described = pb_serve_cmd._describe_failure(StrictProductionServingLauncherError(message))
+    assert "FAKE-PASSWORD" not in described
+    assert described.startswith("StrictProductionServingLauncherError: ")
+
+
+def test_pb_s16_failure_text_keeps_non_secret_message() -> None:
+    message = "bind failed for https://host.invalid:8443/health"
+    described = pb_serve_cmd._describe_failure(OSError(message))
+    assert described == f"OSError: {message}"
+
+
 def test_pb_s05_missing_operator_governance_configuration_fails_closed() -> None:
     reader = EnvReader("INTERGRAX_OPERATOR_PRODUCTION_")
     with pytest.raises(PackageBOperatorProductionGovernanceConfigurationError):
