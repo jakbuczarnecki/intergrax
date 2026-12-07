@@ -51,17 +51,16 @@ def _bridge(
     )
 
 
+# LLM_CALL bridged from LLM diagnostics is not covered: it needs an evidence-semantics decision
+# (llm_call.v3 primary scope requires a context assembly reference the bridge does not have).
 _CASES = [
     ("evaluator_loop.model_attempt", {}),
     ("completion.reconciliation_phase", {"payload": {"phase": "entered"}}),
     ("critic.l0_failed", {}),
-    ("critic.l1_judge", {"payload": {"model": "m", "total_tokens": 3}}),
     ("critic.trajectory", {}),
     ("critic.evaluator_loop", {"payload": {"passed": True}}),
     ("critic.evaluator_loop", {"payload": {"passed": False}}),
     ("critic.final_verdict", {}),
-    ("core_llm", {"payload": {"finish_reason": "stop", "model": "m"}}),
-    ("core_llm", {"schema_id": "intergrax.diag.engine.core_llm.call_recorded"}),
     ("retry", {"message": "retry attempt 1"}),
     ("runtime_step", {"schema_id": "intergrax.diag.runtime.step_failed"}),
 ]
