@@ -4,24 +4,12 @@
 
 from __future__ import annotations
 
-from intergrax.runtime.execution.application_declarative_tool_composition import (
-    CatalogDeclarativeToolInvoker,
-)
+import threading
+from collections.abc import Callable
+
 from intergrax.applications._shared.agent_runtime_governance_wiring import (
     AgentRuntimeGovernanceMaterializationError,
     capability_grants_from_application_manifest,
-)
-from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
-from intergrax.applications.contracts.manifest import ApplicationManifest
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.contracts.canonical_inner_governance import CanonicalInnerExecutionGuardPort
-from intergrax.contracts.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationPort,
-)
-from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
-from intergrax.runtime.execution.application_declarative_tool_composition import (
-    build_production_runtime_tool_invoker,
 )
 from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
     resolve_dependency_concurrency_admission_configuration,
@@ -32,21 +20,34 @@ from intergrax.applications._shared.tool_life_declarative_tool_invoker_wiring im
 from intergrax.applications._shared.tool_life_execution_recovery_wiring import (
     ApplicationToolLifeExecutionRecoveryWiring,
 )
+from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.contracts.canonical_inner_governance import CanonicalInnerExecutionGuardPort
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+)
+from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
+from intergrax.runtime.execution.application_declarative_tool_composition import (
+    CatalogDeclarativeToolInvoker,
+    build_production_runtime_tool_invoker,
+)
+from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     materialize_tool_dependency_attempt_boundary,
 )
 from intergrax.runtime.resilience.dependency_attempt_execution_boundary import (
     DependencyAttemptExecutionBoundary,
 )
-from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.sandbox.isolation_gate import sandbox_availability_provider
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
-from intergrax.tools.registry import ToolProfile
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
+from intergrax.tools.registry import ToolProfile
 
 
 def declarative_catalog_tools_enabled(profile: ToolProfile) -> bool:
@@ -73,9 +74,7 @@ def build_declarative_invoker_from_tool_wiring(
             "production declarative tool invoker requires agent_runtime_governance",
         )
     coordinator = (
-        IdempotencyPreEffectCoordinator(idempotency_store=idempotency_store)
-        if idempotency_store is not None
-        else None
+        IdempotencyPreEffectCoordinator(idempotency_store=idempotency_store) if idempotency_store is not None else None
     )
     external_operation_store = resolve_external_operation_state_store_for_tool_invoker(
         tool_life_execution_recovery,
@@ -130,16 +129,46 @@ def build_declarative_invoker_for_application_host(
         admission_configuration,
         production_mode=production_mode,
     )
-    return build_declarative_invoker_from_tool_wiring(
-        tool_wiring,
-        idempotency_store=idempotency_store,
-        agent_runtime_governance=governance,
-        canonical_inner_execution_guard=canonical_inner_execution_guard,
-        meaningful_side_effect_authorization=meaningful_side_effect_authorization,
-        dependency_attempt_boundary=dependency_boundary,
-        tool_life_execution_recovery=tool_life_execution_recovery,
-        production_mode=production_mode,
-    )
+    try:
+        return build_declarative_invoker_from_tool_wiring(
+            tool_wiring,
+            idempotency_store=idempotency_store,
+            agent_runtime_governance=governance,
+            canonical_inner_execution_guard=canonical_inner_execution_guard,
+            meaningful_side_effect_authorization=meaningful_side_effect_authorization,
+            dependency_attempt_boundary=dependency_boundary,
+            tool_life_execution_recovery=tool_life_execution_recovery,
+            production_mode=production_mode,
+        )
+    except BaseException:
+        # No invoker exists to own the boundary, so its non-daemon thread is released here.
+        if dependency_boundary is not None:
+            dependency_boundary.begin_shutdown()
+            dependency_boundary.drain_and_close()
+        raise
+
+
+class LazyDeclarativeCatalogToolInvokerOwner:
+    """Builds one declarative invoker on first use and closes it with its host."""
+
+    def __init__(self, factory: Callable[[], CatalogDeclarativeToolInvoker | None]) -> None:
+        self._factory = factory
+        self._lock = threading.Lock()
+        self._invoker: CatalogDeclarativeToolInvoker | None = None
+        self._closed = False
+
+    def get(self) -> CatalogDeclarativeToolInvoker | None:
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("declarative tool invoker owner is closed")
+            if self._invoker is None:
+                self._invoker = self._factory()
+            return self._invoker
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            close_declarative_catalog_tool_invoker(self._invoker)
 
 
 def close_declarative_catalog_tool_invoker(
