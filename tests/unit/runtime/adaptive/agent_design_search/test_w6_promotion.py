@@ -36,6 +36,11 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_journal import (
     PromotionOperationJournal,
     SQLitePromotionOperationJournal,
 )
+from intergrax.runtime.adaptive.agent_design_search.promotion_registration import (
+    AgentRegistrationStore,
+    InMemoryAgentRegistrationStore,
+    SQLiteAgentRegistrationStore,
+)
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
@@ -183,11 +188,13 @@ async def _world(tmp_path: Path | None = None) -> _World:
     versions: ProfileVersionStore
     pointers: ProfileActivePointerStore
     journal: PromotionOperationJournal
+    registrations: AgentRegistrationStore
     if tmp_path is None:
         archive = InMemoryAgentDesignArchive()
         versions = InMemoryProfileVersionStore()
         pointers = InMemoryProfileActivePointerStore()
         journal = InMemoryPromotionOperationJournal()
+        registrations = InMemoryAgentRegistrationStore()
         mutations = InMemoryAdaptiveProfileMutationStore(version_store=versions, pointer_store=pointers)
     else:
         archive = SQLiteAgentDesignArchive(tmp_path / "archive.db")
@@ -195,6 +202,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
         versions = SQLiteProfileVersionStore(tmp_path / "profiles.db")
         pointers = SQLiteProfileActivePointerStore(tmp_path / "profiles.db")
         journal = SQLitePromotionOperationJournal(tmp_path / "journal.db")
+        registrations = SQLiteAgentRegistrationStore(tmp_path / "registrations.db")
     baseline = seed_baseline_profile(versions)
     pointers.swap_active(
         tenant_id="tenant-a",
@@ -226,6 +234,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
         journal=journal,
         control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=policy),
         tenant_resolver=DirectAhiTenantScopeResolver(),
+        registrations=registrations,
         authority=authority,
         evidence=evidence,
     )

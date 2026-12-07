@@ -74,9 +74,15 @@ class AgentCandidateDeploymentState(BaseModel):
 
 _DEPLOYMENT_TRANSITIONS: dict[AgentCandidateStatus | None, frozenset[AgentCandidateStatus]] = {
     None: frozenset({AgentCandidateStatus.SHADOW}),
-    AgentCandidateStatus.SHADOW: frozenset({AgentCandidateStatus.CANARY, AgentCandidateStatus.RETIRED}),
-    AgentCandidateStatus.CANARY: frozenset({AgentCandidateStatus.PROMOTED, AgentCandidateStatus.RETIRED}),
-    AgentCandidateStatus.PROMOTED: frozenset({AgentCandidateStatus.RETIRED}),
+    AgentCandidateStatus.SHADOW: frozenset(
+        {AgentCandidateStatus.SHADOW, AgentCandidateStatus.CANARY, AgentCandidateStatus.RETIRED}
+    ),
+    AgentCandidateStatus.CANARY: frozenset(
+        {AgentCandidateStatus.SHADOW, AgentCandidateStatus.PROMOTED, AgentCandidateStatus.RETIRED}
+    ),
+    AgentCandidateStatus.PROMOTED: frozenset({AgentCandidateStatus.SHADOW, AgentCandidateStatus.RETIRED}),
+    # A new shadow restarts the cycle; the profile version lifecycle decides whether it may run.
+    AgentCandidateStatus.RETIRED: frozenset({AgentCandidateStatus.SHADOW}),
 }
 
 

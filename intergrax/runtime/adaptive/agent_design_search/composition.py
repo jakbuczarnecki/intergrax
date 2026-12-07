@@ -58,6 +58,7 @@ class W2CompositeCandidate(BaseModel):
     max_parallel_nodes: int | None
     candidate_configuration_digest: str
     lineage_digest: str
+    static_gate_rule_ids: tuple[str, ...] = ()
 
 
 def _lineage_digest(parent_ids: Sequence[str], configuration_digest: str, baseline_digest: str) -> str:
@@ -113,6 +114,13 @@ def compose_candidates(
             merge = MergeStrategy(str(delta.replacement_value))
         else:
             width = int(str(delta.replacement_value))
+    # The combined values are validated themselves; parent gate verdicts are not inherited.
+    if (
+        any(item.admitted_field not in objective.admitted_configuration_surface for item in deltas)
+        or merge not in objective.allowed_merge_strategies
+        or width not in objective.allowed_max_parallel_nodes
+    ):
+        raise CompositionRejected("composite_static_gate", "combined values are not admitted")
     digest = w2_configuration_digest(merge, width)
     seen = {objective.baseline.baseline_configuration_digest}
     seen.update(item.draft.candidate_configuration_digest for item in ordered)
@@ -134,4 +142,5 @@ def compose_candidates(
         max_parallel_nodes=width,
         candidate_configuration_digest=digest,
         lineage_digest=lineage,
+        static_gate_rule_ids=("composite_surface_admitted", "composite_values_allowed"),
     )
