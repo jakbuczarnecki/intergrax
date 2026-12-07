@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import NoReturn
 
@@ -60,6 +61,40 @@ class _UnusedSideEffectAuthorization:
 
     def authorize(self, request: object, **_: object) -> NoReturn:
         raise AssertionError("side-effect authorization must not run during context assembly")
+
+
+def _admission_threads() -> set[threading.Thread]:
+    return {t for t in threading.enumerate() if t.name == "dependency-admission-boundary"}
+
+
+@pytest.mark.parametrize(
+    ("with_authorization", "with_trace_db", "error"),
+    [
+        (False, True, ProductionRuntimeToolInvokerCompositionError),
+        (True, False, ValueError),
+    ],
+)
+def test_failed_strict_context_build_releases_admission_thread(
+    tmp_path: Path,
+    with_authorization: bool,
+    with_trace_db: bool,
+    error: type[Exception],
+) -> None:
+    harness = LabHarnessContext(
+        policy_bundle=RuntimePolicyBundle(),
+        strict_harness=True,
+        trace_db_path=tmp_path / "strict_trace" if with_trace_db else None,
+        dependency_concurrency_admission=_admission(),
+        meaningful_side_effect_authorization=(_UnusedSideEffectAuthorization() if with_authorization else None),
+    )
+    before = _admission_threads()
+    with pytest.raises(error):
+        build_lab_agent_runtime_context(
+            request=_request(),
+            llm_adapter=FakeLLMAdapter(),
+            harness=harness,
+        )
+    assert _admission_threads() == before
 
 
 def test_strict_harness_without_side_effect_authorization_fails_closed(tmp_path: Path) -> None:
@@ -121,9 +156,12 @@ def test_strict_harness_builds_production_context_with_governance(tmp_path: Path
         llm_adapter=FakeLLMAdapter(),
         harness=harness,
     )
-    assert ctx.config.production_mode is True
-    assert ctx.config.trace_db_path == str(trace_path)
-    assert isinstance(ctx.governance_service, LabAllowGovernanceService)
+    try:
+        assert ctx.config.production_mode is True
+        assert ctx.config.trace_db_path == str(trace_path)
+        assert isinstance(ctx.governance_service, LabAllowGovernanceService)
+    finally:
+        ctx.close()
 
 
 def test_strict_harness_without_trace_db_raises_on_context_build() -> None:

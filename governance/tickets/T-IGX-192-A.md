@@ -29,6 +29,7 @@ KR-20, KR-23 and KR-27 are measured only (result in the PR body). The register i
 - `intergrax/applications/_shared/integration_tool_wiring.py`
 - `intergrax/applications/_shared/lab_harness_context.py`
 - `intergrax/platform/enterprise_audit/validators.py`
+- `intergrax/runtime/execution/agent_runtime_context.py`
 - `intergrax/runtime/execution/lab_reference_agent_runtime.py`
 - `intergrax/runtime/llm/model_call_runtime_evidence_adapter.py`
 - `intergrax/runtime/nexus/engine/runtime_state.py`
