@@ -26,10 +26,21 @@ An independent review failed `T-IGX-043-C`. Three fixes:
 
 ## Write set
 
-- `intergrax/integrations/providers/llm_guardrail/` (`_vendor_opens.py`, `bundles/{bedrock_guardrails,llama_guard,nemo_guardrails}.py`, `{bedrock,nemo}_guardrails/opens.py`)
-- `intergrax/model_inference/registry/vision_profile.py`
-- `tests/unit/integrations/providers/llm_guardrail/`, `tests/unit/model_inference/`
 - `governance/tickets/T-IGX-198-A.md`
+- `intergrax/integrations/providers/llm_guardrail/_vendor_opens.py`
+- `intergrax/integrations/providers/llm_guardrail/bedrock_guardrails/opens.py`
+- `intergrax/integrations/providers/llm_guardrail/bundles/bedrock_guardrails.py`
+- `intergrax/integrations/providers/llm_guardrail/bundles/llama_guard.py`
+- `intergrax/integrations/providers/llm_guardrail/bundles/nemo_guardrails.py`
+- `intergrax/integrations/providers/llm_guardrail/nemo_guardrails/opens.py`
+- `intergrax/model_inference/registry/vision_profile.py`
+- `tests/unit/integrations/providers/llm_guardrail/test_http_guardrail_smoke.py`
+- `tests/unit/integrations/providers/llm_guardrail/test_t_igx_198_engine_errors_block.py`
+- `tests/unit/integrations/providers/llm_guardrail/test_t_igx_198_vendor_verdicts.py`
+- `tests/unit/model_inference/test_fc3_vision_fail_closed.py`
+- `tests/unit/model_inference/test_model_inference_registry.py`
+- `tests/unit/model_inference/test_t_igx_198_vision_stub_lab_only.py`
+- `tests/unit/model_inference/test_vision_profile.py`
 
 ## Out of scope
 
