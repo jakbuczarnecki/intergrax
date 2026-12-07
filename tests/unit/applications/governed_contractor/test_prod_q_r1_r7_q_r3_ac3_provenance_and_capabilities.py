@@ -5,11 +5,43 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.agent_distribution.binding import AgentBindingFactoryReference
+from intergrax.agent_distribution.runtime_revision import (
+    MaterializationTopology,
+    RuntimeRevision,
+    RuntimeRevisionState,
+)
+from intergrax.applications._shared.host_overriding_runtime_agent_factory_resolver import (
+    HostOverridingRuntimeAgentFactoryResolver,
+    HostRuntimeAgentFactoryOverride,
+)
+from intergrax.applications._shared.runtime_agent_factory_resolver import (
+    RuntimeAgentFactoryResolutionError,
+    _factory_key,
+)
+from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.applications.contracts.factory import CanonicalAgentFactory
+from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.contracts.external_work import (
+    ExternalContractorIdentity,
+    ExternalWorkCapability,
+    ExternalWorkProviderDescriptor,
+)
+from intergrax.contracts.external_work_provider_capability_projection import (
+    project_descriptor_mapped_provider_capabilities,
+)
+from intergrax.contracts.tier2_agent import Tier2Agent
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from tests.unit.applications.governed_contractor.strict_host_authority_test_support import (
+    strict_host_authorization_boundary,
+    strict_host_environment,
+    strict_host_policy_bundle,
+)
 
 from echo.echo_agent import EchoAgent
 from external_contractor_adapter.external_contractor_adapter_agent import (
@@ -37,33 +69,6 @@ from governed_contractor_application.host.strict_external_work_authoritative_fac
     StrictExternalWorkHostAgentInjection,
     build_strict_external_work_authoritative_factory_wrapper,
 )
-from intergrax.agent_distribution.binding import AgentBindingFactoryReference
-from intergrax.agent_distribution.runtime_revision import (
-    MaterializationTopology,
-    RuntimeRevision,
-    RuntimeRevisionState,
-)
-from intergrax.applications._shared.host_overriding_runtime_agent_factory_resolver import (
-    HostOverridingRuntimeAgentFactoryResolver,
-    HostRuntimeAgentFactoryOverride,
-)
-from intergrax.applications._shared.runtime_agent_factory_resolver import (
-    RuntimeAgentFactoryResolutionError,
-    _factory_key,
-)
-from intergrax.applications.contracts.build_context import ApplicationBuildContext
-from intergrax.applications.contracts.factory import CanonicalAgentFactory
-from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.contracts.tier2_agent import Tier2Agent
-from intergrax.contracts.external_work import (
-    ExternalContractorIdentity,
-    ExternalWorkCapability,
-    ExternalWorkProviderDescriptor,
-)
-from intergrax.contracts.external_work_provider_capability_projection import (
-    project_descriptor_mapped_provider_capabilities,
-)
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -76,11 +81,7 @@ _RESOLVE_CAPS = (
     / "resolve_strict_external_work_provider_capabilities.py"
 )
 _HOST_STORES = (
-    _REPO
-    / "applications"
-    / "governed_contractor_application"
-    / "host"
-    / "governed_external_work_host_stores.py"
+    _REPO / "applications" / "governed_contractor_application" / "host" / "governed_external_work_host_stores.py"
 )
 
 
@@ -157,6 +158,20 @@ class _RecordingDelegate:
         return self.factory
 
 
+def _qualified_injection(
+    *,
+    external_work: ExternalWorkIntegration | None = None,
+    sanctioned_operation_port: object | None = None,
+) -> StrictExternalWorkHostAgentInjection:
+    return StrictExternalWorkHostAgentInjection(
+        external_work=external_work or MagicMock(spec=ExternalWorkIntegration),
+        authorization_boundary=strict_host_authorization_boundary(),
+        sanctioned_operation_port=sanctioned_operation_port or MagicMock(),
+        environment=strict_host_environment(),
+        immutable_policy_bundle=strict_host_policy_bundle(),
+    )
+
+
 def test_g_r3_03_wrapped_materialization_invokes_delegate_and_factory_once() -> None:
     authoritative_instances: list[ExternalContractorAdapterAgent] = []
     factory = _artifact_external_contractor_factory(instances=authoritative_instances)
@@ -172,11 +187,7 @@ def test_g_r3_03_wrapped_materialization_invokes_delegate_and_factory_once() -> 
 
     delegate = _RecordingDelegate(factory=_counting_factory)
     ac3_key = _factory_key(_DIGEST, AgentBindingFactoryReference(builder_key="ac3"))
-    injection = StrictExternalWorkHostAgentInjection(
-        external_work=MagicMock(spec=ExternalWorkIntegration),
-        authorization_boundary=None,
-        sanctioned_operation_port=MagicMock(),
-    )
+    injection = _qualified_injection()
     resolver = HostOverridingRuntimeAgentFactoryResolver(
         delegate,
         override=HostRuntimeAgentFactoryOverride(
@@ -280,11 +291,7 @@ def test_n_r3_02_wrong_agent_type_rejected_at_materialization() -> None:
 
     delegate = _RecordingDelegate(factory=_echo_factory)
     ac3_key = _factory_key(_DIGEST, AgentBindingFactoryReference(builder_key="ac3"))
-    injection = StrictExternalWorkHostAgentInjection(
-        external_work=MagicMock(spec=ExternalWorkIntegration),
-        authorization_boundary=None,
-        sanctioned_operation_port=MagicMock(),
-    )
+    injection = _qualified_injection()
     resolver = HostOverridingRuntimeAgentFactoryResolver(
         delegate,
         override=HostRuntimeAgentFactoryOverride(
@@ -305,7 +312,7 @@ def test_n_r3_02_wrong_agent_type_rejected_at_materialization() -> None:
         ExternalContractorAdapterAgent,
         contract_id="external_contractor_adapter",
     )
-    with pytest.raises(RuntimeAgentFactoryResolutionError):
+    with pytest.raises(RuntimeAgentFactoryResolutionError, match="got EchoAgent"):
         wrapped(ctx, binding)
 
 
@@ -317,11 +324,7 @@ def test_g_r3_02_injection_applies_sanctioned_port_and_require_flag() -> None:
         factory=_artifact_external_contractor_factory(instances=authoritative_instances),
     )
     ac3_key = _factory_key(_DIGEST, AgentBindingFactoryReference(builder_key="ac3"))
-    injection = StrictExternalWorkHostAgentInjection(
-        external_work=integration,
-        authorization_boundary=None,
-        sanctioned_operation_port=port,
-    )
+    injection = _qualified_injection(external_work=integration, sanctioned_operation_port=port)
     resolver = HostOverridingRuntimeAgentFactoryResolver(
         delegate,
         override=HostRuntimeAgentFactoryOverride(
@@ -349,6 +352,20 @@ def test_g_r3_02_injection_applies_sanctioned_port_and_require_flag() -> None:
     assert agent._sanctioned_operation_port is port
     assert agent._require_sanctioned_external_work_mutations is True
     assert agent._external_work is integration
+
+
+def test_n_r3_08_missing_environment_and_settings_fail_closed() -> None:
+    injection = replace(_qualified_injection(), environment=None)
+    wrapped = build_strict_external_work_authoritative_factory_wrapper(injection)(
+        _artifact_external_contractor_factory(),
+    )
+    manifest = ApplicationManifest.lab(app_id="app_r3", name="R3", agents=[])
+    binding = AgentBinding.mount(
+        ExternalContractorAdapterAgent,
+        contract_id="external_contractor_adapter",
+    )
+    with pytest.raises(RuntimeAgentFactoryResolutionError, match="qualified application environment or settings"):
+        wrapped(ApplicationBuildContext.for_manifest(manifest), binding)
 
 
 def test_missing_sanctioned_port_rejected_at_injection_build() -> None:

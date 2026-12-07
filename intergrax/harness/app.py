@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI
 
 from intergrax.agents.agent_contract import Agent
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.graph_builder import AgentGraph
@@ -185,6 +186,7 @@ class HarnessApplication:
         assert self._runtime is not None
         return self._runtime.registry
 
+    @releases_resources_on_startup_failure
     def build_fastapi(
         self,
         *,

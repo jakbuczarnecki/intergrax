@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Fail-closed hosts: no client-supplied tenant and no foreign async handle (T-IGX-340-A)."""
+"""Fail-closed hosts: no client-supplied tenant and no foreign async handle (T-IGX-355-A)."""
 
 from __future__ import annotations
 

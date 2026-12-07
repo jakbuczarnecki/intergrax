@@ -471,6 +471,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
         )
         from intergrax.runtime.interactions.router import create_interaction_intake_router
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from intergrax.applications._shared.task_control_wiring import (
             build_reliability_task_enricher,
@@ -487,6 +488,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
         from {pkg}.serving.fastapi_router import mount_{short}_routes
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_application(
             *,
             settings: Optional[{pascal}ApplicationSettings] = None,
@@ -625,6 +627,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
         from fastapi import FastAPI
 
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.harness.lab_fastapi import create_lab_fastapi_from_runtime
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from {pkg}.host.agent_builders import {names.builders_const}
@@ -633,6 +636,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
         from {pkg}.manifest import build_{short}_manifest
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_application(
             *,
             settings: Optional[{pascal}ApplicationSettings] = None,

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Tenant of an application run route on a fail-closed host (T-IGX-340-A)."""
+"""Tenant of an application run route on a fail-closed host (T-IGX-355-A)."""
 
 from __future__ import annotations
 

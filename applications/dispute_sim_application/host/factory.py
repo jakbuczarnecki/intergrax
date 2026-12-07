@@ -28,6 +28,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -60,6 +61,7 @@ from dispute_sim_application.manifest import build_dispute_sim_manifest
 from dispute_sim_application.serving.fastapi_router import mount_dispute_sim_routes
 
 
+@releases_resources_on_startup_failure
 def create_dispute_sim_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,

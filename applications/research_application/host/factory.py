@@ -30,6 +30,7 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -56,6 +57,7 @@ from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 from research_application.serving.fastapi_router import mount_research_routes
 
 
+@releases_resources_on_startup_failure
 def create_research_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,

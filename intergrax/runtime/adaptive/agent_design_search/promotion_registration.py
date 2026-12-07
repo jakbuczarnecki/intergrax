@@ -54,10 +54,11 @@ def _next_entry(
         return entry
     if not history or history[-1].operation_id != entry.rollback_of:
         raise PromotionConflictError("active registration no longer matches the activation")
-    if len(history) == 1:
-        return entry  # nothing was registered before: the baseline binding is recorded
-    previous = history[-2]
-    return entry.model_copy(update={"candidate_id": previous.candidate_id, "version_id": previous.version_id})
+    # By version, not position: an earlier entry may name a candidate that was rolled back since.
+    for earlier in reversed(history[:-1]):
+        if earlier.rollback_of is None and earlier.version_id == entry.version_id:
+            return entry.model_copy(update={"candidate_id": earlier.candidate_id})
+    return entry
 
 
 class AgentRegistrationStore(Protocol):

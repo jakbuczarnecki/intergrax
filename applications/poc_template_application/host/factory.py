@@ -19,6 +19,7 @@ from intergrax.applications._shared.identity_wiring import bind_fail_closed_harn
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -38,6 +39,7 @@ from poc_template_application.manifest import build_poc_template_manifest
 from poc_template_application.serving.fastapi_router import mount_poc_template_routes
 
 
+@releases_resources_on_startup_failure
 def create_poc_template_application(
     *,
     settings: PocTemplateApplicationSettings | None = None,
