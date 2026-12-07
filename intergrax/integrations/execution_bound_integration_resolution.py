@@ -27,17 +27,16 @@ from intergrax.integrations.contracts.execution_integration_configuration import
 from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
     ExecutionIntegrationConfigurationPinRecord,
     ExecutionIntegrationConfigurationRequirementRecoveryStaging,
-    find_pin_record_for_subject,
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pinning import (
     ExecutionIntegrationConfigurationPinningError,
     ExecutionIntegrationConfigurationPinningStore,
     validate_pin_subject_against_provenance,
 )
+from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.execution_integration_configuration_pin_reconciliation import (
     pin_with_reconcile,
 )
-from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.registry.catalog import get_entry
 from intergrax.integrations.registry.contract_spec import validate_contract_spec_identity
 from intergrax.integrations.registry.factory import resolve, resolve_from_profile
@@ -55,15 +54,13 @@ class ExecutionBoundIntegrationMaterializationPort(Protocol):
         *,
         slug: str,
         profile: IntegrationProfile | None = None,
-    ) -> CategoryIntegrationInstance:
-        ...
+    ) -> CategoryIntegrationInstance: ...
 
     def resolve_from_profile(
         self,
         profile: IntegrationProfile,
         category: IntegrationCategory,
-    ) -> CategoryIntegrationInstance:
-        ...
+    ) -> CategoryIntegrationInstance: ...
 
 
 class _DefaultExecutionBoundIntegrationMaterialization(
@@ -100,9 +97,7 @@ class ExecutionBoundIntegrationResolutionRequest:
     integration_profile: IntegrationProfile | None = None
     catalog_slug: str | None = None
     resource_scope: str | None = None
-    requirement_recovery_staging: (
-        ExecutionIntegrationConfigurationRequirementRecoveryStaging | None
-    ) = None
+    requirement_recovery_staging: ExecutionIntegrationConfigurationRequirementRecoveryStaging | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,11 +131,11 @@ class ExecutionBoundIntegrationResolution:
         execution_id: ExecutionId,
         subject: IntegrationConfigurationSubject,
     ) -> ExecutionIntegrationConfigurationPinRecord | None:
-        records = self._pinning_store.read_pin_records(
+        return self._pinning_store.read_pin_record(
             tenant_id=tenant_id,
             execution_id=execution_id,
+            subject=subject,
         )
-        return find_pin_record_for_subject(records, subject)
 
     def resolve_and_pin(
         self,

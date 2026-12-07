@@ -13,6 +13,7 @@ from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.contracts.lease_claim import StaleClaimError
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.cancellation.resume_admission import is_checkpoint_resumable
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
@@ -493,17 +494,23 @@ class LongRunningScheduler:
         schedule_claim: ScheduledResumeClaim | None = None,
         action_claim: SchedulerActionClaim | None = None,
     ) -> TaskResult:
-        await LongRunningCoordinator.notify_progress(
-            task,
-            subject=subject,
-            body=body,
-            adapter=self._notification_adapter,
-            extra={
-                "checkpoint_id": checkpoint.checkpoint_id,
-                "resume_token": checkpoint.resume_token,
-                "scheduler_action": ledger_action,
-            },
-        )
+        # A delivery failure must not cost the due resume; a missing notifier stays fail-closed.
+        try:
+            await LongRunningCoordinator.notify_progress(
+                task,
+                subject=subject,
+                body=body,
+                adapter=self._notification_adapter,
+                extra={
+                    "checkpoint_id": checkpoint.checkpoint_id,
+                    "resume_token": checkpoint.resume_token,
+                    "scheduler_action": ledger_action,
+                },
+            )
+        except IntegrationConfigurationError:
+            raise
+        except Exception:
+            logger.exception("scheduler notification for task %s failed; resume proceeds", task.task_id)
         result = await self._resume_executor.resume_task(task, checkpoint=checkpoint)
         if schedule_claim is not None and self._schedule_store is not None:
             self._schedule_store.complete_claim(schedule_claim)
