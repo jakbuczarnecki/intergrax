@@ -165,9 +165,12 @@ class SQLiteAdasAggregateAccounting:
                 raise AdasAccountingRefused(AdasBudgetRefusal.DEADLINE_EXCEEDED)
             if used.executions >= limits["max_executions"]:
                 raise AdasAccountingRefused(AdasBudgetRefusal.EXECUTIONS_EXHAUSTED)
-            if used.tokens + tokens > limits["token_allowance"]:
+            # A spent allowance refuses even a zero reservation, as the budget guard does.
+            token_allowance = limits["token_allowance"]
+            if used.tokens >= token_allowance or used.tokens + tokens > token_allowance:
                 raise AdasAccountingRefused(AdasBudgetRefusal.TOKENS_EXHAUSTED)
-            if used.monetary + monetary > limits["monetary_allowance"]:
+            monetary_allowance = limits["monetary_allowance"]
+            if used.monetary >= monetary_allowance or used.monetary + monetary > monetary_allowance:
                 raise AdasAccountingRefused(AdasBudgetRefusal.COST_EXHAUSTED)
             conn.execute(
                 "INSERT INTO adas_budget_executions "

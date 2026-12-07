@@ -96,6 +96,21 @@ def test_reservation_beyond_a_limit_writes_nothing(
         assert accounting.read_usage(_SCOPE) == AdasAggregateUsage(1, 100.0, 1.0)
 
 
+@pytest.mark.parametrize(
+    ("changes", "refusal"),
+    [
+        ({"token_allowance": 100.0}, AdasBudgetRefusal.TOKENS_EXHAUSTED),
+        ({"monetary_allowance": 1.0}, AdasBudgetRefusal.COST_EXHAUSTED),
+    ],
+)
+def test_spent_allowance_refuses_a_zero_reservation(
+    tmp_path: Path, changes: dict[str, object], refusal: AdasBudgetRefusal
+) -> None:
+    with _opened(tmp_path / "budget.sqlite", replace(_LIMITS, **changes)) as accounting:
+        _reserve(accounting, "exec-1")
+        assert _refusal(lambda: _reserve(accounting, "exec-2", tokens=0.0, monetary=0.0)) is refusal
+
+
 def test_deadline_unknown_scope_and_unknown_amounts_refuse(tmp_path: Path) -> None:
     with _opened(tmp_path / "budget.sqlite") as accounting:
         late = _LIMITS.deadline_at

@@ -39,7 +39,7 @@ quality_gate
 
 ## Checkpoint
 
-- Focused tests: 29 passed; ruff clean.
+- Focused tests: 31 passed; ruff clean.
 - Adaptive unit/integration, budget architecture gates and procedural memory tests: 774 passed, 2 failed. Both failures (`test_child_execution_runner_does_not_inspect_run_budget_fields_directly`, `test_llm_adapter_usage_log_delegates_to_consumption`) are recorded on the base in T-IGX-232-A and are outside the write set.
 
 ## Review
