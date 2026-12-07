@@ -39,7 +39,6 @@ mandate_mergeable:
   # T-IGX-285-A: root surfaces of a package. Only dependency, version and description changes of pyproject.toml and
   # uv.lock changes without a new source are agent-mergeable; the rest stays with the Operator.
   - README.md
-  - testing_support/
   - pyproject.toml
   - uv.lock
 
@@ -48,7 +47,8 @@ never_agent_mergeable:
   - tests/unit/governance/
   - "**/conftest.py"
   - conftest.py
-  # T-IGX-285-A: these two steer every pytest run (collection, temp roots); a file entry beats testing_support/ above.
+  # T-IGX-285-A: these two steer every pytest run (collection, temp roots). T-IGX-321-A: the rest of testing_support/
+  # holds qualification verifiers and is Operator-tier by default deny.
   - testing_support/pytest_temp_plugin.py
   - testing_support/pytest_temp_root.py
   - docs/*delegation*

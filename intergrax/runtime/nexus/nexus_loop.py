@@ -124,6 +124,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
     is_resumed_invocation,
+    refused_follow_on_task_result,
     withhold_task_result_output,
 )
 from intergrax.runtime.governance.service import GovernanceService
@@ -868,11 +869,19 @@ class NexusLoop:
             resolved_run_id,
         )
         try:
-            with bind_step_collector(resumed=is_resumed_invocation(task)):
-                result = await self._handle_task_impl(
-                    task,
-                    runtime_event_metric_scope=metric_scope,
-                )
+            refusal = (
+                None
+                if self._post_run_governance is None
+                else self._post_run_governance.follow_on_refusal(task, run_id=resolved_run_id)
+            )
+            if refusal is not None:
+                result = refused_follow_on_task_result(task, run_id=resolved_run_id, refusal=refusal)
+            else:
+                with bind_step_collector(resumed=is_resumed_invocation(task)):
+                    result = await self._handle_task_impl(
+                        task,
+                        runtime_event_metric_scope=metric_scope,
+                    )
             return apply_runtime_events_metric_to_task_result(
                 result,
                 metric_scope.count(),

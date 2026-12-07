@@ -130,6 +130,8 @@ def test_harness_host_runtime_puts_the_binding_on_the_loop_spec(
                 tenant_id="tenant-a",
                 use_in_memory_trace=True,
                 registry=registry,
+                # The passthrough under test needs no model; CI installs no LLM provider extra.
+                llm_adapter=MagicMock(),
                 post_run_governance=binding,
             )
     assert captured.value.spec.post_run_governance is binding

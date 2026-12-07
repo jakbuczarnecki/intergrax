@@ -17,8 +17,14 @@ from datetime import UTC, datetime
 
 from intergrax.contracts.agent_run import RequestIdentity, canonical_principal_id_from_request_identity
 from intergrax.contracts.orchestration_enums import MergeStrategy
-from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
-from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateEvidenceBundle
+from intergrax.runtime.adaptive.agent_design_search.archive import (
+    AgentCandidateDeploymentState,
+    AgentDesignArchive,
+)
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateEvidenceBundle,
+    AgentCandidateStatus,
+)
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     AgentCandidatePromotionRequest,
     DenyingPromotionAuthority,
@@ -39,6 +45,10 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_evidence import (
     require_complete_attestations,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_journal import PromotionOperationJournal
+from intergrax.runtime.adaptive.agent_design_search.promotion_registration import (
+    AgentActiveRegistration,
+    AgentRegistrationStore,
+)
 from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_strategy_configuration_digest
 from intergrax.runtime.adaptive.canary_traffic import should_route_canary_traffic
 from intergrax.runtime.adaptive.contracts import ProfileVersionDraft, ProfileVersionRecord, ProfileVersionStatus
@@ -52,7 +62,11 @@ from intergrax.runtime.adaptive.control_plane_governance import (
 )
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
 from intergrax.runtime.adaptive.profile_mutation_store import AdaptiveProfileMutationStore
-from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointer, ProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_pointer_store import (
+    ProfileActivePointer,
+    ProfileActivePointerStore,
+    effective_active_pointer,
+)
 from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -63,6 +77,14 @@ _PRIOR_STAGES = {
     PromotionStage.CANARY: (PromotionStage.SHADOW,),
     PromotionStage.PRODUCTION: (PromotionStage.SHADOW, PromotionStage.CANARY),
 }
+
+_DEPLOYED = {
+    PromotionStage.SHADOW: AgentCandidateStatus.SHADOW,
+    PromotionStage.CANARY: AgentCandidateStatus.CANARY,
+    PromotionStage.PRODUCTION: AgentCandidateStatus.PROMOTED,
+}
+
+_STAGE_ORDER = (AgentCandidateStatus.SHADOW, AgentCandidateStatus.CANARY, AgentCandidateStatus.PROMOTED)
 
 _SOURCE_STATUSES: dict[PromotionStage, tuple[ProfileVersionStatus | None, ...]] = {
     PromotionStage.SHADOW: (None, ProfileVersionStatus.DRAFT),
@@ -92,9 +114,11 @@ class AgentCandidatePromotionBridge:
     journal: PromotionOperationJournal
     control_plane: ControlPlaneMutationAuthorizationBoundary
     tenant_resolver: AhiTenantScopeResolver
+    registrations: AgentRegistrationStore
     authority: PromotionAuthorityPort = field(default_factory=DenyingPromotionAuthority)
     evidence: PromotionEvidencePort = field(default_factory=NoPromotionEvidence)
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    application_id: str = "adas"
 
     def prepare(
         self,
@@ -150,7 +174,7 @@ class AgentCandidatePromotionBridge:
             if existing.state is PromotionOperationState.COMMITTED:
                 return existing
             if self._effect_applied(request):
-                return self.journal.commit(existing.operation_id, **scope)
+                return self._complete(existing)
 
         bundle = load_promotable_bundle(self.archive, candidate_id=request.candidate_id, **scope)
         expected = self.prepare(
@@ -197,7 +221,7 @@ class AgentCandidatePromotionBridge:
         if operation.state is PromotionOperationState.COMMITTED:
             return operation
         self._apply_effect(request, bundle)
-        return self.journal.commit(operation.operation_id, **scope)
+        return self._complete(operation)
 
     def rollback(
         self,
@@ -229,8 +253,9 @@ class AgentCandidatePromotionBridge:
         if existing is not None:
             if existing.state is PromotionOperationState.COMMITTED:
                 return existing
-            if restored:
-                return self.journal.commit(operation_id, **scope)
+            superseded = self._rollback_superseded(request, activation_operation_id, pointer, restored=restored)
+            if superseded or restored:
+                return self._complete(existing, superseded=superseded)
         # A pending activation whose pointer already moved is activated and may be rolled back.
         if (
             pointer is None
@@ -264,13 +289,8 @@ class AgentCandidatePromotionBridge:
         )
         if operation.state is PromotionOperationState.COMMITTED:
             return operation
-        self.mutation_store.commit_rollback(
-            tenant_id=tenant_id,
-            task_class=request.task_class,
-            artifact_type=request.artifact_type,
-            expected_active_version_id=request.target_version_id,
-        )
-        return self.journal.commit(operation_id, **scope)
+        self._rollback_effect(request)
+        return self._complete(operation)
 
     def route_canary(self, *, tenant_id: str, workspace_id: str, canary_operation_id: str, routing_key: str) -> str:
         """Pick exactly one version for a request, so a canary never duplicates effects."""
@@ -366,8 +386,12 @@ class AgentCandidatePromotionBridge:
         return committed
 
     def _pointer(self, request: AgentCandidatePromotionRequest) -> ProfileActivePointer | None:
-        return self.pointer_store.get_pointer(
-            tenant_id=request.tenant_id, task_class=request.task_class, artifact_type=request.artifact_type
+        return effective_active_pointer(
+            self.pointer_store,
+            tenant_id=request.tenant_id,
+            workspace_id=request.workspace_id,
+            task_class=request.task_class,
+            artifact_type=request.artifact_type,
         )
 
     def _effect_applied(self, request: AgentCandidatePromotionRequest) -> bool:
@@ -398,13 +422,147 @@ class AgentCandidatePromotionBridge:
         elif request.stage is PromotionStage.CANARY:
             self._transition(request, ProfileVersionStatus.CANARY)
         else:
-            self.mutation_store.commit_apply(
+            self.mutation_store.commit_workspace_apply(
                 tenant_id=request.tenant_id,
+                workspace_id=request.workspace_id,
                 task_class=request.task_class,
                 artifact_type=request.artifact_type,
                 target_version_id=request.target_version_id,
                 expected_active_version_id=request.baseline_version_id,
             )
+
+    def _rollback_effect(self, request: AgentCandidatePromotionRequest) -> None:
+        scope = {
+            "tenant_id": request.tenant_id,
+            "task_class": request.task_class,
+            "artifact_type": request.artifact_type,
+        }
+        expected = {"expected_active_version_id": request.target_version_id}
+        if self.pointer_store.get_pointer(**scope, workspace_id=request.workspace_id) is None:
+            # Activated tenant-wide, before workspace overrides existed.
+            self.mutation_store.commit_rollback(**scope, **expected)
+        else:
+            self.mutation_store.commit_workspace_rollback(**scope, **expected, workspace_id=request.workspace_id)
+
+    def _rollback_superseded(
+        self,
+        request: AgentCandidatePromotionRequest,
+        activation_id: str,
+        pointer: ProfileActivePointer | None,
+        *,
+        restored: bool,
+    ) -> bool:
+        """Whether a pending rollback was applied and later work moved on before it was recorded.
+
+        Needs proof of the effect: otherwise the replay takes the lineage check and authorization.
+        """
+        history = self._registration_history(request)
+        ids = [entry.operation_id for entry in history]
+        if activation_id in ids and any(
+            entry.rollback_of is None and entry.version_id == request.target_version_id
+            for entry in history[ids.index(activation_id) + 1 :]
+        ):
+            return True  # activating the same version again requires the baseline to have been restored
+        record = self.profile_store.get(request.target_version_id)
+        return (
+            not restored
+            and pointer is not None
+            and pointer.active_version_id != request.target_version_id
+            and record is not None
+            and record.status not in (ProfileVersionStatus.ACTIVE, ProfileVersionStatus.RETIRED)
+        )
+
+    def _registration_history(self, request: AgentCandidatePromotionRequest) -> list[AgentActiveRegistration]:
+        return self.registrations.history(
+            (request.tenant_id, request.workspace_id, self.application_id, request.objective_id)
+        )
+
+    def _complete(self, operation: PromotionOperation, *, superseded: bool = False) -> PromotionOperation:
+        """Record an applied effect, then commit.
+
+        Every write is idempotent per operation, so a crash in between is reconciled on replay.
+        """
+        request = operation.request
+        activation_id = operation.rollback_of
+        if activation_id is None:
+            if request.stage is PromotionStage.PRODUCTION:
+                self._record_registration(request, operation.operation_id, rollback_of=None)
+            self._record_state(request, _DEPLOYED[request.stage], operation.operation_id)
+        else:
+            # An activation that stayed pending is recorded before its rollback,
+            # unless later work superseded it: its binding must not override theirs.
+            if not superseded:
+                self._record_registration(request, activation_id, rollback_of=None)
+            history = self._registration_history(request)
+            if not superseded or (history and history[-1].operation_id == activation_id):
+                self._record_registration(request, operation.operation_id, rollback_of=activation_id)
+            record = self.profile_store.get(request.target_version_id)
+            restarted = (ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY)
+            if superseded:
+                restarted += (ProfileVersionStatus.ACTIVE,)
+            if record is None or record.status not in restarted:
+                self._record_state(request, AgentCandidateStatus.PROMOTED, activation_id)
+                self._record_state(request, AgentCandidateStatus.RETIRED, operation.operation_id)
+        return self.journal.commit(
+            operation.operation_id,
+            tenant_id=request.tenant_id,
+            workspace_id=request.workspace_id,
+        )
+
+    def _record_state(
+        self,
+        request: AgentCandidatePromotionRequest,
+        status: AgentCandidateStatus,
+        operation_id: str,
+    ) -> None:
+        history = self.archive.get_deployment_history(
+            request.candidate_id, tenant_id=request.tenant_id, workspace_id=request.workspace_id
+        )
+        if status in _STAGE_ORDER and all(entry.operation_id != operation_id for entry in history):
+            # Stages run before deployment states existed left no entry; the version lifecycle proves them.
+            prior = history[-1].status if history else None
+            start = _STAGE_ORDER.index(prior) + 1 if prior in _STAGE_ORDER else 0
+            for missed in _STAGE_ORDER[start : _STAGE_ORDER.index(status)]:
+                self._append_state(request, missed, f"{operation_id}_backfill_{missed.value}")
+        self._append_state(request, status, operation_id)
+
+    def _append_state(
+        self,
+        request: AgentCandidatePromotionRequest,
+        status: AgentCandidateStatus,
+        operation_id: str,
+    ) -> None:
+        self.archive.append_deployment_state(
+            AgentCandidateDeploymentState(
+                candidate_id=request.candidate_id,
+                tenant_id=request.tenant_id,
+                workspace_id=request.workspace_id,
+                status=status,
+                operation_id=operation_id,
+                recorded_at=self.clock(),
+            )
+        )
+
+    def _record_registration(
+        self,
+        request: AgentCandidatePromotionRequest,
+        operation_id: str,
+        *,
+        rollback_of: str | None,
+    ) -> None:
+        self.registrations.record(
+            AgentActiveRegistration(
+                tenant_id=request.tenant_id,
+                workspace_id=request.workspace_id,
+                application_id=self.application_id,
+                objective_id=request.objective_id,
+                task_class=request.task_class,
+                candidate_id=None if rollback_of else request.candidate_id,
+                version_id=request.baseline_version_id if rollback_of else request.target_version_id,
+                operation_id=operation_id,
+                rollback_of=rollback_of,
+            )
+        )
 
     def _register(self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle) -> None:
         delta = bundle.candidate_record.configuration_delta

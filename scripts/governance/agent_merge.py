@@ -80,6 +80,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -87,7 +88,6 @@ import tempfile
 import time
 import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -472,10 +472,12 @@ def check_file_exchange_role(
     if not isinstance(receipt, dict):
         verdict.fail("FX: REPORT has no single parseable FILE_EXCHANGE_RECEIPT JSON block")
         return
-    if receipt.get("executor_session") != session:
+    executor = receipt.get("executor_session")
+    if not (isinstance(executor, str) and same_session({session}, {executor})):
         verdict.fail("FX: merging session is not the REPORT executor_session (Executor publishes its own REPORT)")
     verifier = receipt.get("verifier")
-    if isinstance(verifier, dict) and verifier.get("session_id") == session:
+    verifier_id = verifier.get("session_id") if isinstance(verifier, dict) else None
+    if isinstance(verifier_id, str) and same_session({session}, {verifier_id}):
         verdict.fail("FX: merging session equals the REPORT verifier session")
 
 
@@ -491,6 +493,18 @@ def check_state(entry: dict[str, Any]) -> str:
     if (entry.get("status") or "COMPLETED").upper() != "COMPLETED":
         return "PENDING"
     return str(entry.get("conclusion") or "").upper()
+
+
+def informational_only_unstable(
+    rollup: Sequence[dict[str, Any]], required: Sequence[str], informational: Sequence[str]
+) -> bool:
+    """C6 (T-IGX-321-A): C3 passes, some check is not green and every such check is informational and not required."""
+    open_names = [check_name(e) for e in rollup if check_state(e) not in GREEN]
+    return (
+        bool(open_names)
+        and all(n in informational and n not in required for n in open_names)
+        and not check_rollup(rollup, required, informational=informational)
+    )
 
 
 def check_rollup(
@@ -715,7 +729,6 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
 
 
 PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
-PYTEST_HOOK_RE = re.compile(r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+pytest_\w+|.*\bpytest_plugins\b).*$", re.MULTILINE)
 
 
 def _strings(value: Any) -> set[str]:
@@ -773,11 +786,6 @@ def _lock_weakened(base: str | None, head: str | None) -> bool:
         return True
 
 
-def _added_pytest_hooks(old: str, new: str) -> list[str]:
-    added = Counter(PYTEST_HOOK_RE.findall(new)) - Counter(PYTEST_HOOK_RE.findall(old))
-    return sorted(line.strip() for line in added)
-
-
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
     """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
@@ -793,9 +801,6 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             if _lock_weakened(old, new):
                 problems.append(f"{path}: new package source, deleted or unreadable")
             continue
-        support = low.startswith("testing_support/") and low.endswith(".py")
-        if support and new is not None and (hooks := _added_pytest_hooks(old or "", new)):
-            problems.append(f"{path}: pytest hook or plugin added {hooks[:3]}")
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
@@ -804,7 +809,7 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif support or (path.startswith("tests/unit/governance/") and path.endswith(".py")):
+        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
             if lost:
                 problems.append(f"{path}: tests removed {lost[:4]}")
@@ -1086,7 +1091,7 @@ def check_ticket(
     impl, impl_err = implementer_session(text)
     if impl_err:
         verdict.fail(f"C1: {impl_err}")
-    if block is not None and block.kind == "delegate" and impl == block.delegate_session:
+    if block is not None and block.kind == "delegate" and impl and same_session({impl}, {block.delegate_session}):
         verdict.fail("C1: delegate session equals the implementer session")
     new_approval = check_approval_binding(run, ticket, text, block, verdict)
     if block is not None and block.kind == "delegate":
@@ -1170,6 +1175,62 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     return None
 
 
+DESKTOP_RECORD_GLOBS = (
+    "AppData/Roaming/Claude/claude-code-sessions/*/*/local_*.json",
+    "AppData/Local/ClaudeDesktopProfiles/*/desktop/claude-code-sessions/*/*/local_*.json",
+)
+
+
+def _desktop_records(home: Path | None) -> tuple[list[set[str]], set[str]]:
+    """Alias groups of the desktop session records and the file stems of the unreadable ones.
+
+    Fixed roots only, never an environment variable.
+    """
+    user = home or Path.home()
+    groups: list[set[str]] = []
+    unreadable: set[str] = set()
+    for pattern in DESKTOP_RECORD_GLOBS:
+        for path in user.glob(pattern):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(record, dict):
+                    raise ValueError("not a JSON object")
+            except (OSError, ValueError, RecursionError) as exc:
+                print(f"[WARN] unreadable session record {ascii(str(path))}: {type(exc).__name__}", file=sys.stderr)
+                unreadable.add(path.stem)
+                continue
+            host, cli, prior = record.get("sessionId"), record.get("cliSessionId"), record.get("priorCliSessionIds")
+            if not isinstance(host, str) or not host:
+                continue
+            transcripts = [cli, *(prior if isinstance(prior, list) else [])]
+            group = {f"{prefix}_{t}" for t in transcripts if isinstance(t, str) and t for prefix in ("local", "cli")}
+            groups.append({host, *group})
+    return groups, unreadable
+
+
+def _expand(session: str, groups: Sequence[set[str]]) -> set[str]:
+    aliases = {session}
+    while True:
+        grown = aliases.union(*(g for g in groups if g & aliases))
+        if grown == aliases:
+            return aliases
+        aliases = grown
+
+
+def same_session(left: set[str], right: set[str], home: Path | None = None) -> bool:
+    """True when some id of ``left`` names the same session as some id of ``right`` (T-IGX-321-A).
+
+    The desktop host id ``sessionId`` and the transcript ids ``cliSessionId``/``priorCliSessionIds`` (as ``local_``/
+    ``cli_``) are one session; without a record the ids are compared as strings. An unreadable record named after a
+    compared id (or an alias of one) raises ``ToolError``: the check fails instead of falling back.
+    """
+    groups, unreadable = _desktop_records(home)
+    expanded = {i: _expand(i, groups) for i in left | right}
+    if broken := sorted(unreadable & set().union(*expanded.values())):
+        raise ToolError(f"unreadable desktop session record of a compared session: {broken}")
+    return any(expanded[i] & right for i in left)
+
+
 def check_review(
     run: Runner,
     head: str,
@@ -1201,11 +1262,11 @@ def check_review(
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not (SESSION_RE.match(reviewer) or CLI_SESSION_RE.match(reviewer)):
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
-    if reviewer in implementers:
+    if same_session({reviewer}, implementers):
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
-    if reviewer == session and not mandate and not record:
+    if same_session({session}, {reviewer}) and not mandate and not record:
         verdict.fail("C5: merging session equals the reviewer session")
-    if session in implementers:
+    if same_session({session}, implementers):
         verdict.fail("C5: merging session equals the implementer session (current or previous)")
     if CLI_SESSION_RE.match(reviewer):
         named = reviewed_pr(body) if record else None
@@ -1347,11 +1408,20 @@ def evaluate(
         verdict.fail(f"C6: mergeable is {pr.get('mergeable')!r}")
     merge_state = str(pr.get("mergeStateStatus") or "")
     # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
-    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (allow_draft and merge_state == "DRAFT"):
+    rollup = pr.get("statusCheckRollup") or []
+    file_exchange = is_file_exchange(files, policy)
+    # T-IGX-321-A: UNSTABLE caused only by informational checks is accepted (File Exchange has none).
+    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(
+        rollup,
+        policy.fx_required_checks if file_exchange else policy.required_checks,
+        () if file_exchange else policy.informational_checks,
+    )
+    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (
+        unstable_ok or (allow_draft and merge_state == "DRAFT")
+    ):
         verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN or BEHIND")
 
-    rollup = pr.get("statusCheckRollup") or []
-    if is_file_exchange(files, policy):
+    if file_exchange:
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, policy.fx_required_checks):
             verdict.fail(err)
@@ -1648,6 +1718,20 @@ def run_guard(
     return EXIT_HUMAN if problems else EXIT_OK
 
 
+MAX_WAIT_MINUTES = 30
+
+
+def wait_minutes_arg(value: str) -> float:
+    """``--wait-minutes``: a finite number from 0 to ``MAX_WAIT_MINUTES`` (T-IGX-321-A)."""
+    try:
+        minutes = float(value)
+    except ValueError:
+        minutes = math.nan
+    if not (math.isfinite(minutes) and 0 <= minutes <= MAX_WAIT_MINUTES):
+        raise argparse.ArgumentTypeError(f"must be a number from 0 to {MAX_WAIT_MINUTES}, got {value!r}")
+    return minutes
+
+
 def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser = argparse.ArgumentParser(prog=f"igx_gov {action}", description=(__doc__ or "igx_gov merge").splitlines()[0])
     parser.add_argument("--pr", type=int, required=True, help="PR number")
@@ -1655,7 +1739,10 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--session", required=True, help="host session id of the merging session")
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
     parser.add_argument(
-        "--wait-minutes", type=float, default=5, help="wait for pending checks or mergeability; 0 disables"
+        "--wait-minutes",
+        type=wait_minutes_arg,
+        default=5,
+        help=f"wait for pending checks or mergeability; 0 disables, at most {MAX_WAIT_MINUTES}",
     )
     args = parser.parse_args(argv)
     return run_guard(

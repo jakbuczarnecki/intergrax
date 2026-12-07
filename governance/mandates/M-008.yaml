@@ -1,0 +1,47 @@
+schema: intergrax.mandate.v1
+id: M-008
+requirements:
+  - path: platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md
+    version: "1937edd80fb0f69ff20c6b9148b7009d8499d430"
+  - path: platform_proofs/scenarios/ai_incident_investigation/SCENARIO_SPEC.md
+    version: "efd894ca05cb9453735507134f5e172dd18d1a6a"
+product_scope: >-
+  T-IGX-297-A only (BV-04): bring the existing scenario "AI Incident Investigation with Independent Verification"
+  (proof id SCENARIO-AI-INCIDENT-INVESTIGATION-SKELETON) to public Scenario Proof qualification under the Public
+  Library acceptance gate of the requirement guide: restore the canonical run on the current runtime ports, run the
+  canonical path through a real local model provider (no fixture or scripted model in the canonical path), add the
+  mandatory Application Survival, Application Observability, Platform Evolution Assessment, Platform Evolution
+  Review, Platform Pluginability Audit and Platform Capability Adoption sections, and, only after an independent
+  PASS, publish the accepted run in the scenario package and the public Proof Library. The scenario contract (FULL-1
+  RESOLVED, FULL-2 UNRESOLVED, admissible-evidence rule) must not be weakened. Changes outside the allowed paths that
+  the run needs (shared platform wiring under intergrax/) go as separate standard product packages; a new shared
+  platform capability needs the platform-gap procedure and an architecture decision first. This mandate owns the
+  scenario directory in place of the proposed M-002 extension (ARCH_FREEZE packet item O1). Not covered: any other
+  scenario or proof, the proof runner and protocol, the authoring guide, README.md, LICENSE, roadmaps, governance
+  mechanisms, new dependencies. The merge of its pull request is the Operator's.
+allowed_paths:
+  - platform_proofs/scenarios/ai_incident_investigation/
+  - tests/unit/platform_proofs/
+  - "docs/project/proofs/PROOFS.m[d]"
+  - "docs/project/proofs/PROOF_LIBRARY.m[d]"
+  - "governance/tickets/T-IGX-297-[A].md"
+excluded_paths:
+  - README.md
+  - LICENSE
+  - platform_proofs/PLATFORM_PROOF_AUTHORING_GUIDE.md
+  - platform_proofs/PLATFORM_PROOF_PROTOCOL.md
+operations: [implement, test, push, open_pr]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    Model provider: the Ollama server already installed on the Operator's machine, started locally only for proof
+    runs, with models already present in its local store (default llama3.1:latest; qwen3:14b or gpt-oss:20b allowed);
+    no model download, no paid or remote provider. The repository's declared optional extra llm-ollama may be
+    installed into the session virtual environment for these runs; no other dependency, vendor or service. Existing
+    plan, environment, test and concurrency limits apply. Process limit only.
+valid_from: "2026-12-07"
+valid_until: "2027-06-30"
+authorization:
+  by: Operator
+  decided_at: "2026-12-07T19:23:33+01:00"
+  statement: "On 2026-12-07 19:23 +01:00 the Operator chose in chat the option 'M-008 + local Ollama': an individual mandate for the BV-04 scenario proof package T-IGX-297-A with the local Ollama provider. This mandate is effective only by the Operator's own merge of the pull request that publishes it; before that it authorizes nothing. Publication starts no work. No agent may extend or amend it."

@@ -16,6 +16,9 @@ _INVENTORIED_RESTART_RESUME_PATHS: frozenset[str] = frozenset(path for path, _ i
 _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/governed_contractor_application/host/offline_demo.py": (RestartResumePathClass.E_TEST_LAB_REFERENCE),
     "applications/governed_contractor_application/host/orchestrator.py": (RestartResumePathClass.E_TEST_LAB_REFERENCE),
+    # Only reads resume signals: it never restores or resumes execution, and a resumed run
+    # cannot be judged by max_steps (fail-closed).
+    "intergrax/runtime/governance/post_run_governance_binding.py": (RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).
