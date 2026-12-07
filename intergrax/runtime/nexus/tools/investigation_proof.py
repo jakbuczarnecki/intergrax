@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -30,6 +31,13 @@ _PURPOSE_PREFIX = "PURPOSE:"
 _EVIDENCE_ID_JSON_KEY = "evidence_id"
 _EVIDENCE_REFERENCE_JSON_KEY = "evidence_reference"
 _OBSERVATION_REFERENCE_JSON_KEY = "observation_reference"
+
+# References come from tool output and are rendered into a system message: identifiers only.
+_BOUNDED_REFERENCE_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/#@+=-]{0,255}")
+
+
+def _is_bounded_reference(reference: str) -> bool:
+    return _BOUNDED_REFERENCE_PATTERN.fullmatch(reference) is not None
 
 
 class InvestigationProofValidationError(ValueError):
@@ -76,6 +84,14 @@ def mint_runtime_observation_evidence_reference(*, tool_id: str, step_id: str) -
 
 
 def _extract_semantic_reference_from_tool_content(content: str) -> str | None:
+    """Tool-supplied reference, or None when it is not a bounded identifier (fail closed)."""
+    reference = _read_declared_reference(content)
+    if reference is None or not _is_bounded_reference(reference):
+        return None
+    return reference
+
+
+def _read_declared_reference(content: str) -> str | None:
     envelope_reference = parse_evidence_reference_from_tool_content(content)
     if envelope_reference is not None:
         return envelope_reference
@@ -108,9 +124,7 @@ def _index_semantic_reference(
     existing = index.get(reference)
     if existing is not None and existing != binding_id:
         if not allow_refresh:
-            raise InvestigationProofValidationError(
-                f"ambiguous evidence reference provenance: {reference}"
-            )
+            raise InvestigationProofValidationError(f"ambiguous evidence reference provenance: {reference}")
     index[reference] = binding_id
 
 
@@ -121,6 +135,8 @@ def build_completed_observation_reference_index(
     """Map model-visible semantic evidence references to canonical provenance ids."""
     index: dict[str, str] = {}
     for prior in prior_references:
+        if not _is_bounded_reference(prior.evidence_reference):
+            continue
         _index_semantic_reference(
             index,
             prior.evidence_reference,
@@ -147,9 +163,9 @@ def format_investigation_follow_up_context(
 ) -> str:
     """Render bounded ENG-6 follow-up compliance instruction for one planner round."""
     if not available_evidence_references:
-        raise ValueError(
-            "format_investigation_follow_up_context requires non-empty evidence references"
-        )
+        raise ValueError("format_investigation_follow_up_context requires non-empty evidence references")
+    if not all(_is_bounded_reference(reference) for reference in available_evidence_references):
+        raise ValueError("evidence references must be bounded single-line identifiers")
     ref_lines = "\n".join(f"- {reference}" for reference in available_evidence_references)
     return (
         f"{_ENG6_FOLLOW_UP_CONTEXT_HEADER}\n"
@@ -260,7 +276,7 @@ def collect_available_evidence_ids(
     seen: set[str] = set()
     for prior in prior_references:
         reference = prior.evidence_reference
-        if reference in seen:
+        if reference in seen or not _is_bounded_reference(reference):
             continue
         seen.add(reference)
         references.append(reference)
@@ -282,16 +298,12 @@ def _parse_basis_value(raw: str) -> tuple[str, ...]:
         return ()
     parts = [part.strip() for part in stripped.split(",")]
     if any(not part for part in parts):
-        raise InvestigationProofValidationError(
-            "malformed public decision note: empty EVIDENCE_BASIS id segment"
-        )
+        raise InvestigationProofValidationError("malformed public decision note: empty EVIDENCE_BASIS id segment")
     seen: set[str] = set()
     ordered: list[str] = []
     for part in parts:
         if part in seen:
-            raise InvestigationProofValidationError(
-                f"duplicate basis evidence reference: {part}"
-            )
+            raise InvestigationProofValidationError(f"duplicate basis evidence reference: {part}")
         seen.add(part)
         ordered.append(part)
     return tuple(ordered)
@@ -304,11 +316,7 @@ def parse_public_decision_note(content: str) -> ParsedPublicDecisionNote:
     Certified native paths use typed ``intergrax.planner.round`` discriminated transport.
     Removal owner: DS-E2E-12 follow-up once non-native paths migrate.
     """
-    semantic_lines = tuple(
-        stripped
-        for line in content.splitlines()
-        if (stripped := line.strip())
-    )
+    semantic_lines = tuple(stripped for line in content.splitlines() if (stripped := line.strip()))
     if len(semantic_lines) != 2:
         raise InvestigationProofValidationError(
             "malformed public decision note: envelope must contain exactly two non-empty fields"
@@ -316,22 +324,14 @@ def parse_public_decision_note(content: str) -> ParsedPublicDecisionNote:
     basis_line = semantic_lines[0]
     purpose_line = semantic_lines[1]
     if not basis_line.startswith(_EVIDENCE_BASIS_PREFIX):
-        raise InvestigationProofValidationError(
-            "malformed public decision note: missing EVIDENCE_BASIS"
-        )
+        raise InvestigationProofValidationError("malformed public decision note: missing EVIDENCE_BASIS")
     if not purpose_line.startswith(_PURPOSE_PREFIX):
-        raise InvestigationProofValidationError(
-            "malformed public decision note: missing PURPOSE"
-        )
+        raise InvestigationProofValidationError("malformed public decision note: missing PURPOSE")
     purpose = purpose_line[len(_PURPOSE_PREFIX) :].strip()
     if not purpose:
-        raise InvestigationProofValidationError(
-            "malformed public decision note: empty PURPOSE"
-        )
+        raise InvestigationProofValidationError("malformed public decision note: empty PURPOSE")
     return ParsedPublicDecisionNote(
-        basis_evidence_references=_parse_basis_value(
-            basis_line[len(_EVIDENCE_BASIS_PREFIX) :]
-        ),
+        basis_evidence_references=_parse_basis_value(basis_line[len(_EVIDENCE_BASIS_PREFIX) :]),
         public_reason=purpose,
     )
 
@@ -352,9 +352,7 @@ def _bind_declared_basis_references(
     for reference in declared_references:
         tool_call_id = reference_index.get(reference)
         if tool_call_id is None:
-            raise InvestigationProofValidationError(
-                f"unknown basis evidence reference: {reference}"
-            )
+            raise InvestigationProofValidationError(f"unknown basis evidence reference: {reference}")
         bindings.append(
             InvestigationEvidenceBasis(
                 declared_reference=reference,
@@ -443,9 +441,7 @@ def build_investigation_proof_step_from_action_context(
                     round_index=round_index,
                     declared_basis_references=action_context.evidence_basis_references,
                     basis_bindings=bindings,
-                    basis_tool_call_ids=tuple(
-                        binding.tool_call_id for binding in bindings
-                    ),
+                    basis_tool_call_ids=tuple(binding.tool_call_id for binding in bindings),
                     next_tool_call_ids=next_tool_call_ids,
                     public_reason=action_context.purpose,
                 )
