@@ -26,6 +26,7 @@ from intergrax.applications._shared.mcp_transport_detachment_supervision_couplin
     build_transport_detachment_supervision_shutdown_lifespan,
     resolve_mcp_coupling_transport_detachment_supervision,
 )
+from intergrax.applications._shared.workspace_cleanup_wiring import HarnessHostRuntimeShutdownLifespan
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
     RootExecutionTransportDetachmentSupervisionPort,
@@ -82,10 +83,21 @@ def couple_fastapi_with_mcp(
     mcp_app = mcp.http_app(path="/")
     inner_auth = resolve_harness_auth_state_from_app(fastapi_app)
 
-    lifespans: list[LifespanFn] = list(extra_lifespans or [])
-    lifespans.insert(0, _mounted_inner_app_lifespan(fastapi_app))
-    lifespans.append(mcp_app.lifespan)
-    combined = combine_lifespans(*lifespans) if len(lifespans) > 1 else mcp_app.lifespan
+    # The runtime owner is entered before the inner app, so a failing inner startup still closes the
+    # runtime, and it exits after the inner app has stopped everything that uses the runtime.
+    runtime_owners: list[LifespanFn] = []
+    host_lifespans: list[LifespanFn] = []
+    for lifespan in extra_lifespans or []:
+        if isinstance(lifespan, HarnessHostRuntimeShutdownLifespan):
+            runtime_owners.append(lifespan)
+        else:
+            host_lifespans.append(lifespan)
+    combined = combine_lifespans(
+        *runtime_owners,
+        _mounted_inner_app_lifespan(fastapi_app),
+        *host_lifespans,
+        mcp_app.lifespan,
+    )
 
     wrapper = FastAPI(
         title=fastapi_app.title,
