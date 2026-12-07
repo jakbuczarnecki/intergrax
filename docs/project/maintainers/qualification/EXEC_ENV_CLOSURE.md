@@ -12,8 +12,8 @@ No E1-E4 definition exists in the repository. E1-E4 are settled against the Exec
 
 | # | Item | Status | Evidence |
 |---|------|--------|----------|
-| 1 | Ordinary task triggers no certification | PASS | [`EVIDENCE-AND-CERTIFICATION.md`](../../technical/devos/EVIDENCE-AND-CERTIFICATION.md) categories A/B/C; IGX-SDD is opt-in only (`igx-devos-ticket-driven-work` skill); pilot T-IGX-171-A (#960) delivered and agent-merged with review only, no G6/IIAC. |
-| 2 | Coherent packages without fragmentation | PASS (rule) | `igx-devos-ticket-driven-work` "Batch-first"; T-IGX-170-A carried six wave items in one ticket. Counter-evidence that motivated the rule: wave 1 needed two plan addenda (A1, A2) because write sets were declared incompletely. |
+| 1 | Ordinary task triggers no certification | PASS | [`EVIDENCE-AND-CERTIFICATION.md`](../../technical/devos/EVIDENCE-AND-CERTIFICATION.md) categories A/B/C; IGX-SDD is opt-in only (`igx-devos-package-delivery` skill); pilot T-IGX-171-A (#960) delivered and agent-merged with review only, no G6/IIAC. |
+| 2 | Coherent packages without fragmentation | PASS (rule) | `igx-devos-package-delivery` "Batch-first"; T-IGX-170-A carried six wave items in one ticket. Counter-evidence that motivated the rule: wave 1 needed two plan addenda (A1, A2) because write sets were declared incompletely. |
 | 3 | Sub-sessions proportional | PASS (rule) | `igx-autonomy` "Proportional orchestration"; sessions stay required where independence rules require them (delegate R-2/R-3, reviewer C4/C5, independent audit for `scripts/`). |
 | 4 | Authorizations and evidence not duplicated | PASS (rule) | One mandate covers its tasks; full write set declared up front; digest voiding kept as a safety control. |
 | 5 | Orchestrator continues implementation | PASS (rule) | `intergrax-core` "Product first"; `igx-autonomy`. |

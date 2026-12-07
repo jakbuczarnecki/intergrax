@@ -1,6 +1,6 @@
 # Enterprise quality workflow (mechanical gates)
 
-Operator-facing map of **automated** quality enforcement. Semantic **FRZ-*** freeze acceptance remains in [PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md](../../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md); mechanical gate inventory in [QUAL-X](../../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+Operator-facing map of **automated** quality enforcement. Semantic **FRZ-*** freeze acceptance remains in [PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md](../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md); mechanical gate inventory in [QUAL-X](../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
 
 ## Layers
 
@@ -34,8 +34,8 @@ uv run python scripts/dev/verify_push_gate_readiness.py
 
 ## Server enforcement
 
-1. CI on `development` / `main` (workflow in repo).
-2. Branch protection (operator, admin): `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
+1. Rulesets (the only server-side enforcement): `development` requires `ticket-governance`, `ci-smoke` and `boundary-gates` (strict off); `main` requires `governance-fast`. Slow jobs run only on PRs into `main`. Apply or change them as operator/admin: `scripts/dev/apply_github_branch_protection.ps1` after `gh auth login`.
+2. Merge into `development` by an agent goes through `uv run python -m scripts.governance.igx_gov merge` under an Operator mandate (checks C1-C8); operator-tier paths need an Operator merge. See [ARCHITECTURE.md](../devos/ARCHITECTURE.md).
 
 ## Bypass (emergency only)
 

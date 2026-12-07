@@ -28,7 +28,7 @@ Canonical starting points:
 - Enterprise Campaign: `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`; EQO closure records.
 - Intelligence: `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md`; `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`.
 - Adaptive Harness Evolution: `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md`.
-- Rules: `AGENTS.md`, `governance/tickets/README.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-ticket-driven-work/SKILL.md`.
+- Rules: `AGENTS.md`, `governance/tickets/README.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-package-delivery/SKILL.md`.
 
 ## Issue the next task
 Pick one coherent, finishable authorized outcome with a demonstrable roadmap delta, prioritizing shared dependencies and real functional gaps. Use report-only work only when its evidence unlocks a named next outcome. Inspect the actual code and tests, choose the solution and write set, and verify that every named document, entry point and skill exists.

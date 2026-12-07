@@ -4,7 +4,7 @@
 
 | Claim | Meaning |
 |-------|---------|
-| **Ready for operator/agent use** | W2–W7 technical baseline on `development`; `igx_gov doctor` + governance-fast CI green; hooks documented. |
+| **Ready for operator/agent use** | W2–W7 technical baseline on `development`; `igx_gov doctor` green and the required checks green on the PR (three on `development`); hooks documented. |
 | **DCP program certified** | Requires independent G6 PASS + operator signoff; `global_certification.dcp_program_certified` stays **false** until then. |
 
 Implementers MUST NOT set `g6_independent_audit_pass` or `dcp_program_certified` true. GOV-08 may read `ready_for_audit` while certification flags remain false.
@@ -33,7 +33,10 @@ DCP implementation does **not** imply G6 PASS or FRZ closure.
 | Policy registry | `validate_policy_registry.py` + optional GOV-06 `TRUSTED_POLICY_PIN.yaml` (ADVISORY CI job) |
 | Ticket checkpoint | Paste of `igx_gov ticket` stdout in ticket file |
 
-Session diagnostics belong under `.tmp/session/` only ([session artifacts rule](../../../../agent-env/rules/intergrax-session-artifacts.md)).
+Session diagnostics belong under `.tmp/` only (section "Session artifacts" of [`intergrax-core`](../../../../agent-env/rules/intergrax-core.md)).
+
+Code review (C4) is category B evidence recorded in the ticket `## Review`; it is never category C. See
+[INDEPENDENT-REVIEW-HANDOFF.md](./INDEPENDENT-REVIEW-HANDOFF.md). Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Qualification
 

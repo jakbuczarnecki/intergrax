@@ -19,7 +19,7 @@ Adjust required checks in that script to include at minimum:
 
 - Regression gate / `ci-smoke` (or equivalent smoke job name on default branch workflow)
 
-`governance-fast` (policy registry + governance unit suite) is required on `main` only. On `development` it is informational (T-IGX-157-A): the job still runs on every PR, the Operator removes it from the required checks of the `development` ruleset, and `governance/merge_policy/protected_paths.yaml` lists it under `informational_checks`.
+`governance-fast` (policy registry + governance unit suite) is required on `main` only. On `development` it is informational (T-IGX-157-A): the job runs only on PRs into `main` and after a merge into `development`, the Operator removes it from the required checks of the `development` ruleset, and `governance/merge_policy/protected_paths.yaml` lists it under `informational_checks`.
 
 Treat `governance-policy-pin` as **ADVISORY** until explicitly added as a required check.
 

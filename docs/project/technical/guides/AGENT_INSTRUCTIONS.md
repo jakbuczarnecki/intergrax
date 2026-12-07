@@ -1,7 +1,7 @@
 # Intergrax - Instructions for AI Coding Agents (full reference)
 
 > **Audience:** Cursor, Claude Code, Codex, Gemini, and other LLM agents working in this repository.
-> **Cursor auto-load:** root [`AGENTS.md`](../../../../AGENTS.md) is a **stub** (~400 tokens). Load **this file** with `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when you need routing, verification, ADR workflow, or anti-patterns.
+> **Cursor auto-load:** root [`AGENTS.md`](../../../../AGENTS.md) is a **stub** (31 lines, about 2.2 KB; CI caps it at 45 lines). Load **this file** with `@docs/project/technical/guides/AGENT_INSTRUCTIONS.md` when you need routing, verification, ADR workflow, or anti-patterns.
 > **Canonical docs:** `docs/project/` - always prefer linking over duplicating.
 
 ---
@@ -25,9 +25,9 @@ Tier-3  applications/        Deployable product environments
 
 **Per-iteration reading rule:** when implementing a harness layer, read **only** the matching architecture + plan pair (e.g. `MEMORY.md` in both folders) plus `docs/project/technical/guides/` as needed - do not load unrelated domain docs.
 
-**Cursor context budget:** respect `.cursorignore`. **I1/O1:** always-on `agent-env/rules/intergrax-token-budget.md`. Plan hubs + [`../plan/satellites/`](../../maintainers/plans/satellites) satellites. Platform audits: follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md). **F2:** root `AGENTS.md` is a stub; full reference is this file - see [`CURSOR_TOKEN_SETUP.md`](CURSOR_TOKEN_SETUP.md). **F3:** one domain = one new chat; HEP → [`../bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt). **O1:** terse operator replies by default - see § Operator communication below.
+**Cursor context budget:** respect `.cursorignore`. **I1/O1:** always-on `agent-env/rules/intergrax-core.md`, section "Token use" (the former `intergrax-token-budget` rule is a retired tombstone). Plan hubs + [`../plan/satellites/`](../../maintainers/plans/satellites) satellites. Platform audits: follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md). **F2:** root `AGENTS.md` is a stub; full reference is this file - see [`CURSOR_TOKEN_SETUP.md`](CURSOR_TOKEN_SETUP.md). **F3:** one domain = one new chat; HEP → [`../bootstrap/hep_step.txt`](../../maintainers/bootstrap/hep_step.txt). **O1:** terse operator replies by default - see § Operator communication below.
 
-**Delivery DevOS (product-first packages):** an Operator mandate (`governance/mandates/`) authorizes; one ticket per coherent package is only the minimal traceability record; roadmaps give goals, layer A decides execution ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)); product-path commits require `Ref: governance/tickets/T-IGX-<NN>-<L>.md`; run `uv run python -m scripts.governance.igx_gov ticket` before push; roles/skills SSOT under `governance/agent-control-plane/`; hub [`../devos/README.md`](../devos/README.md).
+**Delivery DevOS (product-first packages):** an Operator mandate (`governance/mandates/`) authorizes; one ticket per coherent package is only the minimal traceability record; roadmaps give goals, layer A decides execution ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)); product-path commits require `Ref: governance/tickets/T-IGX-<NN>-<L>.md`; run `uv run python -m scripts.governance.igx_gov ticket` before push; roles/skills SSOT under `governance/agent-control-plane/`; hub [`../devos/README.md`](../devos/README.md). Architecture of the whole delivery system (agent operating layer and delivery layer): [`../devos/ARCHITECTURE.md`](../devos/ARCHITECTURE.md).
 
 ---
 

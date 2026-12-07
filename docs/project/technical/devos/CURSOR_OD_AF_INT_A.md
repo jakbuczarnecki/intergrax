@@ -1,4 +1,4 @@
-> Superseded by [CURSOR_SOFTWARE_FACTORY.md](./CURSOR_SOFTWARE_FACTORY.md) for the execution loop.
+> Historical. Superseded by [CURSOR_SOFTWARE_FACTORY.md](./CURSOR_SOFTWARE_FACTORY.md) for the execution loop; not a description of the current system ([ARCHITECTURE.md](./ARCHITECTURE.md)).
 
 # Cursor-only integrator — OD-AF-INT A
 
