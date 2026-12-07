@@ -31,6 +31,14 @@ closed with `producer_identity_required`. No identity is minted or defaulted.
 - `tests/unit/runtime/vendor_knowledge/test_sync_task.py`
 - `tests/unit/runtime/vendor_knowledge/test_sync_worker.py`
 - `governance/tickets/T-IGX-203-A.md`
+- Review fix: LKW `background_ingest/enqueue.py`, `file_watcher/runtime.py`, `file_watcher/sidecar.py`,
+  `host/settings.py`, `serving/background_task_proof_routes.py`, `.env.example`,
+  `docker/file-watcher-e2e.compose.yml` and their tests
+
+## Open review finding
+
+LKW `workspaces/knowledge_intake.py` and `workspaces/sync_enqueue.py` call `message_bus_enqueue` without an
+identity and therefore fail closed; their jobs carry no originating principal. Not fixed here.
 
 ## Out of scope
 
