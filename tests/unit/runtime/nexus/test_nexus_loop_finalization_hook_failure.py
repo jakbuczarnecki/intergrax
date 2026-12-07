@@ -64,7 +64,11 @@ async def test_after_finalization_hook_failure_emits_runtime_event_and_keeps_suc
         user_id="u1",
         message="hello",
     ).model_copy(update={"context": TaskContext(capability="echo.basic")})
-    with canonical_governed_execution_scope(_FINALIZATION_SEED):
+    with canonical_governed_execution_scope(
+        _FINALIZATION_SEED,
+        governance_tenant_id="t1",
+        governance_principal_id="u1",
+    ):
         authority_token = bind_active_execution_authority(
             ParentExecutionAuthority.unrestricted_root(),
         )
@@ -107,7 +111,11 @@ async def test_before_finalization_hook_failure_emits_runtime_event_and_fails_ta
         message="hello",
     ).model_copy(update={"context": TaskContext(capability="echo.basic")})
     before_seed = f"{_FINALIZATION_SEED}-before"
-    with canonical_governed_execution_scope(before_seed):
+    with canonical_governed_execution_scope(
+        before_seed,
+        governance_tenant_id="t1",
+        governance_principal_id="u1",
+    ):
         authority_token = bind_active_execution_authority(
             ParentExecutionAuthority.unrestricted_root(),
         )
