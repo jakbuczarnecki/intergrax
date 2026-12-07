@@ -179,7 +179,7 @@ def test_hosted_process_launcher_emits_safe_json(monkeypatch: pytest.MonkeyPatch
     stub_llm = PrefixStubLLMAdapter(prefix="lkw-hosted-launcher")
     monkeypatch.setattr(
         "intergrax.applications._shared.environment_wiring.resolve_optional_environment_llm_adapter",
-        lambda _env: stub_llm,
+        lambda _env, **_kwargs: stub_llm,
     )
     monkeypatch.setattr(
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",

@@ -4,11 +4,8 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
-
-from intergrax.queueing.contracts.task_queue import TaskStatus
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.background_execution.bootstrap import bootstrap_background_execution
 from intergrax.runtime.background_execution.identity_persistence import (
@@ -17,8 +14,12 @@ from intergrax.runtime.background_execution.identity_persistence import (
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.runtime.task.task import Task, TaskResult as RuntimeTaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     encode_background_ingest_job,
@@ -94,6 +95,7 @@ class _FakeRunner:
             task_id=task.task_id,
             run_id=run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id=task.agent_id,
             metadata={"ingest_summary": {"used": True, "reason": "ingest_complete"}},

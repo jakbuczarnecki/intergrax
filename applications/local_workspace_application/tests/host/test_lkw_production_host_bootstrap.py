@@ -81,7 +81,7 @@ def test_run_reference_production_activates_composition_before_uvicorn(
     stub_llm = PrefixStubLLMAdapter(prefix="lkw-reference-production")
     monkeypatch.setattr(
         "intergrax.applications._shared.environment_wiring.resolve_optional_environment_llm_adapter",
-        lambda _env: stub_llm,
+        lambda _env, **_kwargs: stub_llm,
     )
     monkeypatch.setattr(
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
@@ -164,7 +164,7 @@ def test_run_reference_production_uses_same_composition_stores(monkeypatch: pyte
     stub_llm = PrefixStubLLMAdapter(prefix="lkw-store-continuity")
     monkeypatch.setattr(
         "intergrax.applications._shared.environment_wiring.resolve_optional_environment_llm_adapter",
-        lambda _env: stub_llm,
+        lambda _env, **_kwargs: stub_llm,
     )
     monkeypatch.setattr(
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",

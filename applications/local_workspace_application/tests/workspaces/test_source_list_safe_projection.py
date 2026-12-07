@@ -9,15 +9,19 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from local_workspace_application.host.factory import create_local_workspace_backend_app
-from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
-
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
 )
 
-pytestmark = pytest.mark.unit
+from local_workspace_application.host.factory import create_local_workspace_backend_app
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    lkw_strict_host,  # noqa: F401
+    use_lkw_strict_composition,
+)
+
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PREFIX = "/v1/local_workspace"
 
@@ -44,7 +48,7 @@ def api_client(
     shadow_dir = workspace_root.parent / "shadow"
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -59,7 +63,9 @@ def api_client(
         lambda document_store=None: store,
     )
     settings = LocalWorkspaceBackendSettings.from_env()
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(settings), settings=settings)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(settings), settings=settings
+    )
     with TestClient(app) as client:
         yield client, store, workspace_root
 

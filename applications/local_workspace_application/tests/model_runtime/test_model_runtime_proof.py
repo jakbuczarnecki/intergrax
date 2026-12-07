@@ -9,10 +9,10 @@ import os
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
+
 from local_workspace_application.model_runtime_proof.aggregation import (
     index_invariance_passes,
     provider_qualification_passes,
@@ -25,8 +25,8 @@ from local_workspace_application.model_runtime_proof.config import (
 )
 from local_workspace_application.model_runtime_proof.contracts import (
     BASIC_GENERATION_MARKER,
-    EmbeddingIdentityRecord,
     FIXTURE_MARKER,
+    EmbeddingIdentityRecord,
     IndexIdentityRecord,
     IndexInvarianceResult,
     ProofFailureCode,
@@ -54,10 +54,11 @@ from local_workspace_application.model_runtime_proof.safety import (
     safe_error_excerpt,
 )
 from local_workspace_application.model_runtime_proof.stages import (
+    _resolve_tool_choice,
     run_grounded_ask,
     validate_tool_call,
-    _resolve_tool_choice,
 )
+from local_workspace_application.tests.lkw_test_composition import use_lkw_strict_composition
 
 pytestmark = pytest.mark.unit
 
@@ -128,9 +129,7 @@ def test_safe_error_excerpt_bounded() -> None:
 
 
 def test_assert_no_secret_leak_detects_token() -> None:
-    assert (
-        assert_no_secret_leak({"token": "Bearer abc"}) == "proof_secret_leak_detected"
-    )
+    assert assert_no_secret_leak({"token": "Bearer abc"}) == "proof_secret_leak_detected"
 
 
 def test_validate_tool_call_accepts_llm_tool_call_arguments_json() -> None:
@@ -319,18 +318,14 @@ class _FakeAdapter:
                 LLMToolCall(
                     id="call-1",
                     name="local.workspace.search",
-                    arguments_json=json.dumps(
-                        {"workspace_id": "ws-proof", "query": FIXTURE_MARKER}
-                    ),
+                    arguments_json=json.dumps({"workspace_id": "ws-proof", "query": FIXTURE_MARKER}),
                 ),
             ),
         )
 
 
-def test_orchestration_with_fake_providers(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
-) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+def test_orchestration_with_fake_providers(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    use_lkw_strict_composition(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -339,7 +334,7 @@ def test_orchestration_with_fake_providers(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
         vllm_provisioning_classification="committed_compose_sufficient",
     )
@@ -534,10 +529,8 @@ async def test_grounded_ask_fails_when_run_not_persisted(
     assert status == 200
 
 
-def test_runner_uses_canonical_resolver(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+def test_runner_uses_canonical_resolver(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    use_lkw_strict_composition(monkeypatch)
     calls: list[str] = []
 
     def _fake_resolve(env):
@@ -563,7 +556,7 @@ def test_runner_uses_canonical_resolver(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
     )
     session = build_proof_runtime_session(config, provider="ollama")
@@ -578,16 +571,16 @@ def test_runner_uses_canonical_resolver(
 def test_global_document_store_resolver_unchanged_after_session_close(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from local_workspace_application.serving import workspace_routes
     from local_workspace_application.model_runtime_proof.config import (
         ModelRuntimeProofConfig,
     )
     from local_workspace_application.model_runtime_proof.runtime import (
         build_proof_runtime_session,
     )
+    from local_workspace_application.serving import workspace_routes
 
     original = workspace_routes.resolve_managed_workspace_document_store
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",
@@ -596,7 +589,7 @@ def test_global_document_store_resolver_unchanged_after_session_close(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
     )
     session = build_proof_runtime_session(config, provider=None)
@@ -643,9 +636,7 @@ def test_repository_state_task_owned_only(
         "local_workspace_application.model_runtime_proof.repository_state._git_porcelain",
         lambda repo_root=None: GitPorcelainResult(
             available=True,
-            lines=(
-                " M applications/local_workspace_application/model_runtime_proof/runner.py",
-            ),
+            lines=(" M applications/local_workspace_application/model_runtime_proof/runner.py",),
         ),
     )
     state = capture_repository_state()
@@ -744,9 +735,7 @@ def test_repository_state_unavailable_on_rev_parse_failure(
 def test_vllm_provisioning_defaults_to_unverified(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv(
-        "LKW_MODEL_RUNTIME_PROOF_VLLM_PROVISIONING_CLASSIFICATION", raising=False
-    )
+    monkeypatch.delenv("LKW_MODEL_RUNTIME_PROOF_VLLM_PROVISIONING_CLASSIFICATION", raising=False)
     from local_workspace_application.model_runtime_proof.config import (
         load_vllm_provisioning_classification_from_env,
     )
@@ -787,10 +776,8 @@ def test_vllm_provisioning_unsupported_value_invalid(
     assert ProofFailureCode.CONFIG_INVALID in config.validate()
 
 
-def test_unverified_vllm_provisioning_blocks_pass(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+def test_unverified_vllm_provisioning_blocks_pass(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    use_lkw_strict_composition(monkeypatch)
 
     async def _fake_qualify(self, *, provider, fixture, index_identity):
         return ProviderQualificationResult(
@@ -824,7 +811,7 @@ def test_unverified_vllm_provisioning_blocks_pass(
         tenant_id="tenant-proof",
         data_home=str(tmp_path / "proof-data"),
         timeout_seconds=60.0,
-        vector_store="inmemory",
+        vector_store="qdrant",
         require_live_providers=False,
         vllm_provisioning_classification="unverified",
     )
@@ -1077,10 +1064,7 @@ def test_atomic_evidence_replacement_on_pass(tmp_path: Path) -> None:
     assert "lkw.model_runtime_portability.proof.v2" in markdown_text
     assert f"proof_id: `{result.proof_id}`" in markdown_text
     assert payload["provider_results"]["ollama"]["configured_model"] == "qwen2.5:14b"
-    assert (
-        payload["provider_results"]["vllm"]["configured_model"]
-        == "Qwen/Qwen2.5-3B-Instruct"
-    )
+    assert payload["provider_results"]["vllm"]["configured_model"] == "Qwen/Qwen2.5-3B-Instruct"
     digest = payload["provider_results"]["ollama"]["server_model_digest"]
     assert digest
     assert f"server_model_digest: `{digest}`" in markdown_text
@@ -1126,9 +1110,7 @@ def test_evidence_publication_rolls_back_on_post_publication_validation_failure(
     _assert_no_evidence_residue(tmp_path)
 
 
-def test_invalidation_rolls_back_when_second_unlink_fails(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_invalidation_rolls_back_when_second_unlink_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from local_workspace_application.model_runtime_proof.report import (
         invalidate_canonical_evidence,
     )
@@ -1250,11 +1232,7 @@ def test_ollama_health_requires_exact_model_digest(
         lambda **kwargs: type(
             "Resolver",
             (),
-            {
-                "resolve": lambda self, model: type(
-                    "Caps", (), {"resolved": True, "capabilities": ()}
-                )()
-            },
+            {"resolve": lambda self, model: type("Caps", (), {"resolved": True, "capabilities": ()})()},
         )(),
     )
 

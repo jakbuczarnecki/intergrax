@@ -9,23 +9,22 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingError,
     WorkspaceDocumentIndexingResult,
     WorkspaceDocumentIndexingService,
 )
 from local_workspace_application.workspaces.knowledge_ingestion import (
+    LKW_KNOWLEDGE_INGESTION_TASK_NAME,
     KnowledgeIngestionProcessorError,
     KnowledgeIngestionProcessorRouter,
     KnowledgeIngestionService,
-    LKW_KNOWLEDGE_INGESTION_TASK_NAME,
     register_knowledge_ingestion_worker_handler,
 )
 from local_workspace_application.workspaces.knowledge_intake import (
@@ -191,11 +190,7 @@ def _build_stack(
             if config_path.exists():
                 config_path.unlink()
 
-    registry = (
-        SourceCandidateRegistry.empty()
-        if config_candidates == []
-        else SourceCandidateRegistry.load(config_path)
-    )
+    registry = SourceCandidateRegistry.empty() if config_candidates == [] else SourceCandidateRegistry.load(config_path)
     allowlist = frozenset({str(folder.resolve())})
     if indexing is None:
         indexing = WorkspaceDocumentIndexingService(repo, _FakeExecutor())  # type: ignore[arg-type]
@@ -234,7 +229,7 @@ def _build_stack(
     )
     registry_tasks = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry_tasks, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry_tasks, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry_tasks, document_store=store)
     candidate_intake = SourceCandidateIntakeService(
         repo,
         registry,
