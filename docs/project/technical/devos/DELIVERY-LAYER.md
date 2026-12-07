@@ -57,8 +57,7 @@ single interpretation in `scripts/governance/mandate.py`.
 
 **Validation.** A mandate counts only as read at `origin/development`, never from a working tree or PR head. The ticket
 check requires: the mandate is valid today, the operation is permitted, every ticket write-set item lies inside the
-mandate, and `History:` is valid. The merge guard additionally requires every changed path to be in the ticket write set
-and inside the mandate. The mandate directory is Operator-merge-only.
+mandate, and `History:` is valid. The merge guard additionally checks the changed paths against the write set and the mandate ([merge guard](./AGENT-OPERATING-LAYER.md#8-merge-guard)); the mandate directory is Operator-merge-only.
 
 | Mandate | Scope |
 |---|---|
@@ -119,7 +118,9 @@ stateDiagram-v2
 ```
 
 `quality_gate` means the implementer ran `igx_gov ticket`. `ready_for_audit` means an independent auditor may start when a
-G6 audit is required; an implementer never sets a PASS or claims G6. `closed` is reachable only from `ready_for_audit`. The states `draft`, `plan_pending` and `plan_approved` exist in the file for legacy
+G6 audit is required; an implementer never sets a PASS or claims G6.
+
+`closed` is reachable only from `ready_for_audit`. The states `draft`, `plan_pending` and `plan_approved` exist in the file for legacy
 tickets.
 
 **Legacy (pre-mandate) approvals.** Tickets authorized before the mandate model (T-IGX-177-A) carry `Plan digest:`,
@@ -127,8 +128,7 @@ tickets.
 already on `origin/development`, or they migrate to a mandate (`governance/mandates/README.md`). No new package uses that path;
 CI fails a new non-mandate ticket that carries a legacy approval. Delegation records are checked for historical tickets only.
 
-**Delivery skills.** `/igx-devos-package-delivery` is the batch-first procedure; `/igx-devos-trace-record` creates the
-record. Both are layer A procedure that serve this layer.
+**Delivery skills.** The procedures that create and run a package are layer A: see [skills](./AGENT-OPERATING-LAYER.md#3-skills-and-subagents).
 
 ## 5. Plans
 
@@ -162,9 +162,7 @@ flowchart LR
   CI --> AC["Coordinator acceptance (file_exchange_accept.py)"]
 ```
 
-An Executor COMPLETE is not an ACCEPTED task. A SPEC-only or REPORT-only PR may be squash-merged by an agent through
-`igx_gov merge` once the `File Exchange` check is green; a REPORT is merged by its executor session, never its verifier.
-The pre-push hook checks File Exchange receipts for every update of `development`.
+An Executor COMPLETE is not an ACCEPTED task. Merge and push mechanics for File Exchange PRs are layer A: see the [merge guard](./AGENT-OPERATING-LAYER.md#8-merge-guard) and the [hooks](./AGENT-OPERATING-LAYER.md#6-runtime-guards).
 
 ## 7. Product documentation pairs, capabilities, ADRs
 

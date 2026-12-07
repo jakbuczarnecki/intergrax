@@ -47,7 +47,8 @@ Exit 3 causes:
   `origin/development`. Fetch and rebase onto `origin/development`; do not edit guard files in a package PR.
 - New ticket without a mandate, invalid or expired mandate, or `guarded_merge` not permitted - the Operator decides.
 - Elevated paths on a ticket without `Mandate:`, or a failed non-weakening check - Operator merge.
-- Invalid merge policy, or base branch not `development` - Operator.
+- Invalid merge policy, or a merge policy whose `base_branch` is not `development` - Operator (exit 3).
+- A PR whose base branch is not `development` is not an exit 3 case: it fails C6 with exit 2.
 - Post-merge verification mismatch (`[STOP_EXECUTION]`) - stop; escalate as `forbidden-action`.
 
 `igx_gov review-record` and `review-run` refuse in the same way when the self-check differs (exit 3) or when the reviewer

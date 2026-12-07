@@ -22,7 +22,7 @@ Each package gets its own branch and PR to `development`. Commits land in this o
    `uv run python -m scripts.governance.igx_gov review-record --pr <n> --ticket <path> --sha <head> --session <id>`,
    which appends `Review: PASS @ <sha>` plus `Reviewer session:` to the record `## Review` and pushes that
    ticket-only commit (T-IGX-178-A). A headless alternative is `igx_gov review-run` (session `cli_<uuid>`). The `igx-reviewer` subagent is an advisory pre-review only. Overview: [ARCHITECTURE.md](../devos/ARCHITECTURE.md).
-3. Closure: lifecycle `closed`. Record-only commits after the reviewed sha are allowed.
+3. Closure: lifecycle states and transitions follow `governance/agent-control-plane/task_lifecycle.yaml` (`closed` is reachable only from `ready_for_audit`). Record-only commits after the reviewed sha are allowed.
 
 ## 3. Merge
 

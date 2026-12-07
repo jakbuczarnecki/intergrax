@@ -31,7 +31,7 @@ uv run python -m scripts.governance.igx_gov doctor
 
 Open one PR per package from the worktree branch. After `igx_gov ticket` passes and the C4 review is recorded, the agent
 merges with `uv run python -m scripts.governance.igx_gov merge` (checks C1-C8). Only PRs that touch operator-tier paths
-wait for an Operator merge (`OPERATOR MERGE READY`). The ticket lifecycle state becomes `closed` per the lifecycle rules.
+wait for an Operator merge (`OPERATOR MERGE READY`). Lifecycle states and transitions are defined in `governance/agent-control-plane/task_lifecycle.yaml`.
 
 ## Legacy
 
