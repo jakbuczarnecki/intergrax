@@ -47,13 +47,29 @@ Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
 ## Lifecycle state
 
-in_progress
+quality_gate
 
 ## Review
 
 Independent reviewer: open. The implementer does not review this work.
 
 ## Verification evidence
+
+### Second slice (amendment A1)
+
+Implementer record, not an independent review. Red runs were taken before the fix or with the closed list emptied.
+
+| Gate | Commit | Red | Green |
+|---|---|---|---|
+| Seam ledger closed world | `68af23402` | 7 failed, 3 passed (before the library fix) | 18 passed with `test_seam_ledger_gate.py` |
+| EBH-3 extra roots | `a4c55ab0c` | 24 findings with an empty census | 28 passed with the EBH-3 gate |
+| Profile parity | `5715f30ca` | seeded cases: missing pair, diverged field, lenient target | 4 passed |
+| Direct-serving count | `49d6dc92d` | 8 findings with an empty list | passed (10 together with parity) |
+| Importlib prefix check | `9647b1548` | 1 failed, 6 passed with an empty exemption | 8 passed |
+
+Test contract at `9647b1548`: 64 passed, `check_seam_ledger.py` OK.
+
+### First slice
 
 Implementer record (plan section 7), not an independent review. Red SHA `719f87c2e`, implementation SHA `3b2853c50`. Logs (local, untracked): `.tmp/proof/T-IGX-046-H/20261204T132411/` in worktree `af-impl-046h`; each log starts with the SHA it ran at. The red log was captured by a re-run in a temporary detached worktree at the red SHA.
 
