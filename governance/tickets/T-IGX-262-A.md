@@ -2,7 +2,7 @@
 
 Implementer session: local_1ac2a085-5ad7-4c62-b11b-024c2818fd0c
 Mandate: governance/mandates/M-003.yaml
-Base: origin/development 2ccfb487e
+Base: origin/development 52b16132f
 
 ## Scope
 
@@ -17,7 +17,7 @@ Product owner gaps:
 
 Test wiring:
 
-- dim13 and the dim10 fixture (shared with dim16) served the strict app without entering its ASGI lifespan and never closed the host runtime; `session.close()` does not own that runtime.
+- dim13, the dim10 fixture (shared with dim16) and the strict HTTP invocation identity fixture served the strict app without entering its ASGI lifespan and never closed the host runtime; `session.close()` does not own that runtime.
 - Two FC-1 harness persistence tests never closed the runtime they built.
 
 ## Write set
@@ -28,6 +28,7 @@ Test wiring:
 - `intergrax/applications/_shared/harness_host_runtime.py`
 - `intergrax/harness/lab_fastapi.py`
 - `intergrax/runtime/execution/execution_bound_catalog_tool_composition.py`
+- `tests/qualification/prod_q/_prod_q_strict_http_invocation_identity_support.py`
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim10_asgi_runtime_identity_continuity_gate.py`
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim13_strict_process_restart_recovery_gate.py`
 - `tests/unit/applications/_shared/test_dependency_admission_thread_owner_lifecycle.py`
@@ -35,10 +36,10 @@ Test wiring:
 
 ## Out of scope
 
-Identity qualification `test_h10_...` stays failing; it is a product defect in files owned by open PR #1087.
+Identity qualification `test_h10_...` stays failing; it is a product defect that needs a design decision.
 
-1. The create run fails with `post-run governance: evaluation failed: ValueError` (no `runs` row). PR #1087 fixes this.
-2. The sanctioned follow-on (accept or cancel) reuses the create `run_id`. The run record store records a run once, so the follow-on is refused after the provider call with `run record save failed: IntegrityError`. Verified on PR #1087 merged with development.
+1. The create run fails with `post-run governance: evaluation failed: ValueError` (no `runs` row). Fixed on development by #1106.
+2. The sanctioned follow-on (accept or cancel) reuses the create `run_id`. The run record store records a run once, so the follow-on is refused after the provider call with `run record save failed: IntegrityError`. Verified on development 52b16132f.
 3. With a duplicate record tolerated (throwaway probe), evaluation still fails with `RuntimeEventPersistenceIntegrityError`: post-run governance assumes one evaluation per `run_id`.
 
 The fix needs a decision on post-run governance identity for follow-on invocations (per execution invocation instead of per run).

@@ -260,6 +260,7 @@ _owned_strict_http_invocation_sessions: list[
     StrictProductionServingSession | _OwnedStrictHttpInvocationSessionCloseTarget
 ] = []
 _sessions_with_completed_qualification_asgi_lifespan: set[int] = set()
+_owned_strict_http_invocation_apps: list[FastAPI] = []
 
 
 def record_owned_strict_http_invocation_session_closed_via_completed_asgi_lifespan(
@@ -354,6 +355,9 @@ def owned_strict_http_invocation_session_registration_count() -> int:
 
 def close_registered_owned_strict_http_invocation_sessions() -> None:
     """Close owned sessions in reverse open order using the public session contract."""
+    # The app owns the host runtime (and its admission thread); the session does not.
+    while _owned_strict_http_invocation_apps:
+        _owned_strict_http_invocation_apps.pop().state.harness_runtime.close()
     errors: list[Exception] = []
     while _owned_strict_http_invocation_sessions:
         owned = _owned_strict_http_invocation_sessions[-1]
@@ -589,6 +593,7 @@ def build_strict_http_invocation_qual_fixture(
         settings=settings,
         host_runtime=host_runtime,
     )
+    _owned_strict_http_invocation_apps.append(app)
     storage, _adapter = d4._storage_and_adapter(tmp_path)
     return StrictHttpInvocationQualFixture(
         session=session,
