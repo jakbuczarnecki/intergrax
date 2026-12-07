@@ -1,0 +1,63 @@
+"""EC-15: evidence reuse is allowed only when every input is shown equal."""
+
+from __future__ import annotations
+
+import dataclasses
+
+import pytest
+from scripts.qualification import ec_evidence_reuse as reuse
+
+pytestmark = pytest.mark.unit
+
+_ENV = "Windows-AMD64-py3.12.0"
+_PROBE = reuse.Probe(
+    probe_id="WB00",
+    revision="a" * 40,
+    command="uv run pytest tests/x.py",
+    preregistered_sha256=reuse.command_sha256("uv run pytest tests/x.py"),
+    environment=_ENV,
+    findings=(),
+)
+
+
+def _classify(probe: reuse.Probe = _PROBE, **kwargs: object) -> str:
+    arguments: dict[str, object] = {"changed": [], "reexecution": None, "environment": _ENV}
+    arguments.update(kwargs)
+    return reuse.classify(probe, **arguments)[0]  # type: ignore[arg-type]
+
+
+def test_reused_only_when_everything_is_equal() -> None:
+    assert _classify() == "REUSED"
+
+
+def test_changed_input_invalidates() -> None:
+    assert _classify(changed=["intergrax/runtime/x.py"]) == "INVALIDATED"
+
+
+@pytest.mark.parametrize(
+    "probe",
+    [
+        dataclasses.replace(_PROBE, environment=None),
+        dataclasses.replace(_PROBE, command="uv run pytest tests/y.py"),
+    ],
+)
+def test_doubt_requires_revalidation(probe: reuse.Probe) -> None:
+    assert _classify(probe) == "REVALIDATION_REQUIRED"
+
+
+def test_uncomparable_revision_requires_revalidation() -> None:
+    assert _classify(changed=None) == "REVALIDATION_REQUIRED"
+    assert reuse.changed_inputs(reuse.ROOT, "0" * 40, "HEAD") is None
+
+
+def test_reexecution_is_reported_with_its_exit_code() -> None:
+    disposition, reason = reuse.classify(_PROBE, changed=["x"], reexecution={"exit_code": 1}, environment=_ENV)
+    assert disposition == "REEXECUTED"
+    assert "exit code 1" in reason
+
+
+def test_results_of_another_revision_are_not_carried_over() -> None:
+    results = {"revision": "b" * 40, "probes": [{"probe_id": "WB01", "exit_code": 0}]}
+    rows = reuse.classify_all(reuse.ROOT, reuse._git(reuse.ROOT, "rev-parse", "HEAD").stdout.strip(), results)
+    assert len(rows) == 12
+    assert all(row["disposition"] != "REEXECUTED" for row in rows)

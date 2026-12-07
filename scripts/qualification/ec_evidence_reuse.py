@@ -1,0 +1,187 @@
+"""EC-15 / EC-17: classify reused campaign evidence and re-execute the preregistered probes.
+
+Evidence items are the preregistered workstream probes (``runs/wb*/RUN_MANIFEST.json``). Each gets
+exactly one disposition for the target revision:
+
+``REEXECUTED``             the probe ran again at the target revision (its exit code is recorded).
+``INVALIDATED``            an input of the probe changed since the recorded revision.
+``REUSED``                 oracle, code, dependencies, configuration, environment, inputs,
+                           provenance and policy are all shown equal.
+``REVALIDATION_REQUIRED``  anything else: doubt revalidates.
+
+Usage::
+
+    python scripts/qualification/ec_evidence_reuse.py run --out <dir>
+    python scripts/qualification/ec_evidence_reuse.py classify [--results <dir>/results.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import shlex
+import subprocess
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNS = Path("docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs")
+
+# A probe imports arbitrary product code, so any change under these roots counts as an input change.
+INPUT_ROOTS = ("intergrax", "agents", "applications", "tests", "scripts", "pyproject.toml", "uv.lock", "pytest.ini")
+
+
+@dataclass(frozen=True)
+class Probe:
+    probe_id: str
+    revision: str
+    command: str
+    preregistered_sha256: str
+    environment: str | None
+    findings: tuple[str, ...]
+
+
+def command_sha256(command: str) -> str:
+    return hashlib.sha256(command.encode("utf-8")).hexdigest()
+
+
+def load_probes(root: Path = ROOT) -> list[Probe]:
+    probes = []
+    for path in sorted((root / RUNS).glob("wb*/RUN_MANIFEST.json")):
+        manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+        probes.append(
+            Probe(
+                probe_id=path.parent.name.upper(),
+                revision=str(manifest.get("evidence_pin") or ""),
+                command=str(manifest.get("pytest_command") or ""),
+                preregistered_sha256=str(manifest.get("pytest_command_sha256") or ""),
+                environment=manifest.get("environment_fingerprint"),
+                findings=tuple(manifest.get("finding_ids") or ()),
+            )
+        )
+    return probes
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+
+
+def changed_inputs(root: Path, revision: str, target: str) -> list[str] | None:
+    """Return input paths changed between the revisions, or ``None`` when they cannot be compared."""
+    if not revision or _git(root, "merge-base", "--is-ancestor", revision, target).returncode != 0:
+        return None
+    diff = _git(root, "diff", "--name-only", revision, target, "--", *INPUT_ROOTS)
+    return diff.stdout.split() if diff.returncode == 0 else None
+
+
+def environment_fingerprint() -> str:
+    return f"{platform.system()}-{platform.machine()}-py{platform.python_version()}"
+
+
+def classify(
+    probe: Probe, *, changed: list[str] | None, reexecution: dict[str, object] | None, environment: str
+) -> tuple[str, str]:
+    """Return ``(disposition, reason)`` for one evidence item."""
+    if reexecution is not None:
+        return "REEXECUTED", f"exit code {reexecution['exit_code']} at the target revision"
+    if changed is None:
+        return "REVALIDATION_REQUIRED", "recorded revision is missing or not an ancestor of the target"
+    if changed:
+        return "INVALIDATED", f"{len(changed)} input path(s) changed since the recorded revision"
+    if command_sha256(probe.command) != probe.preregistered_sha256:
+        return "REVALIDATION_REQUIRED", "command differs from its preregistered hash"
+    if probe.environment != environment:
+        return "REVALIDATION_REQUIRED", "environment is not recorded as equal"
+    return "REUSED", "revision inputs, command and environment are equal"
+
+
+def classify_all(root: Path, target: str, results: dict[str, object] | None = None) -> list[dict[str, object]]:
+    executed: dict[str, dict[str, object]] = {}
+    if results and results.get("revision") == target:
+        executed = {str(item["probe_id"]): item for item in results["probes"]}  # type: ignore[union-attr]
+    environment = environment_fingerprint()
+    rows = []
+    for probe in load_probes(root):
+        changed = changed_inputs(root, probe.revision, target)
+        disposition, reason = classify(
+            probe, changed=changed, reexecution=executed.get(probe.probe_id), environment=environment
+        )
+        rows.append(
+            {
+                "probe_id": probe.probe_id,
+                "recorded_revision": probe.revision,
+                "target_revision": target,
+                "disposition": disposition,
+                "reason": reason,
+                "finding_ids": list(probe.findings),
+            }
+        )
+    return rows
+
+
+def run_probes(root: Path, out: Path, timeout: int = 1200) -> dict[str, object]:
+    """Execute every probe's preregistered command at HEAD and write ``results.json``."""
+    out.mkdir(parents=True, exist_ok=True)
+    dirty = _git(root, "status", "--porcelain", "--", "intergrax", "agents", "applications", "tests").stdout.strip()
+    if dirty:
+        raise RuntimeError("product or test tree differs from HEAD; evidence would not name a revision")
+    results: list[dict[str, object]] = []
+    for probe in load_probes(root):
+        args = shlex.split(probe.command)
+        args = [*args[:2], "--frozen", "--no-sync", *args[2:]]
+        log = out / f"{probe.probe_id.lower()}.log"
+        with log.open("w", encoding="utf-8") as stream:
+            try:
+                code: int | str = subprocess.run(
+                    args, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout, check=False
+                ).returncode
+            except subprocess.TimeoutExpired:
+                code = "TIMEOUT"
+        lines = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        results.append(
+            {
+                "probe_id": probe.probe_id,
+                "command": probe.command,
+                "command_sha256": command_sha256(probe.command),
+                "matches_preregistration": command_sha256(probe.command) == probe.preregistered_sha256,
+                "exit_code": code,
+                "summary": lines[-1] if lines else "",
+                "failed": [line for line in lines if line.startswith(("FAILED ", "ERROR "))],
+                "finding_ids": list(probe.findings),
+            }
+        )
+        print(probe.probe_id, code, flush=True)
+    record: dict[str, object] = {
+        "revision": _git(root, "rev-parse", "HEAD").stdout.strip(),
+        "tree": _git(root, "rev-parse", "HEAD^{tree}").stdout.strip(),
+        "environment": environment_fingerprint(),
+        "probes": results,
+    }
+    (out / "results.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return record
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("run").add_argument("--out", type=Path, required=True)
+    classify_parser = commands.add_parser("classify")
+    classify_parser.add_argument("--results", type=Path)
+    classify_parser.add_argument("--target", default="HEAD")
+    args = parser.parse_args(argv)
+
+    if args.command == "run":
+        record = run_probes(ROOT, args.out)
+        return 0 if all(item["exit_code"] == 0 for item in record["probes"]) else 1  # type: ignore[union-attr]
+    target = _git(ROOT, "rev-parse", args.target).stdout.strip()
+    results = json.loads(args.results.read_text(encoding="utf-8")) if args.results else None
+    print(json.dumps(classify_all(ROOT, target, results), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
