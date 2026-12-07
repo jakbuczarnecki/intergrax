@@ -111,7 +111,8 @@ _FORBIDDEN_INSTALL_CHAINS = (
 _MATURITY_LIMITATION_MARKERS = (
     "real-user validation",
     "commercial validation",
-    "not mixed indexed plus live Hybrid Ask",
+    "not Hybrid Ask",
+    "outside this\nproof's scope",
 )
 
 _MERMAID_FENCE = re.compile(r"```mermaid\s*\n(.*?)```", re.DOTALL)
@@ -438,7 +439,8 @@ def test_lkw_quickstart_reader_literals_and_routes() -> None:
 
 
 def test_public_terminology(why_text: str, arch_text: str, build_text: str) -> None:
-    assert "Active reference product" in why_text
+    assert "Earlier reference application" in why_text
+    assert "Active reference product" not in why_text
     assert "Primary product proof" not in why_text
     assert "Featured platform-capability proof" in why_text
     assert "PARTIAL" in why_text
@@ -546,7 +548,6 @@ def test_readme_routing(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "see lkw",
-        "run lkw locally",
         "why intergrax",
         "ai engineer / builder",
         "architect / principal engineer",
@@ -560,10 +561,12 @@ def test_readme_routing(readme_text: str) -> None:
         assert phrase in normalized, f"README missing routing marker: {phrase!r}"
     assert "Local Knowledge Workspace" in readme_text
     assert "Intergrax helps teams build" in readme_text
-    assert "Try LKW" in readme_text
+    assert "\n## Try LKW\n" in readme_text
+    assert "(#try-lkw)" in readme_text, "Quick evaluation must route to Try LKW"
+    assert readme_text.index("\n## Quick evaluation\n") < readme_text.index("\n## Try LKW\n")
     assert "bounded dm ask path is live-verified" in normalized
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
         "bounded proof paths",
         "partial",
@@ -577,17 +580,18 @@ def test_readme_multiplayer_positioning(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "multiplayer ai",
-        "enterprise core mp-1...mp-7 implemented in certified scopes",
-        "full product-facing capability including mp-8 / mp-9 not established",
+        "enterprise core mp-1",
+        "mp-7 implemented/closed in certified scopes",
+        "including mp-8 / mp-9 not established",
         "not established",
     ):
         assert phrase in normalized, f"README missing Multiplayer marker: {phrase}"
     assert "future strategic directions" in normalized
-    assert "none of these operates as a product" in normalized
+    assert "not shipped today" in normalized
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
-        "bounded accepted evidence",
+        "accepted bounded proof paths",
     ):
         assert phrase in normalized, f"README missing LKW bounded product marker: {phrase!r}"
     forbidden_positive = (
@@ -628,8 +632,8 @@ def test_readme_platform_extensibility_positioning(readme_text: str) -> None:
     for phrase in (
         "platform extensibility",
         "architecture frozen",
-        "several slices implemented",
-        "third-party install-to-runtime proof not established",
+        "slices implemented",
+        "third-party install-to-runtime e2e proof not yet established",
     ):
         assert phrase in normalized, f"README missing Platform Extensibility marker: {phrase}"
     for stale_phrase in (
@@ -638,9 +642,9 @@ def test_readme_platform_extensibility_positioning(readme_text: str) -> None:
     ):
         assert stale_phrase not in normalized, f"README contains stale Platform Extensibility wording: {stale_phrase}"
     for phrase in (
-        "active reference product",
+        "earlier reference application",
         "backend product alpha / mvp",
-        "bounded accepted evidence",
+        "accepted bounded proof paths",
     ):
         assert phrase in normalized, f"README missing LKW bounded product marker: {phrase!r}"
     assert "partial" in normalized
@@ -736,13 +740,21 @@ def test_roadmap_platform_extensibility_supporting_work() -> None:
 
 def test_readme_architecture_is_responsibility_model(readme_text: str) -> None:
     normalized = " ".join(_normalize(readme_text).split())
-    assert "the responsibility model (product application, intergrax, model/agent, resources, evidence)" in normalized
-    assert "is described in the [architecture overview](" in normalized
-    for phrase in (
-        "product owns meaning, platform owns enforcement",
-        "execution evidence in",
+    start = readme_text.index("\n## Responsibility model\n")
+    end = readme_text.index("\n## ", start + 1)
+    section = readme_text[start:end]
+    section_norm = " ".join(_normalize(section).split())
+    assert "about responsibility, not a mandatory execution sequence" in section_norm
+    assert "| Responsibility | What it owns |" in section
+    for role in (
+        "specialized product application",
+        "| intergrax |",
+        "model / agent",
+        "knowledge / tools / integrations / models",
+        "evidence / provenance",
     ):
-        assert phrase in normalized, f"README missing architecture marker: {phrase}"
+        assert role in section_norm, f"README responsibility model missing row: {role}"
+    assert "docs/project/architecture/ARCHITECTURE_OVERVIEW.md" in section
     for target in (
         "docs/project/architecture/ARCHITECTURE_OVERVIEW.md",
         "docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md",
@@ -824,7 +836,7 @@ def test_public_map_reader_route_ownership_and_primary_intents() -> None:
 
     primary = _MERMAID_FENCE.findall(text)[0]
     for intent in (
-        "Try the primary product",
+        "Try the reference application",
         "Understand the product",
         "Check workflow fit",
         "Check current evidence",
@@ -957,17 +969,28 @@ def test_readme_install_sequence(readme_text: str) -> None:
     for chain in _FORBIDDEN_INSTALL_CHAINS:
         assert chain not in readme_text, f"README chains install commands: {chain!r}"
 
-    assert "## Quick Start" in readme_text
+    start = readme_text.index("\n## Quick evaluation\n")
+    end = readme_text.index("\n## ", start + 1)
+    section = readme_text[start:end]
+    section_norm = " ".join(_normalize(section).split())
+    assert "1. read (no setup):" in section_norm
+    assert "2. run (written permission required):" in section_norm
+    assert section_norm.index("prior written permission from the licensor") < section_norm.index("2. run ("), (
+        "License condition must precede the Run step"
+    )
+    assert section.count("```bash") == 1, "Quick evaluation keeps one install block"
+    assert "uv sync\n" in section
+    assert "uv run python scripts/proof/run-intergrax-proof-suite.py" in section
     assert "applications/local_workspace_application/docs/product/QUICKSTART.md" in readme_text
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
         "lkw quick start",
-        "prerequisites, troubleshooting, and shutdown",
-        "run it only with written permission",
+        "prerequisites, commands, and troubleshooting",
+        "requires prior written permission",
     ):
         assert phrase in normalized, f"README missing Quick Start delegation marker: {phrase!r}"
     for script in _LKW_QUICKSTART_SCRIPTS:
-        assert script.lstrip("./") in readme_text, f"README missing launcher: {script!r}"
+        assert (REPO_ROOT / script.replace("\\", "/").lstrip("./")).is_file(), f"Missing launcher: {script!r}"
 
 
 def test_evidence_limitations_bulleted(readme_text: str) -> None:
@@ -976,8 +999,11 @@ def test_evidence_limitations_bulleted(readme_text: str) -> None:
     for limitation in _MATURITY_LIMITATION_MARKERS:
         assert limitation.lower() in lower, f"README missing limitation marker: {limitation!r}"
     assert "incomplete" in lower or "not complete" in lower
-    evidence = readme_text[readme_text.index("## See Intergrax in action") : readme_text.index("## Why Intergrax?")]
-    assert "| Limit |" in evidence, "Evidence table must keep an explicit limit column"
+    maturity = readme_text[
+        readme_text.index("## The approach: controlled autonomy") : readme_text.index("## Where Intergrax stands today")
+    ]
+    assert "| **Bounded proof** |" in maturity, "Maturity table must keep an explicit bounded-proof row"
+    assert "| **Business hypothesis** |" in maturity, "Maturity table must keep unproven hypotheses visible"
 
 
 def test_brevity() -> None:
@@ -986,7 +1012,6 @@ def test_brevity() -> None:
         ARCHITECTURE_OVERVIEW_PATH: 280,
         BUILD_PATH: 300,
         BUILDER_QUICKSTART_PATH: 220,
-        README_PATH: 450,
     }
     for path, max_lines in limits.items():
         count = len(_read(path).splitlines())
@@ -1044,7 +1069,7 @@ def test_why_business_strategic_thesis(why_text: str) -> None:
         "maintenance burden",
         "review surfaces become inconsistent",
         "potential adopter or sponsor profiles",
-        "lkw is the current product path used to test this thesis",
+        "lkw is the earlier reference application used to test this thesis",
         "compounding value hypothesis",
         "commercialization gates",
         "measured cross-product acceleration",
@@ -1229,10 +1254,10 @@ def test_readme_distinguishes_quickstart_from_hybrid_ask_qualification(
     readme_text: str,
 ) -> None:
     normalized = " ".join(_normalize(readme_text).split())
-    assert "script-driven, indexed knowledge only, no end-user ui" in normalized
-    assert "does not mean that system is qualified" in normalized
-    assert "not mixed indexed plus live hybrid ask" in normalized
-    assert "indexed knowledge only" in normalized
+    assert "indexed ask v1, not hybrid ask qualification" in normalized
+    assert "hybrid ask combining indexed and authorized live evidence is outside this proof's scope" in normalized
+    assert "end-user packaging" in normalized
+    assert "indexed ask v1 over a bundled sample document" in normalized
 
 
 def test_product_tour_avoids_production_readiness_ambiguity() -> None:

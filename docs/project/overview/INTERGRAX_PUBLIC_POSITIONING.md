@@ -1,6 +1,6 @@
 <!--
 © Artur Czarnecki. All rights reserved.
-Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.
+Intergrax is proprietary, source-visible software. No general use license is granted. See [LICENSE](../../../LICENSE).
 See LICENSE for permitted evaluation, collaboration, and contribution use.
 -->
 
@@ -36,7 +36,7 @@ It does **not** replace:
 | Current phase | PX-12 - CHANGES_REQUIRED |
 | Proof ownership and roadmap deduplication | PX-10 - ACCEPTED / CLOSED |
 | Public-language cleanup | PX-9 - ACCEPTED / CLOSED |
-| Primary product path | Local Knowledge Workspace (LKW) |
+| Reference application | Local Knowledge Workspace (LKW) |
 | Secondary capability path | Token Optimization |
 | Current primary CTA | Try LKW |
 | Product-orientation CTA | See the LKW workflow |
@@ -81,7 +81,7 @@ Teams reuse shared policy, knowledge, integration, execution, and evidence found
 
 ### LKW product sentence
 
-Local Knowledge Workspace (LKW) is the primary product path: a private-by-default workspace for adding approved knowledge sources, asking questions, and receiving grounded answers with source references and inspectable evidence.
+Local Knowledge Workspace (LKW) is the earlier reference application: a private-by-default workspace for adding approved knowledge sources, asking questions, and receiving grounded answers with source references and inspectable evidence.
 
 ### Current-status sentence
 
@@ -136,7 +136,7 @@ Public messaging must follow this order:
 
 ```text
 1. User problem and desired outcome
-2. LKW as the primary product path
+2. LKW as the earlier reference application
 3. Current bounded result and honest maturity
 4. Current primary CTA
 5. Intergrax as the reusable foundation
