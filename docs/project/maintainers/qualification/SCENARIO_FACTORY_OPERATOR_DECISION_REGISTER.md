@@ -1,8 +1,8 @@
-# SCENARIO-FACTORY-X Operator decision register (CANDIDATE)
+# SCENARIO-FACTORY-X Operator decision register
 
-**Status: CANDIDATE. Not accepted. Authorizes nothing. Signs nothing and changes no signed decision text.**
+**Status: ACCEPTED. Active from the merge of this change into `development`; a candidate for activation on any other ref. Authorizes no work. Signs nothing and changes no signed decision text.**
 
-**Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
 
 Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Status basis: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source. The decision records in [`operator_decisions/`](scenario_factory_x/operator_decisions/) are the source; this table is an index.
 
@@ -27,11 +27,12 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | [OD-SFX-21](scenario_factory_x/operator_decisions/OD-SFX-21.md) | Human pilot removed from pre-freeze documentation closure only; SFX-P12-05 and OD-SFX-07 unchanged |
 | [OD-SFX-R2-GOV-01](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md) | Accept F-GOV-01 scoped, with the governance finding kept |
 | R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption is not executed (SC-10) |
+| [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md) (2026-12-07) | Acceptance of the roadmap set, D1-D5, F-01..F-04 and the source-of-truth cut-over (section 2.2) |
 | R10, R11 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | II-FIND-11 reconciliation contract (a `T-IGX-070-C` change only by a separate authorized batch); II-FIND-12 SCENARIO-READINESS-X is a required, not the only, predecessor |
 
 ### 2.1 Decisions D1-D5 (later scoped supersession)
 
-Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION - PR #1057, 2026-12-07. They are recorded chat decisions, not signed records. Each supersedes earlier text only inside its scope. They accept no ADR, sign nothing, activate nothing and authorize no implementation.
+Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION - PR #1057, 2026-12-07. They are recorded chat decisions, not signed records. Each supersedes earlier text only inside its scope. They accept no ADR, sign nothing and authorize no implementation. They were approved again with the acceptance order of section 2.2.
 
 | ID | Decision | Scoped effect on earlier sources |
 |---|---|---|
@@ -39,7 +40,18 @@ Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION 
 | D2 | One canonical, acyclic product graph of outcome units with stable IDs, typed dependencies and no artificial whole-wave dependencies; historical R1 and R2 IDs are traceability only | MP §10, §11, §18.5 unit graphs and the R2 WBS DAG, in the target model |
 | D3 | Two REF-1 scopes: REF1-ASSISTED-POC (two-way matching suffices) and REF1-FULL-BUSINESS-QUALIFICATION (three-way matching mandatory) | MP §12 and the R2 REF/GEN plan on the match scope (SC-11) |
 | D4 | Assisted first, bounded autonomous next; modes `MANUAL`, `ASSISTED`, `BOUNDED_AUTONOMOUS`; SFX milestones M1-M5; autonomy is required for full qualification | The two-mode unit R2-W7-01 |
-| D5 | The canonical set is the future single source of truth under a closed source register and cut-over contract. It is not activated: the master plan stays normative until independent qualification and Operator acceptance | None today ([source register](SCENARIO_FACTORY_SOURCE_REGISTER.md)) |
+| D5 | The canonical set is the future single source of truth under a closed source register and cut-over contract. D5 alone activated nothing; the activation follows from the acceptance of section 2.2 and takes effect with the merge of this change into `development` | The master plan is superseded as a plan from that merge ([source register](SCENARIO_FACTORY_SOURCE_REGISTER.md)) |
+
+### 2.2 Roadmap acceptance and F-01..F-04
+
+Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap acceptance, publication and SSOT cut-over", 2026-12-07, as recorded by an agent in [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md); no signature block. The order accepts the qualification result (PASS WITH FINDINGS) of candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864`, approves D1-D5, the product architecture, the graph (38 units, 129 edges) and M1-M5, and activates the source of truth on publication. It authorizes no execution mandate and no product implementation, and accepts no ADR.
+
+| ID | Decision | Scoped effect |
+|---|---|---|
+| F-01 | SFX-U19 and M2 measure and report the actual extraction accuracy on the reference set (value, data source, truth set, method, traceability); the OD-SFX-07 target is mandatory in SFX-U29. No target is set; OD-SFX-07 stays open | SFX-U19, M2; MP §12 on the assisted POC |
+| F-02 | SFX-U19 and M2 require REF1-O-01..08 all `PASS` (8/8) with sources and evidence; no other verdict counts as a pass | SFX-U19, M2 |
+| F-03 | REQ-SFX-053 is kept for traceability and is not an active functional product requirement; publication safeguards belong to Layer A; gaps LA-SFX-01..03 open. Removes no repository safeguard, governance rule or required check | MP §15.3 becomes `HISTORICAL` |
+| F-04 | PF-3 and PF-4 must be settled before GATE-SFX-ENTRY can be formally reached; both open | GATE-SFX-ENTRY |
 
 ## 3. Open decisions
 
@@ -72,15 +84,15 @@ Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION 
 | OD-SFX-19 | Document upload in v1 and allowed data classes | Synthetic only | SFX-U04, U15 |
 | OD-SFX-20 | Handover of platform-owned findings | Record now with the owners | Platform scope |
 | PROP-SFX-IDE-01 | Isolated product IDE toolkit | Decided by D1 (section 2.1); no longer open | SFX-U28 |
-| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | D5 approves the target model only, not the activation. Accept after independent qualification, with the retained contradictions (SC-07, SC-08, SC-10) stated explicitly | Normative source |
+| PROP-SFX-ROADMAP-01 | Accept this roadmap set and supersede the master plan | Decided by the acceptance order (section 2.2); no longer open. The retained contradictions SC-07, SC-08 and SC-10 stay open | Normative source |
 
 ## 5. Other items needing an owner action
 
 | Item | State |
 |---|---|
 | `SFX_PRE_IMPLEMENTATION_READY` and its SHA | Not granted |
-| GEN set restricted custody before the SFX-U32 reveal | Open; the seal is integrity only |
-| IDE toolkit v0 Operator walkthrough | Open (only a simulated dry run exists) |
+| PF-4: GEN set restricted access, custody outside agent workspaces, integrity re-confirmed and record updated by an entitled owner | OPEN entry condition of GATE-SFX-ENTRY (F-04), also required before the SFX-U32 reveal. The seal is integrity only: a digest is no evidence of restricted access |
+| PF-3: IDE toolkit v0 Operator walkthrough on the REF-1 problem text, with the recorded result | OPEN entry condition of GATE-SFX-ENTRY (F-04); only a simulated dry run exists |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Not accepted |
 | Formal adoption of `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority; until then it is a pending note, not a roadmap gate (roadmap section 3.4) |
