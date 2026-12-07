@@ -15,7 +15,9 @@ mandate id (``M-NNN``) or an ``agent-env/plans/<name>.md`` file is allowed only 
 plan: its checkout has an active plan with an unblocked open step owned by the calling ``session_id``, and every named
 mandate is the plan's own ``Mandate:`` and every named plan file is that plan. Otherwise the call is denied (a
 mandate or plan authorizes scope, it does not start work); ``initiation: "offer"`` (the Operator confirms a task they
-named) is skipped. The check runs before the successor checks; it reuses the stop guard's active plan, no new state.
+named) is skipped. The standing mandate ``M-000`` is not a scope reference: it names no work, the Operator's order in
+the session defines the task, so delegating an M-000 package needs no plan. The check runs before the successor
+checks; it reuses the stop guard's active plan, no new state.
 
 ``start_session`` with only ``proposal_id`` is not re-checked: the call that created the proposal was. An
 allowed start gets a reminder to call ``detach_session`` on the new session. Any other call, malformed input or
@@ -42,6 +44,7 @@ TAIL_BYTES = 2 * 1024 * 1024
 MARKER = "Orchestrator successor:"
 _HANDOFF_PATH = re.compile(r"\.tmp[\\/]session[\\/]handoff[\\/][\w.\-\\/]+\.md")
 _MANDATE_REF = re.compile(r"\bM-\d{3,}\b")
+STANDING_MANDATE = "M-000"
 _PLAN_REF = re.compile(r"agent-env[\\/]plans[\\/][\w.\-]+\.md")
 _PLAN_MANDATE = re.compile(r"^Mandate:\s*governance/mandates/(M-\d{3,})\.yaml\s*$", re.MULTILINE)
 _FIELD = re.compile(r"^(?P<key>[A-Za-z-]+):\s*(?P<value>.*)$")
@@ -204,7 +207,7 @@ def delegation_denial(payload: dict[str, Any], tool_input: dict[str, Any]) -> di
     if str(tool_input.get("initiation") or "").lower() == "offer":
         return None
     text = " ".join(str(tool_input.get(k) or "") for k in ("title", "name", "prompt", "remaining_plan"))
-    mandates = sorted(set(_MANDATE_REF.findall(text)))
+    mandates = sorted(set(_MANDATE_REF.findall(text)) - {STANDING_MANDATE})
     plans = sorted({Path(m.replace("\\", "/")).name for m in _PLAN_REF.findall(text)})
     if not mandates and not plans:
         return None

@@ -184,7 +184,10 @@ built-ins `explore`, `generalPurpose`, `ci-investigator`, `bugbot`, `security-re
 
 ## 5. Autonomy model
 
-**What it is.** Under a valid mandate or approved plan, agents execute step by step and never ask for a go-ahead.
+**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under a valid mandate
+or a started plan, agents execute step by step and never ask for a go-ahead. A mandate or a prepared plan starts
+nothing; an Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
+`start <plan> --resume` restarts it.
 
 **Plans.** Multi-step or mandate work first writes `agent-env/plans/<name>.md` with `- [ ]` steps and a
 `Mandate: governance/mandates/M-NNN.yaml` line. Only accepting a plan with at least

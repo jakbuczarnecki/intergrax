@@ -256,3 +256,11 @@ def test_12_delegation_scope(repo: Path) -> None:
     assert _denied(_delegate(repo, "owner-1", other))
     own = {"title": "Run plan", "prompt": "Execute agent-env/plans/exec.md now."}
     assert _delegate(repo, "owner-1", own) == {}
+
+
+def test_13_standing_mandate_chat_task_delegates_without_a_plan(repo: Path) -> None:
+    """M-000 names no work (the Operator's order does), so delegating an M-000 package needs no plan."""
+    brief = {"title": "Fix loader error", "prompt": "Ticket under Mandate: governance/mandates/M-000.yaml; fix it."}
+    assert _delegate(repo, "s-1", brief) == {}
+    mixed = {"title": "Fix", "prompt": "Under M-000 and M-003."}
+    assert _denied(_delegate(repo, "s-1", mixed))

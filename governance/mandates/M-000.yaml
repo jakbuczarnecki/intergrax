@@ -23,8 +23,6 @@ excluded_paths:
   - tests/unit/governance/
   - "*conftest.py"
   - docs/*roadmap*
-  - docs/*arch_freeze*
-  - docs/*enterprise_campaign*
   - docs/*delegation*
   - docs/*decision_register*
   - docs/*/operator_decisions/*
