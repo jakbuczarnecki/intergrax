@@ -99,12 +99,16 @@ EVOL-X; ENT-AUDIT-X; MCP-SERVER-X; PDC-X
 | `SCENARIO-GATE` | Q + {`ARCH-FREEZE`, `SEF-X`, `SCENARIO-READINESS-X`} (162 rows); plus enterprise audit baseline, freeze-SHA audit PASS, zero READINESS-discovered platform blockers, no known enterprise blocker; `PROD-Q` live slice before production rollout | identical; `INTELLIGENCE-X` and `SCENARIO-FACTORY-X` not members |
 | SFX-P5+ (`SCENARIO-FACTORY-X` implementation) | {`ARCH-FREEZE` = CLOSED, ADR-SFX-001..006 Accepted (OD-SFX-06), OD-SFX-05, OD-SFX-09, OD-SFX-14, inventory re-pinned at `FREEZE_CERTIFICATION_SHA`, GEN set sealed} | before + {`GATE-INTELLIGENCE-CONSUME`} |
 | SFX-P4-B01/B02 | the `GATE-SFX-ENTRY` set above (B02 also P4-B01) | identical |
-| Scoped SEF consumption of Intelligence (new) | node absent | {`GATE-INTELLIGENCE-CONSUME`}; other SEF-side conditions: UNRESOLVED (no source enumerates them) |
+| Scoped SEF consumption of Intelligence (new) | node absent | {`GATE-INTELLIGENCE-CONSUME`, independent SEF engineering work and authority (MP section 6.1, line 203)} |
 | `SEF-X` independent engineering | {`ARCH-FREEZE` = CLOSED} | identical |
 | `SCENARIO-READINESS-X` | {`ARCH-FREEZE` = CLOSED} | identical |
-| `GATE-SEF-CONSUME` | {ADR-SEF-001 Accepted, OD-SEF-04, CON-N-01..05 and CON-E-01/02/04/05, `GATE-SEF-FULL`, SEF scoped B6, OD-SFX-10, C-SEF-01} | identical |
+| `GATE-SEF-CONSUME` | {ADR-SEF-001 Accepted, OD-SEF-04, CON-N-01..05 and CON-E-01/02/04/05, `GATE-SEF-FULL`, SEF scoped B6, OD-SFX-10, C-SEF-01; C-SEF-02/03 dispositions UNRESOLVED (below)} | identical |
 
-Edges added: `GATE-INTELLIGENCE-CONSUME` -> SFX-P5+; `GATE-INTELLIGENCE-CONSUME` -> scoped SEF consumption. Removed: none.
+Edges added: `GATE-INTELLIGENCE-CONSUME` -> SFX-P5+; `GATE-INTELLIGENCE-CONSUME` -> scoped SEF consumption; independent SEF engineering -> scoped SEF consumption (MP section
+6.1; not in the section 4 preparer run). Removed: none.
+
+**UNRESOLVED - source tension:** the SFX gate summary (blob `41650185`, `GATE-SEF-CONSUME` row) says "incl.
+C-SEF-01..03 dispositions", while the SFX section 3.3 bullets name only C-SEF-01. Neither reading is picked here.
 
 **UNRESOLVED - source tension:** the `SCENARIO-GATE` row quantifies over all mandatory rows above except SFX, which
 includes `SEF-X`; section 3.0.7 says the `SEF-X` track is independent of the gate "unless explicitly coupled in ticket".
@@ -123,6 +127,10 @@ includes `SEF-X`; section 3.0.7 says the `SEF-X` track is independent of the gat
 - Limits: SFX is modelled by wave and SEF by gate, not by task; the SEF consume gate is attached to all of SFX-W4
   (over-approximation; the packet says W4-CORE does not wait on it); Foundation/EQO criteria are not expanded. Edges were
   encoded by the preparer. Plan check Q06 on the adoption candidate and the independent check remain required.
+- Node and edge counts depend on modelling granularity and are not comparable across models.
+- Second check: a second agent of the same orchestrator rebuilt the graph at task level (402 nodes / 988 edges before,
+  403 / 1033 with 44 added SFX-P5+ edges and 1 added scoped SEF edge) and found no cycle. This is not the formal
+  independent qualification.
 
 ## 5. Open items and who decides
 
