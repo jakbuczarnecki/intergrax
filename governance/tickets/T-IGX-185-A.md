@@ -25,31 +25,27 @@ An earlier uncommitted draft of this ticket named the agent session id `4497df20
 
 ## Evidence record
 
-Windows, `uv sync --all-extras`. Base `373d175fe` (`development`); fix commit `3998c3c9c`.
+Windows, `uv sync --all-extras`. All runs at `33f9ec2fb` (branch merged with `development` `784eaef8d`).
 
-- EC-01: **proven** at `3998c3c9c`. `uv run pytest tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py
+- EC-01: **unmet**. `uv run pytest tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py
   tests/unit/architecture/test_ebh_4_r1_r3_b6_r3_plugin_abi_gate.py
-  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py -q`: exit 0,
-  40 passed. The four rejected mechanisms have no `git grep` match in `intergrax/`, `agents/`, `applications/`;
-  `build_registry_projection` is defined once. The Nexus gate failed at the base
-  (`memory_builtin_qualification.py` imported `runtime.nexus`); fixed by using the execution engine facade.
-- EC-20: **unmet**. Run A at `373d175fe` (the import fix was edited into the tree during the run):
-  `uv run pytest` over the three EC-01 files, `tests/unit/runtime/governance/test_runtime_context_governance.py`,
+  tests/unit/applications/governed_contractor/test_prod_q_r1_r7_d4_strict_production_gca_launcher.py -q`: exit 1,
+  1 failed, 39 passed. `intergrax/runtime/task/worker_bootstrap.py` imports `runtime.nexus.artifacts.retention`
+  (arrived from `development`; outside this write set, not edited). The import this package owned
+  (`memory_builtin_qualification.py`) stays fixed.
+- EC-20: **unmet**. The three EC-01 files above plus `uv run pytest`
+  `tests/unit/runtime/governance/test_runtime_context_governance.py`,
   `tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py`,
   `tests/unit/agents/test_reference_harness_strict.py`, `tests/unit/applications/test_a4007_caller_import_refusal.py`,
-  `tests/unit/scripts/test_a4007_migration_gate_allowlist.py -q`: 3 failed, 66 passed (one is the Nexus gate above).
-  Both EC-owned governance files pass. Both ARCH-FREEZE-owned cases in `test_reference_harness_strict.py` fail
-  (`strict production requires reliability_profile.dependency_concurrency_admission`); recorded, not reimplemented.
-- EC-08: **unmet** at `3998c3c9c`. `uv run pytest tests/qualification/compat_x
-  tests/qualification/roadmap_replay_x -q`: exit 1, 29 failed, 386 passed (24 compat, 5 replay). Observed causes
-  (not every failure was diagnosed): inventory drift (raw candidates 7501 against accepted 7417), unclassified
-  `RuntimeEvent` constructor and reader at `intergrax/runtime/events/queue_lifecycle.py:59`, unexpected shim paths
-  `runtime/events/tool_event_summary.py` and `transport_read.py`, production delta since DUP-X. Pins, classifiers
-  and source registers were not changed.
-- EC-24: **unmet** (partial). A4-007 is shown closed by the negative tests in run A (all passed). CI
-  governance-fast on `294cd8f7c` has 9 failures, owned by open PR #1007, which edits their test files:
-  `test_review_run` (Windows path on Linux, 2), `test_cursor_stop_guard` (exit 3, 3), `rw_plan_phase_check3` (4).
-  Findings and register reconciliation was not performed.
+  `tests/unit/scripts/test_a4007_migration_gate_allowlist.py -q`: 34 passed (exit 0). The only failure in the set is
+  the Nexus gate recorded under EC-01.
+- EC-08: **unmet**. `uv run pytest tests/qualification/compat_x tests/qualification/roadmap_replay_x -q`: 23 failed,
+  392 passed (18 compat, 5 replay). Observed causes (not every failure was diagnosed): inventory drift (raw
+  candidates 7500 against accepted 7417, with dependent counters and fingerprints), replay `ecap_counter`
+  reconciliation, production delta since DUP-X. Accepted pins and source registers were not changed.
+- EC-24: **unmet** (partial). A4-007 negative tests pass (EC-20 run). PR #1007, which owned the earlier
+  governance-fast failures, is merged and PR #1021 checks pass at `33f9ec2fb`. Findings and register
+  reconciliation was not performed.
 
 ## Lifecycle state
 
