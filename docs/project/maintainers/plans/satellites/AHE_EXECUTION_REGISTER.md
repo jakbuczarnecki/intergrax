@@ -138,7 +138,6 @@ Two gaps named in earlier planning are closed at the observed SHA: evaluation re
 - Independent qualification of W3, W4 and W5.
 - Green regression gate and enterprise audit on a certification SHA.
 - Six test failures that predate PRs #1063–#1069 (3 adaptive, 3 execution budget; decision package §5).
-- Recorded independent review of T-IGX-230-A and T-IGX-232-A.
 - LAB evidence only; nothing is STRICT or PRODUCT qualified.
 
 ## 6. External dependencies
