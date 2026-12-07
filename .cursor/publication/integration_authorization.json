@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "operator_decision": "Approved: OD-AF-INT A",
+  "targets": {
+    "development": "docs",
+    "arch-freeze/rw-train": "product"
+  }
+}

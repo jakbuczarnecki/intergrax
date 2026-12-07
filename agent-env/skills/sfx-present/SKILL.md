@@ -2,6 +2,7 @@
 name: sfx-present
 description: SFX Present step - reviews the full draft set with the sfx-critic persona and writes presentation.md under .tmp/sfx/<slug>/, a plain summary of the proposal, its gaps and the next human decision; claims no approval, run result or value (proposal-only, L1).
 disable-model-invocation: true
+toolkit: scenario-factory
 ---
 
 # SFX present (Present)
@@ -10,7 +11,7 @@ Load the rule `agent-env/rules/intergrax-scenario-factory.md` first. Its invaria
 
 ## Purpose
 
-Give the user and the business owner one readable summary of the proposed scenario, with an independent review attached, so they can decide what happens next. The presentation is a proposal summary. It is not a run report or a value report: those need sandbox runs (SFX-P9+), which v0 cannot do.
+Give the user and the business owner one readable summary of the proposed scenario, with an independent review attached, so they can decide what happens next. The presentation is a proposal summary. It is not a run report or a value report: those need sandbox runs, which v0 cannot do.
 
 ## When to use
 
@@ -39,7 +40,7 @@ Give the user and the business owner one readable summary of the proposed scenar
    - **Test plan:** case counts by kind, adversarial coverage, uncovered criteria. No results exist.
    - **Review:** critic finding counts by severity and every `BLOCKER` in one line each.
    - **Open questions:** `blocking_for: draft` first, then `build` (every `UNRESOLVED` requirement and its `IQ` id), with who can answer them. A proposal with an open `build` blocker is not ready for Approve; say so in one line.
-   - **Next decision:** a human approval of an exact blueprint version, outside SFX v0 (planned: API / MCP approval request, SFX-P10). Build, sandbox run, catalog and timeline need SFX-P5+ (STOP).
+   - **Next decision:** a human approval of an exact blueprint version, outside SFX v0 (planned: API / MCP approval request). Build, sandbox run, catalog and timeline need the full service (STOP).
 4. With any `BLOCKER`, say so first and offer `sfx-blueprint` (Improve) or the owning step skill. Never present a blocked proposal as ready.
 5. Update `sfx_session_state.v1.json` (stage `PRESENT`, snapshot `DRAFT`) when `sfx-session` is not running.
 
@@ -50,7 +51,7 @@ Give the user and the business owner one readable summary of the proposed scenar
 
 ## Validation
 
-Every number in the presentation comes from a draft (reuse ratio from `resolution_notes.md`, counts from the test plan). Every capability named carries its owner path. The text contains no approval, pass, certification or admission wording. Nothing is hashed; digests remain placeholders until SFX-P5 tooling computes them.
+Every number in the presentation comes from a draft (reuse ratio from `resolution_notes.md`, counts from the test plan). Every capability named carries its owner path. The text contains no approval, pass, certification or admission wording. Nothing is hashed; digests remain placeholders until the full service computes them.
 
 ## Handoff
 

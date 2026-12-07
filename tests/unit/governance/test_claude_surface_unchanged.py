@@ -105,7 +105,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
     # T-IGX-178-A (intentional): igx-reviewer advisory, never writes Review: PASS, e4692d53 -> 5a2c1bcb.
     # Operator decision 2026-12-06 (intentional): researcher and reviewer maxTurns 60, 5a2c1bcb -> c2e63eb7.
-    "agent-env/agents": "c2e63eb73605aef632f9191b85dd5e4e2c80de77",
+    # Roadmap neutrality (intentional): sfx-* agent texts made roadmap-neutral, c2e63eb7 -> 88674fd9.
+    "agent-env/agents": "88674fd947e88527aba7f5126369b335aacc760d",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.

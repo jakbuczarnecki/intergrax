@@ -1,11 +1,12 @@
 ---
-description: SCENARIO-FACTORY-X (SFX) invariants for the sfx skills and personas - proposal-only drafts under .tmp/sfx/<slug>/ that follow the sfx.*.v1 schemas, secret_ref only, no runtime, no approval or admission claims
-loading: auto
+description: Scenario Factory (SFX) invariants for the sfx skills and personas - proposal-only drafts under .tmp/sfx/<slug>/ that follow the sfx.*.v1 schemas, secret_ref only, no runtime, no approval or admission claims
+loading: explicit
+toolkit: scenario-factory
 ---
 
 # Intergrax - Scenario Factory (SFX) invariants
 
-Applies whenever an `sfx-*` skill or an SFX persona brief (`agent-env/agents/sfx-*.md`) is in use, or the user asks to design a business scenario with SFX. Authority: SFX master plan R1 §7.7, §7.9, §7.10 and §13; `governance/tickets/plans/PLAN_T-IGX-037-E.md`.
+Explicit-only toolkit rule: load it only when an Operator-assigned task or mandate names this toolkit (an `sfx-*` skill or an SFX persona brief, `agent-env/agents/sfx-*.md`). The task and its cited sources define the scope.
 
 ## Invariants
 
@@ -16,8 +17,8 @@ Applies whenever an `sfx-*` skill or an SFX persona brief (`agent-env/agents/sfx
 5. **Secrets.** Only `secret_ref` strings. Never ask for, copy or store a key, password, token or credential-bearing connection string. If the user pastes one, keep it out of every file and tell the user to rotate it.
 6. **No claims.** Never claim or record approval, certification, sandbox qualification, PROD-Q, production admission, a passed test, or a lifecycle state past `DRAFT`. Approval is a human decision binding outside v0.
 7. **No product edits, no runtime.** Never edit `intergrax/`, `agents/`, `applications/`, `scripts/`, `tests/`, `docs/`, `governance/`, `agent-env/`, `.claude/` or `.cursor/`. Never run `uv`, `python`, `pytest`, the scaffold, a scenario, an executing MCP tool, or a call to an external system.
-8. **Cite owners.** Every platform capability named in a draft or a reply cites its owner path from the capability inventory `docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.json` (fallback: master plan §5 seed, labelled "seed, not re-pinned"). No owner path, no capability. The owner path is extracted from the row's `code_path` by the rule in `sfx-resolve` (step 3).
-9. **STOP before SFX-P5.** Approve, Build, Run, Catalog and Timeline have no v0 path. Say that they need the SFX-P5+ service, CLI and MCP (after ARCH-FREEZE CLOSED and GATE-SFX-ENTRY), name the planned operation, and stop. Never emulate them.
+8. **Cite owners.** Every platform capability named in a draft or a reply cites its owner path from the capability inventory `docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.json` (fallback: the seed the task cites, labelled "seed, not re-pinned"). No owner path, no capability. The owner path is extracted from the row's `code_path` by the rule in `sfx-resolve` (step 3).
+9. **STOP before the service-backed steps.** Approve, Build, Run, Catalog and Timeline have no v0 path. Say that they need the full service, CLI and MCP (not available to this toolkit), name the planned operation, and stop. Never emulate them.
 
 ## Draft conventions (v0, no tooling yet)
 
@@ -25,10 +26,10 @@ Applies whenever an `sfx-*` skill or an SFX persona brief (`agent-env/agents/sfx
 - **Clock:** `created_at` is the current UTC time taken from the tool context or from the read-only shell command `date -u` (that command is allowed; it is not a runtime). Never an invented time; use `000000` for unknown fractional digits; times do not go backwards across drafts of one session.
 - **Arrays:** an array whose schema description names a sort key is a set (`inferred_facts` by `fact_id`, `resolutions` by `requirement_id`, `capability_bindings` by `binding_id`, `tool_allowlist` by `tool_id`) and is sorted by it. Every other array is ordered: write it in the order its skill prescribes (specification order for derived lists, `active_artifact_refs` by `schema_id`) and keep that order.
 - **Blocking:** `open_questions.md` rows are `Q-<nn>` (questions for the user) or `IQ-<nn>` (inventory or platform gaps), each with `blocking_for`: `draft` (stops the next drafting step; ask now), `build` (drafting continues, but it must be closed before any Approve or Build) or `none`. Every `UNRESOLVED` requirement has an `IQ` row with `blocking_for` `build` or `draft`. Every open id, whatever its `blocking_for`, is listed in `pending_question_ids`, so no blocker is invisible. A draft set with a `build` blocker is never described as ready.
-- **Digest:** write every `canonical_digest` (top level and inside each `artifact_version_ref`) as `sha256:` followed by 64 zeros, meaning "not computed". Never compute or guess a digest. The SFX-P5 canonicalizer computes it later (RFC 8785 + SHA-256 of the parsed model); the top-level field is excluded from its own digest (CF-2).
+- **Digest:** write every `canonical_digest` (top level and inside each `artifact_version_ref`) as `sha256:` followed by 64 zeros, meaning "not computed". Never compute or guess a digest. The canonicalizer of the full service computes it later (RFC 8785 + SHA-256 of the parsed model); the top-level field is excluded from its own digest (CF-2).
 - **Envelope placeholders:** `tenant_id` and `workspace_id` `local` unless the user names ids; `work_item_id` `local:<slug>`; `scenario_id` `<slug>`; `artifact_id` `<slug>:<name>`; `version` starts at 1; `created_by` `{"actor_kind": "AGENT", "principal_id": "sfx-ide-agent"}`; human answers use `{"actor_kind": "HUMAN", "principal_id": "local-user"}`.
 - **New versions:** before revising a contract draft, write the current file to `versions/<name>.v1.version-<n>.json`, then write the new draft with `version` + 1. Never overwrite history. Only `sfx_session_state.v1.json` (a resume cursor) is rewritten in place, with `version` + 1.
-- **Validation by reading:** check the draft against its schema (`required`, closed properties, `const`, `enum`, `pattern`, integer bounds, `$defs`). List every deviation in the step's companion note. Tool validation (`sfx validate`) arrives with SFX-P5-07.
+- **Validation by reading:** check the draft against its schema (`required`, closed properties, `const`, `enum`, `pattern`, integer bounds, `$defs`). List every deviation in the step's companion note. Tool validation (`sfx validate`) arrives with the full service.
 - **Draft status** lives in `sfx_session_state.v1.json` (`door: IDE`, `lifecycle_state_snapshot: DRAFT`). The authoritative lifecycle record does not exist in v0.
 
 Cursor may list each `sfx-*` skill twice (`.cursor/skills/` and `.claude/skills/`). Both entries point to the same canonical file in `agent-env/skills/`; use either. Every skill resumes from the drafts, so running one twice is harmless.

@@ -477,7 +477,7 @@ def validate_coordination_push(
         if not delta.startswith("A\t") or "\n" in delta:
             return "Coordination publication must add exactly one new artifact, not modify existing files."
         path = delta[2:]
-        if not fxc.ARTIFACT_PATH.fullmatch(path) or path.rsplit("/", 1)[1] != f"{artifact}.md":
+        if not fxc.artifact_path_valid(path, root) or path.rsplit("/", 1)[1] != f"{artifact}.md":
             return f"Expected exactly one new coordination {artifact}.md."
         if expected_path is not None and path != expected_path:
             return "Coordination artifact is outside the assigned task."

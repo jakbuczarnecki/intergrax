@@ -3,11 +3,11 @@
 Tickets: [`T-IGX-103-A`](../../../../governance/tickets/T-IGX-103-A.md) (local tooling),
 [`T-IGX-103-B`](../../../../governance/tickets/T-IGX-103-B.md) (team rollout, read hook, multi-root measurement).
 Context inventory: [`TOKEN_ECONOMY_CONTEXT_INVENTORY.md`](TOKEN_ECONOMY_CONTEXT_INVENTORY.md).
-Adapted from the Motiva OS DEVOS-TOKEN-X pilot.
+Adapted from an earlier token-economy pilot.
 
 This page is **runtime-specific** (Claude Code). DevOS and SDD stay model-, vendor- and runtime-neutral: nothing
 here changes `agent-env/`, the generated `.claude/agents/*`, security hooks,
-authorization, publication, IIAC, EVOL-X or quality gates. Model routing lives only in the local launcher profile
+authorization, publication, IIAC or quality gates. Model routing lives only in the local launcher profile
 and in the orchestrator's explicit dispatch arguments.
 
 ## Components

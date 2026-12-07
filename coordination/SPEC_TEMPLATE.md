@@ -20,7 +20,7 @@ This is an executable assignment under INTEGRAX SDD File Exchange, not a proposa
 - Authorized executor role: <eligible top-level role under current runtime policy; never a fixed model or vendor>
 - Readiness: <owned workspace, environment profile, publication prerequisite>
 
-Acceptance record by domain: AF -> `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md` FRZ row; EC -> `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` or `EQO_MASTER_CLOSURE_MATRIX.md` row; II -> `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` II-W* row; AHE -> `docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` row. Name an existing row; never invent an ID. `Skills and roles` and `Authorized executor role` are optional fields (the validator does not require them); keep them when the task needs specific skills or a restricted runtime.
+Acceptance record: an existing register row the task names; never invent an ID. `Skills and roles` and `Authorized executor role` are optional fields (the validator does not require them); keep them when the task needs specific skills or a restricted runtime.
 
 ## 2. Objective
 <Final behavior, actual gap, benefit and roadmap requirement. Say whether this is new delivery or verification of existing behavior.>

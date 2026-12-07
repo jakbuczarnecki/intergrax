@@ -250,6 +250,6 @@ def test_cursor_dispatch_is_optional_and_respects_bound_publication() -> None:
     assert "Do not pass a model override unless explicitly" in skill
     assert "one bounded invocation" in skill
     rule = _mdc_body("igx-cursor-direct-execution")
-    assert "D0-3 for W4" in rule
+    assert "binding Operator-only publication decision" in rule
     assert "only when executor publication is authorized" in rule
     assert "top-level Composer" not in rule

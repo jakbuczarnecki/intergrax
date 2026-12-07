@@ -30,8 +30,8 @@ The reviewer is never a current or previous implementer session. The `igx-review
 
 Subagents do not provide organizational independence.
 
-Norm: [`INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md`](../../maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md)
-and the activation record `docs/project/maintainers/qualification/IIAC_POLICY_ACTIVATION_RECORD.json` (the IIAC session
+Norm: the independent-agent certification protocol the task cites
+and the IIAC policy activation record (the IIAC session
 history is recorded there, not here).
 
 ## Implementer stop line

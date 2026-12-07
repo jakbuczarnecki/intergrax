@@ -19,7 +19,7 @@ Audit / implement / closeout: one domain pair per chat. **Delivery batch:** trac
 
 ## Domain read scope (when I1 allows load)
 
-- **Read:** arch hub read-scope block + plan hub read-scope + **one** satellite (`docs/project/maintainers/plans/satellites/` or `docs/project/architecture/satellites/`).
+- **Read:** arch hub read-scope block + plan hub read-scope + **one** satellite plan the task cites.
 - **Audits:** follow `docs/audit_results/AUDIT_PROTOCOL.md`; load campaign result files only when operator cites them.
 - **Max:** one file >5k tok per session unless RESUME cites more.
 
@@ -30,7 +30,7 @@ Tier-0 intergrax/ · Tier-1 runtime/ · Tier-2 agents/ · Tier-3 applications/
 intergrax/ ↛ agents/|applications/   agents/ ↛ applications/
 ```
 
-Default scope: gate maintenance `docs/project/maintainers/plans/PLATFORM_FOUNDATION.md` hub. Phase K / §6.3 only with explicit operator approval.
+Default scope: the plan the task cites. Anything beyond it only with explicit operator approval.
 
 Repository artifacts: English. Operator chat: session language. Commit and integrate inside the ticket scope without asking; after `igx_gov ticket` passes, push the branch (never force) and open the PR without asking; merge stays human (escalate: forbidden action, `/intergrax-core`).
 

@@ -293,7 +293,10 @@ def reconcile(
     rel = Path(report_path)
     rel = rel.resolve().relative_to(repo.resolve()) if rel.is_absolute() else rel
     rel_posix = rel.as_posix()
-    fxc.require(bool(fxc.REPORT_PATH.fullmatch(rel_posix)), "Invalid coordination report path")
+    fxc.require(
+        bool(fxc.REPORT_PATH.fullmatch(rel_posix)) and fxc.artifact_path_valid(rel_posix, repo),
+        "Invalid coordination report path",
+    )
     spec_path = rel_posix.removesuffix("REPORT.md") + "SPEC.md"
     fxc.require(fxc.git_ok(repo, "rev-parse", "--verify", "-q", f"{target}^{{commit}}"), f"Unknown target ref {target}")
     base: dict[str, Any] = {

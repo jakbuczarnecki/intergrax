@@ -1,16 +1,16 @@
 > Historical. Superseded by [CURSOR_SOFTWARE_FACTORY.md](./CURSOR_SOFTWARE_FACTORY.md) for the execution loop; not a description of the current system ([ARCHITECTURE.md](./ARCHITECTURE.md)).
 
-# Cursor-only integrator — OD-AF-INT A
+# Cursor-only integrator
 
-**Authority:** operator-supplied `Approved: OD-AF-INT A` (2026-11-22). This is **not** a certification verdict or permission to change Claude Code.
+**Authority:** the Operator authorization record `.cursor/publication/integration_authorization.json` (decision and exact targets with kind, read from canonical `development`; missing or invalid means no authority). This is **not** a certification verdict or permission to change Claude Code.
 
 **Agent:** Grok orchestrates; classic Composer 2.5 `igx-implementer` implements in isolated worktrees; `igx-reviewer` independently reviews; `igx-integrator` publishes/merges only an accepted SHA-bound packet.
 
 ## Boundaries
 
-- Product code PRs → `arch-freeze/rw-train`; docs/ticket PRs → `development` only.
-- Never merge train into development through the integrator (FCS remains operator-only).
-- No `main`, freeze ladder G2/R/FCS/M3, IIAC activation, FRZ promotions, roadmap, GitHub settings, admin/force, or changes under `.claude/`, `agent-env/`.
+- Only the targets and kinds in the authorization record.
+- Never merge an integration train into `development` through the integrator (operator-only).
+- No `main`, IIAC activation, certification or closure claims, roadmap documents, GitHub settings, admin/force, or changes under `.claude/`, `agent-env/`.
 - All existing Claude Code agents, settings, model routing and runtime rights stay unchanged.
 - No direct remote mutation commands in Cursor agents; `beforeShellExecution` rejects them. This hook is defense in depth, **not** a server-enforced security boundary.
 
@@ -20,9 +20,9 @@ Create locally in the isolated integration worktree, with a separate review JSON
 
 ```json
 {
-  "operator_decision": "Approved: OD-AF-INT A",
-  "target": "arch-freeze/rw-train",
-  "kind": "product",
+  "operator_decision": "<decision string of the authorization record>",
+  "target": "<a target of the authorization record>",
+  "kind": "<that target's kind: docs or product>",
   "branch": "af2/example-task",
   "head_sha": "<40-char candidate SHA>",
   "base_sha": "<40-char current target SHA>",
@@ -46,7 +46,7 @@ Reviewer report JSON must include `head_sha`, `reviewer` and `verdict`, matching
 ## Lifecycle
 
 1. Grok obtains accepted worker commit(s), an approved ticket and explicit independent review at the exact candidate SHA.
-2. Grok prepares the packet in the integrator's isolated worktree. Do not modify the main checkout. An RW train worktree predating OD-AF-INT A does not contain the runner; use an absolute path to the runner from the updated development checkout, with the **current working directory still set to the RW train worktree**. Approved tickets absent from the older train can be read from the published `development` via GitHub API.
+2. Grok prepares the packet in the integrator's isolated worktree. Do not modify the main checkout. An integration-train worktree predating the runner does not contain it; use an absolute path to the runner from the updated development checkout, with the **current working directory still set to the train worktree**. Approved tickets absent from the older train can be read from the published `development` via GitHub API.
 3. Integrator checks with `python scripts/cursor/igx_integrator.py validate --packet .tmp/proof/example/packet.json`.
 4. `python scripts/cursor/igx_integrator.py publish --packet .tmp/proof/example/packet.json` non-force pushes the candidate branch and opens its PR.
 5. After required CI is green on that PR's current SHA, `python scripts/cursor/igx_integrator.py merge --packet .tmp/proof/example/packet.json` verifies all invariants and uses `gh pr merge --merge --match-head-commit`.
@@ -66,7 +66,7 @@ The legacy `stop` hook that read the conversation transcript and auto-submitted 
 - Cursor-local policy: `.cursor/rules/igx-factory.mdc` and `.cursor/skills/igx-native-run-plan/SKILL.md`.
 - Legacy Cursor `/igx-run-plan` is an automatically generated **alias** to the native skill; the Claude alias still points to the canonical `agent-env/` implementation.
 - Grok uses native typed Tasks with explicit `composer-2.5`, foreground for dependencies, parallel background for independent tasks, then consumes the parent-session completion events, verifies results and advances to the next READY node.
-- OD-AF-INT A and its exact-SHA, ticket, reviewer, CI and protected-target restrictions remain unchanged. No new authority is granted.
+- The authorization record and its exact-SHA, ticket, reviewer, CI and protected-target restrictions remain unchanged. No new authority is granted.
 
 ### Acceptance (one representative workflow; no artificial T1–T8 loop)
 

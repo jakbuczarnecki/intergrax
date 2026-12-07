@@ -588,6 +588,19 @@ def _splice_claude_md(current: str, block: str) -> str | None:
     return current[:start] + block + current[end + len(BLOCK_END) :]
 
 
+def neutrality_problems() -> list[str]:
+    """Roadmap Neutrality Gate findings (see scripts/governance/roadmap_neutrality.py)."""
+    try:
+        from scripts.governance import roadmap_neutrality
+    except ImportError:  # executed as a script: scripts/governance is on sys.path
+        import roadmap_neutrality  # type: ignore[no-redef]
+
+    failing, owned = roadmap_neutrality.scan_all(_CLAUDE_MD.parent)
+    for notice in owned:  # Operator-owned (hash-pinned) files: informational, never failing
+        print(f"[NOTICE] {notice.render()}")
+    return [finding.render() for finding in failing]
+
+
 def run(*, check: bool) -> int:
     try:
         expected = expected_files()
@@ -628,6 +641,7 @@ def run(*, check: bool) -> int:
     if check:
         if _CLAUDE_MD.is_file():
             problems += size_problems()
+        problems += neutrality_problems()
         if problems:
             print("[ERROR] sync_agent_env --check: adapters drifted from agent-env/ SSOT:", file=sys.stderr)
             for item in problems:
