@@ -9,7 +9,7 @@ import os
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
@@ -271,6 +271,20 @@ def resolve_harness_authenticated_principal(
         x_api_key=x_api_key,
         authorization=authorization,
     )
+
+
+def require_harness_authenticated_principal(
+    principal: Annotated[
+        HarnessAuthenticatedPrincipal | None,
+        Depends(resolve_harness_authenticated_principal),
+    ],
+) -> None:
+    """Refuse a request that no credential authority has verified (fail-closed hosts)."""
+    if principal is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authenticated_principal_required",
+        )
 
 
 def require_harness_auth(
