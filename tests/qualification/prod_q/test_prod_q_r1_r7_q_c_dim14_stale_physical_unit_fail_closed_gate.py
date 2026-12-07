@@ -270,6 +270,7 @@ def test_c_dim14_03_strict_startup_fails_after_physical_loss(
                 governance=governance,
                 deployment_adapter=adapter,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
 
@@ -369,6 +370,9 @@ def test_c_dim14_05_repeated_restart_attempts_remain_fail_closed(
                     governance=governance,
                     deployment_adapter=adapter,
                     composition_builder=composition_builder,
+                    application_composition=d4._qualification_application_composition(
+                        storage.agent_distribution_db.parent
+                    ),
                     missing_continuation_file_policy="empty",
                 )
             _assert_production_slot_released()
@@ -421,6 +425,7 @@ def test_c_dim14_06_fresh_adapter_cannot_attest_durable_active(
             governance=governance,
             deployment_adapter=fresh_adapter,
             composition_builder=composition_builder,
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
 

@@ -11,7 +11,12 @@ from typing import TYPE_CHECKING
 
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
 from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
-from intergrax.agent_distribution.runtime_revision import MaterializationTopology
+from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
+from intergrax.agent_distribution.revision_trust_admission import (
+    assert_revision_packages_trust_admissible,
+)
+from intergrax.agent_distribution.runtime_revision import MaterializationTopology, RuntimeRevision
+from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedDeploymentError,
     VenvBundleColocatedRuntimeDeploymentAdapter,
@@ -61,6 +66,7 @@ from intergrax.applications._shared.production_registry_projection_input_bundle 
 )
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
 from intergrax.applications._shared.serving_runtime_handoff import ServingRuntimeHandoff
+from intergrax.applications._shared.strict_serving_package_trust import StrictServingPackageTrust
 from intergrax.applications._shared.venv_bundle_colocated_serving_unit_runtime_accessor import (
     VenvBundleColocatedServingUnitRuntimeAccessor,
 )
@@ -367,6 +373,43 @@ def _bind_serving_handoff_for_environment(
     )
 
 
+def _serving_revision_admission_builder(
+    serving_package_trust: StrictServingPackageTrust | None,
+) -> Callable[
+    [ProductionProcessComposition, SqliteAgentDistributionStoreBundle],
+    Callable[[RuntimeRevision], None],
+]:
+    """Trust admission of the ACTIVE revision: composed admin service, else operator trust sources."""
+
+    def _build(
+        composition: ProductionProcessComposition,
+        durable_store_bundle: SqliteAgentDistributionStoreBundle,
+    ) -> Callable[[RuntimeRevision], None]:
+        capability_runtime = composition.agent_capability_runtime
+        if capability_runtime is not None:
+            return capability_runtime.admin_service.assert_revision_trust_admissible
+
+        def _admit(revision: RuntimeRevision) -> None:
+            if serving_package_trust is None:
+                raise RevisionTrustAdmissionNotComposedError(
+                    "revision trust admission is NOT_COMPOSED; strict production serving requires "
+                    "application_composition or serving_package_trust",
+                )
+            assert_revision_packages_trust_admissible(
+                revision,
+                roster_authority=composition.agent_platform_runtime.effective_roster_authority,
+                installation_store=durable_store_bundle.installation_store,
+                coordinator=AgentPackageTrustCoordinator(),
+                revocation_state=serving_package_trust.revocation_state_source(),
+                policy=serving_package_trust.policy_source(),
+                evaluated_at=serving_package_trust.evaluation_time_source(),
+            )
+
+        return _admit
+
+    return _build
+
+
 def open_strict_production_serving_session(
     *,
     storage: StrictProductionProcessStorage,
@@ -386,6 +429,7 @@ def open_strict_production_serving_session(
     ]
     | None = None,
     owned_governed_external_work_host_store_bundle: (OwnedGovernedExternalWorkHostStoreBundle | None) = None,
+    serving_package_trust: StrictServingPackageTrust | None = None,
 ) -> StrictProductionServingSession:
     """
     Open one strict production serving session: lifecycle, reconciliation, handoff binding.
@@ -396,7 +440,15 @@ def open_strict_production_serving_session(
     A lab ``package_trust`` composition admits unsigned packages and has an empty revocation
     state, so it is refused here. Activation also requires composed trust admission, which only
     ``application_composition`` provides.
+
+    The ACTIVE revision is re-checked for trust and revocation before its serving unit is
+    reconciled, by the composed admin service or else over ``serving_package_trust``; with neither
+    the session is refused. The check runs at open only, not per request.
     """
+    if application_composition is not None and serving_package_trust is not None:
+        raise StrictProductionServingLauncherError(
+            "application_composition and serving_package_trust are mutually exclusive trust sources",
+        )
     if application_composition is not None and application_composition.admin_config.package_trust.is_lab:
         raise StrictProductionServingLauncherError(
             "strict production serving refuses a lab package_trust composition",
@@ -431,6 +483,7 @@ def open_strict_production_serving_session(
                 composition_builder=composition_builder,
                 owned_governed_external_work_host_store_bundle=(owned_governed_external_work_host_store_bundle),
                 serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
+                serving_revision_admission_builder=_serving_revision_admission_builder(serving_package_trust),
             )
         except ProductionServingReconciliationError as reconcile_exc:
             raise StrictProductionServingLauncherError(str(reconcile_exc)) from reconcile_exc

@@ -7,22 +7,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from governed_contractor_application.host.governed_external_work_host_stores import (
-    GovernedExternalWorkHostStoreBundle,
+from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
+from intergrax.applications._shared.production_agent_capability_runtime import (
+    AgentCapabilityApplicationComposition,
 )
-from governed_contractor_application.host.sqlite_governed_external_work_host_store_bundle import (
-    SQLiteGovernedExternalWorkHostStoreBackend,
-    open_sqlite_governed_external_work_host_store_bundle_at,
-)
-from intergrax.applications._shared.production_process_composition import (
-    ProductionProcessComposition,
-)
-from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.applications._shared.production_control_plane_governance_wiring import (
     ProductionControlPlaneGovernance,
 )
 from intergrax.applications._shared.production_execution_continuation_store import (
     MissingContinuationFilePolicy,
+)
+from intergrax.applications._shared.production_process_composition import (
+    ProductionProcessComposition,
 )
 from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionActivationIntent,
@@ -31,12 +27,18 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionServingSession,
     open_strict_production_serving_session,
 )
-from intergrax.agent_distribution.deployment import RuntimeDeploymentAdapter
-from intergrax.applications._shared.production_agent_capability_runtime import (
-    AgentCapabilityApplicationComposition,
-)
+from intergrax.applications._shared.strict_serving_package_trust import StrictServingPackageTrust
+from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
+)
+
+from governed_contractor_application.host.governed_external_work_host_stores import (
+    GovernedExternalWorkHostStoreBundle,
+)
+from governed_contractor_application.host.sqlite_governed_external_work_host_store_bundle import (
+    SQLiteGovernedExternalWorkHostStoreBackend,
+    open_sqlite_governed_external_work_host_store_bundle_at,
 )
 
 
@@ -86,6 +88,7 @@ def open_gca_strict_production_serving_session(
     activation_intent: StrictProductionActivationIntent | None = None,
     missing_continuation_file_policy: MissingContinuationFilePolicy = "fail",
     application_composition: AgentCapabilityApplicationComposition | None = None,
+    serving_package_trust: StrictServingPackageTrust | None = None,
 ) -> tuple[StrictProductionServingSession, SQLiteGovernedExternalWorkHostStoreBackend]:
     """Open strict production serving with durable SQLite GCA host stores."""
     owned_gca = open_owned_sqlite_governed_external_work_host_stores(
@@ -102,6 +105,7 @@ def open_gca_strict_production_serving_session(
             application_composition=application_composition,
             composition_builder=build_strict_durable_gca_composition_builder(owned_gca),
             owned_governed_external_work_host_store_bundle=owned_gca,
+            serving_package_trust=serving_package_trust,
         )
     except BaseException:
         owned_gca.close()
