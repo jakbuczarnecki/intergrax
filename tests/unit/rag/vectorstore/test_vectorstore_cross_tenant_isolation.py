@@ -19,6 +19,7 @@ from intergrax.integrations.providers.vector_store.lancedb.bundle import create_
 from intergrax.integrations.providers.vector_store.pgvector.rag_store import PgVectorRagStore
 from intergrax.integrations.providers.vector_store.qdrant.rag_store import QdrantConfig, QdrantVectorStore
 from intergrax.integrations.providers.vector_store.typesense.bundle import create_typesense_vector_store
+from intergrax.integrations.providers.vector_store.weaviate import rag_store as weaviate_rag_store
 from intergrax.integrations.providers.vector_store.weaviate.rag_store import (
     WeaviateConfig,
     WeaviateVectorStore,
@@ -199,6 +200,52 @@ class _FakeChromaClient:
 _CHROMA_FAKE_CLIENT = _FakeChromaClient()
 
 
+class _FakeWeaviateTenantCollection:
+    """One tenant partition of a multi-tenant Weaviate collection."""
+
+    def __init__(self) -> None:
+        self.rows: dict[str, dict[str, Any]] = {}
+        self.data = self
+        self.query = self
+
+    def insert(self, *, properties: dict[str, Any], vector: list[float], uuid: str) -> None:
+        del vector
+        self.rows[uuid] = dict(properties)
+
+    def hybrid(self, *, limit: int, **_: Any) -> Any:
+        objects = [
+            type("Object", (), {"uuid": row_id, "properties": dict(props), "metadata": None})()
+            for row_id, props in list(self.rows.items())[:limit]
+        ]
+        return type("Response", (), {"objects": objects})()
+
+
+class _FakeWeaviateCollection:
+    def __init__(self) -> None:
+        self.partitions: dict[str, _FakeWeaviateTenantCollection] = {}
+
+    def with_tenant(self, tenant_id: str) -> _FakeWeaviateTenantCollection:
+        return self.partitions.setdefault(tenant_id, _FakeWeaviateTenantCollection())
+
+
+class _FakeWeaviateClient:
+    def __init__(self) -> None:
+        self.by_name: dict[str, _FakeWeaviateCollection] = {}
+
+
+_WEAVIATE_FAKE_CLIENT = _FakeWeaviateClient()
+
+
+@pytest.fixture(autouse=True)
+def _fake_weaviate_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The schema bootstrap needs the weaviate SDK; the fake client serves collections directly."""
+    monkeypatch.setattr(
+        weaviate_rag_store,
+        "ensure_weaviate_collection",
+        lambda client, cfg: client.by_name.setdefault(cfg.collection_name, _FakeWeaviateCollection()),
+    )
+
+
 def _factory_inmemory(tenant_id: str, collection_name: str) -> VectorStore:
     del collection_name
     return InMemoryVectorStore(tenant_id=tenant_id)
@@ -212,7 +259,7 @@ def _factory_pgvector(tenant_id: str, collection_name: str) -> VectorStore:
 def _factory_weaviate(tenant_id: str, collection_name: str) -> VectorStore:
     return WeaviateVectorStore(
         WeaviateConfig(collection_name=collection_name, tenant_id=tenant_id),
-        client=None,
+        client=_WEAVIATE_FAKE_CLIENT,
     )
 
 
