@@ -16,13 +16,15 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
   another plan and ``stop`` are refused unless ``--session`` names the recorded owner or ``--takeover`` is given;
   restarting the same plan keeps the owner;
 * a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
-* allow when that text starts with ``WAITING:`` (the plan stays active);
+* ``WAITING:`` passes only when no unblocked open step remains (the plan stays active); with one it is blocked once
+  (``waited`` = signature; the identical WAITING again passes). Mark a waiting step ``- [!] <step> - waiting: <who>``;
+* the signature is the plan path plus the ordered mark vector; ``escalated``/``waited``/``bad_escalation`` are
+  carried only while it is unchanged, and no marker suppresses plain stops or ``PLAN COMPLETE``;
 * an ``ESCALATION:`` without one of the five Operator types (architecture, scope-cost, contradiction,
   forbidden-action, missing-access) is blocked once; the same stop again passes (no loop);
 * ``ESCALATION:`` while an unblocked open step remains is blocked once ("mark the escalated step ``- [!]`` and
-  continue with the next independent step"); otherwise allowed (the plan stays active). An allowed escalation is
-  persisted: while the checkboxes are unchanged no further stop is blocked and no new escalation is demanded (a
-  checkbox change resumes the guard);
+  continue with the next independent step") and persisted; the identical ESCALATION again passes silently, while
+  plain stops keep being continued; with no unblocked open step it is allowed (the plan stays active);
 * ``PLAN COMPLETE`` clears the active plan only when every step is done; with an unblocked open step it is blocked
   with the open step named, and with a blocked ``- [!]`` step it is refused (the plan stays active: report
   ``ESCALATION: <type>`` or ``WAITING: <operator action>`` or finish the blocked step);
@@ -275,6 +277,13 @@ def _cursor_module():
     return igx_cursor_stop
 
 
+def _signature(plan: Path, steps: list[tuple[bool, str]]) -> str:
+    """Plan path plus the ordered mark vector (``' '``/``x``/``!``), so one resolved and one new blocker differ."""
+    marks = _marks_of(plan) if plan.is_file() else []
+    vector = "".join(m for m, _ in marks) if marks else "".join("x" if done else " " for done, _ in steps)
+    return f"{plan}|{vector}"
+
+
 def decide(root: Path, data: dict) -> dict | None:
     """Hook decision as a JSON-able dict, or None to allow silently."""
     if not isinstance(data, dict):
@@ -306,13 +315,28 @@ def decide(root: Path, data: dict) -> dict | None:
         return None
     plan, steps = loaded
     open_steps = _open_unblocked(plan, steps)
-    signature = f"{plan}|{sum(1 for done, _ in steps if done)}|{len(open_steps)}"
-    if state.get("escalated") == signature and not text.startswith("PLAN COMPLETE"):
-        return None  # unchanged blocker already escalated: no re-block until a checkbox changes
+    signature = _signature(plan, steps)
+    keep = {
+        **keep,
+        **{k: signature for k in ("escalated", "waited", "bad_escalation") if state.get(k) == signature},
+    }  # carried only while the checkboxes are unchanged
     if text.startswith("WAITING:"):
-        _save_state(root, keep)
-        return None
-    if text.startswith("ESCALATION:") and not _escalation_type_ok(text) and state.get("bad_escalation") != signature:
+        if not open_steps or state.get("waited") == signature:
+            _save_state(root, keep)
+            return None
+        _save_state(root, {**keep, "waited": signature})
+        return {
+            "decision": "block",
+            "reason": (
+                f"WAITING refused: unblocked open step: {open_steps[0][:160]}. Continue it or another independent "
+                "open step; mark a step that waits on an executor, reviewer, CI, external operation or Operator "
+                "decision `- [!] <step> - waiting: <who>`. WAITING passes when no unblocked open step remains."
+            ),
+        }
+    if text.startswith("ESCALATION:") and not _escalation_type_ok(text):
+        if state.get("bad_escalation") == signature:
+            _save_state(root, keep)
+            return None
         _save_state(root, {**keep, "bad_escalation": signature})
         reason = (
             "Not an Operator escalation type. Decide procedural choices (review recording, tests, retry, next task, "
@@ -380,7 +404,11 @@ def decide(root: Path, data: dict) -> dict | None:
             "`- [!] <step> - <reason>` when blocked, and continue."
         )
     else:
-        reason = f"Open plan step: {open_steps[0][:160]}. Continue; stop only with ESCALATION: <type> or PLAN COMPLETE."
+        reason = (
+            f"Open plan step: {open_steps[0][:160]}. Continue; a step waiting on an executor, reviewer, CI or the "
+            "Operator is `- [!] <step> - waiting: <who>`; stop only with ESCALATION: <type>, WAITING: (no unblocked "
+            "step left) or PLAN COMPLETE."
+        )
     result = {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
     _save_state(
         root,
@@ -592,7 +620,8 @@ def cli(argv: list[str]) -> int:
             sys.stdout.write("no active plan\n")
             return 0
         nxt = next(iter(_open_unblocked(loaded[0], loaded[1])), None)
-        sys.stdout.write(f"active plan: {loaded[0]}; next open step: {nxt or 'none'}\n")
+        owner = str(_load_state(root).get("owner") or "") or "unbound"
+        sys.stdout.write(f"active plan: {loaded[0]}; next open step: {nxt or 'none'}; owner {owner}\n")
         return 0
     sys.stderr.write(
         "usage: igx_stop_guard.py [start <plan.md> | stop | cancel | status | autostart] [--session <id>]\n"

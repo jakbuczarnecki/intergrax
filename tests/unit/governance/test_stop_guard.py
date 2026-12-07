@@ -93,7 +93,15 @@ def test_escalation_without_unblocked_open_step_is_allowed(root: Path) -> None:
 
 
 def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - waiting: CI on PR 42\n", encoding="utf-8")
     assert _stop(root, "WAITING: CI on PR 42\n- resume when green") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_waiting_with_open_step_is_blocked_once(root: Path) -> None:
+    out = _stop(root, "WAITING: CI on PR 42")
+    assert _blocked(out) and "step two" in out["reason"] and "WAITING refused" in out["reason"]
+    assert _stop(root, "WAITING: CI on PR 42") == {}
     assert (root / ACTIVE).is_file()
 
 
