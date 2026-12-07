@@ -33,6 +33,8 @@ Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 - `intergrax/contracts/preventive/actions/safety.py`
 - `intergrax/contracts/self_healing/safety.py`
 - `tests/qualification/ebh_5/_sqlite_touchpoint_registry.py`
+- `tests/qualification/ebh_5/test_ebh_5_proof_integrity_gates.py`
+- `tests/unit/architecture/test_rw_typ_ratchet_new_object_fails.py`
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim13_strict_process_restart_recovery_gate.py`
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim2_dim3_artifact_digest_and_serving_attestation.py`
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim7_integrated_adversarial_gate.py`
