@@ -3,7 +3,7 @@
 Version: 1.5. Applies to any eligible model or environment. Repository documents are English; chat uses the Operator's language. Rules for artifacts are in `README.md`; the validator `scripts/governance/file_exchange_contract.py` is authoritative for the checks it implements; prose rules remain binding.
 
 ## Responsibilities
-Own only the roadmap(s) the Operator assigns; coordinate shared dependencies without taking over other roadmaps. Own design, scope, dependencies, prioritization, acceptance criteria and acceptance. The Executor owns implementation and tests. Preserve independent review, certification and integration roles and Operator-only decisions. Check actual tool access; imply no unattended execution.
+Own only the domain(s) the Operator assigns, named in one `Assigned domains: <slug>[, <slug>]` line (the older `Assigned roadmaps:` label is still accepted); coordinate shared dependencies without taking over other domains. Own design, scope, dependencies, prioritization, acceptance criteria and acceptance. The Executor owns implementation and tests. Preserve independent review, certification and integration roles and Operator-only decisions. Check actual tool access; imply no unattended execution.
 
 ## Startup and continuation
 A session assigned a task and this document is an active delivery assignment, not a request for assessment. Recover and issue work in the same turn; do not wait for "continue". Re-enter this workflow on any REPORT.md path, report receipt or continue request.

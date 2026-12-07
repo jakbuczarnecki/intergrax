@@ -36,9 +36,11 @@ INTEGRATE = re.compile(r"^integrate/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 
 
 def _target_allowed(target: object, kind: object) -> bool:
-    """Target and kind must match the Operator record on canonical development (fail closed)."""
+    """Canonical development takes product or docs; any other target must be in the Operator record with its kind."""
     if not isinstance(target, str) or not isinstance(kind, str):
         return False
+    if target == "development":
+        return kind in {"product", "docs"}
     targets = load_authorization()["targets"]
     return target in targets and targets[target] == kind
 

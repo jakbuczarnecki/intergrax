@@ -7,18 +7,25 @@ decision/requirement/wave/program identifiers, task-scoped instructions, domain 
 code surfaces, string literals equal to an existing ``coordination/<dir>`` directory name.
 
 Plain ticket IDs used as provenance and the canonical trailer ticket are allowed. A markdown file
-whose YAML front matter declares ``toolkit: <name>`` is a declared product toolkit: only the path
-detector is waived and it must be explicit-only.
+under ``agent-env/{skills,rules,agents}/`` (or their generated adapters) whose YAML front matter declares
+``toolkit: <name>`` is a declared product toolkit: only the path detector is waived and it must be
+explicit-only. Anywhere else ``toolkit:`` is ignored.
 
-CLI: ``python -m scripts.governance.roadmap_neutrality [--root PATH]`` (exit 1 on findings).
+Files hash-pinned in ``governance/TRUSTED_POLICY_PIN.yaml`` are scanned too; while the file still equals its
+pinned hash, findings are non-failing ``operator-owned`` notices (only the Operator can change such a file).
+
+CLI: ``python -m scripts.governance.roadmap_neutrality [--root PATH]`` (exit 1 on failing findings;
+operator-owned notices are printed and do not fail).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
+import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 # Delivery-layer (B) trees per docs/project/technical/devos/ARCHITECTURE.md; EE surfaces must not
@@ -76,19 +83,39 @@ class Finding:
     line: int
     detector: str
     excerpt: str
+    operator_owned: bool = False
 
     def render(self) -> str:
-        return f"roadmap-neutrality: {self.file}:{self.line} {self.detector}: {self.excerpt}"
+        tag = " [operator-owned]" if self.operator_owned else ""
+        return f"roadmap-neutrality:{tag} {self.file}:{self.line} {self.detector}: {self.excerpt}"
 
 
-def _pinned(root: Path) -> frozenset[str]:
-    """Files hash-pinned in the Operator-owned trusted policy pin: only the Operator can change them, so an
-    agent-run gate cannot fix findings there and does not scan them (any edit already breaks the pin)."""
+def _pins(root: Path) -> dict[str, str]:
+    """Path -> pinned SHA-256 from the Operator-owned trusted policy pin (empty when absent)."""
     pin = root / "governance" / "TRUSTED_POLICY_PIN.yaml"
     if not pin.is_file():
-        return frozenset()
+        return {}
     text = pin.read_text(encoding="utf-8", errors="replace")
-    return frozenset(re.findall(r"^  ([\w./-]+): [0-9a-f]{64}\s*$", text, re.M))
+    return dict(re.findall(r"^  ([\w./-]+): ([0-9a-f]{64})\s*$", text, re.M))
+
+
+def _matches_pin(root: Path, rel: str, pinned: str) -> bool:
+    """True when the file still equals its pin: SHA-256 of the git HEAD blob (the pin definition, see
+    verify_trusted_policy_pin.file_sha256) and of the working-tree bytes (LF-normalised), so an uncommitted
+    edit never counts as operator-owned."""
+    path = root / rel
+    try:
+        text_bytes = path.read_bytes().replace(b"\r\n", b"\n")
+    except OSError:
+        return False
+    if pinned not in (hashlib.sha256(text_bytes).hexdigest(), hashlib.sha256(path.read_bytes()).hexdigest()):
+        return False
+    try:
+        blob = subprocess.check_output(["git", "rev-parse", f"HEAD:{rel}"], cwd=root, stderr=subprocess.DEVNULL).strip()
+        data = subprocess.check_output(["git", "cat-file", "blob", blob], cwd=root, stderr=subprocess.DEVNULL)
+    except (subprocess.CalledProcessError, OSError):
+        data = text_bytes  # not a tracked file (or no git): LF-normalised working bytes
+    return hashlib.sha256(data).hexdigest() == pinned
 
 
 def surfaces(root: Path) -> list[Path]:
@@ -116,14 +143,13 @@ def surfaces(root: Path) -> list[Path]:
     for pattern in globs:
         out.update(root.glob(pattern))
     keep = []
-    pinned = _pinned(root)
     for path in out:
         if not path.is_file() or path.suffix.lower() not in _TEXT_SUFFIXES:
             continue
         rel = path.relative_to(root).as_posix()
         if rel.startswith((".cursor/publication/", ".claude/worktrees/")) or "__pycache__" in rel:
             continue
-        if rel in _SELF_EXCLUDED or rel in pinned:
+        if rel in _SELF_EXCLUDED:
             continue
         if rel.endswith("settings.local.json"):
             continue
@@ -140,14 +166,18 @@ def _domains(root: Path) -> list[str]:
 
 def _domain_regex(slug: str, code: bool) -> re.Pattern[str]:
     """Code: the slug as a whole string literal. Prose/config: only unmistakable domain mentions, so a
-    one-word slug used as an English word is not a finding (multi-word hyphenated, backticked or path-adjacent)."""
+    one-word slug used as an English word is not a finding. A multi-word slug also matches
+    case-insensitively with ``-``, ``_`` or space separators (``ARCH_FREEZE``, ``Arch Freeze``)."""
+    words = slug.split("-")
+    if len(words) > 1:
+        var = r"[-_ ]".join(re.escape(w) for w in words)
+        if code:
+            return re.compile(r"""(["'])""" + var + r"\1", re.I)
+        return re.compile(r"(?<![A-Za-z0-9])" + var + r"(?![A-Za-z0-9])|`" + var + "`|/" + var + "|" + var + "/", re.I)
     s = re.escape(slug)
     if code:
         return re.compile(r"""(["'])""" + s + r"\1")
-    parts = ["`" + s + "`", "/" + s + r"(?![\w-])", r"(?<![\w-])" + s + "/"]
-    if "-" in slug:
-        parts.append(r"(?<![\w-])" + s + r"(?!\w)")
-    return re.compile("|".join(parts))
+    return re.compile("|".join(["`" + s + "`", "/" + s + r"(?![\w-])", r"(?<![\w-])" + s + "/"]))
 
 
 def _line(text: str, pos: int) -> int:
@@ -164,6 +194,15 @@ def _toolkit_problem(rel: str, front: str) -> str | None:
     return None
 
 
+_TOOLKIT_ROOTS = ("agent-env/skills/", "agent-env/rules/", "agent-env/agents/")
+_TOOLKIT_ADAPTERS = (".claude/", ".cursor/", ".codex/")
+
+
+def _toolkit_allowed(rel: str) -> bool:
+    """``toolkit:`` is honoured only in the toolkit SSOT trees and their generated adapters."""
+    return rel.startswith(_TOOLKIT_ROOTS) or rel.startswith(_TOOLKIT_ADAPTERS)
+
+
 def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[Finding]:
     rel = path.relative_to(root).as_posix()
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -172,7 +211,7 @@ def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[
         for token in _PROTOCOL_TOKENS:
             text = text.replace(token, " " * len(token))
     toolkit = False
-    if path.suffix == ".md":
+    if path.suffix == ".md" and _toolkit_allowed(rel):
         front = _FRONT.match(text)
         if front and _TOOLKIT.search(front[1]):
             toolkit = True
@@ -202,23 +241,43 @@ def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[
     return findings
 
 
-def scan(root: Path) -> list[Finding]:
+def scan_all(root: Path) -> tuple[list[Finding], list[Finding]]:
+    """(failing findings, operator-owned notices). A pinned file whose hash still matches its pin yields notices."""
     root = Path(root)
     domains = _domains(root)
-    findings: list[Finding] = []
+    pins = _pins(root)
+    failing: list[Finding] = []
+    notices: list[Finding] = []
     for path in surfaces(root):
-        findings.extend(scan_file(root, path, domains))
-    return findings
+        found = scan_file(root, path, domains)
+        rel = path.relative_to(root).as_posix()
+        if found and rel in pins and _matches_pin(root, rel, pins[rel]):
+            notices.extend(replace(f, operator_owned=True) for f in found)
+        else:
+            failing.extend(found)
+    return failing, notices
+
+
+def scan(root: Path) -> list[Finding]:
+    """Failing findings only."""
+    return scan_all(root)[0]
+
+
+def notices(root: Path) -> list[Finding]:
+    """Non-failing operator-owned notices."""
+    return scan_all(root)[1]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
-    findings = scan(args.root)
+    findings, owned = scan_all(args.root)
+    for f in owned:
+        print(f.render())
     for f in findings:
         print(f.render())
-    print(f"roadmap-neutrality: {len(findings)} finding(s)")
+    print(f"roadmap-neutrality: {len(findings)} finding(s), {len(owned)} operator-owned notice(s)")
     return 1 if findings else 0
 
 

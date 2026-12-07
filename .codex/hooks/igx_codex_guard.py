@@ -160,7 +160,11 @@ def assignment_prompt(data: dict[str, Any], root: Path) -> dict[str, Any]:
             f"Assigned File Exchange Executor: {match[1]}. "
             "Follow .codex/AGENTS.md and the pinned SPEC; verify authority before edits.",
         )
-    roadmaps = re.search(r"^(?:Przypisane roadmapy|Assigned roadmaps):[ \t]*(.+)$", prompt, re.I | re.M)
+    roadmaps = re.search(
+        r"^(?:Przypisane roadmapy|Przypisane domeny|Assigned roadmaps|Assigned domains):[ \t]*(.+)$",
+        prompt,
+        re.I | re.M,
+    )
     if (
         roadmaps
         and re.search(r"Architect\s*/\s*Coordinator", prompt, re.I)

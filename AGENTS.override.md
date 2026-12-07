@@ -192,7 +192,7 @@ in force. If uncertain, preserve the immutable SPEC and have its Coordinator
 issue a successor under existing authority; do not invent a new approval.
 
 Coordinator: follow the canonical Architect / Coordinator instructions for
-assigned roadmaps only. May publish only a new immutable SPEC.md within the
+assigned domains only. May publish only a new immutable SPEC.md within the
 assigned coordination directory via the authorized coordination-only route;
 never product commits, reports for an executor, or approval/certification
 records by virtue of the assignment.

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from scripts.governance import check_file_exchange as cfx  # noqa: E402
+from scripts.governance import file_exchange_accept as acc  # noqa: E402
 from scripts.governance import file_exchange_contract as fxc  # noqa: E402
 from scripts.governance import roadmap_neutrality as gate  # noqa: E402
 
@@ -144,7 +145,7 @@ def test_sync_check_reports_neutrality_finding(monkeypatch: pytest.MonkeyPatch, 
     sync = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sync)
     finding = gate.Finding("agent-env/rules/r.md", 3, "path", "docs/product/x.md")
-    monkeypatch.setattr(gate, "scan", lambda _root: [finding])
+    monkeypatch.setattr(gate, "scan_all", lambda _root: ([finding], []))
     assert sync.neutrality_problems() == ["roadmap-neutrality: agent-env/rules/r.md:3 path: docs/product/x.md"]
 
 
@@ -203,13 +204,106 @@ def test_one_word_slug_as_english_word_is_not_a_finding(tmp_path: Path) -> None:
     assert gate.scan(root) == []
 
 
-def test_pinned_files_are_not_scanned(tmp_path: Path) -> None:
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _pin(root: Path, rel: str, digest: str) -> None:
+    _write(root, "governance/TRUSTED_POLICY_PIN.yaml", f"pins:\n  {rel}: {digest}\n")
+
+
+def test_pinned_file_with_matching_hash_yields_notice_only(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    rel = "governance/agent-control-plane/p.yaml"
+    path = _write(root, rel, "# OD-FOO A\n")
+    assert "decision" in _detectors(root)
+    _pin(root, rel, _digest(path))
+    failing, owned = gate.scan_all(root)
+    assert failing == [] and gate.scan(root) == []
+    assert [f.detector for f in owned] == ["decision"] and owned[0].operator_owned
+    assert "[operator-owned]" in owned[0].render()
+
+
+def test_pinned_file_with_mismatching_hash_fails(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    rel = "governance/agent-control-plane/p.yaml"
+    path = _write(root, rel, "# OD-FOO A\n")
+    _pin(root, rel, _digest(path))
+    _write(root, rel, "# OD-FOO A\n# edited\n")
+    failing, owned = gate.scan_all(root)
+    assert [f.detector for f in failing] == ["decision"] and owned == []
+
+
+def test_fake_pin_entry_does_not_silence_a_file(tmp_path: Path) -> None:
     root = _ee_repo(tmp_path)
     _write(root, "governance/agent-control-plane/p.yaml", "# OD-FOO A\n")
+    _pin(root, "governance/agent-control-plane/p.yaml", "a" * 64)
     assert "decision" in _detectors(root)
-    pin = "pins:\n  governance/agent-control-plane/p.yaml: " + "a" * 64 + "\n"
-    _write(root, "governance/TRUSTED_POLICY_PIN.yaml", pin)
+    assert gate.notices(root) == []
+
+
+def test_cli_prints_notices_and_exits_zero(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = _ee_repo(tmp_path)
+    rel = "governance/agent-control-plane/p.yaml"
+    path = _write(root, rel, "# OD-FOO A\n")
+    _pin(root, rel, _digest(path))
+    assert gate.main(["--root", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert "[operator-owned]" in out and "0 finding(s), 1 operator-owned" in out
+
+
+def test_toolkit_waiver_only_in_toolkit_trees(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    body = "Uses docs/product/schemas/a.json\n"
+    _write(root, "coordination/NOTE.md", "---\ntoolkit: tk\n---\n" + body)
+    assert "path" in _detectors(root)
+    _write(root, "coordination/NOTE.md", "x\n")
+    _write(root, "docs/project/technical/devos/T.md", "---\ntoolkit: tk\n---\n" + body)
+    assert "path" in _detectors(root)
+    _write(root, "docs/project/technical/devos/T.md", "x\n")
+    _write(root, ".claude/skills/t/SKILL.md", "---\ntoolkit: tk\ndisable-model-invocation: true\n---\n" + body)
+    assert "path" not in _detectors(root)
+
+
+@pytest.mark.parametrize(
+    "text", ["Read ARCH_FREEZE here.", "Read Arch Freeze here.", "Read ARCH-FREEZE here.", "an arch freeze note"]
+)
+def test_multiword_slug_matches_case_and_separator_variants(tmp_path: Path, text: str) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/arch-freeze/0001-a/SPEC.md", "x\n")
+    _write(root, "agent-env/rules/r.md", text + "\n")
+    assert "domain-literal" in _detectors(root)
+    _write(root, "agent-env/rules/r.md", "Architecture frozen; archfreeze is not a domain.\n")
     assert gate.scan(root) == []
+    _write(root, "scripts/hooks/h.py", 'X = "ARCH_FREEZE"\n')
+    assert "domain-literal" in _detectors(root)
+
+
+def test_one_word_slug_does_not_get_loose_variants(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/solo/0001-a/SPEC.md", "x\n")
+    _write(root, "agent-env/rules/r.md", "SOLO Solo solo work.\n")
+    assert gate.scan(root) == []
+
+
+def test_domain_prefix_fails_closed_on_invalid_prefix_and_collision(tmp_path: Path) -> None:
+    for bad in ("a-b-c-d-e", "1-2", "-"):
+        with pytest.raises(ValueError):
+            cfx.domain_prefix(bad)
+    for slug in ("alpha-beta", "ab"):
+        (tmp_path / "coordination" / slug).mkdir(parents=True)
+    assert cfx.validate_domain_prefixes(tmp_path) == {"alpha-beta": "AB", "ab": "AA"}
+    (tmp_path / "coordination" / "apple-banana").mkdir()
+    with pytest.raises(ValueError, match="same task-ID prefix"):
+        cfx.validate_domain_prefixes(tmp_path)
+
+
+def test_artifact_path_needs_existing_domain(tmp_path: Path) -> None:
+    (tmp_path / "coordination" / "known").mkdir(parents=True)
+    assert fxc.artifact_path_valid("coordination/known/0001-a/REPORT.md", tmp_path)
+    assert not fxc.artifact_path_valid("coordination/ghost/0001-a/REPORT.md", tmp_path)
+    with pytest.raises(ValueError, match="Invalid coordination report path"):
+        acc.reconcile(tmp_path, "coordination/ghost/0001-a/REPORT.md", None, "development", ())
 
 
 def test_scanned_surfaces_include_control_plane_and_ci_scripts(tmp_path: Path) -> None:

@@ -273,7 +273,24 @@ def domain_prefix(domain: str) -> str:
     Initials of the hyphen-separated words; a single-word slug uses its first letter twice.
     """
     parts = [p for p in domain.split("-") if p]
-    return (parts[0][0] * 2 if len(parts) == 1 else "".join(p[0] for p in parts)).upper()
+    prefix = (parts[0][0] * 2 if len(parts) == 1 else "".join(p[0] for p in parts)).upper() if parts else ""
+    require(
+        bool(re.fullmatch(r"[A-Z]{2,4}", prefix)),
+        f"Domain {domain!r} derives task-ID prefix {prefix!r} that does not match [A-Z]{{2,4}}",
+    )
+    return prefix
+
+
+def validate_domain_prefixes(root: Path) -> dict[str, str]:
+    """Prefix per existing domain; fails closed when a prefix is invalid or two domains derive the same one."""
+    seen: dict[str, str] = {}
+    for domain in fxc.domains(root):
+        prefix = domain_prefix(domain)
+        require(
+            prefix not in seen, f"Domains {seen.get(prefix)!r} and {domain!r} derive the same task-ID prefix {prefix}"
+        )
+        seen[prefix] = domain
+    return {domain: prefix for prefix, domain in seen.items()}
 
 
 def spec_task_id(spec_path: str) -> str:
@@ -339,6 +356,7 @@ def closed_spec_paths(repo: Path, base: str, spec_paths: list[str]) -> set[str]:
     Anything unproven keeps the SPEC binding, which fails closed (ambiguity or missing evidence).
     """
     base = sha(base)
+    validate_domain_prefixes(repo)
     closed: set[str] = set()
     introduced: dict[str, str] = {}
     for path in spec_paths:

@@ -594,7 +594,10 @@ def neutrality_problems() -> list[str]:
     except ImportError:  # executed as a script: scripts/governance is on sys.path
         import roadmap_neutrality  # type: ignore[no-redef]
 
-    return [finding.render() for finding in roadmap_neutrality.scan(_CLAUDE_MD.parent)]
+    failing, owned = roadmap_neutrality.scan_all(_CLAUDE_MD.parent)
+    for notice in owned:  # Operator-owned (hash-pinned) files: informational, never failing
+        print(f"[NOTICE] {notice.render()}")
+    return [finding.render() for finding in failing]
 
 
 def run(*, check: bool) -> int:

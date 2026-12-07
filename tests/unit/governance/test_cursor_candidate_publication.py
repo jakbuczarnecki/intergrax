@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -93,8 +94,8 @@ def test_schema1_target_must_be_in_operator_record(mod):
 @pytest.mark.parametrize(
     "target,kind,path",
     [
-        ("development", "product", "intergrax/allowed.py"),
         ("arch-freeze/rw-train", "docs", "docs/project/technical/example.md"),
+        ("arch-freeze/rw-train", "other", "docs/project/technical/example.md"),
     ],
 )
 def test_schema1_kind_must_match_operator_record(mod, target, kind, path):
@@ -109,14 +110,55 @@ def test_schema1_missing_operator_record_fails_closed(mod, monkeypatch):
         raise mod.Blocked("integration authorization record missing at canonical development")
 
     monkeypatch.setattr(mod, "load_authorization", missing)
-    for target, kind, path in (
+    p = packet()
+    p.update(target="arch-freeze/rw-train", kind="product", write_set=["intergrax/allowed.py"])
+    with pytest.raises(mod.Blocked, match="record missing"):
+        mod.validate_authorization(p, p["wave"])
+    # canonical development needs no record: product and docs are always allowed there
+    p.update(target="development", kind="docs", write_set=["docs/project/technical/example.md"])
+    mod.validate_authorization(p, p["wave"])
+
+
+@pytest.mark.parametrize(
+    "target,kind,path",
+    [
+        ("development", "product", "intergrax/allowed.py"),
         ("development", "docs", "docs/project/technical/example.md"),
         ("arch-freeze/rw-train", "product", "intergrax/allowed.py"),
-    ):
+    ],
+)
+def test_schema1_accepted_target_kind_pairs(mod, target, kind, path):
+    p = packet()
+    p.update(target=target, kind=kind, write_set=[path])
+    mod.validate_authorization(p, p["wave"])
+
+
+def test_schema1_development_refuses_other_kinds_and_unknown_targets_are_refused(mod):
+    for target, kind in (("development", "other"), ("unknown/branch", "product"), ("unknown/branch", "docs")):
         p = packet()
-        p.update(target=target, kind=kind, write_set=[path])
-        with pytest.raises(mod.Blocked, match="record missing"):
+        p.update(target=target, kind=kind)
+        with pytest.raises(mod.Blocked, match="target/kind"):
             mod.validate_authorization(p, p["wave"])
+
+
+def test_existing_wave_records_still_validate(mod, monkeypatch):
+    """Schema-level check of every committed wave record (no network): schema, target and kind stay valid."""
+    from igx_integrator import parse_authorization
+
+    directory = ROOT / ".cursor" / "publication"
+    auth = json.loads((directory / "integration_authorization.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(mod, "load_authorization", lambda: parse_authorization(auth))
+    records = sorted(p for p in directory.glob("*.json") if p.name != "integration_authorization.json")
+    assert records
+    for path in records:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if record.get("schema") == 1:
+            assert record["mode"] == "CHATGPT_DIRECT_IMPLEMENTATION"
+            assert mod.WORKER.fullmatch(record["branch"])
+            assert mod._target_allowed(record["target"], record["kind"])
+        else:
+            assert record.get("schema") == 2
+            assert record["target"] == "development"
 
 
 @pytest.mark.parametrize(

@@ -522,6 +522,18 @@ def test_codex_coordinator_can_publish_only_new_assigned_spec(exchange_repo):
     assert _push(module, root, "git push origin HEAD:development")
 
 
+@pytest.mark.parametrize("label", ["Assigned domains", "Assigned roadmaps", "Przypisane roadmapy", "Przypisane domeny"])
+def test_codex_coordinator_accepts_both_assignment_labels(exchange_repo, label):
+    module, root, _, _, _, _ = exchange_repo
+    prompt = (
+        "Take the Architect / Coordinator role\n"
+        "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md\n"
+        f"{label}: enterprise-campaign"
+    )
+    assert "Coordinator" in _assign(module, root, prompt)["hookSpecificOutput"]["additionalContext"]
+    assert module.assigned_role(event(root, "PreToolUse"), root)["role"] == "coordinator"
+
+
 def test_codex_report_only_contract_does_not_grant_product_scope(exchange_repo):
     module, _, _, _, _, _ = exchange_repo
     assert module._product_scope("- Publication mode: REPORT_ONLY\n") == (set(), "")
