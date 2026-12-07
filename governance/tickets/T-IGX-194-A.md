@@ -1,7 +1,7 @@
 # T-IGX-194-A | supply chain: catalog entry-point provenance and worker retention composition (T-IGX-051-B delta)
 
 Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
-Mandate: M-002
+Mandate: governance/mandates/M-002.yaml
 Base: origin/development 26dcea239
 
 ## Scope
