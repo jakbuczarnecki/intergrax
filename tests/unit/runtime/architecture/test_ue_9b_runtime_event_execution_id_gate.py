@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.events.runtime_event import RuntimeEvent
 
 pytestmark = pytest.mark.unit
@@ -27,7 +26,7 @@ _RUNTIME_EVENT_PRODUCTION_PATHS = (
     _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "execution" / "graph_executor.py",
     _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "agent_router.py",
     _REPO_ROOT / "intergrax" / "runtime" / "observability" / "trace_scope.py",
-    _REPO_ROOT / "intergrax" / "agents" / "uaep.py",
+    _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "uaep" / "uaep_executor.py",
     _REPO_ROOT / "intergrax" / "contracts" / "runtime_execution_context.py",
 )
 
@@ -60,7 +59,5 @@ def test_runtime_event_has_canonical_execution_id_field() -> None:
 def test_production_runtime_event_emitters_do_not_mint_execution_id() -> None:
     violations: list[str] = []
     for path in _RUNTIME_EVENT_PRODUCTION_PATHS:
-        violations.extend(
-            _collect_forbidden_calls(path, frozenset({"mint_execution_id"}))
-        )
+        violations.extend(_collect_forbidden_calls(path, frozenset({"mint_execution_id"})))
     assert violations == []

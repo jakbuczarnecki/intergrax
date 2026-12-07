@@ -7,12 +7,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationPluginBootstrapTarget,
 )
 from intergrax.runtime.decision_flow import DecisionFlowGate
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.execution._orchestration_backend_access import (
     orchestration_backend_for_execution_engine,
 )
@@ -41,7 +41,7 @@ class HarnessHostInternalCapabilities:
     middleware_pipeline: MiddlewarePipeline
     lifecycle_hook_coordinator: NexusLifecycleHookCoordinator
     plugin_surface: HarnessHostPluginSurface
-    runtime_event_persistence: RuntimeEventPersistence | None
+    runtime_event_persistence: EvidencePersistencePort | None
     plugin_bootstrap_target: HostOrchestrationPluginBootstrapTarget
 
 
