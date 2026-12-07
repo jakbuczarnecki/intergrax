@@ -107,3 +107,9 @@ Session: `INTEGRAX | ARCH-FREEZE | W3 | PT-FC3 | AF-W3-PT-FC3-01`. Base SHA: `f9
 ## Lifecycle state
 
 quality_gate
+
+## Closure review (ARCH-FREEZE W3)
+
+Review: PASS @ 1e59b5f0692eb9609df55ae6b62187426f97e5f2
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+Scope and residuals: fail-closed selectors. Residuals: GR3/GR5 patch ineffective; scaffolds pass notification_adapter=None; G6 audit not done; OpenCV OCR placeholder reports provenance=engine.
