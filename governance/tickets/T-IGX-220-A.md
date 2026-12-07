@@ -25,6 +25,8 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `intergrax/applications/_shared/environment_wiring.py` (tenant id for RAG LLM adapter)
 - `intergrax/runtime/governance/post_run_governance_binding.py`
 - `intergrax/runtime/nexus/nexus_loop.py`
+- `intergrax/runtime/execution/host_task.py` (direct agent terminal point, the real strict HTTP path)
+- `intergrax/runtime/execution/nexus_host_execution.py`
 - `intergrax/runtime/nexus/uaep/uaep_executor.py`
 - `tests/unit/runtime/governance/test_post_run_governance_binding.py`
 - `intergrax/runtime/replay/policy.py`
