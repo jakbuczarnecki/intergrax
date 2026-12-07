@@ -47,7 +47,7 @@ from intergrax.memory.provider_qualification.user_profile_admission_evidence imp
     build_user_profile_admission_evidence_from_durable_qualification,
 )
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
-from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
+from intergrax.runtime.execution.session_host_composition import SQLiteSessionStorage
 from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
     SQLiteOrganizationProfileStore,
 )
