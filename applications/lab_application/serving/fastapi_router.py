@@ -2,40 +2,40 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from intergrax.applications._shared.harness_auth import require_harness_api_key
-from pydantic import BaseModel, Field
-
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
-from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
 from intergrax.applications._shared.task_intake import (
     apply_long_running_enabled,
     apply_orchestration_graph_id,
 )
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import BaseModel, Field
 
 
 class LabRunRequestV1(BaseModel):
     tenant_id: str = "lab"
     user_id: str = "lab-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(min_length=1)
     capability: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
-    graph_id: Optional[str] = None
+    graph_id: str | None = None
     long_running: bool = False
 
 
 class LabRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -91,6 +91,7 @@ def mount_lab_routes(
     registry: AgentRegistryRead,
     prefix: str = "/v1/lab",
     task_enricher: Callable[[Task], Task] | None = None,
+    require_authenticated_principal: bool = False,
 ) -> LabRunService:
     service = LabRunService.from_host_execution(
         host_execution,
@@ -103,7 +104,11 @@ def mount_lab_routes(
     )
 
     @router.post("/run", response_model=LabRunResponseV1)
-    async def lab_run(body: LabRunRequestV1) -> LabRunResponseV1:
+    async def lab_run(request: Request, body: LabRunRequestV1) -> LabRunResponseV1:
+        if require_authenticated_principal:
+            asserted = body.tenant_id if "tenant_id" in body.model_fields_set else None
+            tenant_id = resolve_verified_run_tenant(request, asserted_tenant_id=asserted)
+            body = body.model_copy(update={"tenant_id": tenant_id})
         try:
             return await service.run_task(body)
         except Exception as exc:
