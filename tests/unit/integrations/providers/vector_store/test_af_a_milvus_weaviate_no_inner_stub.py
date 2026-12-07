@@ -10,6 +10,10 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.providers.vector_store.milvus.opens import (
+    HttpIntegrationConfig,
+    open_milvus_vector_store,
+)
 from intergrax.integrations.providers.vector_store.milvus.rag_store import MilvusConfig, MilvusVectorStore
 from intergrax.integrations.providers.vector_store.weaviate.rag_store import (
     WeaviateConfig,
@@ -53,6 +57,19 @@ def test_milvus_add_records_does_not_write_inmemory_stub() -> None:
                 scope=VectorStoreScope(tenant_id="tenant-a"),
             )
     inmemory_spy.assert_not_called()
+
+
+@pytest.mark.parametrize("injected", ["implementation", "store", "store_factory"])
+@pytest.mark.parametrize("opened", ["client", "client_factory"])
+def test_milvus_client_open_never_yields_injected_store(injected: str, opened: str) -> None:
+    double = MagicMock()
+    client = MagicMock()
+    kwargs = {
+        injected: (lambda: double) if injected == "store_factory" else double,
+        opened: (lambda: client) if opened == "client_factory" else client,
+    }
+    with pytest.raises(IntegrationConfigurationError, match="injected vector store"):
+        open_milvus_vector_store(HttpIntegrationConfig(collection="c", tenant_id="tenant-a"), **kwargs)
 
 
 class _WeaviateData:
