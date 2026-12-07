@@ -27,6 +27,7 @@ from intergrax.contracts.agent_execution_result import (
 )
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
+from intergrax.contracts.executed_step_collector import collect_executed_step
 from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
@@ -1038,10 +1039,11 @@ class UAEPExecutor:
         if not isinstance(agent, UAEPAgent):
             raise TypeError(f"execute_step requires UAEPAgent, got {type(agent).__name__}")
         kernel_ctx = ctx.metadata.get(UaepBridgeMetadataKey.KERNEL_SESSION)
-        if kernel_ctx is not None:
-            kernel_execution = await execute_uaep_step_via_kernel(agent, step, ctx, kernel_ctx)
-            return UaepExecutorStepOutcome.from_kernel_execution(kernel_execution)
-        output = await agent.run_step(step, ctx)
+        with collect_executed_step(step.step_id):
+            if kernel_ctx is not None:
+                kernel_execution = await execute_uaep_step_via_kernel(agent, step, ctx, kernel_ctx)
+                return UaepExecutorStepOutcome.from_kernel_execution(kernel_execution)
+            output = await agent.run_step(step, ctx)
         return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
 
     @staticmethod
