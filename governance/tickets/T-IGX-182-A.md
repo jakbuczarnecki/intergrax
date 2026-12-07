@@ -46,7 +46,7 @@ Roadmap, Operator decision register, manifests, `known_red_register.v1.json`, `r
 
 ## Lifecycle state
 
-in_progress
+quality_gate
 
 ## Review
 
