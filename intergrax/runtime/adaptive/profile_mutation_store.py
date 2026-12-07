@@ -222,10 +222,12 @@ class InMemoryAdaptiveProfileMutationStore:
                 current=ProfileVersionStatus.ACTIVE,
                 target=ProfileVersionStatus.DRAFT,
             )
-        validate_profile_transition(
-            current=previous.status,
-            target=ProfileVersionStatus.ACTIVE,
-        )
+        # A workspace rollback may have reactivated the previous version already.
+        if previous.status != ProfileVersionStatus.ACTIVE:
+            validate_profile_transition(
+                current=previous.status,
+                target=ProfileVersionStatus.ACTIVE,
+            )
 
         if current.status == ProfileVersionStatus.ACTIVE:
             self._version_store.save_status(current.model_copy(update={"status": ProfileVersionStatus.DRAFT}))
@@ -291,6 +293,9 @@ class InMemoryAdaptiveProfileMutationStore:
             tenant_wide is None or tenant_wide.active_version_id != current.version_id
         ):
             self._version_store.save_status(current.model_copy(update={"status": ProfileVersionStatus.DRAFT}))
+        previous = self._version_store.get(override.previous_version_id)
+        if previous is not None and previous.status == ProfileVersionStatus.RETIRED:
+            self._version_store.save_status(previous.model_copy(update={"status": ProfileVersionStatus.ACTIVE}))
         return self._pointer_store.swap_active(
             **scope,
             workspace_id=workspace_id,
@@ -556,10 +561,12 @@ class SQLiteAdaptiveProfileMutationStore:
                     current=ProfileVersionStatus.ACTIVE,
                     target=ProfileVersionStatus.DRAFT,
                 )
-            validate_profile_transition(
-                current=previous.status,
-                target=ProfileVersionStatus.ACTIVE,
-            )
+            # A workspace rollback may have reactivated the previous version already.
+            if previous.status != ProfileVersionStatus.ACTIVE:
+                validate_profile_transition(
+                    current=previous.status,
+                    target=ProfileVersionStatus.ACTIVE,
+                )
 
             if current.status == ProfileVersionStatus.ACTIVE:
                 self._update_version_status(
@@ -567,10 +574,10 @@ class SQLiteAdaptiveProfileMutationStore:
                     current.version_id,
                     ProfileVersionStatus.DRAFT,
                 )
-            restored = self._update_version_status(
-                conn,
-                previous.version_id,
-                ProfileVersionStatus.ACTIVE,
+            restored = (
+                previous
+                if previous.status == ProfileVersionStatus.ACTIVE
+                else self._update_version_status(conn, previous.version_id, ProfileVersionStatus.ACTIVE)
             )
             result = self._write_pointer(
                 conn,
@@ -659,6 +666,9 @@ class SQLiteAdaptiveProfileMutationStore:
                 tenant_wide is None or tenant_wide.active_version_id != current.version_id
             ):
                 self._update_version_status(conn, current.version_id, ProfileVersionStatus.DRAFT)
+            previous = self._read_version(conn, override.previous_version_id)
+            if previous is not None and previous.status == ProfileVersionStatus.RETIRED:
+                self._update_version_status(conn, previous.version_id, ProfileVersionStatus.ACTIVE)
             pointer = ProfileActivePointer(
                 **scope,
                 workspace_id=workspace_id,
