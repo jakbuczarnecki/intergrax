@@ -26,6 +26,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
     wire_harness_product_observability_dashboard,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -95,6 +96,7 @@ def create_local_workspace_backend_app(
     host_readiness: LocalWorkspaceReadinessProvider | None = None,
     hybrid_ask_service: Any | None = None,
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> FastAPI:
     resolved_settings = cast(
         LocalWorkspaceBackendSettings,
@@ -126,6 +128,7 @@ def create_local_workspace_backend_app(
         runtime_events_db_path=runtime_events_db_path,
         host_runtime=host_runtime,
         notification_adapter=host_notification_adapter,
+        agent_contract_authority=agent_contract_authority,
     )
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id

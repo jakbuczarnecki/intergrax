@@ -9,7 +9,6 @@ import logging
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from intergrax.integrations.contracts.document_store import DocumentStore
 
 from intergrax.applications._shared.diagnostic_read_wiring import (
     resolve_host_diagnostic_read_dependencies,
@@ -29,16 +28,17 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
 )
-from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
-from intergrax.applications._shared.registry_projection_input_bundle import (
-    reference_admission_mutation_id,
-)
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
 )
 from intergrax.applications._shared.reference_runtime_materialization import (
     prepare_reference_runtime_materialization,
 )
+from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    reference_admission_mutation_id,
+)
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.hosting import (
     BootstrapIdentitySnapshot,
@@ -53,6 +53,8 @@ from intergrax.hosting import (
     run_guarded_hosted_process_bootstrap,
 )
 from intergrax.hosting.contracts.context import HostedApplicationEventPublisher
+from intergrax.integrations.contracts.document_store import DocumentStore
+
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     BlockingBackgroundWorker,
@@ -66,6 +68,7 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.host_runtime_composition import (
     build_local_workspace_harness_host_runtime,
+    resolve_local_workspace_agent_contract_authority,
     resolve_local_workspace_host_tenant_binding,
 )
 from local_workspace_application.host.message_bus_wiring import local_workspace_message_bus_enabled
@@ -129,9 +132,7 @@ def activate_local_workspace_reference_production_authority(
         projection_input,
         activation_request,
         principal=governance.principal,
-        admission_mutation_id=reference_admission_mutation_id(
-            projection_input.runtime_revision.runtime_revision_id
-        ),
+        admission_mutation_id=reference_admission_mutation_id(projection_input.runtime_revision.runtime_revision_id),
     )
     registry_projection = bootstrap_production_registry_projection(
         application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
@@ -147,6 +148,7 @@ def _build_worker_diagnostic_runtime(
     settings: LocalWorkspaceBackendSettings,
     document_store: DocumentStore,
     environment_profile: ApplicationEnvironmentProfile,
+    agent_contract_authority: ContractAuthority | None,
 ) -> HarnessHostRuntime:
     return build_local_workspace_harness_host_runtime(
         settings=settings,
@@ -155,6 +157,7 @@ def _build_worker_diagnostic_runtime(
         environment=environment_profile,
         document_store=document_store,
         idempotency_db_path=Path(settings.idempotency_db_path),
+        agent_contract_authority=agent_contract_authority,
     ).runtime
 
 
@@ -164,6 +167,7 @@ def build_local_workspace_worker_bootstrap_diagnostics(
     settings: LocalWorkspaceBackendSettings,
     environment_profile: ApplicationEnvironmentProfile,
     document_store: DocumentStore,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> LocalWorkspaceWorkerBootstrapDiagnostics:
     host_tenant_binding = resolve_local_workspace_host_tenant_binding(settings)
     tenant_binding = HostedDiagnosticTenantBinding(
@@ -174,6 +178,7 @@ def build_local_workspace_worker_bootstrap_diagnostics(
         settings=settings,
         document_store=document_store,
         environment_profile=environment_profile,
+        agent_contract_authority=agent_contract_authority,
     )
     dependencies = resolve_host_diagnostic_read_dependencies(runtime)
     orchestrator = build_diagnostic_orchestrator(dependencies)
@@ -197,6 +202,7 @@ async def _run_guarded_worker_bootstrap(
     registry_projection: MaterializedRegistryProjection,
     document_store: DocumentStore,
     worker_constructor: BackgroundWorkerConstructor | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> LocalWorkspaceBackgroundWorkerWiring:
     wiring = await run_guarded_hosted_process_bootstrap(
         context=bootstrap_context,
@@ -208,6 +214,7 @@ async def _run_guarded_worker_bootstrap(
             settings=settings,
             document_store=document_store,
             worker_constructor=worker_constructor,
+            agent_contract_authority=agent_contract_authority,
         ),
     )
     logger.info("Starting LKW Kafka background worker for lkw.background_ingest.v1")
@@ -233,9 +240,14 @@ def main() -> int:
     settings = _resolve_settings(None)
     settings.validate_for_runtime()
     environment_profile = build_local_workspace_environment_profile(settings)
-    _, registry_projection = activate_local_workspace_reference_production_authority(
+    composition, registry_projection = activate_local_workspace_reference_production_authority(
         settings,
         environment_profile=environment_profile,
+    )
+    agent_contract_authority = resolve_local_workspace_agent_contract_authority(
+        process_composition=composition,
+        registry_projection=registry_projection,
+        environment=environment_profile,
     )
     document_store = resolve_lkw_runtime_document_store(settings)
     bootstrap_identity = BootstrapIdentitySnapshot(
@@ -254,6 +266,7 @@ def main() -> int:
             settings=settings,
             environment_profile=environment_profile,
             document_store=document_store,
+            agent_contract_authority=agent_contract_authority,
         ),
     )
     bootstrap_context = HostedProcessBootstrapContext.create(
@@ -267,6 +280,7 @@ def main() -> int:
             settings=settings,
             registry_projection=registry_projection,
             document_store=document_store,
+            agent_contract_authority=agent_contract_authority,
         ),
     )
     return 0

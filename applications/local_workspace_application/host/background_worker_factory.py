@@ -12,6 +12,7 @@ from intergrax.applications._shared.host_queue_execution_wiring import (
     resolve_host_queue_execution_dependencies,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications._shared.task_control_wiring import (
     TaskEnricher,
     build_reliability_task_enricher,
@@ -25,7 +26,9 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.execution.host_task import HostTaskExecution
-from intergrax.runtime.task.task import Task, TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
@@ -80,6 +83,7 @@ def build_local_workspace_background_worker_wiring(
     settings: LocalWorkspaceBackendSettings | None = None,
     document_store: DocumentStore | None = None,
     worker_constructor: BackgroundWorkerConstructor | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> LocalWorkspaceBackgroundWorkerWiring:
     resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()
     host_runtime = build_local_workspace_harness_host_runtime(
@@ -88,6 +92,7 @@ def build_local_workspace_background_worker_wiring(
         manifest=manifest,
         document_store=document_store,
         idempotency_db_path=Path(resolved_settings.idempotency_db_path),
+        agent_contract_authority=agent_contract_authority,
     )
     runtime = host_runtime.runtime
     environment = host_runtime.environment

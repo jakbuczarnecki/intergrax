@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,11 +18,16 @@ from intergrax.applications._shared.harness_host_runtime import (
 from intergrax.applications._shared.harness_registry_authority import (
     HarnessHostRegistryAuthorityError,
 )
+from intergrax.applications._shared.llm_resolver import resolve_environment_llm_adapter
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
+from intergrax.applications._shared.production_process_composition import ProductionProcessComposition
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 
 from local_workspace_application.host.environment_profile import (
@@ -77,6 +83,35 @@ def build_local_workspace_host_environment(
     )
 
 
+def resolve_local_workspace_agent_contract_authority(
+    *,
+    process_composition: ProductionProcessComposition,
+    registry_projection: MaterializedRegistryProjection,
+    environment: ApplicationEnvironmentProfile,
+) -> ContractAuthority:
+    """Revision-bound agent contract authority for the activated registry projection."""
+    authority = process_composition.agent_platform_runtime.registry_projection_authority
+    resolved = authority.require_for_revision(
+        application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
+        application_environment_id=environment.profile_id,
+        runtime_revision_id=registry_projection.evidence.runtime_revision_id,
+    )
+    return authority.roster_contract_authority_for(
+        resolved=resolved,
+        manifest=LOCAL_WORKSPACE_APPLICATION_MANIFEST,
+    )
+
+
+def resolve_local_workspace_memory_admission_evidence() -> MemoryProviderAdmissionEvidenceContext:
+    """Run the platform's durable SQLite memory qualification for this host process.
+
+    Failed proofs yield non-qualified evidence, so strict admission still fails closed.
+    A worker thread keeps the proof's event loop apart from a serving loop.
+    """
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(package_gate_memory_admission_evidence).result()
+
+
 def _distinct_api_key_tenant_ids(settings: LocalWorkspaceBackendSettings) -> list[str]:
     tenant_ids: list[str] = []
     seen: set[str] = set()
@@ -117,6 +152,7 @@ def build_local_workspace_harness_host_runtime(
     idempotency_db_path: Path | None = None,
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
     notification_adapter: NotificationAdapter | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> LocalWorkspaceHarnessHostRuntimeComposition:
     """Compose harness host runtime with one tenant authority and configured providers."""
     if registry_projection is None:
@@ -152,6 +188,9 @@ def build_local_workspace_harness_host_runtime(
         ),
         notification_adapter=notification_adapter,
         disable_human_decision_persistence=True,
+        llm_adapter=resolve_environment_llm_adapter(resolved_environment, tenant_id=resolved_tenant.tenant_id),
+        agent_contract_authority=agent_contract_authority,
+        memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),
     )
     return LocalWorkspaceHarnessHostRuntimeComposition(
         tenant_binding=resolved_tenant,
@@ -168,5 +207,7 @@ __all__ = [
     "LocalWorkspaceHostTenantBinding",
     "build_local_workspace_harness_host_runtime",
     "build_local_workspace_host_environment",
+    "resolve_local_workspace_agent_contract_authority",
     "resolve_local_workspace_host_tenant_binding",
+    "resolve_local_workspace_memory_admission_evidence",
 ]

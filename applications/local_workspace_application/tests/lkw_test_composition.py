@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from secrets import token_bytes
+from secrets import token_bytes, token_hex
 from typing import Any
 from uuid import uuid4
 
@@ -122,6 +122,7 @@ def use_lkw_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
     on qualification-runner evidence. Roster contract authority comes from the manifest.
     """
     monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "qdrant")
+    monkeypatch.setenv("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", token_hex(32))
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(_LKW_TEST_SANDBOX_ROOT.resolve()))
     monkeypatch.setattr(qdrant_opens, "_open_rag_store", _open_in_process_rag_store)
     apply_strict_product_memory_test_patches(monkeypatch)

@@ -17,6 +17,7 @@ from local_workspace_application.host.environment_profile import (
 )
 from local_workspace_application.host.host_runtime_composition import (
     resolve_local_workspace_host_tenant_binding,
+    resolve_local_workspace_memory_admission_evidence,
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
@@ -39,6 +40,7 @@ def build_local_workspace_reference_lifecycle_input(
         runtime_revision_id=runtime_revision_id,
         settings=resolved_settings,
         tenant_id=host_tenant.tenant_id,
+        memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),
     )
     activation_request = build_reference_activation_request(projection_input)
     return projection_input, activation_request
