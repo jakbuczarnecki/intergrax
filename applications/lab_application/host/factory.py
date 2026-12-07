@@ -21,7 +21,7 @@ from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_event_bus,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.mvp_evolution_routes import create_mvp_evolution_router
@@ -196,6 +196,7 @@ def create_lab_application(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         task_enricher=task_enricher,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, lab_env),
     )
     wire_harness_host_task_control(
         app,

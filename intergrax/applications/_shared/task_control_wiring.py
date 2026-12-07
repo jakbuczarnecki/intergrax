@@ -30,6 +30,7 @@ from intergrax.applications._shared.harness_host_composition import (
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
@@ -134,6 +135,7 @@ def wire_harness_task_control(
             execution_terminal=execution_terminal,
         )
         task_executor = HostTaskExecutionExecutor(host_execution, task_enricher=enricher)
+        bind_fail_closed_harness_identity(app, env)
         mount_canonical_harness_task_routes(
             app,
             task_executor=task_executor,

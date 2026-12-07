@@ -193,8 +193,12 @@ def mount_canonical_harness_task_routes(
         return await run_async_task_executor(task_executor, task, index=async_index)
 
     @router.get("/{task_id}/status")
-    async def task_status(task_id: str) -> dict[str, Any]:
-        return await get_async_status(task_id, index=async_index)
+    async def task_status(
+        task_id: str,
+        principal=Depends(resolve_harness_authenticated_principal),
+    ) -> dict[str, Any]:
+        tenant_id = principal.tenant_id if principal is not None else None
+        return await get_async_status(task_id, index=async_index, tenant_id=tenant_id)
 
     @router.post("/{task_id}/cancel", response_model=HarnessTaskControlResponse)
     async def cancel_task(

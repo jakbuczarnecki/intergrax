@@ -32,6 +32,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -217,7 +218,7 @@ def create_legal_backend_app(
         registry=registry,
         default_agent_id=settings.legal_default_agent_id,
         prefix=settings.route_prefix,
-        identity_source=settings.identity_source,
+        identity_source=fail_closed_identity_source(env, settings.identity_source),
         trace_store=observability.trace_store,
         host_execution=host_execution,
     )
