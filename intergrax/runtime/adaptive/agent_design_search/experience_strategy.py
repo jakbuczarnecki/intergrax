@@ -20,7 +20,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
 )
-from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperienceDelta
+from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperienceDelta, ExperienceOutcome
 from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     AdasExperienceMemory,
     ExperienceQuery,
@@ -28,6 +28,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import w2_configuration_digest
 from intergrax.runtime.adaptive.agent_design_search.strategies import (
+    ExplainedProposal,
     RuleBasedVariantStrategy,
     RuleBasedW2VariantStrategy,
 )
@@ -105,6 +106,21 @@ class ExperienceGuidedVariantStrategy:
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
     ) -> AgentCandidateDraft | None:
+        return self.propose_explained(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        ).draft
+
+    def propose_explained(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> ExplainedProposal:
         draft = self._base.propose(
             objective=objective,
             search_run_id=search_run_id,
@@ -112,7 +128,7 @@ class ExperienceGuidedVariantStrategy:
             baseline_merge_strategy=baseline_merge_strategy,
         )
         if draft is None:
-            return None
+            return ExplainedProposal(None)
         recall = _recall_for(
             self._memory, self._identity, objective, reference_time=self._clock(), max_age=self._max_age
         )
@@ -121,9 +137,14 @@ class ExperienceGuidedVariantStrategy:
             prior_value=draft.configuration_delta.prior_value.value,
             replacement_value=draft.configuration_delta.replacement_value.value,
         )
-        if delta in recall.blocked_deltas:
-            return None
-        return _annotated(draft, recall)
+        blocked_by = tuple(
+            item.reference.experience_id
+            for item in recall.experiences
+            if item.reference.delta == delta and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+        )
+        if blocked_by:
+            return ExplainedProposal(None, blocked_by)
+        return ExplainedProposal(_annotated(draft, recall))
 
 
 def propose_w2_with_experience(

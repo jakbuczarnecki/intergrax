@@ -303,7 +303,9 @@ async def test_counterexample_stops_the_retry_and_contradicts_support() -> None:
 
     guided = ExperienceGuidedVariantStrategy(memory=world.memory, identity=_IDENTITY)
     _, run, port = await _search(world.archive, baseline_merge=MergeStrategy.CONCAT, strategy=guided)
-    assert run.status == "failed"
+    assert run.status == "completed"
+    assert run.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert run.stop_reason.startswith("experience_counterexample:")
     assert run.generated_candidate_ids == ()
     assert len(port.execution_ids) == 1  # baseline arm only; no candidate execution
 
