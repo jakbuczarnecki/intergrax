@@ -50,3 +50,8 @@ quality_gate
 
 Renamed before merge: the first id was already taken on `development`; earlier branch commits carry that
 id in their `Ref:` trailer.
+
+## Review
+
+Review: PASS @ b84465af690975daf170189f8d5b32d3ff1f7b03
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
