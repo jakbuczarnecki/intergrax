@@ -40,7 +40,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0d91fcd4 -> ef8dbe3b.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> 776ff286.  # noqa: E501
     # T-IGX-012-A (intentional): WAITING only without an unblocked step, marker-specific escalation dedup, mark-vector signature, 776ff286 -> f917049c.  # noqa: E501
-    "scripts/hooks/igx_stop_guard.py": "f917049c128cd8d2d3a978293bda575139c2a95d",
+    "scripts/hooks/igx_stop_guard.py": "6ab330a677b7298dfa61902f46504dff44bc8e34",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -103,7 +103,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, a35a1ec8 -> e76b158b.  # noqa: E501
     # T-IGX-012-A (intentional): Product first names the standing mandate M-000 for an Operator chat task, e76b158b -> d1573a95.  # noqa: E501
     # T-IGX-012-A (intentional): routine technical work and WAITING rule, L0 budget kept, d1573a95 -> da8ebba5.  # noqa: E501
-    "agent-env/rules/intergrax-core.md": "da8ebba580e6b252a893277c110dfb4663c4417e",
+    "agent-env/rules/intergrax-core.md": "d743e16681049ee5b89b6a8fedc51d48e384f739",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.

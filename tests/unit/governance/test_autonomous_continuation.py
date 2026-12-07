@@ -112,3 +112,14 @@ def test_status_prints_owner(repo: Path) -> None:
     assert "owner unbound" in _cli(repo, "status").stdout
     assert _cli(repo, "start", str(repo / "plan.md"), "--session", "s-9").returncode == 0
     assert "owner s-9" in _cli(repo, "status").stdout
+
+
+def test_waiting_refusal_counts_toward_loop_bound(repo: Path) -> None:
+    assert _blocked(_stop(repo, "WAITING: CI"))
+    assert _blocked(_stop(repo, "plain"))
+    out = _stop(repo, "plain")  # one WAITING refusal + two plain stops: third forced turn is not demanded
+    assert not _blocked(out) and "systemMessage" in out
+    _plan(repo, "- [ ] one\n- [ ] two\n- [ ] three\n- [ ] four\n")
+    assert _blocked(_stop(repo, "plain"))
+    assert _blocked(_stop(repo, "plain"))
+    assert _stop(repo, "WAITING: CI") == {}  # loop limit reached: WAITING is not refused again

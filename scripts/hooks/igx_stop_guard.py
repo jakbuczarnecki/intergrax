@@ -320,11 +320,12 @@ def decide(root: Path, data: dict) -> dict | None:
         **keep,
         **{k: signature for k in ("escalated", "waited", "bad_escalation") if state.get(k) == signature},
     }  # carried only while the checkboxes are unchanged
+    prior = int(state.get("blocks", 0)) if state.get("signature") == signature else 0  # loop counter, any stop kind
     if text.startswith("WAITING:"):
-        if not open_steps or state.get("waited") == signature:
-            _save_state(root, keep)
+        if not open_steps or state.get("waited") == signature or prior + 1 >= MAX_BLOCKS:
+            _save_state(root, {**keep, "waited": signature} if open_steps else keep)
             return None
-        _save_state(root, {**keep, "waited": signature})
+        _save_state(root, {**keep, "waited": signature, "signature": signature, "blocks": prior + 1})
         return {
             "decision": "block",
             "reason": (
@@ -354,7 +355,7 @@ def decide(root: Path, data: dict) -> dict | None:
             "and continue with the next independent step."
         )
         result = {"decision": "block", "reason": reason}
-        _save_state(root, {**keep, "escalated": signature, "signature": signature, "blocks": 1})
+        _save_state(root, {**keep, "escalated": signature, "signature": signature, "blocks": prior + 1})
         return result
     if text.startswith("PLAN COMPLETE") and not open_steps:
         blocked = [step for done, step in steps if not done]
@@ -388,7 +389,7 @@ def decide(root: Path, data: dict) -> dict | None:
     tracked = bool(data.get("conversation_id") or data.get("generation_id"))
     if tracked and state.get("last_event") == event and isinstance(state.get("last_result"), dict):
         return state["last_result"]
-    blocks = int(state.get("blocks", 0)) + 1 if state.get("signature") == signature else 1
+    blocks = prior + 1
     if blocks >= MAX_BLOCKS:
         result = {
             "systemMessage": (
