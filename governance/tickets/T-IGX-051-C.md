@@ -36,6 +36,8 @@ Migrated to the mandate form for the residual package. The earlier signing-deleg
 - `intergrax/runtime/nexus/prompts/websearch_prompt_builder.py`
 - `tests/unit/context/test_trust_fail_closed.py`
 - `tests/unit/runtime/nexus/prompts/test_websearch_prompt_role.py`
+- `intergrax/runtime/nexus/tools/investigation_proof.py`
+- `tests/unit/runtime/nexus/tools/test_investigation_proof.py`
 - `governance/tickets/T-IGX-051-C.md`
 
 ## Review
@@ -62,6 +64,8 @@ The items marked open after amendment A1 (`context_compiler.py`, the two test fi
 | EX-D2-07 | Closed by A1 (refused in every posture, STRICT included) | `tests/unit/llm/test_rw_trust_orphan_tool_call_id_strict.py::test_unmatched_tool_call_id_is_refused` |
 | EX-L-05 | The reingest and takeover nodes under `tests/integration/rag` showed no failure in the local profile; the extras profile was not run, so this stays open for that profile | `tests/integration/rag/test_same_source_reingest_serialization.py` |
 | PDC-D2-R004 | Open (register row stays `PARTIAL`, bound to EX-L-05); the register is not edited here | none |
+
+EX-D2-01 also covers the ENG-6 follow-up context: tool-supplied evidence references were rendered into a `role="system"` message. Only bounded single-line identifiers (`[A-Za-z0-9._:/#@+=-]`, at most 256 characters) are now accepted; others are ignored. Test ids: `tests/unit/runtime/nexus/tools/test_investigation_proof.py::test_tool_supplied_reference_text_never_reaches_system_message`, `::test_prior_reference_with_instruction_text_is_not_rendered`. The message keeps `role="system"`, so a whitespace-free identifier chosen by a tool is still listed there.
 
 Remaining limits: history messages stored with `role="system"` are replayed unchanged (Q-TRU-01 default).
 
