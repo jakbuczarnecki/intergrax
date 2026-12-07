@@ -12,5 +12,5 @@ Closes the controller residuals of T-IGX-294-A. Lab only, no paid calls, no acti
 - Experience publication through its authority after sealing; denial is a normal result.
 
 - [x] Implement and test
-- [ ] Ticket, gate, push, PR
-- [ ] Review and fix findings
+- [x] Ticket, gate, push, PR (PR 1125)
+- [!] Review and fix findings - waiting: reviewer local_7b63f63b
