@@ -27,6 +27,7 @@ in_progress
 - `intergrax/runtime/adaptive/agent_design_search/promotion_rollback_monitor.py`
 - `tests/unit/runtime/adaptive/agent_design_search/test_w6_promotion.py`
 - `tests/unit/runtime/adaptive/agent_design_search/test_w6_gap_closure.py`
+- `tests/unit/runtime/adaptive/agent_design_search/test_w6_legacy_data.py`
 - `governance/tickets/T-IGX-300-A.md`
 
 ## Design
@@ -60,7 +61,18 @@ in_progress
   tests/acceptance/adaptive` with the adaptive application, debug router and two architecture
   tests: 911 passed.
 - `uv run ruff check` and `ruff format` on the write set: clean.
+- Review fixes: `uv run pytest tests/unit/runtime/adaptive tests/integration/runtime/adaptive`:
+  829 passed.
 
 ## Review
 
-Pending.
+PR 1131 (head 4a823e0bc) was merged before its review ended. Verdict: FAIL, fixed in a follow-up PR.
+
+- B1: stages run before deployment states existed are backfilled; a new shadow restarts the cycle.
+- B2: an activation without a workspace override is rolled back tenant-wide, as it was applied.
+- N1: a workspace rollback reactivates a retired version it returns to.
+- N2: a superseded pending rollback is reconciled without overriding the later registration, and a
+  registration rollback restores the candidate by version.
+- N3: the bridge requires a registration store.
+
+Review of the follow-up: pending.

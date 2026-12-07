@@ -291,6 +291,9 @@ class InMemoryAdaptiveProfileMutationStore:
             tenant_wide is None or tenant_wide.active_version_id != current.version_id
         ):
             self._version_store.save_status(current.model_copy(update={"status": ProfileVersionStatus.DRAFT}))
+        previous = self._version_store.get(override.previous_version_id)
+        if previous is not None and previous.status == ProfileVersionStatus.RETIRED:
+            self._version_store.save_status(previous.model_copy(update={"status": ProfileVersionStatus.ACTIVE}))
         return self._pointer_store.swap_active(
             **scope,
             workspace_id=workspace_id,
@@ -659,6 +662,9 @@ class SQLiteAdaptiveProfileMutationStore:
                 tenant_wide is None or tenant_wide.active_version_id != current.version_id
             ):
                 self._update_version_status(conn, current.version_id, ProfileVersionStatus.DRAFT)
+            previous = self._read_version(conn, override.previous_version_id)
+            if previous is not None and previous.status == ProfileVersionStatus.RETIRED:
+                self._update_version_status(conn, previous.version_id, ProfileVersionStatus.ACTIVE)
             pointer = ProfileActivePointer(
                 **scope,
                 workspace_id=workspace_id,
