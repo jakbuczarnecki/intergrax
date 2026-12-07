@@ -10,15 +10,11 @@ from dataclasses import FrozenInstanceError, replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from intergrax.contracts.predictive import (
     PREDICTIVE_CONTEXT_VERSION,
     ExecutionPatternSnapshot,
-    HistoricalProblemRef,
     PerformanceMetricPoint,
-    PredictiveContext,
     PredictiveContextCompleteness,
-    PredictiveContextDiagnostic,
     PredictiveContextHistory,
     PredictiveContextPerformance,
     PredictiveContextProviderFragment,
@@ -26,12 +22,12 @@ from intergrax.contracts.predictive import (
     PredictiveScope,
     predictive_context_from_legacy_fields,
 )
+from intergrax.contracts.predictive.analyzer_quality_profile import default_analyzer_quality_profile
 from intergrax.contracts.predictive_risk import PredictiveRiskSeverity
 from intergrax.runtime.prediction import LatencyTrendAnalyzer, PredictionEngine, PredictiveAnalyzerRegistry
 from intergrax.runtime.prediction.context import (
     BusinessSignalProvider,
     ExecutionHistoryProvider,
-    FailureHistoryProvider,
     PerformanceHistoryProvider,
     PredictiveContextAggregator,
     PredictiveContextBuilder,
@@ -332,6 +328,13 @@ def test_crm_agent_incident_prevention_showcase() -> None:
     high = [s for s in signals if s.severity is PredictiveRiskSeverity.HIGH]
     assert high, "expected HIGH degradation risk for CRM showcase"
     signal = high[0]
-    assert signal.confidence >= 0.85
+    raw = LatencyTrendAnalyzer().analyze(context)[0]
+    assert raw.confidence >= 0.85
+    # R4: the engine publishes governed confidence; an analyzer without outcome history is discounted.
+    cold_precision = default_analyzer_quality_profile(
+        analyzer_id=raw.analyzer_metadata.analyzer_id,
+        tenant_id=context.tenant_id,
+    ).precision
+    assert signal.confidence == pytest.approx(raw.confidence * cold_precision)
     assert "latency" in signal.summary.lower() or "degradation" in signal.summary.lower()
     assert any("execution_pattern" in ref for ref in signal.evidence_refs)

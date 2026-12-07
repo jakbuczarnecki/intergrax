@@ -26,6 +26,7 @@ from intergrax.applications._shared.production_execution_continuation_store impo
 from intergrax.applications._shared.production_process_composition import ProductionProcessComposition
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import register_startup_failure_release
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
@@ -195,6 +196,9 @@ def build_local_workspace_harness_host_runtime(
         resolved_continuation = open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
         )
+        if isinstance(resolved_continuation, SerializedSealExecutionContinuationStateStore):
+            # A failed host construction must give back the single-writer file as well as the runtime.
+            register_startup_failure_release(resolved_continuation.close)
     runtime = build_harness_host_runtime(
         resolved_manifest,
         resolved_environment,

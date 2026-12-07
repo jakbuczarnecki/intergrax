@@ -4,10 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
-from contextvars import ContextVar
-from functools import wraps
 from pathlib import Path
 from typing import Any, cast
 
@@ -31,6 +27,9 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import (
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -51,7 +50,6 @@ from intergrax.runtime.observability.operator_wiring import (
 from starlette.middleware.cors import CORSMiddleware
 
 from local_workspace_application.host.host_runtime_composition import (
-    LocalWorkspaceHarnessHostRuntimeComposition,
     LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostRuntimeComposition,
     build_local_workspace_harness_host_runtime,
@@ -92,44 +90,8 @@ from local_workspace_application.serving.workspace_routes import (
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.request_principal import build_request_principal_binding
 
-_composing: ContextVar[list[LocalWorkspaceHarnessHostRuntimeComposition]] = ContextVar("lkw_composing")
 
-
-def _release_on_failed_composition[**P](compose: Callable[P, FastAPI]) -> Callable[P, FastAPI]:
-    """Close an already built host runtime when composition fails, so the process can exit."""
-
-    @wraps(compose)
-    def _compose(*args: P.args, **kwargs: P.kwargs) -> FastAPI:
-        built: list[LocalWorkspaceHarnessHostRuntimeComposition] = []
-        token = _composing.set(built)
-        try:
-            return compose(*args, **kwargs)
-        except BaseException:
-            for composition in built:
-                composition.close()
-            raise
-        finally:
-            _composing.reset(token)
-
-    return _compose
-
-
-def _close_host_runtime_on_shutdown(app: FastAPI, composition: LocalWorkspaceHarnessHostRuntimeComposition) -> None:
-    """Release host runtime workers and the continuation file once the application lifespan ends."""
-    inner = app.router.lifespan_context
-
-    @asynccontextmanager
-    async def _lifespan(target: FastAPI) -> AsyncIterator[Any]:
-        try:
-            async with inner(target) as state:
-                yield state
-        finally:
-            composition.close()
-
-    app.router.lifespan_context = _lifespan
-
-
-@_release_on_failed_composition
+@releases_resources_on_startup_failure
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -174,7 +136,6 @@ def create_local_workspace_backend_app(
         notification_adapter=host_notification_adapter,
         agent_contract_authority=agent_contract_authority,
     )
-    _composing.get().append(harness_host_runtime)
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
     runtime = harness_host_runtime.runtime
@@ -229,6 +190,7 @@ def create_local_workspace_backend_app(
         )
     )
     platform.shutdown_callbacks.append(lkw_declarative_invoker_owner.close)
+    platform.shutdown_callbacks.append(harness_host_runtime.close)
     lkw_task_enricher = build_lkw_combined_task_enricher(
         env,
         default_capability=cast(str, manifest.default_capability),
@@ -511,5 +473,4 @@ def create_local_workspace_backend_app(
     app.state.lkw_host_readiness = resolved_readiness
     app.state.lkw_task_executor = lkw_task_executor
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
-    _close_host_runtime_on_shutdown(app, harness_host_runtime)
     return app

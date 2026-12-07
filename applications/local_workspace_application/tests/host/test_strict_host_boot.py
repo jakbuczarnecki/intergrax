@@ -9,14 +9,17 @@ MongoDB behind the product's own document store resolver.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import token_bytes, token_hex
 from types import ModuleType
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import declarative_tool_wiring, harness_host_runtime
+from intergrax.applications._shared.fastapi_lifespan import apply_lifespans
 from intergrax.contracts.execution_continuation import ExecutionContinuationError
 from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
@@ -141,12 +144,37 @@ def test_failed_composition_leaves_no_thread_that_keeps_the_process_alive(
         raise RuntimeError("late composition failure")
 
     before = _admission_threads()
-    monkeypatch.setattr(module, late_step, _fail)
-
-    with pytest.raises(RuntimeError, match="late composition failure"):
-        _boot()
+    with monkeypatch.context() as failing:
+        failing.setattr(module, late_step, _fail)
+        with pytest.raises(RuntimeError, match="late composition failure"):
+            _boot()
 
     assert _admission_threads() <= before
+    # The composition was closed: the single-writer continuation file can be taken again.
+    with TestClient(_boot()):
+        pass
+
+
+def test_failed_host_startup_closes_the_composition(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+
+    @asynccontextmanager
+    async def _failing_startup(_app: FastAPI) -> AsyncIterator[None]:
+        raise RuntimeError("host init failure")
+        yield
+
+    before = _admission_threads()
+    with monkeypatch.context() as failing:
+        # Entered before the harness runtime lifespan, so only the composition shutdown callback runs.
+        failing.setattr(factory, "apply_lkw_daemon_lifespan", lambda app, _: apply_lifespans(app, _failing_startup))
+        with pytest.raises(RuntimeError, match="host init failure"), TestClient(_boot()):
+            pass
+
+    assert _admission_threads() <= before
+    with TestClient(_boot()):
+        pass
 
 
 def test_continuation_initialization_never_overwrites_and_files_are_per_process(

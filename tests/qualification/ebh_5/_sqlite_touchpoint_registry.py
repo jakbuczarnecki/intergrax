@@ -191,6 +191,48 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W1 LAB candidate archive — no production persistence authority",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W2 LAB composite and result store - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W4 LAB experience store behind Memory governance - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_aggregate_accounting.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W5 LAB aggregate budget accounting - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W5 LAB trial history and economic reports - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/promotion_journal.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W6 LAB promotion operation journal - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W6 LAB record of Governance promotion decisions - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/promotion_registration.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W6 LAB active registration modes A and E - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/agent_distribution/sqlite_stores.py",
         SqliteTouchpointClassification.FIXED_SUBSTRATE,
         "platform.single_node_profile_v1.sqlite_triad",
@@ -267,6 +309,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         SqliteTouchpointClassification.SANCTIONED_ADAPTER,
         "memory.sqlite.conversational",
         "Org profile via mem/relational wiring",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/replay/sqlite_replay_store.py",
+        SqliteTouchpointClassification.FIXED_SUBSTRATE,
+        None,
+        "Tenant-bound single-host replay stores for strict post-run governance (EC-05..07)",
     ),
     SqliteTouchpointRecord(
         "intergrax/runtime/task_memory/stores/sqlite_task_memory_store.py",

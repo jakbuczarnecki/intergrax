@@ -28,9 +28,6 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters imp
     ExecutionEffectObservation,
     OwnerPromotionEvidence,
 )
-from intergrax.runtime.adaptive.agent_design_search.promotion_registration import (
-    SQLiteAgentRegistrationStore,
-)
 from intergrax.runtime.adaptive.agent_design_search.promotion_rollback_monitor import (
     ActivationHealthSignal,
     AdasRollbackMonitor,
@@ -67,9 +64,6 @@ def _registrations(world: _World, objective_id: str) -> list[tuple[str | None, s
 @pytest.mark.parametrize("durable", [False, True])
 async def test_states_registration_and_workspace_pointer(tmp_path: Path, durable: bool) -> None:
     world = await _world(tmp_path if durable else None)
-    if durable:
-        store = SQLiteAgentRegistrationStore(tmp_path / "registrations.db")
-        world.bridge = replace(world.bridge, registrations=store)
     activation = _activate(world)
     request = activation.request
     target = request.target_version_id

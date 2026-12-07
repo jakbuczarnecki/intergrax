@@ -143,6 +143,9 @@ from intergrax.applications._shared.security_wiring import (
 from intergrax.applications._shared.skill_host_execution_wiring import (
     build_host_skill_catalog_wiring_from_environment,
 )
+from intergrax.applications._shared.startup_resource_release import (
+    register_startup_failure_release,
+)
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
     StrictProductionServingExecutionTenantBinding,
 )
@@ -818,6 +821,8 @@ def build_harness_host_runtime(
             tool_life_execution_recovery=tool_life_bootstrap.wiring,
             tool_life_bootstrap_resolution=tool_life_bootstrap,
         )
+        # A host factory that fails after this point has no lifespan yet; its scope closes the runtime.
+        register_startup_failure_release(host_runtime.close)
         return host_runtime
     except BaseException:
         # No HarnessHostRuntime exists to close the invoker; release its non-daemon thread.

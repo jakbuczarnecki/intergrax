@@ -137,76 +137,38 @@ def build_execution_bound_catalog_tool_composition(
             dependency_boundary.begin_shutdown()
             dependency_boundary.drain_and_close()
         raise
-    shared_utc_clock = utc_clock if utc_clock is not None else SystemUtcClock()
-    suspended_store = wire_suspended_execution_operation_store(
-        document_store=document_store,
-        utc_clock=shared_utc_clock,
-    )
-    reentry_coordinator: ExecutionSuspendedWorkReentryCoordinator | None = None
-    continuation_aware_dependencies: ContinuationAwareCatalogToolHostDependencies | None = None
-    if continuation_dependencies is not None:
-        if production_mode:
-            validate_production_suspended_operation_wiring(
-                document_store=document_store,
-                store=suspended_store,
-            )
-            if task_checkpoint_store is None:
-                raise RuntimeError(
-                    "STRICT execution requires task_checkpoint_store for agent governance pause projection",
-                )
-        continuation_aware_dependencies = ContinuationAwareCatalogToolHostDependencies(
-            suspended_operation_store=suspended_store,
-            hitl_continuation=InternalOrchestrationContinuation(
-                port=continuation_dependencies.continuation,
-                lifecycle_driver=continuation_dependencies.lifecycle_driver,
-            ),
-            codec_registry=wire_default_suspended_operation_codec_registry(),
-            task_checkpoint_store=task_checkpoint_store,
-        )
-    elif production_mode:
-        raise RuntimeError(
-            "STRICT execution requires execution continuation dependencies",
-        )
-    bound = NexusExecutionBoundCatalogToolInvoker(
-        tool_invoker=tool_invoker,
-        policy_bundle=policy_bundle,
-        caller_agent_id=caller_agent_id.strip(),
-        production_mode=production_mode,
-        continuation_aware_dependencies=continuation_aware_dependencies,
-    )
-    if continuation_dependencies is not None and continuation_aware_dependencies is not None:
-        if durable_wiring_binding_resolver is None:
-            raise RuntimeError(
-                "continuation-aware catalog invocation requires durable_wiring_binding_resolver",
-            )
-        host = ContinuationAwareCatalogToolHost(
-            tool_invoker=tool_invoker,
-            dependencies=continuation_aware_dependencies,
-        )
-        reentry_coordinator = wire_execution_suspended_work_reentry_coordinator(
-            store=suspended_store,
-            continuation_port=continuation_dependencies.continuation,
-            tool_registry=registry,
-            catalog_invoker=bound,
-            catalog_host=host,
-            binding_resolver=durable_wiring_binding_resolver,
-            claim_owner_id=reentry_claim_owner_id,
-            task_checkpoint_store=task_checkpoint_store,
-            terminal_outcome_store=terminal_outcome_store,
+    # The invoker owns the boundary thread: any refusal below must close it, not only the build above.
+    try:
+        shared_utc_clock = utc_clock if utc_clock is not None else SystemUtcClock()
+        suspended_store = wire_suspended_execution_operation_store(
+            document_store=document_store,
             utc_clock=shared_utc_clock,
-            crash_injection=reentry_crash_injection,
-            pre_effect_coordinator=pre_effect_coordinator,
         )
-        continuation_aware_dependencies = ContinuationAwareCatalogToolHostDependencies(
-            suspended_operation_store=suspended_store,
-            hitl_continuation=InternalOrchestrationContinuation(
-                port=continuation_dependencies.continuation,
-                lifecycle_driver=continuation_dependencies.lifecycle_driver,
-                suspended_work_reentry_coordinator=reentry_coordinator,
-            ),
-            codec_registry=wire_default_suspended_operation_codec_registry(),
-            task_checkpoint_store=task_checkpoint_store,
-        )
+        reentry_coordinator: ExecutionSuspendedWorkReentryCoordinator | None = None
+        continuation_aware_dependencies: ContinuationAwareCatalogToolHostDependencies | None = None
+        if continuation_dependencies is not None:
+            if production_mode:
+                validate_production_suspended_operation_wiring(
+                    document_store=document_store,
+                    store=suspended_store,
+                )
+                if task_checkpoint_store is None:
+                    raise RuntimeError(
+                        "STRICT execution requires task_checkpoint_store for agent governance pause projection",
+                    )
+            continuation_aware_dependencies = ContinuationAwareCatalogToolHostDependencies(
+                suspended_operation_store=suspended_store,
+                hitl_continuation=InternalOrchestrationContinuation(
+                    port=continuation_dependencies.continuation,
+                    lifecycle_driver=continuation_dependencies.lifecycle_driver,
+                ),
+                codec_registry=wire_default_suspended_operation_codec_registry(),
+                task_checkpoint_store=task_checkpoint_store,
+            )
+        elif production_mode:
+            raise RuntimeError(
+                "STRICT execution requires execution continuation dependencies",
+            )
         bound = NexusExecutionBoundCatalogToolInvoker(
             tool_invoker=tool_invoker,
             policy_bundle=policy_bundle,
@@ -214,10 +176,53 @@ def build_execution_bound_catalog_tool_composition(
             production_mode=production_mode,
             continuation_aware_dependencies=continuation_aware_dependencies,
         )
-    return ExecutionBoundCatalogToolComposition(
-        invoker=bound,
-        suspended_work_reentry_coordinator=reentry_coordinator,
-    )
+        if continuation_dependencies is not None and continuation_aware_dependencies is not None:
+            if durable_wiring_binding_resolver is None:
+                raise RuntimeError(
+                    "continuation-aware catalog invocation requires durable_wiring_binding_resolver",
+                )
+            host = ContinuationAwareCatalogToolHost(
+                tool_invoker=tool_invoker,
+                dependencies=continuation_aware_dependencies,
+            )
+            reentry_coordinator = wire_execution_suspended_work_reentry_coordinator(
+                store=suspended_store,
+                continuation_port=continuation_dependencies.continuation,
+                tool_registry=registry,
+                catalog_invoker=bound,
+                catalog_host=host,
+                binding_resolver=durable_wiring_binding_resolver,
+                claim_owner_id=reentry_claim_owner_id,
+                task_checkpoint_store=task_checkpoint_store,
+                terminal_outcome_store=terminal_outcome_store,
+                utc_clock=shared_utc_clock,
+                crash_injection=reentry_crash_injection,
+                pre_effect_coordinator=pre_effect_coordinator,
+            )
+            continuation_aware_dependencies = ContinuationAwareCatalogToolHostDependencies(
+                suspended_operation_store=suspended_store,
+                hitl_continuation=InternalOrchestrationContinuation(
+                    port=continuation_dependencies.continuation,
+                    lifecycle_driver=continuation_dependencies.lifecycle_driver,
+                    suspended_work_reentry_coordinator=reentry_coordinator,
+                ),
+                codec_registry=wire_default_suspended_operation_codec_registry(),
+                task_checkpoint_store=task_checkpoint_store,
+            )
+            bound = NexusExecutionBoundCatalogToolInvoker(
+                tool_invoker=tool_invoker,
+                policy_bundle=policy_bundle,
+                caller_agent_id=caller_agent_id.strip(),
+                production_mode=production_mode,
+                continuation_aware_dependencies=continuation_aware_dependencies,
+            )
+        return ExecutionBoundCatalogToolComposition(
+            invoker=bound,
+            suspended_work_reentry_coordinator=reentry_coordinator,
+        )
+    except BaseException:
+        tool_invoker.close()
+        raise
 
 
 __all__ = [
