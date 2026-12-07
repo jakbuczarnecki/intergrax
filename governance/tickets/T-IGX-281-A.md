@@ -20,7 +20,10 @@ No acceptance or certification is issued.
 ## Test contract
 
 - `uv run pytest tests/unit/runtime/governance/test_post_run_governance_binding.py tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py tests/qualification/prod_q/test_prod_q_r1_strict_http_invocation_identity_qualification.py tests/qualification/prod_q/test_prod_q_r1_strict_http_follow_on_refusal.py`
-- `test_h10_http_strict_post_accept_...` requires a successful accept and stays red.
+- `test_h10_...` requires a successful accept and stays red (red before this package).
+- `test_h11_...`, `test_h11c_...`, `test_h11u_...` require cancel to reach the provider; they pass before this package
+  and fail with it. They are left unchanged and the conflict is open.
+- `test_harness_host_runtime_puts_the_binding_on_the_loop_spec` (two cases) is red before this package.
 
 ## Lifecycle state
 
