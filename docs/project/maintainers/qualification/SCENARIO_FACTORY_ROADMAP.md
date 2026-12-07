@@ -1,8 +1,8 @@
 # SCENARIO-FACTORY-X product roadmap (canonical entry)
 
-**Status: ACCEPTED. Active on every ref that contains the merge of PR #1057 into `development`; a candidate for activation on a ref that does not contain it. Authorizes no work.**
+**Status: ACCEPTED. Active once `development` contains the finalization change that adds OD-SFX-ROADMAP-ACCEPTANCE.md (the follow-up to PR #1057), on `development` and every ref cut from it; a candidate for activation until then. Authorizes no work.**
 
-**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On a ref that does not contain the merge of pull request #1057 into `development`, the set is a candidate for activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of truth. At no time are two plans normative.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
 This document states WHAT SFX must deliver. A mandate states what is authorized; the shared Execution Environment states how work is carried out ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)). Preparing, reviewing, merging or accepting this document starts no work. `IMPLEMENTATION_AUTHORIZED = NO`.
 
@@ -1118,7 +1118,7 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 
 ## 13. Source contradictions and review findings
 
-`RESOLVED` means settled in the accepted model by a recorded decision; it takes normative effect with the merge of this change into `development`. On a ref that does not contain the merge of PR #1057 into `development` the master plan governs.
+`RESOLVED` means settled in the accepted model by a recorded decision; it takes normative effect once `development` contains the finalization change that adds the acceptance record. Until then the master plan governs.
 
 ### 13.1 Source contradictions
 
@@ -1142,7 +1142,7 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 |---|---|---|---|
 | B-01 | Two overlapping target graphs | One acyclic graph with typed dependencies; all 95 historical IDs have a disposition | Section 4; source register §3 |
 | B-02 | IDE toolkit changed the shared environment | Isolated product toolkit (D1) | Section 9; SFX-U28 |
-| B-03 | No complete cut-over to one source of truth | Closed source register and cut-over contract; accepted, active from the merge of this change into `development` | Source register |
+| B-03 | No complete cut-over to one source of truth | Closed source register and cut-over contract; accepted, active once `development` contains the finalization change that adds the acceptance record | Source register |
 | B-04 | Ambiguous REF-1 scope | Assisted POC and full business qualification (D3) | Sections 6.1, 6.2 |
 | B-05 | Assisted and autonomous paths mixed | Separate units and milestones (D4); R2-W7-01 split | Sections 5, 7; SFX-U19, SFX-U25 |
 | N-01 | REQ-SFX-053 and Layer A gaps | Requirement kept for traceability, not an active product requirement (F-03); MP §15.3 is `HISTORICAL`; gaps LA-SFX-01..03 open with the Layer A owner | Section 12.1; source register |

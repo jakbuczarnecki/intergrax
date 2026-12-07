@@ -75,10 +75,20 @@ F-01..F-04, each within its scope; 2 roadmap; 3 requirement trace; 4 normative a
 
 ## 7. Effective moment
 
-The change takes effect when this document set is merged into `development` through the authorized merge of pull request
-#1057. On a ref that does not contain the merge of that pull request into `development`, the set is a candidate for
-activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of
-truth. At no time are two plans normative.
+The change takes effect once `development` contains the finalization change that adds this record (the follow-up to
+pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the
+normative plan, also on a feature branch that already carries this text. From then on the set is the single source of
+truth, on `development` and on every ref cut from it. At no time are two plans normative.
+
+### 7.1 Pull request #1057 and this follow-up
+
+- Pull request #1057 was merged into `development` at the qualified candidate
+  `a30e14cf48b4bbca170c370f4284348c0b0eb864` before this finalization: 2026-12-07T15:49:09Z, merge commit
+  `be5f4150b23daaa8c08172dad100a355ca59859b`.
+- With that merge `development` carried the set as CANDIDATE.
+- This follow-up performs the acceptance and the cut-over.
+- The Operator's merge authorization (section 2, item 5) named pull request #1057, so merging the follow-up is the
+  Operator's act.
 
 ## 8. What this acceptance is not
 

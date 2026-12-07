@@ -42,7 +42,7 @@ supersession, and adds the closed source register with the cut-over contract.
 
 Second Operator order (chat, "SCENARIO-FACTORY-X final roadmap acceptance, publication and SSOT cut-over",
 2026-12-07): record the acceptance and F-01..F-04, make the limited finalization, perform the source-of-truth cut-over
-and merge PR #1057 after the applicable checks, through an allowed path only. The set takes effect with that merge.
+and merge PR #1057 after the applicable checks, through an allowed path only. PR #1057 was merged at the qualified candidate `a30e14cf4` before this finalization (2026-12-07T15:49:09Z, merge `be5f4150b`) with the set still CANDIDATE; a follow-up performs acceptance and cut-over, and merging it is the Operator's act.
 No ADR is accepted, nothing is signed, no gate is passed, and no execution mandate or product implementation is
 authorized.
 

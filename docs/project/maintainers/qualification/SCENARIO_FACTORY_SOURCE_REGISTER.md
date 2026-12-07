@@ -1,14 +1,14 @@
 # SCENARIO-FACTORY-X source register and cut-over contract
 
-**Status: ACCEPTED. Active on every ref that contains the merge of PR #1057 into `development`; a candidate for activation on a ref that does not contain it. Authorizes no work.**
+**Status: ACCEPTED. Active once `development` contains the finalization change that adds OD-SFX-ROADMAP-ACCEPTANCE.md (the follow-up to PR #1057), on `development` and every ref cut from it; a candidate for activation until then. Authorizes no work.**
 
-**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On a ref that does not contain the merge of pull request #1057 into `development`, the set is a candidate for activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of truth. At no time are two plans normative.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
 Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). This register is a separate document so that the 95-row historical disposition and the source list do not bury the product graph.
 
 ## 1. Target model and rules
 
-Decision D5 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md)) makes this set the single source of truth (accepted; active from the merge of this change into `development`):
+Decision D5 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md)) makes this set the single source of truth (accepted; active once `development` contains the finalization change that adds the acceptance record):
 
 | Document | Single subject |
 |---|---|
@@ -19,7 +19,7 @@ Decision D5 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md)
 
 None of them grants execution authority.
 
-**Classes** (they apply from activation, the merge of this change into `development`; on a ref that does not contain the merge of PR #1057 into `development` the master plan governs):
+**Classes** (they apply from activation, that is once `development` contains the finalization change that adds the acceptance record; until then the master plan governs):
 
 | Class | Meaning |
 |---|---|
@@ -89,13 +89,13 @@ Columns: path; binding section or ID range; function; class; precedence; relatio
 | R2 WBS DAG blob | `69e8c86c97af70caf3cc5fecbb14baf179a4433f` | Superseded in the target model |
 | R2 adoption | PR #756 merge `67b127f3b`; PR #757 head `e2b2a2b7`, merge `7ddd53266` | Historical binding of the adoption |
 | SFX SHA ladder | BASE `eadb1c21`, P0 `0140bc6b5`, P1/P2 `9a1dee280`, P3/P4 `c323dbd41`, GEN seal `49438d633` | Kept |
-| Candidate set | audit baseline `266357417`, base `2562ca78c`, integration head `78e10d66a`; qualified candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864` (tree `e53155b228ad47870d0306f4082bde5fec36aa15`); `development` at acceptance `ce103ffa5152c0a75f246f440754465c1191e66e` | The `development` commits after the base touch no SFX source |
+| Candidate set | audit baseline `266357417`, base `2562ca78c`, integration head `78e10d66a`; qualified candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864` (tree `e53155b228ad47870d0306f4082bde5fec36aa15`); PR #1057 merge `be5f4150b23daaa8c08172dad100a355ca59859b`; `development` head at the finalization follow-up `5617c23b5c46314d407fd979c3f405a22a0b084a` | Apart from the PR #1057 merge itself, the `development` commits after the base touch no SFX source |
 
 II-FIND-11 (the T-IGX-070-C digest `5b15f41e` against `7c039ad2`) is not affected by this set and stays open.
 
 ### 2.3 Cut-over contract
 
-**Preconditions:** independent qualification of this set, and an explicit Operator acceptance record. Both exist: the qualification (`PASS WITH FINDINGS`) of candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864` and [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md). The cut-over takes effect with the merge of this change into `development`; until then nothing changes.
+**Preconditions:** independent qualification of this set, and an explicit Operator acceptance record. Both exist: the qualification (`PASS WITH FINDINGS`) of candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864` and [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md). The cut-over takes effect once `development` contains the finalization change that adds the acceptance record; until then nothing changes.
 
 **Operation (one change):** the acceptance record names this set as the SFX source of truth, names the master plan as superseded and lists the annex rows of section 2.1. The supersession is recorded **in that record, outside the master plan**, so the master plan bytes and blob stay unchanged and the existing digest binding remains verifiable. A banner inside the master plan would change the blob and would need a re-record of the II-W0-06 binding by the INTELLIGENCE-X owner under a separate authorization. At no time are two plans normative.
 
