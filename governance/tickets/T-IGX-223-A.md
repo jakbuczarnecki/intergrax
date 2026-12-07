@@ -37,3 +37,8 @@ Id note: requested as T-IGX-222-A, which another local branch (`igx/t-igx-222-a-
 ## Lifecycle state
 
 in_progress
+
+## Review
+
+Review: PASS @ bcbff5f8dc7072125c98574bbfb6029cede06ca1
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
