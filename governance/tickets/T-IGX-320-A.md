@@ -41,6 +41,19 @@ Successful compositions without a close owner (`ScenarioRuntimeComposition`, `Ex
 
 quality_gate
 
+## Process-exit proof
+
+Run on 14e454233973a91bc52984365643565873e485ae (code identical to bc795062e), Windows, one pytest, no `-n`:
+
+- Command: `uv run pytest -q tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py`
+- Exit code 0: 6 passed in 20.82s and the process exited (this file holds the test that previously passed and then hung).
+
+Additional subprocess check, run on the bc795062e code with a temporary test that is not part of this PR (a real `create_intergrax_assistant_application` raises after the runtime is built, bound 120 s):
+
+- Command: `uv run pytest -q -s -v tests/unit/applications/_shared/test_startup_failure_releases_admission_thread.py`
+- Fixed code: exit code 0, 13 passed; child exit code 0, admission threads 1 at failure and 0 after.
+- Same test (`-k process_exits`) on the `intergrax/` and `applications/` sources of c2830d9dd: exit code 1, the child did not exit within 120 s (`TimeoutExpired`).
+
 ## Review
 
 Independent review pending.
