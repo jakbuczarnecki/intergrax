@@ -80,6 +80,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -491,6 +492,18 @@ def check_state(entry: dict[str, Any]) -> str:
     if (entry.get("status") or "COMPLETED").upper() != "COMPLETED":
         return "PENDING"
     return str(entry.get("conclusion") or "").upper()
+
+
+def informational_only_unstable(
+    rollup: Sequence[dict[str, Any]], required: Sequence[str], informational: Sequence[str]
+) -> bool:
+    """C6 (T-IGX-321-A): C3 passes, some check is not green and every such check is informational and not required."""
+    open_names = [check_name(e) for e in rollup if check_state(e) not in GREEN]
+    return (
+        bool(open_names)
+        and all(n in informational and n not in required for n in open_names)
+        and not check_rollup(rollup, required, informational=informational)
+    )
 
 
 def check_rollup(
@@ -1170,6 +1183,39 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     return None
 
 
+DESKTOP_RECORD_GLOBS = (
+    "AppData/Roaming/Claude/claude-code-sessions/*/*/local_*.json",
+    "AppData/Local/ClaudeDesktopProfiles/*/desktop/claude-code-sessions/*/*/local_*.json",
+)
+
+
+def session_aliases(session: str, home: Path | None = None) -> set[str]:
+    """Every id of the desktop session named by ``session`` (T-IGX-321-A): the host id ``sessionId`` and the
+    transcript id ``cliSessionId`` (as ``local_``/``cli_``). Without a record only ``session`` itself.
+
+    Fixed roots only, never an environment variable. An unreadable record adds no alias.
+    """
+    user = home or Path.home()
+    groups: list[set[str]] = []
+    for pattern in DESKTOP_RECORD_GLOBS:
+        for path in user.glob(pattern):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(record, dict):
+                continue
+            host, cli = record.get("sessionId"), record.get("cliSessionId")
+            if isinstance(host, str) and host and isinstance(cli, str) and cli:
+                groups.append({host, f"local_{cli}", f"cli_{cli}"})
+    aliases = {session}
+    while True:
+        grown = aliases.union(*(g for g in groups if g & aliases))
+        if grown == aliases:
+            return aliases
+        aliases = grown
+
+
 def check_review(
     run: Runner,
     head: str,
@@ -1201,11 +1247,12 @@ def check_review(
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not (SESSION_RE.match(reviewer) or CLI_SESSION_RE.match(reviewer)):
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
-    if reviewer in implementers:
+    reviewer_ids, merger_ids = session_aliases(reviewer), session_aliases(session)
+    if reviewer_ids & implementers:
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
-    if reviewer == session and not mandate and not record:
+    if reviewer in merger_ids and not mandate and not record:
         verdict.fail("C5: merging session equals the reviewer session")
-    if session in implementers:
+    if merger_ids & implementers:
         verdict.fail("C5: merging session equals the implementer session (current or previous)")
     if CLI_SESSION_RE.match(reviewer):
         named = reviewed_pr(body) if record else None
@@ -1347,11 +1394,20 @@ def evaluate(
         verdict.fail(f"C6: mergeable is {pr.get('mergeable')!r}")
     merge_state = str(pr.get("mergeStateStatus") or "")
     # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
-    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (allow_draft and merge_state == "DRAFT"):
+    rollup = pr.get("statusCheckRollup") or []
+    file_exchange = is_file_exchange(files, policy)
+    # T-IGX-321-A: UNSTABLE caused only by informational checks is accepted (File Exchange has none).
+    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(
+        rollup,
+        policy.fx_required_checks if file_exchange else policy.required_checks,
+        () if file_exchange else policy.informational_checks,
+    )
+    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (
+        unstable_ok or (allow_draft and merge_state == "DRAFT")
+    ):
         verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN or BEHIND")
 
-    rollup = pr.get("statusCheckRollup") or []
-    if is_file_exchange(files, policy):
+    if file_exchange:
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, policy.fx_required_checks):
             verdict.fail(err)
@@ -1648,6 +1704,20 @@ def run_guard(
     return EXIT_HUMAN if problems else EXIT_OK
 
 
+MAX_WAIT_MINUTES = 30
+
+
+def wait_minutes_arg(value: str) -> float:
+    """``--wait-minutes``: a finite number from 0 to ``MAX_WAIT_MINUTES`` (T-IGX-321-A)."""
+    try:
+        minutes = float(value)
+    except ValueError:
+        minutes = math.nan
+    if not (math.isfinite(minutes) and 0 <= minutes <= MAX_WAIT_MINUTES):
+        raise argparse.ArgumentTypeError(f"must be a number from 0 to {MAX_WAIT_MINUTES}, got {value!r}")
+    return minutes
+
+
 def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser = argparse.ArgumentParser(prog=f"igx_gov {action}", description=(__doc__ or "igx_gov merge").splitlines()[0])
     parser.add_argument("--pr", type=int, required=True, help="PR number")
@@ -1655,7 +1725,10 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--session", required=True, help="host session id of the merging session")
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
     parser.add_argument(
-        "--wait-minutes", type=float, default=5, help="wait for pending checks or mergeability; 0 disables"
+        "--wait-minutes",
+        type=wait_minutes_arg,
+        default=5,
+        help=f"wait for pending checks or mergeability; 0 disables, at most {MAX_WAIT_MINUTES}",
     )
     args = parser.parse_args(argv)
     return run_guard(
