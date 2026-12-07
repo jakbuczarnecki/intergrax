@@ -1,5 +1,11 @@
 # T-IGX-046-G — ARCH-FREEZE node PT-G02 (W2): FRZ evidence surface gates and STATE-X citation repair (RC-1 scaffold)
 
+Mandate: governance/mandates/M-002.yaml
+
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+
+History: preserve
+
 ## Scope
 
 PT-G02 from WP-12: inventories/gates for BND-05/06, TYP-05, PLG/OWN/CTR/DEBT rows (WP-4 section C script/test part) and STATE-X citation repair. Ticket scaffold only in RC-1; depends on `T-AF2-TYP-MEASURE` replay for TYP-05 rows.
@@ -13,17 +19,21 @@ Plan digest: 4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6
 Canonical plan: `governance/tickets/plans/PLAN_T-IGX-046-G.md` (to be added after sensitivity review).
 
 
-## Approved
-
-Approved: operator @ 2026-11-29
-
-Approval source: OD-AF-W3-FINAL-01 (ChatGPT ARCH-FREEZE orchestration session, AF-W3-FINAL-IMPLEMENTATION-02).
-
-Decision basis: plan digest `4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6` verified against canonical plan file.
-
 ## Lifecycle state
 
-plan_approved
+quality_gate
+
+## Write set
+
+- `governance/tickets/T-IGX-046-G.md`
+- `tests/qualification/test_g02_frz_row_evidence_inventory.py`
+
+## Review
+
+Pending: independent reviewer session, different from the implementer session above.
+
+Review: PASS @ 6759e9db4b9f03b2c79e0a7b4b891665ade72d2d
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
 
 ## Out of scope
 
@@ -70,4 +80,23 @@ Existing inventory-presence qualification: **9 passed** in `tests/unit/architect
 **F06-01..03:** 	ests/qualification/test_g02_frz_row_evidence_inventory.py — Markdown table-row anchor validation (F06-01), GA2R status consistency for canonical RED_FIRST_GA2R_RESULT.json refs (F06-02), AST-based pytest node resolution (F06-03). Focused negative and positive controls per plan digest 4bf05b13d58fc76fcc0ee362d978d705666353dcc6140ee4eb1661f490e76cd6.
 
 **Witnesses:** G02 qualification batch **74 passed** exit **0**; ruff check/format exit **0**. PT-G02 remains **open** pending TYP-MEASURE; no ledger edits or FRZ promotion.
+
+## T-AF2-TYP-MEASURE replay and NT-G02-01 repair (M-002)
+
+Replayed at `origin/development` `8cde53913` with the tracked scripts (they replace the untracked session scripts named in `RC0_EVIDENCE.md`):
+`uv run python -m scripts.maintenance.measure_frozen_contract_typ --json` and `..._typ05 --json`.
+
+| Metric (788 files) | Value |
+|---|---|
+| `Any` | 138 |
+| `object` | 358 |
+| `getattr` / `hasattr` / `setattr` | 13 / 3 / 0 |
+| TYP-05 string-keyed dispatch tables | 24 |
+| TYP-05 string-key subscripts | 364 |
+| TYP-05 `getattr` with string key | 12 |
+| TYP-05 dispatch hint tokens | 178 |
+
+Observation for the Operator-reserved 051-G `Any`/`object` decision (nothing decided here): `object` 358 is above both the mechanical pin (352) and the pending Operator packet (357) recorded in `typ_ratchet_baseline.v1.json`.
+
+NT-G02-01: two controls failed on `development` because they required the live GA2R snapshot to still hold an unresolved row. They now seed their own `EVIDENCE_MISSING` row. The four 046-G / ratchet test files: 75 tests, all pass after the repair. This record promotes no FRZ row.
 
