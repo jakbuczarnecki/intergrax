@@ -1,9 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-pytestmark = pytest.mark.no_ci
-
 from intergrax.agents.persistence.checkpoint_store import (
     InMemoryAgentCheckpointStore,
     SQLiteAgentCheckpointStore,
@@ -20,6 +17,8 @@ from intergrax.contracts.side_effect import SideEffectKind, SideEffectStatus
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.tool_execution_profile import build_profile_map, profile_from_tool_contract
 from pydantic import BaseModel
+
+pytestmark = pytest.mark.no_ci
 
 
 class _In(BaseModel):
@@ -117,6 +116,7 @@ def test_mutating_tool_requires_idempotency_key() -> None:
             run_id="run-1",
             step_index=0,
             ledger=SideEffectLedger(),
+            tenant_id="default",
         )
 
 

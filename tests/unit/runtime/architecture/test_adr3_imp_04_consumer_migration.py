@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.persistence.declarative_tool_executor import (
     CallableDeclarativeToolInvoker,
     execute_declarative_actions,
@@ -34,9 +33,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO = Path(__file__).resolve().parents[4]
 _EXECUTOR = _REPO / "intergrax" / "agents" / "persistence" / "declarative_tool_executor.py"
 _UAEP_SHIM = _REPO / "intergrax" / "runtime" / "nexus" / "agents" / "acp_uaep_shim.py"
-_CATALOG_DECLARATIVE = (
-    _REPO / "intergrax" / "runtime" / "nexus" / "agents" / "catalog_declarative_invoker.py"
-)
+_CATALOG_DECLARATIVE = _REPO / "intergrax" / "runtime" / "nexus" / "agents" / "catalog_declarative_invoker.py"
 _PRODUCTION_ROOTS = (
     _REPO / "intergrax" / "runtime",
     _REPO / "intergrax" / "agents",
@@ -59,9 +56,7 @@ def test_adr3_imp_04_executor_has_no_signature_reflection() -> None:
 
 def test_adr3_imp_04_narrow_declarative_protocol_removed_from_executor() -> None:
     tree = ast.parse(_EXECUTOR.read_text(encoding="utf-8"))
-    class_names = {
-        node.name for node in tree.body if isinstance(node, ast.ClassDef)
-    }
+    class_names = {node.name for node in tree.body if isinstance(node, ast.ClassDef)}
     assert "DeclarativeToolInvoker" not in class_names
 
 
@@ -102,11 +97,7 @@ def test_adr3_imp_04_r1_catalog_host_inherits_execution_bound_contract() -> None
             elif isinstance(base, ast.Attribute):
                 base_names.append(base.attr)
         assert "ExecutionBoundDeclarativeToolInvoker" in base_names
-        method_names = {
-            child.name
-            for child in node.body
-            if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))
-        }
+        method_names = {child.name for child in node.body if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))}
         assert "invoke" not in method_names
         return
     raise AssertionError("CatalogHostDeclarativeToolInvoker not found")
@@ -117,10 +108,7 @@ def test_adr3_imp_04_r1_execution_bound_is_canonical_invoke_owner() -> None:
     tree = ast.parse(canonical.read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and node.name == "ExecutionBoundDeclarativeToolInvoker":
-            assert any(
-                isinstance(child, ast.AsyncFunctionDef) and child.name == "invoke"
-                for child in node.body
-            )
+            assert any(isinstance(child, ast.AsyncFunctionDef) and child.name == "invoke" for child in node.body)
             return
     raise AssertionError("ExecutionBoundDeclarativeToolInvoker.invoke not found")
 
@@ -213,5 +201,6 @@ async def test_adr3_imp_04_callable_test_adapter_is_execution_bound() -> None:
         run_id="run-x",
         task_id="task-x",
         agent_id="agent-x",
+        tenant_id="default",
     )
     assert observed == ["run-x"]
