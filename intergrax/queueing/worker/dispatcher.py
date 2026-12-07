@@ -6,8 +6,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
-
-from celery import Celery
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
@@ -62,6 +61,9 @@ from intergrax.runtime.execution.identity_authority import BackgroundTransportId
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
+
+if TYPE_CHECKING:
+    from celery import Celery
 
 
 def _assert_durable_wake_mode_consistent(

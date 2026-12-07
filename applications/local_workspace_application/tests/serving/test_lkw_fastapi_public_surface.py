@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.runtime.task.task import TaskResult, TaskState
+
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.fastapi_router import mount_local_workspace_routes
 
@@ -109,7 +109,7 @@ def test_post_run_reaches_task_executor() -> None:
 
     response = client.post(
         "/v1/local_workspace/run",
-        json={"message": "hello", "capability": "local.workspace.search"},
+        json={"tenant_id": "default", "message": "hello", "capability": "local.workspace.search"},
     )
 
     assert response.status_code == 200
@@ -118,18 +118,16 @@ def test_post_run_reaches_task_executor() -> None:
 
 
 def test_fastapi_router_has_no_nexus_registry_dependency() -> None:
-    router_source = (
-        Path(__file__).resolve().parents[2] / "serving" / "fastapi_router.py"
-    ).read_text(encoding="utf-8")
+    router_source = (Path(__file__).resolve().parents[2] / "serving" / "fastapi_router.py").read_text(encoding="utf-8")
     forbidden = ("NexusLoop", "nexus_loop", "resolve_harness_host_execution_terminal")
     for token in forbidden:
         assert token not in router_source
 
 
 def test_runtime_event_metadata_has_no_nexus_dependency() -> None:
-    metadata_source = (
-        Path(__file__).resolve().parents[2] / "serving" / "runtime_event_metadata.py"
-    ).read_text(encoding="utf-8")
+    metadata_source = (Path(__file__).resolve().parents[2] / "serving" / "runtime_event_metadata.py").read_text(
+        encoding="utf-8"
+    )
     forbidden = ("NexusLoop", "nexus_loop", "event_bus")
     for token in forbidden:
         assert token not in metadata_source

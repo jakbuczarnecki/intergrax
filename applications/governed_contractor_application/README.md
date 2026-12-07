@@ -28,7 +28,7 @@ curl -s http://127.0.0.1:8000/health
 curl -s http://127.0.0.1:8000/v1/governed_contractor/agents
 curl -s -X POST http://127.0.0.1:8000/v1/governed_contractor/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"hello","capability":"external_contractor.adapt"}'
+  -d '{"tenant_id":"demo-tenant","message":"hello","capability":"external_contractor.adapt"}'
 ```
 
 ## MCP

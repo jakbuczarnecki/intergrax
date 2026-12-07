@@ -64,7 +64,23 @@ def _complete_all_op_b(plan: dict, mod) -> None:
     assert not errors, errors
 
 
-def test_default_mode_accepts_twelve_evidence_missing_with_structure_pass():
+def _plan_with_missing_op_b_evidence() -> dict:
+    from tests.unit.governance.test_verify_rw_plan_phase_check3_op_b_closure03 import _seed_missing_op_b_evidence
+
+    plan = _live_rw_plan()
+    _seed_missing_op_b_evidence(plan)
+    return plan
+
+
+def _run_main_on(plan: dict, tmp_path: Path, *argv: str) -> int:
+    mod = _load_verify()
+    fixture = tmp_path / "rw_plan.v1.json"
+    fixture.write_text(json.dumps(plan), encoding="utf-8")
+    mod._RW_JSON = fixture
+    return mod.main(list(argv))
+
+
+def test_cli_default_mode_passes_structure_on_live_plan():
     proc = subprocess.run(
         [sys.executable, str(_VERIFY)],
         cwd=_REPO,
@@ -74,27 +90,30 @@ def test_default_mode_accepts_twelve_evidence_missing_with_structure_pass():
     )
     assert proc.returncode == 0, proc.stderr
     assert "PLAN_STRUCTURE=PASS" in proc.stdout
-    assert "RED_FIRST_EVIDENCE=INCOMPLETE" in proc.stdout
 
 
-def test_pre_g2_mode_rejects_live_inventory():
-    proc = subprocess.run(
-        [sys.executable, str(_VERIFY), "--pre-g2"],
-        cwd=_REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 1
-    assert "PRE_G2_OP_B_SETTLEMENT=FAIL" in proc.stdout
+def test_default_mode_accepts_twelve_evidence_missing_with_structure_pass(tmp_path: Path, capsys):
+    assert _run_main_on(_plan_with_missing_op_b_evidence(), tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "PLAN_STRUCTURE=PASS" in out
+    assert "RED_FIRST_EVIDENCE=INCOMPLETE" in out
+
+
+def test_pre_g2_mode_rejects_live_inventory(tmp_path: Path, capsys):
+    """The live inventory with its OP-B evidence removed (seeded) must be rejected by ``--pre-g2``."""
+    assert _run_main_on(_plan_with_missing_op_b_evidence(), tmp_path, "--pre-g2") == 1
+    captured = capsys.readouterr()
+    assert "PLAN_STRUCTURE=PASS" in captured.out
+    assert "PRE_G2_OP_B_SETTLEMENT=FAIL" in captured.out
+    assert "pre-G2 OP-B gate blocked" in captured.err
 
 
 def test_pre_g2_strict_when_plan_flag_false():
     mod = _load_verify()
-    plan = _live_rw_plan()
+    plan = _plan_with_missing_op_b_evidence()
     plan["post_freeze_policy_schedule"]["pre_g2_op_b_gate_enforce"] = False
     errors = mod.validate_pre_g2_op_b_settlement(plan["code_fix_inventory"], data=plan, git_validate=False)
-    assert errors
+    assert any("pre-G2 OP-B gate blocked" in e for e in errors)
 
 
 def test_pre_g2_missing_row_fails():

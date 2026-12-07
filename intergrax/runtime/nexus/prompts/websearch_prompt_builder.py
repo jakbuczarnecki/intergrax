@@ -21,7 +21,7 @@ class WebSearchPromptBundle:
     """
     Container for prompt elements related to web search:
 
-    - context_messages: system-level messages injecting web search results.
+    - context_messages: user-level messages carrying web search results.
     """
 
     context_messages: list[ChatMessage]
@@ -57,7 +57,7 @@ class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
     Responsibilities:
     - Take a list of typed WebSearchResult returned by WebSearchExecutor.
     - Delegate to websearch module context generator (strategy-based).
-    - Wrap the generated grounded context into a single system message.
+    - Wrap the generated grounded context into a single user message (web content is untrusted).
     - Provide debug info: number of docs, top URLs, strategy debug.
     """
 
@@ -95,7 +95,7 @@ class DefaultWebSearchPromptBuilder(WebSearchPromptBuilder):
         context_messages = (
             [
                 ChatMessage(
-                    role="system",
+                    role="user",
                     content=context_text,
                 )
             ]

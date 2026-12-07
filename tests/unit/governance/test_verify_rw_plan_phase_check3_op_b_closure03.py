@@ -99,6 +99,20 @@ def _op_b_row(plan: dict, frz: str = "FRZ-BND-05") -> tuple[dict, str]:
     return row, binding
 
 
+def _seed_missing_op_b_evidence(plan: dict) -> list[str]:
+    """Put every OP-B row back to EVIDENCE_MISSING, so fail-closed tests do not depend on the live settlement state."""
+    op_b = _load_verify()._EVIDENCE_MISSING_OP_B
+    seeded = []
+    for row in plan["code_fix_inventory"]:
+        if row.get("frz_id") in op_b:
+            row["red_first_status"] = "EVIDENCE_MISSING"
+            row["red_first_prefix_sha"] = None
+            row["red_first_evidence_ref"] = None
+            seeded.append(row["frz_id"])
+    assert sorted(seeded) == sorted(op_b)
+    return seeded
+
+
 def test_op_b_red_at_prefix_complete_record_passes():
     mod = _load_verify()
     frz = "FRZ-BND-05"
@@ -612,5 +626,9 @@ def test_io_error_handled_fail_closed(tmp_path: Path):
 def test_pre_g2_op_b_gate_fail_closed_when_enforced():
     mod = _load_verify()
     plan = _live_rw_plan()
+    seeded = _seed_missing_op_b_evidence(plan)
     errors = mod.validate_pre_g2_op_b_settlement(plan["code_fix_inventory"], data=plan, git_validate=False)
-    assert any("pre-G2 OP-B gate blocked" in e for e in errors)
+    blocked = [e for e in errors if "pre-G2 OP-B gate blocked" in e]
+    assert len(blocked) == len(seeded)
+    for frz in seeded:
+        assert any(frz in e for e in blocked)

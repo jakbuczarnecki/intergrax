@@ -119,6 +119,13 @@ def sess(root: Path) -> Session:
     return Session(root)
 
 
+def _replace_plan(root: Path, plan: Path) -> subprocess.CompletedProcess[str]:
+    """Switch plans the supported way: a live plan with open steps is cleared with ``stop`` before ``start``."""
+    stopped = _cli(root, "stop")
+    assert stopped.returncode == 0, stopped.stderr
+    return _cli(root, "start", str(plan))
+
+
 def _diag(root: Path) -> dict:
     return json.loads((root / DIAG).read_text(encoding="utf-8"))
 
@@ -339,7 +346,7 @@ def test_cursor_plan_file_with_frontmatter_todos(sess: Session, root: Path) -> N
         "isProject: false\n---\n# Body\nno checkboxes here\n",
         encoding="utf-8",
     )
-    started = _cli(root, "start", str(plan))
+    started = _replace_plan(root, plan)
     assert started.returncode == 0 and "1 open of 2" in started.stdout
     sess.turn("working")
     assert "git fetch and confirm ..." in sess.stop()["followup_message"]
@@ -360,14 +367,14 @@ def test_frontmatter_todos_parser() -> None:
     assert mod.frontmatter_todos("---\nname: x\n---\n") == []
 
 
-
 def test_cursor_cancelled_todo_does_not_complete_plan(sess: Session, root: Path) -> None:
     plan = root / "cancelled.plan.md"
     plan.write_text(
-        "---\ntodos:\n  - id: cancelled-task\n    content: Review the cancelled worker and reschedule\n    status: cancelled\n---\n",
+        "---\ntodos:\n  - id: cancelled-task\n    content: Review the cancelled worker and reschedule\n"
+        "    status: cancelled\n---\n",
         encoding="utf-8",
     )
-    assert _cli(root, "start", str(plan)).returncode == 0
+    assert _replace_plan(root, plan).returncode == 0
     sess.turn("PLAN COMPLETE")
     result = sess.stop()
     assert "premature" in result["followup_message"]
@@ -382,7 +389,10 @@ def test_checkbox_plan_still_parses_as_before(root: Path) -> None:
         "---\ntodos:\n  - id: a\n    content: from todos\n    status: pending\n---\n- [ ] from box\n",
         encoding="utf-8",
     )
-    assert _cli(root, "start", str(root / "mixed.md")).returncode == 0
+    refused = _cli(root, "start", str(root / "mixed.md"))
+    assert refused.returncode == 3 and "not replaced or cleared" in refused.stderr
+    assert "next open step: step two" in _cli(root, "status").stdout
+    assert _replace_plan(root, root / "mixed.md").returncode == 0
     assert "from box" in _cli(root, "status").stdout
 
 

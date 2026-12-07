@@ -11,7 +11,6 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.execution_identity import (
     mint_run_id,
@@ -21,6 +20,7 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.fastapi_router import LocalWorkspaceRunService
@@ -96,6 +96,7 @@ async def test_run_task_intake_mints_canonical_task_id_and_reaches_executor() ->
 
     response = await service.run_task(
         LocalWorkspaceRunRequestV1(
+            tenant_id="default",
             message="find docs",
             capability="local.workspace.search",
         )

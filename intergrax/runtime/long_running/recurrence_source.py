@@ -70,7 +70,7 @@ def load_recurrence_rules_file(path: str | Path) -> tuple[RecurrenceRule, ...]:
     except json.JSONDecodeError as exc:
         raise RecurrenceError(f"recurrence rules file is not valid JSON: {file_path}") from exc
     if not isinstance(document, list):
-        raise RecurrenceError("recurrence rules file must contain a JSON array")
+        raise RecurrenceError(f"recurrence rules file must contain a JSON array: {file_path}")
     return parse_recurrence_rules(document)
 
 

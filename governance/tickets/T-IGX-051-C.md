@@ -20,80 +20,32 @@ Plan digest: 7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-C.md`](plans/PLAN_T-IGX-051-C.md).
 
-## Operator signing delegation
+Mandate: governance/mandates/M-002.yaml
 
-Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
-local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
-by that session.
+History: preserve
 
-Operator decision (verbatim Polish "delegacja dla 051-C A1 wg rekomendacji"; English rendering "delegation for 051-C A1
-as recommended"). The orchestrator session reports that the recommendation was a per-ticket signing delegation for the
-digest below, modelled on T-IGX-046-H (`5eaaeb28d`).
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
-Plan digest covered: 0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e
+Previous implementer sessions: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
 
-Review: DELTA_OK for this digest (independent reviewer subagent of the orchestrator session, not an author). The digest
-covers the whole plan file: the base text (digest `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`
-before the fold-in) and amendment A1.
+Migrated to the mandate form for the residual package. The earlier signing-delegation and approval records are historical and remain in git history.
 
-Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
-the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
-branch `af-w1-051c`, for work that targets `development`. The earlier approval in the `Approved` section
-(2026-11-21, OD-AF-AUTO-03) does not cover this digest. It rests on this section, not on record 2. Expires upon recording
-this decision. Assurance: `process_enforced`.
+## Write set
 
-Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
+- `intergrax/context/planner.py`
+- `intergrax/runtime/nexus/prompts/websearch_prompt_builder.py`
+- `tests/unit/context/test_trust_fail_closed.py`
+- `tests/unit/runtime/nexus/prompts/test_websearch_prompt_role.py`
+- `intergrax/runtime/nexus/tools/investigation_proof.py`
+- `tests/unit/runtime/nexus/tools/test_investigation_proof.py`
+- `governance/tickets/T-IGX-051-C.md`
 
-## Operator signing delegation (amendment A2)
+## Review
 
-Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
-local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
-by that session.
+Pending independent review.
 
-Operator decision (verbatim Polish "Tak, deleguję"; English rendering "Yes, I delegate"), in answer to the question
-"Czy udzielasz delegacji na podpis 051-C A2 (digest 7faa2dd3…) według rekomendacji?" (English rendering: "Do you
-delegate the signing of 051-C A2 (digest 7faa2dd3…) as recommended?"). Separate answers to Q-A2-01..04 are not
-recorded here.
-
-Delegated ticket and amendment: T-IGX-051-C, amendment A2.
-
-Plan digest covered: 7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6
-
-Review: review 12 PASS_WITH_FINDINGS, then DELTA_OK for this digest (independent reviewer subagent of the orchestrator
-session, not an author). The digest covers the whole plan file: base text, amendment A1 and amendment A2.
-
-Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
-the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
-branch `af-w1-051c-a2`, for work that targets `development`. Earlier approvals in the `Approved` section do not cover
-this digest; the signing session keeps them as history notes so that exactly one approval line remains. This approval
-rests on this section only. Expires upon recording this decision. Assurance: `process_enforced`.
-
-Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
-
-Implementer session: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
-
-## Approved
-
-Approved: operator-delegate @ 2026-12-04T15:26:50+01:00
-Delegation: governance/tickets/T-IGX-051-C.md@b12f67cd2c67183400b79a0718947effa5e65889
-Delegate session: local_ab8c245d-7387-4103-88c0-669202a2601a
-
-R-2 attestation supplied by the designated session (local_ab8c245d-7387-4103-88c0-669202a2601a):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
-
-This approval covers plan digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6`.
-
-Clerical correction: commit `ef3c58f6a` carried a mistyped digest value in the sentence above; the commit that adds this note corrects it.
-
-### Approval history (superseded; neither entry covers the current digest)
-
-- Operator approval recorded at 2026-11-21T12:00:00+01:00. Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
-- Operator-delegate approval (amendment A1) recorded at 2026-12-04T13:44:30+01:00. Delegation record: `governance/tickets/T-IGX-051-C.md@5c83e8b9de1782b96fd5ee2beae790497df2a32f`. Delegate session of that approval: `local_4addce18-e6d1-42d5-974d-95eac8ff9afc`. R-2 attestation supplied by the designated session (local_4addce18-e6d1-42d5-974d-95eac8ff9afc):
-
-  > I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
-
-
+Review: PASS @ 312be7d1a0bc704bbf2ea3d1ed655ffb715c3200
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
 
 ## Test contract
 
@@ -102,6 +54,23 @@ Defined in the plan (injection fixtures, STRICT negative tests, regression nodes
 ## Out of scope
 
 TENANT **051-A**, GATES **051-F**, SUPPLY **051-B/N**, merge to `rw-train`, FRZ promotion, FCS.
+
+## Residual disposition on development `8cde53913` (2026-12-07)
+
+The items marked open after amendment A1 (`context_compiler.py`, the two test files, the synthetic `artifact-ref:` link) are closed by amendment A2 (`58e239984`, on `development`).
+
+| Residual | Disposition | Test id |
+|---|---|---|
+| EX-D2-01 | Closed. Formatter closed by A1; this package closes the web-search prompt builder, which still returned `role="system"` | `tests/unit/context/test_trust_fail_closed.py::test_nt_trust_01_rag_fragment_uses_context_prefix`, `tests/unit/runtime/nexus/prompts/test_websearch_prompt_role.py::test_websearch_context_is_not_system_authority` |
+| EX-D2-02 | Closed for the default (unclassified is `RESTRICTED`). A classifier and redaction path do not exist and are not claimed | `tests/unit/context/test_rw_trust_egress_default_most_restrictive.py::test_unclassified_fragment_is_withheld_from_provider` |
+| EX-D2-05 | Closed by this package: planner figures use `message_token_cost`. The earlier NT-TRUST-05 assertion pinned content-only sizing and was inverted | `tests/unit/context/test_trust_fail_closed.py::test_nt_trust_05_planner_ledger_includes_tool_payload_tokens`, `::test_nt_trust_05_planner_base_message_ledger_includes_tool_call_arguments` |
+| EX-D2-07 | Closed by A1 (refused in every posture, STRICT included) | `tests/unit/llm/test_rw_trust_orphan_tool_call_id_strict.py::test_unmatched_tool_call_id_is_refused` |
+| EX-L-05 | The reingest and takeover nodes under `tests/integration/rag` showed no failure in the local profile; the extras profile was not run, so this stays open for that profile | `tests/integration/rag/test_same_source_reingest_serialization.py` |
+| PDC-D2-R004 | Open (register row stays `PARTIAL`, bound to EX-L-05); the register is not edited here | none |
+
+EX-D2-01 also covers the ENG-6 follow-up context: tool-supplied evidence references were rendered into a `role="system"` message. Only bounded single-line identifiers (`[A-Za-z0-9._:/#@+=-]`, at most 256 characters) are now accepted; others are ignored. Test ids: `tests/unit/runtime/nexus/tools/test_investigation_proof.py::test_tool_supplied_reference_text_never_reaches_system_message`, `::test_prior_reference_with_instruction_text_is_not_rendered`. The message keeps `role="system"`, so a whitespace-free identifier chosen by a tool is still listed there.
+
+Remaining limits: history messages stored with `role="system"` are replayed unchanged (Q-TRU-01 default).
 
 ## Operator decision note (not an approval)
 

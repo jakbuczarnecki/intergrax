@@ -63,6 +63,11 @@ def test_development_wave_diff_residual_modules_map_to_manifest_ids() -> None:
         "agents/local_search/steps.py",
         "intergrax/fastapi_core/app_factory.py",
         "intergrax/runtime/decision_exposure_mapping.py",
+        "intergrax/llm/messages.py",
+        "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+        "intergrax/runtime/governance/production_governance_composition.py",
+        "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+        "intergrax/runtime/policy/runtime_policy_engine.py",
     )
     for path in samples:
         ids = check_ids_for_changed_path(path, prefixes)

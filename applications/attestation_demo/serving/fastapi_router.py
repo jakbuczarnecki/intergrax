@@ -3,37 +3,35 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-from pydantic import BaseModel, Field
-
 from intergrax.applications._shared.harness_auth import require_harness_api_key
-
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import BaseModel, Field
 
 
 class AttestationPocRunRequestV1(BaseModel):
-    tenant_id: str = "default"
+    tenant_id: str = Field(min_length=1, pattern=r"\S")
     user_id: str = "lab-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(default="PoC attestation report", min_length=1)
     capability: str = Field(default="attestation.demo", min_length=1)
     partition_key: str = Field(default="attestation_demo", min_length=1)
-    row_key: Optional[str] = None
+    row_key: str | None = None
     record_data: dict[str, Any] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class AttestationPocRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     boundary_events: list[dict[str, Any]] = Field(default_factory=list)
     trust_model: dict[str, str] = Field(
         default_factory=lambda: {

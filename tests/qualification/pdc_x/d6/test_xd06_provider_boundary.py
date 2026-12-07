@@ -2,10 +2,9 @@
 
 """PDC-D6-R015 (xd_06): tenant data and credentials do not cross to an unapproved provider.
 
-Scope note: this module proves the controls that exist on the security plane (tool allow-list,
-credential egress scope, tenant scope). The provider-egress *sensitivity* policy of the context
-plane belongs to batch B-D2 (``intergrax/context/policy/egress.py``) and is reconciled at
-integration (PDC-P6); it is deliberately not duplicated or imported here.
+Covers the security plane (tool allow-list, credential egress scope, tenant scope) and the
+model-provider boundary: what the context engine actually puts into the model-facing messages
+(F-D6-20). Egress has one ceiling for every provider; there is no per-provider approval to test.
 """
 
 from __future__ import annotations
@@ -20,6 +19,9 @@ from intergrax.applications._shared.application_security_wiring import (
     ToolInjectionDefenseMiddleware,
     default_tool_invocation_policy,
 )
+from intergrax.context.contracts import ContextFragmentScopeRef, ContextFragmentSource
+from intergrax.context.registry import ContextPluginRegistry
+from intergrax.contracts.data_classification import DataClassification
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
 from intergrax.integrations.contracts.credential import (
@@ -35,8 +37,17 @@ from intergrax.integrations.credentials.secrets_store_resolver import (
 )
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.utils.time_provider import TimeProvider
+from tests.qualification.pdc_x.d2._support import (
+    FakeAdapter,
+    FragmentProvider,
+    assembly_request,
+    make_fragment,
+    message_text,
+    provider_context,
+)
 from tests.support.middleware_hook_test_context import tenant_intake_hook_context_for_test
 
 from ._support import CountingSecretsStore, generated_secret
@@ -157,3 +168,40 @@ def test_xd06_cross_tenant_task_intake_is_blocked_before_any_provider_call() -> 
         phase=ExecutionPhase.INTAKE,
     )
     assert asyncio.run(middleware.before(HookPoint.BEFORE_TASK_INTAKE, same_tenant)).action is not HookAction.BLOCK
+
+
+def test_xd06_tenant_data_outside_scope_or_classification_never_reaches_the_model() -> None:
+    def fragment(fragment_id: str, tenant: str, sensitivity: DataClassification):
+        return make_fragment(
+            fragment_id,
+            ContextFragmentSource.RAG,
+            f"payload-{fragment_id}",
+            sensitivity=sensitivity,
+            scope_ref=ContextFragmentScopeRef(tenant_id=tenant),
+        )
+
+    registry = ContextPluginRegistry()
+    registry.add_provider(
+        FragmentProvider(
+            "test.xd06",
+            {ContextFragmentSource.RAG},
+            lambda: [
+                fragment("own-internal", "tenant-a", DataClassification.INTERNAL),
+                fragment("own-restricted", "tenant-a", DataClassification.RESTRICTED),
+                fragment("foreign-public", "tenant-b", DataClassification.PUBLIC),
+            ],
+        )
+    )
+    assembled = asyncio.run(
+        DefaultNexusContextEngine(registry=registry).assemble(
+            assembly_request(),
+            provider_ctx=provider_context(FakeAdapter(), "summarise the records"),
+        )
+    )
+
+    sent = message_text(assembled.messages)
+    assert "payload-own-internal" in sent
+    assert "payload-own-restricted" not in sent
+    assert "payload-foreign-public" not in sent
+    excluded = {item.fragment_id: reason for item, reason in assembled.fragments_excluded}
+    assert set(excluded) == {"own-restricted", "foreign-public"}

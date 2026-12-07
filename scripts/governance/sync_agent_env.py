@@ -138,9 +138,10 @@ def _always_extract(rule_id: str) -> str:
 # T-IGX-177-A: canonical sentence changed (register plans, blocked `- [!]` steps); the Cursor text is unchanged.
 # Autonomy activation fix (2026-12-06): mandate plans in `agent-env/plans/` start the Claude Code stop guard.
 _CORE_PLAN_DONE = (
-    "Multi-step/mandate work: first write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), unasked: "
-    "starts the Claude Code stop guard, else `/igx-run-plan <plan>`. `PLAN COMPLETE` only with no open step; mark "
-    "blocked steps `- [!]`, continue with independent ones."
+    "Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with "
+    "`/igx-run-plan <plan>`; Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never "
+    "escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, "
+    "continue with independent ones."
 )
 _CURSOR_PLAN_DONE = (
     "Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete "

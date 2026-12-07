@@ -22,17 +22,17 @@ Boundary with other nodes: `PT-E03` (acceptance conftest hook, debt gate, nightl
 
 Implementation starts only when milestone M1 holds (the PDC index and the ladder at `origin/development` `7960ae7f6c82da60ca9acdc0ceebf63810002a42` are not consistent about P9 and this ticket does not decide it), `PT-E03` is merged, the authorizations A-01..A-11 of `AUTHORIZATION_REQUESTS_split3.md` are given and the open questions of `OPEN_QUESTIONS_split3.md` are answered (Q-WD-01 to Q-WD-06 and Q-WD-08 to Q-WD-10 carry the accepted defaults; Q-WD-04 applies here to the first instalment and to the final mapping in `T-IGX-043-M`; Q-WD-07 and the check design moved to `T-IGX-043-M`). No closure, PASS, FRZ promotion or independent-verification claim is made by this ticket; the independent audit at the exact wave SHA is part of the test contract.
 
+## Mandate
+
+Mandate: governance/mandates/M-002.yaml
+
+History: preserve
+
 ## Plan digest
 
 Plan digest: 4ec30bbd721583c546186c03035dcfb3ed3cd84e397bd6567ebf075b552e2721
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-043-I.md`](plans/PLAN_T-IGX-043-I.md). The digest was computed with `scripts/governance/plan_digest.py` on the draft; it must be recomputed after any edit of the plan.
-
-## Approved
-
-Approved: operator-delegate @ 2026-11-18T09:48:29+01:00
-Delegation: docs/project/maintainers/qualification/arch_freeze_program/RW_TRAIN_STANDING_DELEGATION_RECORD.md@881428fb231f34215a67364aa5788a4f2f986e83
-Delegate session: local_64ab068c-841e-4021-9874-5d5ba65f95ff
 
 ## Test contract
 
@@ -57,7 +57,9 @@ quality_gate
 
 ## Implementer session
 
-Implementer session: local_fef955be-cd5d-4896-b9be-84b6f38971bf
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+
+Previous implementer sessions: local_fef955be-cd5d-4896-b9be-84b6f38971bf
 
 ## RW traceability (GA.2R)
 
@@ -114,3 +116,29 @@ New cross-batch coverage residual found by the authorized SUPPLY regression: `te
 **RED → GREEN:** 3/3 new negatives failed pre-fix (static-table false mapped); mandatory trio + full `test_wd_evol_x_tree_mapping.py` **9/9** pass post-fix. Ruff/pyright changed files: 0 issues.
 
 **Tier 1 (`regression_nodes_split2.txt`):** 95/98 nodes collectible; 3 legacy `*_exactly_85_checks` ids absent (manifest 91, owner **T-IGX-043-M**). Runnable batch **139 passed, 3 failed** — PDC wave-diff / `fastapi_core` coverage residuals (out of write-set; owner prior SUPPLY note). No Tier 2 run.
+
+## M-002 completion — Part C verification and PDC wave-diff coverage
+
+Base `8cde53913`, branch `igx/t-igx-043-i-part-c`.
+
+- Part C (FRZ family attribution): ALREADY_PRESENT, not re-implemented. Ported to `development` by `1eeb79164` (original `9e00819f6`, parts C and D); the ENT unit suite covering it is green.
+- Historical "115 collected, 2 failed": the two stale 85-check manifest guards were corrected under `T-IGX-043-M` (91 checks). The later `uv` PATH node is environment-only (recorded AF-W3-BATCH-12-14) and passes in this run.
+- xd_12 residual: `fastapi_core/app_factory.py` is mapped. Five newer modules were unmapped (product coverage defect, 3 red nodes: xd_12, p6 coverage, p6 tier-3): `intergrax/llm/messages.py`, `runtime/governance/{governance_policy_decision_evidence_recording,production_governance_composition,sqlite_execution_metrics_store}.py`, `runtime/policy/runtime_policy_engine.py`. Fixed by exact-file FULL entries (slice 8) and a regenerated impact map.
+- Red: scope run **3 failed, 381 passed** (log sha256 `71c1cae2ea7a848bee86fc9c40e4aa021e704d44149c97b573a5eb81413eb0f9`); witness test red on the new samples.
+- Green: **384 passed**, exit 0 (log sha256 `a1cdc5d00aaeb18068278282b384ae07dd4d501964f2e4e2b72a5997d6a9a202`); ruff check and format clean.
+- Scope: `tests/qualification/ent_audit_x/unit`, `pdc_x/xd/test_xd_12_evol_ent_audit.py`, the two `pdc_x/p6_impact` files, `pdc_x/p8_repair/test_r4_impact_map_classification.py`.
+- Not claimed: independent audit PASS, FRZ promotion, certification, the historical 98-node Tier-1 inventory, IIAC re-pin (the product paths are ACT-N11 sensitive).
+
+## Write set
+
+- `governance/tickets/T-IGX-043-I.md`
+- `intergrax/platform/enterprise_audit/`
+- `scripts/enterprise_audit/`
+- `tests/qualification/ent_audit_x/`
+
+## Review
+
+Pending independent review.
+
+Review: PASS @ 367155029f95e31fb898e2b4071558b51c3e8674
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
