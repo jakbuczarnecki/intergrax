@@ -1,5 +1,8 @@
 # T-IGX-140-D | II-W1-04 duplicate responsibility audit
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 INTELLIGENCE-X master plan package II-W1-04 (`governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md:600`). Compare contracts, state, schedulers, cognition, decision and recovery mechanisms by concern and authority and bind one owner per concern. Traceability II-OPR-07, II-AC-01, II-INV-12.
@@ -20,9 +23,9 @@ Runnable deliverable: none runnable. Output is one owner table that W2 tickets u
 Plan digest: e3b2241bc73c75821a51a5485aa6c2b57eeaa72662e5fff6a4b63ba9f2b6ea6a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-D.md
 
-## Approved
+## Approval history
 
-Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest e3b2241bc73c75821a51a5485aa6c2b57eeaa72662e5fff6a4b63ba9f2b6ea6a; scope: plan approval only; does not open GATE-II-ENTRY)
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest e3b2241bc73c75821a51a5485aa6c2b57eeaa72662e5fff6a4b63ba9f2b6ea6a; scope: plan approval only; does not open GATE-II-ENTRY)"
 
 ## Status
 
@@ -44,6 +47,20 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 Product code, tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
+## Write set
+
+Taken from PLAN_T-IGX-140-D "Write set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-04_OVERLAP_MATRIX.md`
+- `governance/tickets/T-IGX-140-D.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-D.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable: W1 execution needs `GATE-II-ENTRY`, which is not open. Mandate M-005 opens no gate.

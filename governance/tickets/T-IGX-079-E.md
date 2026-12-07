@@ -1,5 +1,8 @@
 ﻿# T-IGX-079-E — INTELLIGENCE-X W0-B Main architecture documentation (II-W0-05)
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 Documentation-only adoption batch for package **II-W0-05 — Main architecture documentation** per [PLAN_T-IGX-079-E.md](plans/PLAN_T-IGX-079-E.md) and architecture hub Chapter 14. Reconcile canonical cross-links, approved status semantics (architecture/roadmap ratified vs implementation not established), historical T-IGX-079-A findings, README drift, and produce required qualification artifacts including the execution-environment trial specification document. W0-A prerequisites II-W0-01..04 formally closed under T-IGX-079-D. Baseline closure commit `bdbea023e9b64be178eadbbc66d06e0778b508d9`. Protected normative blobs unchanged. No II-W0-06, W1, product code, executable environment trials, or gate opening in preparation or without separate scope approval.
@@ -9,9 +12,10 @@ Documentation-only adoption batch for package **II-W0-05 — Main architecture d
 Plan digest: dc782b4e15613ff8b9f37ae751ddbb2f2ad989408b6c2472d8cef3ff38528002
 Plan: governance/tickets/plans/PLAN_T-IGX-079-E.md
 
-## Approved
+## Approval history
 
-Pending for the digest above (plan Amendment 01, new candidate). No amendment step before approval.
+The approval of the digest above (plan Amendment 01) was still pending when mandate M-005 was published; none was
+given or is claimed. Authority is now the mandate.
 
 ## Superseded approval record (digest b4016334 only)
 
@@ -32,9 +36,72 @@ After Operator approval only — execute canonical `uv run` validators listed in
 
 II-W0-06 roadmap dependency amendments; protected architecture and master roadmap blob edits; `intergrax/`, `agents/`, `applications/`; gate opening; W1 executable qualification; ENV-QUALIFIED declaration; execution of environment trial families; T-IGX-079-A content changes; self-certification; formal II-W0-05 package closure without independent review.
 
+## Write set
+
+Taken from the enumerated write set of PLAN_T-IGX-079-E (digest unchanged). One path of that plan, the
+M-004-pinned architecture document for Adaptive Harness Intelligence, is omitted per mandate M-005 and decision D6
+of the authorization record; the plan write set W is unchanged.
+
+- `README.md`
+- `docs/project/architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md`
+- `docs/project/architecture/ARCHITECTURE_OVERVIEW.md`
+- `docs/project/architecture/AUTONOMOUS_WORK.md`
+- `docs/project/architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md`
+- `docs/project/architecture/CODE_CRAFT.md`
+- `docs/project/architecture/COLLABORATIVE_WORK.md`
+- `docs/project/architecture/CONTEXT_ENGINEERING.md`
+- `docs/project/architecture/DECISION_DELIBERATION.md`
+- `docs/project/architecture/DECISION_SYSTEM.md`
+- `docs/project/architecture/DECISION_VERIFICATION.md`
+- `docs/project/architecture/DIAGNOSTICS.md`
+- `docs/project/architecture/ELASTIC_CAPACITY_AND_SCALING.md`
+- `docs/project/architecture/ENTERPRISE_RELIABILITY_LAYER.md`
+- `docs/project/architecture/ENTERPRISE_RUNTIME_INTELLIGENCE.md`
+- `docs/project/architecture/GOVERNED_EXECUTION.md`
+- `docs/project/architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md`
+- `docs/project/architecture/LLM_ADAPTERS.md`
+- `docs/project/architecture/MEMORY.md`
+- `docs/project/architecture/NEXUS_EXECUTION_FLOW.md`
+- `docs/project/architecture/OBSERVABILITY.md`
+- `docs/project/architecture/ORCHESTRATION.md`
+- `docs/project/architecture/PLATFORM_FOUNDATION.md`
+- `docs/project/architecture/RAG.md`
+- `docs/project/architecture/REASONING_AND_COGNITION.md`
+- `docs/project/architecture/RECOVERY_AND_COMPENSATION.md`
+- `docs/project/architecture/SKILLS.md`
+- `docs/project/architecture/TOOLS.md`
+- `docs/project/architecture/UNIFIED_CONTEXT_LIFECYCLE.md`
+- `docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md`
+- `docs/project/architecture/intergrax_runtime_architecture.md`
+- `docs/project/capabilities/README.md`
+- `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
+- `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md`
+- `docs/project/capabilities/plan/SCENARIO_FACTORY.md`
+- `docs/project/community/PUBLIC_DOCUMENTATION_MAP.md`
+- `docs/project/maintainers/plans/AUTONOMOUS_ORGANIZATION_CAPABILITY_MODEL.md`
+- `docs/project/maintainers/plans/AUTONOMOUS_ORGANIZATION_ROADMAP.md`
+- `docs/project/maintainers/plans/satellites/ASF_SEF_SEMANTIC_OWNERSHIP_AND_REUSE_MATRIX.md`
+- `docs/project/maintainers/qualification/README.md`
+- `docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_ACCEPTANCE_MATRIX.md`
+- `docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_INDEX.md`
+- `docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_OWNERSHIP_MATRIX.md`
+- `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_DOCUMENTATION_ADOPTION_REGISTER.md`
+- `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-05_ENVIRONMENT_TRIAL_SPECIFICATION.md`
+- `docs/project/overview/WHY_INTERGRAX.md`
+- `docs/project/technical/DOCUMENTATION_MAP.md`
+- `docs/project/technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md`
+- `governance/tickets/T-IGX-079-E.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
-plan_pending
+in_progress
+
+Blocked: `T-IGX-150-A` is not merged (PLAN_T-IGX-079-E A1.2). The former `plan_pending` value referred to the
+Amendment 01 digest approval, which M-005 makes unnecessary (U-03). No closure, G6 or IIAC PASS is claimed.
 
 ## Checkpoint
 

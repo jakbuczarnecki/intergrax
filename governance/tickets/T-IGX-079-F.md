@@ -1,5 +1,8 @@
 # T-IGX-079-F — INTELLIGENCE-X W0-C roadmap dependency amendments (II-W0-06 preparation)
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 Documentary preparation and authorized adoption batch for package **II-W0-06 — Roadmap dependency amendments** per [PLAN_T-IGX-079-F.md](plans/PLAN_T-IGX-079-F.md), [INTELLIGENCE-X-MASTER-PLAN.md](plans/INTELLIGENCE-X-MASTER-PLAN.md) §4.1, §4.2, and consolidated proposal [`II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md`](../../docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md).
@@ -10,13 +13,13 @@ Documentary preparation and authorized adoption batch for package **II-W0-06 —
 
 **Functional scope (when approved for execution):** finite Foundation acceptance binding; preservation of mandatory AF predicates and Path B; EQO applicability decisions supplied externally; global roadmap registration with explicit quantifier exclusions; versioned SFX and SEF dependency overlays; II-FIND-11 reconciliation under separate authority; II-FIND-12 authoritative predecessor reconciliation; source-pinned before/after dependency graph; independent cycle validation; canonical documentary qualification; independent review and formal G6; operator closure; execution register reconciliation.
 
-**Draft status:** Plan digest approved by the Operator on 2026-12-04 (see `Approved:` below) after the owner acceptances of checkpoint II-W0-C-OWNER-ACCEPTANCES-01. Execution remains blocked while S2 (ARCH-FREEZE closure) and W0-B rows 1-3 are open, `GATE-II-ENTRY` is `NOT_REACHED` and FOUNDATION-ACCEPTED is not established. Undefined normative write-set, required authority, or EQO applicability blocks execution.
+**Draft status:** Plan digest approved by the Operator on 2026-12-04 (see the historical approval record below) after the owner acceptances of checkpoint II-W0-C-OWNER-ACCEPTANCES-01. Execution remains blocked while S2 (ARCH-FREEZE closure) and W0-B rows 1-3 are open, `GATE-II-ENTRY` is `NOT_REACHED` and FOUNDATION-ACCEPTED is not established. Undefined normative write-set, required authority, or EQO applicability blocks execution.
 
 ## Plan digest
 
 Plan digest: c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0
 
-Approved: operator @ 2026-12-04T09:43:08+01:00
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-04T09:43:08+01:00"
 (digest c89c189c543164a4270392d86386fb39ff552fb0b4af1d0af21673d20a7086f0; chat answer "Akceptuję automatycznie wszystkie rekomendowane opcje")
 
 ## Test contract
@@ -46,9 +49,28 @@ uv run python scripts/docs/check_docs_domain_pairs.py
 
 Executable W1 qualification; product code (`intergrax/`, `agents/`, `applications/`); gate opening; actual Foundation S2/S3 satisfaction for W0-C documentary closure; EQO closure matrix edits; SFX approval restoration or T-IGX-070-C backdating; protected AF normative records; self-certification; formal G6 before qualified candidate publication.
 
+## Write set
+
+Taken from PLAN_T-IGX-079-F "Post-approval execution write-set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_DEPENDENCY_ADOPTION_PROPOSAL.md`
+- `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`
+- `governance/tickets/plans/SFX-MASTER-PLAN.md`
+- `governance/tickets/plans/ASF-SEF-MASTER-PLAN.md`
+- `docs/project/maintainers/qualification/scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md`
+- `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md`
+- `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_FIND11_FIND12_RECONCILIATION_RECORD.md`
+- `governance/tickets/T-IGX-079-F.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable yet: depends on formal closure of II-W0-05 and on the preconditions of the plan.
 
 ## Checkpoint
 
@@ -83,3 +105,7 @@ plan_approved
 **II-W0-C-FINAL-REQUIREMENT-CONVERGENCE-01 (2026-11-29):** Reconciled §6.4 manifest bindings, EDER `reg_id`, C07 severity/impact split, membership accounting; P02 exit 1 expected; P03 ticket-only exit 0; foreign `development` commits preserved; `plan_pending`.
 
 **II-W0-C-FINITE-BINDING-AND-AUTHORIZATION-READINESS-01 (2026-11-28):** Orchestrator EQO classification (10 REQUIRED / 12 SCOPED / 2 INHERITED / 1 NO_ADDITIONAL_GATE); per-row Foundation binding records; SFX approval reconciliation contract; finalized execution write-set and documentary oracles in plan. Finite SCOPED manifest §6.4; exact post-approval write-set; DAG contract §8.5; Group A/B authority packet §9.2–§9.3. Terminal preparation target `W0_C_FINITE_BINDING_AND_EXACT_EXECUTION_PLAN_PUBLISHED_FOR_COMPETENT_AUTHORITY`. No adoption execution; no `Approved:` line.
+
+**II-W0-C-M005-MIGRATION-01 (T-IGX-240-A):** ticket migrated to M-005. U-02: the affected-owner acceptances are recorded
+in checkpoint II-W0-C-OWNER-ACCEPTANCES-01 of this ticket and that record holds; the pending status header of the
+W0-06 proposal predates it and is reconciled by II-W0-06 execution.
