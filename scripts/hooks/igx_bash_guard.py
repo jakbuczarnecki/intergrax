@@ -7,9 +7,13 @@ never targets ``development`` (``HEAD`` resolved in ``cwd``), never ``--no-verif
 every ``gh api`` write (non-GET method, fields without ``-X GET``, graphql mutation or uninspectable query) are
 denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov merge`` / ``agent_merge`` and
 ``igx_gov review-record`` / ``review_record`` (T-IGX-178-A; it writes only the ticket review lines) run only
-with ``--session local_<uuid>`` whose single desktop record (``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``)
-has that ``sessionId`` and the payload ``session_id`` as ``cliSessionId`` (a consistency check, not identity proof),
-and when the merge-control files equal ``origin/development`` (self-check). These are local controls.
+with ``--session local_<uuid>`` whose single desktop record has that ``sessionId`` and the payload ``session_id``
+as ``cliSessionId`` (a consistency check, not identity proof). The record is looked up only in the running profile:
+``%LOCALAPPDATA%/ClaudeDesktopProfiles/<p>/desktop/claude-code-sessions/*/*/<id>.json`` when the payload
+``transcript_path`` lies under ``ClaudeDesktopProfiles/<p>/``, else
+``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json`` (other profiles are never searched; the record must
+resolve inside that root). The merge-control files must also equal
+``origin/development`` (self-check). These are local controls.
 Commands are split on ``;``, ``&&``, ``||``, ``|``, ``&`` and newlines (quote-aware); ``NAME=value``, ``env``,
 ``command``, ``time``, ``exec``, ``nohup``, ``&`` and ``uv run`` prefixes are stripped. Heredoc bodies are data
 unless fed to a shell; ``$(...)``, backticks, ``bash/sh -c``, ``cmd /c``, ``pwsh -Command``, ``wsl``, ``xargs``,
@@ -745,17 +749,46 @@ def _self_check(cwd: str) -> list[str]:
     return differs
 
 
-def _session_reason(tokens: list[str], payload_session: str) -> str:
+def _records_root(transcript: str) -> tuple[Path | None, str]:
+    """Records root of the Claude Desktop profile that the running CLI belongs to, with its kind for messages.
+
+    Only host data is used: the payload ``transcript_path`` and the hook process ``APPDATA`` / ``LOCALAPPDATA``.
+    A transcript under ``<LOCALAPPDATA>/ClaudeDesktopProfiles/<p>/`` selects profile ``<p>``; anything else
+    (including no transcript) selects the default profile. ``(None, kind)`` means the root cannot be determined.
+    """
+    local, appdata = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
+    if transcript and local:
+        try:
+            rel = Path(transcript).resolve(strict=False).relative_to((Path(local) / "ClaudeDesktopProfiles").resolve())
+        except ValueError:
+            rel = None  # not below ClaudeDesktopProfiles: default profile
+        if rel is not None and len(rel.parts) >= 2 and rel.parts[0] not in {"", ".", ".."}:
+            profile = rel.parts[0]
+            return Path(
+                local
+            ) / "ClaudeDesktopProfiles" / profile / "desktop" / "claude-code-sessions", f"profile {profile}"
+    if not appdata:
+        return None, "default profile"
+    return Path(appdata) / "Claude" / "claude-code-sessions", "default profile"
+
+
+def _session_reason(tokens: list[str], payload_session: str, transcript: str = "") -> str:
     session = _flag(tokens, "--session")
     if not _LOCAL_SESSION.match(session):
         return "merge needs --session local_<uuid> of this session; other ids go to the Operator."
-    appdata = os.environ.get("APPDATA", "")
-    matches = sorted(Path(appdata).glob(f"Claude/claude-code-sessions/*/*/{session}.json")) if appdata else []
-    if len(matches) != 1:
-        return f"merge --session: expected one desktop session record, found {len(matches)}."
     try:
-        record = json.loads(matches[0].read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        root, kind = _records_root(transcript)
+        if root is None:
+            return "merge --session: the desktop session records root is unknown (default profile)."
+        resolved_root = root.resolve(strict=False)
+        matches = sorted(root.glob(f"*/*/{session}.json")) if root.is_dir() else []
+        if len(matches) != 1:
+            return f"merge --session: expected one desktop session record in {kind}, found {len(matches)}."
+        match = matches[0].resolve(strict=True)
+        if resolved_root not in match.parents:
+            return f"merge --session: the desktop session record leaves its root ({kind})."
+        record = json.loads(match.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RuntimeError):
         return "merge --session: the desktop session record is unreadable."
     if not isinstance(record, dict) or record.get("sessionId") != session:
         return "merge --session: the record sessionId differs from --session."
@@ -764,13 +797,17 @@ def _session_reason(tokens: list[str], payload_session: str) -> str:
     return ""
 
 
-def publication_reason(command: str, cwd: str, payload_session: str, *, posix: bool = True, _depth: int = 0) -> str:
+def publication_reason(
+    command: str, cwd: str, payload_session: str, *, posix: bool = True, transcript: str = "", _depth: int = 0
+) -> str:
     """Deny reason for pushes to development, GitHub writes and unbound merges, else an empty string."""
     if _depth > _MAX_DEPTH:
         return "command nesting is too deep to inspect; denied."
 
     def nested(text: str, inner_posix: bool) -> str:
-        return publication_reason(text, cwd, payload_session, posix=inner_posix, _depth=_depth + 1)
+        return publication_reason(
+            text, cwd, payload_session, posix=inner_posix, transcript=transcript, _depth=_depth + 1
+        )
 
     original = command
     reason = _env_config_reason(original)
@@ -829,7 +866,7 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
         if reason:
             return reason
         if _merge_invocation(tokens):
-            reason = _session_reason(tokens, payload_session)
+            reason = _session_reason(tokens, payload_session, transcript)
             if reason:
                 return reason
             differs = _self_check(cwd)
@@ -847,7 +884,13 @@ def main() -> int:
         command = str((data.get("tool_input") or {}).get("command", ""))
         cwd = str(data.get("cwd", ""))
         posix = tool == "Bash"
-        reason = publication_reason(command, cwd, str(data.get("session_id") or ""), posix=posix)
+        reason = publication_reason(
+            command,
+            cwd,
+            str(data.get("session_id") or ""),
+            posix=posix,
+            transcript=str(data.get("transcript_path") or ""),
+        )
     except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
         print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
         return 2

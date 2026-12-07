@@ -104,9 +104,13 @@ def _load_guard() -> object:
     return module
 
 
-def _pub(command: str, cwd: Path, *, tool: str = "Bash", session: str = CLI, **env: str) -> dict:
+def _pub(
+    command: str, cwd: Path, *, tool: str = "Bash", session: str = CLI, transcript: str | None = None, **env: str
+) -> dict:
     base = {k: v for k, v in os.environ.items() if k != "IGX_HOOKS"}
     payload = {"tool_name": tool, "tool_input": {"command": command}, "cwd": str(cwd), "session_id": session}
+    if transcript is not None:
+        payload["transcript_path"] = transcript
     done = subprocess.run(
         [sys.executable, str(HOOK)],
         input=json.dumps(payload),
@@ -245,6 +249,138 @@ def test_t_igx_178_a_review_record_is_bound_like_merge(tmp_path: Path) -> None:
     assert _denied(_pub("python -m scripts.governance.igx_gov.review_record --pr 1", repo, APPDATA=str(appdata)))
     (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
     assert _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
+
+
+class _Host:
+    """Fake host dirs (APPDATA, LOCALAPPDATA, USERPROFILE) under tmp_path for profile-aware session binding."""
+
+    def __init__(self, root: Path) -> None:
+        self.repo = _clean_checkout(root)
+        self.appdata, self.local, self.home = root / "appdata", root / "local", root / "home"
+        for d in (self.appdata, self.local, self.home):
+            d.mkdir()
+
+    @property
+    def env(self) -> dict[str, str]:
+        return {"APPDATA": str(self.appdata), "LOCALAPPDATA": str(self.local), "USERPROFILE": str(self.home)}
+
+    def profile_root(self, name: str) -> Path:
+        return self.local / "ClaudeDesktopProfiles" / name / "desktop" / "claude-code-sessions"
+
+    def record(self, profile: str | None, data: dict, name: str = SESSION, folder: str = "a/b") -> Path:
+        root = self.profile_root(profile) if profile else self.appdata / "Claude" / "claude-code-sessions"
+        path = root / folder / f"{name}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def transcript(self, profile: str | None) -> str:
+        if profile is None:
+            return str(self.home / ".claude" / "projects" / "proj" / f"{CLI}.jsonl")
+        return str(self.local / "ClaudeDesktopProfiles" / profile / "code" / "projects" / "proj" / f"{CLI}.jsonl")
+
+    def run(self, command: str, transcript: str | None, **kw: str) -> dict:
+        return _pub(command, self.repo, transcript=transcript, **self.env, **kw)
+
+
+GOOD = {"sessionId": SESSION, "cliSessionId": CLI}
+
+
+@pytest.mark.parametrize("command", [MERGE_CMD, REVIEW_CMD])
+@pytest.mark.parametrize("profile", [None, "work"])
+def test_profile_record_allowed_in_running_profile(tmp_path: Path, command: str, profile: str | None) -> None:
+    host = _Host(tmp_path)
+    host.record(profile, GOOD)
+    assert not _denied(host.run(command, host.transcript(profile)))
+
+
+def test_profile_isolation_between_default_and_named(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    host.record(None, GOOD)
+    assert _denied(host.run(MERGE_CMD, host.transcript("work")))
+    (tmp_path / "rev").mkdir()
+    other = _Host(tmp_path / "rev")
+    other.record("work", GOOD)
+    assert _denied(other.run(MERGE_CMD, other.transcript(None)))
+    assert _denied(other.run(MERGE_CMD, None))  # no transcript: default profile only
+
+
+def test_same_session_id_in_two_profiles_running_profile_decides(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    host.record("work", GOOD)
+    host.record("play", {"sessionId": SESSION, "cliSessionId": "other"})
+    assert not _denied(host.run(MERGE_CMD, host.transcript("work")))
+    assert _denied(host.run(MERGE_CMD, host.transcript("play")))
+    assert _denied(host.run(MERGE_CMD, host.transcript("third")))
+
+
+def test_two_records_inside_named_profile_denied(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    host.record("work", GOOD)
+    host.record("work", GOOD, folder="c/d")
+    assert _denied(host.run(MERGE_CMD, host.transcript("work")))
+
+
+@pytest.mark.parametrize("case", ["unreadable", "not_dict", "session_mismatch", "cli_mismatch", "empty_payload"])
+def test_named_profile_bad_records_denied(tmp_path: Path, case: str) -> None:
+    host = _Host(tmp_path)
+    session = CLI
+    if case == "unreadable":
+        host.record("work", GOOD).write_text("{not json", encoding="utf-8")
+    elif case == "not_dict":
+        host.record("work", ["x"])  # type: ignore[arg-type]
+    elif case == "session_mismatch":
+        host.record("work", {"sessionId": "local_55555555-5555-4555-8555-555555555555", "cliSessionId": CLI})
+    elif case == "cli_mismatch":
+        host.record("work", {"sessionId": SESSION, "cliSessionId": "other"})
+    else:
+        host.record("work", {"sessionId": SESSION, "cliSessionId": ""})
+        session = ""
+    assert _denied(host.run(MERGE_CMD, host.transcript("work"), session=session))
+
+
+def test_named_profile_non_local_id_denied(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    cloud = "cloud_44444444-4444-4444-8444-444444444444"
+    host.record("work", {"sessionId": cloud, "cliSessionId": CLI}, name=cloud)
+    assert _denied(host.run(MERGE_CMD.replace(SESSION, cloud), host.transcript("work")))
+
+
+@pytest.mark.parametrize("odd", ["ClaudeDesktopProfiles/../x/{cli}.jsonl", "ClaudeDesktopProfiles/{cli}.jsonl"])
+def test_odd_transcript_paths_fall_back_to_default_profile(tmp_path: Path, odd: str) -> None:
+    host = _Host(tmp_path)
+    transcript = str(host.local / odd.format(cli=CLI))
+    host.record("x", GOOD)  # a record of a profile the odd path must not select
+    assert _denied(host.run(MERGE_CMD, transcript))
+    host.record(None, GOOD)
+    assert not _denied(host.run(MERGE_CMD, transcript))
+
+
+def test_nested_profile_path_selects_only_first_component(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    host.record("a", GOOD)
+    nested = str(host.local / "ClaudeDesktopProfiles" / "a" / "b" / "c" / f"{CLI}.jsonl")
+    assert not _denied(host.run(MERGE_CMD, nested))
+    nested_b = str(host.local / "ClaudeDesktopProfiles" / "b" / "a" / f"{CLI}.jsonl")
+    assert _denied(host.run(MERGE_CMD, nested_b))
+
+
+def test_record_symlink_or_junction_leaving_root_denied(tmp_path: Path) -> None:
+    host = _Host(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / f"{SESSION}.json").write_text(json.dumps(GOOD), encoding="utf-8")
+    link = host.profile_root("work") / "a" / "b"  # the whole leaf folder points outside the root
+    link.parent.mkdir(parents=True)
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            pytest.skip("symlinks cannot be created on this platform")
+        done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)], capture_output=True, check=False)  # noqa: S603, S607
+        if done.returncode != 0:
+            pytest.skip("symlinks and junctions cannot be created on this platform")
+    assert _denied(host.run(MERGE_CMD, host.transcript("work")))
 
 
 def test_at_a10_settings_allow_only_igx_gov_merge_and_deny_powershell_merge() -> None:
