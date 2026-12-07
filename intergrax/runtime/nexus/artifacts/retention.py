@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 
 ARTIFACT_RETENTION_SWEEP_TASK_NAME = "intergrax.artifacts.retention_sweep"
+SWEEP_EVIDENCE_KIND = "artifact_retention_sweep_report"
 SWEEP_ACTOR_ID = "artifact_retention_sweep"
 DEFAULT_SWEEP_LIMIT = 1000
 
@@ -123,6 +124,10 @@ class ArtifactRetentionSweeper:
         self._clock = clock or SystemTimeProvider.utc_now
         self._auditor = ArtifactOperationAuditor(audit) if audit is not None else None
         self._allow_unaudited = allow_unaudited_deletion
+
+    @property
+    def store(self) -> ArtifactStore:
+        return self._store
 
     def sweep(
         self,
@@ -243,6 +248,15 @@ def make_retention_sweep_handler(sweeper: ArtifactRetentionSweeper) -> Backgroun
         except ArtifactSweepAuditRequired:
             return ToolExecutionResult.fail(
                 "audit_recorder_required", "the retention sweep needs an audit recorder and was not run"
+            )
+        if report.deleted_ids:
+            produce_audit_evidence_artifact(
+                sweeper.store,
+                tenant_id=report.tenant_id,
+                run_id=str(execution_identity.run_id),
+                artifact_id=f"retention-sweep-{execution_identity.run_id}-{execution_identity.attempt_id}",
+                evidence_kind=SWEEP_EVIDENCE_KIND,
+                data=json.dumps({"examined": report.examined, "deleted_ids": list(report.deleted_ids)}).encode("utf-8"),
             )
         return ToolExecutionResult.ok(
             ArtifactRetentionSweepOutput(

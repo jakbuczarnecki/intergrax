@@ -5,12 +5,14 @@
 
 from __future__ import annotations  # noqa: I001
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Optional, Tuple  # noqa: F401, UP035
+from uuid import uuid4
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.distributed.contracts.rate_limiter import DistributedRateLimiter
+from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
 )
@@ -42,6 +44,7 @@ from intergrax.runtime.execution.agent_runtime_context import (
     require_worker_retention_composition,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.nexus.artifacts.retention import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import (
     NexusWorkerRuntime,
@@ -62,6 +65,9 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 
 if TYPE_CHECKING:
     from celery import Celery
+
+ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME = "intergrax.artifacts.retention_sweep.trigger"
+DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS = 3600.0
 
 
 def build_nexus_task_execution_registry(
@@ -265,7 +271,51 @@ def create_nexus_celery_worker_app(
     return app
 
 
+def schedule_artifact_retention_sweep(
+    app: Celery,
+    task_queue: TaskQueue,
+    *,
+    tenant_ids: Sequence[str],
+    interval_seconds: float = DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+) -> None:
+    """Add the periodic D8 retention sweep to the Celery beat schedule of a worker app.
+
+    Each tick enqueues one sweep per tenant through ``task_queue``, so the sweep is admitted
+    like any other background task. The schedule runs only where Celery beat runs.
+    """
+    tenants = tuple(tenant_ids)
+    if not tenants or any(not tenant.strip() for tenant in tenants):
+        raise ValueError("a retention sweep schedule needs non-blank tenant ids")
+    if interval_seconds <= 0:
+        raise ValueError("the retention sweep interval must be positive")
+
+    def _trigger() -> None:
+        for tenant_id in tenants:
+            tick = f"artifact-retention-sweep:{tenant_id}:{uuid4().hex}"
+            task_queue.enqueue(
+                TaskRequest(
+                    tenant_id=tenant_id,
+                    run_id=tick,
+                    task_name=ARTIFACT_RETENTION_SWEEP_TASK_NAME,
+                    payload=b"",
+                    idempotency_key=tick,
+                )
+            )
+
+    app.task(name=ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME, shared=False)(_trigger)
+    app.conf.beat_schedule = {
+        **(app.conf.beat_schedule or {}),
+        ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME: {
+            "task": ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME,
+            "schedule": interval_seconds,
+        },
+    }
+
+
 __all__ = [
+    "ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME",
+    "DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS",
+    "schedule_artifact_retention_sweep",
     "NEXUS_TASK_V2_LOGICAL_NAME",
     "WorkerArtifactServices",
     "build_nexus_task_execution_registry",
