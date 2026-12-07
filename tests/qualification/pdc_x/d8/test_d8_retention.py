@@ -26,7 +26,15 @@ from intergrax.runtime.nexus.artifacts.retention import (
 )
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactDeletionRefused, ArtifactStore
 
-from ._d8_support import T0, TENANT_A, MutableClock, make_artifact, make_governance, sqlite_store
+from ._d8_support import (
+    DEFAULT_D8_RUN_ID,
+    T0,
+    TENANT_A,
+    MutableClock,
+    make_artifact,
+    make_governance,
+    sqlite_store,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -147,7 +155,7 @@ def test_direct_deletion_of_evidence_is_refused_by_the_store(store: ArtifactStor
     with pytest.raises(ArtifactDeletionRefused):
         store.delete_artifact(TENANT_A, "evidence")
     with pytest.raises(ArtifactDeletionRefused):
-        store.delete_for_run(TENANT_A, "run-1")
+        store.delete_for_run(TENANT_A, str(DEFAULT_D8_RUN_ID))
     assert store.get(TENANT_A, "evidence")
 
 
@@ -171,7 +179,7 @@ def test_delete_for_run_is_atomic_when_a_protected_artifact_is_present(store: Ar
     store.put(make_artifact(artifact_id="plain"))
     store.put(make_artifact(artifact_id="evidence", retention_class=ArtifactRetentionClass.AUDIT_EVIDENCE))
     with pytest.raises(ArtifactDeletionRefused):
-        store.delete_for_run(TENANT_A, "run-1")
+        store.delete_for_run(TENANT_A, str(DEFAULT_D8_RUN_ID))
     assert store.get(TENANT_A, "plain")  # nothing was deleted
 
 
