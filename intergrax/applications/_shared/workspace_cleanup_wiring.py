@@ -5,7 +5,8 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -100,19 +101,28 @@ def purge_all_workspace_sessions(
     return shadow_disposed, sandbox_disposed
 
 
+@dataclass(frozen=True)
+class HarnessHostRuntimeShutdownLifespan:
+    """Lifespan owning the harness runtime; compose it outside every lifespan that uses the runtime."""
+
+    runtime: HarnessHostRuntime
+
+    def __call__(self, _app: FastAPI) -> AbstractAsyncContextManager[None]:
+        return self._close_on_exit()
+
+    @asynccontextmanager
+    async def _close_on_exit(self) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            self.runtime.close()
+
+
 def make_harness_host_runtime_shutdown_lifespan(
     runtime: HarnessHostRuntime,
 ) -> LifespanFn:
     """FastAPI lifespan that closes harness-owned runtime resources on host shutdown."""
-
-    @asynccontextmanager
-    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        try:
-            yield
-        finally:
-            runtime.close()
-
-    return _lifespan
+    return HarnessHostRuntimeShutdownLifespan(runtime)
 
 
 def make_workspace_cleanup_lifespan(

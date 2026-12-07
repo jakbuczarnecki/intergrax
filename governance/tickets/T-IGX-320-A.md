@@ -10,6 +10,7 @@ T-IGX-262-A (PR #1115) closed the declarative invoker in the owners that exist a
 
 - Host factories, the strict Governed Contractor ASGI entry, `ApplicationHost.build_fastapi`, the Legal worker entry, the Local Workspace proof composition, the scenario runtime composition and both application scaffolds now open a startup scope. `build_harness_host_runtime` registers the runtime with it, and a raising factory closes it.
 - The harness runtime shutdown lifespan is entered first, so a failing later startup step still closes the runtime; it now closes after schedulers stop.
+- MCP coupling enters the runtime shutdown lifespan before the mounted inner app lifespan, so a failing inner startup closes the runtime.
 - Plugin shutdown runs every callback and raises the collected errors afterwards.
 - The execution-bound catalog composition closes its invoker on any later refusal.
 
@@ -21,6 +22,7 @@ T-IGX-262-A (PR #1115) closed the declarative invoker in the owners that exist a
 - `applications/legal_application/host/main.py`
 - `applications/local_workspace_application/model_runtime_proof/runtime.py`
 - `intergrax/applications/_shared/startup_resource_release.py`
+- `intergrax/applications/_shared/fastapi_mcp.py`
 - `intergrax/applications/_shared/harness_host_runtime.py`
 - `intergrax/applications/_shared/plugin_bootstrap.py`
 - `intergrax/applications/_shared/scenario_runtime_baseline.py`

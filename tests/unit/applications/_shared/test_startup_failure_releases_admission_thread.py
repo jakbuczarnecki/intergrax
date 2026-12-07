@@ -15,7 +15,10 @@ from fastapi.testclient import TestClient
 from intergrax.applications._shared import harness_host_runtime, scenario_runtime_baseline
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
-from intergrax.applications._shared.workspace_cleanup_wiring import apply_factory_lifespans
+from intergrax.applications._shared.workspace_cleanup_wiring import (
+    apply_factory_lifespans,
+    build_factory_lifespans,
+)
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.runtime.execution import execution_bound_catalog_tool_composition
@@ -178,6 +181,45 @@ def test_scheduler_startup_failure_releases_the_admission_thread() -> None:
     with pytest.raises(RuntimeError, match="startup refused"), TestClient(app):
         pass
 
+    assert _admission_threads() == before
+
+
+def _mcp_coupled_host(runtime: harness_host_runtime.HarnessHostRuntime, inner: FastAPI) -> FastAPI:
+    fastmcp = pytest.importorskip("fastmcp")
+    fastapi_mcp = importlib.import_module("intergrax.applications._shared.fastapi_mcp")
+    return fastapi_mcp.couple_harness_host_fastapi_with_mcp(
+        inner,
+        fastmcp.FastMCP("t-igx-320"),
+        runtime=runtime,
+        extra_lifespans=build_factory_lifespans(runtime),
+    )
+
+
+@pytest.mark.usefixtures("_stub_host_invoker")
+def test_mcp_host_inner_startup_failure_releases_the_admission_thread() -> None:
+    before = _admission_threads()
+    inner = FastAPI()
+    inner.router.on_startup.append(_refuse)
+    app = _mcp_coupled_host(_lab_runtime(), inner)
+
+    with pytest.raises(RuntimeError, match="startup refused"), TestClient(app):
+        pass
+
+    assert _admission_threads() == before
+
+
+@pytest.mark.usefixtures("_stub_host_invoker")
+def test_mcp_host_closes_the_runtime_after_the_inner_app_has_stopped() -> None:
+    before = _admission_threads()
+    alive_at_inner_shutdown: list[int] = []
+    inner = FastAPI()
+    inner.router.on_shutdown.append(lambda: alive_at_inner_shutdown.append(len(_admission_threads() - before)))
+    app = _mcp_coupled_host(_lab_runtime(), inner)
+
+    with TestClient(app):
+        pass
+
+    assert alive_at_inner_shutdown == [1]
     assert _admission_threads() == before
 
 
