@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
+from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.integrations._shared.conformance import assert_conditional_document_store
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
@@ -25,13 +26,10 @@ from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
     STRATEGY_ID,
     STRATEGY_VERSION,
 )
-from intergrax.runtime.diagnostics.document_store_problem_persistence import (
-    DocumentStoreProblemPersistence,
-)
-from intergrax.contracts.execution_identity import RunId, TaskId
-from intergrax.runtime.diagnostics.persistence_conformance import query_all_problems_for_tenant, (
+from intergrax.runtime.diagnostics.persistence_conformance import (
     _sample_signature,
     _sample_subject_ref,
+    query_all_problems_for_tenant,
     sample_problem,
 )
 from intergrax.runtime.diagnostics.problem_grouping import (
@@ -51,9 +49,11 @@ from intergrax.runtime.diagnostics.problem_lifecycle import (
     ProblemStatus,
 )
 from intergrax.runtime.diagnostics.problem_persistence import (
-from testing_support.runtime.diagnostics.problem_persistence_test_support import document_store_problem_persistence_for_tests
     ProblemPersistence,
     ProblemPersistenceConflictError,
+)
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_problem_persistence_for_tests,
 )
 
 _EXIT_OK = 0
@@ -604,9 +604,7 @@ def _run_read_final(*, tenant_id: str, problem_id: str, other_tenant_id: str) ->
         "record_version": final.record_version,
         "occurrence_subject_refs": [item.subject_ref for item in final.occurrences],
         "listed_problem_ids": [str(item.problem_id) for item in listed],
-        "reconciliation_lookup_problem_id": (
-            None if by_key is None else str(by_key.problem_id)
-        ),
+        "reconciliation_lookup_problem_id": (None if by_key is None else str(by_key.problem_id)),
         "other_tenant_problem_count": len(other_listed),
     }
     persistence.close()

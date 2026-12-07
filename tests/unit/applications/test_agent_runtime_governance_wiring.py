@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agents.agent_contract import Agent
 from intergrax.applications._shared.agent_runtime_governance_wiring import (
     AgentRuntimeGovernanceMaterializationError,
@@ -30,11 +28,14 @@ from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
+from intergrax.skills.registry.profile import SkillProfile
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 from testing_support.u3_factory_only_agent import (
     FactoryOnlyAgent,
     build_factory_only_agent,
 )
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -74,6 +75,7 @@ def _registry_for_manifest(
     composition = composition_for_factory_context(
         ctx,
         policy_bundle=RuntimePolicyBundle(),
+        skill_profile=SkillProfile(enabled_bundles=["harness"]),
     )
     return build_application_registry(manifest, ctx, builders=builders, composition=composition)
 

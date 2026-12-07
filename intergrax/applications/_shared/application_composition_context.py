@@ -11,8 +11,12 @@ from intergrax.applications._shared.diagnostic_composition import (
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.prompts.registry.prompt_registry_protocol import PromptRegistryProtocol
+from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -22,8 +26,6 @@ from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-
-from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +46,7 @@ class ApplicationCompositionContext:
     boundary_event_buffer: BoundaryEventBuffer | None = None
     agent_registry: AgentRegistryRead | None = None
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None
 
     @property
     def manifest(self) -> ApplicationManifest:
