@@ -11,7 +11,7 @@
 | D3 | Validity window. | From signature to 2027-06-30 (as M-002). | Mandate cannot be completed. |
 | D4 | Strict GCA production governance behaviour: logging, alerting, blocking actions in that order; history window 20; default execution policy without thresholds. | Accept as the initial production behaviour, thresholds to follow as a separate product decision. | EC-07 cannot be accepted. |
 | D5 | Recorded EC-06 limits (UAEP post-run governance unarmed, no replay steps from persisted traces, no default thresholds, terminal event before verdict, no artifact metadata). | Close the UAEP and terminal-ordering gaps inside EC, because they weaken fail-closed governance; accept the other three with owners. | EC-07 cannot be accepted. |
-| D6 | R19 reconstructed definition and R05-R09 accepted as one group. | Accept both. | R19 and R05-R09 stay formally open. |
+| D6 | EC-19 follows the original R19 text ("Governance and publication"), not the inferred wording adopted earlier; the owner-binding condition is retained. | Accept. | R19 stays formally open. |
 | D7 | Held-back items (A4-040, T-IGX-052-E and related parts). | Keep not started. | Same. |
 
 Decisions that arise only from results (evidence-debt owners and exceptions, BLOCKS impact changes, accepted limitations, scope exclusions) are listed in roadmap section 11 and are not pre-granted.

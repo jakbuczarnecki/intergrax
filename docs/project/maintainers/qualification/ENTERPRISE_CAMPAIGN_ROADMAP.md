@@ -41,6 +41,7 @@ Invariants 1-30 of parent roadmap §1 are normative. The ones most exposed by EC
 | EC scope, tasks, acceptance | this document |
 | R01-R20, 151 work items, 240 findings, dependencies | [requirement trace](ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md) |
 | C01-C25 and campaign acceptance rules | [closure criteria](ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md) |
+| R01-R20 literal acceptance and negative conditions | [source record](enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md) |
 | R15-R18, R20 adopted definitions | [EC04 definitions](enterprise_quality_oversight/eqo_closure/EC04_DEFINITIONS_AND_PROGRAM_HYGIENE_T-IGX-133-A.md) |
 | Rejected mechanisms from architecture recovery | [recovery package](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/ARCHITECTURE_RECOVERY_PACKAGE_0.json) |
 | Source work items, graph, status matrix | [WBS](enterprise_quality_oversight/eqo_closure/EQO_MASTER_COMPLETION_WBS.json), [DAG](enterprise_quality_oversight/eqo_closure/EQO_MASTER_DEPENDENCY_DAG.json), [matrix](enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md) |
@@ -69,7 +70,7 @@ Static inspection of `development` at `8cde539138a572f1f40769ab906e75b509fa9bc9`
 | EC-16 | Campaign C | Not established; 18-surface historical matrix exists. |
 | EC-17 | W2/W3 and Campaign B | Not established at the current revision. |
 | EC-18 | Canonical accounting | Not established at the current revision. |
-| EC-19 | Owner binding (R19) | Partial; rests on a reconstructed definition. |
+| EC-19 | Governance and publication (R19) | Partial; owner bindings recorded, publication conditions not yet verified against the original R19 text. |
 | EC-20 | Four pre-existing regressions | Partial: two cases repaired (no clean process exit recorded); two owned by ARCH-FREEZE. |
 | EC-21 | SCHED-01 | Evidence gap: 6 of 15 referenced files changed since the `433ff5fb9` pin. |
 | EC-22 | TRACE-X residuals | Two open rows in the parent roadmap. |
@@ -93,11 +94,13 @@ Static inspection of `development` at `8cde539138a572f1f40769ab906e75b509fa9bc9`
 | EC-05 / R05-R09 | Instance-scoped typed authority; real TOOL dependency-concurrency admission; immutable policy bundle kept distinct from live policy, with real bundle id and provenance; authoritative re-projection; the host's own authorization boundary and durable stores (same instances); tenant, principal, run and revision identity carried through; absent or mismatched dependency fails closed. |
 | EC-06 / R05-R09 | `RunRecordStore` and `ReplayArtifactStore` backed by on-disk SQLite bound to an explicit path and non-empty tenant; no default or in-memory path. Reading after reopen works; foreign tenant, unknown run, unreadable row and use after close raise. A host-built loop saves the run record before post-run governance evaluates; a failed save, failed evaluation or BLOCK verdict fails the run; two governance authorities at once are rejected; the default without a binding keeps current behaviour. The durable module is classified in STATE-X and its closed-world gate passes. |
 | EC-07 / R05-R09 | The GCA host composes governance from its own authorities (policy bundle, replay over the same trace database the loop writes, metrics, history, actions) with explicit durable paths; a missing path or tenant binding fails closed; a foreign tenant fails at the run-record write, before any metrics are read or saved. GCA host smoke 3/3 with a completed authenticated `external_contractor.adapt` run, plus injection and strict launcher regressions. |
-| EC-19 / R19 | Owner bindings for observability, compatibility/replay, W4, evidence debt and strict GCA are correct; OTLP, P2C and lifecycle results are preserved. The wording is a reconstruction (see section 11). |
+| EC-19 / R19 | Governance and publication: the delivered result is on the integration branch at a verified revision, stays within the authorized change scope, keeps the candidate's ancestry and passes the required gates, with no forced history rewrite, gate bypass, self-approval or self-certification. Owner bindings for observability, compatibility/replay, W4, evidence debt and strict GCA are also correct, and OTLP, P2C and lifecycle results are preserved. |
 
 Recorded limits of the EC-06 design: post-run governance is not armed on the UAEP path; persisted traces yield no replay steps; default execution policy sets no thresholds; the terminal event is published before the post-run verdict; no artifact metadata is written. Each is closed or explicitly accepted by the Operator before EC-07 is accepted.
 
-R05-R09 are accepted as one group: EC-05 to EC-07 together. No source read defines them one by one, and no split is invented here.
+R05-R09 are delivered jointly by EC-05 to EC-07; each is accepted separately against its own conditions in the source record: R05 strict runtime composition, R06 policy and identity provenance, R07 durable authority and ownership, R08 actual authenticated GCA behaviour in STRICT (smoke 3/3 with a STRICT posture witness), R09 preservation of adjacent authority controls.
+
+Every requirement R01-R20 is accepted only when both its task-table condition and its literal acceptance and negative conditions in the [source record](enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md) are met. A condition that names a one-time historical state (such as the R01 candidate checkpoint) needs its recorded evidence; it is not assumed met.
 
 ### Compatibility, findings and evidence debt (R10-R14)
 
@@ -174,7 +177,7 @@ Neither roadmap waits for the other's final closure.
 
 1. Production governance actions and limits for strict GCA. Source proposal: logging, alerting and blocking actions in that order, history window 20, default execution policy without thresholds.
 2. Acceptance or closure of the recorded EC-06 limits.
-3. Confirmation of the reconstructed R19 definition, and acceptance of R05-R09 as one group.
+3. Confirmation that R19 follows its original definition (an inferred wording was adopted earlier), with the owner-binding condition retained.
 4. Confirming evidence-debt owners, any new accepted exception, any change to or from BLOCKS impact, and any accepted limitation of a finding.
 5. Start of the items previously held back (A4-040, T-IGX-052-E and the related parts); until decided they are not started.
 6. Any scope exclusion, weakening of a criterion, new vendor, paid cost, production configuration or live provider admission.

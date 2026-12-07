@@ -21,7 +21,7 @@ Snapshot: `8cde539138a572f1f40769ab906e75b509fa9bc9`. This is coverage/ownership
 | R19 | EC-19 |
 | R20 | EC-23 |
 
-R05–R09 grouped: exact separate definitions unavailable; R19 is an explicitly marked inference. R15–R18/R20 adopted by signed 133-A. Source: tickets named in roadmap and published definitions. EC-P historical task trace: 00/00b/01→snapshot/provenance; 02→EC-04; 03/04/05/06/11/12/13→EC-05–07 (12 also R13 in later inconsistent checkpoint); 07/09→EC-01/19; 08→EC-04 historical deviation; 10→EC-08; 14→EC-09–13; 15→EC-14; 16→EC-02/03; 17→EC-15–18/23; 18/26→EC-19; 19→EC-21; 20→EC-20; 21→EC-22/external gates; 22→EC-18; 23→EC-23. Original plan remains archived unchanged below banner.
+Literal definitions of R01–R20: [source record](enterprise_quality_oversight/eqo_closure/EC04_SOURCE_REQUIREMENTS.md). R05–R09 are delivered jointly by EC-05/06/07 and accepted individually. R15–R18/R20 adopted by signed 133-A. Source: tickets named in roadmap and published definitions. EC-P historical task trace: 00/00b/01→snapshot/provenance; 02→EC-04; 03/04/05/06/11/12/13→EC-05–07 (12 also R13 in later inconsistent checkpoint); 07/09→EC-01/19; 08→EC-04 historical deviation; 10→EC-08; 14→EC-09–13; 15→EC-14; 16→EC-02/03; 17→EC-15–18/23; 18/26→EC-19; 19→EC-21; 20→EC-20; 21→EC-22/external gates; 22→EC-18; 23→EC-23. Original plan remains archived unchanged below banner.
 
 ## WBS coverage — 151 unique source IDs
 
@@ -468,4 +468,4 @@ Parsed all WBS Dependencies and expanded each wildcard WB edge by WB01–WB12 fr
 
 The dependency column of the WBS table shows only the WBS `Dependencies` field; the [source DAG](enterprise_quality_oversight/eqo_closure/EQO_MASTER_DEPENDENCY_DAG.json) holds further edges (including closure gates into ARCH-FREEZE PT-Q02) and is part of the dependency set. Product scheduling follows the roadmap graph, which places baseline checks in EC-24 (early), cross-cutting findings in EC-25 and post-FCS work in EC-26 (late) so that no cycle arises between accounting, campaign work and the freeze ladder.
 
-Known limitations: no source defines R05-R09 individually; the R19 definition is a reconstruction.
+Known limitation: the source record is a copy of a local transcript and has had no independent review.
