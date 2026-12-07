@@ -6,7 +6,7 @@ Base: igx/t242-delegate-run-record 02c0ed7bb (stacked on T-IGX-242-A)
 
 ## Scope
 
-Executed UAEP steps are collected per run, written to the run trace before evaluation (direct and Nexus loop paths), and mapped to replay steps. The binding accepts `max_steps`; the other step rules stay rejected. A run with `max_steps` configured and no recorded step is refused, because the rule cannot be judged. The blocking action raises a typed `RuntimeError` so a real BLOCK is reported as blocked, not as a broken evaluation.
+Executed UAEP steps are collected per run, written to the run trace before evaluation (direct and Nexus loop paths), and mapped to replay steps. The binding accepts `max_steps`; the other step rules stay rejected. A run with `max_steps` configured and no recorded step is refused, because the rule cannot be judged. The blocking action raises a typed `RuntimeError` so a real BLOCK is reported as blocked, not as a broken evaluation. Review fix: a resumed run is refused under `max_steps` (earlier invocations' steps are not carried across checkpoints), and the resumed step is counted.
 
 ## Test contract
 
@@ -17,6 +17,8 @@ Executed UAEP steps are collected per run, written to the run trace before evalu
 - `tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py`
 
 ## Write set
+
+- `docs/project/architecture/GOVERNED_EXECUTION.md`
 
 - `governance/tickets/T-IGX-243-A.md`
 - `intergrax/contracts/executed_step_collector.py`
