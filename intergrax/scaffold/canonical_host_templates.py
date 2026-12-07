@@ -241,6 +241,7 @@ def render_canonical_mcp_server_py(
 
         from fastmcp import FastMCP
 
+        from intergrax.applications._shared.harness_auth import HarnessAuthState
         from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
         from intergrax.runtime.execution.host_task import HostTaskExecutionPort
         from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -253,6 +254,7 @@ def render_canonical_mcp_server_py(
             route_prefix: str,
             tool_registry: object | None = None,
             fails_closed: bool,
+            harness_auth: HarnessAuthState | None = None,
         ) -> FastMCP:
             """MCP tools mirror the HTTP API (canonical host task execution)."""
             _ = route_prefix
@@ -267,6 +269,7 @@ def render_canonical_mcp_server_py(
             if isinstance(tool_registry, ToolRegistry):
                 kwargs["tool_registry"] = tool_registry
             kwargs["fails_closed"] = fails_closed
+            kwargs["harness_auth"] = harness_auth
             return build_nexus_mcp_server(**kwargs)
         '''
     )

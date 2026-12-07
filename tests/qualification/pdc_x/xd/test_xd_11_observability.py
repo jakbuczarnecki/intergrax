@@ -33,6 +33,7 @@ from intergrax.integrations.contracts.credential import (
 from intergrax.integrations.credentials.broker import ScopedCredentialBroker
 from intergrax.integrations.credentials.secrets_store_resolver import SecretsStoreCredentialResolver
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.worker.registry import mark_background_task_without_external_side_effects
 from intergrax.runtime.nexus.artifacts.governed_access import ArtifactReadRequest
 from intergrax.runtime.nexus.artifacts.retention import ArtifactRetentionSweeper
 from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
@@ -104,6 +105,7 @@ async def _worker_task(tmp_path: Path) -> list[Evidence]:
         def emit(self, event: TaskEvent) -> None:
             collected.append(event)
 
+    @mark_background_task_without_external_side_effects
     def handler(*, tenant_id, run_id, payload, idempotency_key, execution_identity):  # type: ignore[no-untyped-def]
         return ToolExecutionResult.ok(_Output())
 

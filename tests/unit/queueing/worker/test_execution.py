@@ -5,11 +5,8 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     ClaimResult,
@@ -22,10 +19,17 @@ from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.worker.execution import (
-    execute_logical_task,
     IdempotencyLockConflictError,
+    RetryableHandlerError,
+    execute_logical_task,
 )
-from intergrax.queueing.worker.registry import BackgroundTaskHandler, TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    BackgroundTaskHandler,
+    TaskExecutionRegistry,
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionIdentity,
     bootstrap_background_execution,
@@ -38,6 +42,7 @@ from intergrax.runtime.background_execution.transport_ref import (
 )
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
@@ -139,7 +144,7 @@ class SpyIdempotencyStore(InMemoryIdempotencyStore):
         key: str,
         claim: InvocationClaim,
         result: ToolExecutionResult,
-        completed_ttl_seconds: Optional[int] = None,
+        completed_ttl_seconds: int | None = None,
     ) -> None:
         self.complete_with_claim_calls.append((tenant_id, key, claim))
         if self._crash_on_complete:
@@ -230,9 +235,7 @@ class LegacyOnlyIdempotencyStore(IdempotencyStore):
         del args, kwargs
         return False
 
-    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(
-        self, *args, **kwargs
-    ):  # noqa: ANN002, ANN003
+    def reconcile_suspended_pre_effect_for_sanctioned_physical_redrive(self, *args, **kwargs):  # noqa: ANN002, ANN003
         del args, kwargs
         return False
 
@@ -284,12 +287,13 @@ def execution_identity() -> BackgroundExecutionIdentity:
 def registry() -> TaskExecutionRegistry:
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[DummyOutput]:
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
@@ -306,12 +310,13 @@ def registry() -> TaskExecutionRegistry:
 def _counting_registry(counter: list[int]) -> TaskExecutionRegistry:
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[DummyOutput]:
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
@@ -572,12 +577,13 @@ def test_execute_logical_task_passes_exact_execution_identity() -> None:
     fixed = _bootstrap_identity(tenant_id="tenant-a", transport_task_id="identity-pass-through")
     seen: dict[str, object] = {}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[DummyOutput]:
         seen["tenant_id"] = tenant_id
@@ -613,12 +619,13 @@ def test_legacy_handler_without_execution_identity_rejected_at_runtime() -> None
     registry = TaskExecutionRegistry()
     identity = _bootstrap_identity(tenant_id="tenant-a", transport_task_id="legacy-handler")
 
+    @mark_background_task_without_external_side_effects
     def legacy_handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
     ) -> ToolExecutionResult[DummyOutput]:
         _ = tenant_id, run_id, payload, idempotency_key
         return ToolExecutionResult.ok(DummyOutput(value="legacy"))
@@ -641,12 +648,13 @@ def test_legacy_handler_without_execution_identity_rejected_at_runtime() -> None
 def test_task_execution_registry_stores_background_task_handler() -> None:
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str],
+        idempotency_key: str | None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[DummyOutput]:
         _ = tenant_id, run_id, payload, idempotency_key, execution_identity
@@ -655,3 +663,110 @@ def test_task_execution_registry_stores_background_task_handler() -> None:
     registry.register("task.a", handler)
     resolved: BackgroundTaskHandler = registry.get_handler("task.a")
     assert resolved is handler
+
+
+def _reclaimed_row(counter: list[int], *, external_effects: bool, ledger: str):
+    """A re-claimed queue row: its own claim, and a ledger entry that grants no new owner."""
+    store = InMemoryIdempotencyStore()
+    lease = 60 if ledger == "completed" else 0
+    claim = store.claim(tenant_id="t1", key="task.a:k1", owner_id="dead-worker", lease_seconds=lease).claim
+    if ledger == "completed":
+        store.complete_with_claim(
+            tenant_id="t1",
+            key="task.a:k1",
+            claim=claim,
+            result=ToolExecutionResult(success=True, output=DummyOutput(value="recorded"), error=None),
+        )
+    else:
+        store.claim(tenant_id="t1", key="task.a:k1", owner_id="probe", lease_seconds=60)
+
+    def handler(**_kwargs) -> ToolExecutionResult[DummyOutput]:
+        counter[0] += 1
+        return ToolExecutionResult(success=True, output=DummyOutput(value="ran"), error=None)
+
+    if external_effects:
+        mark_background_task_declares_external_side_effects(handler)
+        mark_background_task_external_effects_via_runtime_tool_invoker(handler)
+    else:
+        mark_background_task_without_external_side_effects(handler)
+    registry = TaskExecutionRegistry()
+    registry.register("task.a", handler)
+    return registry, store, claim
+
+
+def _run_reclaimed(registry, store, claim, execution_identity):
+    return execute_logical_task(
+        registry=registry,
+        logical_task_name="task.a",
+        tenant_id="t1",
+        run_id=str(execution_identity.run_id),
+        payload=b"data",
+        idempotency_key="k1",
+        idempotency_store=store,
+        execution_identity=execution_identity,
+        existing_claim=claim,
+    )
+
+
+def test_reclaimed_row_with_unknown_external_effect_is_not_run_again(execution_identity):
+    counter = [0]
+    registry, store, claim = _reclaimed_row(counter, external_effects=True, ledger="uncertain")
+    with pytest.raises(InvocationUncertaintyError):
+        _run_reclaimed(registry, store, claim, execution_identity)
+    assert counter[0] == 0
+
+
+def test_reclaimed_row_without_external_effects_runs_again(execution_identity):
+    counter = [0]
+    registry, store, claim = _reclaimed_row(counter, external_effects=False, ledger="uncertain")
+    assert _run_reclaimed(registry, store, claim, execution_identity).success
+    assert counter[0] == 1
+    assert store.get_status("t1", "task.a:k1") is InvocationStatus.UNCERTAIN
+
+
+def test_reclaimed_row_replays_the_completed_result(execution_identity):
+    counter = [0]
+    registry, store, claim = _reclaimed_row(counter, external_effects=True, ledger="completed")
+    result = _run_reclaimed(registry, store, claim, execution_identity)
+    assert result.output.value == "recorded"
+    assert counter[0] == 0
+
+
+def test_retryable_error_releases_the_claim_for_the_next_attempt(execution_identity):
+    attempts = [0]
+
+    @mark_background_task_without_external_side_effects
+    def handler(**_kwargs) -> ToolExecutionResult[DummyOutput]:
+        attempts[0] += 1
+        if attempts[0] == 1:
+            raise RetryableHandlerError("transient")
+        return ToolExecutionResult(success=True, output=DummyOutput(value="ok"), error=None)
+
+    registry = TaskExecutionRegistry()
+    registry.register("task.a", mark_background_task_without_external_side_effects(handler))
+    store = InMemoryIdempotencyStore()
+
+    def run():
+        return execute_logical_task(
+            registry=registry,
+            logical_task_name="task.a",
+            tenant_id="t1",
+            run_id=str(execution_identity.run_id),
+            payload=b"data",
+            idempotency_key="k1",
+            idempotency_store=store,
+            execution_identity=execution_identity,
+        )
+
+    with pytest.raises(RetryableHandlerError):
+        run()
+    assert run().success
+    assert attempts[0] == 2
+
+
+def test_handler_without_effect_declaration_is_refused():
+    def handler(**_kwargs):
+        raise AssertionError("never runs")
+
+    with pytest.raises(ValueError, match="must declare"):
+        TaskExecutionRegistry().register("task.a", handler)

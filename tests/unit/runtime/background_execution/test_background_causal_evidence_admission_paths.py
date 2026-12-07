@@ -6,13 +6,10 @@ from __future__ import annotations
 
 import base64
 import json
-from typing import Optional
 from unittest.mock import Mock
 
 import pytest
 from celery import Celery
-from pydantic import BaseModel
-
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
 from intergrax.background_tasks.state_store import TaskResultStore, TaskStateStore
@@ -23,17 +20,19 @@ from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.runtime.background_execution.bootstrap import (
-    BackgroundExecutionIdentity,
-    bootstrap_background_execution,
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
 )
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
+from intergrax.runtime.background_execution.bootstrap import (
+    BackgroundExecutionIdentity,
+    bootstrap_background_execution,
+)
 from intergrax.runtime.background_execution.identity_persistence import (
     KvBackgroundExecutionIdentityPersistence,
-    wire_background_execution_identity_persistence,
 )
 from intergrax.runtime.background_execution.required_audit_evidence import (
     RequiredAuditEvidencePersistenceError,
@@ -47,6 +46,7 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
     wire_causal_evidence_persistence,
 )
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 from tests.unit.runtime.background_execution.causal_admission_doubles import (
     failing_causal_persistence,
     make_causal_persistence,
@@ -68,12 +68,13 @@ class _BrokerWorker(BrokerWorkerBase):
         raise NotImplementedError
 
 
+@mark_background_task_without_external_side_effects
 def _handler(
     *,
     tenant_id: str,
     run_id: str,
     payload: bytes,
-    idempotency_key: Optional[str],
+    idempotency_key: str | None,
     execution_identity: BackgroundExecutionIdentity,
 ) -> ToolExecutionResult[_Output]:
     _ = tenant_id, run_id, payload, idempotency_key, execution_identity
@@ -363,7 +364,7 @@ def test_persistence_failure_blocks_handler(path_name: str, factory: str) -> Non
 def _broker_failure_case() -> None:
     kv = make_kv_store()
     registry = TaskExecutionRegistry()
-    handler = Mock()
+    handler = mark_background_task_without_external_side_effects(Mock())
     registry.register("demo.task.v1", handler)
     worker = _BrokerWorker(
         registry=registry,
@@ -381,7 +382,7 @@ def _worker_runtime_failure_case() -> None:
     kv = make_kv_store()
     task_registry = TaskRegistry()
     execution_registry = TaskExecutionRegistry()
-    handler = Mock()
+    handler = mark_background_task_without_external_side_effects(Mock())
     task_registry.register(
         TaskDefinition(
             task_name="demo.task.v1",
@@ -418,7 +419,7 @@ def _celery_failure_case() -> None:
     app.conf.task_always_eager = True
     app.conf.task_eager_propagates = True
     registry = TaskExecutionRegistry()
-    handler = Mock()
+    handler = mark_background_task_without_external_side_effects(Mock())
     registry.register("demo.task.v1", handler)
     admission = wire_background_execution_admission_dependencies(kv_store=kv)
     register_dispatcher_task(
@@ -446,7 +447,7 @@ def _document_store_failure_case() -> None:
     store = InMemoryDocumentStore()
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
-    handler = Mock()
+    handler = mark_background_task_without_external_side_effects(Mock())
     registry.register("demo.task.v1", handler)
     queue.enqueue(
         TaskRequest(

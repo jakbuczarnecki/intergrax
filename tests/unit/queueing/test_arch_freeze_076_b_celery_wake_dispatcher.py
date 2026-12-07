@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import pytest
 from celery import Celery
-from celery.exceptions import Reject
+from celery.exceptions import Reject, Retry
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -21,6 +21,7 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
 )
 from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
+from intergrax.contracts.idempotency_store import InvocationUncertaintyError
 from intergrax.distributed.contracts.rate_limiter import (
     DistributedRateLimiter,
     RateLimitResult,
@@ -34,7 +35,12 @@ from intergrax.queueing.providers.document_store.document_store_task_queue impor
 )
 from intergrax.queueing.providers.document_store.task_row_lease import read_claim_from_row
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.result_codec import (
     decode_host_task_result_payload,
 )
@@ -178,6 +184,7 @@ def test_terminal_row_wake_acknowledged_without_handler(tmp_path: Path) -> None:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -217,6 +224,7 @@ def test_pending_row_claimed_handler_runs_once_row_terminal_before_return(tmp_pa
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 assert queue.get_status(handle) is TaskStatus.RUNNING
@@ -253,6 +261,7 @@ def _enqueue_demo_echo(queue: DocumentStoreTaskQueue) -> tuple[object, dict]:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 calls["payload"] = kwargs.get("payload", b"")
@@ -347,6 +356,7 @@ def test_mismatched_terminal_wake_not_acknowledged(tmp_path: Path) -> None:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -370,6 +380,7 @@ def test_mismatched_terminal_wake_not_acknowledged(tmp_path: Path) -> None:
 def _exact_wake_registry(recorder: dict) -> TaskExecutionRegistry:
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def _echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
         recorder["handler"] = "demo.echo"
         recorder["n"] = recorder.get("n", 0) + 1
@@ -377,6 +388,7 @@ def _exact_wake_registry(recorder: dict) -> TaskExecutionRegistry:
         recorder["idempotency_key"] = kwargs.get("idempotency_key")
         return ToolExecutionResult.ok(_DummyOutput())
 
+    @mark_background_task_without_external_side_effects
     def _ws_echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
         recorder["handler"] = "demo.echo "
         recorder["n"] = recorder.get("n", 0) + 1
@@ -466,6 +478,7 @@ def test_whitespace_changed_wake_rejected_pending(
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -529,6 +542,7 @@ def test_whitespace_changed_wake_rejected_terminal(
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -574,6 +588,7 @@ def test_claimed_durable_request_authority(tmp_path: Path) -> None:
     )
     recorder: dict = {}
 
+    @mark_background_task_without_external_side_effects
     def _echo_handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
         recorder["n"] = recorder.get("n", 0) + 1
         recorder["payload"] = kwargs.get("payload", b"")
@@ -654,6 +669,7 @@ def test_wake_without_durable_queue_refused_before_execution(tmp_path: Path) -> 
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["handler"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -710,6 +726,7 @@ def test_durable_dispatcher_without_row_id_refused_before_execution(
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["handler"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -748,6 +765,7 @@ def test_explicit_legacy_dispatch_without_row_id_still_executes() -> None:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -791,6 +809,7 @@ def _nexus_wake_registry(
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
                 calls["n"] += 1
                 if fault == "delete_row":
@@ -950,6 +969,7 @@ def test_durable_wake_failed_result_remains_failed(tmp_path: Path) -> None:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.fail("demo_fail", "logical_handler_failed")
@@ -992,6 +1012,7 @@ def test_durable_wake_failed_settlement_unconfirmed(tmp_path: Path) -> None:
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[NexusTaskWorkerOutput]:
                 calls["n"] += 1
                 store.delete(_task_queue_partition(handle.tenant_id), handle.task_id)
@@ -1109,6 +1130,7 @@ def test_durable_wake_preserves_carried_canonical_identity(tmp_path: Path) -> No
     )
     recorder: dict = {}
 
+    @mark_background_task_without_external_side_effects
     def _handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
         recorder["n"] = recorder.get("n", 0) + 1
         ex = kwargs.get("execution_identity")
@@ -1161,6 +1183,7 @@ def test_durable_wake_refuses_conflicting_carried_identity(
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -1211,6 +1234,7 @@ def test_durable_wake_conflicting_mapping_exact_control_allows_matching(tmp_path
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -1271,6 +1295,7 @@ def test_durable_wake_refuses_claimed_identity_mismatch(tmp_path: Path, tamper: 
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -1326,6 +1351,7 @@ def test_durable_wake_refuses_claimed_identity_mismatch_matching_control(tmp_pat
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -1358,6 +1384,7 @@ def test_durable_wake_uses_active_attempt_for_carried_identity(tmp_path: Path) -
     )
     recorder: dict = {}
 
+    @mark_background_task_without_external_side_effects
     def _handler(**kwargs) -> ToolExecutionResult[_DummyOutput]:
         recorder["attempts"] = recorder.get("attempts", [])
         ex = kwargs.get("execution_identity")
@@ -1473,6 +1500,7 @@ def test_durable_wake_refuses_non_authoritative_claim(tmp_path: Path, tamper: st
 
     class _Registry(TaskExecutionRegistry):
         def get_handler(self, logical_task_name: str):
+            @mark_background_task_without_external_side_effects
             def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
                 calls["n"] += 1
                 return ToolExecutionResult.ok(_DummyOutput())
@@ -1542,7 +1570,8 @@ def test_durable_wake_terminal_reentry_identity_mismatch(tmp_path: Path) -> None
     )
     calls = {"n": 0}
     registry = TaskExecutionRegistry()
-    registry.register("demo.echo", lambda **_k: ToolExecutionResult.ok(_DummyOutput()))
+    ok_handler = mark_background_task_without_external_side_effects(lambda **_k: ToolExecutionResult.ok(_DummyOutput()))
+    registry.register("demo.echo", ok_handler)
     bundle = _register_wake_dispatcher_with_lifecycle_and_terminal(registry, queue)
     app, identity_persistence, _, execution_terminal = bundle
     _af0007_commit_recorded_terminal(
@@ -1596,6 +1625,7 @@ def test_durable_wake_reconciles_unsuccessful_terminal(tmp_path: Path, outcome: 
     calls = {"n": 0}
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def _inc_and_ok(**_k):
         calls["n"] += 1
         return ToolExecutionResult.ok(_DummyOutput())
@@ -1636,6 +1666,7 @@ def test_durable_wake_refuses_unresolved_terminal(tmp_path: Path) -> None:
     calls = {"n": 0}
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def _inc_and_ok(**_k):
         calls["n"] += 1
         return ToolExecutionResult.ok(_DummyOutput())
@@ -1672,6 +1703,7 @@ def test_durable_wake_unrecorded_end_requeues_message_instead_of_ack(tmp_path: P
         ),
     )
 
+    @mark_background_task_without_external_side_effects
     def _handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
         if failed_write == "mark_failed_after_raise":
             raise RuntimeError("handler raised")
@@ -1693,3 +1725,65 @@ def test_durable_wake_unrecorded_end_requeues_message_instead_of_ack(tmp_path: P
     finally:
         task.pop_request()
     assert rejected.value.requeue is True
+
+
+def _running_row(tmp_path: Path, *, lease_seconds: int):
+    """A row left RUNNING by another worker, as after its death or while it still works."""
+    store = SqliteFileDocumentStore(
+        tmp_path / "tasks.db",
+        cursor_secret=b"arch-freeze-b-wake-running-secret-32",
+    )
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle, calls, registry_cls = _enqueue_demo_echo(queue)
+    claimed = queue.claim_task_for_wake(
+        handle,
+        claim_context=TaskRowClaimContext(owner_id="first-worker", lease_seconds=lease_seconds),
+    )
+    assert claimed is not None
+    return queue, handle, calls, registry_cls
+
+
+def test_redelivered_wake_for_live_running_row_is_deferred_not_dropped(tmp_path: Path) -> None:
+    queue, handle, calls, registry_cls = _running_row(tmp_path, lease_seconds=300)
+    task = _register_wake_dispatcher(registry_cls(), queue).tasks["intergrax.execute"]
+    task.push_request(is_eager=False, id="redelivered-wake", retries=3)
+    try:
+        with patch.object(task, "retry", side_effect=Retry()) as retried:
+            with pytest.raises(Retry):
+                task.run(**_valid_wake_kwargs(handle))
+    finally:
+        task.pop_request()
+    assert 250 < retried.call_args.kwargs["countdown"] <= 301
+    assert retried.call_args.kwargs["max_retries"] == 4
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+
+
+def test_redelivered_wake_without_retry_budget_records_the_interrupted_end(tmp_path: Path) -> None:
+    queue, handle, calls, registry_cls = _running_row(tmp_path, lease_seconds=0)
+    app = _register_wake_dispatcher(registry_cls(), queue)
+    app.tasks["intergrax.execute"].apply(kwargs=_valid_wake_kwargs(handle))
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.FAILED
+
+
+def test_redelivered_wake_recovers_expired_row_within_retry_budget(tmp_path: Path) -> None:
+    queue, handle, calls, _ = _running_row(tmp_path, lease_seconds=0)
+
+    class _EffectRegistry:
+        def get_handler(self, logical_task_name: str):
+            @mark_background_task_external_effects_via_runtime_tool_invoker
+            @mark_background_task_declares_external_side_effects
+            def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+                calls["n"] += 1
+                return ToolExecutionResult.ok(_DummyOutput())
+
+            return handler
+
+    assert queue.recover_interrupted_wake(handle, max_retries=3) is True
+    assert queue.get_status(handle) is TaskStatus.PENDING
+    app = _register_wake_dispatcher(_EffectRegistry(), queue)
+    with pytest.raises(InvocationUncertaintyError):
+        app.tasks["intergrax.execute"].apply(kwargs=_valid_wake_kwargs(handle))
+    assert calls["n"] == 0
+    assert queue.get_status(handle) is TaskStatus.FAILED

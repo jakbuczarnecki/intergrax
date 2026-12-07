@@ -2,32 +2,29 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-import json
 import base64
+import json
+
 import pytest
-from typing import Optional
-
-from pydantic import BaseModel
-
 from intergrax.background_tasks.events import TaskEvent, TaskEventName
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.task_index import list_tasks_from_index
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
-from intergrax.runtime.background_execution.identity_persistence import (
-    wire_background_execution_identity_persistence,
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
 )
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
+from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
     admission_kwargs,
     make_kv_admission_dependencies,
 )
-from intergrax.tools.execution_models import ToolExecutionResult
-
 
 pytestmark = pytest.mark.unit
 
@@ -36,7 +33,7 @@ class InMemoryKVStore(DistributedKVStore):
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return self._data.get((tenant_id, key))
 
     def set(
@@ -45,7 +42,7 @@ class InMemoryKVStore(DistributedKVStore):
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._data[(tenant_id, key)] = value
 
@@ -56,10 +53,10 @@ class InMemoryKVStore(DistributedKVStore):
         self,
         tenant_id: str,
         key: str,
-        expected: Optional[bytes],
+        expected: bytes | None,
         new_value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         current = self._data.get((tenant_id, key))
         if current != expected:
@@ -102,6 +99,7 @@ def test_broker_worker_base_transitions_to_succeeded() -> None:
     kv = InMemoryKVStore()
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -151,6 +149,7 @@ def test_broker_worker_base_transitions_to_failed_on_controlled_result() -> None
     registry = TaskExecutionRegistry()
     collector = _EventCollector()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -202,6 +201,7 @@ def test_broker_worker_base_transitions_to_failed_on_exception() -> None:
     kv = InMemoryKVStore()
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

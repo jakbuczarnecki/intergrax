@@ -52,7 +52,7 @@ from intergrax.hosting.shutdown import (
     SystemMonotonicClock,
 )
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskResult, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
@@ -113,6 +113,7 @@ class _RecordingKV(DistributedKVStore):
         return True
 
 
+@mark_background_task_without_external_side_effects
 class _Handler:
     """Records the transport run id of every call; the calls can be held open."""
 

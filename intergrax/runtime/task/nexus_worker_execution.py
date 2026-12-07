@@ -24,6 +24,10 @@ from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
+from intergrax.queueing.worker.registry import (
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.identity_admission import (
     assert_handler_run_id_matches_identity,
@@ -285,7 +289,9 @@ def make_nexus_task_worker_handler(
                 ),
             )
 
-    return handler
+    # Nexus runs reach external systems only through tools, which RuntimeToolInvoker executes.
+    mark_background_task_declares_external_side_effects(handler)
+    return mark_background_task_external_effects_via_runtime_tool_invoker(handler)
 
 
 def register_nexus_task_worker(

@@ -739,11 +739,9 @@ class DocumentStoreTaskQueue(TaskQueue):
                         )
                         if claim_result.outcome is ClaimOutcome.BLOCKED_ACTIVE:
                             continue
-                        if claim_result.outcome is ClaimOutcome.UNCERTAIN:
+                        if claim_result.outcome in (ClaimOutcome.UNCERTAIN, ClaimOutcome.REPLAY_COMPLETED):
+                            # Row-local claim: execution replays the recorded result or refuses the unknown one.
                             ledger_claim = None
-                        elif claim_result.outcome is ClaimOutcome.REPLAY_COMPLETED:
-                            self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tid, task_id))
-                            continue
                         else:
                             ledger_claim = claim_result.claim
                             if ledger_claim is None:
@@ -843,11 +841,9 @@ class DocumentStoreTaskQueue(TaskQueue):
                 )
                 if claim_result.outcome is ClaimOutcome.BLOCKED_ACTIVE:
                     return None
-                if claim_result.outcome is ClaimOutcome.UNCERTAIN:
+                if claim_result.outcome in (ClaimOutcome.UNCERTAIN, ClaimOutcome.REPLAY_COMPLETED):
+                    # Row-local claim: execution replays the recorded result or refuses the unknown one.
                     ledger_claim = None
-                elif claim_result.outcome is ClaimOutcome.REPLAY_COMPLETED:
-                    self._store.delete(_PENDING_INDEX_PARTITION, _index_row(tenant_id, task_id))
-                    return None
                 else:
                     ledger_claim = claim_result.claim
                     if ledger_claim is None:
@@ -1220,6 +1216,76 @@ class DocumentStoreTaskQueue(TaskQueue):
         a settled row, it does not fence a live one.
         """
 
+        with self._lock:
+            interrupted: list[tuple[TaskHandle, TaskRequest]] = []
+            running = self._store.query(_RUNNING_INDEX_PARTITION, limit=500)
+            for doc in running.documents:
+                tid = str(doc.data.get("tenant_id") or "").strip()
+                task_id = str(doc.data.get("task_id") or "").strip()
+                if not tid or not task_id:
+                    continue
+                handle = TaskHandle(
+                    task_id=task_id,
+                    provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
+                    tenant_id=tid,
+                )
+                previous = self._settle_interrupted_row(
+                    tid,
+                    task_id,
+                    error_message=error_message,
+                    max_retries=max_retries,
+                )
+                if previous is not None:
+                    interrupted.append((handle, self._request_from_row(tid, previous)))
+                # Applied, missing, or observed in a non-RUNNING state: the index row is stale either way.
+                self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tid, task_id))
+            return interrupted
+
+    def recover_interrupted_wake(
+        self,
+        handle: TaskHandle,
+        *,
+        error_message: str = "interrupted_by_host_restart",
+        max_retries: int | None = None,
+    ) -> bool:
+        """``recover_interrupted_running`` for the one row a redelivered wake names.
+
+        A row whose lease is still live is left alone. Returns True when the row was settled.
+        """
+        with self._lock:
+            previous = self._settle_interrupted_row(
+                handle.tenant_id or "",
+                handle.task_id,
+                error_message=error_message,
+                max_retries=max_retries,
+            )
+            return previous is not None
+
+    def seconds_until_wake_claimable(self, handle: TaskHandle) -> float | None:
+        """Remaining row lease or retry back-off; None when the row itself does not say when."""
+        row = self._load(handle)
+        if row is None:
+            return None
+        status = TaskStatus(str(row["status"]))
+        if status is TaskStatus.RUNNING:
+            parsed = read_claim_from_row(row)
+            if parsed is None:
+                return None
+            remaining = parsed[0].lease_expires_at.timestamp() - time.time()
+        else:
+            remaining = _float_field(row, "available_at_epoch") - time.time()
+        return remaining if remaining > 0 else None
+
+    def _settle_interrupted_row(
+        self,
+        tenant_id: str,
+        task_id: str,
+        *,
+        error_message: str,
+        max_retries: int | None,
+    ) -> dict[str, object] | None:
+        """Settle a RUNNING row without a live lease; returns the row as it was before."""
+
         def _settle(row: dict[str, object]) -> dict[str, object] | None:
             if TaskStatus(str(row["status"])) is not TaskStatus.RUNNING:
                 return None
@@ -1237,27 +1303,14 @@ class DocumentStoreTaskQueue(TaskQueue):
             row["updated_at_epoch"] = time.time()
             return row
 
-        with self._lock:
-            interrupted: list[tuple[TaskHandle, TaskRequest]] = []
-            running = self._store.query(_RUNNING_INDEX_PARTITION, limit=500)
-            for doc in running.documents:
-                tid = str(doc.data.get("tenant_id") or "").strip()
-                task_id = str(doc.data.get("task_id") or "").strip()
-                if not tid or not task_id:
-                    continue
-                handle = TaskHandle(
-                    task_id=task_id,
-                    provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
-                    tenant_id=tid,
-                )
-                result = self._cas_update(tid, task_id, _settle)
-                if result.kind == "applied" and result.previous is not None and result.updated is not None:
-                    interrupted.append((handle, self._request_from_row(tid, result.previous)))
-                    if max_retries is not None:
-                        self._after_settle(tid, result.updated)
-                # Applied, missing, or observed in a non-RUNNING state: the index row is stale either way.
-                self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tid, task_id))
-            return interrupted
+        result = self._cas_update(tenant_id, task_id, _settle)
+        if result.kind != "applied" or result.previous is None or result.updated is None:
+            return None
+        if max_retries is not None:
+            self._after_settle(tenant_id, result.updated)
+        else:
+            self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tenant_id, task_id))
+        return result.previous
 
     @staticmethod
     def _request_from_row(tenant_id: str, row: dict[str, object]) -> TaskRequest:

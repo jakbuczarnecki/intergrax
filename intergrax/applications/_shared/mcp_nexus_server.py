@@ -11,6 +11,7 @@ import re
 from fastmcp import FastMCP
 
 from intergrax.agents.tool_enablement import ToolEnablementProfile
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import (
     assert_mcp_identity_composition,
     resolve_mcp_run_agent_identity,
@@ -214,6 +215,7 @@ async def execute_mcp_agent_task_with_resolved_identity(
     default_user_id: str,
     identity_mode: McpIdentityMode | str | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
     session_id: str | None = None,
     intent: str | None = None,
     task_control_mutation_boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
@@ -226,7 +228,7 @@ async def execute_mcp_agent_task_with_resolved_identity(
     research pipeline), so no tool can bypass principal binding with client-asserted tenant/user values.
     """
     resolved = resolve_mcp_run_agent_identity(
-        harness_auth=None,
+        harness_auth=harness_auth,
         asserted_tenant_id=asserted_tenant_id,
         asserted_user_id=asserted_user_id,
         default_tenant_id=default_tenant_id,
@@ -278,6 +280,7 @@ def build_nexus_mcp_server(
     identity_mode: McpIdentityMode | str | None = None,
     max_call_seconds: float | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
 ) -> FastMCP:
     """
     Register ``list_agents`` and ``run_agent`` on a FastMCP instance.
@@ -287,7 +290,7 @@ def build_nexus_mcp_server(
     coerced_mode = coerce_mcp_identity_mode(identity_mode)
     assert_mcp_identity_composition(
         identity_mode=coerced_mode,
-        harness_auth=None,
+        harness_auth=harness_auth,
         fails_closed=fails_closed,
     )
     catalog_tool_ids: list[str] = []
@@ -317,6 +320,7 @@ def build_nexus_mcp_server(
         enable_cross_loop_catalog_child=enable_cross_loop_catalog_child,
         identity_mode=coerced_mode,
         fails_closed=fails_closed,
+        harness_auth=harness_auth,
         max_call_seconds=max_call_seconds,
     )
     return compose_mcp_server_from_definition(definition, deps)

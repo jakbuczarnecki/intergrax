@@ -4,18 +4,20 @@
 
 from __future__ import annotations
 
-from celery import Celery
-from pydantic import BaseModel
 import pytest
-
-from intergrax.queueing.worker_bootstrap import create_celery_worker_app
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from celery import Celery
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.queueing.worker_bootstrap import create_celery_worker_app
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
+from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 pytestmark = pytest.mark.unit
 
@@ -26,6 +28,7 @@ class _DummyOutput(BaseModel):
 
 class DummyRegistry(TaskExecutionRegistry):
     def get_handler(self, logical_task_name: str):
+        @mark_background_task_without_external_side_effects
         def handler(
             *,
             tenant_id: str,
