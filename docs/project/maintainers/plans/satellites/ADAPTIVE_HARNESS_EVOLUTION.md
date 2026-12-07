@@ -1,282 +1,221 @@
-# Adaptive Harness Evolution — Implementation Roadmap
+# Adaptive Harness Evolution — Canonical Product Roadmap
 
-**Revision:** 1.3
-**Status:** ARCHITECT-DEFINED / OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02 / W0_CLOSED
-**Architecture reference:** [ADAPTIVE_HARNESS_EVOLUTION.md](../../../architecture/satellites/ADAPTIVE_HARNESS_EVOLUTION.md)
+**Revision:** 2.0
+**Status:** PRODUCT ROADMAP / REVISION 2.0 AWAITING INDEPENDENT ARCHITECT AUDIT
+**Architecture:** [ADAPTIVE_HARNESS_EVOLUTION.md](../../../architecture/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) (revision 1.3)
+**Current state:** [AHE_EXECUTION_REGISTER.md](AHE_EXECUTION_REGISTER.md)
+**Requirement mapping:** [AHE_REQUIREMENTS_TRACEABILITY.md](AHE_REQUIREMENTS_TRACEABILITY.md)
+**Past decisions, waivers, findings and procedure:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
 
-Execution register and implementation work breakdown remain in this document.
+This is the single entry point to the Adaptive Harness Evolution (AHE) program. It states **what** must be delivered and proven. It authorizes no work and prescribes no way of executing work. Package and gate status is kept only in the execution register.
 
----
-
-## Program status
-
-| Item | Status |
-|---|---|
-| Closed waves | 1 |
-| Formally closed packages | 3 |
-| W1 executable authorization | W1-B01-P (OD-AHE-03) and the T-IGX-093-D scope for AHE-W1-02 – AHE-W1-05, LAB (OD-AHE-08), effective after canonical authorization and successful preflight; W2 and later not authorized by this entry; formal W1 acceptance **PENDING** |
-
-**Cross-program coordination:** Explicit. AHE roadmap dependencies do not themselves authorize changes to other programs.
-
-## Operator decision register
-
-| ID | Date | Status | Record |
-|---|---|---|---|
-| OD-AHE-01 | 2026-11-27 | APPROVED | I approve the full scope of the presented operator decision, including the limited historical waiver **F-AHE-01**. Approved scope: (1) AHE architecture revision **1.3**; (2) AHE roadmap revision **1.3**; (3) independent qualification **AHE-W0-IQ-01** within documentation-only scope; (4) historical waiver of **F-AHE-01** for exactly three specified commits; (5) preservation of Git history without rewrite; (6) ADAS remains the canonical runtime implementation owner; (7) existing repository governance and publication rules remain applicable; (8) authorization to prepare **W1-B01** after settlement of remaining G0 requirements. Does not authorize product-code implementation, production authority, external program-owner acceptance replacement, or G6/IIAC certification. |
-| OD-AHE-02 | 2026-11-27 | APPROVED | As operator and authorized owner of the stated domains, I approve the full presented scope of responsibility boundaries, preparation of exact future canonical ADAS register updates, and formal W0 settlement. Authorizes preparation of exact future ADAS register updates only; does not approve a product implementation ticket. |
-| OD-AHE-02 ownership boundaries | 2026-11-27 | RECORDED | See architecture §5.18 and **OD-AHE-02 ownership boundary table** below. Acceptance authority: Operator within declared ownership authority only. |
-
-
-
-## OD-AHE-08 implementation authorization (T-IGX-093-D)
-
-**APPROVED** by the Operator; repository recording time 2026-11-28T20:31:40+01:00. Exact ticket: **T-IGX-093-D**. Approved plan digest: `2cd224c44f489b04a8232b8955b08b80fdde239125efa955af4685ce4982135c`.
-
-1. **AHE-G1** execution authorization is extended to the exact T-IGX-093-D scope under OD-AHE-08.
-2. Authorization becomes effective after canonical registration and successful preflight.
-3. **AHE-W1-02** through **AHE-W1-05** are authorized for implementation and LAB qualification.
-4. Formal **W1-B01** acceptance is no longer a prerequisite for implementing **W1-B02** and **W1-B03** on the specifically authorized integration candidate.
-5. Formal **W1-B01** acceptance remains mandatory before W1 closure.
-6. **W1-B01-D** final acceptance remains gated.
-7. Combined **B01–B03** publication through PR **#815** is authorized.
-8. The canonical one-phase or narrowly scoped sub-phase per PR rule is subject to this specific Operator-approved combined-candidate exception.
-9. This exception is limited to PR **#815** and the exact approved T-IGX-093-D scope.
-10. ADAS retains canonical runtime ownership.
-11. No global publication-rule relaxation is authorized.
-12. No external-owner program modification is authorized.
-13. No direct product push bypassing PR **#815** is authorized.
-14. Mandatory CI, independent certification, formal acceptance and final integration remain required.
-15. Production activation, promotion and trusted memory publication remain prohibited.
-16. W2 and subsequent waves remain unauthorized.
-
-**ADAS_DELIVERY_RECONCILIATION:** `W1_COMBINED_CANDIDATE_AUTHORIZED_UNDER_OD-AHE-08 / FORMAL_ACCEPTANCE_PENDING`
-
-**F-AHE-05 disposition (scoped):** combined-candidate exception for PR **#815** only; global one-phase rule unchanged elsewhere.
-
-**F-AHE-08 disposition (scoped):** paired-publication **execution authorization** extended for combined W1-B01–B03 integration candidate under OD-AHE-08 only; **formal F-AHE-08 paired-publication reconciliation is not closed** — mandatory publication gates, independent acceptance, and historical integration accounting remain open. Documentation publication authorization for **W1-B01-D** was recovered under **OD-AHE-W1-CLOSURE-01**; that recovery does **not** settle F-AHE-08.
-
-Do not mark B01, B02, B03 or W1 CLOSED.
-
-## OD-AHE-03 implementation approval
-
-**APPROVED** by the Operator; repository recording time 2026-11-27T15:44:43+01:00. Exact ticket: T-IGX-093-A. Approved plan digest: b4231abab9cf00ae44e72319d22a2d8f7ba0e3b5f1e62ceb86dfb3c07048f980. Paired-publication exception limited to this ticket and its seven product and four documentation paths. Architect acceptance of AHE-G1 is scoped to W1-B01-P and effective only when the required canonical publication record exists and publisher preflight passes. W1-B01-D requires a later authorization after product integration. W1-B02 and later execution remain unauthorized. No production promotion or bypass.
-
-## OD-AHE-02 ownership boundary table
-
-| Domain | Acceptance |
-|---|---|
-| AHI / ADAS | AHE delivers existing canonical ADAS obligations without competing implementation |
-| Integrax Intelligence | Retains consumer wiring, roadmap and program-level acceptance |
-| Scenario Factory | Consumes accepted capabilities through existing platform interfaces |
-| ARCH-FREEZE | No scope expansion and no additional freeze gates |
-| Execution | Retains canonical execution authority |
-| Evaluation | Retains canonical evaluation authority |
-| Memory | Retains trusted experience authority |
-| Governance | Retains admission, approval and promotion authority |
-
-## Independent documentation qualification — AHE-W0-IQ-01
-
-| Item | Record |
-|---|---|
-| Audited SHA | `1d0181051fa034b5f45101755002e48f5dc35715` |
-| Audited architecture revision | 1.3 |
-| Audited roadmap revision | 1.3 |
-| Scope | Architecture and roadmap documentation only |
-| Independent auditor final verdict (preserved) | `CONDITIONAL_ARCHITECTURE_QUALIFIED / PROGRAM_G0_NOT_CLOSABLE` |
-| Operator disposition (separate) | `INDEPENDENT_DOCUMENTATION_QUALIFICATION_ACCEPTED_SCOPED_UNDER_OD-AHE-01` |
-
-| Dimension | Verdict |
-|---|---|
-| Architecture qualification | PASS_SCOPED |
-| Roadmap qualification | PASS_SCOPED |
-| Canonical ADAS compatibility | PASS_ARCHITECTURE_ONLY |
-| Reuse qualification | PASS |
-| Cross-program boundaries | PASS_ARCHITECT_DEFINED |
-| W1 implementation boundary | PASS_DEFINITION |
-| Enterprise safety | PASS_INVARIANTS_ON_PAPER |
-| Historical publication governance | FAIL_WITH_OPERATOR_WAIVER |
-| Executable behavioral qualification | NOT_EXECUTED |
-| G6 certification | NOT_CLAIMED |
-| IIAC certification | NOT_CLAIMED |
-
-## Historical publication waiver — F-AHE-01
-
-| Item | Record |
-|---|---|
-| Finding | F-AHE-01 |
-| Disposition | HISTORICAL_NONCOMPLIANCE_ACCEPTED_BY_OPERATOR |
-| Waiver authority | OD-AHE-01 |
-| Historical publication compliance (waived commits) | FAIL (not retroactively relabeled compliant) |
-| Corrective publication evidence SHA | `1d0181051fa034b5f45101755002e48f5dc35715` |
-| Corrective commit metadata | PASS |
-| Waiver exhausted | Yes — exactly three commits; no future-commit exception |
-
-| Historical commit | Historical publication compliance |
-|---|---|
-| `a4ff0130dbaf054bfdaeb8522644c2f8b39d28ac` | FAIL |
-| `ae93859a5e9574b8402f681cb322c1d86be8f772` | FAIL |
-| `8a4f962e25bd72ab0c183d0d25437f93a8c001d6` | FAIL |
-
-No history rewrite authorized. Future commits, PR text, AI attribution, mandatory gates and publication procedures remain fully applicable.
-
-## Historical commit metadata — authorization registration (not F-AHE-01 waiver scope)
-
-| Item | Record |
-|---|---|
-| Commit | `96079e5459e19fe7160735f1ceae82c579372bb3` |
-| Purpose | Register `.cursor/publication/AHE-W1-B01-D.json` under **OD-AHE-W1-CLOSURE-01** |
-| Finding | Prohibited AI-tool trailer `Co-authored-by: Cursor <cursoragent@cursor.com>` in commit metadata |
-| Status | **HISTORICAL_METADATA_NONCOMPLIANCE / DISPOSITION_PENDING** |
-| Operator disposition | **Not waived** — preserve history; do not infer invalidation of the Operator decision recorded in that commit |
-| Corrective rule | No new AI attribution in future commits or PR text |
-
-## Non-blocking independent audit observations
-
-| Observation | Disposition |
-|---|---|
-| Missing AHE reference from the AHI hub | Deferred — outside authorized write set for AHE-W0-SETTLEMENT-01 |
-| Reuse baseline versus current documentation SHA | Exact-SHA evidence discipline required |
-| Canonical ADAS publication reconciliation | W1-B01 exception approved under OD-AHE-03; scoped combined-candidate exception for PR #815 under OD-AHE-08; other phases pending (**F-AHE-05**) |
-
-## ADAS traceability matrix
-
-| AHE scope | ADAS source scope |
-|---|---|
-| AHE-W0 | Existing AHI-ADAS-00 documentation foundation |
-| AHE-W1-01 | AHI-ADAS-10 |
-| AHE-W1-02 | Selected AHI-ADAS-40 strategy and objective obligations |
-| AHE-W1-03 | Selected AHI-ADAS-20 and AHI-ADAS-30 execution obligations |
-| AHE-W1-04 | Selected AHI-ADAS-30 and AHI-ADAS-40 selection obligations |
-| AHE-W1-05 | Integrated W1 behavioral qualification |
-| AHE-W2 | AHI-ADAS-20 and AHI-ADAS-40 extensions |
-| AHE-W3 | AHI-ADAS-30 extensions |
-| AHE-W4 | AHI-ADAS-10, 30, 40, 50 and 90 extensions |
-| AHE-W5 | AHI-ADAS-30 and AHI-ADAS-40 resource extensions |
-| AHE-W6 | AHI-ADAS-50, 70 and 90 |
-| AHE-W7 | Cross-phase behavioral qualification |
-| AHE-W8 | Consumer integration and final acceptance |
-
-Clarifications:
-
-- Mapping is obligation-level traceability.
-- Mapping does not automatically complete a referenced ADAS phase.
-- AHI-ADAS-60 optional Tier-2 agents are not mandatory AHE scope.
-- AHI-ADAS-80 optional Tier-3 application is not mandatory AHE scope.
-- Unimplemented obligations remain explicitly tracked.
-- The existing ADAS plan remains authoritative for its original obligations.
-
-## W1 execution boundary
-
-The first executable wave shall implement a minimal configuration-only search loop:
-
-1. Resolve accepted objective and baseline.
-2. Admit a bounded search.
-3. Execute baseline through canonical runtime.
-4. Generate one configuration candidate.
-5. Validate its identity, scope, configuration delta and authority.
-6. Execute candidate through canonical runtime.
-7. Compare actual results using existing Evaluation mechanisms.
-8. Select candidate, retain baseline or abstain.
-9. Archive candidate lineage and evidence references.
-
-Constraints:
-
-- W1 must use an existing admitted execution path.
-- W1 shall initially use a deterministic candidate strategy to qualify orchestration and evidence behavior.
-- Model-driven proposal generation and multiple candidate composition shall be introduced under the relevant subsequent authorized scope.
-- The deterministic W1 qualification does not prove general intelligent adaptation.
-- No production promotion.
-- No trusted cross-task experience publication.
-- No external business effects.
-- No new independent execution or governance authority.
-
-## Dependency and gate register
-
-| Gate | Requirement | Status |
-|---|---|---|
-| AHE-G0 | Architecture and roadmap acceptance; operator settlement; independent documentation qualification; historical publication waiver | ACCEPTED_WITH_HISTORICAL_WAIVER |
-| AHE-G1 | Exact W1 implementation contract, approved ticket and scope authorization | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT (W1-B01-P; OD-AHE-08 extension to T-IGX-093-D) — evidence closes only at formal W1 acceptance |
-| AHE-G2 | Executable bounded LAB adaptive loop | PLANNED |
-| AHE-G3 | Propose–Probe–Compose and selection qualification | PLANNED |
-| AHE-G4 | Trusted experience and resource optimization qualification | PLANNED |
-| AHE-G5 | Enterprise governed evolution qualification | PLANNED |
-| AHE-G6 | Independent behavioral qualification | PLANNED |
-| AHE-G7 | Consumer adoption and final independent acceptance | PLANNED |
-
-These are AHE program milestone names, not substitutes for DevOS G0–G6, IIAC, FRZ or existing admission controls.
-
-### AHE-G0 subconditions
-
-| Subcondition | Status |
-|---|---|
-| Architecture acceptance | PASS |
-| Roadmap acceptance | PASS |
-| Independent documentation qualification | ACCEPTED_SCOPED |
-| Operator acceptance | APPROVED |
-| Historical publication finding F-AHE-01 | WAIVED |
-| External owner acceptance | OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02 |
-| Settlement publication | VERIFIED (AHE-W0-SETTLEMENT-01 @ `550b258bf8d524d907b7720da41ecac64a6bb1a5`) |
-
-### AHE-G1 outstanding requirements (as recorded before OD-AHE-03)
-
-- Architect-issued exact W1-B01 executable contract.
-- Explicit canonical schema compatibility decisions.
-- Authorized ADAS publication procedure.
-- Exact canonical plan update scope.
-- Valid DevOS ticket.
-- Required Operator approval.
-- Applicable repository governance checks.
-
-W1 execution requires AHE-G0, AHE-G1 and all applicable existing governance authorizations.
-
-No roadmap row or gate may be declared accepted solely by the implementer.
-
-## Execution register
-
-| Package | Implementation | Review / acceptance | Notes |
-|---|---|---|---|
-| AHE-W0-01 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01 | Commit: `a4ff0130dbaf054bfdaeb8522644c2f8b39d28ac` (historical publication compliance FAIL; not retroactively relabeled). |
-| AHE-W0-02 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01; Cross-program boundaries: OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02 | Commit: `ae93859a5e9574b8402f681cb322c1d86be8f772` (historical publication compliance FAIL; not retroactively relabeled). |
-| AHE-W0-03 | CLOSED | Architecture acceptance: ACCEPTED_SCOPED; Corrective compatibility status: ACCEPTED_SCOPED; Independent documentation qualification: ACCEPTED_SCOPED; Historical publication finding F-AHE-01: WAIVED_UNDER_OD-AHE-01 | Commit: `8a4f962e25bd72ab0c183d0d25437f93a8c001d6`. Corrective operation **AHE-W0-03-C01** (not a new roadmap package): corrective publication SHA `1d0181051fa034b5f45101755002e48f5dc35715`; corrective commit metadata PASS. |
-| AHE-W1-01 (W1-B01) | PRODUCT_INTEGRATED / DOCUMENTATION_RECEIPT `AUTHORIZATION-RECOVERY-18` / **NOT_CLOSED** | Canonical ticket: `governance/tickets/T-IGX-093-A.md`; canonical plan: `governance/tickets/plans/PLAN_T-IGX-093-A.md` | Roadmap package **AHE-W1-01**; see roadmap W1-B01 implementation status. |
-| AHE-W1-02 – AHE-W1-05 | AUTHORIZED (OD-AHE-08) / PRODUCT_INTEGRATED / acceptance **PENDING** | Executable scope: T-IGX-093-D, LAB only | — |
-| W2–W8 | PLANNED_SCOPE / EXECUTION_NOT_AUTHORIZED | NOT_AUTHORIZED by this table | — |
-| AHE-G0 | ACCEPTED_WITH_HISTORICAL_WAIVER | W0 closed under OD-AHE-02 | — |
-| AHE-G1 | ACCEPTED_SCOPED / EFFECTIVE_AFTER_AUTHORIZATION_AND_PREFLIGHT | OD-AHE-03 (W1-B01-P); evidence closes only at formal W1 acceptance; OD-AHE-08 extends scoped execution to T-IGX-093-D W1-B02–B03 on integration candidate PR #815 | — |
-
-**Closed waves:** 1 (W0). **Formally closed packages:** 3 (AHE-W0-01, AHE-W0-02, AHE-W0-03). **W0:** CLOSED.
-
-## Process findings register
-
-| ID | Finding | Disposition |
-|---|---|---|
-| F-AHE-01 | Repeated prohibited AI-tool attribution and violation of publication stop condition. | HISTORICAL_NONCOMPLIANCE_ACCEPTED_BY_OPERATOR (OD-AHE-01; three commits only; historical publication FAIL preserved) |
-| F-AHE-02 | W0-03 execution register reconciliation. | RESOLVED |
-| F-AHE-03 | Canonical ADAS contract compatibility. | RESOLVED_ARCHITECTURE_ONLY |
-| F-AHE-04 | Candidate lifecycle vocabulary compatibility. | RESOLVED |
-| F-AHE-05 | Canonical delivery and acceptance reconciliation. | W1-B01_EXCEPTION_APPROVED; SCOPED_COMBINED_CANDIDATE_EXCEPTION (PR #815, OD-AHE-08); global one-phase rule unchanged; OTHER_PHASES_PENDING |
-| F-AHE-06 | Configuration-only versus scaffold materialization boundary. | RESOLVED_ARCHITECTURE_ONLY |
-| F-AHE-07 | Restore historical W0-01 process finding. | RESOLVED |
-| F-AHE-08 | Mixed product and documentation candidate write set incompatible with existing single-kind candidate publisher (`scripts/cursor/igx_publish_candidate.py`, `scripts/cursor/igx_integrator.py`; reviewed base `e2b7a67a89bc9726c5bb1fa446cbc255a32ff74a`). | PAIRED_PUBLICATION_EXCEPTION_APPROVED (OD-AHE-03 / OD-AHE-08) / **W1-B01-D DOCUMENTATION_AUTHORIZATION_RECOVERED** (OD-AHE-W1-CLOSURE-01) / **FORMAL_RECONCILIATION NOT_CLOSED** |
-
+The independent documentation qualification AHE-W0-IQ-01 and Operator decision OD-AHE-01 cover roadmap revision **1.3**. They do not extend to revision 2.0.
 
 ---
 
-## W0 — Architecture and canonical baseline
+## 1. Mission and target value
+
+AHE delivers experimental improvement of harness configuration and evidence-driven reuse of experience inside the existing Adaptive Harness Intelligence (AHI) domain.
+
+Target value: better **verified task success, quality, cost efficiency, need for human intervention and generalization**, without modifying foundation-model weights and without expanding execution authority.
+
+AHE is a delivery and qualification program. It is not a new architectural layer, runtime or execution engine. **ADAS** (Agent Design Search, `intergrax/runtime/adaptive/agent_design_search/`) is the canonical owner of the adaptive search runtime.
+
+Delivery order of preference for every capability: **REUSE, WIRING, EXTEND, NEW**.
+
+## 2. Functional scope
+
+### 2.1 Capability vectors (behaviors, not packages)
+
+| Vector | Behavior | Main waves |
+|---|---|---|
+| Harness Design | Design alternative authorized harness configurations from task requirements, verified outcomes and scoped experience | W1, W2, W4 |
+| Experimental | Execute isolated, bounded, comparable trials through canonical runtime mechanisms | W1, W2 |
+| Composition | Combine independently evaluated configuration changes and verify interactions | W2 |
+| Selection | Compare candidates using deterministic evidence, business criteria, cost, safety and advisory model assessment | W1, W3 |
+| Experience | Retain verified strategy knowledge with provenance, applicability, limitations and outcome references | W4 |
+| Continual Improvement | Reuse validated experience in later configuration design | W4 |
+| Resource | Bound and optimize experiment count, tokens, execution time and cost | W1, W5 |
+| Governed Evolution | Scoped authority, version identity, independent acceptance, recoverability, safe promotion | W6 (controls from W1) |
+
+### 2.2 Canonical adaptive lifecycle
+
+Baseline resolution → scoped experience retrieval → baseline execution → diagnosis → candidate proposal → candidate validation → experimental execution → evaluation → composition (when applicable) → composite re-evaluation (when applicable) → selection or abstention → experimental evidence archival → experience qualification → authorized experience publication → optional governed configuration promotion → verification and rollback.
+
+### 2.3 Five separate states
+
+None of these implies the next:
+
+1. **Experimental evidence** — successful, failed and rejected experiments.
+2. **Selected candidate** — a selection outcome, not a lifecycle state and not an activation.
+3. **Qualified trusted experience** — required before experience may influence later proposals.
+4. **Authorized promotion** — a governance decision bound to exact candidate, version and scope.
+5. **Active production configuration**.
+
+Rejected and failed candidates may yield qualified negative lessons and are never represented as successful strategies.
+
+### 2.4 Configuration surfaces
+
+Admitted target inventory: prompt and instruction references; existing skill selection and configuration; existing authorized tool selection and guidance; existing model and routing configuration; existing execution strategy configuration; existing bounded context and retrieval configuration; existing authorized agent composition.
+
+The inventory is a target, not a blanket admission. Each wave admits only what its own scope states.
+
+## 3. Exclusions
+
+- Automatic experimental mutation of security policies and authorization boundaries, active production configuration, platform source code, executable plugin installation, credentials, tenant ownership and access boundaries.
+- New executable skills, scripts, tools or plugins outside their existing engineering, security and admission lifecycle.
+- Any second execution engine, evaluation engine, memory store, approval authority, budget authority or promotion mechanism; any competing AHE candidate, archive, evaluator or controller contract; any competing top-level runtime package.
+- AHI-ADAS-60 (optional Tier-2 agents) and AHI-ADAS-80 (optional Tier-3 application) as mandatory scope.
+- ARCH-FREEZE scope expansion or new freeze gates. AHE completion is neither a freeze gate nor a mandatory prerequisite for starting Scenario Factory.
+- Changes to the Intelligence master plan or automatic closure of Intelligence packages.
+- Production readiness or superiority claims from research, LAB results or the Harness² reference (research reference only).
+
+## 4. Canonical requirement sources
+
+| Source | Authoritative for |
+|---|---|
+| [AHE architecture](../../../architecture/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) §5.1–§5.31 | AHE behavior, invariants, W1 contract |
+| [AHI architecture](../../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) | AHI runtime, profile versioning, integrity obligations |
+| [ADAS architecture](../../../architecture/satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) | ADAS contracts (§13 for contract identity and compatibility), hooks, events, safety |
+| [ADAS plan](ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) | AHI-ADAS obligations, their statuses and acceptance |
+| [AHI plan](../ADAPTIVE_HARNESS_INTELLIGENCE.md) and [AHI ADAS hub](../ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) | AHI phases and integrity obligations |
+| [Policy hierarchy](../../../../../governance/POLICY-HIERARCHY.md) | What a roadmap may and may not define |
+| Operator decisions (§14.1) | Their exact recorded scope |
+
+This roadmap does not restate those sources in full; an obligation not repeated here still applies. Known contradictions between sources are listed in the traceability document and are not resolved here.
+
+## 5. Architectural invariants
+
+AHE must not:
+
+1. Expand permissions.
+2. Bypass canonical execution.
+3. Bypass mandatory governance.
+4. Duplicate external business effects.
+5. Access another tenant's private data or experience.
+6. Treat selected candidates as automatically promoted.
+7. Treat model judgments as authoritative correctness proof.
+8. Treat missing mandatory evidence as PASS.
+9. Modify active production configuration without canonical authorization.
+10. Perform uncontrolled or unbounded recursion.
+11. Self-approve or self-certify.
+12. Introduce a competing truth owner.
+
+And:
+
+- Objective, task inputs and acceptance criteria stay unchanged across comparable trials.
+- A candidate modifies only explicitly admitted configuration surfaces.
+- Every execution uses canonical execution authority.
+- Every proposed change has traceable, immutable lineage against an immutable baseline.
+- A composed candidate is a new version and is evaluated again.
+- Insufficient evidence leads to baseline retention or no accepted candidate.
+- LAB experiments create no real business side effects.
+- Production promotion stays disabled until the whole required approval, persistence, consistency, qualification and recovery chain has been accepted.
+- Tenant isolation and authority constraints are enforced from the first executable wave.
+
+## 6. Responsibility boundaries
+
+| Owner | Owns | AHE relation |
+|---|---|---|
+| ADAS (within AHI) | Candidate contracts, archive, lineage, search, strategy | AHE delivers existing ADAS obligations, no competing implementation |
+| AHI | Existing adaptive runtime, profile versioning, adaptation proposals and configuration lifecycle | Reused |
+| Experimentation and Execution | Experimental task execution, execution authority, root execution composition | Consumed; AHE adds no engine |
+| Execution and cost governance | Resource budgets and consumption accounting | Consumed; AHE adds no budget authority |
+| Evaluation / Decision Verification | Canonical evaluation and result comparison | Consumed |
+| Memory and Context Engineering | Trusted experience storage and retrieval | Consumed |
+| Governance | Admission, approval, promotion authority, rollback (with AHI) | Consumed |
+| Self-Healing | Recovery-specific strategy experience | Stays with Self-Healing |
+| Capability owners | Skills, tools, capability definitions | Consumed |
+| Intergrax Intelligence | Goal-level coordination, its consumer wiring and program acceptance | AHE supplies capability and evidence |
+| Scenario Factory and scenario owners | Scenario business requirements and consumption | Consumes accepted public contracts; no private adaptive harness |
+
+A dependency on another owner does not authorize AHE to take over or change that owner's work. Changes to protected or shared mechanisms need authorization from the relevant authority. Product admission and production promotion stay separately governed. HARNESS-W6 certification covers its own accepted baseline and does not certify ADAS or AHE.
+
+## 7. Safety, isolation and integration contracts
+
+### 7.1 Scope and baseline binding
+
+- Accepted scope comes from authoritative admission context or a separately admitted LAB composition; a tenant or workspace string from a candidate is not authority.
+- A baseline reference is validated for exact version, tenant, task class, artifact type, configuration digest and accepted scope. `ProfileVersionStore.get(version_id)` alone is not tenant-authorized retrieval proof. Foreign or inconsistent records are rejected before candidate execution.
+- Every public archive retrieval requires explicit tenant and workspace scope; foreign retrieval is rejected without exposing contents.
+
+### 7.2 Candidate contracts and archive
+
+- Canonical ADAS names, fields and status values are retained (architecture §5.17, §5.21). Selection outcomes `SELECT_CANDIDATE`, `RETAIN_BASELINE`, `ABSTAIN` are not lifecycle states.
+- Records are immutable; status changes append new records. Archiving a snapshot does not set status `ARCHIVED`.
+- In-memory and SQLite archives behave equivalently; a conflicting duplicate identity fails; SQLite data survives close and reopen.
+- Evidence digests use deterministic canonical serialization. A digest is neither authorization nor correctness proof.
+- No fabricated scaffold artifacts, approval references, promotion references or production evidence.
+- The archive is not a second profile-version, experiment, evaluation or memory store.
+
+### 7.3 Execution, resources and evaluation
+
+- The actual effective configuration is bound to the execution identity; a digest attached only to metadata is insufficient.
+- Every search has finite limits on candidates, executions, tokens, monetary cost, wall-clock time and parallel work, with explicit cancellation and stop conditions and canonical per-execution enforcement. `RunBudget` is per-execution and is not proof of aggregate enforcement.
+- Model calls used to propose, diagnose or evaluate count against the aggregate budget.
+- No dispatch without resource admission and accounting. Unknown consumption is never zero; no further dispatch while earlier consumption is unreconciled.
+- Evaluation reuses canonical evaluation runs, comparison and utility. A missing required metric or evidence cannot support acceptance. Utility never overrides safety, authority, correctness or evidence failures.
+- Model-based judgments are advisory and cannot override deterministic failure, mandatory human review or safety gates.
+- Exceptions, cancellation and accounting failures give explicit non-success outcomes.
+
+### 7.4 Experience
+
+Experience retains or references tenant and workspace scope, task class and domain, baseline and candidate versions, strategy and configuration changes, applicable conditions, outcome and evaluation references, failure modes and counterexamples, provenance, freshness, confidence and limitations, retention and deletion requirements. It never grants execution permission. Cross-tenant sharing is prohibited unless a separately governed, authorized and sanitized mechanism exists.
+
+### 7.5 ADAS hooks and lifecycle events (runtime product requirements)
+
+- The ADAS hook surface and `agent_design.*` event catalogue, with their required event fields, follow the ADAS architecture.
+- Hooks may enrich or reject, add evaluation or ranking, stop a search or request human review. Hooks must not bypass gate, evaluation, archive or policy, mutate production agents, edit the runtime or write forbidden paths.
+- A hook or stage failure yields a structured error, an event, an archive record, an operator-visible reason and a safe default of reject and archive (or stop).
+
+### 7.6 Promotion integrity obligations (owned by AHI)
+
+AHE reuses these and creates no parallel remediation:
+
+| Obligation | Required outcome |
+|---|---|
+| AHI-PROMOTION-AUTHORITY-INTEGRITY | One scope-bound decision binds proposal, gates, approval, tenant and exact version; apply enforces passed gates and lineage; mutations check tenant, task class, artifact type and version; a required human decision fails closed |
+| AHI-EVIDENCE-QUALIFICATION-INTEGRITY | Stage-aware evidence completeness; missing mandatory evidence never passes |
+| AHI-ACTIVATION-CONSISTENCY-INTEGRITY | Recoverable transactional promotion and rollback with operation identity, expected and new version, idempotency, reconciliation, compare-and-set or fencing |
+
+The default in-memory approval and procedural-memory persistence limitations block production durability and promotion claims. They do not forbid authorized isolated LAB research.
+
+### 7.7 Qualification levels
+
+LAB, STRICT and PRODUCT qualification are distinct. LAB evidence qualifies LAB scope only. An offline witness with zero provider calls does not qualify non-zero-cost provider admission. Configuration-only validation is not scaffold materialization and does not complete AHI-ADAS-20.
+
+## 8. Program inventory
+
+| Wave | Theme | Packages |
+|---|---|---|
+| W0 | Architecture and canonical baseline | 3 |
+| W1 | Minimum Adaptive Loop | 5 |
+| W2 | Propose–Probe–Compose | 5 |
+| W3 | Evaluation and candidate selection | 4 |
+| W4 | Experience and continual improvement | 5 |
+| W5 | Adaptive resource optimization | 5 |
+| W6 | Enterprise governed evolution | 6 |
+| W7 | Behavioral qualification | 6 |
+| W8 | Consumer and product adoption | 5 |
+| **Total** | **9 waves** | **44** |
+
+Package identifiers are stable. A package is a unit of product value and acceptance; how packages are grouped for delivery is not defined here.
+
+## 9. Functional delivery packages
+
+Each wave table keeps the deliverable and acceptance text of revision 1.3. "Binding detail" lists requirements from the canonical sources that apply to that wave. ADAS obligations are mapped item by item in the traceability document.
+
+### W0 — Architecture and canonical baseline
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
-| AHE-W0-01 | Architecture and roadmap | Both architect-defined documents published; independent review pending |
+| AHE-W0-01 | Architecture and roadmap | Both architect-defined documents published; independent review |
 | AHE-W0-02 | Canonical ownership and baseline reconciliation | Exact-SHA reuse mapping and cross-program boundary acceptance |
 | AHE-W0-03 | W1 implementation contract | Concrete authorized write set, dependencies, tests and acceptance criteria |
 
-**W0 settlement (AHE-W0-SETTLEMENT-01):** independent publication verification recorded; architect verdict **AHE-G0 ACCEPTED_WITH_HISTORICAL_WAIVER**; **W0: CLOSED**; packages **AHE-W0-01**, **AHE-W0-02**, **AHE-W0-03**: **CLOSED**.
+ADAS source: AHI-ADAS-00 documentation foundation.
 
-**W0 exit:** W0 settlement completed under **AHE-W0-SETTLEMENT-01**; architecture and roadmap revision **1.3** accepted scoped; cross-program boundaries **OWNER_BOUNDARIES_ACCEPTED_UNDER_OD-AHE-02**; **AHE-G0: ACCEPTED_WITH_HISTORICAL_WAIVER**; **W0: CLOSED**.
-
----
-
-## W1 — Minimum Adaptive Loop
+### W1 — Minimum Adaptive Loop
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -286,287 +225,23 @@ No roadmap row or gate may be declared accepted solely by the implementer.
 | AHE-W1-04 | Comparative evaluation and selection | Evidence-backed candidate or baseline selection |
 | AHE-W1-05 | End-to-end adaptive loop qualification | Real executable LAB task with positive and negative cases |
 
-**W1 exit:** a complete executable baseline–propose–probe–select loop without production effects.
-
-## W1 implementation contract
-
-These batches define planned scope. W1-B01-P has Operator-approved scope under OD-AHE-03, effective only after canonical publication authorization and successful preflight. Exception: **OD-AHE-08** authorizes the exact T-IGX-093-D scope (AHE-W1-02 through AHE-W1-05, LAB) once effective; planned write sets still grant no authority. All other execution remains unauthorized until applicable gates and scope-specific authorizations are satisfied.
-
-### W1-B01 — Candidate contracts and archive
-
-**Implementation status:** PRODUCT_INTEGRATED / DOCUMENTATION_RECEIPT `AUTHORIZATION-RECOVERY-18` / **NOT_CLOSED**
-
-**Canonical DevOS ticket:** [`T-IGX-093-A`](../../../../../governance/tickets/T-IGX-093-A.md)
-
-**Canonical implementation plan:** [`PLAN_T-IGX-093-A`](../../../../../governance/tickets/plans/PLAN_T-IGX-093-A.md) (`plan_approved`; OD-AHE-03)
-
-**Publication units (within roadmap package AHE-W1-01; not additional roadmap packages):**
-
-| Unit | Wave ID | Kind | Branch (proposed) | Status |
-|---|---|---|---|---|
-| W1-B01-P (seven-file qualification) | AHE-W1-B01-P | product | `feat/ahe-w1-b01-p` | **INDEPENDENT_SEVEN_FILE_QUALIFICATION** @ `88b85392559783666c97878d6b620de7dc66517f` (tree `95047e21166073d1023db334d7b5768087e291f7`) — **not** formal W1-B01 package acceptance |
-| W1-B01-P (historical development integration) | AHE-W1-B01-P | product | `development` | **HISTORICAL_INTEGRATION_EVENT** @ `d20a3eac1616115878421b658006b0d9433dd035` (coordination **T-IGX-093-B**, draft PR **#814**) — paired-publication / mandatory gates **open** |
-| W1-B01-D | AHE-W1-B01-D | docs | `feat/ahe-w1-b01-d` | **PUBLICATION_AUTHORIZED** (`OD-AHE-W1-CLOSURE-01`; record registration on `origin/development` `96079e5459e19fe7160735f1ceae82c579372bb3`, metadata noncompliance **DISPOSITION_PENDING**) / candidate receipt **NOT_CLOSED** |
-
-**Paired publication procedure:** Approved under **OD-AHE-03** as a ticket-specific exception under **F-AHE-08**; the canonical ADAS rule remains unchanged for other tickets. **W1-B02** and **W1-B03** execution on the authorized integration candidate is permitted under **OD-AHE-08**; formal **W1-B01** acceptance remains mandatory before W1 closure (see OD-AHE-08 authorization). Product integration does not by itself close **W1-B01**.
-
-**Roadmap package:** AHE-W1-01
-
-**Canonical obligation coverage:** AHI-ADAS-10.1 through AHI-ADAS-10.14, subject to exact obligation-level acceptance and explicit residual tracking.
-
-**W1-B01 canonical obligation inventory (configuration-only LAB delivered; independent acceptance PENDING):**
-
-| ID | W1-B01 responsibility | Runtime / protocol anchor | Primary tests | LAB scope | Evidence @ qualified SHA | Residuals (B01) | Independent acceptance |
-|---|---|---|---|---|---|---|---|
-| AHI-ADAS-10.1 | Package skeleton, headers, no import side effects | `intergrax/runtime/adaptive/agent_design_search/` package | `test_q16_import_side_effects_isolated`, `test_c06_eight_adas_contract_field_inventories` | Configuration-only LAB | Seven-file manifest @ `88b85392559783666c97878d6b620de7dc66517f` | — | **PENDING** |
-| AHI-ADAS-10.2 | Operational envelope and provenance | `AdasOperationalEnvelope` | `test_q01_04_envelope_*`, `test_q12_utc_offset_equivalence_on_timestamp` | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.3 | Objective contract | `AgentDesignObjective` | `test_q02_*`, `test_invalid_scope_and_aggregate_limit_contradiction` | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.4 | Search-run lifecycle | `AgentDesignSearchRun` | `test_q03_06_*`, `test_search_run_terminal_rules_and_unknown_costs` | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.5 | Candidate draft (configuration-only) | `AgentCandidateDraft` | `test_draft_w1_absent_scaffold_fields`, `test_q02_08_*` | **Delivered:** typed draft + LAB-only restriction | Same | **Not delivered:** scaffold materialization, executable agent artifacts (**AHI-ADAS-20+**) | **PENDING** |
-| AHI-ADAS-10.6 | Immutable candidate record + status vocabulary | `AgentCandidateRecord`, `AgentCandidateStatus`, `validate_w1_candidate_record_state` | `test_q01_all_candidate_status_values`, `test_evidence_digest_and_rejected_after_evaluation_preservation` | Configuration-only LAB | Same | **Not delivered:** promotion / shadow / canary lifecycle execution (**AHI-ADAS-70+**) | **PENDING** |
-| AHI-ADAS-10.7 | Evaluation result contract | `AgentCandidateEvaluationResult` | `test_evaluation_unknown_metrics_and_passed_requires_evidence` | Configuration-only LAB | Same | Offline evaluation runner not in B01 (**AHI-ADAS-30**) | **PENDING** |
-| AHI-ADAS-10.8 | Sealed evidence bundle | `AgentCandidateEvidenceBundle`, `compute_evidence_bundle_digest`, `verify_evidence_bundle_digest` | `test_q10_*`, `test_q12_evidence_digest_key_order_invariant` | **Delivered:** sealed bundle + digest semantics in LAB | Same | **Not delivered:** promotion-grade evidence assembly / export (**AHI-ADAS-70+**) | **PENDING** |
-| AHI-ADAS-10.9 | Archive protocol | `AgentDesignArchive` (`archive.py`) | `test_archive.py` (protocol semantics) | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.10 | In-memory archive | `InMemoryAgentDesignArchive` | `test_archive.py` (append-only, tenant isolation) | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.11 | SQLite archive (explicit path) | `SQLiteAgentDesignArchive.__init__(db_path: Path)` — caller supplies path; **no fixed LAB directory enforced** | `test_sqlite_persistence_and_reopen`, `test_sqlite_*` (`tmp_path` fixtures) | **Delivered:** restart durability for caller-chosen path | Same | **Not delivered:** enterprise / production persistence integration (**AHE-W4+**) | **PENDING** |
-| AHI-ADAS-10.12 | Lineage queries | `get_child_candidates`, `get_parent_candidate`, `get_candidate_history` | `test_sqlite_parent_child_lineage_survives_reopen`, lineage tests in `test_archive.py` | **Delivered:** parent/child history in LAB stores | Same | **Not delivered:** promotion / later lifecycle query surfaces (**AHI-ADAS-70+**) | **PENDING** |
-| AHI-ADAS-10.13 | Package exports | `intergrax/runtime/adaptive/agent_design_search/__init__.py` `__all__` | import surface covered in contract/archive tests | Configuration-only LAB | Same | — | **PENDING** |
-| AHI-ADAS-10.14 | Unit verification | three focused modules under `tests/unit/runtime/adaptive/agent_design_search/` | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` | Configuration-only LAB | See **scoped unit verification** below | Adjacent adaptive regression families not re-run in this docs receipt | **PENDING** |
-
-
-**W1-B01-P evidence bindings (verified identities):**
-
-| Field | SHA / reference |
-|-------|-----------------|
-| Qualified product commit (W1-B01-P) | `88b85392559783666c97878d6b620de7dc66517f` |
-| Qualified tree | `95047e21166073d1023db334d7b5768087e291f7` |
-| Development integration merge | `d20a3eac1616115878421b658006b0d9433dd035` |
-| Prior verified development baseline (pre-recovery) | `bc744454e7d6c702f7ba0289452cb1fbc48a2122` |
-| W1-B01-D authorized publication `base_sha` | `67199b2e03fbab00770889c73e5c188712314d3e` |
-| W1-B01-D authorization registration (development) | `96079e5459e19fe7160735f1ceae82c579372bb3` · **OD-AHE-W1-CLOSURE-01** (2026-12-01T12:00:07+01:00, observed) |
-| Prior documentation receipt commit (preserved) | `2896433d3c6f06d7b519b194ee822098ddfcafd0` |
-| Coordination batch | `T-IGX-093-B` / `BATCH-ENT-AHE-W1-B01-CROSS-01` / draft PR #814 |
-| DevOS resume context | `OD-DEVOS-DELIVERY-RESUME-01` @ `fd114a9f4b14a93c8dbc5f17e1ed7a5da7d5150a` |
-
-**Seven-file blob manifest (qualified product):**
-
-| Path | Blob @ `88b85392559783666c97878d6b620de7dc66517f` |
-|------|------|
-| `intergrax/runtime/adaptive/agent_design_search/__init__.py` | `ccc58118dc6dd97a2eb2ad99732f76261013128b` |
-| `intergrax/runtime/adaptive/agent_design_search/archive.py` | `44985a7c5be25b7ded6ebb788778a3c50c94b5e6` |
-| `intergrax/runtime/adaptive/agent_design_search/contracts.py` | `3f8ae5316e9599e13d835a0a2d9d2576255d21f1` |
-| `intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py` | `cc3167e0b9e947164a467e71193e2eb786e76463` |
-| `tests/unit/runtime/adaptive/agent_design_search/test_archive.py` | `2abf1379b55149410df606910046c5280b501538` |
-| `tests/unit/runtime/adaptive/agent_design_search/test_contracts.py` | `99368eccb43f9ae24460a4a9d66c79004031321b` |
-| `tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py` | `ead25ed2440ec6f1a89f41d9462d8889a406736a` |
-
-
-**Scoped unit verification (W1-B01-P tests only, reused product evidence):**
-
-| Field | Value |
-|---|---|
-| Command | `uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/test_contracts.py tests/unit/runtime/adaptive/agent_design_search/test_archive.py tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py` |
-| Tested product SHA | `88b85392559783666c97878d6b620de7dc66517f` (seven-file manifest) |
-| Reported result | **359 passed** (per coordination batch **T-IGX-093-B** / integration PR **#814** qualification narrative) |
-| Evidence class | **REPORTED / NOT_INDEPENDENTLY_VERIFIED** — no persisted stdout artifact bound in this documentation receipt |
-| This batch (W1-B01-D) | Documentation-only; **not re-run** here |
-
-```text
-359 passed @ 88b85392559783666c97878d6b620de7dc66517f — REPORTED / NOT_INDEPENDENTLY_VERIFIED
-```
-
-**Explicit gate residuals (not waived):**
-
-- **F-AHE-08 paired-publication reconciliation (not formally settled):** documentation authorization `.cursor/publication/AHE-W1-B01-D.json` was registered under **OD-AHE-W1-CLOSURE-01** @ `96079e5459e19fe7160735f1ceae82c579372bb3` (commit metadata **HISTORICAL_METADATA_NONCOMPLIANCE / DISPOSITION_PENDING**); **F-AHE-08 remains open**; formal W1-B01 package acceptance remains **NOT_CLOSED**.
-- **Historical integration accounting:** product path integrated @ `d20a3eac1616115878421b658006b0d9433dd035`; full paired-publication settlement and independent review remain open.
-- **Independent acceptance:** G6 / IIAC / formal W1-B01 closure — **PENDING** (implementer does not PASS).
-- **CI / EQO batch-14 class residuals** (IIAC, EVOL-X, NumPy consistency) remain explicit per `OD-DEVOS-DELIVERY-RESUME-01`; not grounds to skip mandatory controls.
-
-**Configuration-only LAB residuals (product scope unchanged):**
-
-- No production promotion, routing, or tenant-wide retention enforcement.
-- No scaffold materialization, static gate execution, search controller, or promotion lifecycle (W1-B02+).
-- SQLite persistence requires an explicit `db_path` argument; documentation may cite `build/adaptive_harness/agent_design_search/` as canonical LAB intent only — the implementation does not enforce that directory. Enterprise production persistence remains out of W1-B01 scope.
-- Archive query semantics for promotion/later lifecycle states remain deferred to later phases.
-
-Do not infer **CLOSED**, **G6 PASS**, or **IIAC PASS** from this documentation receipt.
-
-Explicit residual tracking is required for canonical capabilities outside W1, including:
-
-- Executable agent scaffold artifacts.
-- Promotion-related evidence.
-- Later lifecycle states.
-- Archive query behavior associated with later lifecycle states.
-- Enterprise retention and production integration.
-
-Do not mark any of these obligations complete through documentation alone.
-
-W1-B01 product contract is pinned at the qualified seven-file manifest above; formal package acceptance remains gated on documentation integration, publication record, and independent review.
-
-
-**Proposed runtime write set:**
-
-- `intergrax/runtime/adaptive/agent_design_search/__init__.py`
-- `intergrax/runtime/adaptive/agent_design_search/contracts.py`
-- `intergrax/runtime/adaptive/agent_design_search/archive.py`
-- `intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py`
-
-**Proposed test write set:**
-
-- `tests/unit/runtime/adaptive/agent_design_search/test_contracts.py`
-- `tests/unit/runtime/adaptive/agent_design_search/test_archive.py`
-- `tests/unit/runtime/adaptive/agent_design_search/test_sqlite_archive.py`
-
-The existing AHE documentation pair may be updated for evidence and status only when explicitly authorized by the executable batch.
-
-**Required acceptance:**
-
-- Typed contract validation.
-- Immutable configuration identity.
-- Scope binding.
-- Deterministic evidence digests.
-- Candidate lineage.
-- Valid lifecycle transitions.
-- Duplicate identity handling.
-- In-memory and SQLite semantic parity.
-- Cross-tenant and cross-workspace rejection.
-- Restart durability.
-- No execution or promotion side effects on package import.
-
-**Mandatory planned tests:**
-
-`uv run --no-sync pytest -q tests/unit/runtime/adaptive/agent_design_search/`
-
-`uv run --no-sync pytest -q tests/unit/runtime/adaptive/`
-
-Run the focused tests first. The adjacent invocation may exclude already executed focused tests to avoid unnecessary duplication.
-
-Run compilation, applicable lint, typing and mandatory governance gates.
-
-No modifications to existing runtime owners in this batch.
-
-**W1-B02/B03 runtime note:** Under **OD-AHE-08**, B02/B03 product paths are already integrated on `development` (combined candidate PR **#815**). Accounting detail: the PR **#815** head (`e8fac6e593`) held only four W1-B01 product files; `4cb2ce92d`, `eaa998906`, `db194a97a` and `de8a8f9e5` entered `development` through merge `d20a3eac1`. Gate-coverage accounting for those commits remains open. This roadmap section describes **AHE-W1-02–W1-05 obligations and acceptance**; do **not** infer that B02/B03 capabilities are globally unimplemented in W1.
-
-**Corrective operations register (File Exchange, `coordination/adaptive-harness-evolution/`):**
-
-| Operation | State |
-|-----------|-------|
-| AHE-0001 | Report published |
-| AHE-0002 | Report published: **PARTIAL** (REPORTED) |
-| AHE-0003 | No report; superseded by AHE-0004 |
-| AHE-0004 | Integrated via PR **#865** (fix `36b4b2f18`, merge `94096e270`); implementer Phase B 1573 passed, 7 skipped, 0 failed (REPORTED); no report in the operation directory at that merge; independent replay **IN PROGRESS** |
-
-### W1-B02 — Integrated adaptive search
-
-**Roadmap packages:**
-
-- AHE-W1-02.
-- AHE-W1-03.
-- AHE-W1-04.
-
-**Proposed runtime write set:**
-
-- `intergrax/runtime/adaptive/agent_design_search/static_gate.py`
-- `intergrax/runtime/adaptive/agent_design_search/search_policy.py`
-- `intergrax/runtime/adaptive/agent_design_search/strategies.py`
-- `intergrax/runtime/adaptive/agent_design_search/candidate_evaluator.py`
-- `intergrax/runtime/adaptive/agent_design_search/experiment_bridge.py`
-- `intergrax/runtime/adaptive/agent_design_search/search_controller.py`
-
-Updates to W1-B01 contracts and exports require explicitly authorized additive scope.
-
-**Proposed focused tests:**
-
-- `test_static_gate.py`
-- `test_search_policy.py`
-- `test_strategies.py`
-- `test_candidate_evaluator.py`
-- `test_experiment_bridge.py`
-- `test_search_controller.py`
-
-All located under:
-
-`tests/unit/runtime/adaptive/agent_design_search/`
-
-**Required adjacent regression families:**
-
-- Existing adaptive runtime tests.
-- Existing ExperimentSession and experiment persistence tests.
-- Existing Evaluation unit and integration tests.
-- Existing execution budget enforcement tests.
-
-The exact executable batch contract will pin selected commands and applicable dependencies after W1-B01 acceptance. OD-AHE-08 item 4 removed that prerequisite for implementing the specifically authorized integration candidate; formal W1-B01 acceptance remains mandatory before W1 closure.
-
-### W1-B03 — Behavioral qualification
-
-**Roadmap package:** AHE-W1-05
-
-**Proposed behavioral witness:**
-
-`tests/integration/runtime/adaptive/agent_design_search/test_minimum_adaptive_loop.py`
-
-**Required behavior:**
-
-All positive and negative witnesses defined in Architecture §5.30.
-
-Tests must execute actual canonical LAB behavior rather than compare fabricated results.
-
-**Required evidence:**
-
-- Execution SHA.
-- Exact effective baseline and candidate configurations.
-- Objective and dataset digests.
-- Canonical root execution identities.
-- Evaluation results.
-- Resource and isolation evidence.
-- Selected outcome.
-- Restart persistence result.
-- Focused and adjacent regression results.
-
-W1 exit requires independently accepted behavioral evidence.
-
-### Canonical ADAS publication boundary
-
-The existing canonical ADAS plan prescribes one phase or narrowly scoped sub-phase per PR and corresponding canonical plan updates.
-
-**F-AHE-08:** `MIXED_PRODUCT_DOCUMENTATION_WRITE_SET_INCOMPATIBLE_WITH_EXISTING_CANDIDATE_PUBLISHER` — disposition **PAIRED_PUBLICATION_EXCEPTION_APPROVED / W1-B01-D DOCUMENTATION_AUTHORIZATION_RECOVERED / FORMAL_RECONCILIATION NOT_CLOSED** (see `governance/tickets/plans/PLAN_T-IGX-093-A.md`).
-
-AHE implementation batches represent engineering coordination units. They do not automatically override canonical ADAS publication units.
-
-Roadmap W1-B02 (integrated under OD-AHE-08) spans obligations associated with AHI-ADAS-20, AHI-ADAS-30 and AHI-ADAS-40.
-
-Its executable authorization must explicitly reconcile the engineering batch with applicable canonical publication and acceptance boundaries.
-
-Final publication targets development through the repository-authorized procedure.
-
-Direct-push authorization must not be inferred from this roadmap.
-
-The exact executable write set must identify any authorized canonical ADAS register updates.
-
-Protected cross-program documents must not be modified without explicit authorization.
-
-`ADAS_DELIVERY_RECONCILIATION: W1_COMBINED_CANDIDATE_AUTHORIZED_UNDER_OD-AHE-08 / FORMAL_ACCEPTANCE_PENDING`
-
-
-
-### W1 authorization boundary
-
-These planned write sets are not present execution authority. Exception: **OD-AHE-08** authorizes the exact T-IGX-093-D scope (AHE-W1-02 through AHE-W1-05, LAB) once effective; formal W1 acceptance remains **PENDING**.
-
-W1-B01, W1-B02 and W1-B03 each require an architect-issued executable contract and applicable repository approval.
-
-No product-path batch may begin without a valid ticket and required approval.
-
-Do not reserve a competing ticket ID or fabricate an Approved line.
-
-W1 remains unauthorized until AHE-G0, AHE-G1 and applicable existing governance requirements are satisfied.
-
-
-Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplicate their ownership (see [ADAPTIVE_HARNESS_INTELLIGENCE plan](../ADAPTIVE_HARNESS_INTELLIGENCE.md)).
-
----
-
-## W2 — Propose–Probe–Compose
+Binding detail:
+
+- Deterministic, configuration-only, sequential loop: validate objective and scope; resolve immutable baseline; admit aggregate resources; execute baseline; propose one candidate deterministically; static validation; execute candidate; compare; select, retain or abstain; archive evidence (architecture §5.19, §5.29).
+- At most one candidate, one changed surface, two root executions, finite token and cost limits and deadline, no uncontrolled retries. Model, tools, tenant, objective, dataset, permissions and external-effect policy are identical in both arms.
+- Excluded: model-driven proposals, source generation, multiple candidates, composition, trusted experience publication, production promotion, policy modification, real external effects.
+- Static gate rejection list of architecture §5.24; rejected candidates are archived and never executed.
+- Selection rules 1–8 of architecture §5.28.
+- Contract acceptance for AHE-W1-01: typed validation, immutable configuration identity, scope binding, deterministic evidence digests, lineage, valid lifecycle transitions, duplicate identity handling, in-memory and SQLite semantic parity, cross-tenant and cross-workspace rejection, restart durability, no execution or promotion side effects on import.
+- Witness of architecture §5.30 (`MergeStrategy` LAST_WINS against CONCAT) through the real composition path with its positive and ten negative cases. If the path does not expose the behavior, the gap is reported; the witness is not weakened or replaced.
+- Evidence: execution SHA, effective baseline and candidate configurations, objective and dataset digests, canonical root execution identities, evaluation results, resource and isolation evidence, selected outcome, restart persistence, focused and adjacent regression results.
+- Required adjacent regression families: existing adaptive runtime, ExperimentSession and experiment persistence, Evaluation, execution budget enforcement. Tests execute actual canonical LAB behavior rather than compare fabricated results.
+- Mandatory CI, independent certification, formal acceptance and final integration remain required (OD-AHE-08).
+- ADAS: AHI-ADAS-10.1–10.14 and the selected parts of 20, 30 and 40.
+
+The deterministic W1 result qualifies the mechanism and composition only. It does not prove intelligent adaptation.
+
+### W2 — Propose–Probe–Compose
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -576,11 +251,28 @@ Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplica
 | AHE-W2-04 | Candidate composition | Conflict rejection and immutable composite lineage |
 | AHE-W2-05 | Composite verification | Re-evaluation of combined configuration before selection |
 
-**W2 exit:** independently verified Propose–Probe–Compose behavior.
+**Operator decision** (OD-AHE-W2 option A, staged, with D-2, D-3 and D-4, recorded under OP-4). The numbers are **product runtime limits** of one search, not limits on development work:
 
----
+- Configuration-only, LAB.
+- Scaffold materialization deferred.
+- Deterministic rule-based proposals only; no model calls.
+- At most three candidates (two single-change and one composite); at most four root executions including the baseline; one iteration; parallel width two.
+- Finite token budget, cost budget and deadline.
 
-## W3 — Evaluation and candidate selection
+**Admitted surfaces** (D-1′). The Operator's D-1 named a governed prompt or instruction reference field. That field did not exist, so the coordinating session adopted D-1′ under the Operator standing instruction OP-5: `merge_strategy` and `max_parallel_nodes`. A `max_parallel_nodes` value is a strict integer from {1, 2, 4}, never unset and different from the prior value. It is unrelated to the trial parallel width.
+
+**Approved W2 plan** (T-IGX-105-A):
+
+- Scope classification (invariant or domain) is assigned by an ADAS-owned admitted-surface table, never by the proposing strategy.
+- Each configuration delta is shown to reach the effective trial configuration before it is used as trial evidence.
+- W1 records, digests and stored rows stay readable and unchanged.
+- Enterprise isolation and trust negatives apply to every part of W2.
+
+ADAS: AHI-ADAS-20 and 40 extensions.
+
+For W3–W8 the binding detail comes from the canonical sources and the wave mapping. No numeric thresholds are set here.
+
+### W3 — Evaluation and candidate selection
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -589,11 +281,9 @@ Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplica
 | AHE-W3-03 | Open-ended task assessment | Rubric-based advisory evaluation with independent evidence |
 | AHE-W3-04 | Selection robustness | Order-bias, insufficient-evidence and fallback tests |
 
-**W3 exit:** selection cannot override mandatory failures and supports explicit abstention.
+Binding detail: selection also considers output completeness, latency, human intervention, evidence quality and uncertainty; anonymization hides origin and arm while keeping content needed to evaluate; baseline fallback and no-acceptable-candidate are both supported. ADAS: AHI-ADAS-30 extensions.
 
----
-
-## W4 — Experience and continual improvement
+### W4 — Experience and continual improvement
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -603,11 +293,9 @@ Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplica
 | AHE-W4-04 | Continual proposal improvement | Prior verified experience influences new proposals |
 | AHE-W4-05 | Knowledge quality controls | Poisoning, stale knowledge, counterexamples and deletion tests |
 
-**W4 exit:** measurable and safe experience reuse across distinct tasks.
+Binding detail: §7.4; Memory owns knowledge, ADAS keeps candidate lineage and references; only qualified experience influences proposals. ADAS: AHI-ADAS-10, 30, 40, 50 and 90 extensions.
 
----
-
-## W5 — Adaptive resource optimization
+### W5 — Adaptive resource optimization
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -617,11 +305,9 @@ Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplica
 | AHE-W5-04 | Model and tool optimization | Evidence-backed recommendations within admitted capabilities |
 | AHE-W5-05 | Economic evaluation | Cost per verified successful task measured |
 
-**W5 exit:** bounded resource-aware adaptation, with no independent budget authority.
+Binding detail: early stopping covers exhausted budget, insufficient expected improvement, invalid candidates, safety failures and reached objective; recommendations to expand stay inside an authorized aggregate budget; dynamic allocation is an AHE extension, not a Harness² mechanism. ADAS: AHI-ADAS-30 and 40 resource extensions.
 
----
-
-## W6 — Enterprise governed evolution
+### W6 — Enterprise governed evolution
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -632,13 +318,9 @@ Reuse applicable AHI-ADAS-10 through AHI-ADAS-40 obligations rather than duplica
 | AHE-W6-05 | Rollback and restart qualification | Recovery preserves authority and configuration lineage |
 | AHE-W6-06 | Enterprise isolation and trust qualification | Tenant, permission, poisoning and adversarial negative tests |
 
-**W6 exit:** independent acceptance of the qualified enterprise adaptation scope.
+Binding detail: §7.6; ADAS architecture promotion, approval, verification-window and rollback requirements. W6 is not permission to postpone security: relevant controls are mandatory throughout W1–W5. ADAS: AHI-ADAS-50, 70 and 90. Completion of AHI-ADAS-90 is required to claim enterprise production readiness.
 
-Do not interpret W6 as permission to begin security implementation late. Relevant controls are mandatory throughout W1–W5.
-
----
-
-## W7 — Behavioral qualification
+### W7 — Behavioral qualification
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -649,13 +331,9 @@ Do not interpret W6 as permission to begin security implementation late. Relevan
 | AHE-W7-05 | Independent holdout and safety validation | No evaluation contamination; negative safety evidence |
 | AHE-W7-06 | Business value and qualification dossier | Full quality, cost, latency, success and intervention analysis |
 
-**W7 exit:** evidence-backed assessment of actual harness improvement, including negative findings and limitations.
+The initial **proposal** is a pilot of 60 tasks across six task classes. It is not an approved benchmark. Final sample size and numeric acceptance thresholds need an architect-approved frozen protocol before execution. ADAS: cross-phase behavioral qualification.
 
-Use an initial pilot proposal of **60 tasks across six task classes**. Final sample size and numerical acceptance thresholds require an architect-approved frozen benchmark protocol before execution.
-
----
-
-## W8 — Consumer and product adoption
+### W8 — Consumer and product adoption
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -665,42 +343,111 @@ Use an initial pilot proposal of **60 tasks across six task classes**. Final sam
 | AHE-W8-04 | Reference business scenario | End-to-end measured adaptive benefit |
 | AHE-W8-05 | Final independent audit | Exact-SHA evidence-backed final acceptance |
 
-**W8 exit:** qualified consumer adoption within existing production admission boundaries.
+Binding detail: Intelligence evidence mapping II-W7-01–II-W7-06 (architecture §5.13). Scenario Factory may use AHE for scenario design, comparison and configuration optimization before repetitive execution.
 
----
+## 10. Product dependencies
 
-## Roadmap execution rules
+| Dependent | Needs |
+|---|---|
+| W1 | W0; admitted existing execution path; canonical budget and evaluation mechanisms |
+| W2, first stage (contracts and static gate) | Accepted W1 resource and evidence handling correction recorded as AHE-0004 |
+| W2, later stages (multiple-candidate search, composition) | Preceding stage accepted **and** formal W1 acceptance |
+| W3 | Comparable trials and evidence from W1 and W2 |
+| W4 | Qualified evidence (W1–W3); Memory-owned trusted persistence and retrieval |
+| W5 | Aggregate accounting from canonical execution and cost owners; trials from W2 |
+| W6 | The three AHI integrity obligations (§7.6); governance approval and promotion authority; durable approval and persistence |
+| W7 | A real root execution composition owned by Execution; capabilities under test accepted; approved frozen protocol |
+| W8 | W7 evidence; consumer owners' own wiring through accepted public contracts |
 
-The following rules govern all AHE implementation batches:
+A dependency states what the product needs. It authorizes nothing and starts nothing.
 
-- Sequential architect-controlled implementation batches.
-- Vertical-slice-first delivery.
-- Batch-first and risk-based validation.
-- Existing ADAS phase IDs and canonical ownership retained.
-- No parallel duplicate implementation of mapped Intelligence packages.
-- No subsequent wave execution without its explicit authorization.
-- No ARCH-FREEZE scope expansion.
-- No protected cross-program changes without owner authorization.
-- Tenant isolation audit for each executable batch.
-- Exact-SHA implementation and qualification evidence.
-- Independent acceptance before closure.
-- Commit and publication according to current repository governance.
+## 11. Test, qualification and evidence requirements
 
----
+Every package provides:
 
-## Definition of done
-
-Every executable package must eventually provide:
-
-- Functional implementation evidence.
-- Existing owner reuse evidence.
-- Exact changed-file inventory.
-- Positive and relevant negative tests.
-- Adjacent regression results.
+- Functional implementation evidence and evidence of existing-owner reuse.
+- Exact changed-file inventory and commit SHA, with remote publication evidence.
+- Positive and relevant negative tests and adjacent regression results (W1 families in §9).
 - Tenant isolation verdict.
 - Governance compliance evidence.
-- Commit SHA.
-- Remote publication evidence.
+- Exact-SHA binding of implementation and qualification evidence.
 - Independent acceptance status.
 
-No package becomes **CLOSED** merely because the implementation agent reports PASS.
+For every touched ADAS obligation the status is one of `NOT_STARTED`, `IMPLEMENTED_PENDING_QUALIFICATION`, `QUALIFIED_SCOPED`, `PARTIALLY_SATISFIED`, `DEFERRED_WITH_REASON`, `ACCEPTED`. An obligation becomes `ACCEPTED` only after its complete canonical and independent acceptance requirements are met. Publishing an AHE package closes no ADAS obligation.
+
+Merged code, a local test result or an implementer's PASS is not acceptance. No roadmap row or gate is accepted solely by the implementer.
+
+## 12. Wave acceptance criteria
+
+A wave is closed only when every package in it has the evidence of §11, is independently accepted, and the exit criterion holds.
+
+| Wave | Exit criterion |
+|---|---|
+| W0 | Architecture and roadmap accepted in their stated scope; cross-program boundaries accepted |
+| W1 | A complete executable baseline–propose–probe–select loop without production effects, with independently accepted behavioral evidence and independent certification; includes formal acceptance of AHE-W1-01 |
+| W2 | Independently verified Propose–Probe–Compose behavior, with a positive witness covering propose, probe, compose, select and restart, and independent certification of the W2 exit |
+| W3 | Selection cannot override mandatory failures and supports explicit abstention |
+| W4 | Measurable and safe experience reuse across distinct tasks |
+| W5 | Bounded resource-aware adaptation with no independent budget authority |
+| W6 | Independent acceptance of the qualified enterprise adaptation scope |
+| W7 | Evidence-backed assessment of actual harness improvement, including negative findings and limitations |
+| W8 | Qualified consumer adoption within existing production admission boundaries |
+
+## 13. Program gates
+
+AHE-G0–G7 are AHE milestone names. They do not substitute for DevOS G0–G6, IIAC, FRZ or existing admission controls. Current gate status is in the execution register.
+
+| Gate | Meaning | Waves |
+|---|---|---|
+| AHE-G0 | Architecture and roadmap acceptance, Operator settlement, independent documentation qualification, historical publication waiver | W0 |
+| AHE-G1 | Exact W1 implementation contract and scope authorization; its evidence closes only at formal W1 acceptance | W1 entry |
+| AHE-G2 | Executable bounded LAB adaptive loop | W1 |
+| AHE-G3 | Propose–Probe–Compose and selection qualification | W2, W3 |
+| AHE-G4 | Trusted experience and resource optimization qualification | W4, W5 |
+| AHE-G5 | Enterprise governed evolution qualification | W6 |
+| AHE-G6 | Independent behavioral qualification | W7 |
+| AHE-G7 | Consumer adoption and final independent acceptance | W8 |
+
+## 14. Operator decisions
+
+### 14.1 Recorded decisions with product effect
+
+Records and sources: [historical records](AHE_HISTORICAL_RECORDS.md). Nothing here extends any decision.
+
+| Decision | Product effect |
+|---|---|
+| OD-AHE-01 | AHE architecture and roadmap revision 1.3 approved; ADAS stays canonical runtime owner; no product, production or certification authority |
+| OD-AHE-02 | Boundaries for AHI/ADAS, Intergrax Intelligence, Scenario Factory, ARCH-FREEZE, Execution, Evaluation, Memory and Governance; the other rows of §6 come from the AHE architecture |
+| OD-AHE-03 | W1-B01 (AHE-W1-01) implementation scope; no production promotion |
+| OD-AHE-05 | Variant A for W1 integration; recorded with the EBH-5 owner acceptance classifying the W1 LAB SQLite archive INTERNAL |
+| OD-AHE-08 | AHE-W1-02–05 implementation and LAB qualification; formal AHE-W1-01 acceptance still mandatory before W1 closure; production activation, promotion and trusted memory publication prohibited; mandatory CI, independent certification, formal acceptance and final integration required |
+| OD-AHE-W2 (option A) with D-1, D-2, D-3, D-4 (OP-4); D-1′ adopted under OP-5 | W2 limits of §9. OP-4 authorized W2 plan and ticket preparation only; the first stage executes after AHE-0004 acceptance, later stages additionally after formal W1 acceptance. Excludes production activation, promotion, trusted memory publication, external effects, W3 and later, settlement of F-AHE-08 and of commit `96079e545`, and G6/IIAC |
+
+OD-AHE-04, OD-AHE-07, OD-AHE-W1-CLOSURE-01 and OD-AHE-W1-DELIVERY-RECOVERY-01 concern exceptions, coverage or publication and add no product requirement. OP-5 is a planning instruction. Apart from D-1′ above, the defaults adopted under it grant no authority and are not requirements of this roadmap.
+
+### 14.2 Decisions reserved to the Operator or the named owner
+
+| Decision | Reserved to |
+|---|---|
+| Independent certification required for the W1 and W2 exits; G6/IIAC verdict where claimed | Certification authority; never the implementer |
+| Settlement of F-AHE-05, F-AHE-08 and historical noncompliance cases | Authorized authority (Operator) |
+| Disposition of W1 gate coverage and CI residuals that need an owner | Operator and the owner concerned |
+| Execution of each wave beyond what is already decided | Operator |
+| Memory persistence and trusted publication for W4 | Memory owner and Operator |
+| Disposition of the AHI integrity obligations; any production activation (currently prohibited) | AHI and Governance owners, Operator |
+| W7 frozen benchmark protocol, sample size and numeric thresholds | Architect approval |
+| Consumer wiring and acceptance | Consumer program owners |
+| Root execution composition required for W7 | Execution owner |
+| Un-deferring scaffold materialization (AHI-ADAS-20) | Operator and ADAS owner |
+
+## 15. Program closure criteria
+
+AHE is closed only when all of the following hold. Each restates a requirement above.
+
+1. All 44 packages have the evidence of §11 and independent acceptance.
+2. All nine wave exit criteria of §12 hold, including the certification they name.
+3. AHE-G0–G7 are accepted by their authorities.
+4. The final independent audit (AHE-W8-05) accepts exact-SHA evidence.
+5. No production or superiority claim exceeds the qualified scope; historical FAIL records stay FAIL.
+
+A closure decision is expected to be accompanied by the then-current position of the open historical findings, the ADAS obligations not yet `ACCEPTED` and the AHI integrity obligations. This statement is information for the deciding authority and settles none of them. Claiming production enterprise readiness additionally requires AHI-ADAS-90 (ADAS plan closeout criteria).
