@@ -337,7 +337,7 @@ def test_adaptive_runtime_events_use_typed_event_types() -> None:
 
 def test_wire_adaptive_profile_disabled_returns_no_executor() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults()
-    wiring = wire_adaptive_profile(env)
+    wiring = wire_adaptive_profile(env, tenant_id="default")
     assert wiring.adaptation_executor is None
     assert wiring.domain_fragments["adaptive_enabled"] is False
 
@@ -354,7 +354,7 @@ def test_materialize_runtime_config_includes_adaptive_profile_when_enabled(tmp_p
             )
         }
     )
-    wiring = wire_adaptive_profile(env)
+    wiring = wire_adaptive_profile(env, tenant_id="default")
     assert wiring.profile.enabled is True
     assert wiring.adaptation_executor is not None
     assert wiring.signal_collector is not None
