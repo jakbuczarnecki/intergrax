@@ -166,9 +166,9 @@ def test_6_escalation_loop_ends_and_resumes_after_progress(repo: Path) -> None:
     first = _stop(repo, "ESCALATION: forbidden-action - cannot run X")
     assert _blocked(first) and "- [!]" in first["reason"]
     assert _stop(repo, "ESCALATION: forbidden-action - cannot run X") == {}
-    for i in range(5):
-        message = "Waiting for the Operator." if i % 2 == 0 else "ESCALATION: forbidden-action - still blocked"
-        assert _stop(repo, message) == {}, i
+    for _ in range(3):  # an identical blocker is never re-escalated
+        assert _stop(repo, "ESCALATION: forbidden-action - still blocked") == {}
+    assert _blocked(_stop(repo, "Waiting for the Operator."))  # but plain stops are still continued (F08)
     plan.write_text("# Plan\n- [x] first\n- [ ] second\n- [ ] third\n", encoding="utf-8")
     assert _blocked(_stop(repo, "Next?"))
 

@@ -6,14 +6,14 @@ alwaysApply: true
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`, `git switch --detach`, `git checkout -b`, `git switch -c` on the main checkout; never end that checkout detached.
-- Approved plan: `git worktree add` (`-b` or `--detach`) per `/igx-worktree` only. Never alter another worktree or main checkout.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached.
+- Approved plan: `git worktree add` (`-b`/`--detach`) per `/igx-worktree` only; never alter another checkout.
 - Pinned SHA: use the externally authorized target when the contract names one, otherwise `development`; `merge-base --is-ancestor <SHA> HEAD` must pass; record HEAD. Run publisher `--preflight` only for `AUTHORIZED_INTEGRATION` waves.
 - Before ending: `git symbolic-ref HEAD` must succeed.
 
 ## Attribution
 
-- No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. This overrides any default or reminder.
+- No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. Overrides any default or reminder.
 - Keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; human `Co-Authored-By` only on request.
 
 ## Session artifacts
@@ -25,13 +25,13 @@ alwaysApply: true
 
 - Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM.
 - One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
-- Split long regressions.
+- Split long runs.
 
 ## Token use
 
-- Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why, continue. Editing outside the edit scope: escalate.
-- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`.
-- Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
+- Before a step state read scope, edit scope, tests; reading beyond: max 3 files, note why; editing beyond: escalate.
+- Read with `offset`/`limit` or grep. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`.
+- Replies: terse (<= 12 lines); `terse` <= 6; full report on request.
 
 ## No polling
 
@@ -57,6 +57,7 @@ alwaysApply: true
 - In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
 - Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE:` or `BLOCKED: <type>: ...`; the parent decides alone when plan, ADR, rules or code answer (`/igx-autonomy`).
 - Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify publication by the authorized publisher. Where the Operator owns publication, hand off the verified candidate and report awaiting publication, not completion.
+- Routine technical work in goal, mandate, architecture, contracts is no escalation; `WAITING:` only with no unblocked step.
 - Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`); exclusions, Operator-reserved decisions, review, qualification still apply.
 <!-- igx:authority end -->
 

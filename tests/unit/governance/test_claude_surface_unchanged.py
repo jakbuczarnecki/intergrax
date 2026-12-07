@@ -39,7 +39,8 @@ CLAUDE_SURFACE_PINS = {
     # 73049a6c -> 0d91fcd4.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0d91fcd4 -> ef8dbe3b.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> 776ff286.  # noqa: E501
-    "scripts/hooks/igx_stop_guard.py": "776ff28699af0b30946dc629a83653c34f2edc4e",
+    # T-IGX-012-A (intentional): WAITING only without an unblocked step, marker-specific escalation dedup, mark-vector signature, 776ff286 -> 6c94db71.  # noqa: E501
+    "scripts/hooks/igx_stop_guard.py": "6c94db71169d76f84d5307396758271a967d5e80",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -73,7 +74,8 @@ CLAUDE_SURFACE_PINS = {
     # Mandate plan activation (intentional): ACTIVE / NOT ACTIVE feedback of the written-plan autostart,
     # 730a3c09 -> e34dcfd3.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, e34dcfd3 -> 9effcb98.  # noqa: E501
-    "agent-env/skills/igx-run-plan": "9effcb988e0f4422edd3f9a655240eef5ff3b938",
+    # T-IGX-012-A (intentional): Stop-hook paragraph for the new WAITING/escalation rules, 9effcb98 -> 03396047.  # noqa: E501
+    "agent-env/skills/igx-run-plan": "033960479555201fd1ab01b3b7b473d4c32728e6",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -86,7 +88,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): headless review-run route in the merge bullet, d27a4b71 -> 69317da9.
     # T-IGX-012-A (intentional): session id written literally in the merge bullet, 69317da9 -> eb96b119.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, eb96b119 -> cb1e4cda.  # noqa: E501
-    "agent-env/skills/igx-autonomy": "cb1e4cda582cb2fe0f26ca6f83cf8fa1ae1698b0",
+    # T-IGX-012-A (intentional): routine vs reserved decisions and resume lifecycle, cb1e4cda -> 14ada513.  # noqa: E501
+    "agent-env/skills/igx-autonomy": "14ada5137a7a5cfc76a0121cd80773f9517f4fa5",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -99,7 +102,8 @@ CLAUDE_SURFACE_PINS = {
     # Activation fix (intentional): mandate work, plan file first, history, ff5c8fb7 -> a35a1ec8.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, a35a1ec8 -> e76b158b.  # noqa: E501
     # T-IGX-012-A (intentional): Product first names the standing mandate M-000 for an Operator chat task, e76b158b -> d1573a95.  # noqa: E501
-    "agent-env/rules/intergrax-core.md": "d1573a95ea9e2f1299ea61011aaa23247b4bfb3b",
+    # T-IGX-012-A (intentional): routine technical work and WAITING rule, L0 budget kept, d1573a95 -> d743e166.  # noqa: E501
+    "agent-env/rules/intergrax-core.md": "d743e16681049ee5b89b6a8fedc51d48e384f739",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
