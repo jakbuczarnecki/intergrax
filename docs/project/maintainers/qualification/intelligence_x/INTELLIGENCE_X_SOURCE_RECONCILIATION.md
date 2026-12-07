@@ -119,3 +119,14 @@ Equivalence is therefore not established. DEC-03 is unchanged.
 | U-08 | Distributed infrastructure within the environment freeze (DEC-07) | T-IGX-079-G |
 | U-09 | ENT-A-PRD-01 CI dependency gap needs its own change outside this program's documents | T-IGX-079-E |
 | U-10 | Location of the FOUNDATION-ACCEPTED record, to be fixed before ARCH-FREEZE closure (DEC-12) | T-IGX-079-G |
+| U-11 | **Architecture header navigation and status are stale.** The header still reads "final draft, pending ratification" and lists the Master Roadmap as "Canonical roadmap". Changing it alters the blob of the ratified architecture, so it needs its own Operator decision; it is not part of this consolidation. Proposed scope is below | Architecture header; OD-INTELLIGENCE-01 |
+
+**U-01: Architect / Coordinator recommendation (not an Operator decision, authorizes nothing).** Keep four things separate: S1, the accepted definition of Foundation acceptance; formal adoption by II-W0-06; S2, actual satisfaction of Foundation acceptance; S3, readiness for the `GATE-II-ENTRY` decision. Documentary adoption of II-W0-06 should be able to close before S2 and S3 are satisfied, as MP section 4.1 provides. U-01 stays open until the Operator decides; the T-IGX-079-F approval is unchanged.
+
+**U-11: proposed correction scope (not applied).** One file, `docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md`, header block only:
+
+1. Add a row "Current product entry point" linking the [canonical roadmap](INTELLIGENCE_X_ROADMAP.md).
+2. Rename the row "Canonical roadmap" to "Canonical work breakdown (69 packages)", with the same link.
+3. Add one status note: ratified by OD-INTELLIGENCE-01 (T-IGX-079-C); the "pending ratification" wording is the state at drafting.
+
+No requirement, section 1–17 text, historical blob or digest row changes. The ratified version stays identified by its blob at the baseline of this document. Section 14 ("only canonical work breakdown") stays true and is not edited.

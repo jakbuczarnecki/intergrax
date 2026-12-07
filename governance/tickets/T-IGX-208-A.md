@@ -1,8 +1,13 @@
 # T-IGX-208-A | INTELLIGENCE-X canonical product roadmap consolidation (documentation only)
 
-Mandate: none. Direct Operator order in chat ("INTELLIGENCE-X canonical product roadmap consolidation",
-2026-12-07). M-000 excludes these paths and is not used. This record authorizes nothing beyond that order.
+Traceability record only: it carries no mandate and no approval and authorizes nothing. Origin: direct Operator order in
+chat ("INTELLIGENCE-X canonical product roadmap consolidation" and its targeted Architect corrections, 2026-12-07).
+M-000 excludes these paths and is not used. Publication is by Operator merge.
 Implementer session: igx-implementer subagent of session 2204c711-b2c3-49a2-af65-08cffd3ef95f
+
+## Lifecycle state
+
+draft
 
 ## Scope
 

@@ -65,6 +65,8 @@ Higher wins. A conflict is a defect to report, not a licence to pick.
 4. This roadmap with its trace and acceptance criteria — the consolidated product view of 1–3. Where it differs in product meaning from 1–3, those govern.
 5. The execution register — state only.
 
+This document is the current product entry point. There is one work catalogue, the 69 packages of the Master Roadmap; IX-R01..R11 group them and add none. The header of the architecture document still names only the Master Roadmap and predates this entry point ([reconciliation U-11](INTELLIGENCE_X_SOURCE_RECONCILIATION.md#5-unresolved)).
+
 Developer-procedure text inside 2 or 3 (and in historical plans and tickets) is not carried into this roadmap and does not bind how work is organized ([policy hierarchy](../../../../../governance/POLICY-HIERARCHY.md)).
 
 ## 5. Results
@@ -95,12 +97,23 @@ flowchart LR
     R03 --> ENV
     R04 --> R05[IX-R05] --> R06[IX-R06] --> C{{GATE-II-CORE}}
     C --> R07[IX-R07] --> R08[IX-R08] --> R09[IX-R09] --> AD{{GATE-II-ADAPTIVE}}
-    AD --> R10[IX-R10] --> EN{{GATE-II-ENTERPRISE}} --> R11[IX-R11] --> G{{GATE-INTELLIGENCE-CONSUME}}
+    AD --> R10[IX-R10] --> EN{{GATE-II-ENTERPRISE}}
+    subgraph R11[IX-R11]
+        direction TB
+        P[II-W9-01..07 complete] --> AC[II-AC-01..13 accepted]
+        AC --> IND[Independent component of II-AC-14 accepted]
+        IND --> DEC[Authorized consumer-gate decision]
+        DEC --> G{{GATE-INTELLIGENCE-CONSUME record}}
+        G --> REM[Remaining II-AC-14 and II-W9-08 complete]
+        REM --> CL[Formal W9 and IX-R11 closure]
+    end
+    EN --> P
 ```
 
 The diagram is the gate spine; direct result dependencies also exist (for example IX-R06 on IX-R04, IX-R08 on IX-R05..07) and package dependencies are in [trace section 8](INTELLIGENCE_X_REQUIREMENT_TRACE.md#8-historical-packages-6969). Neither graph has a cycle.
 
 - IX-R01 and IX-R02 need no ARCH-FREEZE. Executable IX-R03 needs EXIT-W0, `GATE-II-ENTRY` and W1 authority. The II-W1-01 read-only baseline candidate is the only part that precedes the gate.
+- `GATE-INTELLIGENCE-CONSUME` is reached inside IX-R11. Completion of IX-R11 is not a condition for opening it: II-W9-08 and the rest of II-AC-14 are completed after the gate record.
 - `GATE-II-ENTRY` needs formal ARCH-FREEZE closure and every criterion of the approved Foundation binding accepted with exact evidence. Four things stay distinct: approval of the predicate **definition**, formal **adoption** of the dependency, actual **satisfaction** of the predicate, and the **decision** to open the gate.
 - IX-R04 needs `GATE-II-ARCH` and `ENV-QUALIFIED`.
 - INTELLIGENCE-X is not a predecessor of ARCH-FREEZE or SCENARIO-GATE and does not depend on completing Scenario Factory or SEF-X. SFX-P5+ consumption of Intelligence takes effect only through the adopted dependency of IX-R02.
@@ -134,7 +147,7 @@ Defined in [acceptance criteria](INTELLIGENCE_X_ACCEPTANCE_CRITERIA.md): evidenc
 
 ## 10. Decisions reserved to the Operator
 
-- Opening any `GATE-II-*` and `GATE-INTELLIGENCE-CONSUME` (DEC-01).
+- Opening any `GATE-II-*` (DEC-01: sole opening authority). `GATE-INTELLIGENCE-CONSUME` belongs to the Operator / authorized certifier, which DEC-01 does not change.
 - Approval of the Foundation acceptance binding together with the ARCH-FREEZE and Enterprise Campaign owners, and recording FOUNDATION-ACCEPTED (DEC-12).
 - Recording ENV-QUALIFIED (DEC-03) and choosing the model, tooling and configuration qualified.
 - Any change to the environment freeze needed for distributed qualification (DEC-07), before `GATE-II-ADAPTIVE` / IX-R10.
