@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+    from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
+    from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
@@ -47,6 +49,8 @@ class ToolSelectionContext:
     skill_registry: SkillRegistry | None = None
     skill_pinning_store: SkillExecutionPinningStore | None = None
     skill_execution_recovery_required: bool | None = None
+    prompt_registry: YamlPromptRegistry | None = None
+    host_policy_bundle: RuntimePolicyBundle | None = None
     tenant_id: str | None = None
     plan_allowed_tool_ids: Sequence[str] | None = None
     top_k: int = 20
@@ -99,6 +103,8 @@ class SkillPackSelectionStrategy:
             skill_execution_recovery_required=resolve_skill_execution_recovery_required(
                 ctx.skill_execution_recovery_required,
             ),
+            prompt_registry=ctx.prompt_registry,
+            host_policy_bundle=ctx.host_policy_bundle,
         )
         if not pack.resolved_skills:
             return ()
