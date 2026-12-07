@@ -55,9 +55,12 @@ from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchDisposition,
     RootExecutionLaunchRequest,
 )
+from intergrax.contracts.run_trace_store import RunTraceWriter
+from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
+from intergrax.contracts.tracing import TraceComponent
 from intergrax.runtime.execution.active_execution_resume import (
     ActiveExecutionResumePlan,
     bind_active_execution_resume_plan,
@@ -155,6 +158,7 @@ from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from intergrax.runtime.task.task_trace import PersistingTaskTraceEmitter
 
 
 def resolve_task_execution_capabilities(
@@ -202,6 +206,7 @@ class TaskBoundAgenticDelegate:
         "_skill_host_wiring",
         "_post_run_governance",
         "_governance_evidence_recorder",
+        "_trace_store",
     )
 
     def __init__(
@@ -214,8 +219,10 @@ class TaskBoundAgenticDelegate:
         skill_host_wiring: HostSkillCatalogWiring | None = None,
         post_run_governance: PostRunGovernanceBinding | None = None,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        trace_store: RunTraceWriter | None = None,
     ) -> None:
         self._task = task
+        self._trace_store = trace_store
         self._post_run_governance = post_run_governance
         self._governance_evidence_recorder = governance_evidence_recorder
         self._agent_engine = agent_engine
@@ -228,7 +235,7 @@ class TaskBoundAgenticDelegate:
         request: ExecutionRequest[TaskExecutionInput, TaskResult],
     ) -> TaskResult:
         del request
-        run_id, _attempt_id = require_active_execution_identity()
+        run_id, attempt_id = require_active_execution_identity()
         task = self._task
         if not task.agent_id:
             agent = self._agent_router.route(task, run_id=run_id)
@@ -256,7 +263,13 @@ class TaskBoundAgenticDelegate:
             run_id=run_id,
             execution_result=execution_result,
         )
-        return self._apply_post_run_governance(task, result, run_id=run_id, started_at=started_at)
+        return self._apply_post_run_governance(
+            task,
+            result,
+            run_id=run_id,
+            attempt_id=attempt_id,
+            started_at=started_at,
+        )
 
     def _apply_post_run_governance(
         self,
@@ -264,6 +277,7 @@ class TaskBoundAgenticDelegate:
         result: TaskResult,
         *,
         run_id: RunId,
+        attempt_id: AttemptId,
         started_at: float,
     ) -> TaskResult:
         """Terminal point of the direct agent path; orchestrated runs use the Nexus loop."""
@@ -282,10 +296,46 @@ class TaskBoundAgenticDelegate:
             status=result.state.value,
             final_answer=result.answer,
             governance_evidence_recorder=self._governance_evidence_recorder,
+            record_run_trace=self._run_trace_recorder(task, result, run_id=run_id, attempt_id=attempt_id),
         )
         if failure is None:
             return result
         return withhold_task_result_output(result, failure)
+
+    def _run_trace_recorder(
+        self,
+        task: Task,
+        result: TaskResult,
+        *,
+        run_id: RunId,
+        attempt_id: AttemptId,
+    ) -> Callable[[], None] | None:
+        """Persist the run the evaluation reads; without a trace store evaluation fails closed."""
+        trace_store = self._trace_store
+        if trace_store is None:
+            return None
+
+        def _record() -> None:
+            emitter = PersistingTaskTraceEmitter(
+                run_id=run_id,
+                attempt_id=attempt_id,
+                trace_store=trace_store,
+                tenant_id=task.tenant_id,
+                user_id=task.user_id,
+                session_id=task.session_id or "",
+            )
+            for step in ("STEP_STARTED", "STEP_FINISHED"):
+                emitter.emit_trace_step(
+                    task,
+                    component=TraceComponent.RUNTIME,
+                    step=step,
+                    message=f"direct agent run {result.state.value}",
+                )
+            execution = result.execution_result
+            metrics = aggregate_execution_metrics([execution] if execution is not None else [])
+            emitter.finalize(duration_ms=metrics.duration_ms, llm_usage=metrics.as_llm_usage())
+
+        return _record
 
 
 def build_host_task_strategy_router(
@@ -298,6 +348,7 @@ def build_host_task_strategy_router(
     skill_host_wiring: HostSkillCatalogWiring | None = None,
     post_run_governance: PostRunGovernanceBinding | None = None,
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+    trace_store: RunTraceWriter | None = None,
 ) -> StrategyExecutionRouter[TaskExecutionInput, TaskResult, TaskResult]:
     return StrategyExecutionRouter[
         TaskExecutionInput,
@@ -314,6 +365,7 @@ def build_host_task_strategy_router(
                 skill_host_wiring=skill_host_wiring,
                 post_run_governance=post_run_governance,
                 governance_evidence_recorder=governance_evidence_recorder,
+                trace_store=trace_store,
             ),
         ),
         orchestration_executor=cast(
@@ -418,6 +470,7 @@ class HostTaskExecution:
     _root_child_work_ingress: RootExecutionChildWorkIngressPort | None = None
     _post_run_governance: PostRunGovernanceBinding | None = None
     _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
+    _trace_store: RunTraceWriter | None = None
 
     def _launcher_for_task(
         self,
@@ -457,6 +510,7 @@ class HostTaskExecution:
             skill_host_wiring=self._skill_host_wiring,
             post_run_governance=self._post_run_governance,
             governance_evidence_recorder=self._governance_evidence_recorder,
+            trace_store=self._trace_store,
         )
         draining_router = HostRootCatalogChildIngressDrainingDelegate(
             router,
