@@ -369,6 +369,47 @@ async def test_planted_candidate_version_is_never_reconciled_as_promoted() -> No
             world.promote(PromotionStage.SHADOW)
 
 
+async def test_requester_is_bound_to_the_authenticated_principal() -> None:
+    world = await _world()
+    request = world.request(PromotionStage.SHADOW)  # claims requested_by="operator-a"
+    approver = RequestIdentity(tenant_id="tenant-a", user_id="approver-a")
+    aliased = RequestIdentity(tenant_id="tenant-a", user_id="approver-a", auth_subject="operator-a")
+    anonymous = RequestIdentity(tenant_id="tenant-a")
+    for principal in (approver, aliased, anonymous):
+        with pytest.raises(PromotionApprovalError):
+            world.bridge.promote(principal, request)
+    assert _status(world, request) is None
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_refused_second_operation_is_never_reported_committed(tmp_path: Path, durable: bool) -> None:
+    world = await _world(tmp_path if durable else None)
+    world.promote(PromotionStage.SHADOW)
+    world.promote(PromotionStage.CANARY)
+    second = world.bridge.prepare(
+        stage=PromotionStage.CANARY,
+        candidate_id=world.candidate_id,
+        requested_by="operator-a",
+        canary_traffic_percent=10.0,
+        **_SCOPE,
+    )
+    for _ in range(2):
+        with pytest.raises(PromotionConflictError):
+            world.bridge.promote(_PRINCIPAL, second, prior_operations=dict(world.evidence.stages))
+    assert world.bridge.journal.get(second.operation_id, **_SCOPE) is None
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_journal_gives_one_effect_to_one_operation(tmp_path: Path, durable: bool) -> None:
+    world = await _world(tmp_path if durable else None)
+    first = world.promote(PromotionStage.SHADOW)
+    other = first.model_copy(update={"operation_id": "other", "state": PromotionOperationState.PENDING})
+    with pytest.raises(PromotionConflictError, match="owns this effect"):
+        world.bridge.journal.begin(other)
+    stale = first.model_copy(update={"state": PromotionOperationState.PENDING})
+    assert world.bridge.journal.begin(stale).state is PromotionOperationState.COMMITTED
+
+
 async def test_stale_baseline_blocks_activation() -> None:
     world = await _world()
     world.promote(PromotionStage.SHADOW)

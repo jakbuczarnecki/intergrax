@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run import RequestIdentity, canonical_principal_id_from_request_identity
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateEvidenceBundle
@@ -63,6 +63,19 @@ _PRIOR_STAGES = {
     PromotionStage.CANARY: (PromotionStage.SHADOW,),
     PromotionStage.PRODUCTION: (PromotionStage.SHADOW, PromotionStage.CANARY),
 }
+
+_SOURCE_STATUSES: dict[PromotionStage, tuple[ProfileVersionStatus | None, ...]] = {
+    PromotionStage.SHADOW: (None, ProfileVersionStatus.DRAFT),
+    PromotionStage.CANARY: (ProfileVersionStatus.SHADOW,),
+    PromotionStage.PRODUCTION: (ProfileVersionStatus.CANARY,),
+}
+
+
+def _principal_id(principal: RequestIdentity) -> str:
+    try:
+        return canonical_principal_id_from_request_identity(principal)
+    except ValueError as error:
+        raise PromotionApprovalError("principal has no identity") from error
 
 
 def _target_version_id(bundle: AgentCandidateEvidenceBundle) -> str:
@@ -127,6 +140,8 @@ class AgentCandidatePromotionBridge:
     ) -> PromotionOperation:
         """Run one stage. ``prior_operations`` names the committed earlier stages."""
         self._require_principal(principal, request, "promote")
+        if request.requested_by != _principal_id(principal):
+            raise PromotionApprovalError("requested_by is not the authenticated principal")
         scope = {"tenant_id": request.tenant_id, "workspace_id": request.workspace_id}
         existing = self.journal.get(request.operation_id, **scope)
         if existing is not None:
@@ -155,7 +170,8 @@ class AgentCandidatePromotionBridge:
         pointer = self._pointer(request)
         if pointer is None or pointer.active_version_id != request.baseline_version_id:
             raise PromotionConflictError("active configuration is not the evaluated baseline")
-        approval = self._require_approval(request, bundle)
+        self._require_source_state(request)
+        approval = self._require_approval(principal, request, bundle)
         self._authorize(
             build_apply_profile_mutation_request(
                 principal=principal,
@@ -178,6 +194,8 @@ class AgentCandidatePromotionBridge:
                 recorded_at=self.clock(),
             )
         )
+        if operation.state is PromotionOperationState.COMMITTED:
+            return operation
         self._apply_effect(request, bundle)
         return self.journal.commit(operation.operation_id, **scope)
 
@@ -232,7 +250,7 @@ class AgentCandidatePromotionBridge:
             ),
             operation="adas_rollback",
         )
-        self.journal.begin(
+        operation = self.journal.begin(
             activation.model_copy(
                 update={
                     "operation_id": operation_id,
@@ -244,6 +262,8 @@ class AgentCandidatePromotionBridge:
                 }
             )
         )
+        if operation.state is PromotionOperationState.COMMITTED:
+            return operation
         self.mutation_store.commit_rollback(
             tenant_id=tenant_id,
             task_class=request.task_class,
@@ -303,7 +323,10 @@ class AgentCandidatePromotionBridge:
         enforce_ahi_authorization_result(result, operation=operation)
 
     def _require_approval(
-        self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle
+        self,
+        principal: RequestIdentity,
+        request: AgentCandidatePromotionRequest,
+        bundle: AgentCandidateEvidenceBundle,
     ) -> PromotionApproval:
         approval = self.authority.approval_for(request)
         if approval is None:
@@ -314,7 +337,7 @@ class AgentCandidatePromotionBridge:
             request.workspace_id,
         ):
             raise PromotionApprovalError("approval is bound to a different request")
-        if approval.approver_id in {request.requested_by, bundle.created_by}:
+        if approval.approver_id in {request.requested_by, principal.user_id, principal.auth_subject, bundle.created_by}:
             raise PromotionApprovalError("self-approval is not allowed")
         if approval.expires_at <= self.clock():
             raise PromotionApprovalError("approval has expired")
@@ -358,39 +381,38 @@ class AgentCandidatePromotionBridge:
         reached = ProfileVersionStatus.SHADOW if request.stage is PromotionStage.SHADOW else ProfileVersionStatus.CANARY
         return record is not None and record.status is reached and _has_lineage(record, request)
 
+    def _require_source_state(self, request: AgentCandidatePromotionRequest) -> None:
+        """Refuse before the journal entry, so a refused operation can never be reconciled."""
+        record = self.profile_store.get(request.target_version_id)
+        if record is not None:
+            _require_lineage(record, request)
+        status = None if record is None else record.status
+        if status not in _SOURCE_STATUSES[request.stage]:
+            raise PromotionConflictError(f"candidate version is not ready for {request.stage.value}")
+
     def _apply_effect(self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle) -> None:
         if request.stage is PromotionStage.SHADOW:
-            record = self.profile_store.get(request.target_version_id) or self._register(request, bundle)
-            _require_lineage(record, request)
-            if record.status is ProfileVersionStatus.DRAFT:
-                self._transition(request, ProfileVersionStatus.SHADOW)
-            return
-        record = self.profile_store.get(request.target_version_id)
-        if record is None:
-            raise PromotionConflictError("candidate version is not registered")
-        _require_lineage(record, request)
-        if request.stage is PromotionStage.CANARY:
+            if self.profile_store.get(request.target_version_id) is None:
+                self._register(request, bundle)
+            self._transition(request, ProfileVersionStatus.SHADOW)
+        elif request.stage is PromotionStage.CANARY:
             self._transition(request, ProfileVersionStatus.CANARY)
-            return
-        if record.status is not ProfileVersionStatus.CANARY:
-            raise PromotionConflictError("activation requires a canary version")
-        self.mutation_store.commit_apply(
-            tenant_id=request.tenant_id,
-            task_class=request.task_class,
-            artifact_type=request.artifact_type,
-            target_version_id=request.target_version_id,
-            expected_active_version_id=request.baseline_version_id,
-        )
+        else:
+            self.mutation_store.commit_apply(
+                tenant_id=request.tenant_id,
+                task_class=request.task_class,
+                artifact_type=request.artifact_type,
+                target_version_id=request.target_version_id,
+                expected_active_version_id=request.baseline_version_id,
+            )
 
-    def _register(
-        self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle
-    ) -> ProfileVersionRecord:
+    def _register(self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle) -> None:
         delta = bundle.candidate_record.configuration_delta
         if delta.admitted_field != "merge_strategy" or (
             merge_strategy_configuration_digest(delta.replacement_value) != request.candidate_configuration_digest
         ):
             raise PromotionConflictError("candidate configuration cannot be reproduced from the sealed delta")
-        return self.profile_store.create_from_draft(
+        self.profile_store.create_from_draft(
             ProfileVersionDraft(
                 version_id=request.target_version_id,
                 artifact_type=request.artifact_type,

@@ -27,6 +27,8 @@ in_progress
 ## Design
 
 - The request is derived from the sealed evidence bundle; a request that differs is rejected.
+- `requested_by` is the authenticated principal; the approver is none of its identities.
+- Source state is checked before the journal entry, and one operation owns one effect.
 - Default ports deny: no approval and no attestations.
 - The active pointer moves only through `AdaptiveProfileMutationStore`; every mutation passes the
   control-plane authorization boundary.
@@ -45,6 +47,8 @@ in_progress
 - AHI integrity obligations remain open for `AdaptationExecutor`.
 - Retention, PII scanning, legal hold, purge and evidence export (AHI-ADAS-90).
 - W2 candidates have no sealed evidence and cannot be promoted.
+- A pending operation that never reached its effect holds that effect: only the same request can
+  resume it, and there is no operator release.
 
 ## Verification
 

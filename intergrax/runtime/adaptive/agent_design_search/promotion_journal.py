@@ -23,7 +23,10 @@ class PromotionOperationJournal(Protocol):
     def begin(self, operation: PromotionOperation) -> PromotionOperation:
         """Record a pending operation.
 
-        A committed replay returns the stored record. A pending one has had no confirmed effect,
+        One operation owns one effect (stage of a candidate version, or rollback of an
+        activation); a second operation id for the same effect is refused, so an applied effect
+        is only ever reconciled by the operation that claimed it. A committed replay returns the
+        stored record. A pending one has had no confirmed effect,
         so it takes the authority of the current attempt.
         """
         ...
@@ -35,6 +38,16 @@ def _require_same_intent(stored: PromotionOperation, incoming: PromotionOperatio
     if (stored.request, stored.rollback_of) != (incoming.request, incoming.rollback_of):
         raise PromotionConflictError("operation identity reused with a different intent")
     return stored
+
+
+def _effect_slot(operation: PromotionOperation) -> str:
+    if operation.rollback_of is not None:
+        return f"rollback:{operation.rollback_of}"
+    return f"{operation.request.stage.value}:{operation.request.target_version_id}"
+
+
+def _slot_taken() -> PromotionConflictError:
+    return PromotionConflictError("another operation already owns this effect")
 
 
 def _committed(operation: PromotionOperation | None) -> PromotionOperation:
@@ -52,6 +65,11 @@ class InMemoryPromotionOperationJournal:
 
     def begin(self, operation: PromotionOperation) -> PromotionOperation:
         key = (operation.request.tenant_id, operation.request.workspace_id, operation.operation_id)
+        if key not in self._operations and any(
+            other[:2] == key[:2] and _effect_slot(held) == _effect_slot(operation)
+            for other, held in self._operations.items()
+        ):
+            raise _slot_taken()
         stored = _require_same_intent(self._operations.get(key, operation), operation)
         if stored.state is PromotionOperationState.PENDING:
             self._operations[key] = operation
@@ -71,7 +89,9 @@ class SQLitePromotionOperationJournal:
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS adas_promotion_operations ("
                 "tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, operation_id TEXT NOT NULL, "
-                "payload_json TEXT NOT NULL, PRIMARY KEY (tenant_id, workspace_id, operation_id))"
+                "effect_slot TEXT NOT NULL, payload_json TEXT NOT NULL, "
+                "PRIMARY KEY (tenant_id, workspace_id, operation_id), "
+                "UNIQUE (tenant_id, workspace_id, effect_slot))"
             )
 
     @contextmanager
@@ -96,20 +116,29 @@ class SQLitePromotionOperationJournal:
         scope = {"tenant_id": operation.request.tenant_id, "workspace_id": operation.request.workspace_id}
         with self._connection() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO adas_promotion_operations VALUES (?, ?, ?, ?)",
-                (*scope.values(), operation.operation_id, operation.model_dump_json()),
+                "INSERT OR IGNORE INTO adas_promotion_operations VALUES (?, ?, ?, ?, ?)",
+                (*scope.values(), operation.operation_id, _effect_slot(operation), operation.model_dump_json()),
             )
         stored = self.get(operation.operation_id, **scope)
-        assert stored is not None  # inserted above or already present
-        if _require_same_intent(stored, operation).state is not PromotionOperationState.PENDING:
-            return stored
+        if stored is None:
+            raise _slot_taken()
+        _require_same_intent(stored, operation)
         with self._connection() as conn:
+            # Conditional: a concurrent commit is never overwritten with a pending record.
             conn.execute(
                 "UPDATE adas_promotion_operations SET payload_json = ? "
-                "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ?",
-                (operation.model_dump_json(), *scope.values(), operation.operation_id),
+                "WHERE tenant_id = ? AND workspace_id = ? AND operation_id = ? "
+                "AND json_extract(payload_json, '$.state') = ?",
+                (
+                    operation.model_dump_json(),
+                    *scope.values(),
+                    operation.operation_id,
+                    PromotionOperationState.PENDING.value,
+                ),
             )
-        return operation
+        current = self.get(operation.operation_id, **scope)
+        assert current is not None  # read above and never deleted
+        return current
 
     def commit(self, operation_id: str, *, tenant_id: str, workspace_id: str) -> PromotionOperation:
         committed = _committed(self.get(operation_id, tenant_id=tenant_id, workspace_id=workspace_id))
