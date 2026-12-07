@@ -12,7 +12,11 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.executed_step_collector import active_run_is_resumed
 from intergrax.logging import IntergraxLogging
+from intergrax.runtime.execution.active_execution_resume import (
+    peek_active_execution_resume_plan,
+)
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
 )
@@ -25,11 +29,12 @@ from intergrax.runtime.governance.production_governance_composition import (
     ProductionGovernanceInputs,
     compose_production_governance_service,
 )
+from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.replay.contracts.run_record_dto import RunRecordDTO
 from intergrax.runtime.replay.contracts.run_record_store import RunRecordStore
 from intergrax.runtime.replay.policy import PolicyDecisionType
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
-from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import TaskResultSummary, TaskValidationSummary
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
@@ -41,6 +46,23 @@ _UNSUPPORTED_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls"
 
 class PostRunGovernanceBindingError(ValueError):
     """Raised at composition when the binding cannot be fail-closed."""
+
+
+def is_resumed_invocation(task: Task) -> bool:
+    """Whether this invocation continues an earlier one; read it before execution starts.
+
+    Signals come from the checkpoint and resume context, never from the step count.
+    """
+    orchestration = task.runtime.orchestration
+    return (
+        orchestration.runtime_checkpoint is not None
+        or orchestration.checkpoint_id is not None
+        or orchestration.resume_token is not None
+        or task.options.long_running.resume_token is not None
+        or task.runtime.governance.hitl_resolution is not None
+        or HumanPauseCoordinator.is_resumed(task)
+        or peek_active_execution_resume_plan() is not None
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +106,8 @@ class PostRunGovernanceBinding:
         stage = "run trace write"
         try:
             recorded_steps = record_run_trace() if record_run_trace is not None else 0
+            if self.replay_policy_config.max_steps is not None and active_run_is_resumed():
+                return "post-run governance: resumed run cannot be judged by max_steps"
             if self.replay_policy_config.max_steps is not None and not recorded_steps:
                 return "post-run governance: no step evidence for max_steps"
             stage = "run record save"

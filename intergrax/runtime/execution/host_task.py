@@ -131,6 +131,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    is_resumed_invocation,
     withhold_task_result_output,
 )
 from intergrax.runtime.human.declarative_hitl_grant import (
@@ -257,7 +258,7 @@ class TaskBoundAgenticDelegate:
         inject_acp_skill_host_wiring_metadata(metadata, self._skill_host_wiring)
         runtime_request = replace(runtime_request, metadata=metadata)
         started_at = time.time()
-        with bind_step_collector():
+        with bind_step_collector(resumed=is_resumed_invocation(task)):
             execution_result = await self._agent_engine.run_with_result(runtime_request)
             result = task_result_from_agent_execution(
                 task,

@@ -27,7 +27,10 @@ from intergrax.contracts.agent_execution_result import (
 )
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
-from intergrax.contracts.executed_step_collector import collect_executed_step
+from intergrax.contracts.executed_step_collector import (
+    collect_executed_step,
+    mark_run_resumed,
+)
 from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
@@ -500,6 +503,7 @@ class UAEPExecutor:
                     ):
                         assert runtime_ckpt is not None
                         assert runtime_ckpt.last_step_output is not None
+                        mark_run_resumed()
                         last_output = StepOutput.model_validate(runtime_ckpt.last_step_output.model_dump())
                         step_outcome = UaepExecutorStepOutcome(
                             step_result=StepExecutionResult(output=last_output),
@@ -983,13 +987,15 @@ class UAEPExecutor:
         ctx: RuntimeExecutionContext,
         cursor: dict[str, Any],
     ) -> UaepExecutorStepOutcome:
-        if isinstance(agent, UAEPAgentWithResume):
-            output = await agent.resume_step(step, ctx, cursor)
-            return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
-        uaep_agent = agent if isinstance(agent, UAEPAgent) else None
-        if uaep_agent is None:
-            raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
-        output = await uaep_agent.run_step(step, ctx)
+        mark_run_resumed()
+        with collect_executed_step(step.step_id):
+            if isinstance(agent, UAEPAgentWithResume):
+                output = await agent.resume_step(step, ctx, cursor)
+                return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
+            uaep_agent = agent if isinstance(agent, UAEPAgent) else None
+            if uaep_agent is None:
+                raise TypeError(f"{type(agent).__name__} is not a UAEPAgent")
+            output = await uaep_agent.run_step(step, ctx)
         return UaepExecutorStepOutcome(step_result=StepExecutionResult(output=output))
 
     async def _emit_governance(

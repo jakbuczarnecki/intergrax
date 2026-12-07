@@ -123,6 +123,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    is_resumed_invocation,
     withhold_task_result_output,
 )
 from intergrax.runtime.governance.service import GovernanceService
@@ -867,7 +868,7 @@ class NexusLoop:
             resolved_run_id,
         )
         try:
-            with bind_step_collector():
+            with bind_step_collector(resumed=is_resumed_invocation(task)):
                 result = await self._handle_task_impl(
                     task,
                     runtime_event_metric_scope=metric_scope,
