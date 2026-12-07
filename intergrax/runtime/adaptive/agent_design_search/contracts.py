@@ -2237,6 +2237,11 @@ def compute_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> str:
     return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()
 
 
+def evidence_bundle_id_for_candidate(candidate_id: str) -> str:
+    """One sealed bundle per candidate, so archive consumers can address it after a restart."""
+    return f"bundle_{candidate_id}"
+
+
 def verify_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> None:
     declared = bundle.bundle_digest
     if declared is None:
