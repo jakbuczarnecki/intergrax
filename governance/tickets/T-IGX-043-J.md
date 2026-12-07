@@ -1,14 +1,15 @@
 # T-IGX-043-J — ARCH-FREEZE remediation PT-WF (W-F harness and evaluation wave)
 
 Mandate: governance/mandates/M-002.yaml
-Implementer session: local_a3ac3355-af27-5728-914f-7d3a3eeb1f3e
-Previous implementer sessions: local_3271e255-3e28-4a68-bff2-fc03f72acb0e
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+Previous implementer sessions: local_3271e255-3e28-4a68-bff2-fc03f72acb0e, local_a3ac3355-af27-5728-914f-7d3a3eeb1f3e
 History: preserve
 
 Handover (2026-12-06): a new implementer sub-agent session (worktree `agent-a0af659e01ef11680`; the id above is the name-based UUID of that sub-agent, because a sub-agent has no host session id of its own) executes plan amendment A2 (section 12) for `FRZ-BND-06`. `History: preserve` keeps the red-first R2 and G2 SHAs in the merge.
 
 ## Write set
 
+- `tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py` (planned-test reconciliation)
 Amendment A2 (plan section 12.6; the 11.5 queue adapter items are already on `development`):
 
 - `tests/unit/architecture/test_rw_gates_transport_semantics.py`
@@ -288,3 +289,10 @@ tests\unit\applications\test_harness_evaluation_wiring.py:112: AssertionError
 NT-WF-G09-03 passes at that prefix, so it carries no red-first claim.
 
 Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No FRZ, G2 or G6 claim.
+
+## Planned-test reconciliation (2026-12-07)
+
+- `test_wf_tenant_evaluation_fail_closed.py` (NT-WF-A01..A04): written. `test_ten_04b`/`04d` covered only blank observation ids and a STRICT host with no tenant argument; the new file adds `test_fail_closed_host_without_tenant_refused` (None, empty, blank x STRICT, PRODUCT). Red evidence: with the G-09 guard disabled the two `None` cases fail; guard restored, 7 passed. No product change.
+- Open clause: "an observation without tenant_id is rejected". The base model accepts `None`; a tenant-scoped registry stamps the host tenant (`test_observation_without_tenant_is_bound_to_host_tenant`). Isolation holds, literal rejection is not claimed.
+- `test_wf_fail_closed.py`: not decided. No `rw_plan.v1.json` node names it; plan 4.2 lists it as the not-started owner-repair batch.
+- `test_rw_gates_contract_census.py` (NT-OWN-02-1), `test_rw_gates_plugin_contracts.py` (NT-PLG-01-1, 02-1, 02-2, 06-1, 07-1), `test_rw_gates_production_only_bypass.py` (NT-PRD-08-1, 08-2): files absent, not written; existing probes were not compared assertion by assertion. Rows stay open.
