@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -40,7 +39,7 @@ def test_background_task_proof_route_uses_authenticated_user(
 
     monkeypatch.setattr(routes, "_proof_endpoint_enabled", lambda _settings: True)
     monkeypatch.setattr(routes, "enqueue_local_workspace_background_task_proof", _enqueue)
-    monkeypatch.setattr(routes, "get_request_context", lambda _request: SimpleNamespace(user_id=user_id))
+    monkeypatch.setattr(routes, "current_request_principal_id", lambda: user_id)
     app = FastAPI()
     routes.mount_local_workspace_background_task_proof_routes(
         app, settings=MagicMock(), wiring_context=ToolWiringContext(), prefix="/p"

@@ -12,7 +12,8 @@ from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 from local_workspace_application.workspaces.request_principal import (
-    bind_request_principal,
+    LOCAL_PRINCIPAL_ENV,
+    build_request_principal_binding,
     current_request_principal_id,
 )
 from local_workspace_application.workspaces.sync_enqueue import enqueue_managed_workspace_sync
@@ -39,18 +40,40 @@ def test_sync_enqueue_refuses_record_without_principal() -> None:
     bus.enqueue.assert_not_called()
 
 
-def test_request_principal_is_bound_only_inside_the_request() -> None:
+def _who(*, auth_configured: bool, user_id: str | None) -> str | None:
     app = FastAPI()
-    app.router.dependencies.append(Depends(bind_request_principal))
+    binding = build_request_principal_binding(auth_configured=auth_configured, local_principal_id="op-local")
+    app.router.dependencies.append(Depends(binding))
 
     def _authenticate(request: Request) -> None:
         request.state.context = RequestContext(
-            request_id="req-1", tenant_id="t-1", user_id="user-1", path="/who", method="GET", auth=None
+            request_id="req-1", tenant_id="t-1", user_id=user_id, path="/who", method="GET", auth=None
         )
 
     @app.get("/who", dependencies=[Depends(_authenticate)])
-    def _who() -> dict[str, str | None]:
+    def _route() -> dict[str, str | None]:
         return {"principal": current_request_principal_id()}
 
-    assert TestClient(app).get("/who").json() == {"principal": "user-1"}
+    return TestClient(app).get("/who").json()["principal"]
+
+
+def test_authenticated_user_wins_over_the_local_principal() -> None:
+    assert _who(auth_configured=True, user_id="user-1") == "user-1"
+
+
+def test_http_without_any_auth_uses_the_operator_configured_principal() -> None:
+    assert _who(auth_configured=False, user_id=None) == "op-local"
+
+
+def test_http_with_auth_configured_never_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(LOCAL_PRINCIPAL_ENV, "op-local")
+    assert _who(auth_configured=True, user_id=None) is None
+
+
+def test_non_http_producer_uses_the_operator_configured_principal(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(LOCAL_PRINCIPAL_ENV, "op-local")
+    assert current_request_principal_id() == "op-local"
+    monkeypatch.delenv(LOCAL_PRINCIPAL_ENV)
     assert current_request_principal_id() is None
+    with pytest.raises(RuntimeError, match=LOCAL_PRINCIPAL_ENV):
+        enqueue_managed_workspace_sync(ToolWiringContext(message_bus=MagicMock()), _job(), principal_id=None)

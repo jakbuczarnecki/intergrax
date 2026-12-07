@@ -29,7 +29,10 @@ from local_workspace_application.workspaces.models import (
     WorkspaceSource,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-from local_workspace_application.workspaces.request_principal import current_request_principal_id
+from local_workspace_application.workspaces.request_principal import (
+    PRINCIPAL_REQUIRED_ERROR,
+    current_request_principal_id,
+)
 
 
 class KnowledgeInputIdempotencyConflict(Exception):
@@ -508,7 +511,7 @@ class KnowledgeIntakeService:
         )
         try:
             if not operation.originating_principal_id:
-                raise RuntimeError("originating_principal_required")
+                raise RuntimeError(PRINCIPAL_REQUIRED_ERROR)
             output = message_bus_enqueue(
                 self._wiring_context,
                 build_knowledge_ingestion_enqueue_input(job),

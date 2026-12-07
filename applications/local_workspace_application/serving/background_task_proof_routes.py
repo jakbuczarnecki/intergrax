@@ -10,9 +10,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from fastapi import APIRouter, FastAPI, HTTPException, status
 from intergrax.fastapi_core.config import ApiEnvironment
-from intergrax.fastapi_core.context import get_request_context
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.tools.providers.message_bus.contracts import (
     MessageBusGetResultInput,
@@ -28,6 +27,7 @@ from local_workspace_application.background_ingest.contracts import (
 )
 from local_workspace_application.background_ingest.enqueue import enqueue_background_ingest_job
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.workspaces.request_principal import current_request_principal_id
 
 _PROOF_TENANT_ID = "lkw-background-proof"
 _PROOF_WORKSPACE_ID = "lkw-background-proof"
@@ -223,13 +223,9 @@ def mount_local_workspace_background_task_proof_routes(
         response_model=LocalWorkspaceBackgroundTaskProofEnqueueResponseV1,
     )
     async def background_task_enqueue_proof(
-        http_request: Request,
         body: LocalWorkspaceBackgroundTaskProofEnqueueRequestV1 | None = None,
     ) -> LocalWorkspaceBackgroundTaskProofEnqueueResponseV1:
-        try:
-            principal_id = (get_request_context(http_request).user_id or "").strip()
-        except RuntimeError:
-            principal_id = ""
+        principal_id = current_request_principal_id() or ""
         if not principal_id:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

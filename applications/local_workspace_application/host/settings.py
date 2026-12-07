@@ -146,6 +146,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
     file_watcher_enabled: bool = False
     file_watcher_tenant_id: str = ""
     file_watcher_principal_id: str = ""
+    local_principal_id: str = ""
     file_watcher_workspace_id: str = ""
     file_watcher_collection_id: str = ""
     file_watcher_poll_interval_seconds: float = 1.0
@@ -540,6 +541,10 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "FILE_WATCHER_TENANT_ID",
             default=cls._field_default("file_watcher_tenant_id"),  # type: ignore[arg-type]
         )
+        local_principal_id = env.str(
+            "LOCAL_PRINCIPAL_ID",
+            default=cls._field_default("local_principal_id"),  # type: ignore[arg-type]
+        )
         file_watcher_principal_id = env.str(
             "FILE_WATCHER_PRINCIPAL_ID",
             default=cls._field_default("file_watcher_principal_id"),  # type: ignore[arg-type]
@@ -730,6 +735,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "file_watcher_enabled": file_watcher_enabled,
             "file_watcher_tenant_id": file_watcher_tenant_id,
             "file_watcher_principal_id": file_watcher_principal_id,
+            "local_principal_id": local_principal_id,
             "file_watcher_workspace_id": file_watcher_workspace_id,
             "file_watcher_collection_id": file_watcher_collection_id,
             "file_watcher_poll_interval_seconds": file_watcher_poll_interval_seconds,

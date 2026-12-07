@@ -12,6 +12,7 @@ from intergrax.tools.providers.message_bus.contracts import (
 from intergrax.tools.providers.message_bus.service import message_bus_enqueue
 from intergrax.tools.registry.wiring import ToolWiringContext
 
+from local_workspace_application.workspaces.request_principal import PRINCIPAL_REQUIRED_ERROR
 from local_workspace_application.workspaces.sync_jobs import (
     LKW_MANAGED_WORKSPACE_SYNC_TASK_NAME,
     ManagedWorkspaceSyncJob,
@@ -46,7 +47,7 @@ def enqueue_managed_workspace_sync(
 ) -> MessageBusEnqueueOutput:
     """``principal_id`` is the persisted originating principal of the sync operation."""
     if not principal_id:
-        raise RuntimeError("originating_principal_required")
+        raise RuntimeError(PRINCIPAL_REQUIRED_ERROR)
     return message_bus_enqueue(
         ctx,
         build_managed_workspace_sync_enqueue_input(job, enqueue_generation=enqueue_generation),
