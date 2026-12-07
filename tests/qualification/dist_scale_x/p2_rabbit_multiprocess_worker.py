@@ -11,12 +11,16 @@ import time
 import uuid
 from pathlib import Path
 
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.providers.message_bus.rabbitmq.bundle import (
     create_rabbitmq_integration,
     create_rabbitmq_worker,
 )
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
@@ -27,7 +31,6 @@ from tests.qualification.dist_scale_x._p2_support import (
     P2_RABBIT_PASS,
     P2_RABBIT_USER,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
 
 
 class InMemoryKVStore(DistributedKVStore):
@@ -77,6 +80,7 @@ def poll_loop(
 ) -> int:
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

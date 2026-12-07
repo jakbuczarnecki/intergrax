@@ -12,12 +12,15 @@ from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     IdempotencyStore,
     InvocationClaim,
+    InvocationStatus,
     InvocationUncertaintyError,
 )
+from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.queueing.worker.registry import (
     BackgroundTaskHandler,
     TaskExecutionRegistry,
     assert_background_task_external_effects_use_runtime_tool_invoker,
+    background_task_handler_declares_external_side_effects,
 )
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.identity_admission import (
@@ -67,6 +70,24 @@ class RetryableHandlerError(RuntimeError):
     pass
 
 
+def _uncertain(ledger_key: str) -> InvocationUncertaintyError:
+    return InvocationUncertaintyError(
+        f"Invocation outcome uncertain for key '{ledger_key}'. Reconciliation required before retry.",
+    )
+
+
+def _completed_result(
+    idempotency_store: IdempotencyStore,
+    *,
+    tenant_id: str,
+    key: str,
+) -> ToolExecutionResult[BaseModel]:
+    cached = idempotency_store.get_completed_result(tenant_id=tenant_id, key=key)
+    if cached is None:
+        raise RuntimeError("Ledger inconsistency: COMPLETED without stored result.")
+    return cached
+
+
 def execute_logical_task(
     *,
     registry: TaskExecutionRegistry,
@@ -87,7 +108,12 @@ def execute_logical_task(
     Ledger-based idempotency uses typed claim/owner/lease/fence semantics:
     - ``claim`` atomically acquires ownership or classifies existing state
     - COMPLETED results replay deterministically
-    - UNCERTAIN outcomes require reconciliation (not safe blind retry)
+    - UNCERTAIN outcomes require reconciliation (not safe blind retry), also when a
+      re-claimed queue row brings its own ``existing_claim``; only a handler that declares
+      no external side effects may run again
+    - a handler that declares external side effects always runs under the ledger, keyed by
+      its task and run when the request has no key; without a ledger it is refused
+    - ``RetryableHandlerError`` releases the claim unless an external effect was admitted
 
     Does not depend on Celery.
     """
@@ -100,7 +126,11 @@ def execute_logical_task(
     resolved_tenant_id = execution_identity.tenant_id
     resolved_run_id = str(execution_identity.run_id)
 
-    if idempotency_store is None or idempotency_key is None:
+    effectful = background_task_handler_declares_external_side_effects(handler)
+    if effectful and idempotency_store is None:
+        raise ValueError("Background handlers with external side effects require an idempotency ledger.")
+
+    if idempotency_store is None or (idempotency_key is None and not effectful):
         return _invoke_logical_task_handler(
             handler,
             tenant_id=resolved_tenant_id,
@@ -110,12 +140,38 @@ def execute_logical_task(
             execution_identity=execution_identity,
         )
 
-    ledger_key = f"{logical_task_name}:{idempotency_key}"
+    # A dead worker's unkeyed run must be found again as UNCERTAIN. The durable row keeps its
+    # claim key whatever message wakes it; otherwise task and run survive a redelivery
+    # (the execution id does not).
+    unkeyed_ref = (
+        existing_claim.key if existing_claim is not None else f"{execution_identity.task_id}:{resolved_run_id}"
+    )
+    ledger_key = (
+        f"{logical_task_name}:{idempotency_key}"
+        if idempotency_key is not None
+        else f"{logical_task_name}#unkeyed:{unkeyed_ref}"
+    )
 
-    if existing_claim is not None:
+    # The row claim of an unkeyed task is queue ownership, not an entry for this ledger key.
+    if existing_claim is not None and idempotency_key is not None:
         if existing_claim.tenant_id != resolved_tenant_id or existing_claim.key != ledger_key:
             raise RuntimeError("existing_claim does not match logical task idempotency key")
         claim = existing_claim
+        status = idempotency_store.get_status(resolved_tenant_id, ledger_key)
+        if status is InvocationStatus.COMPLETED:
+            return _completed_result(idempotency_store, tenant_id=resolved_tenant_id, key=ledger_key)
+        if status is InvocationStatus.UNCERTAIN:
+            if effectful:
+                raise _uncertain(ledger_key)
+            # The ledger keeps the unknown entry; the queue row records this run's end.
+            return _invoke_logical_task_handler(
+                handler,
+                tenant_id=resolved_tenant_id,
+                run_id=resolved_run_id,
+                payload=payload,
+                idempotency_key=idempotency_key,
+                execution_identity=execution_identity,
+            )
     else:
         owner_id = f"worker-attempt-{uuid4().hex}"
         lease = lease_seconds if lease_seconds is not None else _DEFAULT_LEASE_SECONDS
@@ -146,22 +202,31 @@ def execute_logical_task(
             )
 
         if claim_result.outcome == ClaimOutcome.UNCERTAIN:
-            raise InvocationUncertaintyError(
-                f"Invocation outcome uncertain for key '{ledger_key}'. Reconciliation required before retry.",
-            )
+            raise _uncertain(ledger_key)
 
         claim = claim_result.claim
         if claim is None:
             raise RuntimeError("Ledger inconsistency: ACQUIRED without claim.")
 
-    result: ToolExecutionResult[BaseModel] = _invoke_logical_task_handler(
-        handler,
-        tenant_id=resolved_tenant_id,
-        run_id=resolved_run_id,
-        payload=payload,
-        idempotency_key=idempotency_key,
-        execution_identity=execution_identity,
-    )
+    try:
+        result: ToolExecutionResult[BaseModel] = _invoke_logical_task_handler(
+            handler,
+            tenant_id=resolved_tenant_id,
+            run_id=resolved_run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            execution_identity=execution_identity,
+        )
+    except RetryableHandlerError:
+        try:
+            idempotency_store.abandon_pre_effect_with_claim(
+                tenant_id=resolved_tenant_id,
+                key=ledger_key,
+                claim=claim,
+            )
+        except StaleClaimError:
+            pass  # expired or effect admitted: the ledger keeps the entry for reconciliation
+        raise
 
     idempotency_store.complete_with_claim(
         tenant_id=resolved_tenant_id,

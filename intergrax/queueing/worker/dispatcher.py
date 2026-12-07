@@ -99,6 +99,14 @@ class _DurableWakeEndNotRecordedError(DocumentStoreWakeClaimNotGrantedError):
     """The task end is not durably recorded, so the wake message must not be acknowledged."""
 
 
+class _DurableWakeDeferredError(DocumentStoreWakeClaimNotGrantedError):
+    """The row is not terminal and cannot be claimed yet; the wake must be delivered again."""
+
+    def __init__(self, message: str, *, countdown: float) -> None:
+        super().__init__(message)
+        self.countdown = countdown
+
+
 def _verify_durable_wake_settlement(
     *,
     document_store_task_queue: DocumentStoreTaskQueue,
@@ -214,6 +222,7 @@ def _execute_document_store_wake(
     causal_evidence_persistence: CausalEvidencePersistence,
     attempt_lifecycle: AttemptLifecycleService,
     execution_terminal: ExecutionTerminalService,
+    max_retries: int | None,
 ) -> bytes:
     handle = TaskHandle(
         task_id=document_task_id,
@@ -238,17 +247,22 @@ def _execute_document_store_wake(
 
     lease_seconds = lock_ttl_seconds or document_store_task_queue._default_lease_seconds
     owner_id = f"celery-wake-{self.request.id}"
-    wake_claim = document_store_task_queue.claim_task_for_wake(
+    claim_context = TaskRowClaimContext(owner_id=owner_id, lease_seconds=lease_seconds)
+    wake_claim = document_store_task_queue.claim_task_for_wake(handle, claim_context=claim_context)
+    if wake_claim is None and document_store_task_queue.recover_interrupted_wake(
         handle,
-        claim_context=TaskRowClaimContext(owner_id=owner_id, lease_seconds=lease_seconds),
-    )
+        max_retries=max_retries,
+    ):
+        wake_claim = document_store_task_queue.claim_task_for_wake(handle, claim_context=claim_context)
     if wake_claim is None:
         status = document_store_task_queue.get_status_if_present(handle)
         if status is not None and is_terminal_task_status(status):
             return _durable_wake_terminal_ack()
-        raise DocumentStoreWakeClaimNotGrantedError(
-            f"document store wake could not claim task {document_task_id!r}",
-        )
+        message = f"document store wake could not claim task {document_task_id!r}"
+        if status is None:
+            raise DocumentStoreWakeClaimNotGrantedError(message)
+        delay = document_store_task_queue.seconds_until_wake_claimable(handle)
+        raise _DurableWakeDeferredError(message, countdown=delay or float(lease_seconds))
 
     presented: LeaseOwnership = wake_claim.presented_claim
     wake_request = wake_claim.request
@@ -525,6 +539,7 @@ def register_dispatcher_task(
                     causal_evidence_persistence=resolved_causal_evidence_persistence,
                     attempt_lifecycle=attempt_lifecycle,
                     execution_terminal=execution_terminal,
+                    max_retries=retry_policy.max_retries if retry_policy is not None else None,
                 )
             transport_ref = BackgroundTransportExecutionRef(
                 tenant_id=tenant_id,
@@ -575,6 +590,16 @@ def register_dispatcher_task(
             from celery.exceptions import Reject
 
             raise Reject(str(exc), requeue=True) from exc
+        except _DurableWakeDeferredError as exc:
+            if self.request.is_eager:
+                raise
+            # Same transport task id, so the execution identity is unchanged. The deferral is not a
+            # failed attempt, so the retry ceiling never drops the wake.
+            raise self.retry(
+                exc=exc,
+                countdown=exc.countdown + 1.0,
+                max_retries=self.request.retries + 1,
+            ) from exc
         except (IdempotencyLockConflictError, RetryableHandlerError) as exc:
             if retry_policy is None:
                 raise

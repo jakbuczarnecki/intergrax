@@ -11,7 +11,11 @@ from typing import Protocol
 
 from intergrax.contracts.execution_identity import AttemptId, RunId
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_declares_external_side_effects,
+    mark_background_task_external_effects_via_runtime_tool_invoker,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.identity_admission import (
     assert_handler_run_id_matches_identity,
@@ -138,7 +142,9 @@ def make_background_ingest_worker_handler(
         except Exception as exc:  # noqa: BLE001 - worker plane normalizes failures
             return ToolExecutionResult.fail(type(exc).__name__, str(exc))
 
-    return handler
+    # The ingest agent runs on the host execution; its tools go through RuntimeToolInvoker.
+    mark_background_task_declares_external_side_effects(handler)
+    return mark_background_task_external_effects_via_runtime_tool_invoker(handler)
 
 
 def register_background_ingest_worker_handler(

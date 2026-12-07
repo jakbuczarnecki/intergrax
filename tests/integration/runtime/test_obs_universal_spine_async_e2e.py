@@ -8,14 +8,16 @@ import asyncio
 import concurrent.futures
 
 import pytest
-
 from intergrax.applications._shared.diagnostic_read_wiring import build_diagnostic_read_service
 from intergrax.applications._shared.diagnostic_runtime_wiring import (
     resolve_host_diagnostic_runtime_dependencies,
 )
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.required_audit_evidence import admit_background_execution_handler
 from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
@@ -60,6 +62,7 @@ def _register_echo_handler(
 ) -> list[str]:
     completed_task_ids: list[str] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -201,6 +204,7 @@ def test_async_duplicate_delivery_idempotent_single_execution() -> None:
     run_count = 0
     completed_task_ids: list[str] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -356,6 +360,7 @@ def test_async_worker_natural_failure_creates_problem_and_terminal_event() -> No
     registry = TaskExecutionRegistry()
     completed_task_ids: list[str] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -429,7 +434,6 @@ def test_async_worker_natural_failure_creates_problem_and_terminal_event() -> No
 
 
 def test_async_worker_shared_harness_host_composition_root(tmp_path) -> None:
-    from echo.echo_agent import EchoAgent
     from intergrax.applications._shared.harness_host_composition import resolve_harness_host_nexus_loop
     from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
     from intergrax.applications.contracts.environment_profile import (
@@ -438,6 +442,8 @@ def test_async_worker_shared_harness_host_composition_root(tmp_path) -> None:
     )
     from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
     from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+
+    from echo.echo_agent import EchoAgent
 
     manifest = ApplicationManifest.lab(
         app_id="obs_spine_async_harness",

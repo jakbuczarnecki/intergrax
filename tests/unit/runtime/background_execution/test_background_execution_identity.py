@@ -4,16 +4,18 @@
 
 from __future__ import annotations
 
-import inspect
 import importlib
+import inspect
 import threading
 from pathlib import Path
 
 import pytest
-
-from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.document_store import DocumentRecord
+from intergrax.queueing.worker.registry import (
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionIdentity,
     bootstrap_background_execution,
@@ -34,7 +36,6 @@ from tests.unit.runtime.background_execution.reentry_admission_doubles import (
     admission_kwargs,
     make_kv_admission_dependencies,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from tests.unit.runtime.vendor_knowledge._fakes import InMemoryDocumentStore as PlainDocumentStore
 
 pytestmark = pytest.mark.unit
@@ -263,6 +264,7 @@ def test_broker_redelivery_preserves_full_canonical_identity() -> None:
     registry = TaskExecutionRegistry()
     captured: list[BackgroundExecutionIdentity] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

@@ -6,6 +6,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 import pytest
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+from intergrax.applications._shared.harness_auth import HarnessAuthState
+from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.mcp_application_server import compose_application_mcp_server
 from intergrax.applications._shared.mcp_harness_principal import McpIdentityCompositionError
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
@@ -18,6 +22,7 @@ from intergrax.applications._shared.mcp_server_engine import (
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.environment_profile.sub_profiles import IdentityProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -90,6 +95,55 @@ def test_compose_mcp_server_from_definition_refuses_local_when_fails_closed() ->
     )
     with pytest.raises(McpIdentityCompositionError):
         compose_mcp_server_from_definition(definition, deps)
+
+
+_ENFORCING_AUTH = HarnessAuthState(
+    identity_provider=None,
+    require_api_key=True,
+    resolved_api_key="unit-key",
+    api_key_principal_tenant_id="tenant-a",
+)
+
+
+def _harness_bound_kwargs(harness_auth: HarnessAuthState | None) -> dict[str, object]:
+    kwargs = _compose_kwargs(fails_closed=True)
+    kwargs["identity_mode"] = McpIdentityMode.HARNESS_BOUND
+    kwargs["harness_auth"] = harness_auth
+    return kwargs
+
+
+@pytest.mark.asyncio
+async def test_strict_host_composes_with_harness_auth_and_still_verifies_the_caller() -> None:
+    port = _host()
+    mcp = build_nexus_mcp_server(
+        name="posture-auth",
+        host_execution=port,
+        registry=AgentRegistry(),
+        default_capability="demo.cap",
+        fails_closed=True,
+        harness_auth=_ENFORCING_AUTH,
+    )
+    async with Client(mcp) as client:
+        with pytest.raises(ToolError, match="MCP_PRINCIPAL_REQUIRED"):
+            await client.call_tool("run_agent", {"message": "x", "tenant_id": "victim"})
+    port.execute.assert_not_awaited()
+
+
+def test_strict_host_refuses_harness_auth_that_cannot_verify_a_caller() -> None:
+    nothing = HarnessAuthState(identity_provider=None, require_api_key=False, resolved_api_key=None)
+    with pytest.raises(McpIdentityCompositionError):
+        compose_application_mcp_server(**_harness_bound_kwargs(nothing))
+
+
+def test_host_composition_auth_follows_identity_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    profile = IdentityProfile(require_api_key=True)
+    monkeypatch.delenv(profile.api_key_env, raising=False)
+    assert resolve_mcp_composition_harness_auth(profile) is None
+    monkeypatch.setenv(profile.api_key_env, "unit-key")
+    state = resolve_mcp_composition_harness_auth(profile)
+    assert state is not None
+    assert state.resolved_api_key == "unit-key"
+    compose_application_mcp_server(**_harness_bound_kwargs(state))
 
 
 def test_strict_posture_wiring_refuses_local_via_engine() -> None:

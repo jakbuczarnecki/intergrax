@@ -24,7 +24,7 @@ from intergrax.applications._shared.task_control_wiring import TaskEnricher
 from intergrax.background_tasks.active_work import ActiveWorkSource
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.persistence_topology import PersistenceTopology
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.distributed.contracts.kv_store import DistributedKVStore, kv_store_survives_process_restart
 from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore, DocumentStore
@@ -144,6 +144,12 @@ def wire_optional_queue_execution(
                 "wire_optional_queue_execution requires causal_evidence_persistence "
                 "for required transport→execution audit evidence admission",
             )
+        if not kv_store_survives_process_restart(kv_store):
+            raise UnsupportedQueueBackendError(
+                UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE,
+                "out-of-process queue execution requires a worker identity kv_store that survives process restart",
+            )
+        from intergrax.debug.store import open_default_task_checkpoint_persistence
         from intergrax.queueing.providers.document_store.document_store_task_queue import (
             DocumentStoreTaskQueue,
         )
@@ -170,6 +176,9 @@ def wire_optional_queue_execution(
             kv_store=kv_store,
             causal_evidence_persistence=causal_evidence_persistence,
             idempotency_store=idempotency_store,
+            # The worker's own client of the host checkpoint configuration, so a resume in the
+            # worker process is reconciled against the checkpoint the API process wrote.
+            checkpoint_store=open_default_task_checkpoint_persistence(),
             orchestration_triggers=orchestration_triggers,
             pipeline_capability_suffix=pipeline_capability_suffix,
             task_enricher=task_enricher,

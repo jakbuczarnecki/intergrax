@@ -14,7 +14,10 @@ from intergrax.integrations.providers.document_store.postgresql.bundle import (
 )
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -32,9 +35,7 @@ class _Out(BaseModel):
 def _record_semantic_effect(db_path: Path, idempotency_key: str) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as conn:
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS semantic_effects (idempotency_key TEXT PRIMARY KEY)"
-        )
+        conn.execute("CREATE TABLE IF NOT EXISTS semantic_effects (idempotency_key TEXT PRIMARY KEY)")
         conn.execute(
             "INSERT OR IGNORE INTO semantic_effects(idempotency_key) VALUES(?)",
             (idempotency_key,),
@@ -54,6 +55,7 @@ def _build_worker(
     registry = TaskExecutionRegistry()
     effect_path = Path(effect_db)
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

@@ -16,6 +16,7 @@ from intergrax.agents.tool_enablement import ToolEnablementProfile
 from intergrax.applications._shared.catalog_tool_child_mse_admission_hook import (
     CatalogToolChildMeaningfulSideEffectAdmissionHook,
 )
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_run_agent_identity
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_invocation_id import (
@@ -92,6 +93,7 @@ class McpCatalogInvocationComposition:
     default_user_id: str = "mcp-user"
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND
     fails_closed: bool = False
+    harness_auth: HarnessAuthState | None = None
     invoke_timeout_s: float | None = None
     """Optional bound for one catalog invoke (OD-MCP-RC-02); a synchronous tool thread cannot be killed."""
     cross_loop_wait_timeout_s: float = 120.0
@@ -331,7 +333,7 @@ async def execute_mcp_catalog_tool_invocation(
     """
     invocation_id = mint_mcp_invocation_id()
     identity = resolve_mcp_run_agent_identity(
-        harness_auth=None,
+        harness_auth=composition.harness_auth,
         asserted_tenant_id=asserted_tenant_id,
         asserted_user_id=None,
         default_tenant_id=composition.default_tenant_id,

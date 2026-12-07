@@ -15,6 +15,7 @@ from intergrax.skills.instruction_policy_pins import (
     SkillPromptInstructionPin,
     apply_skill_bridge_at_bind,
     host_policy_fragment_payload,
+    prompt_instruction_base_id,
     resolve_pinned_prompt_instructions,
     verify_pinned_policy_fragments_on_resume,
     verify_skill_bridge_on_resume,
@@ -49,13 +50,14 @@ def skill_prompt_metadata(
     """SK-BRIDGE.1 — prompt instruction ids and optional pinned bodies for hosts."""
     if not pack.prompt_instruction_ids:
         return {}
+    prompt_ids = sorted({prompt_instruction_base_id(ref) for ref in pack.prompt_instruction_ids})
     metadata: dict[str, list[str]] = {
-        "skill_prompt_instruction_ids": sorted(pack.prompt_instruction_ids),
+        "skill_prompt_instruction_ids": prompt_ids,
     }
     if resolved_prompts:
         bodies = [
             resolved_prompts[prompt_id].document.locales["en"].system
-            for prompt_id in sorted(pack.prompt_instruction_ids)
+            for prompt_id in prompt_ids
             if prompt_id in resolved_prompts
         ]
         if bodies:
