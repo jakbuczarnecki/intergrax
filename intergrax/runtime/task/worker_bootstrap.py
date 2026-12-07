@@ -29,6 +29,7 @@ from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -44,7 +45,6 @@ from intergrax.runtime.execution.agent_runtime_context import (
     require_worker_retention_composition,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
-from intergrax.runtime.nexus.artifacts.retention import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import (
     NexusWorkerRuntime,

@@ -27,7 +27,10 @@ from pydantic import BaseModel
 
 from intergrax.contracts.agent_runtime_governance import ToolAuthorizationDecisionState
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
-from intergrax.contracts.task_artifacts import ArtifactRetentionPolicy
+from intergrax.contracts.task_artifacts import (
+    ARTIFACT_RETENTION_SWEEP_TASK_NAME,
+    ArtifactRetentionPolicy,
+)
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
 from intergrax.queueing.worker.registry import (
     BackgroundTaskHandler,
@@ -52,7 +55,6 @@ from intergrax.utils.time_provider import SystemTimeProvider
 if TYPE_CHECKING:
     from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 
-ARTIFACT_RETENTION_SWEEP_TASK_NAME = "intergrax.artifacts.retention_sweep"
 SWEEP_EVIDENCE_KIND = "artifact_retention_sweep_report"
 SWEEP_ACTOR_ID = "artifact_retention_sweep"
 DEFAULT_SWEEP_LIMIT = 1000
