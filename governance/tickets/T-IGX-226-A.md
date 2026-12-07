@@ -16,15 +16,15 @@ once its child script actually runs is reported, not relaxed.
 
 ## Write set
 
-- intergrax/cli/doctor.py
-- scripts/gates/check_audit_ideal_gates.py
-- scripts/gates/check_product_release_eval_gate.py
-- scripts/maintenance/check_architecture_boundary_chaos.py
-- scripts/maintenance/check_policy_change_impact_cli.py
-- scripts/maintenance/check_shadow_eval_automation.py
-- scripts/release/record_harness_release_cycle.py
-- tests/unit/scripts/test_gate_script_lookup.py
-- governance/tickets/T-IGX-226-A.md
+- `governance/tickets/T-IGX-226-A.md`
+- `intergrax/cli/doctor.py`
+- `scripts/gates/check_audit_ideal_gates.py`
+- `scripts/gates/check_product_release_eval_gate.py`
+- `scripts/maintenance/check_architecture_boundary_chaos.py`
+- `scripts/maintenance/check_policy_change_impact_cli.py`
+- `scripts/maintenance/check_shadow_eval_automation.py`
+- `scripts/release/record_harness_release_cycle.py`
+- `tests/unit/scripts/test_gate_script_lookup.py`
 
 ## Out of scope
 
