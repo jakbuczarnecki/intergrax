@@ -69,7 +69,7 @@ _CLASS_SUFFIX = re.compile(
     r"(Persistence|StateStore|CorrelationStore|AuthorityStore|LifecycleStore|"
     r"DurableBacking|DurableState|CheckpointStore|CheckpointPersistence|"
     r"QueueStore|IdempotencyStore|CompensationQueueStore|EventStore|RunTraceStore|"
-    r"Ledger|Repository|BackingStore)$",
+    r"Ledger|Repository|BackingStore|Accounting)$",
 )
 _FILE_PATTERN = re.compile(r"(store|persistence|ledger|checkpoint_store)\.py$", re.IGNORECASE)
 
