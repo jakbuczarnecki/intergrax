@@ -99,7 +99,8 @@ def test_default_mode_accepts_twelve_evidence_missing_with_structure_pass(tmp_pa
     assert "RED_FIRST_EVIDENCE=INCOMPLETE" in out
 
 
-def test_pre_g2_mode_rejects_inventory_with_missing_evidence(tmp_path: Path, capsys):
+def test_pre_g2_mode_rejects_live_inventory(tmp_path: Path, capsys):
+    """The live inventory with its OP-B evidence removed (seeded) must be rejected by ``--pre-g2``."""
     assert _run_main_on(_plan_with_missing_op_b_evidence(), tmp_path, "--pre-g2") == 1
     captured = capsys.readouterr()
     assert "PLAN_STRUCTURE=PASS" in captured.out
