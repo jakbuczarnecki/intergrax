@@ -11,10 +11,12 @@ from typing import Any
 from pydantic import ValidationError
 
 from intergrax.runtime.adaptive.agent_design_search.archive import (
+    AgentCandidateDeploymentState,
     AgentDesignArchiveError,
     AgentDesignArchiveScopeError,
     freeze_candidate_record,
     freeze_evidence_bundle,
+    replayed_deployment_state,
     require_archive_read_scope,
     validate_evidence_bundle_against_archive,
     validate_new_selection,
@@ -53,6 +55,16 @@ CREATE TABLE IF NOT EXISTS adas_evidence_bundles (
     workspace_id TEXT NOT NULL,
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS adas_deployment_states (
+    entry INTEGER PRIMARY KEY AUTOINCREMENT,
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    operation_id TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    UNIQUE (tenant_id, workspace_id, candidate_id, operation_id)
 );
 """
 
@@ -292,6 +304,40 @@ class SQLiteAgentDesignArchive:
                 _rollback_if_active(conn)
             raise
         return frozen
+
+    def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState:
+        scope = {"tenant_id": state.tenant_id, "workspace_id": state.workspace_id}
+        latest = self.get_latest_candidate_snapshot(state.candidate_id, **scope)
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            history = self.get_deployment_history(state.candidate_id, **scope)
+            replayed = replayed_deployment_state(history, state, latest)
+            if replayed is None:
+                conn.execute(
+                    "INSERT INTO adas_deployment_states "
+                    "(tenant_id, workspace_id, candidate_id, operation_id, payload_json) VALUES (?, ?, ?, ?, ?)",
+                    (*scope.values(), state.candidate_id, state.operation_id, state.model_dump_json()),
+                )
+            conn.execute("COMMIT")
+        finally:
+            _rollback_if_active(conn)
+        return state if replayed is None else replayed
+
+    def get_deployment_history(
+        self,
+        candidate_id: str,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+    ) -> list[AgentCandidateDeploymentState]:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        rows = self._connect().execute(
+            "SELECT payload_json FROM adas_deployment_states "
+            "WHERE tenant_id = ? AND workspace_id = ? AND candidate_id = ? ORDER BY entry",
+            (tenant_id, workspace_id, candidate_id),
+        )
+        return [AgentCandidateDeploymentState.model_validate_json(row[0]) for row in rows.fetchall()]
 
     def get_latest_candidate_snapshot(
         self,
