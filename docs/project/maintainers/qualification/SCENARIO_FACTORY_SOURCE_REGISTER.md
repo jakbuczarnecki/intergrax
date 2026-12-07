@@ -88,7 +88,7 @@ Columns: path; binding section or ID range; function; class; precedence; relatio
 | R2 WBS DAG blob | `69e8c86c97af70caf3cc5fecbb14baf179a4433f` | Superseded in the target model |
 | R2 adoption | PR #756 merge `67b127f3b`; PR #757 head `e2b2a2b7`, merge `7ddd53266` | Historical binding of the adoption |
 | SFX SHA ladder | BASE `eadb1c21`, P0 `0140bc6b5`, P1/P2 `9a1dee280`, P3/P4 `c323dbd41`, GEN seal `49438d633` | Kept |
-| Candidate set | audit baseline `266357417`, base `2562ca78c`, integration head `13c8bc1df` | The two newest commits touch no SFX source |
+| Candidate set | audit baseline `266357417`, base `2562ca78c`, integration head `78e10d66a` | The commits after the base touch no SFX source |
 
 II-FIND-11 (the T-IGX-070-C digest `5b15f41e` against `7c039ad2`) is not affected by this set and stays open.
 

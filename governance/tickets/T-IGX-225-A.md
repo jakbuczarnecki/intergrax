@@ -1,14 +1,17 @@
-# T-IGX-213-A | SCENARIO-FACTORY-X canonical product roadmap consolidation (documentation only)
+# T-IGX-225-A | SCENARIO-FACTORY-X canonical product roadmap consolidation (documentation only)
 
 Traceability record only: it carries no mandate and no approval and authorizes nothing. Origin: direct Operator order in
 chat (SCENARIO-FACTORY-X canonical product roadmap consolidation, 2026-12-07), for this documentation work only.
 M-000 is not used.
+Renumbering note: previously published in this PR as T-IGX-213-A; renumbered because #1053 merged a different ticket
+with that ID. Earlier branch commits carry the old Ref trailer and history is not rewritten.
 Implementer session: igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (rebase onto 2562ca78c and reconciliation)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (review findings fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (second-round review findings fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final canonical roadmap correction)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final correction review fix)
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (development merge and ticket renumber)
 
 ## Lifecycle state
 
@@ -56,7 +59,7 @@ is passed and nothing is authorized.
 - `docs/project/maintainers/qualification/scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md`
 - `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
 - `docs/project/capabilities/plan/SCENARIO_FACTORY.md`
-- `governance/tickets/T-IGX-213-A.md`
+- `governance/tickets/T-IGX-225-A.md`
 
 ## Out of scope
 

@@ -8,7 +8,7 @@ This document states WHAT SFX must deliver. A mandate states what is authorized;
 
 Companion documents of the set: [requirement trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) · [progress register](SCENARIO_FACTORY_PROGRESS_REGISTER.md) · [Operator decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) · [source register and cut-over contract](SCENARIO_FACTORY_SOURCE_REGISTER.md). Evidence dossier: [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md).
 
-Baseline of every status in the set: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `13c8bc1df`: its two newer commits (enterprise debt register and two tickets) touch no SFX source.
+Baseline of every status in the set: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source.
 
 Abbreviations: **MP** = SFX master plan. A citation "annex MP §n" or "annex" points to detail that binds only within the section or ID range, class and precedence fixed in the [source register](SCENARIO_FACTORY_SOURCE_REGISTER.md); a cited file that the register does not class as `NORMATIVE_ANNEX` is reference only. Annexes are not a master plan. Procedural rows and tool-specific wording are never binding through an annex (section 12).
 
