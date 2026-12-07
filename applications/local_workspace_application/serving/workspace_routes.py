@@ -19,9 +19,28 @@ from fastapi import (
     UploadFile,
     status,
 )
+from intergrax.fastapi_core.context import get_request_context
+from intergrax.integrations.contracts.object_storage import ObjectStorage
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult
+from intergrax.runtime.vendor_knowledge.live.bootstrap import (
+    build_vendor_knowledge_live_registration_registry,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
+    TenantConnectionPort,
+    TenantLiveCapabilityCatalogPort,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
+    TenantConnectionIntegrationFactory,
+)
+from intergrax.tools.providers.filesystem.allowlist import read_allowlist_roots_from_env
+
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
+from local_workspace_application.serving.knowledge_configuration_http import (
+    hash_knowledge_configuration_idempotency_key,
+    require_knowledge_configuration_idempotency_key,
+)
 from local_workspace_application.serving.knowledge_connected_source_routes import (
     mount_connected_source_knowledge_routes,
 )
@@ -34,16 +53,14 @@ from local_workspace_application.serving.knowledge_live_access_routes import (
 from local_workspace_application.serving.knowledge_query_policy_routes import (
     mount_knowledge_query_policy_routes,
 )
-from local_workspace_application.serving.knowledge_configuration_http import (
-    hash_knowledge_configuration_idempotency_key,
-    require_knowledge_configuration_idempotency_key,
-)
 from local_workspace_application.serving.run_metadata import (
     attach_lkw_evidence_metadata,
 )
 from local_workspace_application.serving.source_projection import safe_source_label
 from local_workspace_application.serving.workspace_schemas import (
     CreateWorkspaceRequestV1,
+    DocumentInspectLocationResponseV1,
+    DocumentInspectResponseV1,
     KnowledgeItemOperationRequestV1,
     ManagedFileBatchAcceptedV1,
     ManagedFileBatchItemAcceptedV1,
@@ -69,8 +86,6 @@ from local_workspace_application.serving.workspace_schemas import (
     WorkspaceResponseV1,
     WorkspaceSearchRequestV1,
     WorkspaceSearchResponseV1,
-    DocumentInspectLocationResponseV1,
-    DocumentInspectResponseV1,
 )
 from local_workspace_application.workspaces.ask_models import WorkspaceAskRun
 from local_workspace_application.workspaces.ask_repository import (
@@ -86,11 +101,11 @@ from local_workspace_application.workspaces.ask_service import (
 from local_workspace_application.workspaces.connected_source_wiring import (
     ConnectedSourceWiring,
 )
+from local_workspace_application.workspaces.destructive_action_confirmation import (
+    HmacDestructiveActionConfirmationCodec,
+)
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingService,
-)
-from local_workspace_application.workspaces.indexed_vector_verifier import (
-    ManagedWorkspaceIndexedVectorVerifier,
 )
 from local_workspace_application.workspaces.document_inspect_service import (
     DocumentInspectError,
@@ -121,6 +136,9 @@ from local_workspace_application.workspaces.hybrid_ask_service import (
     WorkspaceAskV2LookupError,
     WorkspaceAskV2PersistenceError,
 )
+from local_workspace_application.workspaces.indexed_vector_verifier import (
+    ManagedWorkspaceIndexedVectorVerifier,
+)
 from local_workspace_application.workspaces.ingestion_recovery import (
     KnowledgeIngestionRecoveryService,
 )
@@ -132,9 +150,7 @@ from local_workspace_application.workspaces.knowledge_administration_service imp
     KnowledgeAdministrationService,
     Sha256KnowledgeAdministrationIdempotencyKeyFactory,
 )
-from local_workspace_application.workspaces.destructive_action_confirmation import (
-    HmacDestructiveActionConfirmationCodec,
-)
+from local_workspace_application.workspaces.knowledge_ask_scope_models import KnowledgeAskScopeV1
 from local_workspace_application.workspaces.knowledge_configuration_handlers import (
     AttachConnectionMutationHandler,
     CreateIndexedSourceMutationHandler,
@@ -163,7 +179,6 @@ from local_workspace_application.workspaces.knowledge_ingestion import (
     KnowledgeIngestionProcessorRouter,
     KnowledgeIngestionService,
 )
-from local_workspace_application.workspaces.knowledge_ask_scope_models import KnowledgeAskScopeV1
 from local_workspace_application.workspaces.knowledge_inspection_operations_service import (
     KnowledgeInspectionService,
     KnowledgeInventoryError,
@@ -173,10 +188,6 @@ from local_workspace_application.workspaces.knowledge_inspection_operations_serv
     KnowledgeOperationResultV1,
     KnowledgeOperationsService,
     KnowledgeOperationV1,
-)
-from local_workspace_application.workspaces.workspace_setup_snapshot_service import (
-    WorkspaceSetupSnapshotService,
-    WorkspaceSetupSnapshotV1,
 )
 from local_workspace_application.workspaces.knowledge_intake import (
     KnowledgeInputSourceResolverRouter,
@@ -270,21 +281,10 @@ from local_workspace_application.workspaces.web_url_ingestion import (
     WebUrlValidationError,
     http_status_for_web_url_error,
 )
-
-from intergrax.fastapi_core.context import get_request_context
-from intergrax.integrations.contracts.object_storage import ObjectStorage
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult
-from intergrax.runtime.vendor_knowledge.live.bootstrap import (
-    build_vendor_knowledge_live_registration_registry,
+from local_workspace_application.workspaces.workspace_setup_snapshot_service import (
+    WorkspaceSetupSnapshotService,
+    WorkspaceSetupSnapshotV1,
 )
-from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
-    TenantConnectionPort,
-    TenantLiveCapabilityCatalogPort,
-)
-from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
-    TenantConnectionIntegrationFactory,
-)
-from intergrax.tools.providers.filesystem.allowlist import read_allowlist_roots_from_env
 
 logger = logging.getLogger(__name__)
 
@@ -409,7 +409,6 @@ def resolve_tenant_id(
     *,
     body_tenant_id: str | None = None,
     header_tenant_id: str | None = None,
-    default_tenant_id: str = "default",
 ) -> str:
     """Prefer auth/request context; never accept cross-tenant body override when context exists."""
     try:
@@ -422,7 +421,10 @@ def resolve_tenant_id(
         return header_tenant_id.strip()
     if body_tenant_id and body_tenant_id.strip():
         return body_tenant_id.strip()
-    return default_tenant_id
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="tenant_id_required",
+    )
 
 
 async def _prepare_managed_file_batch_candidate(
@@ -538,9 +540,7 @@ def mount_managed_workspace_routes(
     )
 
     configured = settings.allowed_read_roots or read_allowlist_roots_from_env()
-    allowlist = frozenset(
-        set(configured) | {settings.managed_upload_staging_dir, settings.web_url_staging_dir}
-    )
+    allowlist = frozenset(set(configured) | {settings.managed_upload_staging_dir, settings.web_url_staging_dir})
     shadow_roots = (Path(settings.shadow_workspaces_dir),)
     owns_repository = repository is None
     if repository is None:
@@ -551,9 +551,7 @@ def mount_managed_workspace_routes(
                 backend=settings.document_store_backend,
             )
         )
-        repository = ManagedWorkspaceRepository(
-            store
-        )
+        repository = ManagedWorkspaceRepository(store)
     ask_repository = WorkspaceAskRepository(repository.document_store)
     vector_cleanup = None
     if vectorstore_manager is not None:
@@ -594,18 +592,10 @@ def mount_managed_workspace_routes(
         service,
         configuration_service,
         {
-            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (
-                CreateIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (
-                DisableIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.ATTACH_CONNECTION: (
-                AttachConnectionMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DETACH_CONNECTION: (
-                DetachConnectionMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (CreateIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (DisableIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.ATTACH_CONNECTION: (AttachConnectionMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DETACH_CONNECTION: (DetachConnectionMutationHandler()),
             WorkspaceKnowledgeMutationOperationV1.CREATE_LIVE_ACCESS_BINDING: (
                 CreateLiveAccessBindingMutationHandler()
             ),
@@ -615,9 +605,7 @@ def mount_managed_workspace_routes(
             WorkspaceKnowledgeMutationOperationV1.DETACH_LIVE_ACCESS_BINDING: (
                 DetachLiveAccessBindingMutationHandler()
             ),
-            WorkspaceKnowledgeMutationOperationV1.UPDATE_QUERY_POLICY: (
-                UpdateQueryPolicyMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.UPDATE_QUERY_POLICY: (UpdateQueryPolicyMutationHandler()),
         },
     )
     query_policy_service = WorkspaceQueryPolicyService(
@@ -661,13 +649,9 @@ def mount_managed_workspace_routes(
         else host_bundle.hybrid_ask_connection_registry
     )
     app.state.lkw_tenant_connection_port = host_bundle.tenant_connection_port
-    app.state.lkw_tenant_live_capability_catalog = (
-        host_bundle.tenant_live_capability_catalog
-    )
+    app.state.lkw_tenant_live_capability_catalog = host_bundle.tenant_live_capability_catalog
     app.state.lkw_tenant_source_catalog = host_bundle.tenant_source_catalog
-    connection_port_for_routes = (
-        tenant_connection_port or host_bundle.tenant_connection_port
-    )
+    connection_port_for_routes = tenant_connection_port or host_bundle.tenant_connection_port
     if tenant_connection_secrets_store is not None:
         from intergrax.runtime.vendor_knowledge.provider_composition import (
             build_default_vendor_knowledge_connection_factory_registry,
@@ -678,6 +662,7 @@ def mount_managed_workspace_routes(
         from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
             TenantConnectionRehydrator,
         )
+
         from local_workspace_application.serving.tenant_connection_routes import (
             mount_tenant_connection_routes,
         )
@@ -700,8 +685,7 @@ def mount_managed_workspace_routes(
         )
         auth_registry = build_tenant_connection_auth_provider_registry(settings)
         factory_registry = (
-            tenant_connection_factory_registry
-            or build_default_vendor_knowledge_connection_factory_registry()
+            tenant_connection_factory_registry or build_default_vendor_knowledge_connection_factory_registry()
         )
         rehydrator = host_bundle.tenant_connection_rehydrator
         if rehydrator is None:
@@ -730,9 +714,7 @@ def mount_managed_workspace_routes(
             orchestration_factory=orchestration_factory,
             prefix=prefix,
         )
-    ask_capability_catalog = (
-        tenant_live_capability_catalog or host_bundle.tenant_live_capability_catalog
-    )
+    ask_capability_catalog = tenant_live_capability_catalog or host_bundle.tenant_live_capability_catalog
     hybrid_ask_connection_registry = runtime_connection_registry
     recovery_tenant_ids: tuple[str, ...] = ()
     if connected_wiring is not None:
@@ -772,9 +754,7 @@ def mount_managed_workspace_routes(
                 fromlist=["_SyncRuntimeContinuation"],
             )._SyncRuntimeContinuation(sync_runtime)
         )
-        connected_wiring.connected_source_sync_service.attach_sync_enqueue_context(
-            sync_runtime.wiring_context
-        )
+        connected_wiring.connected_source_sync_service.attach_sync_enqueue_context(sync_runtime.wiring_context)
         app.state.lkw_connected_source_wiring = connected_wiring
         mount_connected_source_knowledge_routes(
             app,
@@ -820,10 +800,7 @@ def mount_managed_workspace_routes(
     )
     live_access_lifecycle_service: LiveAccessLifecycleService | None = None
     live_runtime_authority: WorkspaceLiveAccessRuntimeAuthority | None = None
-    if (
-        connection_port_for_routes is not None
-        and resolved_live_capability_catalog is not None
-    ):
+    if connection_port_for_routes is not None and resolved_live_capability_catalog is not None:
         live_runtime_authority = WorkspaceLiveAccessRuntimeAuthority(
             configuration_service=configuration_service,
             tenant_connection_port=connection_port_for_routes,
@@ -862,11 +839,7 @@ def mount_managed_workspace_routes(
     indexed_source_lifecycle_service = (
         connected_wiring.indexed_source_lifecycle_service
         if connected_wiring is not None
-        else (
-            host_bundle.wiring.indexed_source_lifecycle_service
-            if host_bundle.wiring is not None
-            else None
-        )
+        else (host_bundle.wiring.indexed_source_lifecycle_service if host_bundle.wiring is not None else None)
     )
     knowledge_inspection_service = KnowledgeInspectionService(
         configuration_service=configuration_service,
@@ -877,9 +850,7 @@ def mount_managed_workspace_routes(
         inspection_service=knowledge_inspection_service,
         indexed_source_lifecycle_service=indexed_source_lifecycle_service,
         live_access_lifecycle_service=(
-            live_access_lifecycle_service
-            if live_access_lifecycle_service is not None
-            else None
+            live_access_lifecycle_service if live_access_lifecycle_service is not None else None
         ),
     )
     setup_snapshot_service = WorkspaceSetupSnapshotService(
@@ -901,9 +872,7 @@ def mount_managed_workspace_routes(
             operations_service=knowledge_operations_service,
             interpreter=DeterministicKnowledgeAdministrationIntentInterpreter(),
             idempotency_key_factory=Sha256KnowledgeAdministrationIdempotencyKeyFactory(),
-            confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(
-                secret=confirmation_secret.encode("utf-8")
-            ),
+            confirmation_port=HmacKnowledgeAdministrationConfirmationCodec(secret=confirmation_secret.encode("utf-8")),
         )
 
     source_candidate_registry = SourceCandidateRegistry.load(settings.source_candidates_file)
@@ -1037,10 +1006,7 @@ def mount_managed_workspace_routes(
         )
 
     if ask_service_v2 is None:
-        if (
-            resolved_live_capability_catalog is not None
-            and live_runtime_authority is None
-        ):
+        if resolved_live_capability_catalog is not None and live_runtime_authority is None:
             raise RuntimeError("hybrid_ask_live_runtime_authority_unavailable")
         live_registration_registry = build_vendor_knowledge_live_registration_registry()
         published_live_registration = live_registration_registry.publish()
@@ -1049,10 +1015,7 @@ def mount_managed_workspace_routes(
             workspace_repository=repository,
             ask_repository=ask_repository,
             configuration_service=configuration_service,
-            capability_catalog=(
-                ask_capability_catalog
-                or UnavailableTenantLiveCapabilityCatalog()
-            ),
+            capability_catalog=(ask_capability_catalog or UnavailableTenantLiveCapabilityCatalog()),
             request_envelope_validator=SafeCapabilityRequestEnvelopeValidator(
                 schema_registry=published_live_registration.schemas
             ),
@@ -1071,9 +1034,7 @@ def mount_managed_workspace_routes(
                 ),
             ),
             llm_adapter=llm_adapter,
-            llm_adapter_factory=(
-                None if llm_adapter is not None else (lambda: resolve_llm_adapter(None))
-            ),
+            llm_adapter_factory=(None if llm_adapter is not None else (lambda: resolve_llm_adapter(None))),
         )
 
     app.state.lkw_managed_workspace_service = service
@@ -1186,9 +1147,7 @@ def mount_managed_workspace_routes(
         idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     ) -> ManagedFileBatchAcceptedV1:
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
-        intake: ManagedFileIntakeService | None = (
-            request.app.state.lkw_managed_file_intake_service
-        )
+        intake: ManagedFileIntakeService | None = request.app.state.lkw_managed_file_intake_service
         if intake is None:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -1261,20 +1220,12 @@ def mount_managed_workspace_routes(
                 ManagedFileBatchItemAcceptedV1(
                     position=item.position,
                     file_name=item.safe_file_name,
-                    status=(
-                        "accepted"
-                        if item.status is IntakeBatchItemStatus.ACCEPTED
-                        else "failed"
-                    ),
+                    status=("accepted" if item.status is IntakeBatchItemStatus.ACCEPTED else "failed"),
                     input_id=item.input_id,
                     source_id=item.source_id,
                     operation_id=item.operation_id,
                     operation_status=op_status,
-                    error_code=(
-                        normalize_managed_file_item_error_code(item.error_code)
-                        if item.error_code
-                        else None
-                    ),
+                    error_code=(normalize_managed_file_item_error_code(item.error_code) if item.error_code else None),
                 )
             )
         accepted_count = sum(1 for item in items if item.status == "accepted")
@@ -1487,9 +1438,7 @@ def mount_managed_workspace_routes(
         sources = service.list_sources(tenant_id=tenant_id, workspace_id=workspace_id)
         if sources is None:
             raise _not_found()
-        return SourceListResponseV1(
-            sources=[_source_summary_response(item) for item in sources]
-        )
+        return SourceListResponseV1(sources=[_source_summary_response(item) for item in sources])
 
     @router.post(
         "/workspaces/{workspace_id}/sources/{source_id}/sync",
@@ -1563,9 +1512,7 @@ def mount_managed_workspace_routes(
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
         if service.get_workspace(tenant_id=tenant_id, workspace_id=workspace_id) is None:
             raise _not_found()
-        inspection: KnowledgeInspectionService = (
-            request.app.state.lkw_knowledge_inspection_service
-        )
+        inspection: KnowledgeInspectionService = request.app.state.lkw_knowledge_inspection_service
         try:
             return inspection.list_items(tenant_id=tenant_id, workspace_id=workspace_id)
         except KnowledgeInventoryError as exc:
@@ -1583,9 +1530,7 @@ def mount_managed_workspace_routes(
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
         if service.get_workspace(tenant_id=tenant_id, workspace_id=workspace_id) is None:
             raise _not_found()
-        snapshot_service: WorkspaceSetupSnapshotService = (
-            request.app.state.lkw_workspace_setup_snapshot_service
-        )
+        snapshot_service: WorkspaceSetupSnapshotService = request.app.state.lkw_workspace_setup_snapshot_service
         try:
             return snapshot_service.derive_snapshot(
                 tenant_id=tenant_id,
@@ -1607,9 +1552,7 @@ def mount_managed_workspace_routes(
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
         if service.get_workspace(tenant_id=tenant_id, workspace_id=workspace_id) is None:
             raise _not_found()
-        inspect_service: DocumentInspectService = (
-            request.app.state.lkw_document_inspect_service
-        )
+        inspect_service: DocumentInspectService = request.app.state.lkw_document_inspect_service
         try:
             view = inspect_service.inspect(
                 tenant_id=tenant_id,
@@ -1658,12 +1601,8 @@ def mount_managed_workspace_routes(
             raise _not_found()
         operation = _parse_knowledge_operation(body.operation)
         idempotency = require_knowledge_configuration_idempotency_key(idempotency_key)
-        inspection: KnowledgeInspectionService = (
-            request.app.state.lkw_knowledge_inspection_service
-        )
-        operations: KnowledgeOperationsService = (
-            request.app.state.lkw_knowledge_operations_service
-        )
+        inspection: KnowledgeInspectionService = request.app.state.lkw_knowledge_inspection_service
+        operations: KnowledgeOperationsService = request.app.state.lkw_knowledge_operations_service
         expected_revision = body.expected_revision
         if operation is KnowledgeOperationV1.DETACH:
             codec = _knowledge_confirmation_codec(settings)
@@ -1724,9 +1663,7 @@ def mount_managed_workspace_routes(
             knowledge_item_id=item_id,
             operation=operation,
             expected_revision=expected_revision,
-            idempotency_key_hash=hash_knowledge_configuration_idempotency_key(
-                idempotency
-            ),
+            idempotency_key_hash=hash_knowledge_configuration_idempotency_key(idempotency),
             operation_id=body.operation_id,
         )
         try:
@@ -1848,16 +1785,10 @@ def mount_managed_workspace_routes(
         header_tenant = (x_tenant_id or "").strip() or None
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
         if header_tenant and header_tenant != tenant_id:
-            logger.warning(
-                "ask_tenant_resolution reason=tenant_scope_mismatch"
-            )
+            logger.warning("ask_tenant_resolution reason=tenant_scope_mismatch")
         current_ask: WorkspaceAskService = request.app.state.lkw_ask_service
-        managed_service: ManagedWorkspaceService = (
-            request.app.state.lkw_managed_workspace_service
-        )
-        managed_repository: ManagedWorkspaceRepository = (
-            request.app.state.lkw_managed_workspace_repository
-        )
+        managed_service: ManagedWorkspaceService = request.app.state.lkw_managed_workspace_service
+        managed_repository: ManagedWorkspaceRepository = request.app.state.lkw_managed_workspace_repository
         current_ask.use_workspace_authority(managed_service, managed_repository)
         knowledge_scope = None
         if body.knowledge_item_ids is not None:
@@ -1872,11 +1803,7 @@ def mount_managed_workspace_routes(
             )
         except WorkspaceAskLookupError as exc:
             reason = exc.reason
-            if (
-                header_tenant
-                and header_tenant != tenant_id
-                and reason == "workspace_lookup_failed"
-            ):
+            if header_tenant and header_tenant != tenant_id and reason == "workspace_lookup_failed":
                 reason = "tenant_scope_mismatch"
             logger.warning("ask_workspace_http_404 reason=%s", reason)
             raise _not_found() from exc
@@ -1913,12 +1840,8 @@ def mount_managed_workspace_routes(
     ) -> WorkspaceAskResponseV1:
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
         current_ask: WorkspaceAskService = request.app.state.lkw_ask_service
-        managed_service: ManagedWorkspaceService = (
-            request.app.state.lkw_managed_workspace_service
-        )
-        managed_repository: ManagedWorkspaceRepository = (
-            request.app.state.lkw_managed_workspace_repository
-        )
+        managed_service: ManagedWorkspaceService = request.app.state.lkw_managed_workspace_service
+        managed_repository: ManagedWorkspaceRepository = request.app.state.lkw_managed_workspace_repository
         current_ask.use_workspace_authority(managed_service, managed_repository)
         try:
             run = current_ask.get_run(tenant_id=tenant_id, run_id=run_id)
@@ -2007,9 +1930,7 @@ def mount_managed_workspace_routes(
                     workspace_id=workspace_id,
                     question=body.question,
                     requested_mode=body.mode,
-                    audience_context=AudienceContextV1(
-                        audience=KnowledgeQueryAudienceV1.PERSONAL
-                    ),
+                    audience_context=AudienceContextV1(audience=KnowledgeQueryAudienceV1.PERSONAL),
                     indexed_max_results=body.indexed_max_results,
                     ordered_live_call_proposals=body.ordered_live_call_proposals,
                 )
@@ -2036,9 +1957,7 @@ def mount_managed_workspace_routes(
         x_tenant_id: str | None,
     ) -> WorkspaceAskRunV2:
         tenant_id = resolve_tenant_id(request, header_tenant_id=x_tenant_id)
-        managed_service: ManagedWorkspaceService = (
-            request.app.state.lkw_managed_workspace_service
-        )
+        managed_service: ManagedWorkspaceService = request.app.state.lkw_managed_workspace_service
         current_v2: WorkspaceAskServiceV2 = request.app.state.lkw_ask_service_v2
         try:
             run = current_v2.get_run(tenant_id=tenant_id, run_id=run_id)
@@ -2048,10 +1967,13 @@ def mount_managed_workspace_routes(
             if exc.error_code == "ask_run_schema_version_mismatch":
                 raise _v2_http_exception("ask_run_version_mismatch") from exc
             raise _v2_http_exception("ask_run_read_failed") from exc
-        if managed_service.get_workspace(
-            tenant_id=tenant_id,
-            workspace_id=run.workspace_id,
-        ) is None:
+        if (
+            managed_service.get_workspace(
+                tenant_id=tenant_id,
+                workspace_id=run.workspace_id,
+            )
+            is None
+        ):
             raise _v2_http_exception("workspace_not_found")
         if workspace_id is not None and run.workspace_id != workspace_id:
             raise _v2_http_exception("workspace_not_found")
@@ -2111,20 +2033,14 @@ def _ask_response(run: WorkspaceAskRun) -> WorkspaceAskResponseV1:
                 score=item.score,
                 chunk_id=item.chunk_id,
                 location=(
-                    WorkspaceAskCitationLocationV1(page=item.location.page)
-                    if item.location is not None
-                    else None
+                    WorkspaceAskCitationLocationV1(page=item.location.page) if item.location is not None else None
                 ),
             )
             for item in run.citations
         ],
         created_at=run.created_at,
         completed_at=run.completed_at,
-        error=(
-            WorkspaceAskErrorV1(code=run.error.code, message=run.error.message)
-            if run.error is not None
-            else None
-        ),
+        error=(WorkspaceAskErrorV1(code=run.error.code, message=run.error.message) if run.error is not None else None),
     )
 
 
