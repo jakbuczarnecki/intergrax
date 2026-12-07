@@ -56,7 +56,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=89,
+        line_number=92,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="lab reference agent runtime",
         inference_executor_supplied=False,
@@ -66,7 +66,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=134,
+        line_number=137,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="Tier-1 reference stub RuntimeConfig (consolidated Tier-2 agent and authoring stubs)",
         inference_executor_supplied=False,
