@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Sequence
 
 from intergrax.applications._shared.host_orchestration_environment_resolution import (
@@ -29,8 +28,6 @@ from intergrax.runtime.execution import application_environment_context_composit
 from intergrax.runtime.execution.application_environment_context_composition import ContextManager
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
-
-logger = logging.getLogger(__name__)
 
 __all__ = [
     "ContextAssemblyError",
@@ -107,7 +104,7 @@ def validate_context_plugin_ids(
     """
     Validate ``ContextProfile.context_plugin_ids`` against the catalog.
 
-    Lab hosts (``production_mode=False``) fail closed; production warns.
+    Fails closed in every mode; ``production_mode`` does not relax the check.
     """
     plugin_ids = list(env.context_profile.context_plugin_ids)
     if not plugin_ids:
@@ -126,11 +123,7 @@ def validate_context_plugin_ids(
     if not unknown:
         return []
 
-    message = f"Unknown context plugin id(s): {', '.join(sorted(unknown))}"
-    if production_mode:
-        logger.warning("%s", message)
-        return unknown
-    raise ValueError(message)
+    raise ValueError(f"Unknown context plugin id(s): {', '.join(sorted(unknown))}")
 
 
 def resolve_context_plugin_registry_from_environment(
