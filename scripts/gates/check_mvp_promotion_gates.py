@@ -30,7 +30,10 @@ Record format::
 
     ## Approved
 
-    Approved: Operator @ <timestamp>
+    Approved: Operator @ <ISO date or date-time>
+
+The ``## Approved`` section holds that line and nothing else; a record containing code
+fences or ``<`` is refused.
 
 Limit: the check is only as trustworthy as the checkout that runs it (this script, the
 ``origin`` remote configuration and the local git installation).
@@ -56,11 +59,14 @@ from intergrax.runtime.architecture.agent_promotion import (  # noqa: E402
     is_allowed_stage_transition,
 )
 
-_APPROVED_LINE = re.compile(r"^Approved:\s*(?P<value>\S.*)$", re.MULTILINE)
 _APPROVED_SECTION = re.compile(r"^## Approved[ \t]*\n(?P<body>.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 _SUBJECT_SECTION = re.compile(r"^## Promotion subject[ \t]*\n(?P<body>.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 _SUBJECT_LINE = re.compile(r"^(?P<key>[A-Za-z][A-Za-z ]*):[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE)
-_OPERATOR_APPROVAL = re.compile(r"^Operator\s*@\s*\S")
+_OPERATOR_APPROVAL = re.compile(
+    r"Approved: Operator @ \d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})?)?[ \t]*"
+)
+# A record is a plain machine-read document: anything that can quote or hide text refuses it.
+_QUOTING_MARKUP = ("```", "~~~", "<")
 _RECORD_PATH = re.compile(r"^governance/promotions/[A-Za-z0-9][A-Za-z0-9._-]*\.md$")
 _REVISION_DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 _TRUSTED_REF = "refs/heads/development"
@@ -226,6 +232,8 @@ def promotion_authorization(
     text = read_trusted_record(record, trust_root)
     if text is None:
         return False, f"authorization record is not readable from origin {_TRUSTED_REF}"
+    if any(marker in text for marker in _QUOTING_MARKUP):
+        return False, "record must not contain code fences or HTML"
     subjects = _SUBJECT_SECTION.findall(text)
     approvals = _APPROVED_SECTION.findall(text)
     if len(subjects) != 1 or len(approvals) != 1:
@@ -234,9 +242,9 @@ def promotion_authorization(
     for key, expected in subject.record_fields().items():
         if [value for name, value in entries if name == key] != [expected]:
             return False, f"record does not match the promotion subject: {key}"
-    approved = _APPROVED_LINE.findall(approvals[0])
-    if len(approved) != 1 or _OPERATOR_APPROVAL.match(approved[0].strip()) is None:
-        return False, "record has no single 'Approved: Operator @ <timestamp>' line"
+    approved = [line for line in approvals[0].split("\n") if line.strip()]
+    if len(approved) != 1 or _OPERATOR_APPROVAL.fullmatch(approved[0]) is None:
+        return False, "'## Approved' must hold only 'Approved: Operator @ <ISO date>'"
     return True, f"authorized by {record} on origin {_TRUSTED_REF}"
 
 

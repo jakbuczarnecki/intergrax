@@ -171,7 +171,51 @@ def test_self_or_non_operator_approval_is_refused(remote: Path, approved: str) -
     _commit(remote, _record(approved))
     ok, detail = _check(_clone(remote))
     assert ok is False
-    assert "Approved: Operator" in detail
+    assert "Approved: Operator @ <ISO date>" in detail
+
+
+LINE = "Approved: Operator @ 2026-12-07"
+
+
+def _record_with_tail(tail: str) -> str:
+    return _record()[: _record().index("## Approved")] + tail
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        f"## Approved\n\n(pending)\n\n## Notes\n\n{LINE}\n",
+        f"## Notes\n\n{LINE}\n",
+        f"{LINE}\n",
+        f"## Approved\n\n(pending)\n\n# Appendix\n\n{LINE}\n",
+        f"## Approved\n\n### Example\n\n{LINE}\n",
+        f"## Approved\n\n```\n{LINE}\n```\n",
+        f"## Approved\n\n~~~text\n{LINE}\n~~~\n",
+        f"## Approved\n\n    {LINE}\n",
+        f"## Approved\n\n> {LINE}\n",
+        f"## Approved\n\n> Example of an approval:\n{LINE}\n",
+        f"## Approved\n\n<!--\n{LINE}\n-->\n",
+        f"## Approved\n\nNot approved yet; the line will read:\n{LINE}\n",
+        f"> ## Approved\n>\n> {LINE}\n",
+        "## Approved\n\nApproved: Operator @ pending\n",
+        f"## Approved\n\n{LINE} (not yet effective)\n",
+    ],
+)
+def test_approval_that_is_not_the_operator_approval_line_is_refused(remote: Path, tail: str) -> None:
+    _commit(remote, _record_with_tail(tail))
+    assert _check(_clone(remote))[0] is False
+
+
+@pytest.mark.parametrize(("opening", "closing"), [("```\n", "```\n"), ("<!--\n", "-->\n"), ("<pre>\n", "</pre>\n")])
+def test_record_quoted_as_an_example_is_refused(remote: Path, opening: str, closing: str) -> None:
+    _commit(remote, f"# Example\n\n{opening}{_record()}{closing}")
+    assert _check(_clone(remote))[0] is False
+
+
+def test_timestamped_approval_followed_by_another_section_authorizes(remote: Path) -> None:
+    _commit(remote, _record("Operator @ 2026-12-07T16:30:00+01:00") + "\n## Notes\n\nok\n")
+    ok, detail = _check(_clone(remote))
+    assert ok is True, detail
 
 
 def test_ambiguous_subject_is_refused(remote: Path) -> None:
