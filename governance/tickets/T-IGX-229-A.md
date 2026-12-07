@@ -22,3 +22,8 @@ Base: origin/development 92ecc10be
 ## Lifecycle state
 
 ready_for_audit
+
+## Review
+
+Review: PASS @ 957ce38fa8bd35e79ce68299270a77a1f2f43b52
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
