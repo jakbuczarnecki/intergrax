@@ -76,8 +76,9 @@ F-01..F-04, each within its scope; 2 roadmap; 3 requirement trace; 4 normative a
 ## 7. Effective moment
 
 The change takes effect when this document set is merged into `development` through the authorized merge of pull request
-#1057. On any other ref it is a candidate for activation and the master plan remains the normative plan. At no time are
-two plans normative.
+#1057. On a ref that does not contain the merge of that pull request into `development`, the set is a candidate for
+activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of
+truth. At no time are two plans normative.
 
 ## 8. What this acceptance is not
 
@@ -106,7 +107,10 @@ Publication of the roadmap is not delivered runtime functionality.
 - State seen at `development` `ce103ffa5152c0a75f246f440754465c1191e66e`: II-W0-05 (`T-IGX-079-E`) `in_progress`, blocked
   on `T-IGX-150-A`; II-W0-06 (`T-IGX-079-F`, product result IX-R02) `plan_approved`, waiting.
 - The II-W0-05 documentation adoption register records blobs of `capabilities/README.md`, the Scenario Factory capability
-  pair and `SFX_INDEX.md`; this pull request changes those files, so a new II-W0-05 candidate has to take that into account.
+  pair and `SFX_INDEX.md`. For those files its columns read "record-only": the disposition column of the line-ending and
+  semantic-change table for `capabilities/README.md` and the pair, and the additional record-only inventory for
+  `SFX_INDEX.md`. This pull request changes those files. This record's own assessment: a new II-W0-05 candidate has to
+  take that into account.
 - Future adoption of `GATE-INTELLIGENCE-CONSUME`: the SFX-P5+ numbering must be mapped to canonical units; the reading of
   P4-B is affected by D1; GATE-SFX-ENTRY now also includes PF-3 and PF-4.
 - R1, R2 and the accepted SFX decisions must be preserved. Existing digest-bound records need separate settlement;

@@ -1,8 +1,8 @@
 # SCENARIO-FACTORY-X source register and cut-over contract
 
-**Status: ACCEPTED. Active from the merge of this change into `development`; a candidate for activation on any other ref. Authorizes no work.**
+**Status: ACCEPTED. Active on every ref that contains the merge of PR #1057 into `development`; a candidate for activation on a ref that does not contain it. Authorizes no work.**
 
-**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On a ref that does not contain the merge of pull request #1057 into `development`, the set is a candidate for activation and the master plan is the normative plan; once a ref contains that merge, the set is the single source of truth. At no time are two plans normative.
 
 Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). This register is a separate document so that the 95-row historical disposition and the source list do not bury the product graph.
 
@@ -19,7 +19,7 @@ Decision D5 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md)
 
 None of them grants execution authority.
 
-**Classes** (they apply from activation, the merge of this change into `development`; on any other ref the master plan governs):
+**Classes** (they apply from activation, the merge of this change into `development`; on a ref that does not contain the merge of PR #1057 into `development` the master plan governs):
 
 | Class | Meaning |
 |---|---|
