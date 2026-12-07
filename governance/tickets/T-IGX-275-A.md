@@ -18,7 +18,7 @@ review, no merge, no acceptance, certification or disposition.
 
 ## Lifecycle state
 
-in_review
+quality_gate
 
 ## Write set
 
@@ -29,3 +29,6 @@ in_review
 ## Review
 
 pending
+
+Review: PASS @ ed1fb43c0364a72ef0f2c49873fb0ead9aa0709b
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
