@@ -313,7 +313,7 @@
       "name": "Order-dependent reds in combined runs (G-24): 14 COMPAT-X, `audit_ideal_13_1`, `test_harness_evaluation_wiring`",
       "disposition": "FIX",
       "source": "PDC handoff s5.7; PDC debt register A-13, W-04",
-      "evidence": "All pass when run alone; a test mutates a global registry (polluter unidentified). Reproduced by the P8 auditor (debt register A-13).",
+      "evidence": "Re-run at `26dcea239` (T-IGX-191-A, still open): 24 failed, 450 passed; every red is under `tests/qualification/compat_x/` (current-head inventory drift, unclassified candidates, new shim paths); `audit_ideal` and `test_harness_evaluation_wiring` pass in the combined run. A repair lands before G2; `T-B7-CMP-REVAL` only requalifies. Originally: All pass when run alone; a test mutates a global registry (polluter unidentified). Reproduced by the P8 auditor (debt register A-13).",
       "owner_node": "T-B7-CMP-REVAL",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -331,7 +331,7 @@
       "name": "Stale RAG tests (G-25): 3 red tests mislabelled as product defects",
       "disposition": "FIX",
       "source": "PDC debt register A-14",
-      "evidence": "`test_fixture_dataset_ingestion.py` (2; `load_documents()` now needs `tenant_id`) and `test_image_smart_document_handler.py::test_image_handler_builds_parser`; REPRODUCED by the auditor. Test-side staleness.",
+      "evidence": "**Resolved by `66c2abf8f`:** the stale RAG loader tests follow the tenant-scoped loader contract. Re-run green at `26dcea239` (T-IGX-191-A). Originally: `test_fixture_dataset_ingestion.py` (2; `load_documents()` now needs `tenant_id`) and `test_image_smart_document_handler.py::test_image_handler_builds_parser`; REPRODUCED by the auditor. Test-side staleness.",
       "owner_node": "PT-WB",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -340,7 +340,7 @@
         "tests/integration/rag/document_loaders/parsers/test_image_smart_document_handler.py::test_image_handler_builds_parser"
       ],
       "nodes_enumerated": false,
-      "note": "",
+      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "partial",
       "file_scope": [
         "tests/unit/applications/test_fixture_dataset_ingestion.py",
@@ -353,7 +353,7 @@
       "name": "Z-D2: `test_vendor_sdk_imports_stay_inside_provider_packages` (MongoDB `pymongo` import outside the declared opens)",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D2",
-      "evidence": "Debt register s10: the MongoDB client module imports `pymongo` outside the declared opens; the fix is a product change in a provider the batch did not own, or a gate-meaning change.",
+      "evidence": "**Resolved by `db2231af0`:** the `pymongo` import stays inside the MongoDB provider opens module. Re-run green at `26dcea239` (T-IGX-191-A). Originally: Debt register s10: the MongoDB client module imports `pymongo` outside the declared opens; the fix is a product change in a provider the batch did not own, or a gate-meaning change.",
       "owner_node": "T-AF2-RW-RUNTIME",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -361,7 +361,7 @@
         "tests/unit/runtime/integrations/test_document_store_vendor_category_cutover.py::test_vendor_sdk_imports_stay_inside_provider_packages"
       ],
       "nodes_enumerated": true,
-      "note": "",
+      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "intergrax/integrations/providers/relational_store/mongodb/client.py"
@@ -373,7 +373,7 @@
       "name": "Z-D3: `test_whole_surface_forbids_contract_to_implementation_edges`",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D3",
-      "evidence": "Debt register s10: `environment_profile/root.py` imports `intergrax.applications._shared.strict_host_dependency_concurrency_admission`; `_shared` hotspot.",
+      "evidence": "**Resolved by `e79f17f8a`, `5a13d33cc`:** the contract root no longer imports `_shared` at module level (pinned by `test_wa_kr18_contract_root_no_shared_import.py`). Re-run green at `26dcea239` (T-IGX-191-A). Originally: Debt register s10: `environment_profile/root.py` imports `intergrax.applications._shared.strict_host_dependency_concurrency_admission`; `_shared` hotspot.",
       "owner_node": "PT-WA",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
@@ -381,7 +381,7 @@
         "tests/unit/architecture/test_ebh_2d_d_application_contract_surface_recertification.py::test_whole_surface_forbids_contract_to_implementation_edges"
       ],
       "nodes_enumerated": true,
-      "note": "",
+      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "intergrax/applications/contracts/environment_profile/root.py"
@@ -393,13 +393,13 @@
       "name": "Z-D4: `test_dep1...imports_provider_only_on_selection` and two `p6_repair` strict-xfail cases (import cycle, order-dependent)",
       "disposition": "FIX",
       "source": "PDC debt register s10 Z-D4",
-      "evidence": "Debt register s10: second import cycle via `observability_otlp -> export_boundary`; passes in isolation. The strict xfail cases already exist in the repository; this register adds none, and an xfail that hides a red is not a pass.",
+      "evidence": "**Resolved by `97a5187b2` (T-IGX-036-T):** the redundant imports that closed the cycle in `intergrax/runtime/observability/export_boundary.py` and both strict xfails are removed. Re-run green at `26dcea239` (T-IGX-191-A). Limit: full-suite order not run here; the qualification run confirms it. Originally: Debt register s10: second import cycle via `observability_otlp -> export_boundary`; passes in isolation. The strict xfail cases already exist in the repository; this register adds none, and an xfail that hides a red is not a pass.",
       "owner_node": "PT-WF",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Exact test ids are not given in the source.",
+      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green. Exact test ids are not given in the source.",
       "nodes_kind": "none",
       "file_scope": [
         "intergrax/runtime/observability_otlp/export_boundary.py"
