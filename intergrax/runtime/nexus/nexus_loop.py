@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -118,6 +119,10 @@ from intergrax.runtime.governance.active_execution_authority import (
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
 )
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+    withhold_task_result_output,
+)
 from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.hooks.nexus_lifecycle_hooks import (
@@ -195,6 +200,7 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
@@ -275,6 +281,7 @@ class NexusLoop:
         denied_planner_model_ids: tuple[str, ...] = (),
         planner_model_id: str | None = None,
         governance_service: GovernanceService | None = None,
+        post_run_governance: PostRunGovernanceBinding | None = None,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
         terminal_diagnostic_trigger: TerminalExecutionDiagnosticPort | None = None,
         authority_policy: ExecutionAuthorityPolicy | None = None,
@@ -321,7 +328,10 @@ class NexusLoop:
         self._human_hooks = HumanApprovalHookCoordinator(self._middleware)
         self._lifecycle_hooks = NexusLifecycleHookCoordinator(self._middleware)
         self._policy_engine = coerce_policy_engine(policy_engine)
+        if governance_service is not None and post_run_governance is not None:
+            raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
+        self._post_run_governance = post_run_governance
         self._governance_evidence_recorder = governance_evidence_recorder
         self._terminal_diagnostic_trigger = terminal_diagnostic_trigger
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
@@ -607,6 +617,14 @@ class NexusLoop:
     @property
     def registry(self) -> AgentRegistryRead:
         return self._registry
+
+    @property
+    def post_run_governance(self) -> PostRunGovernanceBinding | None:
+        return self._post_run_governance
+
+    @property
+    def governance_evidence_recorder(self) -> GovernanceEvidenceRecorder | None:
+        return self._governance_evidence_recorder
 
     @property
     def agent_engine(self) -> AgentEngine:
@@ -970,10 +988,13 @@ class NexusLoop:
                 phase=ExecutionPhase.COMPLETION,
                 error=exc,
             )
+            refusal = self._apply_post_run_governance(task, answer=answer)
+            if refusal is not None:
+                answer = ""
             resolution = self._commit_durable_terminal_authority(task)
             if resolution.should_publish_terminal_event:
                 await self._publish_terminal_runtime_event(task)
-            return self._build_result(
+            blocked = self._build_result(
                 task,
                 trace_emitter,
                 answer=answer,
@@ -984,6 +1005,7 @@ class NexusLoop:
                 graph_id=graph_id,
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
+            return blocked if refusal is None else withhold_task_result_output(blocked, refusal)
 
         from intergrax.runtime.policy.pre_output_policy_bridge import (
             apply_pre_output_policy,
@@ -996,6 +1018,10 @@ class NexusLoop:
             governance_evidence_recorder=self._governance_evidence_recorder,
         )
 
+        failure = self._apply_post_run_governance(task, answer=answer)
+        if failure is not None:
+            validation = ValidationResult(valid=False, errors=[failure])
+            answer = ""
         resolution = self._commit_durable_terminal_authority(task)
         if resolution.should_publish_terminal_event:
             await self._publish_terminal_runtime_event(task)
@@ -1010,6 +1036,8 @@ class NexusLoop:
             graph_id=graph_id,
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
+        if failure is not None:
+            result = withhold_task_result_output(result, failure)
         try:
             await self._lifecycle_hooks.after(
                 HookPoint.AFTER_FINALIZATION,
@@ -1041,6 +1069,24 @@ class NexusLoop:
             governance_evidence_recorder=self._governance_evidence_recorder,
         )
         return result
+
+    def _apply_post_run_governance(self, task: Task, *, answer: str | None) -> str | None:
+        """Fail a terminal task before it is committed when the bound verdict is not a pass."""
+        if self._post_run_governance is None or terminal_outcome_from_task_state(task.state) is None:
+            return None
+        run_id, _ = require_active_execution_identity()
+        failure = self._post_run_governance.failure_reason(
+            tenant_id=task.tenant_id,
+            run_id=run_id,
+            agent_id=task.agent_id or "",
+            started_at=time.time(),
+            status=task.state.value,
+            final_answer=answer,
+            governance_evidence_recorder=self._governance_evidence_recorder,
+        )
+        if failure is not None:
+            task.state = TaskState.FAILED
+        return failure
 
     def _maybe_record_multi_agent_evaluation(
         self,

@@ -81,6 +81,7 @@ from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.execution.continuation.durability_policy import (
     validate_execution_continuation_for_composition,
 )
+from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
@@ -112,6 +113,9 @@ from governed_contractor_application.host.settings import GovernedContractorBack
 from governed_contractor_application.host.strict_external_work_host_wiring import (
     attach_sanctioned_external_work_to_host_runtime,
     build_strict_external_work_host_session_resources,
+)
+from governed_contractor_application.host.strict_post_run_governance_composition import (
+    compose_strict_post_run_governance_from_settings,
 )
 from governed_contractor_application.host.strict_sanctioned_external_work_registry_projection import (
     reproject_registry_with_strict_sanctioned_external_work,
@@ -235,6 +239,7 @@ def create_governed_contractor_backend_app(
             identity_source=settings.identity_source,
         )
     package_contract_authority = None
+    post_run_governance = None
     if (
         strict_topology_reliability
         and resolved_host_runtime.external_work_integration is not None
@@ -300,6 +305,20 @@ def create_governed_contractor_backend_app(
                 "strict governed contractor external work requires "
                 "ServingRuntimeHandoff.registry_projection_input_bundle",
             )
+        try:
+            post_run_governance, trace_db_path = compose_strict_post_run_governance_from_settings(
+                settings,
+                tenant_id=execution_tenant_for_external_work,
+                trace_db_path=trace_db_path,
+            )
+        except ValueError as exc:
+            raise HarnessHostOrchestrationTopologyReliabilityCompositionError(str(exc)) from exc
+        # One authority: the strict agent runtime receives the very service the loop binding evaluates.
+        governance_service = post_run_governance.governance_service
+        if not isinstance(governance_service, GovernanceService):
+            raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
+                "strict governed contractor external work requires a GovernanceService authority",
+            )
         registry_projection = reproject_registry_with_strict_sanctioned_external_work(
             projection_input,
             serving_handoff.runtime_agent_factory_resolver,
@@ -307,6 +326,8 @@ def create_governed_contractor_backend_app(
             manifest=manifest_for_runtime,
             environment=env,
             immutable_policy_bundle=settings.runtime_policy_bundle,
+            governance_service=governance_service,
+            trace_db_path=trace_db_path,
         )
     elif (
         strict_topology_reliability
@@ -378,6 +399,7 @@ def create_governed_contractor_backend_app(
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        post_run_governance=post_run_governance,
     )
     host_execution = runtime.execution
     if process_composition is not None and process_composition.serving_runtime_handoff is not None:

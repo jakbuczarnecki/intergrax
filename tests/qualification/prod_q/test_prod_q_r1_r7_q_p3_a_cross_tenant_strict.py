@@ -54,6 +54,7 @@ from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import 
     repo_root,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
@@ -459,6 +460,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_host_tenant,
             ),

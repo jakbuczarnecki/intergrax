@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
+
 from intergrax.applications._shared.host_overriding_runtime_agent_factory_resolver import (
     HostOverridingRuntimeAgentFactoryResolver,
     HostRuntimeAgentFactoryOverride,
@@ -25,12 +28,12 @@ from intergrax.applications._shared.wiring import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+from intergrax.runtime.governance.service import GovernanceService
 
 from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
     GovernedContractorHostRuntimeComposition,
 )
 from governed_contractor_application.host.strict_external_work_authoritative_factory_injection import (
-    StrictExternalWorkHostAgentInjection,
     build_strict_external_work_authoritative_factory_wrapper,
     rebind_strict_external_work_serving_runtime_materialization,
     strict_external_work_host_agent_injection_from_runtime,
@@ -68,21 +71,20 @@ def build_strict_sanctioned_external_work_runtime_agent_factory_resolver(
     manifest: ApplicationManifest,
     environment: ApplicationEnvironmentProfile | None = None,
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
+    governance_service: GovernanceService | None = None,
+    trace_db_path: Path | None = None,
 ) -> HostOverridingRuntimeAgentFactoryResolver:
     if not host_runtime.require_sanctioned_external_work_mutations:
         raise ValueError(
             "strict sanctioned external work resolver requires require_sanctioned_external_work_mutations",
         )
-    injection = strict_external_work_host_agent_injection_from_runtime(host_runtime)
-    if environment is not None or immutable_policy_bundle is not None:
-        injection = StrictExternalWorkHostAgentInjection(
-            external_work=injection.external_work,
-            authorization_boundary=injection.authorization_boundary,
-            sanctioned_operation_port=injection.sanctioned_operation_port,
-            require_sanctioned_external_work_mutations=True,
-            environment=environment,
-            immutable_policy_bundle=immutable_policy_bundle,
-        )
+    injection = replace(
+        strict_external_work_host_agent_injection_from_runtime(host_runtime),
+        environment=environment,
+        immutable_policy_bundle=immutable_policy_bundle,
+        governance_service=governance_service,
+        trace_db_path=trace_db_path,
+    )
     wrap = build_strict_external_work_authoritative_factory_wrapper(
         injection,
         composition=bundle.composition,
@@ -102,6 +104,8 @@ def reproject_registry_with_strict_sanctioned_external_work(
     manifest: ApplicationManifest,
     environment: ApplicationEnvironmentProfile | None = None,
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
+    governance_service: GovernanceService | None = None,
+    trace_db_path: Path | None = None,
 ) -> MaterializedRegistryProjection:
     """Materialize one authoritative registry using host-injected AC3 factory only."""
     decorated = build_strict_sanctioned_external_work_runtime_agent_factory_resolver(
@@ -111,6 +115,8 @@ def reproject_registry_with_strict_sanctioned_external_work(
         manifest=manifest,
         environment=environment,
         immutable_policy_bundle=immutable_policy_bundle,
+        governance_service=governance_service,
+        trace_db_path=trace_db_path,
     )
     reprojection_bundle = RegistryProjectionInputBundle(
         runtime_revision=bundle.runtime_revision,
@@ -124,16 +130,13 @@ def reproject_registry_with_strict_sanctioned_external_work(
         roster_contract_authority=bundle.roster_contract_authority,
     )
     projection = build_registry_projection(reprojection_bundle)
-    serving_injection = strict_external_work_host_agent_injection_from_runtime(host_runtime)
-    if environment is not None or immutable_policy_bundle is not None:
-        serving_injection = StrictExternalWorkHostAgentInjection(
-            external_work=serving_injection.external_work,
-            authorization_boundary=serving_injection.authorization_boundary,
-            sanctioned_operation_port=serving_injection.sanctioned_operation_port,
-            require_sanctioned_external_work_mutations=True,
-            environment=environment,
-            immutable_policy_bundle=immutable_policy_bundle,
-        )
+    serving_injection = replace(
+        strict_external_work_host_agent_injection_from_runtime(host_runtime),
+        environment=environment,
+        immutable_policy_bundle=immutable_policy_bundle,
+        governance_service=governance_service,
+        trace_db_path=trace_db_path,
+    )
     rebind_strict_external_work_serving_runtime_materialization(
         agent_registry=projection.agent_registry,
         build_context=reprojection_bundle.build_context,

@@ -53,6 +53,7 @@ from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import 
     repo_root,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
@@ -202,7 +203,11 @@ def _simulate_process_runtime_restart(session: StrictProductionServingSession) -
     session._closed = True
 
 
-def _build_strict_http_app(d4, session: StrictProductionServingSession) -> tuple[FastAPI, str]:
+def _build_strict_http_app(
+    d4,
+    session: StrictProductionServingSession,
+    tmp_path: Path,
+) -> tuple[FastAPI, str]:
     env = session.environment
     tenant_id = env.application_environment_id
     settings = with_qualified_strict_external_work_provider_pin(
@@ -215,6 +220,7 @@ def _build_strict_http_app(d4, session: StrictProductionServingSession) -> tuple
                 include_task_control=False,
                 default_agent_id="search",
                 runtime_policy_bundle=_gr6_production_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=tenant_id,
             wrong_tenant_id=f"{tenant_id}-unauthorized-caller",
@@ -328,7 +334,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
         assert session.serving_runtime_handoff is not None
         assert_identity_continuity(session, revision_id=revision_id)
         _attest_handoff_unit(session, adapter)
-        app, run_url = _build_strict_http_app(d4, session)
+        app, run_url = _build_strict_http_app(d4, session, tmp_path)
         _strict_http_get_ok(monkeypatch, app, run_url, environment.application_environment_id)
     finally:
         if not session._closed:
@@ -405,7 +411,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
         resolver = handoff.runtime_agent_factory_resolver
         assert isinstance(resolver, VenvBundleRuntimeAgentFactoryResolver)
         _attest_handoff_unit(session_after, adapter)
-        app, run_url = _build_strict_http_app(d4, session_after)
+        app, run_url = _build_strict_http_app(d4, session_after, tmp_path)
         _strict_http_get_ok(
             monkeypatch,
             app,

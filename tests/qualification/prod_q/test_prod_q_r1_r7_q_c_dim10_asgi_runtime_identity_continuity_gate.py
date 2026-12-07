@@ -10,20 +10,14 @@ from __future__ import annotations
 
 import concurrent.futures
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
-from dataclasses import replace
-from typing import Final, Iterator
+from dataclasses import dataclass, replace
+from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.host.strict_production_serving import (
-    create_governed_contractor_strict_production_asgi_app,
-)
 from intergrax.agent_distribution.activation_domain_coordinator import (
     ServingExecutionAdmissionRequest,
 )
@@ -54,13 +48,15 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
-    with_qualified_strict_external_work_provider_pin,
-)
+from starlette.testclient import TestClient
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     assert_identity_continuity,
     load_d4_launcher_module,
     repo_root,
+)
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     strict_http_auth_headers,
@@ -73,6 +69,11 @@ from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admissio
     _patch_gca_strict_http_wiring,
     _physical_in_flight,
     _run_request_json,
+)
+
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
 )
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
@@ -228,6 +229,7 @@ def _dim10_http_fixture(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_gr6_production_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=tenant_id,
                 wrong_tenant_id=f"{tenant_id}-unauthorized-caller",
@@ -273,11 +275,7 @@ def _exercise_handoff_resolver_resolve_factory_observation(
         revision_id,
     )
     assert projection_input is not None
-    enabled_entries = [
-        entry
-        for entry in projection_input.effective_roster.entries
-        if entry.effective_enablement
-    ]
+    enabled_entries = [entry for entry in projection_input.effective_roster.entries if entry.effective_enablement]
     assert enabled_entries, "expected at least one enabled roster agent for resolver exercise"
     entry = enabled_entries[0]
     factory_reference = factory_reference_for_roster_entry(
@@ -301,10 +299,7 @@ def _assert_observations_match_handoff(
         assert observed.application_id == handoff_identity.application_id
         assert observed.application_environment_id == handoff_identity.application_environment_id
         assert observed.runtime_revision_id == handoff_identity.runtime_revision_id
-        assert (
-            observed.materialization_artifact_digest
-            == handoff_identity.materialization_artifact_digest
-        )
+        assert observed.materialization_artifact_digest == handoff_identity.materialization_artifact_digest
 
 
 def test_c_dim10_01_positive_resolver_continuity_through_http(
@@ -406,9 +401,7 @@ def test_c_dim10_03_wrong_serving_unit_fail_closed_before_execution(
             admission.admit_execution(wrong_unit)
 
         inner_mock = AsyncMock(return_value=_completed_task_result())
-        deployment_instance_store = (
-            fixture.session.lifecycle.lifecycle_services.deployment_instance_store
-        )
+        deployment_instance_store = fixture.session.lifecycle.lifecycle_services.deployment_instance_store
         instance = deployment_instance_store.get_instance(
             fixture.application_id,
             fixture.application_environment_id,
@@ -516,15 +509,19 @@ def test_c_dim10_05_http_serving_unit_admission_matches_handoff_identity(
             return _completed_task_result()
 
         assert _physical_in_flight(fixture.adapter, fixture.unit_ref) == 0
-        with patch.object(
-            coordinator,
-            "coordinate_physical_execution_reservation",
-            side_effect=_recording_coordinate_physical_execution_reservation,
-        ), patch.object(
-            StoreBackedColocatedServingUnitExecutionAdmission,
-            "admit_execution",
-            _recording_admit,
-        ), patch(_INNER_DELEGATE, side_effect=_inner_once):
+        with (
+            patch.object(
+                coordinator,
+                "coordinate_physical_execution_reservation",
+                side_effect=_recording_coordinate_physical_execution_reservation,
+            ),
+            patch.object(
+                StoreBackedColocatedServingUnitExecutionAdmission,
+                "admit_execution",
+                _recording_admit,
+            ),
+            patch(_INNER_DELEGATE, side_effect=_inner_once),
+        ):
             with TestClient(fixture.app) as client:
                 response = client.post(
                     fixture.run_url,

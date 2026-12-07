@@ -63,6 +63,7 @@ from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import 
     repo_root,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
@@ -347,6 +348,7 @@ def _build_strict_http_fixture(
                 include_task_control=False,
                 default_agent_id="search",
                 runtime_policy_bundle=_gr6_production_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=tenant_id,
             wrong_tenant_id=f"{tenant_id}-unauthorized-caller",

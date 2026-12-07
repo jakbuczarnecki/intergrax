@@ -222,6 +222,9 @@ from intergrax.runtime.governance.orchestration_governance_evidence_composition 
     build_orchestration_governance_evidence_recorder,
     require_strict_orchestration_governance_evidence_persistence,
 )
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+)
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -346,6 +349,7 @@ def build_harness_host_runtime(
     disable_human_decision_persistence: bool = False,
     runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
+    post_run_governance: PostRunGovernanceBinding | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -651,6 +655,8 @@ def build_harness_host_runtime(
         disable_human_decision_persistence=disable_human_decision_persistence,
         disable_task_memory_persistence=production_mode and task_memory.store is None,
     )
+    if post_run_governance is not None:
+        orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
     orchestration = materialize_host_orchestration_backend(
         resolved_registry,
         orchestration_spec,

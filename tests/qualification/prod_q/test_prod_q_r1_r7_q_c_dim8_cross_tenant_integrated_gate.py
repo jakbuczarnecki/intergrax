@@ -57,6 +57,7 @@ from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import 
     repo_root,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
@@ -350,6 +351,7 @@ def test_c_dim8_01_valid_tenant_b_activation_serving_and_http_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_execution_tenant,
                 wrong_tenant_id=_TENANT_A,
@@ -567,6 +569,7 @@ def test_c_dim8_04_cross_tenant_http_denied_before_inner_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_execution_tenant,
                 wrong_tenant_id=_TENANT_A,
@@ -707,6 +710,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
                 include_task_control=False,
                 default_agent_id="search",
                 runtime_policy_bundle=_test_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=authoritative_execution_tenant,
             wrong_tenant_id=_TENANT_A,

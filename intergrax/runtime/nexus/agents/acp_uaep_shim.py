@@ -48,6 +48,10 @@ def apply_host_tool_invoker_to_runtime_context(
     registry = resolve_tool_registry(tool_invoker)
     if registry is None:
         return
+    # The context-built invoker owns a non-daemon admission thread: release it before replacing.
+    replaced = runtime_context.config.tool_invoker
+    if replaced is not None and replaced is not tool_invoker and runtime_context.tool_invoker_close_on_context_close:
+        replaced.close()
     runtime_context.config.tool_registry = registry
     runtime_context.config.tool_invoker = tool_invoker
     runtime_context.tool_invoker_close_on_context_close = False

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
@@ -68,6 +69,7 @@ class StrictExternalWorkHostAgentInjection:
     environment: ApplicationEnvironmentProfile | None = None
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None
     governance_service: GovernanceService | None = None
+    trace_db_path: Path | None = None
 
 
 def strict_external_work_host_agent_injection_from_runtime(
@@ -148,6 +150,7 @@ def _build_strict_runtime_materializer(
     composition: ApplicationCompositionContext | None,
     authorization_boundary: MeaningfulSideEffectAuthorizationBoundary,
     governance_service: GovernanceService | None,
+    trace_db_path: Path | None,
 ) -> Callable[[RuntimeRequest, LLMAdapter | None], RuntimeContext]:
     def _materialize(
         request: RuntimeRequest,
@@ -196,6 +199,8 @@ def _build_strict_runtime_materializer(
             if host_plane is not None:
                 extras["memory_control_plane"] = host_plane
             config.tool_wiring_context = replace(config.tool_wiring_context, **replace_kwargs)
+        if trace_db_path is not None:
+            config.trace_db_path = str(trace_db_path)
         prompt_registry = resolve_prompt_registry(environment.prompt_profile)
         return RuntimeContext.build(
             config=config,
@@ -240,6 +245,7 @@ def _build_strict_host_runtime_materialization(
         composition=composition,
         authorization_boundary=injection.authorization_boundary,
         governance_service=injection.governance_service,
+        trace_db_path=injection.trace_db_path,
     )
     return StrictExternalWorkHostRuntimeMaterialization(
         authority=authority,

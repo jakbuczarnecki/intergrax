@@ -9,20 +9,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.agent_builders import (
-    build_governed_contractor_agent_builders,
-)
-from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
-    compose_governed_contractor_host_runtime,
-)
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.main import create_governed_contractor_process_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
 )
@@ -42,16 +28,16 @@ from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
     ExecutionContinuationErrorCode,
 )
+from intergrax.runtime.execution.continuation.durability_policy import (
+    validate_execution_continuation_for_composition,
+)
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
 )
 from intergrax.runtime.execution.continuation.persistence import (
     InMemoryExecutionContinuationStateStore,
 )
-from intergrax.runtime.execution.continuation.durability_policy import (
-    validate_execution_continuation_for_composition,
-)
-from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+from starlette.testclient import TestClient
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
@@ -59,6 +45,20 @@ from testing_support.host_fixture_wiring import (
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
 )
+from tests.unit.applications.ac3_projection_helpers import build_test_registry_projection
+
+from governed_contractor_application.host.agent_builders import (
+    build_governed_contractor_agent_builders,
+)
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    compose_governed_contractor_host_runtime,
+)
+from governed_contractor_application.host.main import create_governed_contractor_process_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = [pytest.mark.unit]
 
@@ -104,14 +104,15 @@ def _host_runtime_for_startup(settings: GovernedContractorBackendSettings):
     from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
         _test_policy_bundle,
     )
+    from intergrax.contracts.execution_identity import mint_task_id
+    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
     from external_contractor_adapter.tests.fakes.deterministic_external_work import (
         DeterministicExternalWorkFake,
     )
     from governed_contractor_application.host.collaborative_work_local_fixture import (
         build_in_memory_collaborative_work_repositories,
     )
-    from intergrax.contracts.execution_identity import mint_task_id
-    from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
 
     fake = DeterministicExternalWorkFake()
     cw = build_in_memory_collaborative_work_repositories()
@@ -148,7 +149,14 @@ def test_sanctioned_process_app_real_harness_startup(
         tmp_path,
         continuation_store=continuation_store,
     )
-    settings = GovernedContractorBackendSettings.from_env()
+    from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+        strict_post_run_governance_settings_fields,
+    )
+
+    settings = replace(
+        GovernedContractorBackendSettings.from_env(),
+        **strict_post_run_governance_settings_fields(tmp_path),
+    )
     host_runtime = _host_runtime_for_startup(settings)
     manifest = build_governed_contractor_manifest()
     env = build_governed_contractor_environment_profile(settings)
