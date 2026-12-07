@@ -82,6 +82,7 @@ def test_consumer_contract_fields_are_stable() -> None:
             "authorizes_promotion",
             "tenant_id",
             "scenario_ref",
+            "policy_digest",
             "decision",
             "resource_recommendation",
         ),
@@ -202,6 +203,15 @@ async def test_governed_operations_and_w7_evidence() -> None:
     for weak in (None, _w7(evidence_class=ConsumerEvidenceClass.SYNTHETIC), _w7(protocol_approved=False)):
         assert _gaps(mapped(weak), IntelligencePackage.II_W7_06) == ("w7_measured_evidence_under_approved_protocol",)
     assert _gaps(mapped(_w7(), (activation.operation_id,)), IntelligencePackage.II_W7_06) == ("rollback_evidence",)
+    shadow = world.evidence.stages[promotion_lab.PromotionStage.SHADOW]
+    assert _gaps(mapped(_w7(), (shadow,)), IntelligencePackage.II_W7_06) == (
+        "promotion_evidence",
+        "rollback_evidence",
+    )
+    assert _gaps(mapped(_w7(), (shadow, rollback.operation_id)), IntelligencePackage.II_W7_06) == (
+        "promotion_evidence",
+        "rollback_evidence",
+    )
     with pytest.raises(ConsumerContractError):
         mapped(_w7(tenant_id="tenant-b"))
     with pytest.raises(ConsumerContractError):
@@ -220,6 +230,8 @@ def test_recommendations_count_only_when_evidence_backed() -> None:
     )
     abstained = AdasResourceRecommendation(None, None, None, None, (), "no verified success")
     archive = experience_lab.InMemoryAgentDesignArchive()
-    for recommendation, expected in ((backed, EvidenceSupply.SUPPLIED), (abstained, EvidenceSupply.MISSING)):
+    hollow = AdasResourceRecommendation(None, None, None, None, ())
+    cases = ((backed, EvidenceSupply.SUPPLIED), (abstained, EvidenceSupply.MISSING), (hollow, EvidenceSupply.MISSING))
+    for recommendation, expected in cases:
         result = map_intelligence_evidence(archive=archive, recommendations=(recommendation,), **_SCOPE)
         assert _supply(result)[IntelligencePackage.II_W7_04] is expected

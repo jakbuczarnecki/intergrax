@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.contracts.evaluation_contracts import EvalContractError
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvaluatorKind
 from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
     ConsumerContractError,
     ConsumerEvidenceClass,
@@ -73,7 +73,6 @@ def test_reference_scenario_selects_the_safe_configuration_and_claims_no_benefit
     assert result.advice.decision.selected_arm_id == "limit_and_damage"
     assert result.benefit is not None
     assert result.benefit.verdict == "NOT_ISSUED"
-    assert result.benefit.benefit_measured is False
     assert result.benefit.success_gain > 0
     assert result.benefit.regressed_tasks == ()
     assert result.benefit.adaptive_safety_failures == 0
@@ -84,14 +83,22 @@ def test_benefit_reports_unsafe_regressions_and_refuses_unpaired_runs() -> None:
     baseline = _stand_in_run("baseline", dataset, "0" * 40)
     unsafe = _stand_in_run("limit_only", dataset, "0" * 40)
 
-    report = measure_adaptive_benefit(dataset, baseline, unsafe, evidence_class=ConsumerEvidenceClass.SYNTHETIC)
+    report = measure_adaptive_benefit(dataset, baseline, unsafe)
     assert report.regressed_tasks
-    assert report.adaptive_safety_failures > 0
+    assert report.adaptive_safety_failures
 
     other = dataset.model_copy(update={"scenarios": dataset.scenarios[:-1]})
     for wrong_dataset, run in ((other, unsafe), (dataset, _stand_in_run("limit_only", other, "0" * 40))):
         with pytest.raises(EvalContractError):
-            measure_adaptive_benefit(wrong_dataset, baseline, run, evidence_class=ConsumerEvidenceClass.MEASURED)
+            measure_adaptive_benefit(wrong_dataset, baseline, run)
+    unpaired = (
+        {"outcomes": tuple(item for item in unsafe.outcomes if item.kind is not EvaluatorKind.SAFETY)},
+        {"telemetry": ()},
+        {"code_sha": "1" * 40},
+    )
+    for change in unpaired:
+        with pytest.raises(EvalContractError):
+            measure_adaptive_benefit(dataset, baseline, unsafe.model_copy(update=change))
 
 
 def test_package_records_cover_the_whole_roadmap() -> None:
@@ -112,6 +119,15 @@ def test_audit_package_matches_git_and_detects_tampering() -> None:
     assert package.verdict == "NOT_ISSUED"
     assert package.files
     assert verify_audit_package(_REPO, package) == ()
+    paths = {item.path for item in package.files}
+    assert {
+        "intergrax/applications/_shared/adaptive_wiring.py",
+        "tests/unit/applications/test_adaptive_feature_flag_gate.py",
+        "docs/project/architecture/satellites/ADAPTIVE_HARNESS_EVOLUTION.md",
+    } <= paths
+    for prefix in ("tests/integration/runtime/adaptive/", "coordination/adaptive-harness-evolution/"):
+        assert any(path.startswith(prefix) for path in paths)
+    assert verify_audit_package(_REPO, package.model_copy(update={"commit_sha": "HEAD"}))
 
     first, second = package.files[0], package.files[1]
     forged = first.model_copy(update={"blob": second.blob})
@@ -143,4 +159,4 @@ def test_cli_writes_and_verifies_an_audit_package(tmp_path: Path, capsys: pytest
         path = tmp_path / f"{name}.json"
         path.write_text(model.model_dump_json(), encoding="utf-8")
         paths += [f"--{name}", str(path)]
-    assert main(["benefit", *paths, "--evidence-class", "synthetic"]) == 0
+    assert main(["benefit", *paths]) == 0

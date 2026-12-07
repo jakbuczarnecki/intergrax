@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import select_among_candidates
 from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
     ConsumerContractError,
@@ -26,7 +27,10 @@ from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
 
 @dataclass(frozen=True, slots=True)
 class ScenarioResourceQuestion:
-    """Trials and admitted capabilities for an advisory model and tool recommendation."""
+    """Trials and admitted capabilities for an advisory model and tool recommendation.
+
+    Trials carry no tenant: their binding to the request tenant is asserted by the caller.
+    """
 
     trials: Sequence[AdasTaskTrial]
     admitted_models: frozenset[str]
@@ -67,6 +71,7 @@ def advise_scenario_design(
     return ScenarioDesignAdvice(
         tenant_id=request.tenant_id,
         scenario_ref=request.scenario_ref,
+        policy_digest=stable_payload_hash(request.policy.model_dump(mode="json")),
         decision=decision,
         resource_recommendation=recommendation,
     )

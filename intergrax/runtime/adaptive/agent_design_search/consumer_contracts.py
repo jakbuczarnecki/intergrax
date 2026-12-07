@@ -48,6 +48,7 @@ class ScenarioDesignAdvice(_Frozen):
     authorizes_promotion: Literal[False] = False
     tenant_id: str
     scenario_ref: str
+    policy_digest: str
     decision: SelectionDecision
     resource_recommendation: AdasResourceRecommendation | None = None
 

@@ -21,11 +21,17 @@ ROADMAP = "docs/project/maintainers/plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.
 REGISTER = "docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md"
 SCOPE = (
     "intergrax/runtime/adaptive",
+    "intergrax/applications/_shared",
     "tests/unit/runtime/adaptive",
+    "tests/unit/applications",
+    "tests/integration/runtime/adaptive",
+    "tests/acceptance/adaptive",
     "tests/unit/qualification",
     "scripts/qualification",
     "docs/project/maintainers/qualification",
     "docs/project/maintainers/plans/satellites",
+    "docs/project/architecture",
+    "coordination/adaptive-harness-evolution",
     "governance/mandates/M-004.yaml",
 )
 # Shared trees hold other programs' files; only AHE and adaptive paths belong to this audit.
@@ -115,6 +121,8 @@ def verify_audit_package(repo: Path, package: AuditPackage, scope: Sequence[str]
     problems = [f"not in commit: {path}" for path in sorted(claimed.keys() - real.keys())]
     problems += [f"omitted: {path}" for path in sorted(real.keys() - claimed.keys())]
     problems += [f"content differs: {p}" for p in sorted(claimed.keys() & real.keys()) if claimed[p] != real[p]]
+    if package.commit_sha != actual.commit_sha:
+        problems.append("commit_sha is not the full id of a commit")
     if package.packages != actual.packages:
         problems.append("package records differ from the committed register")
     if len(claimed) != len(package.files):

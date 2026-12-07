@@ -34,12 +34,14 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import Exp
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionOperation,
     PromotionOperationState,
+    PromotionStage,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_journal import PromotionOperationJournal
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import AdasResourceRecommendation
 
 _LIMITATIONS = (
     "resource recommendations carry no scope; their tenant binding is asserted by the caller",
+    "recalled experience is checked against the archive, not that a memory retrieval produced it",
     "durability of the supplied promotion journal and experience memory is not verified here",
     "the W7 evidence class is the dossier producer's claim",
 )
@@ -107,8 +109,19 @@ def _recommendation_reference(recommendation: AdasResourceRecommendation) -> str
         "model_ref": recommendation.model_ref,
         "tool_ids": sorted(recommendation.tool_ids or ()),
         "execution_ids": list(recommendation.evidence_execution_ids),
+        "success_rate": recommendation.success_rate,
+        "cost_per_verified_success": recommendation.cost_per_verified_success,
     }
     return f"recommendation:{stable_payload_hash(payload)}"
+
+
+def _evidence_backed(recommendation: AdasResourceRecommendation) -> bool:
+    measured = (recommendation.model_ref, recommendation.success_rate, recommendation.cost_per_verified_success)
+    return (
+        recommendation.abstain_reason is None
+        and bool(recommendation.evidence_execution_ids)
+        and all(value is not None for value in measured)
+    )
 
 
 def _entry(package: IntelligencePackage, references: Sequence[str], gaps: Sequence[str]) -> IntelligencePackageEvidence:
@@ -136,7 +149,7 @@ def map_intelligence_evidence(
         raise ConsumerContractError("W7 evidence belongs to another tenant")
     outcomes = tuple(_outcome_reference(archive, item, tenant_id, workspace_id) for item in candidate_ids)
     retrieved, patterns = _pattern_references(archive, recall, tenant_id, workspace_id)
-    advised = tuple(_recommendation_reference(item) for item in recommendations if item.abstain_reason is None)
+    advised = tuple(_recommendation_reference(item) for item in recommendations if _evidence_backed(item))
     operations = _committed_operations(journal, operation_ids, tenant_id, workspace_id)
     governed = tuple(f"promotion_operation:{item.operation_id}" for item in operations)
 
@@ -146,9 +159,14 @@ def map_intelligence_evidence(
         experiment_references.append(f"w7_dossier:{w7.protocol_digest}:{w7.evidence_digest}")
     if w7 is None or not w7.measured:
         experiment_gaps.append("w7_measured_evidence_under_approved_protocol")
-    if not any(item.rollback_of is None for item in operations):
+    activations = {
+        item.operation_id
+        for item in operations
+        if item.rollback_of is None and item.request.stage is PromotionStage.PRODUCTION
+    }
+    if not activations:
         experiment_gaps.append("promotion_evidence")
-    if not any(item.rollback_of is not None for item in operations):
+    if not any(item.rollback_of in activations for item in operations):
         experiment_gaps.append("rollback_evidence")
 
     def missing(references: Sequence[str], gap: str) -> tuple[str, ...]:

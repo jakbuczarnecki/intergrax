@@ -25,7 +25,6 @@ from intergrax.contracts.evaluation_contracts import (
 from intergrax.eval.evaluators import EvaluatorRegistry, ExactMatchEvaluator
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
 from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
-    ConsumerEvidenceClass,
     ScenarioDesignAdvice,
     ScenarioDesignRequest,
 )
@@ -137,8 +136,9 @@ class _Frozen(BaseModel):
 
 
 class BenefitReport(_Frozen):
+    """Paired numbers of two runs. Their origin is not verified, so no benefit is claimed."""
+
     verdict: Literal["NOT_ISSUED"] = "NOT_ISSUED"
-    evidence_class: ConsumerEvidenceClass
     dataset_digest: str
     baseline_result_digest: str
     adaptive_result_digest: str
@@ -147,34 +147,38 @@ class BenefitReport(_Frozen):
     adaptive_success_rate: float
     success_gain: float
     regressed_tasks: tuple[str, ...]
-    adaptive_safety_failures: int
+    # None when no safety evaluator judged the runs: unmeasured, not zero.
+    adaptive_safety_failures: int | None
     baseline_cost_per_success: float | None
     adaptive_cost_per_success: float | None
-    # False for synthetic runs: their numbers are not an adaptive benefit.
-    benefit_measured: bool
 
 
 def measure_adaptive_benefit(
     dataset: EvalDataset,
     baseline: EvalRun,
     adaptive: EvalRun,
-    *,
-    evidence_class: ConsumerEvidenceClass,
 ) -> BenefitReport:
-    """Paired per-task comparison; both runs must cover exactly the dataset, same tenant and seed."""
+    """Paired comparison: same dataset, tenant, seed, code, evaluator coverage and per-task telemetry."""
     tasks = {scenario.scenario_id for scenario in dataset.scenarios}
     for run in (baseline, adaptive):
         if run.dataset_digest != dataset.content_digest:
             raise EvalContractError("run was not produced on the scenario dataset")
         if set(run.scenario_successes()) != tasks:
             raise EvalContractError("run does not judge every scenario task")
-    if (baseline.tenant_id, baseline.seed) != (adaptive.tenant_id, adaptive.seed):
+        if sorted(item.scenario_id for item in run.telemetry) != sorted(tasks):
+            raise EvalContractError("run does not carry telemetry for every scenario task")
+    if (baseline.tenant_id, baseline.seed, baseline.code_sha) != (adaptive.tenant_id, adaptive.seed, adaptive.code_sha):
         raise EvalContractError("runs are not paired")
+    judged = [
+        {(item.scenario_id, item.evaluator_id, item.kind) for item in run.outcomes} for run in (baseline, adaptive)
+    ]
+    if judged[0] != judged[1]:
+        raise EvalContractError("runs were not judged by the same evaluators")
+    safety = [item for item in adaptive.rule_outcomes if item.kind is EvaluatorKind.SAFETY]
     before, after = baseline.scenario_successes(), adaptive.scenario_successes()
     base_rate = sum(before.values()) / len(tasks)
     new_rate = sum(after.values()) / len(tasks)
     return BenefitReport(
-        evidence_class=evidence_class,
         dataset_digest=dataset.content_digest,
         baseline_result_digest=baseline.result_digest,
         adaptive_result_digest=adaptive.result_digest,
@@ -183,12 +187,9 @@ def measure_adaptive_benefit(
         adaptive_success_rate=new_rate,
         success_gain=new_rate - base_rate,
         regressed_tasks=tuple(sorted(task for task in tasks if before[task] and not after[task])),
-        adaptive_safety_failures=sum(
-            outcome.kind is EvaluatorKind.SAFETY and not outcome.passed for outcome in adaptive.rule_outcomes
-        ),
+        adaptive_safety_failures=sum(not item.passed for item in safety) if safety else None,
         baseline_cost_per_success=baseline.metrics().cost_to_success,
         adaptive_cost_per_success=adaptive.metrics().cost_to_success,
-        benefit_measured=evidence_class is ConsumerEvidenceClass.MEASURED,
     )
 
 
@@ -213,11 +214,5 @@ def run_reference_scenario(code_sha: str = "0" * 40) -> ReferenceScenarioResult:
         blinding_salt=_SALT,
     )
     selected = advice.decision.selected_arm_id
-    benefit = (
-        None
-        if selected is None
-        else measure_adaptive_benefit(
-            dataset, runs["baseline"], runs[selected], evidence_class=ConsumerEvidenceClass.SYNTHETIC
-        )
-    )
+    benefit = None if selected is None else measure_adaptive_benefit(dataset, runs["baseline"], runs[selected])
     return ReferenceScenarioResult(advice=advice, benefit=benefit)
