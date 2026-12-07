@@ -1,7 +1,7 @@
 # T-IGX-234-A | BV-03: publish the R3 README and reconcile the public documentation contract
 
 Implementer session: local_7498cdd3-a51f-4606-aa99-2a9271983cbb
-Mandate: governance/mandates/M-000.yaml
+Mandate: governance/mandates/M-007.yaml
 Base: origin/development 33c9ce076
 
 ## Scope
