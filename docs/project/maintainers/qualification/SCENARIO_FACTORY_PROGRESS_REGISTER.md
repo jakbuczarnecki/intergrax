@@ -1,0 +1,67 @@
+# SCENARIO-FACTORY-X progress register (CANDIDATE)
+
+**Status: CANDIDATE. Not accepted. Authorizes nothing.**
+
+**Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+
+Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source. Merge SHAs are those recorded in [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md) and the [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md); they were not re-qualified here.
+
+## 1. Programme flags
+
+| Flag | Value |
+|---|---|
+| `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
+| `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
+| `IMPLEMENTATION_AUTHORIZED` | NO |
+| ARCH-FREEZE | Closure not confirmed (`FREEZE_CERTIFICATION_SHA` not set in the ARCH-FREEZE ladder) |
+| GATE-SFX-ENTRY | Not met |
+| GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
+| GATE-SFX-FULL | Not met |
+| SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |
+| ADR-SFX-001..006 | All Proposed |
+
+**Pending adoption (not a gate, not a unit blocker):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work has recorded owner acceptance (T-IGX-079-F R8); the adoption (II-W0-06 / IX-R02, including II-FIND-11/12) is not executed and the gate is not reached ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10).
+
+## 2. Reporting waves
+
+"Published" means documents are on `development`. It is not delivered runtime functionality. Waves are a reporting grouping only; blockers belong to units ([roadmap section 4](SCENARIO_FACTORY_ROADMAP.md#4-canonical-product-graph)).
+
+| Wave | Historical units | Documentation | Runtime / product | Open |
+|---|---|---|---|---|
+| W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
+| W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody |
+| R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
+| W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
+| W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
+| W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SFX-05 for SFX-U17; OD-SEF-R2 for SFX-U23 |
+| W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
+| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody |
+| W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; C-ECAP-01; OD-SFX-11 |
+
+## 3. Milestones
+
+| Milestone | Units | State |
+|---|---|---|
+| M1 Core Product Foundation | SFX-U01..U06 | Not started |
+| M2 REF-1 ASSISTED SANDBOX POC | SFX-U19 | Not started |
+| M3 REF-1 BOUNDED AUTONOMOUS POC | SFX-U25 | Not started; not activatable |
+| M4 Full Qualification | SFX-U36 | Not started |
+| M5 SCENARIO-FACTORY-X CLOSED | SFX-U37 | Not started |
+
+All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
+
+## 4. Findings kept on record
+
+| Finding | State |
+|---|---|
+| `F-GOV-01` | `OPERATOR_ACCEPTED_WITH_FINDING` ([record](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md), not signed) |
+| `G6_GOVERNANCE_VERDICT` | `NONCOMPLIANT` |
+| F-R1-01, F-ATTR-01 | Open, LOW |
+| T-IGX-070-A, T-IGX-070-C ticket lifecycle | `plan_pending` in the ticket files |
+| II-FIND-11 (T-IGX-070-C digest mismatch `5b15f41e…` vs `7c039ad2…`) | Reconciliation contract accepted (R10); not executed; signed OD-SFX-R2 preserved |
+| II-FIND-12 ("sole mandatory predecessor" of SCENARIO-GATE in the [wave 6 packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md)) | Wording "required, not only" accepted (R11); edit open |
+
+## 5. Maintenance rule
+
+This register records observed state only. A change of state needs a source record (merge SHA, signed decision, qualification evidence). Updating it grants nothing.
