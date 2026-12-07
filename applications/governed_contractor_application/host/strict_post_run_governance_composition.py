@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.runtime.execution.run_trace_store_factories import create_sqlite_run_trace_store
 from intergrax.runtime.governance.history_evaluator import HistoryAwareEvaluator
 from intergrax.runtime.governance.history_policy_config import HistoryPolicyConfig
 from intergrax.runtime.governance.policy_actions import (
@@ -25,7 +26,6 @@ from intergrax.runtime.governance.production_governance_composition import (
 from intergrax.runtime.governance.sqlite_execution_metrics_store import (
     SQLiteExecutionMetricsStore,
 )
-from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.persisted_trace_event_store import PersistedRunTraceEventStore
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
@@ -85,7 +85,7 @@ def compose_strict_post_run_governance_binding(
     run_record_store = SQLiteRunRecordStore(str(paths.run_record_db_path), tenant_id=tenant_id)
     replay_engine = ReplayEngine(
         run_record_store,
-        PersistedRunTraceEventStore(SQLiteRunTraceStore(paths.trace_db_path)),
+        PersistedRunTraceEventStore(create_sqlite_run_trace_store(paths.trace_db_path)),
         SQLiteReplayArtifactStore(str(paths.run_record_db_path), tenant_id=tenant_id),
     )
     return compose_post_run_governance_binding(
