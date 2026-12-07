@@ -64,7 +64,7 @@ from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admissio
     _INNER_DELEGATE,
     _RUN_ROUTE_SUFFIX,
     _gr6_production_policy_bundle,
-    _patch_gca_strict_http_wiring,
+    _patch_gca_strict_http_wiring_for_tmp_path,
     _run_request_json,
 )
 
@@ -308,7 +308,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
 
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim13-01-baseline"
     storage, adapter, governance, composition_builder, stores = _activate_durable_traffic_serving(
@@ -355,7 +355,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
 
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim13-02-recovery"
     storage, adapter, governance, composition_builder, stores = _activate_durable_traffic_serving(
@@ -485,7 +485,7 @@ def test_c_dim13_05_recovery_reconciliation_idempotent(
 
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    _patch_gca_strict_http_wiring(monkeypatch, d4)
+    _patch_gca_strict_http_wiring_for_tmp_path(monkeypatch, d4, tmp_path)
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim13-05-idempotent"
     storage, adapter, governance, composition_builder, stores = _activate_durable_traffic_serving(

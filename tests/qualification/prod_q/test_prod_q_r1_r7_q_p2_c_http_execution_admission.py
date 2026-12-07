@@ -136,8 +136,7 @@ def _isolate_production_process_lifecycle_slot() -> None:
         active_after.close_process_resources()
 
 
-@pytest.fixture(autouse=True)
-def _p2c_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+def _install_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
     from intergrax.contracts.observability_export import (
         OtlpExportConfiguration,
         OtlpTransportPort,
@@ -157,6 +156,11 @@ def _p2c_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
         return recording
 
     monkeypatch.setattr(otlp_transport, "OtlpTransport", _recording_factory)
+
+
+@pytest.fixture(autouse=True)
+def _p2c_recording_otlp_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_recording_otlp_transport(monkeypatch)
 
 
 def test_p2c_g00_qualification_baseline_ancestor() -> None:
@@ -246,6 +250,13 @@ def _patch_gca_strict_http_wiring(
     environment_profile_builder,
 ) -> None:
     """AC3-aligned manifest (D4) + wiring-safe env; canonical package closure unfiltered."""
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv(
+        "INTERGRAX_SLACK_SIGNING_SECRET",
+        "eqo-p2c-synthetic-qualification-secret",
+    )
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
+    _install_recording_otlp_transport(monkeypatch)
     d4._patch_gca_manifest_for_ac3_serving(monkeypatch)
     for module in (
         "governed_contractor_application.host.main",
@@ -259,6 +270,22 @@ def _patch_gca_strict_http_wiring(
             f"{module}.build_governed_contractor_environment_profile",
             environment_profile_builder,
         )
+
+
+def _patch_gca_strict_http_wiring_for_tmp_path(
+    monkeypatch: pytest.MonkeyPatch,
+    d4,
+    tmp_path,
+) -> None:
+    """Strict HTTP wiring with the canonical qualification profile, sandboxed under ``tmp_path``."""
+    _patch_gca_strict_http_wiring(
+        monkeypatch,
+        d4,
+        environment_profile_builder=lambda settings: _strict_http_environment_profile(
+            settings,
+            sandbox_root=tmp_path / "strict-http-sandbox",
+        ),
+    )
 
 
 def _physical_in_flight(
@@ -300,13 +327,6 @@ def _build_strict_http_fixture(
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
-    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
-    monkeypatch.setenv(
-        "INTERGRAX_SLACK_SIGNING_SECRET",
-        "eqo-p2c-synthetic-qualification-secret",
-    )
-    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
-
     sandbox_root = tmp_path / "p2c-guarded-sandbox"
     sandbox_root.mkdir(parents=True, exist_ok=True)
 
