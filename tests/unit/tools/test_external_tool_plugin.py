@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.examples.custom_echo import CustomEchoToolPlugin
 from intergrax.tools.examples.custom_echo.plugin import CUSTOM_ECHO_TOOL_ID, CustomEchoInput
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -14,11 +15,10 @@ from intergrax.tools.registry.plugin_register import register_tool_plugin
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
 
@@ -62,8 +62,6 @@ def test_external_tool_plugin_invokes_via_runtime_invoker() -> None:
 
 
 def test_external_side_effect_plugin_requires_enforcing_authorization() -> None:
-    from pydantic import BaseModel
-
     from intergrax.applications._shared.policy_wiring import wire_policy_bundle
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
@@ -73,6 +71,7 @@ def test_external_side_effect_plugin_requires_enforcing_authorization() -> None:
         MeaningfulSideEffectAuthorizationRequiredError,
     )
     from intergrax.tools.core.contracts import ToolContract
+    from pydantic import BaseModel
 
     class PluginInput(BaseModel):
         value: int
@@ -107,7 +106,11 @@ def test_external_side_effect_plugin_requires_enforcing_authorization() -> None:
         input=PluginInput(value=7),
     )
 
-    with canonical_execution_identity_scope(run_id):
+    with canonical_governed_execution_scope(
+        run_id,
+        governance_tenant_id="tenant-plugin",
+        governance_principal_id="principal-plugin",
+    ):
         with pytest.raises(MeaningfulSideEffectAuthorizationRequiredError):
             invoker.invoke(state=state, agent_id="agent", request=request)
 
@@ -119,7 +122,11 @@ def test_external_side_effect_plugin_requires_enforcing_authorization() -> None:
     allowed_state = build_runtime_state_for_tests(run_id=run_id)
     allowed_state.context.config.policy_bundle = wire_policy_bundle(allow_env)
 
-    with canonical_execution_identity_scope(run_id):
+    with canonical_governed_execution_scope(
+        run_id,
+        governance_tenant_id="tenant-plugin",
+        governance_principal_id="principal-plugin",
+    ):
         allowed = invoker.invoke(state=allowed_state, agent_id="agent", request=request)
 
     assert allowed.success is True
