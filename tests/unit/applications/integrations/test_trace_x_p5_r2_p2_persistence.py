@@ -5,11 +5,27 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.integrations.integration_configuration_provenance_reader import (
+    PinningStoreExecutionIntegrationConfigurationProvenanceReader,
+)
+from intergrax.applications._shared.integrations.persistence import (
+    DocumentStoreExecutionIntegrationConfigurationPinningStore,
+    DocumentStoreExistingCapabilityConfigurationOpportunityStore,
+    InMemoryExecutionIntegrationConfigurationPinningStore,
+    InMemoryExistingCapabilityConfigurationOpportunityStore,
+    KvExecutionIntegrationConfigurationPinningStore,
+    KvExistingCapabilityConfigurationOpportunityStore,
+    _provenance_index_kv_key,
+    _provenance_kv_key,
+    _subject_row_key,
+    decode_configuration_opportunity,
+    encode_integration_configuration_provenance,
+    wire_existing_capability_configuration_opportunity_store,
+)
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRisk
 from intergrax.contracts.execution_identity import (
     ExecutionId,
@@ -17,9 +33,6 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
     validate_execution_id,
-)
-from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
-    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
 )
 from intergrax.contracts.execution_integration_configuration_provenance import (
     ConfiguredIntegrationProvenanceSlice,
@@ -29,52 +42,39 @@ from intergrax.contracts.execution_integration_configuration_provenance import (
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+    DocumentQueryPageV1,
+    DocumentRecord,
+)
 from intergrax.integrations.contracts.execution_integration_configuration import (
     EffectiveIntegrationIdentity,
     IntegrationMaterializationKind,
+)
+from intergrax.integrations.contracts.execution_integration_configuration_pin_record import (
+    ExecutionIntegrationConfigurationRequirementRecoveryStaging,
 )
 from intergrax.integrations.contracts.execution_integration_configuration_pinning import (
     ExecutionIntegrationConfigurationPinningError,
     ExecutionIntegrationConfigurationPinningFailureReason,
 )
 from intergrax.integrations.contracts.existing_capability_configuration_opportunity import (
-    ConfigurationOpportunityRef,
     ExistingCapabilityConfigurationOpportunity,
     ExistingCapabilityConfigurationOpportunityLookupError,
     ExistingCapabilityConfigurationOpportunityLookupFailureReason,
     validate_configuration_opportunity_ref,
 )
-from intergrax.integrations.contracts.document_store import (
-    ConditionalDocumentStore,
-    DocumentQueryPageV1,
-    DocumentRecord,
+from intergrax.integrations.contracts.integration_configuration_payload_codec import (
+    integration_configuration_payload_codec_registry,
+)
+from intergrax.integrations.execution_integration_configuration_pin_reconciliation import (
+    pin_with_reconcile,
 )
 from intergrax.integrations.providers.relational_store.sqlite.configuration_payload_codec import (
     sqlite_relational_store_configuration_payload_codec,
 )
 from intergrax.integrations.providers.relational_store.sqlite.configuration_realization import (
     SQLiteRelationalStoreConfigurationPayload,
-)
-from intergrax.integrations.contracts.integration_configuration_payload_codec import (
-    integration_configuration_payload_codec_registry,
-)
-from intergrax.applications._shared.integrations.persistence import (
-    DocumentStoreExistingCapabilityConfigurationOpportunityStore,
-    DocumentStoreExecutionIntegrationConfigurationPinningStore,
-    InMemoryExistingCapabilityConfigurationOpportunityStore,
-    InMemoryExecutionIntegrationConfigurationPinningStore,
-    KvExistingCapabilityConfigurationOpportunityStore,
-    KvExecutionIntegrationConfigurationPinningStore,
-    _provenance_index_kv_key,
-    _provenance_kv_key,
-    _subject_row_key,
-    decode_configuration_opportunity,
-    encode_configuration_opportunity,
-    encode_integration_configuration_provenance,
-    wire_existing_capability_configuration_opportunity_store,
-)
-from intergrax.applications._shared.integrations.integration_configuration_provenance_reader import (
-    PinningStoreExecutionIntegrationConfigurationProvenanceReader,
 )
 from testing_support.integration_configuration_payload_codecs import (
     TEST_CONFIGURATION_PAYLOAD_TYPE,
@@ -167,8 +167,7 @@ class InMemoryConditionalDocumentStore(ConditionalDocumentStore):
         docs = [
             record
             for (partition, _), record in self._records.items()
-            if partition == partition_key
-            and (row_key_prefix is None or record.row_key.startswith(row_key_prefix))
+            if partition == partition_key and (row_key_prefix is None or record.row_key.startswith(row_key_prefix))
         ]
         docs.sort(key=lambda d: d.row_key)
         start = 0
@@ -266,6 +265,7 @@ def _pin_distinct_provenance_records(
         )
         _pin_configured(store, subject=subject, provenance=record)
         records.append(record)
+
     def _configured_sort_key(
         item: ExecutionIntegrationConfigurationProvenance,
     ) -> tuple[str, str, str, str]:
@@ -338,7 +338,7 @@ def _configured_slice(**overrides: str) -> ConfiguredIntegrationProvenanceSlice:
 
 def _recovery_staging() -> ExecutionIntegrationConfigurationRequirementRecoveryStaging:
     return ExecutionIntegrationConfigurationRequirementRecoveryStaging(
-        requirement_boundary_prepared_at=datetime(2026, 6, 1, 12, 0, 0, tzinfo=timezone.utc),
+        requirement_boundary_prepared_at=datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC),
         task_id=mint_task_id(),
         run_id=mint_run_id(),
         attempt_id=mint_attempt_id(),
@@ -442,7 +442,7 @@ def test_opportunity_conflict_and_cross_tenant() -> None:
 def test_opportunity_unsupported_schema_and_corrupt_record() -> None:
     codecs = _test_codecs()
     with pytest.raises(ExistingCapabilityConfigurationOpportunityLookupError) as schema_exc:
-        decode_configuration_opportunity(b"{\"schema_version\":999,\"record\":{}}", payload_codecs=codecs)
+        decode_configuration_opportunity(b'{"schema_version":999,"record":{}}', payload_codecs=codecs)
     assert (
         schema_exc.value.reason
         == ExistingCapabilityConfigurationOpportunityLookupFailureReason.UNSUPPORTED_SCHEMA_VERSION
@@ -474,10 +474,13 @@ def test_sqlite_payload_round_trip_via_kv_store() -> None:
         payload_codecs=_sqlite_codecs(),
     )
     store.persist(opportunity)
-    assert store.read_exact(
-        tenant_id="tenant-a",
-        configuration_ref=opportunity.configuration_ref,
-    ).configuration.configuration_fingerprint == fp
+    assert (
+        store.read_exact(
+            tenant_id="tenant-a",
+            configuration_ref=opportunity.configuration_ref,
+        ).configuration.configuration_fingerprint
+        == fp
+    )
 
 
 @pytest.mark.parametrize("use_kv", [True, False])
@@ -563,9 +566,12 @@ def test_neutral_reader_is_read_only_projection() -> None:
 
 
 def test_in_memory_stores_are_non_durable() -> None:
-    assert InMemoryExistingCapabilityConfigurationOpportunityStore(
-        payload_codecs=_test_codecs(),
-    ).is_durable is False
+    assert (
+        InMemoryExistingCapabilityConfigurationOpportunityStore(
+            payload_codecs=_test_codecs(),
+        ).is_durable
+        is False
+    )
     assert InMemoryExecutionIntegrationConfigurationPinningStore().is_durable is False
 
 
@@ -586,6 +592,28 @@ def test_kv_provenance_crash_after_index_before_record_fails_closed_then_repair(
     _pin_configured(store_c, subject=subject, provenance=record)
     store_d = KvExecutionIntegrationConfigurationPinningStore(backing)
     assert store_d.read_all(tenant_id="tenant-a", execution_id=_EXEC) == (record,)
+
+
+def test_kv_provenance_crash_after_index_is_repaired_by_reconciled_retry() -> None:
+    backing = InMemoryKVStore()
+    backing.abort_before_provenance_record_cas = True
+    subject = _subject()
+    record = _provenance_configured_adopted()
+    with pytest.raises(SimulatedProcessCrash):
+        _pin_configured(
+            KvExecutionIntegrationConfigurationPinningStore(backing),
+            subject=subject,
+            provenance=record,
+        )
+    backing.abort_before_provenance_record_cas = False
+    store = KvExecutionIntegrationConfigurationPinningStore(backing)
+    pin_with_reconcile(
+        pinning_store=store,
+        subject=subject,
+        provenance=record,
+        candidate_staging=_recovery_staging(),
+    )
+    assert store.read_all(tenant_id="tenant-a", execution_id=_EXEC) == (record,)
 
 
 def test_kv_provenance_legacy_orphan_record_without_index_repaired_on_retry() -> None:
@@ -659,9 +687,7 @@ def test_document_provenance_empty_intermediate_page_continues() -> None:
     store = DocumentStoreExecutionIntegrationConfigurationPinningStore(backing)
     expected = _pin_distinct_provenance_records(store, 2)
     scripted = ScriptedQueryDocumentStore(
-        scripted_pages=(
-            DocumentQueryPageV1(documents=(), next_cursor="offset:0"),
-        ),
+        scripted_pages=(DocumentQueryPageV1(documents=(), next_cursor="offset:0"),),
         share_records_from=backing,
     )
     reader = DocumentStoreExecutionIntegrationConfigurationPinningStore(scripted)
