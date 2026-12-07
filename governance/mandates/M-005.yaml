@@ -38,7 +38,7 @@ product_scope: >-
   contracts; new providers, dependencies or environments; live provider admission and PROD-Q; any change of the
   requirement documents or of this mandate; changes of protected documents of ARCH-FREEZE, Enterprise Campaign, SFX,
   SEF, Adaptive Harness or the global roadmap beyond the II-W0-05 and II-W0-06 write sets; any change of the
-  M-004-pinned file named above, also in R and C, although it is in the II-W0-05 write set;the missing CI dependency
+  M-004-pinned file named above, also in R and C, although it is in the II-W0-05 write set; the missing CI dependency
   of ENT-A-PRD-01 (part of T-IGX-150-A, a precondition of the new II-W0-05 candidate); the open items U-02..U-09, which this mandate does not resolve.
 allowed_paths:
   - intergrax/
