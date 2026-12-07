@@ -34,7 +34,7 @@ Intergrax already provides governed execution, agents, tools, policy, evidence, 
 ## Claim / maturity boundary
 
 > [!IMPORTANT]
-> **Canonical target architecture exists. Runtime implementation has not started.**
+> **Canonical target architecture exists. Runtime is partially implemented; see the implemented-slice note below.**
 >
 > - Virtual Workforce is **not** a shipped product.
 > - Virtual Worker contracts, persistence, control plane, and recovery controller are **not implemented**.

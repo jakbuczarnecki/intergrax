@@ -1,6 +1,6 @@
 # EVOL-X Change Safety — Architecture (multi-layer feature)
 
-**Status:** W1 architecture freeze (draft ADR)  
+**Status:** see the roadmap row `EVOL-X`, which decides stage status; the W1 text below is historical.  
 **Pair:** [plan/EVOL_X_CHANGE_SAFETY.md](../plan/EVOL_X_CHANGE_SAFETY.md)  
 **Stage:** EVOL-X — Enterprise Evolvability & Change Safety Certification  
 **START_HEAD:** `5a4e922ffacabef0ee24eb676e5c8705c20ef4a1`
