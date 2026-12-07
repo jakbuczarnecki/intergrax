@@ -115,6 +115,7 @@ def materialize_host_orchestration_backend(
         disable_human_decision_persistence=spec.disable_human_decision_persistence,
         disable_task_memory_persistence=spec.disable_task_memory_persistence,
         disable_runtime_event_persistence=spec.disable_runtime_event_persistence,
+        post_run_governance=spec.post_run_governance,
     )
     if spec.application_wiring is not None:
         apply_host_orchestration_application_wiring_bundle(backend, spec.application_wiring)

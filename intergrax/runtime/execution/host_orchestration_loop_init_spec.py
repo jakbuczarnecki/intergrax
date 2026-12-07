@@ -52,6 +52,9 @@ if TYPE_CHECKING:
     from intergrax.runtime.governance.governance_evidence_recorder import (
         GovernanceEvidenceRecorder,
     )
+    from intergrax.runtime.governance.post_run_governance_binding import (
+        PostRunGovernanceBinding,
+    )
     from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
         NexusTaskPlannerProtocol,
     )
@@ -110,6 +113,7 @@ class HostOrchestrationLoopInitSpec:
     disable_human_decision_persistence: bool = False
     disable_task_memory_persistence: bool = False
     disable_runtime_event_persistence: bool = False
+    post_run_governance: PostRunGovernanceBinding | None = None
 
 
 __all__ = [

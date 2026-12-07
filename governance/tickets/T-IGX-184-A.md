@@ -13,6 +13,7 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `uv run pytest tests/unit/runtime/replay/test_sqlite_replay_store.py tests/qualification/state_x/test_state_x_final_r1_closed_world.py`
 - `uv run pytest tests/unit/runtime/governance/test_post_run_governance_binding.py`
 - `uv run pytest tests/unit/runtime/replay/test_execution_policy_block.py`
+- `uv run pytest tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
 
 ## Write set
 
@@ -29,6 +30,10 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `tests/unit/runtime/replay/test_execution_policy_block.py`
 - `applications/governed_contractor_application/host/strict_post_run_governance_composition.py`
 - `applications/governed_contractor_application/tests/host/test_strict_post_run_governance_composition.py`
+- `intergrax/runtime/execution/host_orchestration_loop_init_spec.py`
+- `intergrax/runtime/execution/environment_orchestration_materialization.py`
+- `intergrax/applications/_shared/harness_host_runtime.py`
+- `tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
 
 ## Lifecycle state
 
