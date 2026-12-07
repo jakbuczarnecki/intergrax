@@ -14,36 +14,6 @@ from tests.qualification.trace_x._trace_x_p4_production_composition_types import
 
 PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositionSite, ...]] = (
     RegisteredProductionCompositionSite(
-        path="agents/external_contractor_adapter/external_contractor_adapter_agent.py",
-        site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=110,
-        classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
-        composition_anchor="Tier-2 agent local RuntimeConfig",
-        inference_executor_supplied=False,
-        p4_wrap_applied=False,
-        evidence_nodeid="test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
-    ),
-    RegisteredProductionCompositionSite(
-        path="agents/organization_worker/organization_worker_agent.py",
-        site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=111,
-        classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
-        composition_anchor="Tier-2 agent local RuntimeConfig",
-        inference_executor_supplied=False,
-        p4_wrap_applied=False,
-        evidence_nodeid="test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
-    ),
-    RegisteredProductionCompositionSite(
-        path="intergrax/agents/authoring/acp_stub_reflex.py",
-        site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=61,
-        classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
-        composition_anchor="Authoring stub reflex RuntimeConfig",
-        inference_executor_supplied=False,
-        p4_wrap_applied=False,
-        evidence_nodeid="test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
-    ),
-    RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/acp_runtime_session_hooks.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
         line_number=48,
@@ -56,7 +26,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=134,
+        line_number=135,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config initial RuntimeConfig",
         inference_executor_supplied=False,
@@ -66,7 +36,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/applications/_shared/runtime_config_bridge.py",
         site_kind=ProductionCompositionSiteKind.SANCTIONED_LLM_ADAPTER_P4_WRAP,
-        line_number=162,
+        line_number=163,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROOT,
         composition_anchor="materialize_runtime_config canonical P4 wrap assignment",
         inference_executor_supplied=False,
@@ -86,9 +56,19 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=85,
+        line_number=89,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="lab reference agent runtime",
+        inference_executor_supplied=False,
+        p4_wrap_applied=False,
+        evidence_nodeid="test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
+    ),
+    RegisteredProductionCompositionSite(
+        path="intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
+        line_number=134,
+        classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
+        composition_anchor="Tier-1 reference stub RuntimeConfig (consolidated Tier-2 agent and authoring stubs)",
         inference_executor_supplied=False,
         p4_wrap_applied=False,
         evidence_nodeid="test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
@@ -106,7 +86,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=113,
+        line_number=111,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="catalog dispatch LLM stub RuntimeConfig",
         inference_executor_supplied=False,
@@ -136,7 +116,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/execution/graph_executor.py",
         site_kind=ProductionCompositionSiteKind.STRATEGY_EXECUTION_ROUTER_INSTANTIATION,
-        line_number=279,
+        line_number=278,
         classification=ProductionCompositionSiteClassification.SANCTIONED_PRODUCTION_ROUTER,
         composition_anchor="GraphExecutor StrategyExecutionRouter",
         inference_executor_supplied=False,
@@ -146,7 +126,7 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=153,
+        line_number=147,
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="catalog tool invoker LLM stub RuntimeConfig",
         inference_executor_supplied=False,

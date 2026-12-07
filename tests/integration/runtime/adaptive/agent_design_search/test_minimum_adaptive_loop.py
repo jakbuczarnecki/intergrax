@@ -658,21 +658,21 @@ async def test_exhausted_budget_prevents_second_dispatch() -> None:
     )
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=1.0,
         monetary=0.0,
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=1.0,
         monetary=0.0,
         execution_id="exec_f123456789abcdef0123456789abcdef",
     )
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert outcome is SearchAdmissionOutcome.REJECTED_BUDGET
 
 
@@ -803,7 +803,7 @@ async def test_r12_ef_missing_vs_zero_telemetry_distinction() -> None:
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
     assert zero.tokens_consumed == 0.0
-    blocked, _ = policy.admit_root_execution(search_run_id="run-2")
+    blocked, _ = policy.admit_search_root(search_run_id="run-2")
     assert blocked is SearchAdmissionOutcome.ADMITTED
 
     policy2 = AgentDesignSearchPolicy(objective=objective, ledger=AdasAggregateCanonicalLedger.for_objective(objective))
@@ -814,7 +814,7 @@ async def test_r12_ef_missing_vs_zero_telemetry_distinction() -> None:
         execution_id="exec_f123456789abcdef0123456789abcdef",
     )
     assert missing.tokens_consumed is None
-    refused, _ = policy2.admit_root_execution(search_run_id="run-2")
+    refused, _ = policy2.admit_search_root(search_run_id="run-2")
     assert refused is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
 
 
