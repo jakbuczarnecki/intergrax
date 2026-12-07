@@ -44,6 +44,9 @@ Migrated to the mandate form for the residual package. The earlier signing-deleg
 
 Pending independent review.
 
+Review: PASS @ 312be7d1a0bc704bbf2ea3d1ed655ffb715c3200
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+
 ## Test contract
 
 Defined in the plan (injection fixtures, STRICT negative tests, regression nodes). Not run at scaffold time.
