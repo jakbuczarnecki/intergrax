@@ -17,9 +17,10 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | GATE-SFX-ENTRY | Not met |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
 | GATE-SFX-FULL | Not met |
-| `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Proposed gate: owner acceptance R8 recorded; adoption (II-W0-06 / IX-R02) not executed; gate not reached (SC-10) |
 | SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |
 | ADR-SFX-001..006 | All Proposed |
+
+**Pending adoption (not a gate, not a wave blocker):** `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ has recorded owner acceptance (T-IGX-079-F R8); the adoption (II-W0-06 / IX-R02, including II-FIND-11/12) is not executed and the gate is not reached ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10).
 
 ## 2. Waves
 
@@ -31,7 +32,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
 | W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN`; GEN restricted custody |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
-| W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY; P5+ also awaits the Intelligence dependency (SC-10) |
+| W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: W3; GATE-SEF-CONSUME for P8-03 and R2-W4-06..08; OD-SEF-R2 for R2-W4-07 |
 | W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: W4; OD-SFX-05 for P10-04 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: W5 |

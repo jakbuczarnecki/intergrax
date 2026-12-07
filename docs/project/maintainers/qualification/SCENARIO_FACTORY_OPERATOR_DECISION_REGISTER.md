@@ -37,15 +37,15 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | OD-SFX-06 | Accept ADR-SFX-001..006 and their open questions | GATE-SFX-ENTRY | Accept after independent review and the checks named in the gap analysis |
 | OD-SFX-09 | IIAC scope and per-wave re-bind | GATE-SFX-ENTRY; every wave from W3 | Per-wave re-bind |
 | OD-SFX-14 | SAST and dependency tools in the PR pipeline | GATE-SFX-ENTRY; P9-03, P10-04 | SFX-scoped jobs first |
-| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | P6-01 acceptance, P12-04, P12-05 | Set from the round-0 baseline (round 0 is `NOT_RUN`) |
-| OD-SFX-08 | Inclusion of REF-2 and REF-3 | P12-02, P12-03 | Include both with the C-RDY-01 guard |
-| OD-SFX-10 | One-way edge SFX to SEF-X; SFX as SEF intake consumer | GATE-SEF-CONSUME; P8-03 | Sign early |
+| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | P12 acceptance (P6-01 acceptance, P12-04, P12-05); decided by the operator at P3 exit | Set from the round-0 baseline (round 0 is `NOT_RUN`) |
+| OD-SFX-08 | Inclusion of REF-2 and REF-3 | P12 scope (P12-02, P12-03); decided by the operator at P2 exit | Include both with the C-RDY-01 guard |
+| OD-SFX-10 | One-way edge SFX to SEF-X; SFX as SEF intake consumer | GATE-SEF-CONSUME; P8-03 | Sign now as a one-way edge |
 | OD-SFX-11 | SFX stage closure | P13-04 | At W8 after P13-03 |
 | OD-SFX-12 (optional) | Pull P4-B01/B02 before the freeze | nothing | Keep in W3 (see PROP-SFX-IDE-01) |
 | OD-SFX-13 | Owner of per-scenario production admission | Production admission only; not an entry condition | Agent Runtime Governance |
-| OD-SFX-R2-01 | Bounded autonomy envelope model | `BOUNDED_AUTONOMOUS` | Adopt with the SEF package |
-| OD-SFX-R2-03 | REF-1 as first commercial slice | roadmap priority | Yes |
-| OD-SFX-R2-04 | Internal sandbox demo before GATE-SFX-FULL | W5/W6 demo milestone | Allow with `NOT PRODUCTION` label |
+| OD-SFX-R2-01 (PROPOSED ID) | Bounded autonomy envelope model | `BOUNDED_AUTONOMOUS` | Adopt with the SEF package |
+| OD-SFX-R2-03 (PROPOSED ID) | REF-1 as first commercial slice | roadmap priority | Yes |
+| OD-SFX-R2-04 (PROPOSED ID) | Internal sandbox demo before GATE-SFX-FULL | W5 milestone | Allow with `NOT PRODUCTION` label |
 | OD-SEF-R2 (SEF owner) | Delegated derived intents under a grant | R2-W4-07, R2-W5-03, transitively R2-W8 (SC-04) | none by SFX |
 | OD-SEF-04 (SEF owner) | Engineering FSM to ticket binding (SEF plan); R2 documents also use the ID for delegation semantics (SC-07) | GATE-SEF-CONSUME | none by SFX |
 | OD-SEF-07 or new (SEF owner) | Register SFX as intake consumer (C-SEF-01) | GATE-SEF-CONSUME | none by SFX |
@@ -71,7 +71,7 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | IDE toolkit v0 Operator walkthrough | Open (only a simulated dry run exists) |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Not accepted |
-| Formal adoption of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority, before SFX-P5 |
+| Formal adoption of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority; until then it is a pending note, not a roadmap gate (roadmap section 3.4) |
 | II-FIND-11 and II-FIND-12 edits | Contract and wording accepted; not executed |
 | Source binding of the SFX master plan | II-W0-06 records the exact blob `41650185…`; any edit of that file needs the binding to be re-recorded by its owner |
 
