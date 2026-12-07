@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, List, Optional
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -15,6 +16,13 @@ from intergrax.contracts.execution_identity import (
 
 if TYPE_CHECKING:
     from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.contracts.executed_step_collector import (
+    REPLAY_STEP_ID_TAG,
+    REPLAY_STEP_STATUS_TAG,
+    active_executed_steps,
+)
+from intergrax.contracts.persisted_run_trace import RunMetadata, RunStats
+from intergrax.contracts.run_trace_store import RunTraceWriter
 from intergrax.contracts.tracing import (
     DiagnosticPayload,
     TraceComponent,
@@ -22,10 +30,8 @@ from intergrax.contracts.tracing import (
     TraceLevel,
     utc_now_iso,
 )
-from intergrax.contracts.persisted_run_trace import RunMetadata, RunStats
-from intergrax.contracts.run_trace_store import RunTraceWriter
-from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 
 
 def _resolve_trace_execution_identity(
@@ -56,16 +62,16 @@ class TaskTraceEmitter:
         *,
         run_id: RunId,
         attempt_id: AttemptId,
-        event_bus: Optional[RuntimeEventBus] = None,
+        event_bus: RuntimeEventBus | None = None,
     ) -> None:
         self._run_id = run_id
         self._attempt_id = attempt_id
         self._seq = 0
-        self.events: List[TraceEvent] = []
+        self.events: list[TraceEvent] = []
         self._event_bus = event_bus
 
     @property
-    def event_bus(self) -> Optional[RuntimeEventBus]:
+    def event_bus(self) -> RuntimeEventBus | None:
         return self._event_bus
 
     def emit_trace_step(
@@ -176,18 +182,32 @@ class PersistingTaskTraceEmitter(TaskTraceEmitter):
         tenant_id: str,
         user_id: str,
         session_id: str = "",
-        event_bus: Optional[RuntimeEventBus] = None,
+        event_bus: RuntimeEventBus | None = None,
     ) -> None:
         super().__init__(run_id=run_id, attempt_id=attempt_id, event_bus=event_bus)
         self._trace_store = trace_store
         self._tenant_id = tenant_id
         self._user_id = user_id
         self._session_id = session_id
-        self._started_at_utc: Optional[str] = None
+        self._started_at_utc: str | None = None
 
     @property
     def trace_store(self) -> RunTraceWriter:
         return self._trace_store
+
+    def record_executed_steps(self, task: Task) -> int:
+        """Write the collected agent steps, then return how many there were."""
+        steps = active_executed_steps()
+        for record in steps:
+            for step, status in (("STEP_STARTED", "running"), ("STEP_FINISHED", record.status)):
+                self.emit_trace_step(
+                    task,
+                    component=TraceComponent.STEP,
+                    step=step,
+                    message=f"agent step {status}",
+                    extra_tags={REPLAY_STEP_ID_TAG: record.step_id, REPLAY_STEP_STATUS_TAG: status},
+                )
+        return len(steps)
 
     def emit(self, task: Task, *, message: str) -> TraceEvent:
         evt = super().emit(task, message=message)
@@ -253,8 +273,8 @@ def lifecycle_with_persisting_trace(
     tenant_id: str,
     user_id: str,
     session_id: str = "",
-    event_bus: Optional[RuntimeEventBus] = None,
-    on_transition: Optional[Callable[[Task], None]] = None,
+    event_bus: RuntimeEventBus | None = None,
+    on_transition: Callable[[Task], None] | None = None,
 ) -> tuple[TaskLifecycle, PersistingTaskTraceEmitter]:
     emitter = PersistingTaskTraceEmitter(
         run_id=run_id,
@@ -278,8 +298,8 @@ def lifecycle_with_trace(
     run_id: RunId,
     attempt_id: AttemptId,
     *,
-    event_bus: Optional[RuntimeEventBus] = None,
-    on_transition: Optional[Callable[[Task], None]] = None,
+    event_bus: RuntimeEventBus | None = None,
+    on_transition: Callable[[Task], None] | None = None,
 ) -> tuple[TaskLifecycle, TaskTraceEmitter]:
     """Build TaskLifecycle wired to a TaskTraceEmitter."""
     emitter = TaskTraceEmitter(run_id=run_id, attempt_id=attempt_id, event_bus=event_bus)
