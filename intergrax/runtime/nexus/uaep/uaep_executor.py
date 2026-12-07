@@ -67,6 +67,9 @@ from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_reque
 from intergrax.runtime.governance.kernel_step_governance_resolution import (
     governance_resolution_from_kernel_step_record,
 )
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+)
 from intergrax.runtime.hooks.governance_hooks import (
     hook_context_for_task,
     run_hook_pair,
@@ -180,6 +183,7 @@ class UAEPExecutor:
         policy_engine: PolicyEngine | RuntimePolicyEngine | None = None,
         interrupt_handler: ExecutionInterruptHandler | None = None,
         governance_service: Any = None,
+        post_run_governance: PostRunGovernanceBinding | None = None,
         shadow_manager: ShadowWorkspaceManager | None = None,
         sandbox_manager: SandboxSessionManager | None = None,
         sandbox_isolation_authority: RuntimeSandboxIsolationAuthority | None = None,
@@ -196,7 +200,10 @@ class UAEPExecutor:
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
             policy_engine=resolved_policy,
         )
+        if governance_service is not None and post_run_governance is not None:
+            raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
+        self._post_run_governance = post_run_governance
         self._shadow_manager = shadow_manager or ShadowWorkspaceManager()
         self._sandbox_manager = sandbox_manager or SandboxSessionManager()
         self._sandbox_isolation_authority = sandbox_isolation_authority
@@ -776,6 +783,17 @@ class UAEPExecutor:
                 run_id=run_id,
                 agent_id=contract.id,
             )
+            if self._post_run_governance is not None:
+                failure = self._post_run_governance.failure_reason(
+                    tenant_id=str(canonical_runtime_request_tenant_id(request)),
+                    run_id=run_id,
+                    agent_id=contract.id,
+                    started_at=time.time(),
+                    status="completed" if validation.valid else "failed",
+                    final_answer=answer.answer,
+                )
+                if failure is not None:
+                    validation = ValidationResult(valid=False, errors=[*validation.errors, failure])
 
             return answer, validation, governance
 

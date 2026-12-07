@@ -11,6 +11,7 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 ## Test contract
 
 - `uv run pytest tests/unit/runtime/replay/test_sqlite_replay_store.py tests/qualification/state_x/test_state_x_final_r1_closed_world.py`
+- `uv run pytest tests/unit/runtime/governance/test_post_run_governance_binding.py`
 
 ## Write set
 
@@ -18,6 +19,10 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `tests/unit/runtime/replay/test_sqlite_replay_store.py`
 - `tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py`
 - `governance/tickets/T-IGX-184-A.md`
+- `intergrax/runtime/governance/post_run_governance_binding.py`
+- `intergrax/runtime/nexus/nexus_loop.py`
+- `intergrax/runtime/nexus/uaep/uaep_executor.py`
+- `tests/unit/runtime/governance/test_post_run_governance_binding.py`
 
 ## Lifecycle state
 
@@ -25,9 +30,7 @@ in_progress
 
 ## Checkpoint
 
-Open: post-run governance binding in the Nexus loop (save the run record before evaluation; a failed save,
-evaluation or BLOCK fails the run; reject two authorities) and on the UAEP path (no terminal success event before
-the verdict); rejection of rules needing steps or artifacts; blank ids in `invoke_post_run_governance` fail closed
-when bound; strict GCA host composition (EC-05/07), smoke 3/3, ALLOW/BLOCK and negative tests.
+Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC-06).
+Open: strict GCA host composition (EC-05/07), smoke 3/3.
 
 ## Review
