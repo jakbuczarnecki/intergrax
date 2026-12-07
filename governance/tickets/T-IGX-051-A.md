@@ -101,6 +101,9 @@ The existing tests do not supersede `test_wf_serving_tenant_fail_closed.py`. The
 
 Independent review pending; the reviewer is not an implementer session of this ticket.
 
+Review: PASS @ 73b62da4b930a19e408e153d8f1b5f68581b5dd7
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+
 ## Operator decisions (2026-12-04T10:34:31+01:00, Decision 2)
 
 Operator words (verbatim): "Tak, wg rekomendacji". Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, Decision 2; shown packet `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_PACKET_P1C_2026-12-04.md`. Recorded by relay by ARCH-FREEZE task L-03. This section records decisions only: it is not an approval and changes neither the plan, the plan digest nor the approval above. The re-pin amendment does not exist yet; its digest returns to the Operator.
