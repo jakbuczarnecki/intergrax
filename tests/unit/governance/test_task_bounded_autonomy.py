@@ -264,3 +264,124 @@ def test_13_standing_mandate_chat_task_delegates_without_a_plan(repo: Path) -> N
     assert _delegate(repo, "s-1", brief) == {}
     mixed = {"title": "Fix", "prompt": "Under M-000 and M-003."}
     assert _denied(_delegate(repo, "s-1", mixed))
+
+
+# F10: an owned plan whose remaining steps are all ``- [!]`` (waiting) keeps its owner and its slot.
+WAITING_PLAN = "# Plan\n- [x] build\n- [!] merge - waiting: operator merge PR #1\n"
+_WAITING_STEP = "- [!] merge - waiting: operator merge PR #1"
+
+
+def _owner(root: Path) -> str:
+    return str(json.loads((root / STATE).read_text(encoding="utf-8")).get("owner") or "")
+
+
+def _active(root: Path) -> Path:
+    return Path((root / ACTIVE).read_text(encoding="utf-8").strip())
+
+
+def _waiting(root: Path, owner: str = "owner-1", body: str = WAITING_PLAN) -> Path:
+    """Start the plan with open steps as ``owner`` (the real CLI path), then mark its last step waiting."""
+    plan = _plan(root, body.replace(_WAITING_STEP, "- [ ] merge"), "agent-env/plans/exec.md")
+    assert _cli(root, "start", str(plan), "--session", owner).returncode == 0
+    plan.write_text(body, encoding="utf-8")
+    assert _owner(root) == owner
+    return plan
+
+
+def _other(root: Path) -> Path:
+    return _plan(root, "# Other\n- [ ] one\n- [ ] two\n", "agent-env/plans/other.md")
+
+
+def test_f10_foreign_start_of_another_plan_is_refused(repo: Path) -> None:
+    plan = _waiting(repo)
+    done = _cli(repo, "start", str(_other(repo)), "--session", "other-2")
+    assert done.returncode == 3, done.stdout
+    assert _active(repo) == plan and _owner(repo) == "owner-1"
+
+
+def test_f10_foreign_restart_of_the_same_plan_keeps_the_owner(repo: Path) -> None:
+    plan = _waiting(repo)
+    assert _cli(repo, "start", str(plan), "--session", "other-2").returncode == 3 and _owner(repo) == "owner-1"
+
+
+def test_f10_foreign_stop_is_refused(repo: Path) -> None:
+    _waiting(repo)
+    assert _cli(repo, "stop", "--session", "other-2").returncode == 3
+    assert (repo / ACTIVE).is_file() and not (repo / STOPPED).exists() and _owner(repo) == "owner-1"
+
+
+def test_f10_foreign_plan_mode_acceptance_does_not_take_the_slot(repo: Path) -> None:
+    plan = _waiting(repo)
+    assert _autostart(repo, "ExitPlanMode", "other-2", planFilePath=str(_other(repo))) == {}
+    assert _active(repo) == plan and _owner(repo) == "owner-1"
+
+
+def test_f10_owner_stop_of_waiting_plan_records_stopped(repo: Path) -> None:
+    _waiting(repo)
+    done = _cli(repo, "stop", "--session", "owner-1")
+    assert done.returncode == 0 and "STOPPED, not complete" in done.stdout and (repo / STOPPED).is_file()
+
+
+def test_f10_owner_from_env_can_stop(repo: Path) -> None:
+    _waiting(repo)
+    assert _cli(repo, "stop", CLAUDE_CODE_SESSION_ID="owner-1").returncode == 0
+
+
+def test_f10_operator_takeover_replaces_waiting_plan(repo: Path) -> None:
+    _waiting(repo)
+    done = _cli(repo, "start", str(_other(repo)), "--session", "op-9", "--takeover")
+    assert done.returncode == 0 and _owner(repo) == "op-9"
+
+
+def test_f10_operator_takeover_stop(repo: Path) -> None:
+    _waiting(repo)
+    assert _cli(repo, "stop", "--session", "op-9", "--takeover").returncode == 0 and not (repo / ACTIVE).exists()
+
+
+def test_f10_owner_waiting_stop_passes_and_plan_stays(repo: Path) -> None:
+    plan = _waiting(repo)
+    assert _stop(repo, "WAITING: operator merge PR #1") == {}
+    assert _stop(repo, "plain stop") == {}  # no unblocked step: nothing to continue, no loop
+    assert _active(repo) == plan and _owner(repo) == "owner-1"
+
+
+def test_f10_owner_resumes_after_blocker_resolved(repo: Path) -> None:
+    plan = _waiting(repo)
+    plan.write_text(WAITING_PLAN.replace(_WAITING_STEP, "- [ ] merge"), encoding="utf-8")
+    assert _blocked(_stop(repo, "plain stop"))
+    assert _stop(repo, "plain stop", "other-2") == {}
+
+
+def test_f10_restart_same_plan_without_session_keeps_owner(repo: Path) -> None:
+    plan = _waiting(repo)
+    assert _cli(repo, "start", str(plan)).returncode == 0 and _owner(repo) == "owner-1"
+
+
+def test_f10_completed_plan_does_not_block_a_new_start(repo: Path) -> None:
+    plan = _waiting(repo)
+    plan.write_text("# Plan\n- [x] build\n- [x] merge\n", encoding="utf-8")
+    assert _cli(repo, "start", str(_other(repo)), "--session", "other-2").returncode == 0
+
+
+def test_f10_unbound_waiting_plan_is_nobodys(repo: Path) -> None:
+    plan = _plan(repo, WAITING_PLAN.replace(_WAITING_STEP, "- [ ] merge"), "agent-env/plans/exec.md")
+    assert _cli(repo, "start", str(plan)).returncode == 0  # unbound (no --session, env dropped)
+    plan.write_text(WAITING_PLAN, encoding="utf-8")
+    assert _cli(repo, "start", str(_other(repo)), "--session", "other-2").returncode == 0
+
+
+def test_f10_separate_worktrees_are_isolated(tmp_path: Path) -> None:
+    a, b = tmp_path / "a", tmp_path / "b"
+    for root in (a, b):
+        (root / ".git").mkdir(parents=True)
+        (root / "agent-env" / "plans").mkdir(parents=True)
+    _waiting(a)
+    assert _cli(b, "start", str(_other(b)), "--session", "other-2").returncode == 0
+    assert _owner(a) == "owner-1" and _owner(b) == "other-2"
+
+
+def test_f10_handoff_guard_unchanged_for_a_waiting_owner(repo: Path) -> None:
+    """Characterisation, not changed by F10: the handoff guard needs an unblocked open step, so the owner of a waiting
+    plan cannot delegate a brief naming its own plan file."""
+    _waiting(repo)
+    assert _denied(_delegate(repo, "owner-1", {"title": "Review", "prompt": "Review agent-env/plans/exec.md merge."}))
