@@ -1,4 +1,6 @@
-# Enterprise Campaign (EC) Execution Plan
+# Enterprise Campaign (EC) Execution Plan — ARCHIVED
+
+> Historical planning and evidence provenance only. Superseded as EC product entry upon acceptance of [Enterprise Campaign product roadmap](../../docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_ROADMAP.md). No orchestration rule, execution queue, model/role assignment, old publication restriction or routine authorization procedure in this archived text is binding. Historical decisions and evidence below are retained verbatim; actual authority remains in its source records and the current shared policy hierarchy.
 
 Status: READY FOR EXECUTION (EC-P-00 and EC-P-00b executed 2026-12-04; OD-EC-P2-SCOPE DECIDED 2026-12-04; zero open Operator decisions for starting; no implementation task started)
 Baseline: `development @ 7f562afd3` (pre-flight SHA). This revision (v2) is published to development under Operator instruction D18, which supersedes v1.
