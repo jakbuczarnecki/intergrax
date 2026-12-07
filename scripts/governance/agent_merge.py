@@ -87,6 +87,7 @@ import tempfile
 import time
 import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -712,16 +713,59 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
     return problems
 
 
+PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
+PYTEST_HOOK_RE = re.compile(r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+pytest_\w+|.*\bpytest_plugins\b).*$", re.MULTILINE)
+
+
+def _strings(value: Any) -> set[str]:
+    if isinstance(value, str):
+        return {value}
+    items = value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return set().union(*(_strings(item) for item in items))
+
+
+def _split_pyproject(text: str) -> tuple[str, set[str]]:
+    """(everything outside the free keys, the requirement strings inside them)."""
+    doc = tomllib.loads(text)
+    project = dict(doc.get("project", {}))
+    free = {key: project.pop(key, None) for key in PYPROJECT_FREE_KEYS}
+    groups = doc.pop("dependency-groups", None)
+    requirements = _strings([free["dependencies"], free["optional-dependencies"], groups])
+    return _canon({**doc, "project": project}), requirements
+
+
 def _pyproject_weakened(base: str | None, head: str | None) -> bool:
-    """True unless both parse and their pytest, ruff and mypy tables are equal (T-IGX-280-A)."""
+    """Fail closed (T-IGX-280-A): only dependency lists, version and description may change, without a direct URL."""
     if base is None or head is None:
         return True
     try:
-        tools = [tomllib.loads(text).get("tool", {}) for text in (base, head)]
-        old, new = (_canon({k: t.get(k) for k in ("pytest", "ruff", "mypy")}) for t in tools)
+        (old, old_reqs), (new, new_reqs) = _split_pyproject(base), _split_pyproject(head)
     except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError
         return True
-    return old != new
+    return old != new or any("@" in requirement for requirement in new_reqs - old_reqs)
+
+
+def _lock_sources(value: Any) -> set[str]:
+    """Every ``source`` value of a parsed uv.lock, at any depth."""
+    if isinstance(value, dict):
+        own = {_canon(value["source"])} if "source" in value else set()
+        return own.union(*(_lock_sources(item) for item in value.values()))
+    return set().union(*(_lock_sources(item) for item in value)) if isinstance(value, list) else set()
+
+
+def _lock_weakened(base: str | None, head: str | None) -> bool:
+    """A source that the base lock does not use anywhere, or an unreadable lock."""
+    if base is None or head is None:
+        return True
+    try:
+        return bool(_lock_sources(tomllib.loads(head)) - _lock_sources(tomllib.loads(base)))
+    except (TypeError, ValueError):
+        return True
+
+
+def _added_pytest_hooks(old: str, new: str) -> list[str]:
+    added = Counter(PYTEST_HOOK_RE.findall(new)) - Counter(PYTEST_HOOK_RE.findall(old))
+    return sorted(line.strip() for line in added)
 
 
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
@@ -730,10 +774,18 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
     problems: list[str] = []
     for path in (f for f in files if path_tier(f, policy) == "elevated"):
         old, new = _blob(run, mb, path), _blob(run, head, path)
-        if path.casefold() == "pyproject.toml":
+        low = path.casefold()
+        if low == "pyproject.toml":
             if _pyproject_weakened(old, new):
-                problems.append(f"{path}: pytest, ruff or mypy configuration changed or unreadable")
+                problems.append(f"{path}: change beyond dependencies, version and description, or unreadable")
             continue
+        if low == "uv.lock":
+            if _lock_weakened(old, new):
+                problems.append(f"{path}: new package source, deleted or unreadable")
+            continue
+        support = low.startswith("testing_support/") and low.endswith(".py")
+        if support and new is not None and (hooks := _added_pytest_hooks(old or "", new)):
+            problems.append(f"{path}: pytest hook or plugin added {hooks[:3]}")
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
@@ -742,7 +794,7 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
+        elif support or (path.startswith("tests/unit/governance/") and path.endswith(".py")):
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
             if lost:
                 problems.append(f"{path}: tests removed {lost[:4]}")
@@ -1375,9 +1427,16 @@ def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") 
 
 
 def _ps_quote(value: str) -> str:
-    """One-line PowerShell literal string; every quote character becomes an escaped apostrophe."""
-    flat = re.sub(r"[\"\u2018\u2019\u201a\u201b\u201c\u201d\u201e]", "'", " ".join(value.split()))
+    """One-line printable PowerShell literal string; every quote character becomes an escaped apostrophe."""
+    printable = "".join(c for c in " ".join(value.split()) if c.isprintable())
+    flat = re.sub(r"[\"\u2018\u2019\u201a\u201b\u201c\u201d\u201e]", "'", printable)
     return "'" + flat.replace("'", "''") + "'"
+
+
+def _print_safe(line: str) -> None:
+    """Print on any console or pipe encoding; characters it cannot hold become '?'."""
+    encoding = sys.stdout.encoding or "utf-8"
+    print(line.encode(encoding, "replace").decode(encoding))
 
 
 def operator_command(pr: dict[str, Any], verdict: Verdict, method: str) -> str:
@@ -1456,13 +1515,23 @@ TRANSIENT_RE = re.compile(
     r"|C6: mergeable is 'UNKNOWN'|C6: merge state is 'UNKNOWN', not CLEAN or BEHIND"
 )
 BLOCKED_STATE_ERROR = "C6: merge state is 'BLOCKED', not CLEAN or BEHIND"
+UNSTABLE_STATE_ERROR = "C6: merge state is 'UNSTABLE', not CLEAN or BEHIND"
 
 
-def only_transient(verdict: Verdict) -> bool:
-    """True when waiting can clear every refusal; BLOCKED counts only next to a pending or missing check."""
+def only_transient(verdict: Verdict, rollup: Sequence[dict[str, Any]]) -> bool:
+    """True when waiting can clear every refusal.
+
+    BLOCKED counts only next to a pending or missing required check. UNSTABLE counts only while some check (also an
+    informational one) is pending or missing and none has failed.
+    """
     checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
+    states = {check_state(entry) for entry in rollup}
+    unstable_open = (checks_open or "PENDING" in states) and states <= GREEN | {"PENDING"}
     return verdict.code == EXIT_FAIL and all(
-        TRANSIENT_RE.fullmatch(e) or (checks_open and e == BLOCKED_STATE_ERROR) for e in verdict.errors
+        TRANSIENT_RE.fullmatch(e)
+        or (checks_open and e == BLOCKED_STATE_ERROR)
+        or (unstable_open and e == UNSTABLE_STATE_ERROR)
+        for e in verdict.errors
     )
 
 
@@ -1517,7 +1586,7 @@ def run_guard(
                 if verdict.kind in ("ticket", "review_record")
                 else "squash"
             )
-            if dry_run or wait_minutes <= 0 or not only_transient(verdict):
+            if dry_run or wait_minutes <= 0 or not only_transient(verdict, pr.get("statusCheckRollup") or []):
                 break
             if deadline is None:
                 deadline = clock() + wait_minutes * 60
@@ -1535,12 +1604,12 @@ def run_guard(
     for err in verdict.errors:
         print(f"[FAIL] {err}", file=sys.stderr)
     if verdict.operator_ready:
-        print(
+        _print_safe(
             f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (review recorded, checks green); "
             f"Operator-reserved paths: {verdict.operator_paths[:8]}"
         )
         if verdict.ticket:
-            print(operator_command(pr, verdict, method))
+            _print_safe(operator_command(pr, verdict, method))
     if verdict.code != EXIT_OK:
         label = "HUMAN_MERGE_REQUIRED" if verdict.code == EXIT_HUMAN else "BLOCKED"
         print(f"[{label}] PR {number}: not {'merged' if action == 'merge' else 'marked ready'}", file=sys.stderr)

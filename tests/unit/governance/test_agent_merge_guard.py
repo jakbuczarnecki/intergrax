@@ -1832,6 +1832,7 @@ def test_p5_only_a_mandate_ticket_may_merge_the_root_surfaces(
     monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)
     monkeypatch.setattr(am.mandate_mod, "has_mandate_line", lambda text: mandate)
     shows = {":pyproject.toml": PYPROJECT, f"{HEAD}:pyproject.toml": PYPROJECT}
+    shows |= {":uv.lock": "version = 1\n", f"{HEAD}:uv.lock": "version = 1\n"}
     runner = FakeRunner(make_pr(files=[{"path": p} for p in P5_FILES]), shows=shows)
     assert run(runner, dry=True) == code, runner.err
 
@@ -1847,7 +1848,7 @@ def test_p5_a_surface_outside_the_mandate_is_still_refused(monkeypatch: pytest.M
 @pytest.mark.parametrize(
     ("after", "bad"),
     [
-        (PYPROJECT.replace('"x"', '"y"'), False),
+        (PYPROJECT.replace('name = "x"\n', 'name = "x"\nversion = "2"\n'), False),
         (PYPROJECT.replace("100", "200"), True),
         (PYPROJECT + '[tool.pytest.ini_options]\naddopts = "-k a"\n', True),
         (PYPROJECT + "[tool.mypy]\nignore_errors = true\n", True),
@@ -1858,6 +1859,130 @@ def test_p5_a_surface_outside_the_mandate_is_still_refused(monkeypatch: pytest.M
 def test_p5_pyproject_tool_table_change_is_a_weakening(tmp_path: Path, after: str | None, bad: bool) -> None:
     errors = _weak(tmp_path, "pyproject.toml", PYPROJECT, after)
     assert bool(errors) == bad, errors
+
+
+FULL_PYPROJECT = (
+    '[project]\nname = "x"\nversion = "1"\ndescription = "d"\ndependencies = ["a>=1"]\n'
+    '[project.optional-dependencies]\ne = ["b"]\n[dependency-groups]\ndev = ["c"]\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("after", "bad"),
+    [
+        (FULL_PYPROJECT.replace('version = "1"', 'version = "2"').replace('"d"', '"new @ text"'), False),
+        (
+            FULL_PYPROJECT.replace('["a>=1"]', '["a>=2", "z"]').replace('["b"]', "[]").replace('["c"]', '["c", "y"]'),
+            False,
+        ),
+        (FULL_PYPROJECT.replace('name = "x"', 'name = "y"'), True),
+        (FULL_PYPROJECT + '[project.entry-points.pytest11]\np = "m"\n', True),
+        (FULL_PYPROJECT + "[tool.uv]\noverride-dependencies = []\n", True),
+        (FULL_PYPROJECT + '[tool.intergrax]\nk = "v"\n', True),
+        (FULL_PYPROJECT + '[build-system]\nrequires = ["evil"]\n', True),
+        (FULL_PYPROJECT.replace('["a>=1"]', '["a @ https://example.invalid/a.whl"]'), True),
+        (FULL_PYPROJECT.replace('["b"]', '["b", "q@git+https://example.invalid/q"]'), True),
+        (FULL_PYPROJECT.replace('["c"]', '["c @ file:///tmp/c"]'), True),
+    ],
+)
+def test_p5_pyproject_changes_outside_the_allowlist_are_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "pyproject.toml", FULL_PYPROJECT, after)
+    assert bool(errors) == bad, errors
+
+
+LOCK = (
+    '[[package]]\nname = "x"\nversion = "1"\nsource = { editable = "." }\n'
+    '[[package]]\nname = "a"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("after", "bad"),
+    [
+        (LOCK + '[[package]]\nname = "b"\nversion = "1"\nsource = { registry = "https://pypi.org/simple" }\n', False),
+        (LOCK.replace("https://pypi.org/simple", "https://example.invalid/simple"), True),
+        (LOCK + '[[package]]\nname = "b"\nsource = { git = "https://example.invalid/b" }\n', True),
+        (LOCK + '[[package]]\nname = "b"\ndependencies = [{ name = "c", source = { url = "u" } }]\n', True),
+        ("[[package\n", True),
+    ],
+)
+def test_p5_uv_lock_new_source_is_a_weakening(tmp_path: Path, after: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "uv.lock", LOCK, after)
+    assert bool(errors) == bad, errors
+
+
+@pytest.mark.parametrize("name", ["pytest_temp_plugin.py", "pytest_temp_root.py", "PyTest_Temp_Plugin.py"])
+def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
+    assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
+
+
+SUPPORT = "def helper():\n    return 1\n\n\ndef test_a():\n    assert helper()\n"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "bad"),
+    [
+        (SUPPORT, SUPPORT.replace("return 1", "return 2"), False),
+        (SUPPORT, SUPPORT.replace("def test_a", "def other_a"), True),
+        (SUPPORT, SUPPORT + "\n\ndef b():\n    pytest.skip('x')\n", True),
+        (SUPPORT, SUPPORT + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n", True),
+        (SUPPORT, 'pytest_plugins = ["x"]\n' + SUPPORT, True),
+        ("", "def pytest_ignore_collect():\n    return True\n", True),
+        ("", 'pytest_plugins = ("x",)\n', True),
+        ("", "x = 1\n", False),
+    ],
+)
+def test_p5_testing_support_weakening(before: str, after: str, bad: bool) -> None:
+    path = "testing_support/helpers.py"
+    runner = FakeRunner(make_pr(), shows={f":{path}": before, f"{HEAD}:{path}": after})
+    verdict = am.Verdict()
+    am.check_non_weakening(runner, HEAD, [path], am.load_policy(POLICY), verdict)
+    assert bool(verdict.errors) == bad, verdict.errors
+
+
+def unstable_pr(**state: str) -> dict:
+    """One extra informational check in ``state``; GitHub reports UNSTABLE."""
+    extra = {"workflowName": "Regression gate", "name": "governance-fast", **state}
+    return make_pr(statusCheckRollup=[*make_pr()["statusCheckRollup"], extra], mergeStateStatus="UNSTABLE")
+
+
+RUNNING = {"status": "IN_PROGRESS", "conclusion": ""}
+
+
+@pytest.mark.parametrize("first", [pending_pr(mergeStateStatus="UNSTABLE"), unstable_pr(**RUNNING)])
+def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None:
+    runner = QueueRunner(first, make_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20] and merged(runner)
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [
+        unstable_pr(status="COMPLETED", conclusion="FAILURE"),
+        make_pr(mergeStateStatus="UNSTABLE"),
+        {**pending_pr(mergeStateStatus="UNSTABLE"), "statusCheckRollup": [
+            *pending_pr()["statusCheckRollup"], {"name": "extra", "status": "COMPLETED", "conclusion": "FAILURE"},
+        ]},
+    ],
+)  # fmt: skip
+def test_p3_unstable_with_a_failed_or_no_pending_check_returns_at_once(pr: dict) -> None:
+    runner = QueueRunner(pr)
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+
+
+def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
+    title = "ok 中\U0001f600 a\x1b[2Jb​c‮d\x00e"
+    pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/中.py"}], title=title)
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1250")
+    monkeypatch.setattr(am, "check_ticket", lambda *a, **k: None)
+    monkeypatch.setattr(am, "merge_method", lambda *a, **k: "squash")
+    monkeypatch.setattr(am.sys, "stdout", out)
+    assert run(FakeRunner(pr)) == am.EXIT_HUMAN
+    out.flush()
+    text = out.buffer.getvalue().decode("cp1250")
+    assert "OPERATOR MERGE READY" in text and "--subject 'ok ?? a[2Jbcde (#42)'" in text
 
 
 @pytest.mark.parametrize("method", ["squash", "merge"])
