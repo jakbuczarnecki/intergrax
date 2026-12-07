@@ -34,7 +34,7 @@ from tests.unit.runtime.adaptive.agent_design_search.test_w1_audit_witnesses imp
 
 pytestmark = pytest.mark.unit
 
-_ADDED_BUNDLE_FIELDS = ("objective", "baseline_scenario_outputs", "candidate_scenario_outputs")
+_ADDED_BUNDLE_FIELDS = ("objective", "baseline_scenario_outputs", "candidate_scenario_outputs", "selection_policy")
 
 DISTINCT_DATASET = EvalDataset(
     dataset_id=LAB_DATASET.dataset_id,

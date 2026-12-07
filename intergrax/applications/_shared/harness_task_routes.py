@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -16,6 +17,7 @@ from intergrax.applications._shared.async_task_dispatch import (
 from intergrax.applications._shared.async_task_index_protocol import AsyncTaskIndexProtocol
 from intergrax.applications._shared.harness_auth import (
     require_harness_api_key,
+    require_harness_authenticated_principal,
     resolve_harness_authenticated_principal,
 )
 from intergrax.applications._shared.harness_principal import (
@@ -33,16 +35,16 @@ from intergrax.applications._shared.task_control import (
 from intergrax.applications._shared.task_control_governance import (
     TaskControlGovernanceBlockedError,
 )
+from intergrax.contracts.autonomy_level import AutonomyLevel
+from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
-from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.task_executor import TaskExecutor
-from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.task.task import Task, TaskContext
-from intergrax.contracts.execution_identity import mint_task_id
 
 
 class HarnessAsyncRunRequest(BaseModel):
@@ -148,12 +150,20 @@ def mount_canonical_harness_task_routes(
     task_enricher: Callable[[Task], Task] | None = None,
     async_index: AsyncTaskIndexProtocol | None = None,
     mutation_boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
+    require_authenticated_principal: bool = False,
 ) -> APIRouter:
-    """Harness task routes routed through canonical host task execution."""
+    """Harness task routes routed through canonical host task execution.
+
+    ``require_authenticated_principal`` (fail-closed hosts) refuses every route without a verified
+    principal, so an unauthenticated caller never names a tenant.
+    """
+    dependencies = [Depends(require_harness_api_key)]
+    if require_authenticated_principal:
+        dependencies.append(Depends(require_harness_authenticated_principal))
     router = APIRouter(
         prefix=prefix,
         tags=["harness-tasks"],
-        dependencies=[Depends(require_harness_api_key)],
+        dependencies=dependencies,
     )
 
     @router.post("/run-async")

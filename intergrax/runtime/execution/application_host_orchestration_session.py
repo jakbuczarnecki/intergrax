@@ -7,11 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.contracts.host_orchestration_application_wiring_target import (
-    HostOrchestrationApplicationWiringTarget,
-)
 from intergrax.contracts.deferred_persisted_trace_finalize_port import (
     DeferredPersistedTraceFinalizePort,
+)
+from intergrax.contracts.host_orchestration_application_wiring_target import (
+    HostOrchestrationApplicationWiringTarget,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
@@ -30,6 +30,13 @@ class HostOrchestrationTraceLifecycleControl:
         self,
     ) -> DeferredPersistedTraceFinalizePort | None:
         return self._target.take_deferred_persisted_trace_finalize()
+
+    async def finalize_deferred_persisted_trace(
+        self,
+        deferred: DeferredPersistedTraceFinalizePort,
+    ) -> None:
+        """Finish a deferred persisted trace taken from this control after task completion."""
+        await self._target.finalize_deferred_persisted_trace(deferred)
 
 
 @dataclass(frozen=True, slots=True)

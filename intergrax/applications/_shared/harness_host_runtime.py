@@ -820,12 +820,9 @@ def build_harness_host_runtime(
         )
         return host_runtime
     except BaseException:
-        # The invoker owns a non-daemon admission thread; a failed build must not keep the process alive.
-        from intergrax.applications._shared.declarative_tool_wiring import (
-            close_declarative_catalog_tool_invoker,
-        )
-
-        close_declarative_catalog_tool_invoker(declarative_tool_invoker)
+        # No HarnessHostRuntime exists to close the invoker; release its non-daemon thread.
+        if declarative_tool_invoker is not None:
+            declarative_tool_invoker.tool_invoker.close()
         raise
 
 

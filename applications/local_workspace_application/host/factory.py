@@ -180,6 +180,7 @@ def create_local_workspace_backend_app(
     runtime = harness_host_runtime.runtime
     lkw_managed_workspace_repository = ManagedWorkspaceRepository(lkw_document_store)
     from intergrax.applications._shared.declarative_tool_wiring import (
+        LazyDeclarativeCatalogToolInvokerOwner,
         build_declarative_invoker_for_application_host,
     )
     from intergrax.applications._shared.diagnostic_cursor_secret import resolve_problem_list_cursor_secret
@@ -215,13 +216,8 @@ def create_local_workspace_backend_app(
     side_effect_authorization = runtime.env_wiring.composition.meaningful_side_effect_authorization
     if env.execution_mode is ExecutionMode.STRICT and side_effect_authorization is None:
         raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_side_effect_authorization_missing")
-    lkw_task_enricher = build_lkw_combined_task_enricher(
-        env,
-        default_capability=cast(str, manifest.default_capability),
-        agent_checkpoint_store=runtime.agent_checkpoint_store,
-        compensation_queue_store=runtime.compensation_queue_store,
-        idempotency_store=runtime.reliability.idempotency_store,
-        declarative_tool_invoker_factory=lambda: build_declarative_invoker_for_application_host(
+    lkw_declarative_invoker_owner = LazyDeclarativeCatalogToolInvokerOwner(
+        lambda: build_declarative_invoker_for_application_host(
             runtime.env_wiring.tool_wiring,
             env,
             manifest=manifest,
@@ -230,7 +226,16 @@ def create_local_workspace_backend_app(
             idempotency_store=runtime.reliability.idempotency_store,
             tool_life_execution_recovery=runtime.tool_life_execution_recovery,
             meaningful_side_effect_authorization=side_effect_authorization,
-        ),
+        )
+    )
+    platform.shutdown_callbacks.append(lkw_declarative_invoker_owner.close)
+    lkw_task_enricher = build_lkw_combined_task_enricher(
+        env,
+        default_capability=cast(str, manifest.default_capability),
+        agent_checkpoint_store=runtime.agent_checkpoint_store,
+        compensation_queue_store=runtime.compensation_queue_store,
+        idempotency_store=runtime.reliability.idempotency_store,
+        declarative_tool_invoker_factory=lkw_declarative_invoker_owner.get,
     )
     lkw_host_execution = runtime.execution
     lkw_task_executor = LocalWorkspaceTaskExecutor(

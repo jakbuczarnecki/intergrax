@@ -49,7 +49,34 @@ from tests.qualification.compat_x._compat_x_semantic_identity_reconciliation imp
 pytestmark = pytest.mark.unit
 
 _FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "compat_x" / "repin_pdc_x_p7_delta.json"
-_KNOWN_GROUPS = frozenset({"D1", "D4", "D5", "D6", "D7", "D8", "MCP-SERVER-X"})
+_KNOWN_GROUPS = frozenset(
+    {
+        "D1",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8",
+        "MCP-SERVER-X",
+        # T-IGX-236-A: one group per last changing commit
+        "G-010691b82",
+        "G-109a3cb11",
+        "G-2d119ca2d",
+        "G-3306d7c1e",
+        "G-38a1c5429",
+        "G-502b1a36b",
+        "G-6a0f6e8f8",
+        "G-78de81efa",
+        "G-78e10d66a",
+        "G-7a5cfbb5a",
+        "G-7c2d05047",
+        "G-7ef9d0611",
+        "G-a67571047",
+        "G-b4dc2315e",
+        "G-c14e15f49",
+        "G-d7a91f66c",
+    }
+)
 
 
 @lru_cache(maxsize=1)
@@ -155,14 +182,18 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 4
+    assert len(hits) == len(set(hits)) == 9
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
     accepted = load_replay_x_accepted_shim_delta()
     assert accepted.added_paths == tuple(sorted((*previous, *hits)))
     assert accepted.added_paths == tuple(sorted(fx["repinned"]["shim_delta_added_paths"]))
-    assert accepted.removed_paths == ("intergrax/runtime/execution/inference_composition.py",)
+    assert accepted.removed_paths == (
+        "intergrax/contracts/host_profile_slices.py",
+        "intergrax/runtime/events/trace_bridge.py",
+        "intergrax/runtime/execution/inference_composition.py",
+    )
 
 
 @pytest.mark.parametrize("hit_index", range(4))
@@ -191,7 +222,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
     kinds = [c.discovery_kind for c in report.raw_candidates]
     assert kinds.count("defect.persisted_without_version") == guards["defect_persisted_without_version_candidates"] == 6
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 4
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 7
     assert not any(row["kind"] == "defect.persisted_without_version" for row in _fx()["added_candidate_ids"])
 
 

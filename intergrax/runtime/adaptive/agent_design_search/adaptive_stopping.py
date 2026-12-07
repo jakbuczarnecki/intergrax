@@ -57,6 +57,8 @@ class AdasTrialObservation:
     safety_violation: bool = False
     tokens_consumed: float | None = None
     monetary_consumed: float | None = None
+    #: The candidate was dispatched and never reached an evaluation.
+    unevaluated: bool = False
 
     @property
     def unsafe(self) -> bool:
@@ -70,7 +72,11 @@ class AdasTrialObservation:
 
     @property
     def invalid(self) -> bool:
-        return not self.gate_passed or (self.evaluation is not None and not self.evaluation.evidence_complete)
+        return (
+            not self.gate_passed
+            or self.unevaluated
+            or (self.evaluation is not None and not self.evaluation.evidence_complete)
+        )
 
 
 @dataclass(frozen=True, slots=True)

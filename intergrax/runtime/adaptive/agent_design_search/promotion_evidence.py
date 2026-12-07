@@ -1,0 +1,129 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Stage-aware mandatory evidence completeness for ADAS promotion (AHE-W6-02).
+
+Everything is re-derived from the sealed archive bundle; owner attestations are matched to the
+exact candidate, bundle digest and prior stage. Anything absent or unknown is a gap.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateEvidenceBundle,
+    SearchSelectionOutcome,
+    W1TerminalEvidenceOutcome,
+    adas_json_to_plain,
+    adas_static_gate_verdict,
+    evidence_bundle_id_for_candidate,
+    validate_sealed_terminal_evidence_bundle,
+    verify_evidence_bundle_digest,
+)
+from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    AgentCandidatePromotionRequest,
+    PromotionEvidenceAttestation,
+    PromotionEvidenceError,
+    PromotionEvidenceKind,
+    PromotionStage,
+)
+
+_MANDATORY_ATTESTATIONS: dict[PromotionStage, tuple[PromotionEvidenceKind, ...]] = {
+    PromotionStage.SHADOW: (PromotionEvidenceKind.SECURITY_ADVERSARIAL,),
+    PromotionStage.CANARY: (PromotionEvidenceKind.SECURITY_ADVERSARIAL, PromotionEvidenceKind.SHADOW_EVALUATION),
+    PromotionStage.PRODUCTION: (
+        PromotionEvidenceKind.SECURITY_ADVERSARIAL,
+        PromotionEvidenceKind.SHADOW_EVALUATION,
+        PromotionEvidenceKind.CANARY_EVALUATION,
+    ),
+}
+
+_STAGE_OF_EVALUATION = {
+    PromotionEvidenceKind.SHADOW_EVALUATION: PromotionStage.SHADOW,
+    PromotionEvidenceKind.CANARY_EVALUATION: PromotionStage.CANARY,
+}
+
+
+def load_promotable_bundle(
+    archive: AgentDesignArchive, *, candidate_id: str, tenant_id: str, workspace_id: str
+) -> AgentCandidateEvidenceBundle:
+    """Return the sealed, selected, fully evaluated bundle of a candidate or raise."""
+    bundle = archive.get_sealed_evidence_bundle(
+        evidence_bundle_id_for_candidate(candidate_id), tenant_id=tenant_id, workspace_id=workspace_id
+    )
+    if bundle is None or not bundle.sealed or bundle.candidate_id != candidate_id:
+        raise PromotionEvidenceError(("sealed_bundle",))
+    if bundle.tenant_id != tenant_id or bundle.workspace_id != workspace_id:
+        raise PromotionEvidenceError(("sealed_bundle_scope",))
+    try:
+        verify_evidence_bundle_digest(bundle)
+        validate_sealed_terminal_evidence_bundle(bundle)
+    except ValueError as exc:
+        raise PromotionEvidenceError(("sealed_bundle_integrity",)) from exc
+    gaps = _bundle_gaps(bundle)
+    if gaps:
+        raise PromotionEvidenceError(gaps)
+    return bundle
+
+
+def _bundle_gaps(bundle: AgentCandidateEvidenceBundle) -> list[str]:
+    gaps: list[str] = []
+    if bundle.terminal_evidence_outcome is not W1TerminalEvidenceOutcome.EVALUATION_COMPLETE:
+        gaps.append("evaluation_incomplete")
+    if bundle.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
+        gaps.append("candidate_not_selected")
+    gate = bundle.static_gate_result
+    if gate is None or not adas_static_gate_verdict(adas_json_to_plain(gate)):
+        gaps.append("static_gate")
+    for name in (
+        "objective",
+        "baseline_eval_run",
+        "candidate_eval_run",
+        "baseline_scenario_outputs",
+        "candidate_scenario_outputs",
+        "cost_report",
+    ):
+        if getattr(bundle, name) is None:
+            gaps.append(name)
+    evaluation = bundle.evaluation_result
+    if evaluation is None or not evaluation.passed:
+        gaps.append("evaluation_passed")
+    return gaps
+
+
+def require_complete_attestations(
+    request: AgentCandidatePromotionRequest,
+    attestations: Sequence[PromotionEvidenceAttestation],
+    *,
+    stage_operation_ids: dict[PromotionStage, str],
+) -> None:
+    """Fail closed unless every mandatory attestation for the stage passed and none failed.
+
+    ``stage_operation_ids`` holds the committed earlier stages of this candidate.
+    """
+    bound = [
+        item
+        for item in attestations
+        if (item.tenant_id, item.workspace_id, item.candidate_id, item.evidence_bundle_digest)
+        == (request.tenant_id, request.workspace_id, request.candidate_id, request.evidence_bundle_digest)
+    ]
+    gaps: list[str] = []
+    for kind in _MANDATORY_ATTESTATIONS[request.stage]:
+        matching = [item for item in bound if item.kind is kind]
+        stage = _STAGE_OF_EVALUATION.get(kind)
+        if stage is not None:
+            operation_id = stage_operation_ids.get(stage)
+            matching = [item for item in matching if operation_id and item.stage_operation_id == operation_id]
+        if not matching:
+            gaps.append(f"{kind.value}:missing")
+        elif any(not item.passed for item in matching):
+            gaps.append(f"{kind.value}:failed")
+        elif any(item.issued_by == request.requested_by for item in matching):
+            gaps.append(f"{kind.value}:self_attested")
+        elif kind is PromotionEvidenceKind.SHADOW_EVALUATION and any(
+            item.external_effects_observed != 0 for item in matching
+        ):
+            gaps.append(f"{kind.value}:external_effects")
+    if gaps:
+        raise PromotionEvidenceError(gaps)

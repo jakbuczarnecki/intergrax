@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -38,6 +39,28 @@ class AgentDesignStrategy(Protocol):
         baseline: BaselineConfigurationRef,
         baseline_merge_strategy: MergeStrategy,
     ) -> AgentCandidateDraft | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ExplainedProposal:
+    """A proposal, or the experience ids that deliberately withheld it."""
+
+    draft: AgentCandidateDraft | None
+    blocked_by: tuple[str, ...] = ()
+
+
+@runtime_checkable
+class ExplainingAgentDesignStrategy(Protocol):
+    """A strategy that can tell a deliberate abstention apart from having nothing to propose."""
+
+    def propose_explained(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> ExplainedProposal: ...
 
 
 class RuleBasedVariantStrategy:
