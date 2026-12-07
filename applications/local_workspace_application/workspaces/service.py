@@ -30,6 +30,7 @@ from local_workspace_application.workspaces.path_policy import (
     validate_local_folder_source_path,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.request_principal import current_request_principal_id
 from local_workspace_application.workspaces.vector_cleanup import (
     WorkspaceVectorCleanupPort,
 )
@@ -58,10 +59,7 @@ def _validate_ordinary_workspace_mutation(
         return False
     if expected.status not in _ORDINARY_MUTABLE_WORKSPACE_STATUSES:
         return False
-    if (
-        replacement.tenant_id != expected.tenant_id
-        or replacement.workspace_id != expected.workspace_id
-    ):
+    if replacement.tenant_id != expected.tenant_id or replacement.workspace_id != expected.workspace_id:
         return False
     return replacement.workspace_revision == expected.workspace_revision + 1
 
@@ -83,9 +81,7 @@ class ManagedWorkspaceService:
         self._repository = repository
         self._allowlist_roots = allowlist_roots
         self._shadow_roots = shadow_roots
-        self._ask_repository = ask_repository or WorkspaceAskRepository(
-            repository.document_store
-        )
+        self._ask_repository = ask_repository or WorkspaceAskRepository(repository.document_store)
         self._vector_cleanup = vector_cleanup
         self._managed_file_cleanup = managed_file_cleanup
 
@@ -158,10 +154,7 @@ class ManagedWorkspaceService:
                 return ("deleted", workspace.name)
             return ("stale", None)
 
-        if (
-            workspace.status is not WorkspaceStatus.ACTIVE
-            or workspace.workspace_revision != expected_revision
-        ):
+        if workspace.status is not WorkspaceStatus.ACTIVE or workspace.workspace_revision != expected_revision:
             return ("stale", None)
 
         if not self._repository.claim_workspace_deletion_if_match(
@@ -354,7 +347,10 @@ class ManagedWorkspaceService:
         )
         if source is None:
             raise LookupError("source_not_found")
-        if source.source_type is WorkspaceSourceType.LOCAL_FOLDER or source.source_type is WorkspaceSourceType.CONNECTED_SOURCE:
+        if (
+            source.source_type is WorkspaceSourceType.LOCAL_FOLDER
+            or source.source_type is WorkspaceSourceType.CONNECTED_SOURCE
+        ):  # noqa: E501
             pass
         else:
             raise ValueError("source_sync_unsupported_for_source_type")
@@ -369,6 +365,7 @@ class ManagedWorkspaceService:
                 raise ConcurrentSyncError(active)
 
         operation = WorkspaceOperation(
+            originating_principal_id=current_request_principal_id(),
             operation_id=str(uuid.uuid4()),
             tenant_id=tenant_id,
             workspace_id=workspace_id,

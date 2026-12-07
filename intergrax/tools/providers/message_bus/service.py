@@ -6,7 +6,10 @@ from __future__ import annotations
 import base64
 
 from intergrax.integrations.contracts.message_bus import MessageBus
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskHandle, TaskRequest
+from intergrax.runtime.governance.active_governed_execution_task import (
+    current_governed_execution_task,
+)
 from intergrax.tools.providers.message_bus.contracts import (
     MessageBusCancelInput,
     MessageBusCancelOutput,
@@ -43,7 +46,23 @@ def _handle(params_task_id: str, provider: str, tenant_id: str | None) -> TaskHa
     return TaskHandle(task_id=params_task_id.strip(), provider=provider.strip(), tenant_id=tenant_id)
 
 
-def message_bus_enqueue(ctx: ToolWiringContext, params: MessageBusEnqueueInput) -> MessageBusEnqueueOutput:
+def _caller_identity(tenant_id: str) -> TaskExecutionIdentity:
+    """Principal of the governed task invoking the tool; never minted or defaulted."""
+    task = current_governed_execution_task()
+    if task is None or task.tenant_id != tenant_id or not (task.user_id or "").strip():
+        raise RuntimeError("producer_identity_required")
+    return TaskExecutionIdentity(principal_id=task.user_id)
+
+
+def message_bus_enqueue(
+    ctx: ToolWiringContext,
+    params: MessageBusEnqueueInput,
+    *,
+    identity: TaskExecutionIdentity | None = None,
+) -> MessageBusEnqueueOutput:
+    """``identity`` is for trusted in-process hosts; tool input cannot set it."""
+    if identity is not None and identity.principal_id is None:
+        raise RuntimeError("producer_identity_required")
     bus = _require_bus(ctx)
     payload = base64.b64decode(params.payload_base64)
     handle = bus.enqueue(
@@ -53,6 +72,7 @@ def message_bus_enqueue(ctx: ToolWiringContext, params: MessageBusEnqueueInput) 
             task_name=params.task_name.strip(),
             payload=payload,
             idempotency_key=params.idempotency_key,
+            identity=identity or _caller_identity(params.tenant_id.strip()),
         )
     )
     return MessageBusEnqueueOutput(

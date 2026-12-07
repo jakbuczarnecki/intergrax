@@ -1478,7 +1478,11 @@ def mount_managed_workspace_routes(
             operation_type="source_sync",
         )
         try:
-            enqueue_managed_workspace_sync(sync_runtime.wiring_context, job)
+            enqueue_managed_workspace_sync(
+                sync_runtime.wiring_context,
+                job,
+                principal_id=operation.originating_principal_id,
+            )
         except Exception as exc:
             service.repository.put_operation(
                 operation.model_copy(

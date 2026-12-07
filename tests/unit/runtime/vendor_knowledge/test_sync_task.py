@@ -11,14 +11,9 @@ import json
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
-
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
-)
-from intergrax.runtime.background_execution.identity_persistence import (
-    KvBackgroundExecutionIdentityPersistence,
-    wire_background_execution_identity_persistence,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.queueing.contracts.task_queue import TaskHandle
@@ -28,10 +23,13 @@ from intergrax.queueing.providers.document_store import (
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.background_execution.bootstrap import bootstrap_background_execution
+from intergrax.runtime.background_execution.identity_persistence import (
+    KvBackgroundExecutionIdentityPersistence,
+    wire_background_execution_identity_persistence,
+)
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.runtime.vendor_knowledge.errors import (
     VendorKnowledgeError,
     VendorKnowledgeErrorCode,
@@ -66,6 +64,7 @@ from intergrax.runtime.vendor_knowledge.sync_task import (
 from intergrax.runtime.vendor_knowledge.sync_worker import (
     VendorKnowledgeSyncWorkerOutput as WorkerOutput,
 )
+from pydantic import ValidationError
 
 
 def _sha(value: str) -> str:
@@ -132,6 +131,7 @@ def _job(
     recovery_attempt: int = 0,
 ) -> VendorKnowledgeSyncJob:
     return VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id=tenant_id,
         binding_id=binding_id,
         operation_id=operation_id,
@@ -194,6 +194,8 @@ def test_job_encode_decode_round_trip_and_extra_fields_rejected() -> None:
         "restart",
         "trigger_delivery_id",
         "recovery_attempt",
+        "origin_principal_id",
+        "origin_trace_id",
     }
     assert "run_id" not in raw
     assert "cursor" not in raw
@@ -441,16 +443,19 @@ def test_registry_and_worker_schedules_continuation() -> None:
         )
 
     handle = dispatcher.enqueue(job=_job(page_size=7), run_id="run-1")
-    worker = DocumentStoreTaskWorker(queue, registry, claim_limit=4, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = DocumentStoreTaskWorker(
+        queue,
+        registry,
+        claim_limit=4,
+        identity_persistence=wire_background_execution_identity_persistence(document_store=store),
+    )
     assert worker.drain_once() == 1
     assert calls == [{"binding_id": "binding-1", "page_size": 7}]
     result = queue.get_result(handle)
     assert result is not None
     assert result.status.value == "SUCCEEDED"
     assert result.output is not None
-    output = VendorKnowledgeSyncWorkerOutput.model_validate(
-        json.loads(result.output.decode("utf-8"))
-    )
+    output = VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(result.output.decode("utf-8")))
     assert output.has_more is True
     assert output.continuation_task_id is not None
     assert worker.drain_once() == 1
@@ -544,9 +549,7 @@ def test_canonical_registration_rolls_back_executable_when_metadata_publish_fail
 
     task_registry = TaskExecutionRegistry()
     handler_registry = _FailingRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(
-        DocumentStoreTaskQueue(InMemoryDocumentStore())
-    )
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
 
     with pytest.raises(RuntimeError, match="metadata publication failed"):
         register_vendor_knowledge_sync_handler(
@@ -563,12 +566,15 @@ def test_canonical_registration_rolls_back_executable_when_metadata_publish_fail
 
     with pytest.raises(ValueError, match="not registered"):
         task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME)
-    assert handler_registry.resolve_registration(
-        provider_id="provider-a",
-        integration_kind=IntegrationCategory.ISSUE_TRACKER,
-        source_kind="issues",
-        handler_ref="synthetic.sync.v1",
-    ) is None
+    assert (
+        handler_registry.resolve_registration(
+            provider_id="provider-a",
+            integration_kind=IntegrationCategory.ISSUE_TRACKER,
+            source_kind="issues",
+            handler_ref="synthetic.sync.v1",
+        )
+        is None
+    )
 
 
 @pytest.mark.unit
@@ -580,9 +586,7 @@ def test_canonical_registration_does_not_publish_metadata_when_executable_fails(
 
     task_registry.register(VENDOR_KNOWLEDGE_SYNC_TASK_NAME, existing_handler)
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(
-        DocumentStoreTaskQueue(InMemoryDocumentStore())
-    )
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
 
     with pytest.raises(ValueError, match="executable_mismatch"):
         register_vendor_knowledge_sync_handler(
@@ -598,21 +602,22 @@ def test_canonical_registration_does_not_publish_metadata_when_executable_fails(
         )
 
     assert task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME) is existing_handler
-    assert handler_registry.resolve_registration(
-        provider_id="provider-a",
-        integration_kind=IntegrationCategory.ISSUE_TRACKER,
-        source_kind="issues",
-        handler_ref="synthetic.sync.v1",
-    ) is None
+    assert (
+        handler_registry.resolve_registration(
+            provider_id="provider-a",
+            integration_kind=IntegrationCategory.ISSUE_TRACKER,
+            source_kind="issues",
+            handler_ref="synthetic.sync.v1",
+        )
+        is None
+    )
 
 
 @pytest.mark.unit
 def test_duplicate_canonical_registration_changes_neither_store() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(
-        DocumentStoreTaskQueue(InMemoryDocumentStore())
-    )
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
     registration = {
         "handler_registry": handler_registry,
         "provider_id": "provider-a",
@@ -644,21 +649,22 @@ def test_duplicate_canonical_registration_changes_neither_store() -> None:
         )
 
     assert task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME) is handler
-    assert handler_registry.resolve_registration(
-        provider_id="provider-a",
-        integration_kind=IntegrationCategory.ISSUE_TRACKER,
-        source_kind="issues",
-        handler_ref="synthetic.sync.v1",
-    ) == view
+    assert (
+        handler_registry.resolve_registration(
+            provider_id="provider-a",
+            integration_kind=IntegrationCategory.ISSUE_TRACKER,
+            source_kind="issues",
+            handler_ref="synthetic.sync.v1",
+        )
+        == view
+    )
 
 
 @pytest.mark.unit
 def test_canonical_executable_configuration_mismatch_preserves_registration() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(
-        DocumentStoreTaskQueue(InMemoryDocumentStore())
-    )
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
     first = register_vendor_knowledge_sync_executable(
         task_registry=task_registry,
         coordinator_factory=lambda _tenant_id, _owner_id: object(),  # type: ignore[return-value]
@@ -694,27 +700,31 @@ def test_canonical_executable_configuration_mismatch_preserves_registration() ->
         )
 
     assert task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME) is first.handler
-    assert handler_registry.resolve_registration(
-        provider_id="provider-a",
-        integration_kind=IntegrationCategory.ISSUE_TRACKER,
-        source_kind="issues",
-        handler_ref="synthetic.sync.v1",
-    ) is not None
-    assert handler_registry.resolve_registration(
-        provider_id="provider-b",
-        integration_kind=IntegrationCategory.COLLABORATION_SUITE,
-        source_kind="documents",
-        handler_ref="synthetic.sync.v1",
-    ) is None
+    assert (
+        handler_registry.resolve_registration(
+            provider_id="provider-a",
+            integration_kind=IntegrationCategory.ISSUE_TRACKER,
+            source_kind="issues",
+            handler_ref="synthetic.sync.v1",
+        )
+        is not None
+    )
+    assert (
+        handler_registry.resolve_registration(
+            provider_id="provider-b",
+            integration_kind=IntegrationCategory.COLLABORATION_SUITE,
+            source_kind="documents",
+            handler_ref="synthetic.sync.v1",
+        )
+        is None
+    )
 
 
 @pytest.mark.unit
 def test_shared_executable_removal_preserves_other_dimension_then_removes_owned_task() -> None:
     task_registry = TaskExecutionRegistry()
     handler_registry = VendorKnowledgeSyncHandlerRegistry(task_registry)
-    dispatcher = VendorKnowledgeSyncDispatcher(
-        DocumentStoreTaskQueue(InMemoryDocumentStore())
-    )
+    dispatcher = VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore()))
     first = register_vendor_knowledge_sync_handler(
         task_registry=task_registry,
         coordinator_factory=lambda _tenant_id, _owner_id: object(),  # type: ignore[return-value]
@@ -748,12 +758,15 @@ def test_shared_executable_removal_preserves_other_dimension_then_removes_owned_
         handler_ref="synthetic.sync.v1",
     )
     assert task_registry.get_handler(VENDOR_KNOWLEDGE_SYNC_TASK_NAME) is first.handler
-    assert handler_registry.resolve_handler(
-        provider_id="provider-b",
-        integration_kind=IntegrationCategory.COLLABORATION_SUITE,
-        source_kind="documents",
-        handler_ref="synthetic.sync.v1",
-    ) is first.handler
+    assert (
+        handler_registry.resolve_handler(
+            provider_id="provider-b",
+            integration_kind=IntegrationCategory.COLLABORATION_SUITE,
+            source_kind="documents",
+            handler_ref="synthetic.sync.v1",
+        )
+        is first.handler
+    )
 
     assert unregister_vendor_knowledge_sync_handler(
         handler_registry,
