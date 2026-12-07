@@ -154,7 +154,9 @@ def http_guardrail_scan(
         body = response.json()
     except Exception as exc:  # noqa: BLE001 — vendor boundary
         return engine_error_result(slug, exc)
-    allowed = bool(body.get("allowed", body.get("safe", True)))
+    allowed = body.get("allowed", body.get("safe")) if isinstance(body, dict) else None
+    if not isinstance(allowed, bool):
+        return engine_error_result(slug, "missing_verdict")
     categories = tuple(str(item) for item in body.get("categories", body.get("blocked_categories", ())))
     return GuardrailScanResult(
         allowed=allowed,

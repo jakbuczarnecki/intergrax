@@ -10,6 +10,8 @@ An independent review failed `T-IGX-043-C`. Three fixes:
 1. HTTP guardrails: an API key with no endpoint is a configuration error (no placeholder host); an engine error blocks.
    Llama Guard uses `INTERGRAX_LLAMA_GUARD_INFERENCE_URL` as its endpoint, as the readiness check already assumed.
 2. Bedrock and NeMo guardrails: an engine error blocks with `engine_degraded=True`, in every posture.
+   An HTTP reply without a boolean `allowed`/`safe` verdict is an engine error. Bedrock uses the
+   `bedrock-runtime` client.
 3. Vision stub: reachable only through `VisionProfile.lab_stub()` (typed `LabSelectorOptIn`); an environment variable
    or a plain profile mapping no longer enables it.
 
@@ -21,16 +23,14 @@ An independent review failed `T-IGX-043-C`. Three fixes:
 
 ## Write set
 
-- `intergrax/integrations/providers/llm_guardrail/` (`_vendor_opens.py`, `bundles/{bedrock_guardrails,llama_guard,nemo_guardrails}.py`, `nemo_guardrails/opens.py`)
+- `intergrax/integrations/providers/llm_guardrail/` (`_vendor_opens.py`, `bundles/{bedrock_guardrails,llama_guard,nemo_guardrails}.py`, `{bedrock,nemo}_guardrails/opens.py`)
 - `intergrax/model_inference/registry/vision_profile.py`
 - `tests/unit/integrations/providers/llm_guardrail/`, `tests/unit/model_inference/`
 - `governance/tickets/T-IGX-198-A.md`
 
 ## Out of scope
 
-New vendor integrations, live vendor calls, merge. Observed and not changed: an HTTP 200 reply with no
-`allowed`/`safe` field still passes; `bedrock_apply_guardrail` builds the `bedrock` client instead of
-`bedrock-runtime`, so real calls now block.
+New vendor integrations, live vendor calls, merge.
 
 ## Lifecycle state
 

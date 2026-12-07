@@ -15,6 +15,7 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.integrations.contracts.base import IntegrationConfigurationError, LabSelectorOptIn
 from intergrax.integrations.providers.llm_guardrail._factory import create_guardrail_backend
+from intergrax.integrations.providers.llm_guardrail.bedrock_guardrails.opens import bedrock_apply_guardrail
 from intergrax.integrations.registry.presets import harness_guardrail_stack
 
 pytestmark = pytest.mark.unit
@@ -112,3 +113,22 @@ def test_llama_guard_dedicated_inference_url_is_the_endpoint(monkeypatch: pytest
         result = create_guardrail_backend("llama_guard").scan_input("hello")
     assert post.call_args.args[0] == "http://llama.invalid/v1/classify"
     assert result.allowed is False
+
+
+@pytest.mark.parametrize("body", ({}, {"categories": []}, {"allowed": "false"}, {"safe": None}, []))
+@pytest.mark.parametrize("posture", _POSTURES)
+def test_http_reply_without_verdict_blocks(posture: str, body: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERGRAX_LAKERA_BASE_URL", "http://guard.invalid")
+    response = MagicMock()
+    response.json.return_value = body
+    with patch("httpx.post", return_value=response):
+        _assert_blocked_on_error(posture, "lakera")
+
+
+def test_bedrock_uses_runtime_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    boto3 = ModuleType("boto3")
+    boto3.client = MagicMock()
+    boto3.client.return_value.apply_guardrail.return_value = {"action": "NONE"}
+    monkeypatch.setitem(sys.modules, "boto3", boto3)
+    assert bedrock_apply_guardrail("hello", policy_id="policy-test", mode="input") == {"action": "NONE"}
+    boto3.client.assert_called_once_with("bedrock-runtime")
