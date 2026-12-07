@@ -30,7 +30,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
-| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN`; GEN restricted custody |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
@@ -49,7 +49,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | M4 Full Qualification | SFX-U36 | Not started |
 | M5 SCENARIO-FACTORY-X CLOSED | SFX-U37 | Not started |
 
-All 37 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
+All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
 
 ## 4. Findings kept on record
 

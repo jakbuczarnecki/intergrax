@@ -49,7 +49,7 @@ Provenance of every row: Operator chat order FINAL CANONICAL ROADMAP CORRECTION 
 | OD-SFX-06 | Accept ADR-SFX-001..006 and their open questions | GATE-SFX-ENTRY | Accept after independent review and the checks named in the gap analysis |
 | OD-SFX-09 | IIAC scope and per-wave re-bind | GATE-SFX-ENTRY; every post-freeze re-bind; SFX-U36 | Per-wave re-bind |
 | OD-SFX-14 | SAST and dependency tools in the PR pipeline | GATE-SFX-ENTRY; SFX-U10, SFX-U17 | SFX-scoped jobs first |
-| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Set from the round-0 baseline (round 0 is `NOT_RUN`) |
+| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Takes the round-0 baseline of SFX-U38 as input (round 0 is `NOT_RUN`); no target is set here |
 | OD-SFX-08 | Inclusion of REF-2 and REF-3 | SFX-U30, SFX-U31; source timing: decided by the Operator at the exit of the design phase | Include both with the C-RDY-01 guard |
 | OD-SFX-10 | One-way edge SFX to SEF-X; SFX as SEF intake consumer | GATE-SEF-CONSUME; SFX-U13 | Sign now as a one-way edge |
 | OD-SFX-11 | SFX stage closure | SFX-U37 | After the certification of SFX-U36 |

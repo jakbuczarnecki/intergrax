@@ -8,6 +8,7 @@ Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (review findings fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (second-round review findings fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final canonical roadmap correction)
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final correction review fix)
 
 ## Lifecycle state
 
@@ -25,6 +26,7 @@ Disposition: both blocking findings (GEN integrity rules, closure criteria) and 
 with MP section 12 governing. No re-review of these fixes is recorded here.
 
 Final canonical roadmap correction (Operator chat order FINAL CANONICAL ROADMAP CORRECTION - PR #1057, 2026-12-07).
+Independent review findings on `e5016a0b1` (B1-B4, N1-N5) are addressed in a follow-up commit.
 Validation and review results for the final SHA are recorded in the PR description, not in this file.
 
 ## Scope

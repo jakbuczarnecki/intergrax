@@ -129,8 +129,8 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 | Gate | Class | Conditions |
 |---|---|---|
 | ARCH-FREEZE CLOSED | External gate (inside GATE-SFX-ENTRY) | Owned by [ARCH-FREEZE](ARCH_FREEZE_ROADMAP.md). Not confirmed closed at the baseline |
-| GATE-SFX-ENTRY | External gate of every unit | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed. A further accepted but not yet adopted dependency is recorded in section 3.4 |
-| GATE-SEF-CONSUME | External gate of the units that consume SEF-X (assisted and delegated handoff, agentic reference runs) | ADR-SEF-001 Accepted; OD-SEF-04 (FSM to ticket binding) resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01); dispositions of C-SEF-01, C-SEF-02 and C-SEF-03 (MP §11 gate summary) |
+| GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed. A further accepted but not yet adopted dependency is recorded in section 3.4 |
+| GATE-SEF-CONSUME | External gate of the units that consume SEF-X (assisted and delegated handoff, agentic reference runs) | ADR-SEF-001 Accepted; OD-SEF-04 (FSM to ticket binding) resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01); dispositions of C-SEF-01, C-SEF-02 and C-SEF-03 (MP §3.3-§3.4) |
 | GATE-SFX-FULL | Final certification, evaluated by SFX-U36; never an entry condition | REF-1 (full scope with three-way matching), REF-2, REF-3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X mechanisms (GATE-SEF-CONSUME including GATE-SEF-FULL and SEF scoped B6); HO-1..7 green; network restriction proven (C-SEF-02). Scaffold-only runs do not count |
 | Internal demo gate | Qualification of demonstration use | Satisfied by the SFX-U18 evidence; sandbox POC packaging only; not factory certification |
 
@@ -168,6 +168,26 @@ How to read a unit:
 - **Acceptance** and **Evidence:** each line starts with its origin (a historical unit, a requirement, a threat or a recorded decision).
 
 Obligations common to every unit: qualification is independent of implementation; evidence is pinned to an exact SHA; after every post-freeze wave that delivered units, the re-bind of section 3.3 is performed (ECAP A1-A8 delta audit, D1-D6 classification with default C, IIAC ACT-N11 audited re-bind, independent review).
+
+### 4.0 Pre-implementation item
+
+#### SFX-U38 - Usability round 0 baseline on the static prototype
+
+| Field | Content |
+|---|---|
+| Outcome | Journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio code |
+| Scope | Round 0 of the [usability protocol](scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before reporting wave W3; the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build |
+| Product input | none |
+| External gate | none |
+| Operator decision | none (its baseline is an input to OD-SFX-07) |
+| Qualification | none |
+| Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
+| Acceptance | SFX-P3-01: Time-to-scenario proxy baseline recorded and critical concept defects recorded (round 0 is `NOT_RUN`; OD-SFX-21 removed it from documentation closure only) |
+| Evidence | SFX-P3-01: round 0 report |
+| Historical | SFX-P3-01 |
+| Requirements | REQ-SFX-025 |
+| Reporting waves | W2 |
+| Owner | SFX product |
 
 ### 4.1 Core product
 
@@ -251,7 +271,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Scope | Discovery agent (AgentContract lifecycle STAGING explicit) running in LAB via NexusLoop; goal-first interview; specification author and deterministic validator; missing acceptance truth blocks |
 | Product input | SFX-U01, SFX-U02, SFX-U04 |
 | External gate | GATE-SFX-ENTRY |
-| Operator decision | OD-SFX-07 (acceptance) |
+| Operator decision | OD-SFX-07 (acceptance; the source decides it at the exit of the UX phase, with the SFX-U38 baseline as input) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
 | Acceptance | SFX-P6-01: Discovery completeness at or above the OD-SFX-07 target<br>SFX-P6-02: Invalid specifications rejected with a pointer<br>R2-W3-01: Goals without acceptance truth are rejected<br>R2-W4-01: Blocking validation of goal-first discovery |
@@ -267,7 +287,7 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | A specification is resolved closed-world to platform capabilities and composed into a versioned blueprint that a human approves |
 | Scope | Deterministic resolver (catalog and UCA gap classes); blueprint and L2 profile composer (LAB, fixture adapters, egress deny, budgets); integration setup with secret references only; versioning and semantic diff; human approval as a decision binding |
-| Product input | SFX-U01, SFX-U02 |
+| Product input | SFX-U01, SFX-U02, SFX-U05 |
 | External gate | GATE-SFX-ENTRY |
 | Operator decision | OD-SFX-17 (approval doors), OD-SFX-18 (self-approval) |
 | Qualification | none |
@@ -287,7 +307,7 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | Every blueprint has a test plan whose business oracles and negative inputs are independent of the generated code |
 | Scope | `ScenarioTestPlan` with business oracles, negative and adversarial cases; test planner over EvalRunner, proof runner and conformance |
-| Product input | SFX-U05 |
+| Product input | SFX-U05, SFX-U06 |
 | External gate | GATE-SFX-ENTRY |
 | Operator decision | none |
 | Qualification | none |
@@ -469,15 +489,15 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | A business user walks the full lifecycle in the browser, sees sources and evidence, and approves with full information |
 | Scope | Web foundation (Vite, React, TypeScript, lint, typecheck, design system), generated client, path-filtered CI; screens Describe to Configure and Approve to Improve; approval inbox; version history; source and evidence trace; SPA hosting in the Tier-3 host |
-| Product input | SFX-U14, SFX-U18 |
+| Product input | SFX-U14, SFX-U18, SFX-U38 |
 | External gate | GATE-SFX-ENTRY |
 | Operator decision | OD-SFX-05, OD-SFX-14 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P10-04: Lint, typecheck, build and npm audit green, path-filtered; committed lockfile<br>SFX-P10-05: Describe to Configure flows work on REF-1<br>SFX-P10-06: The full lifecycle is walkable<br>SFX-P10-07: Dev proxy and build mount with no `fastapi_core` change<br>SFX-P9-03: Web dependency gate: seeded findings detected<br>R2-W5-05: Source and evidence provenance visible; no GEN reveal |
-| Evidence | SFX-P10-04: unit, build and npm audit; CI run<br>SFX-P10-05: unit tests; log<br>SFX-P10-06: end-to-end browser tests (Playwright); log<br>SFX-P10-07: host tests; log<br>SFX-P9-03: npm audit fixtures; log<br>R2-W5-05: end-to-end tests; log |
+| Acceptance | SFX-P10-04: Lint, typecheck, build and npm audit green, path-filtered; committed lockfile<br>SFX-P10-05: Describe to Configure flows work on REF-1<br>SFX-P10-06: The full lifecycle is walkable<br>SFX-P10-07: Dev proxy and build mount with no `fastapi_core` change<br>SFX-P9-03: Web dependency gate: seeded findings detected<br>R2-W5-05: Source and evidence provenance visible; no GEN reveal<br>PC-1: The web client is generated from the one schema set without drift<br>PC-4: Web operations give the same artifact identity, errors, transitions and side effects as API, CLI and MCP (web parity 100%) |
+| Evidence | SFX-P10-04: unit, build and npm audit; CI run<br>SFX-P10-05: unit tests; log<br>SFX-P10-06: end-to-end browser tests (Playwright); log<br>SFX-P10-07: host tests; log<br>SFX-P9-03: npm audit fixtures; log<br>R2-W5-05: end-to-end tests; log<br>PC-1: schema drift test of the generated client; log<br>PC-4: operation-equivalence tests of the web flows; log |
 | Historical | SFX-P9-03, SFX-P10-04, SFX-P10-05, SFX-P10-06, SFX-P10-07, R2-W5-05 |
-| Requirements | REQ-SFX-001, REQ-SFX-013, REQ-SFX-014, REQ-SFX-015, REQ-SFX-016, REQ-SFX-017, REQ-SFX-018, REQ-SFX-019, REQ-SFX-020, REQ-SFX-021, REQ-SFX-022, REQ-SFX-023, REQ-SFX-025, REQ-SFX-048 |
+| Requirements | REQ-SFX-001, REQ-SFX-013, REQ-SFX-014, REQ-SFX-015, REQ-SFX-016, REQ-SFX-017, REQ-SFX-018, REQ-SFX-019, REQ-SFX-020, REQ-SFX-021, REQ-SFX-022, REQ-SFX-023, REQ-SFX-025, REQ-SFX-045, REQ-SFX-048 |
 | Reporting waves | W5 |
 | Owner | SFX product |
 
@@ -550,8 +570,8 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | OD-SFX-R2-01 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | R2-W3-03: Budgets fail closed; no executive authority in the record<br>R2-W3-05: Envelope operations have stable digests |
-| Evidence | R2-W3-03: grant deny and expire tests; log<br>R2-W3-05: parity drift tests |
+| Acceptance | R2-W3-03: Budgets fail closed; no executive authority in the record<br>R2-W3-05: Envelope operations have stable digests<br>D4: A revoked or expired grant authorizes no new submit |
+| Evidence | R2-W3-03: grant deny and expire tests; log<br>R2-W3-05: parity drift tests<br>D4: revocation and expiry deny tests; log |
 | Historical | R2-W3-03, R2-W3-05 |
 | Requirements | REQ-R2-003 |
 | Reporting waves | W3 |
@@ -586,8 +606,8 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | OD-SEF-R2, OD-SFX-R2-01 |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | R2-W5-03: STOP rules hold; execution only within the grant; no L3<br>R2-W5-06: Mission, grant and driver security hardening fails closed |
-| Evidence | R2-W5-03: adversarial driver tests; driver log<br>R2-W5-06: adversarial T-R2 tests; qualification log |
+| Acceptance | R2-W5-03: STOP rules hold; execution only within the grant; no L3<br>R2-W5-06: Mission, grant and driver security hardening fails closed<br>D4: Controlled stop and revocation work through the service operations (STOP-REVOKE gives `PAUSED`; new submits rejected), without the mission cockpit |
+| Evidence | R2-W5-03: adversarial driver tests; driver log<br>R2-W5-06: adversarial T-R2 tests; qualification log<br>D4: stop and revocation tests; driver log |
 | Historical | R2-W5-03, R2-W5-06 |
 | Requirements | REQ-R2-001, REQ-R2-008, REQ-R2-017 |
 | Reporting waves | W5 |
@@ -617,7 +637,7 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | REF-1 runs as a grant-bounded improvement mission that selects a champion and stops within its limits (milestone M3) |
 | Scope | AutonomyEnvelope, delegated intents, approved grant, mission driver, iterative candidate improvement, result comparison, champion selection, budgets and limits, controlled stop, revocation, independent regression evaluation |
-| Product input | SFX-U19, SFX-U23, SFX-U24 |
+| Product input | SFX-U19, SFX-U23 |
 | External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
 | Operator decision | OD-SEF-R2, OD-SFX-R2-01 |
 | Qualification | SFX-U15 |
@@ -765,16 +785,16 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | Business users and engineers reach their results safely and within the targets |
 | Scope | Three think-aloud rounds tied to REF-1..3 with five participants each; refinement backlog; mission cockpit rehearsal |
-| Product input | SFX-U17, SFX-U24 |
+| Product input | SFX-U17, SFX-U24, SFX-U28 |
 | External gate | GATE-SFX-ENTRY |
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U29, SFX-U30, SFX-U31 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P12-05: 0 critical defects open; targets of section 8.3<br>R2-W7-05: No safety ambiguity in the rehearsal; it does not replace the three rounds<br>SFX-P3-01: Time-to-scenario baseline recorded (round 0 is `NOT_RUN`) |
-| Evidence | SFX-P12-05: usability reports for rounds 1 to 3<br>R2-W7-05: protocol; report<br>SFX-P3-01: baseline report |
-| Historical | SFX-P3-01, SFX-P12-05, R2-W7-05 |
+| Acceptance | SFX-P12-05: 0 critical defects open; targets of section 8.3<br>R2-W7-05: No safety ambiguity in the rehearsal; it does not replace the three rounds |
+| Evidence | SFX-P12-05: usability reports for rounds 1 to 3<br>R2-W7-05: protocol; report |
+| Historical | SFX-P12-05, R2-W7-05 |
 | Requirements | REQ-SFX-025 |
-| Reporting waves | W2, W7 |
+| Reporting waves | W7 |
 | Owner | SFX product |
 
 #### SFX-U34 - Performance, autonomy and cost benchmarking
@@ -821,7 +841,7 @@ Obligations common to every unit: qualification is independent of implementation
 |---|---|
 | Outcome | The whole factory is independently qualified and certified as a product (milestone M4) |
 | Scope | GATE-SFX-FULL evaluation; R1 and R2 traceability replay; SEF-X consumption and grant evidence; changed-since architecture audit; ECAP and IIAC re-bind; independent product certification |
-| Product input | SFX-U15, SFX-U16, SFX-U19, SFX-U22, SFX-U25, SFX-U26, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35 |
+| Product input | SFX-U15, SFX-U16, SFX-U19, SFX-U22, SFX-U24, SFX-U25, SFX-U26, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35 |
 | External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME |
 | Operator decision | OD-SFX-06, OD-SFX-09, OD-ECAP-16 |
 | Qualification | none |
@@ -871,15 +891,16 @@ No source states durations, so the critical path is the longest chain of product
 
 | Milestone | Critical path | Required units | External gates | Operator decisions in the required set |
 |---|---|---|---|---|
-| M1 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06 | GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-17, OD-SFX-18, OD-SFX-19 |
-| M2 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U07 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-04 |
-| M3 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U07 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SEF-R2, OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
-| M4 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U07 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 -> SFX-U34 -> SFX-U36 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
-| M5 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U07 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 -> SFX-U34 -> SFX-U36 -> SFX-U37 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U37 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-11, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M1 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06 | GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-17, OD-SFX-18, OD-SFX-19 |
+| M2 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-04 |
+| M3 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U25 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SEF-R2, OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M4 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U38 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M5 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 -> SFX-U37 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U37, SFX-U38 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-11, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
 
 - M1 needs GATE-SFX-ENTRY only. It does not wait for SEF-X, because no M1 unit consumes it.
 - M2 needs GATE-SFX-ENTRY and GATE-SEF-CONSUME. It does not need the mission driver (SFX-U23), delegated submit (SFX-U22), OD-SEF-R2, commercialization (SFX-U26), the web product (SFX-U17) or full certification (SFX-U36). GATE-SEF-CONSUME, which includes SEF GATE-SEF-FULL and SEF scoped B6, is the largest external dependency on this path.
-- M3 additionally needs OD-SEF-R2 with SEF-X acceptance and the autonomy decisions.
+- M3 additionally needs OD-SEF-R2 with SEF-X acceptance and the autonomy decisions. It does not need the mission cockpit (SFX-U24), the web product (SFX-U17) or the parity suite (SFX-U16); controlled stop and revocation are accepted in SFX-U21 and SFX-U23.
+- The round 0 baseline (SFX-U38) depends on no unit and no gate. It informs OD-SFX-07, which is a decision and not a graph edge, so the targets used by SFX-U05 do not wait for the Studio.
 - `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state, not a milestone: documents only, no runtime. A scaffold is not a POC; a code `PASS` is not a business `PASS`; a POC is not product certification; certification is not production admission.
 
 ### 5.3 Reporting waves
@@ -890,7 +911,7 @@ Grouping for progress reports and for the re-bind rhythm. It is derived from the
 |---|---|---|
 | W0 | P0 | none (documentation only) |
 | W1 | P1, P2 | SFX-U01 |
-| W2 | P3, P4-A | SFX-U28, SFX-U32, SFX-U33 |
+| W2 | P3, P4-A | SFX-U28, SFX-U32, SFX-U38 |
 | W3 | P4-B, P5, R2-W3 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U21, SFX-U28 |
 | W4 | P6, P7, P8, R2-W4 | SFX-U02, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U13, SFX-U14, SFX-U20, SFX-U22 |
 | W5 | P9, P10, R2-W5 | SFX-U07, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U20, SFX-U23, SFX-U24, SFX-U28 |
@@ -987,6 +1008,7 @@ Hard invariants: zero unauthorized tool actions, cross-tenant reads, leaked secr
 - Contract round-trip, canonical vectors, version parity; parity of Studio API, CLI, MCP and web at 100%.
 - Idempotency, compare-and-swap, replay, cancellation, revocation, recovery.
 - Independent business oracles and negative and adversarial inputs.
+- GATE-SFX-FULL requires the full suite green at a pinned SHA ([R2 adversarial qualification](scenario_factory_x/r2/SFX_R2_SECURITY_ADVERSARIAL_QUALIFICATION.md)).
 - REF-1 (full scope, section 6.2), REF-2, REF-3 end to end (section 6).
 - GEN set (generalization test of the factory; at least five independent problems from different domains, the seal records six; run together with REF-1..3), metrics G-1..G-5 with targets per OD-SFX-07:
   - authored independently of the factory implementer and architect; sealed by digest, with the hash only committed, before any implementation (before reporting wave W3); revealed only in SFX-U32, where the digest is recomputed first (a mismatch invalidates the evaluation);
@@ -996,7 +1018,7 @@ Hard invariants: zero unauthorized tool actions, cross-tenant reads, leaked secr
   - after the reveal any change to the factory (code, templates, prompts, configuration or composition) requires re-running the **full GEN set plus REF-1..3** at the new SHA; partial re-runs are not valid evidence and superseded results are kept for audit;
   - REF and GEN results are reported separately, as are the two engineering modes;
   - the [seal](scenario_factory_x/SFX_GEN_SET_SEAL.md) proves integrity, **not confidentiality**; restricted custody is required before the SFX-U32 reveal.
-- Performance and efficiency M-1..M-9 and mission metrics AUTO-01..12, measured at a pinned SHA in a recorded environment with artifacts, baselines at the time-to-scenario baseline (SFX-U33) and at benchmarking (SFX-U34); an unobserved value is `INSUFFICIENT_EVIDENCE` ([metrics](scenario_factory_x/design/SFX_METRICS.md), definitions PROPOSED).
+- Performance and efficiency M-1..M-9 and mission metrics AUTO-01..12, measured at a pinned SHA in a recorded environment with artifacts, baselines at the time-to-scenario baseline (SFX-U38) and at benchmarking (SFX-U34); an unobserved value is `INSUFFICIENT_EVIDENCE` ([metrics](scenario_factory_x/design/SFX_METRICS.md), definitions PROPOSED).
 - ACT-N11 / ECAP / IIAC re-bind after every post-freeze wave; independent product qualification by a party that did not implement.
 
 ### 8.3 Usability and future user experience
@@ -1024,6 +1046,7 @@ The product does not change, by default, the shared Execution Environment: no ch
 | OD-SFX-03 | Scoped supersession: `agent-env/` skills, rules and agents are no longer the required offline front door of toolkit v1; the offline CLI and the live MCP surface stay |
 | OD-SFX-16 answer (2) | Scoped supersession: product adapters are not delivered through the shared environment for toolkit v1; the rest of that decision stays |
 | OD-SFX-12 | Pulling SFX-P4-B01/B02 before the freeze has no remaining subject for this requirement; the decision stays unsigned |
+| MP §8 ("one IDE skill" per lifecycle step; `/sfx-session` engineer journey) | Excluded under D1: a lifecycle step needs no shared-environment skill; the explicitly installed product extension, CLI and MCP surface serve the IDE journey |
 | MP §10 (P4-B01, B02, P10-08) and §15.1 | Superseded for these items in the target model; the master plan bytes are unchanged |
 | ADR-SFX-004 | Its shared-environment arrangement needs an amendment before acceptance; the rest is consistent. The ADR stays **Proposed**; D1 accepts no ADR |
 
