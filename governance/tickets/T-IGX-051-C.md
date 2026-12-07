@@ -50,6 +50,21 @@ Defined in the plan (injection fixtures, STRICT negative tests, regression nodes
 
 TENANT **051-A**, GATES **051-F**, SUPPLY **051-B/N**, merge to `rw-train`, FRZ promotion, FCS.
 
+## Residual disposition on development `8cde53913` (2026-12-07)
+
+The items marked open after amendment A1 (`context_compiler.py`, the two test files, the synthetic `artifact-ref:` link) are closed by amendment A2 (`58e239984`, on `development`).
+
+| Residual | Disposition | Test id |
+|---|---|---|
+| EX-D2-01 | Closed. Formatter closed by A1; this package closes the web-search prompt builder, which still returned `role="system"` | `tests/unit/context/test_trust_fail_closed.py::test_nt_trust_01_rag_fragment_uses_context_prefix`, `tests/unit/runtime/nexus/prompts/test_websearch_prompt_role.py::test_websearch_context_is_not_system_authority` |
+| EX-D2-02 | Closed for the default (unclassified is `RESTRICTED`). A classifier and redaction path do not exist and are not claimed | `tests/unit/context/test_rw_trust_egress_default_most_restrictive.py::test_unclassified_fragment_is_withheld_from_provider` |
+| EX-D2-05 | Closed by this package: planner figures use `message_token_cost`. The earlier NT-TRUST-05 assertion pinned content-only sizing and was inverted | `tests/unit/context/test_trust_fail_closed.py::test_nt_trust_05_planner_ledger_includes_tool_payload_tokens`, `::test_nt_trust_05_planner_base_message_ledger_includes_tool_call_arguments` |
+| EX-D2-07 | Closed by A1 (refused in every posture, STRICT included) | `tests/unit/llm/test_rw_trust_orphan_tool_call_id_strict.py::test_unmatched_tool_call_id_is_refused` |
+| EX-L-05 | The reingest and takeover nodes under `tests/integration/rag` showed no failure in the local profile; the extras profile was not run, so this stays open for that profile | `tests/integration/rag/test_same_source_reingest_serialization.py` |
+| PDC-D2-R004 | Open (register row stays `PARTIAL`, bound to EX-L-05); the register is not edited here | none |
+
+Remaining limits: history messages stored with `role="system"` are replayed unchanged (Q-TRU-01 default).
+
 ## Operator decision note (not an approval)
 
 Operator words (verbatim): "Zlecam tobie decyzję do wszystkich zagadnień. Przyjmuj rekomendowane opcje." (2026-12-04T10:07+01:00). Source: `docs/project/maintainers/qualification/arch_freeze_program/OPERATOR_DECISIONS_2026-12-04.md`, row P-1 T-IGX-051-C. Relayed record by ARCH-FREEZE task L-03. Plan digest the decision refers to: `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`.
