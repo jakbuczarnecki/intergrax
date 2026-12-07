@@ -340,11 +340,17 @@ def wire_application_environment(
     Replaces scattered per-host wiring sequences (lab/legal/research/poc).
     """
     normalized_tenant_id = _normalize_host_tenant_id(tenant_id)
-    bootstrap_application_integration_catalog()
     plugin_provenance = _compose_plugin_provenance(env, plugin_provenance)
     security_bootstrap = _bootstrap_application_security_providers(env, plugin_provenance)
     _assert_strict_security_bootstrap_acceptable(env, security_bootstrap)
-    context_bootstrap = bootstrap_application_context_catalog()
+    bootstrap_application_integration_catalog(
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
+    )
+    context_bootstrap = bootstrap_application_context_catalog(
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=env.execution_mode is ExecutionMode.STRICT,
+    )
     assert_strict_context_bootstrap_acceptable(env, context_bootstrap)
     resolved_integration = integration_profile or env.integration_profile or manifest.integration_profile
     reliability_wiring = wire_application_reliability(env)

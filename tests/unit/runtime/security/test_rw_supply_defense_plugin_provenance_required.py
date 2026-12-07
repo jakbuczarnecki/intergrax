@@ -78,7 +78,7 @@ def _wire_up_to_security_bootstrap(
 
     monkeypatch.setattr(defense_plugin_loader, "load_entry_point_targets", _load)
 
-    def _stop() -> None:
+    def _stop(**_kwargs: object) -> None:
         raise _StopAfterSecurityBootstrap
 
     monkeypatch.setattr(environment_wiring, "bootstrap_application_context_catalog", _stop)

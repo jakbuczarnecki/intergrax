@@ -21,7 +21,7 @@ from intergrax.context.protocols import ContextEngine
 from intergrax.context.registry import ContextPluginRegistry, UnknownContextPluginError
 from intergrax.contracts.context_budget import ContextBudgetPolicy
 from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution import application_environment_context_composition as _context_composition
@@ -90,10 +90,23 @@ def _is_production_environment(env: ApplicationEnvironmentProfile) -> bool:
 def bootstrap_application_context_catalog(
     *,
     discover_entry_points: bool | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = False,
 ) -> ContextCatalogBootstrapResult:
     """Register shipped context catalog (and optional entry-point plugins)."""
     discover = discover_plugins_enabled() if discover_entry_points is None else discover_entry_points
-    return bootstrap_context_catalog(discover_entry_points=discover)
+    return bootstrap_context_catalog(
+        discover_entry_points=discover,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
+    )
+
+
+def _ensure_context_catalog(env: ApplicationEnvironmentProfile) -> None:
+    """Late catalog check: a STRICT host discovers only through the admitted host bootstrap."""
+    bootstrap_application_context_catalog(
+        discover_entry_points=False if _is_production_environment(env) else None,
+    )
 
 
 def validate_context_plugin_ids(
@@ -110,7 +123,7 @@ def validate_context_plugin_ids(
     if not plugin_ids:
         return []
 
-    bootstrap_application_context_catalog()
+    _ensure_context_catalog(env)
     unknown: list[str] = []
     from intergrax.context.registry import get_context_plugin
 
@@ -130,7 +143,7 @@ def resolve_context_plugin_registry_from_environment(
     env: ApplicationEnvironmentProfile,
 ) -> ContextPluginRegistry:
     """Materialize enabled context plugins for the environment profile."""
-    bootstrap_application_context_catalog()
+    _ensure_context_catalog(env)
     validate_context_plugin_ids(env, production_mode=_is_production_environment(env))
     plugin_ids = env.context_profile.context_plugin_ids or ["intergrax.builtin"]
     return materialize_context_plugin_registry(plugin_ids)

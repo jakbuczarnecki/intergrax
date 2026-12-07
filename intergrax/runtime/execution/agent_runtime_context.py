@@ -491,6 +491,24 @@ class WorkerArtifactServices:
     read_port: Optional["GovernedArtifactReadPort"]
 
 
+def require_worker_retention_composition(
+    worker_registry: "TaskExecutionRegistry",
+    *,
+    production_mode: bool,
+    artifact_store: ArtifactStore | None,
+    audit: Optional["GovernanceAuditRecorder"],
+) -> None:
+    """Apply the D8 retention composition gate to a worker root (EX-D8-01); fails closed in production."""
+    from intergrax.runtime.nexus.artifacts.retention import require_retention_composition
+
+    require_retention_composition(
+        production_mode=production_mode,
+        artifact_store=artifact_store,
+        audit=audit,
+        sweep_registry=worker_registry,
+    )
+
+
 def compose_worker_artifact_services(
     worker_registry: "TaskExecutionRegistry",
     *,
