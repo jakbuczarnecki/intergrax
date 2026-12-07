@@ -10,6 +10,17 @@ Handover (2026-12-06): a new implementer sub-agent session (worktree `agent-a0af
 ## Write set
 
 - `tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py` (planned-test reconciliation)
+
+RW gate tests (2026-12-07, results below):
+
+- `tests/unit/architecture/test_rw_gates_contract_census.py`
+- `tests/unit/architecture/rw_gates_contract_census_unratified.txt`
+- `tests/unit/architecture/test_rw_gates_plugin_contracts.py`
+- `tests/unit/architecture/test_rw_gates_production_only_bypass.py`
+- `intergrax/tools/registry/factory.py`
+- `intergrax/applications/_shared/context_wiring.py`
+- `tests/unit/applications/test_context_plugin_wiring.py`
+
 Amendment A2 (plan section 12.6; the 11.5 queue adapter items are already on `development`):
 
 - `tests/unit/architecture/test_rw_gates_transport_semantics.py`
@@ -309,13 +320,3 @@ Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No
 | NT-PLG-07-1 | Same file. Product fix: `build_registry_from_profile` accepted tools beyond the bundle manifest; it now refuses them. |
 | NT-PRD-08-1 | `test_rw_gates_production_only_bypass.py`. Product fix: `validate_context_plugin_ids` only warned in production mode; it now raises. |
 | NT-PRD-08-2 | Uncovered, not written. No legacy PIS CREATE provenance / history-admission contract exists in code (checklist: direction ratified, authority inventory pending). Needs that contract design first. |
-
-Write set of this section:
-
-- `tests/unit/architecture/test_rw_gates_contract_census.py`
-- `tests/unit/architecture/rw_gates_contract_census_unratified.txt`
-- `tests/unit/architecture/test_rw_gates_plugin_contracts.py`
-- `tests/unit/architecture/test_rw_gates_production_only_bypass.py`
-- `intergrax/tools/registry/factory.py`
-- `intergrax/applications/_shared/context_wiring.py`
-- `tests/unit/applications/test_context_plugin_wiring.py`
