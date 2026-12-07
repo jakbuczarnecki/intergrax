@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.context.budget.message_token_cost import message_token_cost
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -13,7 +14,7 @@ from intergrax.context.contracts import (
     ContextFragmentSource,
 )
 from intergrax.context.formatter import DefaultContextFormatter
-from intergrax.context.planner import group_session_history_snapshot
+from intergrax.context.planner import _group_base_messages, group_session_history_snapshot
 from intergrax.context.session_history import build_session_history_snapshot
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.llm.messages import ChatMessage, build_model_input_messages_envelope, requires_structured_model_input
@@ -75,27 +76,31 @@ def _count_tokens(text: str) -> int:
     return len(text.split())
 
 
+def _tool_turn() -> list[ChatMessage]:
+    call = {"id": "call-1", "type": "function", "function": {"name": "x", "arguments": "word " * 500}}
+    return [
+        ChatMessage(role="assistant", content="", entry_id="a1", tool_calls=[call]),
+        ChatMessage(role="tool", content="tool payload body", entry_id="t1", tool_call_id="call-1"),
+    ]
+
+
 def test_nt_trust_05_planner_ledger_includes_tool_payload_tokens() -> None:
-    """NT-TRUST-05 (EX-D2-05): tool-call group token_estimate includes tool message body."""
+    """NT-TRUST-05 (EX-D2-05): the history ledger sizes tool-call arguments, not content only."""
+    messages = _tool_turn()
     snapshot = build_session_history_snapshot(
         tenant_id="tenant",
         context_scope_id="scope",
         revision_id="rev",
-        messages=[
-            ChatMessage(
-                role="assistant",
-                content="",
-                entry_id="a1",
-                tool_calls=[{"id": "call-1", "type": "function", "function": {"name": "x"}}],
-            ),
-            ChatMessage(
-                role="tool",
-                content="tool payload body",
-                entry_id="t1",
-                tool_call_id="call-1",
-            ),
-        ],
+        messages=messages,
     )
     groups = group_session_history_snapshot(snapshot, count_tokens=_count_tokens)
     assert len(groups) == 1
-    assert groups[0].token_estimate == _count_tokens("tool payload body")
+    assert groups[0].token_estimate == sum(message_token_cost(m, _count_tokens) for m in messages)
+    assert groups[0].token_estimate > 500
+
+
+def test_nt_trust_05_planner_base_message_ledger_includes_tool_call_arguments() -> None:
+    """NT-TRUST-05 (EX-D2-05): compile-message groups use the same cost function."""
+    messages = _tool_turn()
+    groups, _, _ = _group_base_messages(messages, set(), count_tokens=_count_tokens, last_user_message_index=-1)
+    assert sum(g.token_estimate for g in groups) == sum(message_token_cost(m, _count_tokens) for m in messages)
