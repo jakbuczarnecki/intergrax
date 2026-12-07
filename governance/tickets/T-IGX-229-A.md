@@ -14,7 +14,6 @@ Base: origin/development 92ecc10be
 ## Write set
 
 - `governance/tickets/T-IGX-229-A.md`
-- `testing_support/application_environment_test_support.py`
 - `tests/integration/platform_plugins/test_plugin_engine_cross_flow.py`
 - `tests/qualification/evol_x/data/evol_vl3_execution_manifest.v1.json`
 - `tests/unit/applications/test_policy_wiring.py`
@@ -22,4 +21,4 @@ Base: origin/development 92ecc10be
 
 ## Lifecycle state
 
-bare
+ready_for_audit
