@@ -609,212 +609,218 @@ def build_harness_host_runtime(
         meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
         tool_life_execution_recovery=tool_life_bootstrap.wiring,
     )
-    resolved_agent_checkpoint_store = resolve_host_agent_checkpoint_store(
-        agent_checkpoint_store=agent_checkpoint_store,
-        checkpoints_db_path=checkpoints_db_path,
-    )
-    resolved_compensation_queue_store = resolve_host_compensation_queue_store(
-        checkpoints_db_path=checkpoints_db_path,
-    )
-    from intergrax.applications._shared.profile_resolution.profile_resolution_child_context_inheritance_adapter import (
-        build_profile_resolution_child_context_inheritance_adapter,
-    )
-
-    profile_child_context_inheritance = build_profile_resolution_child_context_inheritance_adapter(
-        tenant_id=revision_scope.tenant_id,
-        pinning_store=profile_persistence.pinning_store,
-    )
-    orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
-        resolved_registry,
-        env=effective_environment,
-        governance_evidence_recorder=orchestration_governance_evidence_recorder,
-        runtime_policy_bundle=runtime_policy_bundle,
-        child_context_inheritance=profile_child_context_inheritance,
-        trace_store=observability.trace_store,
-        checkpoint_store=checkpoint_store,
-        agent_checkpoint_store=resolved_agent_checkpoint_store,
-        compensation_queue_store=resolved_compensation_queue_store,
-        idempotency_store=reliability_wiring.idempotency_store,
-        declarative_tool_invoker=declarative_tool_invoker,
-        notification_adapter=notification_adapter,
-        runtime_events_db_path=observability.runtime_events_db_path,
-        task_memory_store=task_memory.store,
-        task_memory_db_path=task_memory.db_path,
-        shadow_manager=env_wiring.shadow_manager,
-        sandbox_manager=env_wiring.sandbox_manager,
-        llm_adapter=llm_adapter,
-        runtime_event_bus=env_wiring.composition.runtime_event_bus,
-        security_wiring=security_wiring,
-        guardrail_wiring=guardrail_wiring,
-        decision_wiring=decision_wiring,
-        run_budget=cost_wiring.run_budget,
-        key_value_cache=key_value_cache,
-        document_store=document_store,
-        execution_continuation_state_store=execution_continuation_state_store,
-        human_decision_store=human_decision_store,
-        disable_human_decision_persistence=disable_human_decision_persistence,
-        disable_task_memory_persistence=production_mode and task_memory.store is None,
-    )
-    if post_run_governance is not None:
-        orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
-    orchestration = materialize_host_orchestration_backend(
-        resolved_registry,
-        orchestration_spec,
-    )
-    orchestration_host = orchestration_application_wiring_target_from_materialization(
-        orchestration,
-    )
-    assert_security_assembly_valid(security_wiring, effective_environment, orchestration_host=orchestration_host)
-    assert_guardrail_assembly_valid(guardrail_wiring, effective_environment, orchestration_host=orchestration_host)
-    from intergrax.applications._shared.capability_alias_intake_wiring import (
-        apply_capability_alias_wiring,
-    )
-    from intergrax.applications._shared.environment_snapshot_wiring import (
-        apply_environment_snapshot_wiring,
-        cache_deploy_environment_snapshot,
-    )
-
-    apply_capability_alias_wiring(orchestration_host, environment=effective_environment)
-    cache_deploy_environment_snapshot(
-        resolved_manifest,
-        effective_environment,
-        registry_snapshot=env_wiring.registry_snapshot,
-    )
-    apply_environment_snapshot_wiring(
-        orchestration_host,
-        manifest=resolved_manifest,
-        environment=effective_environment,
-        registry_snapshot=env_wiring.registry_snapshot,
-    )
-    apply_application_environment_state_wiring(
-        orchestration_host,
-        manifest=resolved_manifest,
-        environment=effective_environment,
-        run_budget=cost_wiring.run_budget,
-    )
-    apply_application_host_wiring(orchestration_host, application_host)
-    apply_hook_runtime_guard_wiring(orchestration_host, effective_environment)
-    from intergrax.applications._shared.observability_wiring import (
-        wire_observability_event_subscriptions,
-    )
-
-    wire_observability_event_subscriptions(
-        orchestration_host.event_bus,
-        effective_environment.observability_profile,
-    )
-    from intergrax.applications._shared.reliability_wiring import (
-        apply_reliability_governance_wiring,
-    )
-
-    apply_reliability_governance_wiring(orchestration_host, effective_environment)
-    from intergrax.applications._shared.diagnostic_runtime_wiring import (
-        wire_terminal_execution_diagnostics,
-    )
-
-    diagnostic_wiring = wire_terminal_execution_diagnostics(
-        env=effective_environment,
-        env_wiring=env_wiring,
-        observability=observability,
-        orchestration_host=orchestration_host,
-        materialized_dependencies=host_diagnostic_dependencies,
-    )
-    control_plane_governance = build_harness_control_plane_governance(
-        effective_environment,
-        mutation_authorization_boundary=mutation_authorization_boundary,
-    )
-    # P1.6A: publication boundary — CAS only after required host preparation succeeds.
-    # wire_application_environment already performed P1.3 dependency validation.
-    activation_service = EffectiveProfileActivationService(
-        EffectiveProfileActivationDependencies(
-            revision_store=profile_persistence.revision_store,
-            active_store=profile_persistence.active_store,
-        ),
-    )
-    activation_service.activate(
-        ActivateEffectiveProfileRevisionRequest(
-            scope=revision_scope,
-            candidate_revision_id=effective_profile_revision.revision_id,
-            expected_active_revision_id=activation_baseline_revision_id,
-        ),
-    )
-    if production_mode and strict_production_serving_execution_tenant_binding is not None:
-        from intergrax.applications._shared.strict_production_host_task_execution_wiring import (
-            build_strict_production_serving_host_task_execution_governance,
+    try:
+        resolved_agent_checkpoint_store = resolve_host_agent_checkpoint_store(
+            agent_checkpoint_store=agent_checkpoint_store,
+            checkpoints_db_path=checkpoints_db_path,
+        )
+        resolved_compensation_queue_store = resolve_host_compensation_queue_store(
+            checkpoints_db_path=checkpoints_db_path,
+        )
+        from intergrax.applications._shared.profile_resolution.profile_resolution_child_context_inheritance_adapter import (  # noqa: E501
+            build_profile_resolution_child_context_inheritance_adapter,
         )
 
-        harness_execution_governance = build_strict_production_serving_host_task_execution_governance(
-            binding=strict_production_serving_execution_tenant_binding,
+        profile_child_context_inheritance = build_profile_resolution_child_context_inheritance_adapter(
+            tenant_id=revision_scope.tenant_id,
+            pinning_store=profile_persistence.pinning_store,
+        )
+        orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
+            resolved_registry,
+            env=effective_environment,
             governance_evidence_recorder=orchestration_governance_evidence_recorder,
+            runtime_policy_bundle=runtime_policy_bundle,
+            child_context_inheritance=profile_child_context_inheritance,
+            trace_store=observability.trace_store,
+            checkpoint_store=checkpoint_store,
+            agent_checkpoint_store=resolved_agent_checkpoint_store,
+            compensation_queue_store=resolved_compensation_queue_store,
+            idempotency_store=reliability_wiring.idempotency_store,
+            declarative_tool_invoker=declarative_tool_invoker,
+            notification_adapter=notification_adapter,
+            runtime_events_db_path=observability.runtime_events_db_path,
+            task_memory_store=task_memory.store,
+            task_memory_db_path=task_memory.db_path,
+            shadow_manager=env_wiring.shadow_manager,
+            sandbox_manager=env_wiring.sandbox_manager,
+            llm_adapter=llm_adapter,
+            runtime_event_bus=env_wiring.composition.runtime_event_bus,
+            security_wiring=security_wiring,
+            guardrail_wiring=guardrail_wiring,
+            decision_wiring=decision_wiring,
+            run_budget=cost_wiring.run_budget,
+            key_value_cache=key_value_cache,
+            document_store=document_store,
+            execution_continuation_state_store=execution_continuation_state_store,
+            human_decision_store=human_decision_store,
+            disable_human_decision_persistence=disable_human_decision_persistence,
+            disable_task_memory_persistence=production_mode and task_memory.store is None,
         )
-    else:
-        harness_execution_governance = build_harness_host_task_execution_governance(
-            governance_evidence_recorder=orchestration_governance_evidence_recorder,
+        if post_run_governance is not None:
+            orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
+        orchestration = materialize_host_orchestration_backend(
+            resolved_registry,
+            orchestration_spec,
         )
-    execution = build_environment_host_task_execution(
-        orchestration,
-        effective_environment.graph_spec,
-        revision_admission=resolve_harness_effective_profile_revision_admission(
-            EffectiveProfileExecutionPinningDependencies(
-                revision_store=profile_persistence.revision_store,
-                pinning_store=profile_persistence.pinning_store,
-                active_store=profile_persistence.active_store,
-                scope=revision_scope,
-            ),
-        ),
-        skill_host_wiring=build_host_skill_catalog_wiring_from_environment(env_wiring),
-        root_authority_admission=harness_execution_governance.root_authority_admission,
-        admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
-    )
-    orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
-    if require_strict_orchestration_topology_reliability:
-        orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(
+        orchestration_host = orchestration_application_wiring_target_from_materialization(
             orchestration,
-            provider_invocation_store=provider_invocation_store,
-            tenant_id=resolved_tenant_id,
-            meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
-            submission_port_builder=strict_orchestration_topology_submission_port_builder,
         )
-    transport_detachment_supervision = build_host_root_execution_transport_detachment_supervisor()
-    host_runtime = HarnessHostRuntime(
-        manifest=resolved_manifest,
-        environment=effective_environment,
-        tenant_id=resolved_tenant_id,
-        env_wiring=env_wiring,
-        registry=resolved_registry,
-        registry_projection_evidence=registry_evidence,
-        observability=observability,
-        reliability=reliability_wiring,
-        security=security_wiring,
-        guardrail=guardrail_wiring,
-        cost=cost_wiring,
-        evaluation=evaluation_wiring,
-        diagnostic_wiring=diagnostic_wiring,
-        execution=execution,
-        transport_detachment_supervision=transport_detachment_supervision,
-        orchestration_topology=orchestration_topology_wiring,
-        _internal_composition=HarnessHostInternalComposition.from_capabilities(
-            build_harness_host_internal_composition_from_materialization(
-                orchestration,
+        assert_security_assembly_valid(security_wiring, effective_environment, orchestration_host=orchestration_host)
+        assert_guardrail_assembly_valid(guardrail_wiring, effective_environment, orchestration_host=orchestration_host)
+        from intergrax.applications._shared.capability_alias_intake_wiring import (
+            apply_capability_alias_wiring,
+        )
+        from intergrax.applications._shared.environment_snapshot_wiring import (
+            apply_environment_snapshot_wiring,
+            cache_deploy_environment_snapshot,
+        )
+
+        apply_capability_alias_wiring(orchestration_host, environment=effective_environment)
+        cache_deploy_environment_snapshot(
+            resolved_manifest,
+            effective_environment,
+            registry_snapshot=env_wiring.registry_snapshot,
+        )
+        apply_environment_snapshot_wiring(
+            orchestration_host,
+            manifest=resolved_manifest,
+            environment=effective_environment,
+            registry_snapshot=env_wiring.registry_snapshot,
+        )
+        apply_application_environment_state_wiring(
+            orchestration_host,
+            manifest=resolved_manifest,
+            environment=effective_environment,
+            run_budget=cost_wiring.run_budget,
+        )
+        apply_application_host_wiring(orchestration_host, application_host)
+        apply_hook_runtime_guard_wiring(orchestration_host, effective_environment)
+        from intergrax.applications._shared.observability_wiring import (
+            wire_observability_event_subscriptions,
+        )
+
+        wire_observability_event_subscriptions(
+            orchestration_host.event_bus,
+            effective_environment.observability_profile,
+        )
+        from intergrax.applications._shared.reliability_wiring import (
+            apply_reliability_governance_wiring,
+        )
+
+        apply_reliability_governance_wiring(orchestration_host, effective_environment)
+        from intergrax.applications._shared.diagnostic_runtime_wiring import (
+            wire_terminal_execution_diagnostics,
+        )
+
+        diagnostic_wiring = wire_terminal_execution_diagnostics(
+            env=effective_environment,
+            env_wiring=env_wiring,
+            observability=observability,
+            orchestration_host=orchestration_host,
+            materialized_dependencies=host_diagnostic_dependencies,
+        )
+        control_plane_governance = build_harness_control_plane_governance(
+            effective_environment,
+            mutation_authorization_boundary=mutation_authorization_boundary,
+        )
+        # P1.6A: publication boundary — CAS only after required host preparation succeeds.
+        # wire_application_environment already performed P1.3 dependency validation.
+        activation_service = EffectiveProfileActivationService(
+            EffectiveProfileActivationDependencies(
+                revision_store=profile_persistence.revision_store,
+                active_store=profile_persistence.active_store,
             ),
-        ),
-        application_host=application_host,
-        agent_checkpoint_store=resolved_agent_checkpoint_store,
-        compensation_queue_store=resolved_compensation_queue_store,
-        boundary_event_buffer=boundary_event_buffer,
-        control_plane_governance=control_plane_governance,
-        profile_resolution=profile_resolution,
-        effective_profile_revision=effective_profile_revision,
-        effective_profile_revision_store=profile_persistence.revision_store,
-        effective_profile_pinning_store=profile_persistence.pinning_store,
-        effective_profile_active_store=profile_persistence.active_store,
-        skill_pinning_store=env_wiring.composition.skill_pinning_store,
-        _owned_collaborative_work_persistence=(meaningful_side_effect_wiring.owned_collaborative_work_persistence),
-        _host_diagnostic_dependencies=host_diagnostic_dependencies,
-        _owned_declarative_tool_invoker=declarative_tool_invoker,
-        tool_life_execution_recovery=tool_life_bootstrap.wiring,
-        tool_life_bootstrap_resolution=tool_life_bootstrap,
-    )
-    return host_runtime
+        )
+        activation_service.activate(
+            ActivateEffectiveProfileRevisionRequest(
+                scope=revision_scope,
+                candidate_revision_id=effective_profile_revision.revision_id,
+                expected_active_revision_id=activation_baseline_revision_id,
+            ),
+        )
+        if production_mode and strict_production_serving_execution_tenant_binding is not None:
+            from intergrax.applications._shared.strict_production_host_task_execution_wiring import (
+                build_strict_production_serving_host_task_execution_governance,
+            )
+
+            harness_execution_governance = build_strict_production_serving_host_task_execution_governance(
+                binding=strict_production_serving_execution_tenant_binding,
+                governance_evidence_recorder=orchestration_governance_evidence_recorder,
+            )
+        else:
+            harness_execution_governance = build_harness_host_task_execution_governance(
+                governance_evidence_recorder=orchestration_governance_evidence_recorder,
+            )
+        execution = build_environment_host_task_execution(
+            orchestration,
+            effective_environment.graph_spec,
+            revision_admission=resolve_harness_effective_profile_revision_admission(
+                EffectiveProfileExecutionPinningDependencies(
+                    revision_store=profile_persistence.revision_store,
+                    pinning_store=profile_persistence.pinning_store,
+                    active_store=profile_persistence.active_store,
+                    scope=revision_scope,
+                ),
+            ),
+            skill_host_wiring=build_host_skill_catalog_wiring_from_environment(env_wiring),
+            root_authority_admission=harness_execution_governance.root_authority_admission,
+            admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
+        )
+        orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
+        if require_strict_orchestration_topology_reliability:
+            orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(
+                orchestration,
+                provider_invocation_store=provider_invocation_store,
+                tenant_id=resolved_tenant_id,
+                meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
+                submission_port_builder=strict_orchestration_topology_submission_port_builder,
+            )
+        transport_detachment_supervision = build_host_root_execution_transport_detachment_supervisor()
+        host_runtime = HarnessHostRuntime(
+            manifest=resolved_manifest,
+            environment=effective_environment,
+            tenant_id=resolved_tenant_id,
+            env_wiring=env_wiring,
+            registry=resolved_registry,
+            registry_projection_evidence=registry_evidence,
+            observability=observability,
+            reliability=reliability_wiring,
+            security=security_wiring,
+            guardrail=guardrail_wiring,
+            cost=cost_wiring,
+            evaluation=evaluation_wiring,
+            diagnostic_wiring=diagnostic_wiring,
+            execution=execution,
+            transport_detachment_supervision=transport_detachment_supervision,
+            orchestration_topology=orchestration_topology_wiring,
+            _internal_composition=HarnessHostInternalComposition.from_capabilities(
+                build_harness_host_internal_composition_from_materialization(
+                    orchestration,
+                ),
+            ),
+            application_host=application_host,
+            agent_checkpoint_store=resolved_agent_checkpoint_store,
+            compensation_queue_store=resolved_compensation_queue_store,
+            boundary_event_buffer=boundary_event_buffer,
+            control_plane_governance=control_plane_governance,
+            profile_resolution=profile_resolution,
+            effective_profile_revision=effective_profile_revision,
+            effective_profile_revision_store=profile_persistence.revision_store,
+            effective_profile_pinning_store=profile_persistence.pinning_store,
+            effective_profile_active_store=profile_persistence.active_store,
+            skill_pinning_store=env_wiring.composition.skill_pinning_store,
+            _owned_collaborative_work_persistence=(meaningful_side_effect_wiring.owned_collaborative_work_persistence),
+            _host_diagnostic_dependencies=host_diagnostic_dependencies,
+            _owned_declarative_tool_invoker=declarative_tool_invoker,
+            tool_life_execution_recovery=tool_life_bootstrap.wiring,
+            tool_life_bootstrap_resolution=tool_life_bootstrap,
+        )
+        return host_runtime
+    except BaseException:
+        # No HarnessHostRuntime exists to close the invoker; release its non-daemon thread.
+        if declarative_tool_invoker is not None:
+            declarative_tool_invoker.tool_invoker.close()
+        raise
 
 
 def close_harness_host_runtime(runtime: HarnessHostRuntime) -> None:
