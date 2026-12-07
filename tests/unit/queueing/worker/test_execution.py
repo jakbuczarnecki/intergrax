@@ -770,3 +770,52 @@ def test_handler_without_effect_declaration_is_refused():
 
     with pytest.raises(ValueError, match="must declare"):
         TaskExecutionRegistry().register("task.a", handler)
+
+
+class _WorkerDied(BaseException):
+    """Ends the handler the way a killed worker does: no result, the claim stays held."""
+
+
+def _run_unkeyed(registry, store, execution_identity):
+    return execute_logical_task(
+        registry=registry,
+        logical_task_name="task.a",
+        tenant_id="t1",
+        run_id=str(execution_identity.run_id),
+        payload=b"data",
+        idempotency_key=None,
+        idempotency_store=store,
+        execution_identity=execution_identity,
+        lease_seconds=0,
+    )
+
+
+def _effectful_registry(counter: list[int]) -> TaskExecutionRegistry:
+    @mark_background_task_external_effects_via_runtime_tool_invoker
+    @mark_background_task_declares_external_side_effects
+    def handler(**_kwargs) -> ToolExecutionResult[DummyOutput]:
+        counter[0] += 1
+        raise _WorkerDied
+
+    registry = TaskExecutionRegistry()
+    registry.register("task.a", handler)
+    return registry
+
+
+def test_unkeyed_external_effect_is_not_run_again_after_worker_death(execution_identity):
+    counter = [0]
+    registry = _effectful_registry(counter)
+    store = InMemoryIdempotencyStore()
+    with pytest.raises(_WorkerDied):
+        _run_unkeyed(registry, store, execution_identity)
+    for _redelivery in range(3):
+        with pytest.raises(InvocationUncertaintyError):
+            _run_unkeyed(registry, store, execution_identity)
+    assert counter[0] == 1
+
+
+def test_unkeyed_external_effect_without_a_ledger_is_refused(execution_identity):
+    counter = [0]
+    with pytest.raises(ValueError, match="require an idempotency ledger"):
+        _run_unkeyed(_effectful_registry(counter), None, execution_identity)
+    assert counter[0] == 0

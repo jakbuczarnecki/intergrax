@@ -111,6 +111,8 @@ def execute_logical_task(
     - UNCERTAIN outcomes require reconciliation (not safe blind retry), also when a
       re-claimed queue row brings its own ``existing_claim``; only a handler that declares
       no external side effects may run again
+    - a handler that declares external side effects always runs under the ledger, keyed by
+      its task and run when the request has no key; without a ledger it is refused
     - ``RetryableHandlerError`` releases the claim unless an external effect was admitted
 
     Does not depend on Celery.
@@ -124,7 +126,11 @@ def execute_logical_task(
     resolved_tenant_id = execution_identity.tenant_id
     resolved_run_id = str(execution_identity.run_id)
 
-    if idempotency_store is None or idempotency_key is None:
+    effectful = background_task_handler_declares_external_side_effects(handler)
+    if effectful and idempotency_store is None:
+        raise ValueError("Background handlers with external side effects require an idempotency ledger.")
+
+    if idempotency_store is None or (idempotency_key is None and not effectful):
         return _invoke_logical_task_handler(
             handler,
             tenant_id=resolved_tenant_id,
@@ -134,7 +140,13 @@ def execute_logical_task(
             execution_identity=execution_identity,
         )
 
-    ledger_key = f"{logical_task_name}:{idempotency_key}"
+    # Task and run survive a redelivery (the execution id does not), so a dead worker's
+    # unkeyed run is found again as UNCERTAIN instead of being repeated.
+    ledger_key = (
+        f"{logical_task_name}:{idempotency_key}"
+        if idempotency_key is not None
+        else f"{logical_task_name}#unkeyed:{execution_identity.task_id}:{resolved_run_id}"
+    )
 
     if existing_claim is not None:
         if existing_claim.tenant_id != resolved_tenant_id or existing_claim.key != ledger_key:
@@ -144,7 +156,7 @@ def execute_logical_task(
         if status is InvocationStatus.COMPLETED:
             return _completed_result(idempotency_store, tenant_id=resolved_tenant_id, key=ledger_key)
         if status is InvocationStatus.UNCERTAIN:
-            if background_task_handler_declares_external_side_effects(handler):
+            if effectful:
                 raise _uncertain(ledger_key)
             # The ledger keeps the unknown entry; the queue row records this run's end.
             return _invoke_logical_task_handler(

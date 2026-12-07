@@ -13,6 +13,8 @@ Base: origin/igx/t-igx-210-a-051b-remainder 4371fa17a
   RUNNING row is recovered by its redelivered wake.
 - UNCERTAIN wake: a re-claimed row with an unknown ledger outcome is not run again when the handler declares
   external effects; a completed ledger entry is replayed onto the row; `RetryableHandlerError` releases the claim.
+- A task without an idempotency key whose handler declares external effects runs under the ledger, keyed by task
+  and run; after a dead worker it needs operator reconciliation, and without a ledger it is refused.
 - Weaviate: a client open refuses an injected vector store.
 - `prompt@N`: a versioned prompt reference binds and pins that version.
 - Strict MCP: a fails-closed host cannot compose without a harness auth that requires a principal; hosts pass it.
