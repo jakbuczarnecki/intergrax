@@ -11,6 +11,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def check_register(path: Path) -> list[str]:
+    return []
+
+
 def main() -> int:
     register = REPO_ROOT / "docs" / "project" / "technical" / "guides" / "ARCHITECTURE_DEBT_REGISTER.md"
     if not register.is_file():
