@@ -19,6 +19,9 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.sanctioned_external_work_operation import (
+    META_SANCTIONED_MUTATION_OPERATION,
+)
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
@@ -247,7 +250,7 @@ async def test_blocked_nexus_result_carries_no_agent_output(store) -> None:
     assert _LEAK not in result.model_dump_json()
 
 
-def test_follow_on_is_refused_when_the_record_exists_or_cannot_be_read(tmp_path) -> None:
+def test_only_acceptance_is_refused_when_the_record_exists_or_cannot_be_read() -> None:
     class _Store:
         error: Exception | None = LookupError("missing")
 
@@ -262,8 +265,16 @@ def test_follow_on_is_refused_when_the_record_exists_or_cannot_be_read(tmp_path)
     store = _Store()
     binding = PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig())  # type: ignore[arg-type]
 
-    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is None
+    def _refusal(operation: str | None) -> PostRunFollowOnRefusal | None:
+        metadata = {} if operation is None else {META_SANCTIONED_MUTATION_OPERATION: operation}
+        task = Task(tenant_id="t", user_id="u", message="m", metadata=metadata)
+        return binding.follow_on_refusal(task, run_id="r")
+
+    assert _refusal("accept_quote") is None
     store.error = None
-    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is PostRunFollowOnRefusal.RUN_ALREADY_RECORDED
+    assert _refusal("accept_quote") is PostRunFollowOnRefusal.RUN_ALREADY_RECORDED
+    for operation in ("cancel", "create", "unknown", None):
+        assert _refusal(operation) is None
     store.error = OSError("unreadable")
-    assert binding.follow_on_refusal(tenant_id="t", run_id="r") is PostRunFollowOnRefusal.RUN_RECORD_UNREADABLE
+    assert _refusal("accept_quote") is PostRunFollowOnRefusal.RUN_RECORD_UNREADABLE
+    assert _refusal("cancel") is None

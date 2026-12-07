@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Strict post-run governance refuses accept and cancel follow-ons before any provider call."""
+"""Strict post-run governance refuses an accept follow-on before any provider call."""
 
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ from intergrax.contracts.sanctioned_external_work_operation import (
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
 from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    assert_no_leaked_owned_strict_http_invocation_sessions,
     build_strict_http_invocation_qual_fixture,
+    close_registered_owned_strict_http_invocation_sessions,
     follow_up_strict_http_run_request_json,
     list_intent_invocation_ids,
     post_strict_http_create_prerequisite,
@@ -20,16 +22,21 @@ from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 
-@pytest.mark.parametrize("operation_name", ["ACCEPT_QUOTE", "CANCEL"])
-def test_strict_http_follow_on_is_refused_before_any_provider_call(
+@pytest.fixture(autouse=True)
+def _owned_strict_http_invocation_session_lifecycle() -> None:
+    assert_no_leaked_owned_strict_http_invocation_sessions()
+    yield
+    close_registered_owned_strict_http_invocation_sessions()
+
+
+def test_strict_http_accept_follow_on_is_refused_before_any_provider_call(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
-    operation_name: str,
 ) -> None:
     fixture = build_strict_http_invocation_qual_fixture(
         monkeypatch,
         tmp_path,
-        revision_id=f"rev-follow-on-refused-{operation_name.lower().replace('_', '-')}",
+        revision_id="rev-follow-on-refused-accept",
         default_agent_id="external_contractor_adapter",
     )
     provider = fixture.external_work_fake
@@ -47,7 +54,7 @@ def test_strict_http_follow_on_is_refused_before_any_provider_call(
             json=follow_up_strict_http_run_request_json(
                 fixture,
                 prerequisite,
-                operation=SanctionedExternalWorkMutationOperation[operation_name],
+                operation=SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE,
                 idempotency_key="idem-follow-on-refused",
             ),
             headers=strict_http_auth_headers(),

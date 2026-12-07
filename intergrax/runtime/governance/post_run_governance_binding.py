@@ -14,6 +14,10 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionStatus,
 )
 from intergrax.contracts.executed_step_collector import active_run_is_resumed
+from intergrax.contracts.sanctioned_external_work_operation import (
+    META_SANCTIONED_MUTATION_OPERATION,
+    SanctionedExternalWorkMutationOperation,
+)
 from intergrax.logging import IntergraxLogging
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
@@ -50,7 +54,7 @@ class PostRunGovernanceBindingError(ValueError):
 
 
 class PostRunFollowOnRefusal(StrEnum):
-    """Why an invocation is refused before it executes."""
+    """Why an accept follow-on is refused before it executes."""
 
     RUN_ALREADY_RECORDED = "run_already_recorded"
     RUN_RECORD_UNREADABLE = "run_record_unreadable"
@@ -58,6 +62,14 @@ class PostRunFollowOnRefusal(StrEnum):
     @property
     def reason(self) -> str:
         return f"post-run governance: follow-on refused before execution: {self.value}"
+
+
+def _sanctioned_operation(task: Task) -> SanctionedExternalWorkMutationOperation | None:
+    raw = (task.metadata or {}).get(META_SANCTIONED_MUTATION_OPERATION)
+    try:
+        return SanctionedExternalWorkMutationOperation(str(raw).strip())
+    except ValueError:
+        return None
 
 
 def is_resumed_invocation(task: Task) -> bool:
@@ -99,14 +111,17 @@ class PostRunGovernanceBinding:
                 f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"
             )
 
-    def follow_on_refusal(self, *, tenant_id: str, run_id: str) -> PostRunFollowOnRefusal | None:
-        """Ask before execution whether this run could still be judged afterwards.
+    def follow_on_refusal(self, task: Task, *, run_id: str) -> PostRunFollowOnRefusal | None:
+        """Refuse a quote acceptance that could not be judged after execution.
 
-        A run record is immutable and keyed by run, so an invocation on a recorded run
-        (for example accept or cancel after create) could only fail after its side effects.
+        A run record is immutable and keyed by run, so an invocation on a recorded run can
+        only fail after its side effects. Only acceptance is refused up front: cancel is the
+        compensating action and must still reach the provider.
         """
+        if _sanctioned_operation(task) is not SanctionedExternalWorkMutationOperation.ACCEPT_QUOTE:
+            return None
         try:
-            self.run_record_store.get(tenant_id, run_id)
+            self.run_record_store.get(task.tenant_id, run_id)
         except LookupError:
             return None
         except Exception as exc:  # noqa: BLE001 - an unknown state refuses the invocation

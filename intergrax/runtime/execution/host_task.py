@@ -243,7 +243,7 @@ class TaskBoundAgenticDelegate:
             agent = self._agent_router.route(task, run_id=run_id)
             task = task.model_copy(update={"agent_id": agent.get_contract().id})
         if self._post_run_governance is not None:
-            refusal = self._post_run_governance.follow_on_refusal(tenant_id=task.tenant_id, run_id=run_id)
+            refusal = self._post_run_governance.follow_on_refusal(task, run_id=run_id)
             if refusal is not None:
                 return refused_follow_on_task_result(task, run_id=run_id, refusal=refusal)
         runtime_request = task.to_runtime_request(run_id=run_id)

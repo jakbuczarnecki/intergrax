@@ -872,7 +872,7 @@ class NexusLoop:
             refusal = (
                 None
                 if self._post_run_governance is None
-                else self._post_run_governance.follow_on_refusal(tenant_id=task.tenant_id, run_id=resolved_run_id)
+                else self._post_run_governance.follow_on_refusal(task, run_id=resolved_run_id)
             )
             if refusal is not None:
                 result = refused_follow_on_task_result(task, run_id=resolved_run_id, refusal=refusal)
