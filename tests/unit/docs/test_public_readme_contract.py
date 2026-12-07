@@ -839,7 +839,13 @@ def _github_heading_slug(heading: str) -> str:
 
 def _readme_anchor_targets(readme_text: str) -> set[str]:
     targets = set(re.findall(r'<a id="([^"]+)"', readme_text))
+    in_fence = False
     for line in readme_text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         heading = re.match(r"#{1,6} (.+)$", line)
         if heading:
             targets.add(_github_heading_slug(heading.group(1)))
@@ -854,6 +860,23 @@ def test_product_visual_order(readme_text: str) -> None:
     for light_ref in _README_PICTURE_ORDER:
         assert (REPO_ROOT / light_ref).is_file(), f"Missing README visual: {light_ref}"
     _assert_pictures_clickable(readme_text)
+
+
+def test_north_star_section_contract(readme_text: str) -> None:
+    """North Star keeps its clickable full-size hero, sequence, maturity callout and initiative link."""
+    start = readme_text.index("### North Star: Autonomous Organization")
+    end = readme_text.index("\n## ", start)
+    section = readme_text[start:end]
+    wrapper = f'<a href="{_NORTH_STAR_FULLSIZE}">'
+    assert wrapper in section, "North Star hero must link to its full-size view"
+    assert section[section.index(wrapper) + len(wrapper) :].lstrip().startswith("<picture>")
+    assert (REPO_ROOT / _NORTH_STAR_FULLSIZE).is_file(), f"Missing full-size view: {_NORTH_STAR_FULLSIZE}"
+    for marker in (
+        "docs/project/overview/AUTONOMOUS_ORGANIZATION.md",
+        "Mission → Capabilities → Responsibilities → Organization → Execution → Learning → Reorganization",
+        "not an implemented autonomous organization runtime",
+    ):
+        assert marker in section, f"North Star section missing: {marker!r}"
 
 
 def test_ecosystem_hero_contract(readme_text: str) -> None:

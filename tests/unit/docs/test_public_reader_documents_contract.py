@@ -112,7 +112,7 @@ _MATURITY_LIMITATION_MARKERS = (
     "real-user validation",
     "commercial validation",
     "not Hybrid Ask",
-    "outside this\nproof's scope",
+    "outside this proof's scope",
 )
 
 _MERMAID_FENCE = re.compile(r"```mermaid\s*\n(.*?)```", re.DOTALL)
@@ -995,7 +995,7 @@ def test_readme_install_sequence(readme_text: str) -> None:
 
 def test_evidence_limitations_bulleted(readme_text: str) -> None:
     """Product-first README keeps maturity / Hybrid Ask limitations visible."""
-    lower = readme_text.lower()
+    lower = " ".join(readme_text.lower().split())
     for limitation in _MATURITY_LIMITATION_MARKERS:
         assert limitation.lower() in lower, f"README missing limitation marker: {limitation!r}"
     assert "incomplete" in lower or "not complete" in lower
