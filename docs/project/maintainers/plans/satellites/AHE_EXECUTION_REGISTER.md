@@ -1,9 +1,9 @@
 # Adaptive Harness Evolution — Execution Register
 
 **Roadmap:** [ADAPTIVE_HARNESS_EVOLUTION.md](ADAPTIVE_HARNESS_EVOLUTION.md) · **Mapping:** [AHE_REQUIREMENTS_TRACEABILITY.md](AHE_REQUIREMENTS_TRACEABILITY.md) · **Archive:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
-**Observed at:** `development` `2f24e3782b4235bf31318957131e948ca3049a60`
+**Observed at:** `development` `266357417e253c1b3cb39a5b1175ef8b152dbba7`
 
-Records state. It grants nothing, and no entry here is an acceptance. Evidence was read, not re-executed: no tests or campaigns were run to build this register. Test results below are as **reported** by their sources.
+Records state. It grants nothing, and no entry here is an acceptance. Evidence was read, not re-executed: no tests or campaigns were run to build this register. Test results below are as **reported** by their sources, including CI results read from GitHub Actions.
 
 Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPLEMENTED`, `DOCUMENT`. Acceptance state: `ACCEPTED` / `CLOSED` only where an authority recorded it; otherwise `NOT_RECORDED`.
 
@@ -16,7 +16,7 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W0-03 | DOCUMENT | CLOSED | W1 contract (archive A4) | — |
 | AHE-W1-01 | INTEGRATED | NOT_RECORDED | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
 | AHE-W1-02 | INTEGRATED | NOT_RECORDED | PR #815 and corrective PRs | §3 residuals |
-| AHE-W1-03 | INTEGRATED (test-owned execution port) | NOT_RECORDED | same | No production root execution port |
+| AHE-W1-03 | INTEGRATED (test-owned execution port) | NOT_RECORDED | same | No qualified real root execution composition owned by Execution (R-11) |
 | AHE-W1-04 | INTEGRATED | NOT_RECORDED | same; PR #911 | Objective not persisted; tokens and output texts not re-derivable |
 | AHE-W1-05 | PARTIAL | NOT_RECORDED | AHE-0005 report | Several §5.30 rows are arguments, not witnesses |
 | AHE-W2-01 | INTEGRATED (contracts, static gate) | NOT_RECORDED | PR #896, T-IGX-132-A | W2-B01 acceptance |
@@ -68,7 +68,9 @@ Test functions counted (not run): 198 unit tests under `tests/unit/runtime/adapt
 
 Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`, `88b853925`; W1-B02/B03 `4cb2ce92d`, `3bf663a3a`, `1ef05e454`, `36d699858`, `eaa998906`, `db194a97a`, `de8a8f9e5`, `d20a3eac1`; W1-B05 documentation `2f3a84802`; W2-B01 `9cd949b95`, `7ef9d0611`, `cfa130817`, `28b4a9db8`, `fcf9169d3`; PR #911 `323957f5e`, `27b39b967`, `5d17dc1d4`, `e4829bcf3`, `f50ffdcca`, `272597e48`, `f83c7810c`, `9cb6a392d`.
 
-**Open at observation:** PR #1037 (T-IGX-202-A) changes `search_controller.py`, `search_policy.py` and two test modules. It is not on `development` and is not counted.
+**Later on `development`:** PR #1035 (head `ce8ee1b0f6`, merge `199e09db0`, 2026-12-07) makes `tenant_id` a required non-empty argument of `wire_adaptive_profile` (`intergrax/applications/_shared/adaptive_wiring.py`; previously defaulted) and updates `test_adaptive_apply_wave4`. It changes no ADAS package file and closes no AHE package.
+
+**Open at observation:** PR #1037 (T-IGX-202-A, head `d0ba1cc4d7`) changes `search_controller.py`, `search_policy.py`, two test modules, the trace bridge and TRACE-X registries. It is not on `development` and is not counted.
 
 ### 3.3 Corrective reports (`coordination/adaptive-harness-evolution/`)
 
@@ -79,7 +81,7 @@ Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`,
 | AHE-0003 | Specification only | No report |
 | AHE-0004 | PARTIAL (verifier PASS); `36b4b2f184f623f8b8d3a7dd1721bf9706525f2f`; 1573 passed, 7 skipped | CP01 pending; CP04 not met (merged before replay, PR #865); enterprise audit FAIL; certification pending |
 | AHE-0005 | PARTIAL (candidate replay PASS); `0a8c40523d25e791cb4d35938cc0d36cc4681a36`; 425, 111 and 1062 passed, 7 skipped | CP04 FAIL (PR #879); regression CI and enterprise audit FAIL; certification pending; closes neither the witness gaps, AHE-W1-05 nor W1 |
-| AHE-0006 | Specification only | No report |
+| AHE-0006 | SPEC published; code integrated (PR #896) | REPORT not found; formal acceptance not confirmed |
 
 Revision 1.3 stated that AHE-0004 had no report; a report exists at the observed SHA.
 
@@ -97,11 +99,23 @@ Revision 1.3 stated that AHE-0004 had no report; a report exists at the observed
 
 These states are reported as found and are not changed by this refactor.
 
+### 3.5 CI results (GitHub Actions)
+
+| Candidate | Regression gate | `adas-tests` job | Enterprise audit |
+|---|---|---|---|
+| PR #865, head `36b4b2f184` | success (run 47384356550) | not recorded here | **failure** (run 47384356623) |
+| PR #879, head `0a8c40523d` | **failure** (run 47393022366) | not recorded here | **failure** (run 47393022245) |
+| PR #911, head `a669ab0719` | success (run 47509129430; 5 jobs success, 12 skipped) | job 145640101209: 470 passed, 1 warning | success (run 47509129570) |
+| PR #896, head `fcf9169d34` | success (run 47513655270; 5 jobs success, 12 skipped) | job 145654316407: 485 passed, 1 warning | success (run 47513655249) |
+| PR #1046 audited head `5fb13e493b` (documentation only) | success (run 47821254204; 3 jobs success, 14 skipped) | job 146636044574: 485 passed, 1 warning, 11.90s; no ADAS test skipped | success (run 47821253837; 1 job success, 1 skipped) |
+
+All seven workflows succeeded on the heads of PR #911, PR #896 and PR #1046. These later results do not change the earlier failures of PR #865 and PR #879, and none of them is a formal W1 or W2 qualification, certification or acceptance.
+
 ## 4. Product gaps
 
 | ID | Gap |
 |---|---|
-| R-11 | No production implementation of the ADAS root execution port; only the protocol and test ports exist. Required before W7 |
+| R-11 | No qualified real root execution composition owned by Execution implements the ADAS root execution port; only the protocol and test ports exist. Needed before W7; this is not a production activation requirement |
 | G-MS | `profile_orchestration_resolver` does not apply `merge_strategy`; ADAS passes it on the port request |
 | G-W2 | Multiple-candidate search, parallel trials, composition and composite verification are absent |
 | G-SC | Every scenario input equals one task input; per-scenario execution is not delivered |
@@ -116,7 +130,7 @@ Two gaps named in earlier planning are closed at the observed SHA: evaluation re
 
 - Formal acceptance of AHE-W1-01 and of W1; independent behavioral acceptance (AHE-G2).
 - Complete §5.30 witnesses.
-- Disposition of the failing regression CI and enterprise audit results recorded by AHE-0004 and AHE-0005.
+- Disposition of the failing regression CI and enterprise audit results recorded by AHE-0004 and AHE-0005 (later successful runs, §3.5, are not that disposition).
 - Acceptance of W2-B01. W2-B02 needs it **and** formal W1 acceptance; W2-B03 needs W2-B02 acceptance **and** formal W1 acceptance.
 - The W2 plan also required F-AHE-05 batch reconciliation and recorded W1 judgements on witness and execution-port residuals before W2-B01; no record confirming them was found.
 - W2-B01 entry required accepted AHE-0004. No acceptance of AHE-0004 was found (report PARTIAL, certification pending), yet W2-B01 is merged (PR #896).

@@ -81,6 +81,7 @@ The inventory is a target, not a blanket admission. Each wave admits only what i
 | [AHI plan](../ADAPTIVE_HARNESS_INTELLIGENCE.md) and [AHI ADAS hub](../ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) | AHI phases and integrity obligations |
 | [Policy hierarchy](../../../../../governance/POLICY-HIERARCHY.md) | What a roadmap may and may not define |
 | Operator decisions (§14.1) | Their exact recorded scope |
+| Approved W1 and W2 plans ([T-IGX-093-A](../../../../../governance/tickets/plans/PLAN_T-IGX-093-A.md), [T-IGX-105-A](../../../../../governance/tickets/plans/PLAN_T-IGX-105-A.md)) and the AHE-0004 and AHE-0005 correction specifications under `coordination/adaptive-harness-evolution/` | The product, compatibility and qualification contracts they already established; their batching and orchestration text is not binding. Itemized in the traceability document |
 
 This roadmap does not restate those sources in full; an obligation not repeated here still applies. Known contradictions between sources are listed in the traceability document and are not resolved here.
 
@@ -237,6 +238,8 @@ Binding detail:
 - Evidence: execution SHA, effective baseline and candidate configurations, objective and dataset digests, canonical root execution identities, evaluation results, resource and isolation evidence, selected outcome, restart persistence, focused and adjacent regression results.
 - Required adjacent regression families: existing adaptive runtime, ExperimentSession and experiment persistence, Evaluation, execution budget enforcement. Tests execute actual canonical LAB behavior rather than compare fabricated results.
 - Mandatory CI, independent certification, formal acceptance and final integration remain required (OD-AHE-08).
+- Preserved behavior (AHE-0004, AHE-0005): a failed or unknown accounting reconciliation ends the search as failed, never completed or cancelled, with abstention, preserved execution references, truthful dispatch count and measured accounting, no further admission and no synthetic debit. Cancellation after the baseline stays cancelled and keeps baseline evidence; an admission rejection (deadline, budget, ledger) is failed with its specific reason. Arm, proposal and bridge failures end failed with truthful references and accounting; a ledger failure keeps its cause in the terminal evidence as the exception type name only, without the message. No sealed evidence bundle is written on a failure or rejection path, and no selected or falsely successful snapshot remains.
+- Compatibility and regression: canonical metric names and identity invariants across snapshots are preserved; existing tests are not weakened or deleted; the execution-budget regression set is not narrowed; importing the package makes no provider call and initializes no database.
 - ADAS: AHI-ADAS-10.1–10.14 and the selected parts of 20, 30 and 40.
 
 The deterministic W1 result qualifies the mechanism and composition only. It does not prove intelligent adaptation.
@@ -263,10 +266,17 @@ The deterministic W1 result qualifies the mechanism and composition only. It doe
 
 **Approved W2 plan** (T-IGX-105-A):
 
-- Scope classification (invariant or domain) is assigned by an ADAS-owned admitted-surface table, never by the proposing strategy.
+- Scope classification (invariant or domain) is assigned by an ADAS-owned admitted-surface table, never by the proposing strategy. A domain delta requires a declared tenant, workspace and task-class binding and is rejected outside it; excluded surfaces are rejected with a structured rule identity.
 - Each configuration delta is shown to reach the effective trial configuration before it is used as trial evidence.
-- W1 records, digests and stored rows stay readable and unchanged.
-- Enterprise isolation and trust negatives apply to every part of W2.
+- Duplicate and baseline-equivalent configurations are not proposed; over-cap proposals are rejected; every candidate is gated and every rejection archived.
+- Every trial arm has its own reservation and reconciliation inside the aggregate budget, which parallel reservations never exceed. One arm with unknown accounting blocks new admission; the W1 accounting integrity holds for any number of arms.
+- Arms are comparable (same task input, dataset, model settings and per-arm envelope; fail closed) and isolated (distinct root identities, no shared state). Sequential and parallel execution yield equivalent evidence.
+- Cancellation or deadline stops dispatch and keeps the references already dispatched. Repeated gate failure stops the search. The no-improvement stop is deterministic; value-based stopping belongs to W5.
+- Composition rejects same-field conflicts, unevaluated or unsupported parents and parents from another tenant, objective or baseline. A composite has a new identity and an order-independent digest; multi-parent lineage is scope-bound, immutable, acyclic and survives restart.
+- A composite passes its own static validation and evaluation before selection and inherits no parent verdict. Ranking keeps rejected candidates and may abstain; a regressing or budget-exhausted composite is not selected.
+- W1 profile behavior, serialized records, bundle digests and stored SQLite rows stay readable and identical; W1 models gain no fields and composite persistence is additive.
+- W2 adds no execution engine, budget authority or promotion authority. Isolation and trust negatives apply to every part of W2.
+- Qualification: a positive propose–probe–compose–select–restart witness, a tenant-isolation verdict on multi-parent lineage, CI that collects the ADAS tests (or a recorded acceptance of replay evidence), the execution-budget regression set without narrowing, regression CI and enterprise audit, and independent certification of the W2 exit.
 
 ADAS: AHI-ADAS-20 and 40 extensions.
 

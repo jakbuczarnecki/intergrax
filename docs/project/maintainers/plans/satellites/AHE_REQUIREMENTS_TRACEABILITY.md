@@ -17,7 +17,8 @@ Abbreviations: **AHE-A** = AHE architecture satellite; **AS** = ADAS architectur
 | ADAS architecture requirements without a complete plan row | Item by item as found | §4 |
 | ADAS principles, closeout, AHI integrity obligations | Item by item | §5 |
 | Operator decisions | Item by item | §6 |
-| W1/W2 plans and EP | By obligation group | §7 |
+| W1 and W2 plans, W1 correction specifications | By observable requirement | §7.1, §7.2 |
+| EP, including OQ-01–28 and LG-01–16 | By obligation group; every OQ and LG classified | §7.3, §7.4 |
 
 The AHE and ADAS architecture documents are mapped by section, not sentence by sentence. Every obligation in them stays binding through roadmap §4 whether or not it is repeated.
 
@@ -200,6 +201,10 @@ D-4 and the other W2 numbers limit one product search at runtime. They are not l
 
 ## 7. W1 and W2 plans, execution plan
 
+Approved plans and the W1 correction specifications are sources of the product, compatibility and qualification contracts below, not of orchestration. EP is a planning record.
+
+### 7.1 W1 contracts and regression behavior
+
 | Original requirement | Source | Roadmap package | Disposition |
 |---|---|---|---|
 | LAB, config-only, 1 candidate, 1 iteration, 2 roots | PLAN_T-IGX-093-A | W1-02, W1-03 | Roadmap §9 W1 |
@@ -207,8 +212,51 @@ D-4 and the other W2 numbers limit one product search at runtime. They are not l
 | Deeply immutable sealed SHA-256 bundles; scoped reads; append-only; no lineage cycles; no purge or migration in W1 | PLAN_T-IGX-093-A | W1-01 | AHE-A §5.22; §7.2 |
 | Unknown consumption never zero | PLAN_T-IGX-093-A; EP W3, W5 | W1, W3-01, W5 | §7.3 |
 | Cancelled search selects and seals nothing; baseline dispatch and dataset mismatch rejected before dispatch; unmeasured tokens or uncovered category block selection; selection needs positive delta not below the minimum; admission context authoritative | T-IGX-135-A | W1-03, W1-04 | AHE-A §5.28, §5.29; §7.3. Per-scenario inputs are not delivered (register) |
+| Canonical metric names preserved; identity invariants hold across snapshots | PLAN_T-IGX-093-A | W1-01, W1-04 | §9 W1 |
+| Package import causes no provider call, execution dispatch, promotion or database initialization; existing tests are not weakened | PLAN_T-IGX-093-A | W1-01 | §9 W1 |
+| Regression families: focused ADAS unit and integration; adjacent adaptive runtime; experiment workflow and persistence; evaluation and comparative evidence; execution budget (61 modules) | T-IGX-093-D test contract; OD-AHE-08 | W1-05 | §9 W1. Results are state, see register |
+| Baseline accounting failure is failed (not cancelled or completed) with one real root, abstention, accounting reason and baseline identity | AHE-0004 R01 | W1-03 | §9 W1 preserved behavior |
+| Candidate accounting failure never looks successful: two distinct roots, failed, abstention, references kept | AHE-0004 R02 | W1-03 | §9 W1 |
+| Search-wide observations and dispatch count stay truthful after a second-arm failure; no third admission, no synthetic debit | AHE-0004 R03 | W1-03 | §9 W1 |
+| Fully evidenced behavior unchanged: selected evidence survives restart, exact accounting, abstention distinct from failure, caps, no promotion | AHE-0004 R04; AHE-0005 R05 | W1-03–05 | §9 W1 |
+| Cancellation after the baseline stays cancelled and keeps baseline evidence; no candidate dispatch | AHE-0005 R01 | W1-03 | §9 W1 |
+| Deadline, budget, ledger or unknown-accounting admission rejection is failed with its reason, not cancelled; truthful references | AHE-0005 R02, R03 | W1-03 | §9 W1 |
+| Arm, proposal and bridge failures end failed with truthful references and accounting; a ledger failure keeps its cause as exception type name only, no message | AHE-0005 R06 and architecture contract | W1-03 | AHE-A §5.25, §5.29; §9 W1 |
+| No sealed evidence bundle on any failure or rejection path | AHE-0005 R02 and architecture contract | W1-03 | §9 W1 |
+| No selected or falsely evaluated successful snapshot and no sealed successful cost claim after a candidate accounting failure | AHE-0004 R02 | W1-03 | §9 W1 |
+| Every §5.30 row has a witness test, a cited AHE-0004 test or a written certifier argument | AHE-0005 R04 | W1-05 | §9 W1 witness |
+
+### 7.2 Approved W2 plan
+
+| Original requirement | Source | Roadmap package | Disposition |
+|---|---|---|---|
 | W2 models separate; W1 digests and rows unchanged | T-IGX-132-A | W2 | §9 W2 |
 | Trusted-evidence delta reaches effective configuration before use | PLAN_T-IGX-105-A | W2 | §9 W2 |
+| ADAS-only change; no new engine, budget or promotion authority; D-4 caps | PLAN_T-IGX-105-A §4 | W2 | §9 W2; §5 |
+| Tenant and workspace isolation negatives and W6-control negatives (foreign scope, poisoned draft, gate bypass) without claiming AHI-ADAS-90; no ADAS phase closed by W2 | PLAN_T-IGX-105-A §4 | W2 | §9 W2; §3 of this document |
+| Domain delta rejected for another task class or foreign tenant; a domain change cannot be declared invariant; excluded surface rejected with a structured rule ID | PLAN_T-IGX-105-A §5 W2-01 | W2-01 | §9 W2 |
+| Distinct candidates up to the cap; duplicate and baseline-equivalent not proposed; over-cap rejected; each gated, rejections archived; `max_parallel_nodes` outside {1,2,4}, boolean or unset rejected | PLAN_T-IGX-105-A §5 W2-02 | W2-02 | §9 W2. AHI-ADAS-40.9 stays unimplemented and tracked |
+| Per-arm reservation and reconciliation; parallel reservations never exceed the aggregate | PLAN_T-IGX-105-A §5 W2-03, §6 | W2-03 | §9 W2 |
+| One unknown-accounting arm blocks new admission; AHE-0004 R01–R04 integrity generalized to N arms, never weakened | PLAN_T-IGX-105-A §5 W2-03 | W2-03 | §9 W2; §7.3 |
+| Comparability binding (task input, dataset, model settings, per-arm envelope) fails closed; distinct root IDs, no shared state | PLAN_T-IGX-105-A §5 W2-03 | W2-03 | §9 W2 |
+| Sequential and parallel execution yield equivalent evidence | PLAN_T-IGX-105-A §5 W2-03 | W2-03 | §9 W2 |
+| Cancellation or deadline stops dispatch and keeps dispatched references; repeated gate failure stops; no-improvement stop deterministic only (value-based is W5) | PLAN_T-IGX-105-A §5 W2-03 | W2-03, W5 | §9 W2 |
+| Per-arm child grants, serial reconciliation, only trial execution parallel, no ledger change; concurrent durable-ledger use needs the owner | PLAN_T-IGX-105-A §6 | W2-03 | Reservation rule in §9 W2 and owner boundary in §6; the grant mechanism stays with the plan |
+| Same-field conflict, unevaluated or unsupported parent, cross-tenant, cross-objective or cross-baseline parents rejected | PLAN_T-IGX-105-A §5 W2-04 | W2-04 | §9 W2 |
+| Composite digest order-independent with new identity; multi-parent lineage immutable, acyclic, scope-bound, survives restart; single-parent lineage kept | PLAN_T-IGX-105-A §5 W2-04 | W2-04 | §9 W2 |
+| Composite needs its own validation and evaluation; parent success does not transfer | PLAN_T-IGX-105-A §5 W2-05 | W2-05 | §9 W2 |
+| Ranking keeps rejected candidates and abstains; regressing composite rejected (best single or baseline kept); exhausted budget means no composite selection; reuses `AgentCandidateEvaluator` | PLAN_T-IGX-105-A §5 W2-05 | W2-05 | §9 W2; reuse of Evaluation in §6 |
+| Positive witness: propose, probe, compose, select, restart | PLAN_T-IGX-105-A §5 W2-05 | W2-05 | §9 W2 qualification |
+| Separate W2 models; W1 models gain no fields; composite parents in an additive SQLite side table without altering existing tables; W1 databases readable | PLAN_T-IGX-105-A §7 | W2-04 | §9 W2 compatibility |
+| W1 profile behavior, serialized records, bundle digests and SQLite archive rows readable and identical; W1 tests not weakened or deleted | PLAN_T-IGX-105-A §4, §7 | W2 | §9 W2; §9 W1 |
+| Stage entry conditions: AHE-0004 acceptance first; formal W1 acceptance before multiple-candidate search and composition | PLAN_T-IGX-105-A §8; OD-AHE-W2 | W2 | §10 |
+| Batch names, other entry checks (F-AHE-05, R-10 and R-11 judgements, cancel residual) and proposed test node names | PLAN_T-IGX-105-A §5, §8 | — | Staging and proposals; the delta-reaches-configuration witness is kept (§9 W2) |
+| Tenant-isolation verdict on multi-parent lineage; CI run collecting ADAS tests or recorded acceptance of replay evidence; execution-budget set without narrowing; regression CI and enterprise audit; independent certification of the W2 exit | PLAN_T-IGX-105-A §8, §9 | W2 | §9 W2 qualification; §11 |
+
+### 7.3 Execution plan, waves W3–W8
+
+| Original requirement | Source | Roadmap package | Disposition |
+|---|---|---|---|
 | W3: same golden set for both arms; mandatory failure not offset by utility; real evaluation run references; order invariance; abstain on insufficient evidence; tie keeps baseline | EP §2.3 | W3-01–04 | Covered by AHE-A §5.7, §5.28 and §5, §7.3 |
 | W3: sealed blinding map; proposer does not assess own candidate | EP §2.3 | W3-02, W3-03 | Planning proposal; origin-blind assessment is binding, these mechanisms are not |
 | W4: provenance required; no permission from experience; explicit write failure; unverified outcome not trusted; stale, poisoned, counterexample, deletion, legal hold, secrets | EP §2.4 | W4-01–05 | §7.4, §7.5, AHI-ADAS-90 |
@@ -219,7 +267,75 @@ D-4 and the other W2 numbers limit one product search at runtime. They are not l
 | W7: pinned protocol, holdout unreadable by search, negative results kept, product fix restarts affected arms | EP §2.7 | W7-01–06 | Protocol pinning, holdout and negative findings are binding (§9, §12); the restart rule is a planning proposal |
 | W7: real root execution composition | EP §2.7; PLAN_T-IGX-105-A | W7 | §10, §14.2 |
 | W8: stable public surface, old records readable, consumers import no private module | EP §2.8 | W8-01 | "Stable contracts" binding; test names are proposals |
-| Proposed write sets, test names, gate commands, 33 batches, launch gates LG-01–16, open-question defaults OQ-01–28, effort table | EP | — | Not requirements (archive Part C) |
+| Proposed write sets, test names, gate commands, 33 batches, effort table | EP | — | Not requirements (archive Part C) |
+
+### 7.4 Classification of OQ-01–28 and LG-01–16 (EP §3, §4)
+
+All OQ rows are `ADOPTED (OP-5)` planning defaults that grant no authority; LG rows are sentence templates, not recorded authorizations. The classification adds no normative force: a binding item binds only through the other source named.
+
+**1. Binding product requirements**
+
+| ID | Content | Binding through |
+|---|---|---|
+| OQ-05 | Witness gaps for §5.30 | AHE-A §5.30; AHE-0005 R04 |
+| OQ-06 | Real root composition before W7 (the W1 remediation split is staging) | §10 W7; register R-11 |
+| OQ-07 | New digests must not alter W1 digests | PLAN_T-IGX-105-A §4, §7 |
+| OQ-08 | CI collects ADAS tests, or replay evidence is formally accepted | PLAN_T-IGX-105-A §9 |
+| OQ-10 | `max_parallel_nodes` values {1,2,4} | Superseded by the approved W2 plan and D-1′ |
+| OQ-12 | Separate W2 models, additive persistence | PLAN_T-IGX-105-A §7 |
+| OQ-13 | Per-arm reservation within the existing budget authority; ledger change needs its owner (the grant mechanism stays with the plan) | PLAN_T-IGX-105-A §6 |
+| OQ-16 | AHI-ADAS-60 and 80 outside mandatory scope | ADAS plan mandatory set; roadmap §3 |
+| OQ-20 | ADAS holds references, Memory holds knowledge | AHE-A; §6, §7.4 |
+| OQ-26 | Consumer owners write consumer code | AHE-A; §6, §10 W8 |
+| OQ-27 | Regression inventory is never narrowed | OD-AHE-08; PLAN_T-IGX-105-A §9 |
+
+**2. Authorization constraints in force** — the decision stays with the named owner or the Operator and none of these is recorded as given by the template.
+
+| ID | Decision required | In force through |
+|---|---|---|
+| OQ-18 | Live model assessment needs spend authorization (the deterministic LAB assessor is a proposal) | Cost escalation rule of `agent-env/rules/intergrax-core.md` |
+| OQ-23 | No production canary or activation | OD-AHE-08, OD-AHE-W2; roadmap §14.2 |
+| OQ-24 | W7 thresholds need Architect approval (the 60-task draft is a proposal) | Roadmap §14.2 |
+| LG-04 | Commissioning of the independent certifier | Roadmap §14.2 |
+| LG-06 | G6/IIAC verdict authority | Roadmap §14.2 |
+| LG-07 | F-AHE-08 disposition | Roadmap §14.2 |
+| LG-08 | Disposition of the `96079e545` metadata noncompliance | Roadmap §14.2 |
+| LG-11 | Memory persistence and trusted publication | Roadmap §14.2 |
+| LG-12 | AHI integrity obligations and shared-path changes | Roadmap §14.2 |
+| LG-13 | Frozen benchmark protocol and spend ceiling | Roadmap §14.2; spend: cost escalation rule of `agent-env/rules/intergrax-core.md` |
+| LG-14 | Consumer-owner authorization and program acceptance | Roadmap §14.2 |
+| LG-15 | Gate acceptance G2–G7 | Roadmap §12, §13 |
+| LG-16 | Execution-owner ticket for the real root composition (R-11) | Roadmap §14.2 |
+
+**3. Unapproved technical proposals**
+
+| ID | Proposal |
+|---|---|
+| OQ-15 | Scaffold deferral through W8 (D-2 defers it for W2 only) |
+| OQ-17 | Model-driven proposal off through W6 (binding for W1 and W2 only, by their own scope) |
+| OQ-19 | Blinding map custody in the ADAS archive |
+| OQ-21 | Placement of hooks and events across batches |
+| OQ-22 | Strict W4-then-W5 order |
+| OQ-25 | W7 harness location |
+
+**4. Historical orchestration instructions**
+
+| ID | Instruction | What survives, from other sources |
+|---|---|---|
+| OQ-01 | Replay mode after rebase | Certification on the exact candidate stays (§11) |
+| OQ-02 | CP03 partial handling | A partial result is not a PASS |
+| OQ-03 | Ticket split for owner fixes | Owner boundaries stay (§6) |
+| OQ-04 | Batch for the cancel residual | The cancel behavior itself is binding (§9 W1) |
+| OQ-09 | W1 audit profile | Verdict authority is LG-06 |
+| OQ-11 | Publication mode | — |
+| OQ-14 | One ADAS sub-phase per PR | — |
+| OQ-28 | Certification cadence | Independent certification itself is binding (§11, §12) |
+| LG-01 | Owner fixes for 11 failing nodes | No waiver or test weakening |
+| LG-02 | Launch of W1-B03 | — |
+| LG-03 | CI ticket launch | CI collection: OQ-08; existing tests are not weakened (§9 W1) |
+| LG-05 | Per-candidate push, PR and merge sentence | Current publication rules are those of the Execution Environment |
+| LG-09 | Plan digest approval per W2 batch | Staged entry conditions stay (OD-AHE-W2, §10) |
+| LG-10 | Digest and batch authorization per wave | No wave is authorized by the roadmap; each needs its own authority |
 
 ## 8. Roadmap 1.3 to 2.0
 
