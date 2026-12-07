@@ -140,15 +140,20 @@ def execute_logical_task(
             execution_identity=execution_identity,
         )
 
-    # Task and run survive a redelivery (the execution id does not), so a dead worker's
-    # unkeyed run is found again as UNCERTAIN instead of being repeated.
+    # A dead worker's unkeyed run must be found again as UNCERTAIN. The durable row keeps its
+    # claim key whatever message wakes it; otherwise task and run survive a redelivery
+    # (the execution id does not).
+    unkeyed_ref = (
+        existing_claim.key if existing_claim is not None else f"{execution_identity.task_id}:{resolved_run_id}"
+    )
     ledger_key = (
         f"{logical_task_name}:{idempotency_key}"
         if idempotency_key is not None
-        else f"{logical_task_name}#unkeyed:{execution_identity.task_id}:{resolved_run_id}"
+        else f"{logical_task_name}#unkeyed:{unkeyed_ref}"
     )
 
-    if existing_claim is not None:
+    # The row claim of an unkeyed task is queue ownership, not an entry for this ledger key.
+    if existing_claim is not None and idempotency_key is not None:
         if existing_claim.tenant_id != resolved_tenant_id or existing_claim.key != ledger_key:
             raise RuntimeError("existing_claim does not match logical task idempotency key")
         claim = existing_claim

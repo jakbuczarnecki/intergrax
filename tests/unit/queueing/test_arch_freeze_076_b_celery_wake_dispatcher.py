@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import inspect
 from dataclasses import replace
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1787,3 +1788,63 @@ def test_redelivered_wake_recovers_expired_row_within_retry_budget(tmp_path: Pat
         app.tasks["intergrax.execute"].apply(kwargs=_valid_wake_kwargs(handle))
     assert calls["n"] == 0
     assert queue.get_status(handle) is TaskStatus.FAILED
+
+
+class _WorkerDied(BaseException):
+    """Ends the handler the way a killed worker does: nothing is recorded."""
+
+
+def _unkeyed_effect_task(tmp_path: Path, *, dies: bool):
+    store = SqliteFileDocumentStore(tmp_path / "tasks.db", cursor_secret=b"arch-freeze-b-wake-unkeyed-secret-32")
+    queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
+    handle = queue.enqueue(
+        TaskRequest(tenant_id="tenant-a", run_id="run-1", task_name="demo.echo", payload=b"{}"),
+    )
+    calls = {"n": 0}
+
+    @mark_background_task_external_effects_via_runtime_tool_invoker
+    @mark_background_task_declares_external_side_effects
+    def handler(**_kwargs) -> ToolExecutionResult[_DummyOutput]:
+        calls["n"] += 1
+        if dies:
+            raise _WorkerDied
+        return ToolExecutionResult.ok(_DummyOutput())
+
+    registry = TaskExecutionRegistry()
+    registry.register("demo.echo", handler)
+    task = _register_wake_dispatcher(registry, queue).tasks["intergrax.execute"]
+    kwargs = {**_valid_wake_kwargs(handle), "payload": b"{}", "idempotency_key": None}
+    return queue, handle, calls, task, kwargs
+
+
+def test_durable_wake_first_run_of_unkeyed_external_effect_succeeds(tmp_path: Path) -> None:
+    queue, handle, calls, task, kwargs = _unkeyed_effect_task(tmp_path, dies=False)
+    task.apply(kwargs=kwargs)
+    assert calls["n"] == 1
+    assert queue.get_status(handle) is TaskStatus.SUCCEEDED
+
+
+def test_durable_wake_never_repeats_unkeyed_external_effect_of_a_dead_worker(tmp_path: Path) -> None:
+    queue, handle, calls, task, kwargs = _unkeyed_effect_task(tmp_path, dies=True)
+    task.push_request(is_eager=False, id="wake-unkeyed")
+    try:
+        with pytest.raises(_WorkerDied):
+            task.run(**kwargs)
+    finally:
+        task.pop_request()
+    assert queue.get_status(handle) is TaskStatus.RUNNING
+
+    class _AfterTheLeases(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(hours=1)
+
+    with patch(
+        "intergrax.queueing.providers.document_store.document_store_task_queue.row_claim_is_live",
+        return_value=False,
+    ):
+        assert queue.recover_interrupted_wake(handle, max_retries=3) is True
+    with patch("intergrax.runtime.tools.in_memory_idempotency_store.datetime", _AfterTheLeases):
+        with pytest.raises(InvocationUncertaintyError):
+            task.apply(kwargs=kwargs)
+    assert calls["n"] == 1
