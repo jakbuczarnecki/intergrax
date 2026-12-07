@@ -30,7 +30,9 @@ in_progress
   selection that W3 does not confirm abstains (not `RETAIN_BASELINE`, which W4 would read as a
   counterexample). A W3 error is an evaluation failure.
 - W5 stopping (`trial_history`): recorded trials feed the continuation gate; an unreadable history
-  blocks the candidate; a trial that cannot be recorded before sealing fails the search. A
+  blocks the candidate; a trial that cannot be recorded before sealing fails the search. The
+  selection outcome is added to the trial only after sealing (`record` replaces by candidate id).
+  `trial_history` requires a `continuation_gate`. A
   dispatched candidate that never reached evaluation counts as invalid.
 - W5 economics (`economics`): one cost-per-verified-success report per search with dispatched arms;
   a search that did not complete verifies nothing; a failing sink is logged, never rewrites the run.
@@ -49,7 +51,7 @@ in_progress
 
 `uv run pytest tests/unit/runtime/adaptive/agent_design_search
 tests/integration/runtime/adaptive/agent_design_search tests/unit/memory/test_mem_ent8_procedural_memory.py`
-644 passed; ruff check/format clean on the touched directories.
+650 passed; ruff check/format clean on the touched directories.
 
 ## Review
 

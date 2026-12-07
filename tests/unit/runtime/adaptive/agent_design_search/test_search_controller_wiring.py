@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from types import SimpleNamespace
 
 import pytest
+from intergrax.runtime.adaptive.agent_design_search import search_controller
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
 from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
@@ -20,9 +22,11 @@ from intergrax.runtime.adaptive.agent_design_search.resource_economics import Ad
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasEconomicsSettings,
     AdasSelectionSettings,
+    AgentDesignSearchController,
     _combined_outcome,
 )
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
+    AppendRecordingArchive,
     FinalResponseLabRootPort,
     _lab_search,
 )
@@ -43,7 +47,13 @@ class _History:
     def record(self, scope: AdasExperimentScope, observation: AdasTrialObservation) -> None:
         if self._fail_record:
             raise RuntimeError("history down")
+        self.trials = [item for item in self.trials if item.candidate_id != observation.candidate_id]
         self.trials.append(observation)
+
+
+def _remember(controller, policy, port: FinalResponseLabRootPort, history: _History) -> None:
+    _gated(controller, policy, port)
+    controller._trial_history = history
 
 
 def _selection(criterion: SelectionCriterion) -> AdasSelectionSettings:
@@ -75,13 +85,13 @@ async def test_w3_selection_never_selects_on_unmeasured_ranked_criterion() -> No
 @pytest.mark.asyncio
 async def test_w3_failure_is_an_evaluation_failure_and_seals_nothing() -> None:
     port = FinalResponseLabRootPort()
-    controller, objective, _, _ = _lab_search(port)
+    controller, objective, policy, _ = _lab_search(port)
     controller._selection = AdasSelectionSettings(
         policy=_selection(SelectionCriterion.QUALITY).policy,
         blinding_salt=b"",
     )
     history = _History()
-    controller._trial_history = history
+    _remember(controller, policy, port, history)
     result = await controller.run(objective)
     assert result.status == "failed"
     assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
@@ -90,9 +100,10 @@ async def test_w3_failure_is_an_evaluation_failure_and_seals_nothing() -> None:
 
 @pytest.mark.asyncio
 async def test_evaluated_trial_is_recorded_with_measured_consumption() -> None:
-    controller, objective, _, _ = _lab_search(FinalResponseLabRootPort())
+    port = FinalResponseLabRootPort()
+    controller, objective, policy, _ = _lab_search(port)
     history = _History()
-    controller._trial_history = history
+    _remember(controller, policy, port, history)
     result = await controller.run(objective)
     (trial,) = history.trials
     assert trial.candidate_id == result.generated_candidate_ids[0]
@@ -102,8 +113,9 @@ async def test_evaluated_trial_is_recorded_with_measured_consumption() -> None:
 
 @pytest.mark.asyncio
 async def test_unrecordable_trial_is_not_a_success() -> None:
-    controller, objective, _, _ = _lab_search(FinalResponseLabRootPort())
-    controller._trial_history = _History(fail_record=True)
+    port = FinalResponseLabRootPort()
+    controller, objective, policy, _ = _lab_search(port)
+    _remember(controller, policy, port, _History(fail_record=True))
     result = await controller.run(objective)
     assert result.status == "failed"
     assert result.selection_outcome is not SearchSelectionOutcome.SELECT_CANDIDATE
@@ -128,8 +140,7 @@ async def test_unrecordable_trial_is_not_a_success() -> None:
 async def test_recorded_history_stops_the_next_candidate(history: _History) -> None:
     port = FinalResponseLabRootPort()
     controller, objective, policy, _ = _lab_search(port)
-    _gated(controller, policy, port)
-    controller._trial_history = history
+    _remember(controller, policy, port, history)
     result = await controller.run(objective)
     assert result.stop_reason.startswith("early_stop_")
     assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
@@ -140,8 +151,7 @@ async def test_recorded_history_stops_the_next_candidate(history: _History) -> N
 async def test_unreadable_history_blocks_the_candidate() -> None:
     port = FinalResponseLabRootPort()
     controller, objective, policy, _ = _lab_search(port)
-    _gated(controller, policy, port)
-    controller._trial_history = _History(fail_read=True)
+    _remember(controller, policy, port, _History(fail_read=True))
     result = await controller.run(objective)
     assert result.status == "failed"
     assert len(port.execution_ids) == 1
@@ -151,11 +161,10 @@ async def test_unreadable_history_blocks_the_candidate() -> None:
 async def test_repeated_unevaluated_candidates_stop_the_scope() -> None:
     port = FinalResponseLabRootPort()
     controller, objective, policy, _ = _lab_search(port)
-    _gated(controller, policy, port)
     failed = AdasTrialObservation(
         candidate_id="cand-failed", gate_passed=True, unevaluated=True, tokens_consumed=1.0, monetary_consumed=0.0
     )
-    controller._trial_history = _History(failed, failed)
+    _remember(controller, policy, port, _History(failed, failed))
     result = await controller.run(objective)
     assert result.stop_reason.startswith("early_stop_")
     assert len(port.execution_ids) == 1
@@ -186,8 +195,9 @@ async def test_unknown_overhead_keeps_that_total_unknown() -> None:
 @pytest.mark.asyncio
 async def test_failed_search_reports_no_verified_success() -> None:
     reports: list[AdasEconomicReport] = []
-    controller, objective, _, _ = _lab_search(FinalResponseLabRootPort())
-    controller._trial_history = _History(fail_record=True)
+    port = FinalResponseLabRootPort()
+    controller, objective, policy, _ = _lab_search(port)
+    _remember(controller, policy, port, _History(fail_record=True))
     controller._economics = _economics(reports)
     result = await controller.run(objective)
     assert result.status == "failed"
@@ -223,3 +233,92 @@ def test_w3_can_only_tighten_the_w1_outcome(
     w1: SearchSelectionOutcome, w3: SearchSelectionOutcome, expected: SearchSelectionOutcome
 ) -> None:
     assert _combined_outcome(w1, SimpleNamespace(search_outcome=w3)) is expected
+
+
+class _SealFailsArchive(AppendRecordingArchive):
+    def append_sealed_evidence_bundle(self, bundle: object, **kwargs: object) -> None:
+        raise RuntimeError("archive down")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault", ["sealing_failure", "late_cancel"])
+async def test_unsealed_selection_is_not_remembered_as_success(fault: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    port = FinalResponseLabRootPort()
+    controller, objective, policy, _ = _lab_search(port)
+    history = _History()
+    _remember(controller, policy, port, history)
+    if fault == "sealing_failure":
+        controller._archive = _SealFailsArchive()
+    else:
+        validate = search_controller.validate_evidence_bundle_against_archive
+
+        def _cancel_late(bundle: object, record: object) -> None:
+            validate(bundle, record)
+            policy.request_cancel()
+
+        monkeypatch.setattr(search_controller, "validate_evidence_bundle_against_archive", _cancel_late)
+    result = await controller.run(objective)
+    assert result.status != "completed"
+    (trial,) = history.trials
+    assert trial.selection_outcome is None
+    assert trial.tokens_consumed == 10.0
+
+
+@pytest.mark.asyncio
+async def test_failed_w3_step_keeps_the_w1_evaluation_in_history() -> None:
+    port = FinalResponseLabRootPort()
+    controller, objective, policy, _ = _lab_search(port)
+    history = _History()
+    _remember(controller, policy, port, history)
+    controller._selection = AdasSelectionSettings(
+        policy=_selection(SelectionCriterion.QUALITY).policy, blinding_salt=b""
+    )
+    await controller.run(objective)
+    assert history.trials[0].evaluation is not None
+
+
+class _CancelledCandidatePort(FinalResponseLabRootPort):
+    async def execute_root(self, request):
+        if self.execution_ids:
+            raise asyncio.CancelledError
+        return await super().execute_root(request)
+
+
+@pytest.mark.asyncio
+async def test_cancelled_candidate_dispatch_is_recorded_and_costed() -> None:
+    port = _CancelledCandidatePort()
+    controller, objective, policy, _ = _lab_search(port)
+    history, reports = _History(), []
+    _remember(controller, policy, port, history)
+    controller._economics = _economics(reports)
+    with pytest.raises(asyncio.CancelledError):
+        await controller.run(objective)
+    assert history.trials[0].unevaluated and history.trials[0].tokens_consumed is None
+    assert reports[0].verified_successful_tasks == 0 and reports[0].total_tokens is None
+
+
+def test_history_without_a_gate_that_reads_it_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        AgentDesignSearchController(
+            archive=None,
+            static_gate=None,
+            strategy=None,
+            experiment_bridge=None,
+            evaluator=None,
+            policy=None,
+            task_input="lab-task",
+            baseline_merge_strategy=None,
+            admission_context=None,
+            trial_history=_History(),
+        )
+
+
+@pytest.mark.asyncio
+async def test_w3_rejected_arms_verify_nothing() -> None:
+    reports: list[AdasEconomicReport] = []
+    controller, objective, _, _ = _lab_search(FinalResponseLabRootPort())
+    controller._selection = _selection(SelectionCriterion.COST)
+    controller._economics = _economics(reports)
+    result = await controller.run(objective)
+    assert result.status == "completed"
+    assert reports[0].verified_successful_tasks == 0
