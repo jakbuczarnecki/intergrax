@@ -7,14 +7,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.diagnostic_assembly_resolver import (
     DiagnosticAssemblyError,
     DiagnosticReadiness,
     resolve_central_diagnostics_required,
 )
-from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
 from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioRuntimeBuildError,
@@ -35,16 +32,17 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
+from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
+from tests.unit.applications.scenario_runtime_test_support import (
+    production_attached_environment,
+    stub_strict_scenario_backends,
+)
+
+from echo.echo_agent import EchoAgent
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
 
@@ -83,6 +81,11 @@ def _product_host_environment() -> ApplicationEnvironmentProfile:
         otel_enabled=False,
         metrics_plugins_enabled=True,
     )
+    environment.integration_profile = environment.integration_profile.model_copy(update={"vector_store": QDRANT})
+    # Diagnostics are under test here; memory admission is covered by the scenario runtime tests.
+    environment.memory_profile = environment.memory_profile.model_copy(
+        update={"enable_org_memory": False, "enable_user_memory": False, "enable_long_term_memory": False},
+    )
     return environment
 
 
@@ -112,6 +115,11 @@ def _stub_llm(monkeypatch: pytest.MonkeyPatch) -> None:
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
         _resolve,
     )
+
+
+@pytest.fixture
+def _strict_backends(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    stub_strict_scenario_backends(monkeypatch, tmp_path / "sandbox")
 
 
 def test_resolve_central_diagnostics_required_product_and_production_attached() -> None:
@@ -158,12 +166,13 @@ def test_resolve_central_diagnostics_required_monotonic_posture() -> None:
 def test_product_host_fails_without_document_store(
     tmp_path: Path,
     _stub_llm: None,
+    _strict_backends: None,
 ) -> None:
     manifest = _product_manifest()
     env = manifest.environment
     assert env is not None
     with pytest.raises(DiagnosticAssemblyError, match="document store"):
-        build_harness_host_runtime(
+        build_harness_host_runtime_for_tests(
             manifest,
             env,
             registry=_echo_registry(),
@@ -177,6 +186,7 @@ def test_product_host_fails_without_document_store(
 def test_product_host_fails_without_runtime_event_persistence(
     tmp_path: Path,
     _stub_llm: None,
+    _strict_backends: None,
 ) -> None:
     manifest = _product_manifest()
     env = manifest.environment
@@ -185,7 +195,7 @@ def test_product_host_fails_without_runtime_event_persistence(
         update={"trace_sqlite_enabled": False},
     )
     with pytest.raises(DiagnosticAssemblyError, match="RuntimeEvent persistence"):
-        build_harness_host_runtime(
+        build_harness_host_runtime_for_tests(
             manifest,
             env,
             registry=_echo_registry(),
@@ -199,11 +209,12 @@ def test_product_host_fails_without_runtime_event_persistence(
 def test_product_host_attaches_diagnostics_with_prerequisites(
     tmp_path: Path,
     _stub_llm: None,
+    _strict_backends: None,
 ) -> None:
     manifest = _product_manifest()
     env = manifest.environment
     assert env is not None
-    runtime = build_harness_host_runtime(
+    runtime = build_harness_host_runtime_for_tests(
         manifest,
         env,
         registry=_echo_registry(),
@@ -220,9 +231,12 @@ def test_product_host_attaches_diagnostics_with_prerequisites(
 
 def test_production_attached_scenario_fails_without_diagnostic_prerequisites(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    _strict_backends: None,
 ) -> None:
-    environment = _production_attached_environment("diag.production.no_store")
-    with pytest.raises(ScenarioRuntimeBuildError, match="central diagnostics are required"):
+    environment = production_attached_environment("diag.production.no_store")
+    # Without a document store the earlier durable profile revision requirement already denies the build.
+    with pytest.raises(EffectiveProfileRevisionError, match="durable effective profile revision store"):
         build_scenario_production_runtime(
             environment=environment,
             manifest=_scenario_manifest("diag_prod_no_store"),
@@ -232,10 +246,28 @@ def test_production_attached_scenario_fails_without_diagnostic_prerequisites(
             trace_db_path=tmp_path / "trace.db",
             document_store=None,
         )
+    monkeypatch.setattr(
+        "intergrax.applications._shared.diagnostic_runtime_wiring.try_build_terminal_execution_diagnostic_port",
+        lambda **_kwargs: None,
+    )
+    with pytest.raises(ScenarioRuntimeBuildError, match="central diagnostics are required"):
+        build_scenario_production_runtime(
+            environment=environment,
+            manifest=_scenario_manifest("diag_prod_no_port"),
+            registry=_echo_registry(),
+            tenant_id=_TENANT,
+            runtime_events_db_path=tmp_path / "events.db",
+            trace_db_path=tmp_path / "trace.db",
+            document_store=InMemoryDocumentStore(),
+        )
 
 
-def test_production_attached_scenario_attaches_with_prerequisites(tmp_path: Path) -> None:
-    environment = _production_attached_environment("diag.production.ok")
+def test_production_attached_scenario_attaches_with_prerequisites(
+    tmp_path: Path,
+    _strict_backends: None,
+    _stub_llm: None,
+) -> None:
+    environment = production_attached_environment("diag.production.ok")
     composition = build_scenario_production_runtime(
         environment=environment,
         manifest=_scenario_manifest("diag_prod_ok"),

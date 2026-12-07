@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-"""Cursor-only OD-AF-INT A regression and negative tests (no network calls)."""
+"""Cursor-only integrator regression and negative tests (no network calls)."""
 
 from __future__ import annotations
 
@@ -25,9 +25,19 @@ def load(path: Path):
     return module
 
 
+AUTH_FILE = ROOT / ".cursor/publication/integration_authorization.json"
+
+
+def auth_record() -> dict:
+    return json.loads(AUTH_FILE.read_text(encoding="utf-8"))
+
+
 @pytest.fixture
-def mod():
-    return load(EXEC)
+def mod(monkeypatch):
+    module = load(EXEC)
+    record = module.parse_authorization(auth_record())
+    monkeypatch.setattr(module, "load_authorization", lambda: record)
+    return module
 
 
 def packet():
@@ -50,14 +60,74 @@ def packet():
     }
 
 
+def _b64_record(data: object) -> dict:
+    import base64
+
+    return {"encoding": "base64", "content": base64.b64encode(json.dumps(data).encode()).decode()}
+
+
+def test_authorization_loaded_from_canonical_development(monkeypatch) -> None:
+    module = load(EXEC)
+    seen: list[str] = []
+
+    def fetch(path: str):
+        seen.append(path)
+        return _b64_record(auth_record())
+
+    monkeypatch.setattr(module, "gh_api", fetch)
+    module.validate_packet(packet())
+    assert seen == ["contents/.cursor/publication/integration_authorization.json?ref=development"]
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        {},
+        {"encoding": "none"},
+        {"encoding": "base64", "content": "bm90LWpzb24="},
+        _b64_record({"schema": 2, "operator_decision": "Approved: x", "targets": {"development": "docs"}}),
+        _b64_record({"schema": 1, "operator_decision": "x", "targets": {"development": "docs"}}),
+        _b64_record({"schema": 1, "operator_decision": "Approved: x", "targets": {}}),
+        _b64_record({"schema": 1, "operator_decision": "Approved: x", "targets": {"main": "docs"}}),
+        _b64_record({"schema": 1, "operator_decision": "Approved: x", "targets": {"development": "other"}}),
+    ],
+)
+def test_missing_or_invalid_authorization_record_fails_closed(monkeypatch, response) -> None:
+    module = load(EXEC)
+    monkeypatch.setattr(module, "gh_api", lambda _path: response)
+    with pytest.raises(module.Blocked):
+        module.validate_packet(packet())
+
+
+def test_foreign_record_values_do_not_widen_packet_scope(monkeypatch) -> None:
+    module = load(EXEC)
+    other = {"schema": 1, "operator_decision": "Approved: OD-OTHER-01", "targets": {"integ/x": "product"}}
+    monkeypatch.setattr(module, "load_authorization", lambda: module.parse_authorization(other))
+    with pytest.raises(module.Blocked):
+        module.validate_packet(packet())
+
+
 def test_nominal_packet_scoped_and_sha_bound(mod) -> None:
     mod.validate_packet(packet())
+
+
+def test_authorization_record_is_transcribed_verbatim() -> None:
+    assert auth_record() == {
+        "schema": 1,
+        "operator_decision": "Approved: OD-AF-INT A",
+        "targets": {"development": "docs", "arch-freeze/rw-train": "product"},
+    }
 
 
 @pytest.mark.parametrize(
     "field,value",
     [
         ("operator_decision", None),
+        ("operator_decision", "Approved: OD-OTHER-01"),
+        ("operator_decision", "Approved: OD-AF-INT A "),
+        ("target", "integ/other-train"),
+        ("target", "master"),
+        ("kind", "docs"),
         ("operator_decision", "Approved: unrelated"),
         ("target", "main"),
         ("target", "development"),
@@ -107,6 +177,19 @@ def test_product_and_docs_target_separation(mod) -> None:
     assert mod.valid_path("governance/tickets/T-IGX-055-C.md", "docs")
     assert not mod.valid_path("governance/TRUSTED_POLICY_PIN.yaml", "docs")
     assert not mod.valid_path("docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md", "docs")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "docs/project/technical/FRZ_ACCEPTANCE_RECORD.md",
+        "docs/project/technical/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
+        "docs/project/technical/acceptance_notes.md",
+    ],
+)
+def test_acceptance_documents_stay_protected_outside_qualification_tree(mod, name) -> None:
+    """The generic ACCEPTANCE token blocks a superset of the former FRZ acceptance file names."""
+    assert mod.valid_path(name, "docs") is False
 
 
 def test_review_evidence_tamper_detected(mod, tmp_path: Path) -> None:

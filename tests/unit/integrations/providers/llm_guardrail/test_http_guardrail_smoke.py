@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.providers.llm_guardrail._factory import create_guardrail_backend
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -18,7 +17,7 @@ def test_lakera_http_adapter_parses_block_response(monkeypatch: pytest.MonkeyPat
             return None
 
         def json(self) -> dict[str, object]:
-            return {"allowed": False, "categories": ["prompt_injection"]}
+            return {"results": [{"flagged": True, "categories": {"prompt_injection": True}}]}
 
     monkeypatch.setattr("httpx.post", lambda *args, **kwargs: _Response())
 

@@ -9,15 +9,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.document_store import DocumentRecord
 
+from attestation_demo.host.factory import create_attestation_demo_application
 from attestation_demo.partner_handoff.contract_assertions import (
-    assert_partner_boundary_event,
     assert_partner_failed_tool_dual_claims,
     assert_partner_poc_response_shape,
 )
-from attestation_demo.host.factory import create_attestation_demo_application
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.contracts.document_store import DocumentRecord
 
 pytestmark = [pytest.mark.unit]
 
@@ -62,6 +61,7 @@ def test_partner_failed_tool_returns_dual_boundary_claims() -> None:
     response = client.post(
         f"{_PREFIX}/poc/run",
         json={
+            "tenant_id": "default",
             "message": "forced failure path",
             "capability": "attestation.demo",
             "partition_key": "attestation_demo",

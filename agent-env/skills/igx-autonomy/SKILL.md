@@ -5,7 +5,14 @@ description: Orchestration protocol and decision policy - sub-agent DONE/BLOCKED
 
 # igx-autonomy
 
-Goal: the approved plan or the work under a valid mandate runs without go-ahead questions; the Operator hears only about what was not planned.
+Goal: the assigned plan or task runs without go-ahead questions; the Operator hears only about what was not planned.
+
+## Task bounds
+
+- Delegate only work inside your own task.
+- Never start or propose a session to execute a mandate, roadmap or plan you only prepared, checked, approved or published.
+- The handoff guard denies a brief naming a mandate or plan that your own active plan does not execute; use initiation `offer` when the Operator named that session.
+- An Operator stop: `/igx-run-plan stop`, end the turn, no further escalations.
 
 ## Sub-agent report
 
@@ -21,6 +28,8 @@ When the answer follows from the approved plan or the work under a valid mandate
 1. Pick the option that stays inside scope, is reversible and matches existing code.
 2. Tell the sub-agent in one line (or re-launch it with the decision) and continue.
 3. Record the decision as one line in the plan file under the step. A step blocked by an escalation is marked `- [!] <step> - <reason>`; continue with the next independent step.
+
+Routine technical work inside the goal, mandate, approved architecture and existing contracts (a missing implementation, a red test, a component to design, an unverified feature state) is work, not an escalation. Operator-reserved decisions stay reserved (the five types, protected paths, Operator merge). `WAITING:` only when no unblocked step remains: mark a waiting step `- [!] <step> - waiting: <who>`, continue independent work, batch real blockers in one message.
 
 Never forward a sub-agent question to the Operator when this applies. Never ask the Operator whether to continue, commit, run tests, retry or start the next step.
 
@@ -73,6 +82,12 @@ Roles are independent of model identity. Use the model selected by the Operator 
 - A worker that ends with neither `DONE:` nor `BLOCKED:` counts as failed.
 - Do not `AwaitShell`, poll, or sleep-loop for a background task. Foreground Task (`run_in_background` false) blocks until the result and is also a receive.
 - Read-only search uses `explore` or `igx-researcher`. `generalPurpose` is denied by the `subagentStart` hook.
+
+## Claude Code - resume lifecycle
+
+The host resumes the parent with a new turn on: subagent completion (`<task-notification>` or hand-back message), side-session turn end (`<side-sessions-event>`), a cross-session message, a background Bash exit, and CI/merge-conflict/review events only for a PR the app monitors (`<ci-monitor-event>`). No event exists for an Operator merge, a GitHub review or CI result on an unmonitored PR, or external systems: name it in `WAITING:`; the Operator's next message resumes. No polling, sleep loops or monitor sessions.
+
+On a resume turn: check the result against git, flip the waited step (`[!]` to `[x]` or `[ ]`), continue with the next open step. An interrupt or app stop does not run the Stop hook; an Operator stop is `/igx-run-plan stop` (recorded STOPPED, never auto-restarted).
 
 ## Commit ownership
 

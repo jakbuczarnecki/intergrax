@@ -215,6 +215,16 @@ def test_invalid_rule_values_fail_closed_before_any_occurrence(tmp_path: Path, n
     assert _pending(store) == []
 
 
+def test_non_array_rules_file_error_names_the_file(tmp_path: Path, no_terminal: None) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "rec.db")
+    rules_file = tmp_path / "rules.json"
+    rules_file.write_text(json.dumps({"rule_id": "x"}), encoding="utf-8")
+    with pytest.raises(RecurrenceError) as excinfo:
+        _wire(store, _port(), environ={ENV_SCHEDULER_RECURRENCE_RULES_FILE: str(rules_file)})
+    assert str(excinfo.value) == f"recurrence rules file must contain a JSON array: {rules_file}"
+    assert _pending(store) == []
+
+
 def test_missing_rules_file_and_disabled_scheduler_fail_closed(tmp_path: Path, no_terminal: None) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "rec.db")
     with pytest.raises(RecurrenceError, match="not readable"):

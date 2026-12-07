@@ -7,19 +7,23 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import Optional
 
 from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter
 from intergrax.fastapi_core.execution.models import ExecutionRequest
 from intergrax.fastapi_core.runs.service import RunService
-from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest, TaskStatus
+from intergrax.queueing.contracts.task_queue import (
+    TaskExecutionIdentity,
+    TaskQueue,
+    TaskRequest,
+    TaskStatus,
+)
 from intergrax.queueing.worker.result_codec import decode_host_task_result_payload
 from intergrax.runtime.task.worker_payload import (
     NEXUS_TASK_V2_LOGICAL_NAME,
     encode_execution_request,
 )
 
-HostTaskResultDecoder = Callable[[object], Optional[dict[str, object]]]
+HostTaskResultDecoder = Callable[[object], dict[str, object] | None]
 
 
 class QueuedHostTaskExecutionAdapter(ExecutionAdapter):
@@ -53,6 +57,10 @@ class QueuedHostTaskExecutionAdapter(ExecutionAdapter):
     async def start_execution(self, request: ExecutionRequest) -> None:
         self._run_service.mark_running(request.run_id)
         try:
+            # Caller identity comes from the request only; never minted or defaulted.
+            principal_id = (request.user_id or "").strip()
+            if not principal_id:
+                raise RuntimeError("producer_identity_required")
             handle = self._task_queue.enqueue(
                 TaskRequest(
                     tenant_id=request.tenant_id,
@@ -60,6 +68,10 @@ class QueuedHostTaskExecutionAdapter(ExecutionAdapter):
                     task_name=self._logical_task_name,
                     payload=encode_execution_request(request),
                     idempotency_key=request.run_id,
+                    identity=TaskExecutionIdentity(
+                        principal_id=principal_id,
+                        trace_id=request.metadata.get("request_id") or None,
+                    ),
                 )
             )
             if not self._wait_for_result:

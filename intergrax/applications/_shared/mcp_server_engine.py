@@ -112,12 +112,6 @@ def _host_builtin_ids(bindings: Sequence[McpHostBuiltinBinding]) -> frozenset[Mc
     return frozenset(binding.builtin for binding in bindings)
 
 
-def _exec_parameter_spec(param: inspect.Parameter) -> str:
-    if param.default is inspect.Parameter.empty:
-        return param.name
-    return f"{param.name}={param.default!r}"
-
-
 async def _run_custom_host_tool_bounded(
     handler: Callable[..., Awaitable[dict[str, object]]],
     kwargs: Mapping[str, object],
@@ -147,24 +141,16 @@ def _bind_custom_host_tool_for_fastmcp(
                 "custom host tool handler must declare explicit parameters (no *args or **kwargs)",
             )
 
-    params_joined = ", ".join(_exec_parameter_spec(p) for p in sig.parameters.values())
-    kwargs_joined = ", ".join(f"{name!r}: {name}" for name in sig.parameters)
-    namespace: dict[str, object] = {
-        "_handler": handler,
-        "_optional_mcp_call_admission": optional_mcp_call_admission,
-        "_call_admission": call_admission,
-        "_run_bounded": _run_custom_host_tool_bounded,
-        "_gate": gate,
-    }
-    source = (
-        f"async def _custom_host_mcp_tool({params_joined}):\n"
-        f"    async with _optional_mcp_call_admission(_call_admission):\n"
-        f"        return await _run_bounded(_handler, {{{kwargs_joined}}}, _gate)\n"
-    )
-    exec(source, namespace)  # noqa: S102 — bounded signature mirror for FastMCP ParsedFunction
-    bound = namespace["_custom_host_mcp_tool"]
-    functools.update_wrapper(bound, handler)
-    return bound
+    async def _custom_host_mcp_tool(*args: object, **kwargs: object) -> dict[str, object]:
+        arguments = sig.bind(*args, **kwargs)
+        arguments.apply_defaults()
+        async with optional_mcp_call_admission(call_admission):
+            return await _run_custom_host_tool_bounded(handler, arguments.arguments, gate)
+
+    functools.update_wrapper(_custom_host_mcp_tool, handler)
+    # FastMCP reads the public parameters from the signature; the annotations are the handler's (update_wrapper).
+    _custom_host_mcp_tool.__signature__ = sig
+    return _custom_host_mcp_tool
 
 
 def nexus_legacy_server_definition(

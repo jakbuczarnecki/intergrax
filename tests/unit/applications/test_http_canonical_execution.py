@@ -61,7 +61,9 @@ def _build_dispute_service(nexus_loop: NexusLoop) -> DisputeSimRunService:
 
 async def _invoke_dispute(service: object) -> object:
     assert isinstance(service, DisputeSimRunService)
-    return await service.run_task(DisputeSimRunRequestV1(message="http proof", capability="dispute.intake"))
+    return await service.run_task(
+        DisputeSimRunRequestV1(tenant_id="tenant-1", message="http proof", capability="dispute.intake")
+    )
 
 
 def _build_research_service(nexus_loop: NexusLoop) -> ResearchRunService:
@@ -255,6 +257,7 @@ async def test_http_root_execution_id_is_platform_owned() -> None:
     with patch.object(StrategyExecutionRouter, "execute", _capture_execute):
         await service.run_task(
             DisputeSimRunRequestV1(
+                tenant_id="tenant-1",
                 message="identity proof",
                 capability="dispute.intake",
                 metadata={"execution_id": caller_execution_id},

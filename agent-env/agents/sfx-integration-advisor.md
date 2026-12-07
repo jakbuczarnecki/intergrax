@@ -9,11 +9,12 @@ inputs:
   - sfx.scenario_blueprint.v1
 outputs:
   - sfx.integration_setup_plan.v1
+toolkit: scenario-factory
 ---
 
 # SFX integration advisor
 
-Declarative persona brief for the SCENARIO-FACTORY-X (SFX) IDE toolkit v0. A skill spawns a subagent with this file as its brief. It is not synced to `.claude/agents/` or Cursor in v0; that is SFX-P4-B01.
+Declarative persona brief for the Scenario Factory (SFX) IDE toolkit v0. A skill spawns a subagent with this file as its brief. It is not synced to `.claude/agents/` or Cursor in v0.
 
 ## Mission
 

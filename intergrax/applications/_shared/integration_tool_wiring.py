@@ -4,16 +4,16 @@
 
 from __future__ import annotations
 
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.registry.speech_bridge import (
     IntegrationSpeechAdapter,
     infer_speech_provider_slug,
 )
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.speech_adapters.registry.profile import SPEECH_PROFILE_EXTRA_KEY
 from intergrax.tools.providers.speech.backends import SPEECH_BACKEND_EXTRA_KEY
-from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.tools.registry.wiring import ToolWiringContext, document_store_surface
 
 
 def wire_integration_tool_context(
@@ -37,10 +37,11 @@ def wire_integration_tool_context(
         relational_store=ctx.relational_store
         or _resolve_optional(integration_profile, IntegrationCategory.RELATIONAL_STORE),
         document_store=ctx.document_store
-        or _resolve_optional(integration_profile, IntegrationCategory.DOCUMENT_STORE),
+        or document_store_surface(_resolve_optional(integration_profile, IntegrationCategory.DOCUMENT_STORE)),
         browser_automation=ctx.browser_automation
         or _resolve_optional(integration_profile, IntegrationCategory.BROWSER_AUTOMATION),
-        document_parser=ctx.document_parser or _resolve_optional(integration_profile, IntegrationCategory.DOCUMENT_PARSER),
+        document_parser=ctx.document_parser
+        or _resolve_optional(integration_profile, IntegrationCategory.DOCUMENT_PARSER),
         secrets_store=ctx.secrets_store or _resolve_optional(integration_profile, IntegrationCategory.SECRETS_STORE),
         feature_flag_backend=ctx.feature_flag_backend
         or _resolve_optional(integration_profile, IntegrationCategory.FEATURE_FLAG),
@@ -49,7 +50,8 @@ def wire_integration_tool_context(
         graph_store=ctx.graph_store or _resolve_optional(integration_profile, IntegrationCategory.GRAPH_STORE),
         collaboration_suite=ctx.collaboration_suite
         or _resolve_optional(integration_profile, IntegrationCategory.COLLABORATION_SUITE),
-        key_value_cache=ctx.key_value_cache or _resolve_optional(integration_profile, IntegrationCategory.KEY_VALUE_CACHE),
+        key_value_cache=ctx.key_value_cache
+        or _resolve_optional(integration_profile, IntegrationCategory.KEY_VALUE_CACHE),
         shadow_workspace=ctx.shadow_workspace,
         human_decision_store=ctx.human_decision_store,
         session_storage=ctx.session_storage,
@@ -67,10 +69,13 @@ def wire_integration_tool_context(
         retrieval_service=ctx.retrieval_service,
         websearch_executor=ctx.websearch_executor,
         sandbox_session=ctx.sandbox_session,
-        security_scanner=ctx.security_scanner or _resolve_optional(integration_profile, IntegrationCategory.SECURITY_SCANNER),
+        security_scanner=ctx.security_scanner
+        or _resolve_optional(integration_profile, IntegrationCategory.SECURITY_SCANNER),
         sandbox_host=ctx.sandbox_host or _resolve_optional(integration_profile, IntegrationCategory.SANDBOX_HOST),
-        identity_provider=ctx.identity_provider or _resolve_optional(integration_profile, IntegrationCategory.IDENTITY_PROVIDER),
-        speech_provider=ctx.speech_provider or _resolve_optional(integration_profile, IntegrationCategory.SPEECH_PROVIDER),
+        identity_provider=ctx.identity_provider
+        or _resolve_optional(integration_profile, IntegrationCategory.IDENTITY_PROVIDER),
+        speech_provider=ctx.speech_provider
+        or _resolve_optional(integration_profile, IntegrationCategory.SPEECH_PROVIDER),
         workflow_orchestrator=ctx.workflow_orchestrator
         or _resolve_optional(integration_profile, IntegrationCategory.WORKFLOW_ORCHESTRATOR),
         billing_meter=ctx.billing_meter or _resolve_optional(integration_profile, IntegrationCategory.BILLING_METER),
@@ -85,11 +90,7 @@ def wire_integration_tool_context(
 
     speech_slug = integration_profile.slug_for_category(IntegrationCategory.SPEECH_PROVIDER)
     if updated.speech_provider is not None:
-        provider_slug = (
-            speech_slug
-            or infer_speech_provider_slug(updated.speech_provider)
-            or "stub"
-        )
+        provider_slug = speech_slug or infer_speech_provider_slug(updated.speech_provider) or "stub"
         updated.extras[SPEECH_BACKEND_EXTRA_KEY] = IntegrationSpeechAdapter(
             updated.speech_provider,
             provider_slug=provider_slug,

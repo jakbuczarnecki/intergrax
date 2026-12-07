@@ -97,6 +97,10 @@ class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
         self._before_evaluate = hook
 
     @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._inner
+
+    @property
     def context_window_tokens(self) -> int:
         return self._inner.context_window_tokens
 

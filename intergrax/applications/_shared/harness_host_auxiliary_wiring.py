@@ -21,6 +21,7 @@ from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_execution_terminal,
 )
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
+from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.task_control_wiring import (
     TaskEnricher,
     wire_harness_task_control,
@@ -58,11 +59,17 @@ def wire_harness_host_long_running_scheduler(
 ) -> LongRunningSchedulerWiring | None:
     """Long-running scheduler wired to canonical host execution.
 
+    A scheduled resume notifies before it executes, so an enabled scheduler always gets a
+    notification adapter: the given one, else the host binding (STRICT/PRODUCT without a
+    binding fails here, not at the first due resume).
+
     Recurrence is host-configured: explicit ``recurrence_rules`` or the JSON file named
     by ``INTERGRAX_SCHEDULER_RECURRENCE_RULES_FILE``. Unconfigured hosts get no
     recurrence; invalid configuration raises ``RecurrenceError`` (fail-closed).
     """
     rules = resolve_host_recurrence_rules(recurrence_rules, environ=environ)
+    if enabled and notification_adapter is None:
+        notification_adapter = resolve_host_notification_adapter(runtime.environment)
     return wire_long_running_scheduler_with_host_execution(
         checkpoint_store=checkpoint_store,
         host_execution=host_execution,

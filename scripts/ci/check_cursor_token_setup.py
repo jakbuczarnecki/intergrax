@@ -13,7 +13,7 @@ CURSORIGNORE = ROOT / ".cursorignore"
 CURSORINDEXINGIGNORE = ROOT / ".cursorindexingignore"
 H2_IGNORE_DIRS = (
     "docs/project/architecture/satellites/",
-    "docs/project/maintainers/plans/satellites/",
+    "docs/project/maintainers/plans/satellites/",  # neutrality-allow: docs-pair check mechanism, not a roadmap
 )
 H2_INDEXING_IGNORE_DIRS = (
     "coordination/",
@@ -29,7 +29,8 @@ H2_IGNORE_PATHS = (
     "docs/project/technical/guides/MATURITY_TAXONOMY.md",
     "docs/project/technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md",
     "docs/project/architecture/intergrax_runtime_architecture.md",
-    "docs/project/maintainers/plans/AUDIT_IDEAL_2026.md",
+    # Legacy ignore entry pinned by this CI check; removing it is a CI behaviour change, not a neutrality fix.
+    "docs/project/maintainers/plans/AUDIT_IDEAL_2026.md",  # neutrality-allow: ignore entry pinned by CI token check
 )
 AGENT_INSTRUCTIONS = ROOT / "docs" / "project" / "technical" / "guides" / "AGENT_INSTRUCTIONS.md"
 SYMBOL_INDEX = ROOT / "docs" / "project" / "technical" / "guides" / "SYMBOL_INDEX.md"

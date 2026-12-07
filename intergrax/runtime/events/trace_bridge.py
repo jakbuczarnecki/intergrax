@@ -31,11 +31,9 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.structured_json_value import JsonObject
 from intergrax.contracts.tracing import TraceEvent, TraceLevel
-from intergrax.llm_adapters.registry.catalog_miss_diag import ModelCatalogMissDiagV1
 from intergrax.runtime.events.payload_registry import merge_payload_envelope
 from intergrax.runtime.events.payloads import (
     GraphNodePayloadV1,
-    LlmCallPayloadV1,
     ToolPayloadV1,
     TraceBridgePayloadV1,
     ValidationPayloadV1,
@@ -53,10 +51,6 @@ _DIAG_GRAPH_NODE_V1 = "intergrax.diag.graph.node"
 _DIAG_RUNTIME_STEP_STARTED = "intergrax.diag.runtime.step_started"
 _DIAG_RUNTIME_STEP_FINISHED = "intergrax.diag.runtime.step_finished"
 _DIAG_RUNTIME_STEP_FAILED = "intergrax.diag.runtime.step_failed"
-_CORE_LLM_CALL_SCHEMA = "intergrax.diag.engine.core_llm.call_recorded"
-_CORE_LLM_RETURNED_SCHEMA = "intergrax.diag.engine.core_llm.adapter_returned"
-_CORE_LLM_ROUTING_ATTEMPT_SCHEMA = "intergrax.diag.engine.core_llm.routing_attempt"
-_CORE_LLM_ROUTING_RULE_SCHEMA = "intergrax.diag.engine.core_llm.routing_rule"
 
 TraceBridgeSubject = Union[Task, "TraceBridgeSubjectView"]
 
@@ -93,8 +87,6 @@ def _trace_tag_agent_id(trace: TraceEvent, subject: TraceBridgeSubject) -> str |
     return None
 
 
-_CORE_LLM_CATALOG_MISS_SCHEMA = ModelCatalogMissDiagV1.schema_id
-
 _TOOL_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
     "tool_invocation_start": RuntimeEventType.TOOL_REQUESTED,
     "tool_invocation_end": RuntimeEventType.TOOL_COMPLETED,
@@ -108,7 +100,6 @@ _DIAGNOSTIC_TRACE_EVENT_KIND = "platform.diagnostic.trace"
 
 _CRITIC_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
     "critic.l0_failed": RuntimeEventType.VALIDATION_FAILED,
-    "critic.l1_judge": RuntimeEventType.LLM_CALL,
     "critic.trajectory": RuntimeEventType.STEP_COMPLETED,
     _CRITIC_STEP_EVALUATOR_LOOP: RuntimeEventType.STEP_COMPLETED,
     "critic.final_verdict": RuntimeEventType.VALIDATION_STARTED,
@@ -261,22 +252,13 @@ def _resolve_event_type_from_trace(
         payload = trace.payload.to_dict()
         schema_id = schema_id or trace.payload.__class__.schema_id()
 
+    # No trace diagnostic bridges to LLM_CALL: llm_call.v3 evidence is written only by the model-call recorder.
     if schema_id in _RUNTIME_STEP_SCHEMA_TO_EVENT:
         event_type = _RUNTIME_STEP_SCHEMA_TO_EVENT[schema_id]
     elif trace.step in _GRAPH_STEP_TO_EVENT:
         event_type = _GRAPH_STEP_TO_EVENT[trace.step]
     elif schema_id == _DIAG_GRAPH_NODE_V1 and trace.step in _GRAPH_STEP_TO_EVENT:
         event_type = _GRAPH_STEP_TO_EVENT[trace.step]
-    elif schema_id in {
-        _CORE_LLM_CALL_SCHEMA,
-        _CORE_LLM_RETURNED_SCHEMA,
-        _CORE_LLM_ROUTING_ATTEMPT_SCHEMA,
-        _CORE_LLM_ROUTING_RULE_SCHEMA,
-        _CORE_LLM_CATALOG_MISS_SCHEMA,
-    }:
-        event_type = RuntimeEventType.LLM_CALL
-    elif trace.step == "core_llm" and "finish_reason" in payload:
-        event_type = RuntimeEventType.LLM_CALL
     elif trace.step in _TOOL_STEP_TO_EVENT:
         event_type = _TOOL_STEP_TO_EVENT[trace.step]
     elif trace.step in _CRITIC_STEP_TO_EVENT:
@@ -389,34 +371,6 @@ def _attach_typed_bridge_payload(
             base,
             typed,
             promote_fields={"stage": step_name, "error_type": error_type},
-        )
-    if event_type == RuntimeEventType.LLM_CALL and extra_payload:
-        model = str(extra_payload.get("model") or extra_payload.get("model_id", ""))
-        typed = LlmCallPayloadV1(
-            model=model,
-            prompt_tokens=int(extra_payload.get("prompt_tokens", 0) or 0),
-            completion_tokens=int(extra_payload.get("completion_tokens", 0) or 0),
-            total_tokens=int(extra_payload.get("total_tokens", 0) or 0),
-            finish_reason=extra_payload.get("finish_reason"),
-            label=str(extra_payload.get("label", "")),
-        )
-        promote_fields: dict[str, Any] = {
-            "model": typed.model,
-            "prompt_tokens": typed.prompt_tokens,
-            "completion_tokens": typed.completion_tokens,
-            "total_tokens": typed.total_tokens,
-            "finish_reason": typed.finish_reason,
-        }
-        resolution_tier = extra_payload.get("resolution_tier")
-        if resolution_tier:
-            promote_fields["resolution_tier"] = str(resolution_tier)
-        resolved_tokens = extra_payload.get("resolved_tokens")
-        if resolved_tokens is not None:
-            promote_fields["resolved_tokens"] = int(resolved_tokens)
-        return merge_payload_envelope(
-            base,
-            typed,
-            promote_fields=promote_fields,
         )
     if event_type in _TOOL_STATUS_BY_EVENT:
         tool_name = str(

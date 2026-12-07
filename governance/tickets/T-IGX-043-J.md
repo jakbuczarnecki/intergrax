@@ -10,6 +10,17 @@ Handover (2026-12-06): a new implementer sub-agent session (worktree `agent-a0af
 ## Write set
 
 - `tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py` (planned-test reconciliation)
+
+RW gate tests (2026-12-07, results below):
+
+- `tests/unit/architecture/test_rw_gates_contract_census.py`
+- `tests/unit/architecture/rw_gates_contract_census_unratified.txt`
+- `tests/unit/architecture/test_rw_gates_plugin_contracts.py`
+- `tests/unit/architecture/test_rw_gates_production_only_bypass.py`
+- `intergrax/tools/registry/factory.py`
+- `intergrax/applications/_shared/context_wiring.py`
+- `tests/unit/applications/test_context_plugin_wiring.py`
+
 Amendment A2 (plan section 12.6; the 11.5 queue adapter items are already on `development`):
 
 - `tests/unit/architecture/test_rw_gates_transport_semantics.py`
@@ -52,6 +63,12 @@ Reviewer session: local_fca1db98-aa96-41cb-bffa-b9ac34a9b886
 
 Review: PASS @ aca4c67447601bcd675030eead3fbfe60a613629
 Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+
+Review: PASS @ 1139a04d44b62c48e6ca3a3f4b344f423651d166
+Reviewer session: local_3929cdf0-c485-48f5-b120-4db6cd822ddb
+
+Review: PASS @ aeba9791ea3f725e5baeaf758a4d2cd1386dd677
+Reviewer session: local_3929cdf0-c485-48f5-b120-4db6cd822ddb
 
 ## Scope
 
@@ -298,4 +315,17 @@ Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No
 - `test_wf_tenant_evaluation_fail_closed.py` (NT-WF-A01..A04): written. `test_ten_04b`/`04d` covered only blank observation ids and a STRICT host with no tenant argument; the new file adds `test_fail_closed_host_without_tenant_refused` (None, empty, blank x STRICT, PRODUCT). Red evidence: with the G-09 guard disabled the two `None` cases fail; guard restored, 7 passed. No product change.
 - Open clause: "an observation without tenant_id is rejected". The base model accepts `None`; a tenant-scoped registry stamps the host tenant (`test_observation_without_tenant_is_bound_to_host_tenant`). Isolation holds, literal rejection is not claimed.
 - `test_wf_fail_closed.py`: not decided. No `rw_plan.v1.json` node names it; plan 4.2 lists it as the not-started owner-repair batch.
-- `test_rw_gates_contract_census.py` (NT-OWN-02-1), `test_rw_gates_plugin_contracts.py` (NT-PLG-01-1, 02-1, 02-2, 06-1, 07-1), `test_rw_gates_production_only_bypass.py` (NT-PRD-08-1, 08-2): files absent, not written; existing probes were not compared assertion by assertion. Rows stay open.
+- The three RW gate files are settled in the section below.
+
+## RW gate tests (2026-12-07)
+
+| NT | Result |
+|----|--------|
+| NT-OWN-02-1 | `test_rw_gates_contract_census.py`. New duplicate contracts (same annotated field set) fail. 111 pre-existing groups are frozen as unratified in `rw_gates_contract_census_unratified.txt`; ratifying them stays open (PT-Q05). |
+| NT-PLG-01-1 | Superseded: `tests/qualification/pdc_x/d5/test_d5_evaluators.py::test_r005_duplicate_and_non_contract_registration_rejected`. |
+| NT-PLG-02-1 | Superseded: `tests/unit/rag/test_rag_plugin_discovery.py::test_external_chunker_entry_point_uses_normal_splitter_and_profile`. |
+| NT-PLG-02-2 | `test_rw_gates_plugin_contracts.py`. |
+| NT-PLG-06-1 | Same file. Six integration directories are outside the `layout` map and named in the test; there is no separate MCP package tree. |
+| NT-PLG-07-1 | Same file. Product fix: `build_registry_from_profile` accepted tools beyond the bundle manifest; it now refuses them. |
+| NT-PRD-08-1 | `test_rw_gates_production_only_bypass.py`. Product fix: `validate_context_plugin_ids` only warned in production mode; it now raises. |
+| NT-PRD-08-2 | Uncovered, not written. No legacy PIS CREATE provenance / history-admission contract exists in code (checklist: direction ratified, authority inventory pending). Needs that contract design first. |

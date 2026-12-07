@@ -14,7 +14,6 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
@@ -48,6 +47,9 @@ from intergrax.runtime.diagnostics.document_store_problem_persistence import (
 from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemStatus
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.tools.registry.wiring import document_store_surface
+
+from echo.echo_agent import EchoAgent
 
 _EXIT_OK = 0
 _EXIT_ERROR = 1
@@ -135,7 +137,7 @@ def _resolve_platform_document_store() -> ConditionalDocumentStore:
         IntegrationCategory.DOCUMENT_STORE,
         profile=integration_profile,
     )
-    return assert_conditional_document_store(store)
+    return assert_conditional_document_store(document_store_surface(store))
 
 
 def _build_product_runtime(work_dir: Path) -> tuple[HarnessHostRuntime, ConditionalDocumentStore]:
@@ -257,8 +259,7 @@ def _run_phase_b(
         _fail(f"status mismatch: {summary.status!r} != {expected_status!r}")
     if summary.occurrence_count != expected_occurrence_count:
         _fail(
-            "occurrence_count mismatch: "
-            f"{summary.occurrence_count!r} != {expected_occurrence_count!r}",
+            f"occurrence_count mismatch: {summary.occurrence_count!r} != {expected_occurrence_count!r}",
         )
 
     detail = read_service.get_problem(tenant_id=tenant_id, problem_id=problem_id)

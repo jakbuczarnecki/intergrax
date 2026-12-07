@@ -14,21 +14,19 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[3]
 _SCAN_MODULE = _REPO / "tests" / "unit" / "multimedia" / "test_rw_runtime_no_vendor_sdk_outside_providers.py"
-_REQUIRED_BANNED_SDKS: frozenset[str] = frozenset({"ollama"})
+_REQUIRED_BANNED_SDKS: frozenset[str] = frozenset({"ollama", "anthropic", "google.genai", "mistralai", "cohere"})
 
 
 def _enforced_banned_sdks() -> frozenset[str]:
-    """The banned set ``{_SDK}`` read from the NT-REG-09-2 module source."""
+    """The ``_BANNED_SDKS`` tuple read from the NT-REG-09-2 module source."""
     tree = ast.parse(_SCAN_MODULE.read_text(encoding="utf-8"))
-    values = [
-        node.value.value
+    return frozenset(
+        name
         for node in tree.body
         if isinstance(node, ast.Assign)
-        and [target.id for target in node.targets if isinstance(target, ast.Name)] == ["_SDK"]
-        and isinstance(node.value, ast.Constant)
-        and isinstance(node.value.value, str)
-    ]
-    return frozenset(values)
+        and [target.id for target in node.targets if isinstance(target, ast.Name)] == ["_BANNED_SDKS"]
+        for name in ast.literal_eval(node.value)
+    )
 
 
 def _missing_banned_sdks(banned: AbstractSet[str]) -> list[str]:

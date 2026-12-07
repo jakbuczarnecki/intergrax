@@ -11,8 +11,8 @@ deleted by TTL: the sweeper skips them and the store refuses them as well.
 
 EX-D8-01: ``produce_audit_evidence_artifact`` is the producer of ``AUDIT_EVIDENCE`` artifacts and
 ``require_retention_composition`` is the fail-closed composition gate a production root calls (the
-store, the audit recorder and the sweep registration must all be present). No shipped root calls the
-gate yet; wiring it into the worker root is outside this module.
+store, the audit recorder and the sweep registration must all be present). The Nexus worker root
+(``build_nexus_task_execution_registry``) calls it. This module triggers no sweep on its own.
 """
 
 from __future__ import annotations
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 
 ARTIFACT_RETENTION_SWEEP_TASK_NAME = "intergrax.artifacts.retention_sweep"
+SWEEP_EVIDENCE_KIND = "artifact_retention_sweep_report"
 SWEEP_ACTOR_ID = "artifact_retention_sweep"
 DEFAULT_SWEEP_LIMIT = 1000
 
@@ -123,6 +124,10 @@ class ArtifactRetentionSweeper:
         self._clock = clock or SystemTimeProvider.utc_now
         self._auditor = ArtifactOperationAuditor(audit) if audit is not None else None
         self._allow_unaudited = allow_unaudited_deletion
+
+    @property
+    def store(self) -> ArtifactStore:
+        return self._store
 
     def sweep(
         self,
@@ -243,6 +248,15 @@ def make_retention_sweep_handler(sweeper: ArtifactRetentionSweeper) -> Backgroun
         except ArtifactSweepAuditRequired:
             return ToolExecutionResult.fail(
                 "audit_recorder_required", "the retention sweep needs an audit recorder and was not run"
+            )
+        if report.deleted_ids:
+            produce_audit_evidence_artifact(
+                sweeper.store,
+                tenant_id=report.tenant_id,
+                run_id=str(execution_identity.run_id),
+                artifact_id=f"retention-sweep-{execution_identity.run_id}-{execution_identity.attempt_id}",
+                evidence_kind=SWEEP_EVIDENCE_KIND,
+                data=json.dumps({"examined": report.examined, "deleted_ids": list(report.deleted_ids)}).encode("utf-8"),
             )
         return ToolExecutionResult.ok(
             ArtifactRetentionSweepOutput(

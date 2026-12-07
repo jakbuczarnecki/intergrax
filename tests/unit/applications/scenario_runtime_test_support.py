@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioRuntimeComposition,
     build_scenario_runtime_from_environment,
@@ -105,6 +106,20 @@ def production_attached_environment(profile_id: str) -> ApplicationEnvironmentPr
         update={"otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
     )
     return environment
+
+
+def stub_strict_scenario_backends(monkeypatch: pytest.MonkeyPatch, sandbox_root: Path) -> None:
+    """Stub external backends of a STRICT scenario; memory admission stays real."""
+    monkeypatch.setattr(
+        "intergrax.rag.vectorstore.bootstrap.integration_vectorstore.resolve",
+        lambda *_args, **_kwargs: MagicMock(spec=IntegrationVectorStore),
+    )
+    monkeypatch.setattr(
+        "intergrax.applications._shared.environment_wiring.resolve_rag_stack_for_memory_wiring",
+        lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(sandbox_root))
+    monkeypatch.setenv("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", "scenario-strict-cursor-secret-0123456789")
 
 
 def build_valid_minimal_production_scenario_fixture(

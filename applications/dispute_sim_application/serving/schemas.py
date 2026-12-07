@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 
 class DisputeSimRunRequestV1(BaseModel):
-    tenant_id: str = "default"
+    tenant_id: str | None = Field(default=None, min_length=1, pattern=r"\S")
     user_id: str = "default-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(min_length=1)
     capability: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -18,8 +18,8 @@ class DisputeSimRunRequestV1(BaseModel):
 
 class DisputeSimRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)

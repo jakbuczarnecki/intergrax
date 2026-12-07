@@ -13,7 +13,7 @@ Version: 1.5. One English SPEC.md and one English REPORT.md per task are exchang
 coordination/{README,SPEC_TEMPLATE,REPORT_TEMPLATE,ARCHITECT_COORDINATOR_INSTRUCTIONS}.md
 coordination/<domain>/<0001-slug>/SPEC.md, REPORT.md
 ```
-Domains and ID prefixes: `arch-freeze` AF, `enterprise-campaign` EC, `intelligence` II, `adaptive-harness-evolution` AHE. Allocate the next unused sequence; create directories only for real tasks. Published SPECs and reports are immutable: a changed task gets a new ID naming its predecessor; other tasks' commits do not invalidate an unchanged SPEC. At most one active implementation SPEC per roadmap. English only; no secrets or personal data.
+A domain is an existing `coordination/<dir>/` directory. The task-ID prefix is derived from the domain slug: the initials of its words; a one-word slug doubles its first letter. Allocate the next unused sequence; create directories only for real tasks. Published SPECs and reports are immutable: a changed task gets a new ID naming its predecessor; other tasks' commits do not invalidate an unchanged SPEC. At most one active implementation SPEC per roadmap. English only; no secrets or personal data.
 
 Exclude `coordination/` from default indexing and unscoped search. An Executor reads only its assigned task paths and the sources they cite; a Coordinator may read its own roadmap directories.
 

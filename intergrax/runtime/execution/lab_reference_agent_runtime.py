@@ -9,6 +9,12 @@ from typing import cast
 
 from intergrax.agents.reference_harness import LabHarnessContext
 from intergrax.agents.run_environment import EffectiveAgentRunEnvironment
+from intergrax.contracts.dependency_concurrency_admission import (
+    DependencyConcurrencyAdmissionConfiguration,
+)
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.attestation.settings import ExecutionBoundaryExportRuntimeSettings
@@ -93,6 +99,8 @@ def build_lab_agent_runtime_config(
         modality_profile=harness.modality_profile,
         tool_wiring_context=harness.tool_wiring_context,
         tool_registry=harness.tool_registry,
+        dependency_concurrency_admission=harness.dependency_concurrency_admission,
+        meaningful_side_effect_authorization=harness.meaningful_side_effect_authorization,
     )
     config = apply_policy_bundle_to_runtime_config(config, harness.policy_bundle)
     if harness.strict_harness:
@@ -181,6 +189,8 @@ def lab_harness_context_from_modality_tooling(
     trace_db_path: Path | None = None,
     tool_wiring_context=None,
     tool_registry=None,
+    dependency_concurrency_admission: DependencyConcurrencyAdmissionConfiguration | None = None,
+    meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
 ) -> LabHarnessContext:
     """Build context for lab builders without importing Tier-3 ``ApplicationBuildContext``."""
     from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
@@ -203,4 +213,6 @@ def lab_harness_context_from_modality_tooling(
         modality_profile=modality_profile,
         tool_wiring_context=tool_wiring_context,
         tool_registry=tool_registry,
+        dependency_concurrency_admission=dependency_concurrency_admission,
+        meaningful_side_effect_authorization=meaningful_side_effect_authorization,
     )

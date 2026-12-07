@@ -177,6 +177,7 @@ def create_dispute_sim_backend_app(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         default_agent_id=settings.default_agent_id,
+        identity_source=settings.identity_source,
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)

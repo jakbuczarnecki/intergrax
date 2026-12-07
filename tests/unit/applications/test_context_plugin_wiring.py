@@ -4,10 +4,7 @@
 
 from __future__ import annotations
 
-import logging
-
 import pytest
-
 from intergrax.applications._shared.context_wiring import (
     resolve_context_plugin_registry_from_environment,
     validate_context_plugin_ids,
@@ -37,16 +34,13 @@ def test_validate_unknown_plugin_fails_in_lab_mode() -> None:
         validate_context_plugin_ids(env, production_mode=False)
 
 
-def test_validate_unknown_plugin_warns_in_production(caplog: pytest.LogCaptureFixture) -> None:
+def test_validate_unknown_plugin_fails_in_production() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="ctx.plugins")
     env = env.model_copy(update={"execution_mode": ExecutionMode.STRICT})
     env.context_profile = ContextProfile(context_plugin_ids=["missing.plugin"])
 
-    with caplog.at_level(logging.WARNING):
-        unknown = validate_context_plugin_ids(env, production_mode=True)
-
-    assert unknown == ["missing.plugin"]
-    assert "Unknown context plugin" in caplog.text
+    with pytest.raises(ValueError, match="Unknown context plugin"):
+        validate_context_plugin_ids(env, production_mode=True)
 
 
 def test_resolve_registry_from_environment_uses_builtin_by_default() -> None:

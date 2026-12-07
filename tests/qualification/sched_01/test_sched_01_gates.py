@@ -7,9 +7,12 @@ from __future__ import annotations
 import ast
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from intergrax.applications._shared import harness_host_auxiliary_wiring as auxiliary_wiring
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
@@ -18,6 +21,7 @@ from intergrax.contracts.execution_identity import (
     validate_attempt_id,
     validate_run_id,
 )
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionCheckpointEntry,
@@ -118,6 +122,16 @@ def _paused_checkpoint(*, task_id: str = "task-1", tenant_id: str = "t1") -> Tas
     )
 
 
+class _RecordingNotifier:
+    """Fake at the notification port: records what the scheduler announces."""
+
+    def __init__(self) -> None:
+        self.messages: list[object] = []
+
+    async def notify(self, message: object) -> None:
+        self.messages.append(message)
+
+
 def _build_scheduler_with_store(
     tmp_path,
     *,
@@ -134,6 +148,7 @@ def _build_scheduler_with_store(
         schedule_store=schedule_store or store,
         ledger=store,
         owner_id="sched-q",
+        notification_adapter=_RecordingNotifier(),
     )
     return scheduler, store, port
 
@@ -420,6 +435,7 @@ async def test_sched_q13_production_wiring_resumes_through_host_task_execution_p
         checkpoint_store=store,
         host_execution=port,
         poll_interval_seconds=1.0,
+        notification_adapter=_RecordingNotifier(),
     )
     assert wiring is not None
     scheduler = wiring.scheduler
@@ -477,3 +493,65 @@ def test_sched_q15_no_alternate_execution_engine_in_scheduler_core() -> None:
     assert "NexusLoop(" not in scheduler_source
     assert "HostTaskResumeExecutor" in wiring_source
     assert "UnifiedTaskRunner" not in wiring_source
+
+
+@pytest.mark.asyncio
+async def test_sched_scheduler_without_notifier_never_executes(tmp_path) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "sched_q.db")
+    port = AsyncMock(spec=HostTaskExecutionPort)
+    scheduler = LongRunningScheduler(store, HostTaskResumeExecutor(port), schedule_store=store, ledger=store)
+    checkpoint = _paused_checkpoint()
+    store.save(checkpoint)
+    store.schedule(
+        ScheduledResume(
+            task_id=checkpoint.task_id,
+            tenant_id=checkpoint.tenant_id,
+            resume_token=checkpoint.resume_token,
+            run_at_utc=(datetime.now(UTC) - timedelta(seconds=30)).isoformat(),
+        ),
+    )
+    with pytest.raises(IntegrationConfigurationError, match="notify_channel"):
+        await scheduler.tick(now=datetime.now(UTC))
+    port.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sched_host_wiring_without_adapter_resumes_in_lab(tmp_path, monkeypatch) -> None:
+    """Scaffolded hosts pass no adapter; the host binding must still deliver the resume."""
+    monkeypatch.setattr(auxiliary_wiring, "resolve_harness_host_execution_terminal", lambda _runtime: None)
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="sched.lab")
+    env = env.model_copy(update={"integration_profile": None})
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "sched_q.db")
+    port = AsyncMock(spec=HostTaskExecutionPort)
+    port.execute = AsyncMock(return_value=_ok_result())
+    wiring = auxiliary_wiring.wire_harness_host_long_running_scheduler(
+        SimpleNamespace(environment=env),
+        checkpoint_store=store,
+        host_execution=port,
+        environ={},
+    )
+    checkpoint = _paused_checkpoint()
+    store.save(checkpoint)
+    store.schedule(
+        ScheduledResume(
+            task_id=checkpoint.task_id,
+            tenant_id=checkpoint.tenant_id,
+            resume_token=checkpoint.resume_token,
+            run_at_utc=(datetime.now(UTC) - timedelta(seconds=30)).isoformat(),
+        ),
+    )
+    assert await wiring.scheduler.tick(now=datetime.now(UTC)) == 1
+    port.execute.assert_awaited_once()
+
+
+def test_sched_host_wiring_product_without_binding_fails_at_composition(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(auxiliary_wiring, "resolve_harness_host_execution_terminal", lambda _runtime: None)
+    env = ApplicationEnvironmentProfile.product_defaults(profile_id="sched.product")
+    env = env.model_copy(update={"integration_profile": None})
+    with pytest.raises(IntegrationConfigurationError, match="notification_channel"):
+        auxiliary_wiring.wire_harness_host_long_running_scheduler(
+            SimpleNamespace(environment=env),
+            checkpoint_store=SQLiteTaskCheckpointStore(db_path=tmp_path / "sched_q.db"),
+            host_execution=AsyncMock(spec=HostTaskExecutionPort),
+            environ={},
+        )

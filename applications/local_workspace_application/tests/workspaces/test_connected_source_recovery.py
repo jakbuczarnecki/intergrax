@@ -13,6 +13,68 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from intergrax.compat.langchain.documents import to_langchain_document
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.document_store import DocumentRecord
+from intergrax.integrations.providers.conversation_channel.slack.backend import (
+    SlackConversationChannelBackend,
+)
+from intergrax.integrations.providers.conversation_channel.slack.config import (
+    SlackConversationChannelIntegrationConfig,
+)
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+    SlackConversationChannelIntegration,
+)
+from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
+    SLACK_CONVERSATION_SOURCE_KIND,
+    SlackConversationExactMessageResult,
+    SlackConversationInventoryPage,
+    SlackConversationKind,
+    SlackConversationMessage,
+    SlackConversationMessagePage,
+    SlackConversationSummary,
+    compute_slack_conversation_message_revision,
+)
+from intergrax.integrations.providers.conversation_channel.slack.mapping import (
+    parse_slack_ts,
+)
+from intergrax.knowledge.contracts import KnowledgeDocument
+from intergrax.knowledge.contracts.validation import _FrozenJsonArray
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
+from intergrax.queueing.providers.document_store.document_store_task_queue import (
+    DocumentStoreTaskQueue,
+)
+from intergrax.runtime.vendor_knowledge.adapters.slack_conversation import (
+    SLACK_CONVERSATION_SCOPE_TYPE,
+    encode_slack_conversation_scope_id,
+)
+from intergrax.runtime.vendor_knowledge.binding_document_store import (
+    DocumentStoreKnowledgeSourceBindingRepository,
+)
+from intergrax.runtime.vendor_knowledge.bindings import (
+    KnowledgeSourceBinding,
+    KnowledgeSourceBindingStatus,
+)
+from intergrax.runtime.vendor_knowledge.errors import (
+    VendorKnowledgeError,
+    VendorKnowledgeErrorCode,
+)
+from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceScope
+from intergrax.runtime.vendor_knowledge.sync_models import (
+    KnowledgeSyncMode,
+    KnowledgeSyncRunResult,
+    KnowledgeSyncRunStatus,
+)
+from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
+    DocumentStoreKnowledgeSyncPublicationFenceRepository,
+    KnowledgeSyncPublicationFenceV1,
+)
+from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.workspaces.connected_source_delivery import (
     ConnectedSourceDeliveryApplyResult,
@@ -90,69 +152,7 @@ from local_workspace_application.workspaces.sync_service import (
     ManagedWorkspaceSyncService,
 )
 
-from intergrax.compat.langchain.documents import to_langchain_document
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.contracts.document_store import DocumentRecord
-from intergrax.integrations.providers.conversation_channel.slack.backend import (
-    SlackConversationChannelBackend,
-)
-from intergrax.integrations.providers.conversation_channel.slack.config import (
-    SlackConversationChannelIntegrationConfig,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
-    SlackConversationChannelIntegration,
-)
-from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
-    SLACK_CONVERSATION_SOURCE_KIND,
-    SlackConversationExactMessageResult,
-    SlackConversationInventoryPage,
-    SlackConversationKind,
-    SlackConversationMessage,
-    SlackConversationMessagePage,
-    SlackConversationSummary,
-    compute_slack_conversation_message_revision,
-)
-from intergrax.integrations.providers.conversation_channel.slack.mapping import (
-    parse_slack_ts,
-)
-from intergrax.knowledge.contracts import KnowledgeDocument
-from intergrax.knowledge.contracts.validation import _FrozenJsonArray
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
-from intergrax.queueing.providers.document_store.document_store_task_queue import (
-    DocumentStoreTaskQueue,
-)
-from intergrax.runtime.vendor_knowledge.adapters.slack_conversation import (
-    SLACK_CONVERSATION_SCOPE_TYPE,
-    encode_slack_conversation_scope_id,
-)
-from intergrax.runtime.vendor_knowledge.binding_document_store import (
-    DocumentStoreKnowledgeSourceBindingRepository,
-)
-from intergrax.runtime.vendor_knowledge.bindings import (
-    KnowledgeSourceBinding,
-    KnowledgeSourceBindingStatus,
-)
-from intergrax.runtime.vendor_knowledge.errors import (
-    VendorKnowledgeError,
-    VendorKnowledgeErrorCode,
-)
-from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceScope
-from intergrax.runtime.vendor_knowledge.sync_models import (
-    KnowledgeSyncMode,
-    KnowledgeSyncRunResult,
-    KnowledgeSyncRunStatus,
-)
-from intergrax.runtime.vendor_knowledge.sync_publication_fence import (
-    DocumentStoreKnowledgeSyncPublicationFenceRepository,
-    KnowledgeSyncPublicationFenceV1,
-)
-from intergrax.tools.registry.wiring import ToolWiringContext
-
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit]
 
 _NOW = datetime(2024, 6, 1, 12, 0, tzinfo=UTC)
 _TENANT = "tenant-a"
@@ -266,9 +266,7 @@ class _ConnectedSourceIndexingService:
             documents_indexed=0 if unchanged else 1,
         )
 
-    async def index_connected_source_one(
-        self, **kwargs: Any
-    ) -> WorkspaceDocumentIndexingResult:
+    async def index_connected_source_one(self, **kwargs: Any) -> WorkspaceDocumentIndexingResult:
         return await self.index_one(**kwargs)
 
 
@@ -403,9 +401,7 @@ def _seed_repo(repo: ManagedWorkspaceRepository) -> None:
             configuration_version=1,
         )
     )
-    publication_fence = DocumentStoreKnowledgeSyncPublicationFenceRepository(
-        repo.document_store
-    )
+    publication_fence = DocumentStoreKnowledgeSyncPublicationFenceRepository(repo.document_store)
     publication_fence.write_fence(
         KnowledgeSyncPublicationFenceV1(
             tenant_id=_TENANT,
@@ -443,12 +439,8 @@ def _build_sync_env(
         service,
         config,
         {
-            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (
-                CreateIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (
-                DisableIndexedSourceMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (CreateIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (DisableIndexedSourceMutationHandler()),
         },
     )
     indexing = _ConnectedSourceIndexingService()
@@ -499,6 +491,7 @@ def _queued_operation(
     reconciliation_state: ConnectedSourceReconciliationStateV1 | None = None,
 ) -> WorkspaceOperation:
     return WorkspaceOperation(
+        originating_principal_id="user-test",
         operation_id=operation_id,
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -850,17 +843,20 @@ def test_in_progress_delivery_recovery() -> None:
     )
     repo.put_connected_source_delivery_receipt(in_progress)
 
-    assert delivery_receipt_completed(
-        repository=repo,
-        tenant_id=_TENANT,
-        workspace_id=_WORKSPACE,
-        source_id=_SOURCE,
-        delivery_id=_DELIVERY,
-        indexed_source_binding_id=_INDEXED,
-        knowledge_source_binding_ref=_BINDING,
-        binding_configuration_version=1,
-        operation_id=_OPERATION_OTHER,
-    ) is None
+    assert (
+        delivery_receipt_completed(
+            repository=repo,
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+            source_id=_SOURCE,
+            delivery_id=_DELIVERY,
+            indexed_source_binding_id=_INDEXED,
+            knowledge_source_binding_ref=_BINDING,
+            binding_configuration_version=1,
+            operation_id=_OPERATION_OTHER,
+        )
+        is None
+    )
 
     resumed = begin_delivery_receipt(
         repository=repo,
@@ -980,10 +976,13 @@ async def test_materialization_receipt_retry_does_not_reread_provider(tmp_path: 
     )
     assert second.status is WorkspaceOperationStatus.COMPLETED
     assert env.backend.history_calls == history_calls
-    assert env.repo.list_document_refs(
-        tenant_id=_TENANT,
-        workspace_id=_WORKSPACE,
-    ) == refs_after_materialization
+    assert (
+        env.repo.list_document_refs(
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+        )
+        == refs_after_materialization
+    )
 
 
 @pytest.mark.asyncio
@@ -1290,6 +1289,7 @@ def test_connected_source_recovery_service_requeues_running_operations() -> None
     _seed_repo(repo)
     repo.put_operation(
         WorkspaceOperation(
+            originating_principal_id="user-test",
             operation_id=_OPERATION,
             tenant_id=_TENANT,
             workspace_id=_WORKSPACE,
@@ -1402,9 +1402,7 @@ def test_requeue_enqueue_failure_repaired_on_recovery() -> None:
         durable_requeue_connected_source_operation,
     )
 
-    operation = _queued_operation().model_copy(
-        update={"status": WorkspaceOperationStatus.RUNNING}
-    )
+    operation = _queued_operation().model_copy(update={"status": WorkspaceOperationStatus.RUNNING})
     repo.put_operation(operation)
     requeued, first_enqueue = durable_requeue_connected_source_operation(
         repository=repo,
@@ -2388,12 +2386,8 @@ async def test_indexed_binding_not_found_repairs_source_to_error(tmp_path: Path)
         service,
         config,
         {
-            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (
-                CreateIndexedSourceMutationHandler()
-            ),
-            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (
-                DisableIndexedSourceMutationHandler()
-            ),
+            WorkspaceKnowledgeMutationOperationV1.CREATE_INDEXED_SOURCE: (CreateIndexedSourceMutationHandler()),
+            WorkspaceKnowledgeMutationOperationV1.DISABLE_INDEXED_SOURCE: (DisableIndexedSourceMutationHandler()),
         },
     )
     indexing = _ConnectedSourceIndexingService()

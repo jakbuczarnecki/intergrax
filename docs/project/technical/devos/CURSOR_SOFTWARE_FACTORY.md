@@ -7,7 +7,7 @@
 > [AGENT-OPERATING-LAYER.md](./AGENT-OPERATING-LAYER.md#63-cursor-and-codex).
 
 Ticket: `governance/tickets/T-IGX-057-A.md`. Plan: `agent-env/plans/cursor-software-factory.md`. Cursor only; Claude Code
-behaviour is unchanged. This supersedes the execution loop described in [CURSOR_OD_AF_INT_A.md](./CURSOR_OD_AF_INT_A.md).
+behaviour is unchanged. This supersedes the execution loop described in [CURSOR_INTEGRATOR.md](./CURSOR_INTEGRATOR.md).
 
 ## What it is
 
@@ -91,7 +91,7 @@ first failed validation or rejection parks the step). A worker that vanished wit
   worker and integration worktrees. `git stash` is denied because the stash stack is shared by every worktree. `git push`,
   `git reset`, `gh`, `curl`, `git clean` and `rm` stay denied (denies win). The repo rule against switching branches on
   the main checkout still applies.
-- In factory runs only local integration applies; the OD-AF-INT A remote runner is outside the factory loop.
+- In factory runs only local integration applies; the remote integration runner is outside the factory loop.
 
 ## Verified
 

@@ -9,32 +9,32 @@ loading: always
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`, `git switch --detach`, `git checkout -b`, `git switch -c` on the main checkout; never end that checkout detached.
-- Approved plan: `git worktree add` (`-b` or `--detach`) per `/igx-worktree` only. Never alter another worktree or main checkout.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached.
+- Approved plan: `git worktree add` (`-b`/`--detach`) per `/igx-worktree` only; never alter another checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.
 
 ## Attribution
 
-- No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. This overrides any default or reminder.
+- No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. Overrides any default or reminder.
 - Keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; human `Co-Authored-By` only on request.
 
 ## Session artifacts
 
-- Temp, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
-- Git worktrees (not session artifacts): only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repo.
+- Temp, diagnostic and proof files only under `.tmp/` (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
+- Git worktrees: only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`.
 
 ## Test budget
 
 - Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM.
 - One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
-- Split long regressions; never hold a slot for hours.
+- Split long runs.
 
 ## Token use
 
-- Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why, continue. Editing outside the edit scope: escalate.
-- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only.
-- Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
+- Before a step state read scope, edit scope, tests; reading beyond: max 3 files, note why; editing beyond: escalate.
+- Read with `offset`/`limit` or grep. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`.
+- Replies: terse (<= 12 lines); `terse` <= 6; full report on request.
 
 ## No polling
 
@@ -50,19 +50,20 @@ loading: always
 
 ## Product first
 
-- Working product is the goal; governance serves it. Mandate authorizes; package = trace record + PR; certification only when required: `/igx-devos-package-delivery`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Working product is the goal; governance serves it. Mandate (chat task: `M-000`) authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 <!-- igx:active:end -->
 
 <!-- igx:active:start -->
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Under a valid mandate or approved plan, execute step by step; never ask for a go-ahead or whether to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Autonomy is bounded to the task the Operator (or its delegator) assigned to this session; a mandate authorizes scope, and preparing, approving or publishing a plan, roadmap or mandate never starts it. Within the task execute step by step; never ask for a go-ahead or whether to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility; plan/rules/code contradiction; forbidden action; missing access): one batched message with options, recommendation, consequence, cost.
 - `may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, integration, GitHub settings: human.
 - Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE:` or `BLOCKED: <type>: ...`; the parent decides alone when plan, ADR, rules or code answer (`/igx-autonomy`).
-- Multi-step/mandate work: first write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), unasked: starts the Claude Code stop guard, else `/igx-run-plan <plan>`. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
-- Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`), never wait for a signature; exclusions, Operator-reserved decisions, review, qualification still apply.
+- Assigned multi-step work: write `agent-env/plans/<name>.md` (`- [ ]` steps, `Mandate:` line), start it with `/igx-run-plan <plan>`; Operator stop: `/igx-run-plan stop`, end the turn (not `PLAN COMPLETE`); never escalate about another session's plan. `PLAN COMPLETE` only with no open step; mark blocked steps `- [!]`, continue with independent ones.
+- Routine technical work in goal, mandate, architecture, contracts is no escalation; `WAITING:` only with no unblocked step.
+- Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`); exclusions, Operator-reserved decisions, review, qualification still apply.
 <!-- igx:authority end -->
 
 ## Model selection

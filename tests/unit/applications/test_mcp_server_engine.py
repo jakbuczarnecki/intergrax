@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from enum import Enum
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastmcp import Client, FastMCP
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
 from intergrax.applications._shared.mcp_server_engine import (
@@ -341,3 +344,59 @@ async def test_host_custom_tool_rejects_missing_required_argument() -> None:
     async with Client(mcp) as client:
         with pytest.raises(Exception):
             await client.call_tool("alpha_tool", {})
+
+
+class _Mode(Enum):
+    FAST = "fast"
+    SLOW = "slow"
+
+
+def _compose_single_custom_tool(
+    tool_name: str,
+    handler: Callable[..., Awaitable[dict[str, object]]],
+) -> FastMCP:
+    registry = AgentRegistry()
+    nexus_loop = NexusLoop(registry, production_mode=False)
+    definition = build_mcp_server_definition(
+        server_id="srv",
+        display_name="Srv",
+        default_capability="cap",
+        bindings=(McpHostCustomBinding(binding_id=tool_name, tool_name=tool_name),),
+    )
+    deps = McpServerCompositionDeps(
+        identity_mode=McpIdentityMode.LOCAL_DEV_EXPLICIT,
+        host_execution=build_harness_host_task_execution(nexus_loop, orchestration_triggers=frozenset()),
+        registry=registry,
+        custom_host_tools={tool_name: handler},
+    )
+    return compose_mcp_server_from_definition(definition, deps)
+
+
+@pytest.mark.asyncio
+async def test_host_custom_tool_supports_keyword_only_parameters() -> None:
+    async def kw_tool(prefix: str = "p", *, message: str, count: int = 2) -> dict[str, object]:
+        return {"prefix": prefix, "message": message, "count": count}
+
+    mcp = _compose_single_custom_tool("kw_tool", kw_tool)
+    async with Client(mcp) as client:
+        schema = (await client.list_tools())[0].inputSchema
+        result = await client.call_tool("kw_tool", {"message": "hello"})
+    assert set(schema["properties"]) == {"prefix", "message", "count"}
+    assert schema["required"] == ["message"]
+    assert result.data == {"prefix": "p", "message": "hello", "count": 2}
+
+
+@pytest.mark.asyncio
+async def test_host_custom_tool_supports_defaults_without_source_repr() -> None:
+    async def default_tool(mode: _Mode = _Mode.SLOW, limit: float = float("inf")) -> dict[str, object]:
+        return {"mode": mode.value, "unbounded": limit == float("inf")}
+
+    mcp = _compose_single_custom_tool("default_tool", default_tool)
+    async with Client(mcp) as client:
+        schema = (await client.list_tools())[0].inputSchema
+        defaulted = await client.call_tool("default_tool", {})
+        explicit = await client.call_tool("default_tool", {"mode": "fast", "limit": 1.5})
+    assert set(schema["properties"]) == {"mode", "limit"}
+    assert "required" not in schema
+    assert defaulted.data == {"mode": "slow", "unbounded": True}
+    assert explicit.data == {"mode": "fast", "unbounded": False}

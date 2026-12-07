@@ -5,7 +5,7 @@ loading: auto
 
 # Intergrax — env config & vendor qualification
 
-**Authority (semantic detail):** [`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`](../../docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md), [`PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`](../../docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md) (`FRZ-*`), [`VENDOR_BACKEND_NEUTRALITY_AND_REPLACEABILITY_EVIDENCE.md`](../../docs/project/maintainers/qualification/VENDOR_BACKEND_NEUTRALITY_AND_REPLACEABILITY_EVIDENCE.md). **Evidence layout:** [intergrax-session-artifacts.md](intergrax-session-artifacts.md) (`.tmp/` only).
+**Authority (semantic detail):** the qualification record the task cites. **Evidence layout:** [intergrax-session-artifacts.md](intergrax-session-artifacts.md) (`.tmp/` only).
 
 ## Environment configuration
 
@@ -20,13 +20,13 @@ loading: auto
 - Prefer **Docker / Testcontainers** for real infrastructure when suitable: **pinned** service versions, readiness probes, bounded teardown.
 - **Cloud-only** integrations: use controlled vendor **sandbox** environments when live integration proof is required.
 - **Contract stubs, fakes, or in-process doubles** are not real vendor integration evidence — label scope accordingly in qualification records.
-- Preserve **platform-defined contracts**, provider **replaceability**, and **sanctioned composition ownership** (`FRZ-CTR-*`, `FRZ-OWN-*`, `FRZ-BND-*` in freeze checklist); no vendor-specific shortcuts at semantic boundaries (`intergrax/` ↔ `agents/` ↔ `applications/` layering unchanged).
+- Preserve **platform-defined contracts**, provider **replaceability**, and **sanctioned composition ownership** (as defined by the qualification record the task cites); no vendor-specific shortcuts at semantic boundaries (`intergrax/` ↔ `agents/` ↔ `applications/` layering unchanged).
 
 ## Current C10/C15 restriction (operator freeze)
 
-Until explicitly lifted by operator roadmap/qualification update — **do not change**:
+Until explicitly lifted by an Operator decision — **do not change**:
 
 - Preserve the **original Windows** execution environment for this workstream.
 - **No Docker migration**, **no new vendor integrations**, **no production configuration** changes.
 - **Diagnostic pytest** (broad/unbounded suites, harness replay): requires **separate operator authorization**; respect the Test budget section of [intergrax-core.md](intergrax-core.md).
-- **R7-Q**, **PROD-Q**, and global **`FRZ-*` statuses** remain unchanged by Cursor rule or tooling edits alone — gate plan: [`PROD_Q_R1_R7_Q_QUALIFICATION_INVENTORY_AND_GATE_PLAN.md`](../../docs/project/maintainers/qualification/PROD_Q_R1_R7_Q_QUALIFICATION_INVENTORY_AND_GATE_PLAN.md).
+- Qualification and program statuses remain unchanged by rule or tooling edits alone; they change only through the qualification record the task cites.

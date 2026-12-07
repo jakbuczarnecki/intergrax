@@ -159,7 +159,7 @@ def test_governed_contractor_http_root_uses_canonical_execution_facade(
             )
             response = client.post(
                 f"{_PREFIX}/run",
-                json={"message": "hello", "capability": "external_contractor.adapt"},
+                json={"tenant_id": "tenant-1", "message": "hello", "capability": "external_contractor.adapt"},
             )
 
     assert response.status_code == 200

@@ -44,8 +44,9 @@ How agents execute an approved plan without go-ahead questions and come back to 
 |-------|--------|
 | `status` is `error` or `aborted` (Cursor native payload) | allowed, plan kept |
 | no non-empty `last_assistant_message` (the Cursor native payload has none) | allowed, an escalation cannot be told apart |
-| starts `ESCALATION:` | allowed |
-| starts `PLAN COMPLETE` | allowed, active plan cleared |
+| starts `WAITING:` | allowed when no unblocked open step remains; otherwise blocked once per plan state (the identical WAITING then passes), naming the step |
+| starts `ESCALATION: <type>` | allowed when no unblocked open step remains; otherwise blocked once (mark the step `- [!]`), the identical escalation then passes; plain stops keep being continued |
+| starts `PLAN COMPLETE` | allowed and active plan cleared only when every step is done; refused with an open or `- [!]` step |
 | no open step left | allowed, active plan cleared |
 | anything else, open step remains | blocked; the reason names the next open step |
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cursor-only least-privilege GitHub PR integration under OD-AF-INT A.
+"""Cursor-only least-privilege GitHub PR integration under the Operator integration authorization record.
 
 Claude Code does not use this command. The authorized Cursor worker can publish
 and merge only exact-SHA, reviewed, scoped PRs. No unrestricted git/gh proxy.
@@ -18,8 +18,38 @@ from pathlib import Path
 from typing import Any
 
 REPO = "jakbuczarnecki/intergrax"
-DECISION = "Approved: OD-AF-INT A"
-TARGETS = {"arch-freeze/rw-train": "product", "development": "docs"}
+AUTHORIZATION_PATH = ".cursor/publication/integration_authorization.json"
+REFUSED_TARGETS = frozenset({"main", "master"})
+KINDS = frozenset({"docs", "product"})
+
+
+def parse_authorization(data: Any) -> dict[str, Any]:
+    """Validate the Operator integration authorization record (data, not code). Fail closed."""
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise Blocked("invalid integration authorization record")
+    decision, targets = data.get("operator_decision"), data.get("targets")
+    if not isinstance(decision, str) or not re.fullmatch(r"Approved: \S.*", decision):
+        raise Blocked("invalid integration authorization record")
+    if not isinstance(targets, dict) or not targets:
+        raise Blocked("invalid integration authorization record")
+    for name, kind in targets.items():
+        if not isinstance(name, str) or name in REFUSED_TARGETS or kind not in KINDS:
+            raise Blocked("invalid integration authorization record")
+    return {"operator_decision": decision, "targets": dict(targets)}
+
+
+def load_authorization() -> dict[str, Any]:
+    """Read the Operator authorization record from canonical development (same trust path as check_ticket)."""
+    record = gh_api(f"contents/{AUTHORIZATION_PATH}?ref=development")
+    if not isinstance(record, dict) or record.get("encoding") != "base64":
+        raise Blocked("integration authorization record missing at canonical development")
+    try:
+        data = json.loads(base64.b64decode("".join(record["content"].split())).decode("utf-8"))
+    except (KeyError, ValueError, UnicodeError) as exc:
+        raise Blocked("integration authorization record could not be decoded") from exc
+    return parse_authorization(data)
+
+
 SHA = re.compile(r"^[0-9a-f]{40}$")
 BRANCH = re.compile(r"^(?:af2|integ|feat|fix)/[A-Za-z0-9._/-]{1,110}$")
 TICKET = re.compile(r"^governance/tickets/T-IGX-\d{3}-[A-Z]\.md$")
@@ -49,18 +79,16 @@ PROTECTED = (
     "scripts/governance/",
     "governance/TRUSTED_POLICY_PIN.yaml",
     "CLAUDE.md",
-    "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
-    "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
-    "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+    "docs/project/maintainers/qualification/",  # neutrality-allow: protected-path denylist (safety mechanism)
 )
 PROTECTED_DOC_NAMES = (
-    "ROADMAP",
+    "ROADMAP",  # neutrality-allow: protected-document denylist (safety mechanism)
     "OPERATOR_DECISION",
-    "FRZ_ACCEPTANCE",
+    "ACCEPTANCE",  # generic, stricter than the former roadmap-specific token
     "IIAC_POLICY_ACTIVATION",
     "FREEZE_CERTIFICATION",
-    "ARCH_FREEZE_SHA_LADDER",
-    "ARCH_FREEZE_CLOSED",
+    "SHA_LADDER",
+    "_CLOSED",
 )
 DOC_ROOTS = ("docs/", "governance/tickets/")
 PRODUCT_ROOTS = ("intergrax/", "agents/", "applications/", "tests/", "scripts/")
@@ -120,12 +148,14 @@ def valid_path(path: str, kind: str) -> bool:
 
 
 def validate_packet(p: dict[str, Any]) -> None:
-    if p.get("operator_decision") != DECISION:
-        raise Blocked("OD-AF-INT A not bound to packet")
-    if p.get("target") not in TARGETS or p.get("kind") != TARGETS[p["target"]]:
+    auth = load_authorization()
+    if p.get("operator_decision") != auth["operator_decision"]:
+        raise Blocked("Operator decision not bound to packet")
+    targets = auth["targets"]
+    if p.get("target") in REFUSED_TARGETS or p.get("target") not in targets or p.get("kind") != targets[p["target"]]:
         raise Blocked("target/kind outside approved integration scope")
     branch = p.get("branch")
-    if not isinstance(branch, str) or not BRANCH.fullmatch(branch) or branch in TARGETS:
+    if not isinstance(branch, str) or not BRANCH.fullmatch(branch) or branch in targets or branch in REFUSED_TARGETS:
         raise Blocked("invalid worker branch")
     for field in ("head_sha", "base_sha"):
         if not isinstance(p.get(field), str) or not SHA.fullmatch(p[field]):
@@ -421,7 +451,7 @@ def merge(p: dict[str, Any]) -> None:
     if not isinstance(number, int) or number <= 0:
         raise Blocked("missing PR number")
     kind = p.get("kind")
-    if kind not in TARGETS.values():
+    if kind not in KINDS:
         raise Blocked("invalid integration kind")
     verify_pr(p, number)
     required_checks(number, kind=kind)

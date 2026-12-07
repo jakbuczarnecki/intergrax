@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar, FrozenSet, Literal, Mapping, Optional
+from typing import ClassVar, Literal
 
 from intergrax.applications._shared.settings_loader import (
     ApplicationSettingsEnvHost,
@@ -44,7 +45,7 @@ def _data_home_path(data_home: str, *parts: str) -> str:
     return (Path(data_home) / Path(*parts)).as_posix()
 
 
-def _parse_api_key_map(raw: Optional[str]) -> Mapping[str, ApiKeyIdentity]:
+def _parse_api_key_map(raw: str | None) -> Mapping[str, ApiKeyIdentity]:
     if not raw or not raw.strip():
         return {}
     data = json.loads(raw)
@@ -109,10 +110,10 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
     enable_rag: bool = True
     enable_rag_ingest: bool = True
     extra_enabled_tool_ids: tuple[str, ...] = ()
-    allowed_read_roots: FrozenSet[str] = field(default_factory=frozenset)
-    cors_allow_origins: FrozenSet[str] = field(default_factory=frozenset)
-    allowed_hosts: FrozenSet[str] = field(default_factory=frozenset)
-    openapi_enabled_override: Optional[bool] = None
+    allowed_read_roots: frozenset[str] = field(default_factory=frozenset)
+    cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
+    allowed_hosts: frozenset[str] = field(default_factory=frozenset)
+    openapi_enabled_override: bool | None = None
     api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
     host_tenant_id: str = ""
     interaction_execute_default: bool = True
@@ -144,6 +145,8 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
     document_store_backend: Literal["auto", "mongodb", "inmemory"] = "auto"
     file_watcher_enabled: bool = False
     file_watcher_tenant_id: str = ""
+    file_watcher_principal_id: str = ""
+    local_principal_id: str = ""
     file_watcher_workspace_id: str = ""
     file_watcher_collection_id: str = ""
     file_watcher_poll_interval_seconds: float = 1.0
@@ -229,31 +232,19 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             return
 
         if self.data_home.strip() in {"", _DEFAULT_DATA_HOME}:
-            raise ValueError(
-                "LOCAL_WORKSPACE_DATA_HOME is required for production durable storage."
-            )
+            raise ValueError("LOCAL_WORKSPACE_DATA_HOME is required for production durable storage.")
         if self.document_store_backend not in {"auto", "mongodb", "inmemory"}:
             raise ValueError("local_workspace_document_store_backend_invalid")
         if self.document_store_backend == "inmemory":
-            raise ValueError(
-                "LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND=inmemory is development-only."
-            )
+            raise ValueError("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND=inmemory is development-only.")
         if not (os.environ.get("INTERGRAX_MONGODB_URI") or "").strip():
-            raise ValueError(
-                "INTERGRAX_MONGODB_URI is required for production durable workspace state."
-            )
+            raise ValueError("INTERGRAX_MONGODB_URI is required for production durable workspace state.")
 
         vector_store = (os.environ.get("LOCAL_WORKSPACE_VECTOR_STORE") or "qdrant").strip().lower()
         if vector_store == "inmemory":
-            raise ValueError(
-                "LOCAL_WORKSPACE_VECTOR_STORE=inmemory is development-only."
-            )
-        if vector_store == "qdrant" and not (
-            os.environ.get("INTERGRAX_QDRANT_URL") or ""
-        ).strip():
-            raise ValueError(
-                "INTERGRAX_QDRANT_URL is required for production indexed storage."
-            )
+            raise ValueError("LOCAL_WORKSPACE_VECTOR_STORE=inmemory is development-only.")
+        if vector_store == "qdrant" and not (os.environ.get("INTERGRAX_QDRANT_URL") or "").strip():
+            raise ValueError("INTERGRAX_QDRANT_URL is required for production indexed storage.")
 
         live_values = (
             self.connected_source_opaque_ref_signing_key.strip(),
@@ -261,14 +252,10 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             self.connected_source_slack_connection_ref.strip(),
         )
         if any(live_values) and not all(live_values):
-            raise ValueError(
-                "connected_source_live_configuration_incomplete"
-            )
+            raise ValueError("connected_source_live_configuration_incomplete")
         confirmation_secret = self.knowledge_admin_confirmation_secret.strip()
         if confirmation_secret and len(confirmation_secret) < 32:
-            raise ValueError(
-                "LOCAL_WORKSPACE_KNOWLEDGE_ADMIN_CONFIRMATION_SECRET is too short."
-            )
+            raise ValueError("LOCAL_WORKSPACE_KNOWLEDGE_ADMIN_CONFIRMATION_SECRET is too short.")
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -293,9 +280,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             return None
 
         try:
-            backend_id = parse_observability_export_backend_id(
-                self.observability_export_backend
-            )
+            backend_id = parse_observability_export_backend_id(self.observability_export_backend)
         except ObservabilityExportOperatorConfigError as exc:
             raise ValueError(str(exc)) from exc
 
@@ -306,8 +291,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             endpoint = self.observability_otlp_endpoint.strip()
             if not endpoint:
                 raise ValueError(
-                    "LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT is required when "
-                    "observability export is enabled"
+                    "LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT is required when observability export is enabled"
                 )
             otlp = OtlpExportOperatorConfig(
                 endpoint=endpoint,
@@ -334,10 +318,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
                     "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX is required when "
                     "observability export is enabled with backend_id=elasticsearch"
                 )
-            failed_delivery_file_path = (
-                self.observability_elasticsearch_failed_delivery_file_path.strip()
-                or None
-            )
+            failed_delivery_file_path = self.observability_elasticsearch_failed_delivery_file_path.strip() or None
             elasticsearch = ElasticsearchExportOperatorConfig(
                 base_url=base_url,
                 index=index,
@@ -387,10 +368,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
 
     @classmethod
     def _load_app_env(cls, env: EnvReader) -> dict[str, object]:
-        env_raw = (
-            env.optional_str("BACKEND_ENV")
-            or (os.environ.get("INTERGRAX_ENV") or "dev").strip().lower()
-        )
+        env_raw = env.optional_str("BACKEND_ENV") or (os.environ.get("INTERGRAX_ENV") or "dev").strip().lower()
         if env_raw == "staging":
             env_raw = "stage"
         environment = ApiEnvironment(env_raw)
@@ -403,16 +381,12 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
         if id_src_env in {"body_or_context", "context_only"}:
             identity_source = id_src_env
         else:
-            identity_source = (
-                "context_only"
-                if environment == ApiEnvironment.PROD
-                else "body_or_context"
-            )
+            identity_source = "context_only" if environment == ApiEnvironment.PROD else "body_or_context"
 
         cors = env.csv_set("BACKEND_CORS_ORIGINS")
         hosts = env.csv_set("BACKEND_ALLOWED_HOSTS")
 
-        openapi_override: Optional[bool] = None
+        openapi_override: bool | None = None
         if env.raw("BACKEND_OPENAPI") is not None:
             openapi_override = env.bool("BACKEND_OPENAPI")
 
@@ -453,9 +427,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
                 "LOCAL_WORKSPACE_BACKEND_ENV=prod requires "
                 "LOCAL_WORKSPACE_IDENTITY_SOURCE=context_only (or omit to default)."
             )
-        if environment == ApiEnvironment.PROD and not env.bool(
-            "BACKEND_ALLOW_UNAUTHENTICATED", default=False
-        ):
+        if environment == ApiEnvironment.PROD and not env.bool("BACKEND_ALLOW_UNAUTHENTICATED", default=False):
             if not keys:
                 raise ValueError(
                     "Production local_workspace backend requires API keys: set "
@@ -516,27 +488,19 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
         )
         observability_elasticsearch_retry_max_attempts = env.int(
             "OBSERVABILITY_ELASTICSEARCH_RETRY_MAX_ATTEMPTS",
-            default=cls._field_default(
-                "observability_elasticsearch_retry_max_attempts"
-            ),  # type: ignore[arg-type]
+            default=cls._field_default("observability_elasticsearch_retry_max_attempts"),  # type: ignore[arg-type]
         )
         observability_elasticsearch_retry_initial_backoff_seconds = env.float(
             "OBSERVABILITY_ELASTICSEARCH_RETRY_INITIAL_BACKOFF_SECONDS",
-            default=cls._field_default(
-                "observability_elasticsearch_retry_initial_backoff_seconds"
-            ),  # type: ignore[arg-type]
+            default=cls._field_default("observability_elasticsearch_retry_initial_backoff_seconds"),  # type: ignore[arg-type]
         )
         observability_elasticsearch_retry_max_backoff_seconds = env.float(
             "OBSERVABILITY_ELASTICSEARCH_RETRY_MAX_BACKOFF_SECONDS",
-            default=cls._field_default(
-                "observability_elasticsearch_retry_max_backoff_seconds"
-            ),  # type: ignore[arg-type]
+            default=cls._field_default("observability_elasticsearch_retry_max_backoff_seconds"),  # type: ignore[arg-type]
         )
         observability_elasticsearch_failed_delivery_file_path = env.str(
             "OBSERVABILITY_ELASTICSEARCH_FAILED_DELIVERY_FILE_PATH",
-            default=cls._field_default(
-                "observability_elasticsearch_failed_delivery_file_path"
-            ),  # type: ignore[arg-type]
+            default=cls._field_default("observability_elasticsearch_failed_delivery_file_path"),  # type: ignore[arg-type]
         )
         observability_sentry_dsn = env.str(
             "OBSERVABILITY_SENTRY_DSN",
@@ -567,9 +531,7 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             default=cls._field_default("observability_sentry_flush_after_capture"),  # type: ignore[arg-type]
         )
         read_roots_raw = (os.environ.get("INTERGRAX_ALLOWED_READ_ROOTS") or "").strip()
-        allowed_read_roots = frozenset(
-            part.strip() for part in read_roots_raw.split(",") if part.strip()
-        )
+        allowed_read_roots = frozenset(part.strip() for part in read_roots_raw.split(",") if part.strip())
         data_home = _resolve_data_home(env)
         file_watcher_enabled = env.bool(
             "FILE_WATCHER_ENABLED",
@@ -578,6 +540,14 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
         file_watcher_tenant_id = env.str(
             "FILE_WATCHER_TENANT_ID",
             default=cls._field_default("file_watcher_tenant_id"),  # type: ignore[arg-type]
+        )
+        local_principal_id = env.str(
+            "LOCAL_PRINCIPAL_ID",
+            default=cls._field_default("local_principal_id"),  # type: ignore[arg-type]
+        )
+        file_watcher_principal_id = env.str(
+            "FILE_WATCHER_PRINCIPAL_ID",
+            default=cls._field_default("file_watcher_principal_id"),  # type: ignore[arg-type]
         )
         file_watcher_workspace_id = env.str(
             "FILE_WATCHER_WORKSPACE_ID",
@@ -715,18 +685,12 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "KNOWLEDGE_ADMIN_CONFIRMATION_SECRET",
             default=cls._field_default("knowledge_admin_confirmation_secret"),  # type: ignore[arg-type]
         )
-        document_store_backend = (
-            env.str("DOCUMENT_STORE_BACKEND", default="auto").strip().lower() or "auto"
-        )
+        document_store_backend = env.str("DOCUMENT_STORE_BACKEND", default="auto").strip().lower() or "auto"
         if document_store_backend not in {"auto", "mongodb", "inmemory"}:
-            raise ValueError(
-                "LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND must be one of: auto, mongodb, inmemory."
-            )
+            raise ValueError("LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND must be one of: auto, mongodb, inmemory.")
         managed_staging_root = _data_home_path(data_home, "run", "managed_upload_staging")
         web_url_staging_root = _data_home_path(data_home, "run", "web_url_staging")
-        allowed_read_roots = frozenset(
-            set(allowed_read_roots) | {managed_staging_root, web_url_staging_root}
-        )
+        allowed_read_roots = frozenset(set(allowed_read_roots) | {managed_staging_root, web_url_staging_root})
 
         return {
             "data_home": data_home,
@@ -757,9 +721,9 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "observability_elasticsearch_timeout_seconds": observability_elasticsearch_timeout_seconds,
             "observability_elasticsearch_retry_enabled": observability_elasticsearch_retry_enabled,
             "observability_elasticsearch_retry_max_attempts": observability_elasticsearch_retry_max_attempts,
-            "observability_elasticsearch_retry_initial_backoff_seconds": observability_elasticsearch_retry_initial_backoff_seconds,
-            "observability_elasticsearch_retry_max_backoff_seconds": observability_elasticsearch_retry_max_backoff_seconds,
-            "observability_elasticsearch_failed_delivery_file_path": observability_elasticsearch_failed_delivery_file_path,
+            "observability_elasticsearch_retry_initial_backoff_seconds": observability_elasticsearch_retry_initial_backoff_seconds,  # noqa: E501
+            "observability_elasticsearch_retry_max_backoff_seconds": observability_elasticsearch_retry_max_backoff_seconds,  # noqa: E501
+            "observability_elasticsearch_failed_delivery_file_path": observability_elasticsearch_failed_delivery_file_path,  # noqa: E501
             "observability_sentry_dsn": observability_sentry_dsn,
             "observability_sentry_environment": observability_sentry_environment,
             "observability_sentry_release": observability_sentry_release,
@@ -770,6 +734,8 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "document_store_backend": document_store_backend,
             "file_watcher_enabled": file_watcher_enabled,
             "file_watcher_tenant_id": file_watcher_tenant_id,
+            "file_watcher_principal_id": file_watcher_principal_id,
+            "local_principal_id": local_principal_id,
             "file_watcher_workspace_id": file_watcher_workspace_id,
             "file_watcher_collection_id": file_watcher_collection_id,
             "file_watcher_poll_interval_seconds": file_watcher_poll_interval_seconds,

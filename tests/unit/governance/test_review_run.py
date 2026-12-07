@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from scripts.governance import agent_merge as am
@@ -226,7 +227,8 @@ def test_claude_failure_is_a_tool_error_and_cleans_up(tmp_path: Path, home: Path
 
 
 def _which(monkeypatch: pytest.MonkeyPatch, found: str | None, os_name: str = "nt") -> None:
-    monkeypatch.setattr(review_run.os, "name", os_name)
+    # Only review_run's view of the platform: patching the global os.name breaks pathlib on the other platform.
+    monkeypatch.setattr(review_run, "os", SimpleNamespace(name=os_name))
     monkeypatch.setattr(review_run.shutil, "which", lambda name: found if name == "claude" else None)
 
 

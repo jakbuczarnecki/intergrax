@@ -9,15 +9,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
-from attestation_demo.host.factory import create_attestation_demo_application
-from attestation_demo.manifest import build_attestation_demo_environment
-from attestation_demo.partner_handoff.contract_assertions import (
-    assert_partner_failed_tool_dual_claims,
-    assert_partner_host_attestation_envelope,
-    assert_partner_poc_response_shape,
-    partner_host_signing_enabled,
-)
 from intergrax.applications._shared.attestation_runtime_bridge import build_boundary_event_buffer
 from intergrax.applications.contracts.environment_profile import ExecutionBoundaryExportProfile
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
@@ -27,6 +18,15 @@ from intergrax.runtime.attestation.canonical_json import canonical_json_text
 from intergrax.runtime.attestation.host_attestation import (
     POC_ATTESTATION_DEMO_SIGNING_SEED,
     build_host_attestation_sealer,
+)
+
+from attestation_demo.host.factory import create_attestation_demo_application
+from attestation_demo.manifest import build_attestation_demo_environment
+from attestation_demo.partner_handoff.contract_assertions import (
+    assert_partner_failed_tool_dual_claims,
+    assert_partner_host_attestation_envelope,
+    assert_partner_poc_response_shape,
+    partner_host_signing_enabled,
 )
 
 _PREFIX = "/v1/attestation_demo"
@@ -88,6 +88,7 @@ def test_ebe9_failed_tool_and_completed_harness_both_signed(pinned_public_key: b
     response = client.post(
         f"{_PREFIX}/poc/run",
         json={
+            "tenant_id": "default",
             "message": "ebe9 failure path",
             "capability": "attestation.demo",
             "partition_key": "attestation_demo",

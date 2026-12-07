@@ -15,7 +15,9 @@ ACTIVE = Path(".tmp/session/autonomy/active-plan")
 
 
 def _env(**extra: str) -> dict[str, str]:
-    base = {k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "CLAUDE_PROJECT_DIR")}
+    base = {
+        k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
+    }
     return {**base, **extra}
 
 
@@ -91,7 +93,15 @@ def test_escalation_without_unblocked_open_step_is_allowed(root: Path) -> None:
 
 
 def test_waiting_is_allowed_and_keeps_active_plan(root: Path) -> None:
+    (root / "plan.md").write_text("- [x] a\n- [!] b - waiting: CI on PR 42\n", encoding="utf-8")
     assert _stop(root, "WAITING: CI on PR 42\n- resume when green") == {}
+    assert (root / ACTIVE).is_file()
+
+
+def test_waiting_with_open_step_is_blocked_once(root: Path) -> None:
+    out = _stop(root, "WAITING: CI on PR 42")
+    assert _blocked(out) and "step two" in out["reason"] and "WAITING refused" in out["reason"]
+    assert _stop(root, "WAITING: CI on PR 42") == {}
     assert (root / ACTIVE).is_file()
 
 
@@ -128,6 +138,7 @@ def test_blocked_steps_are_skipped_and_kept(root: Path) -> None:
 
 
 def test_other_session_stop_is_allowed_silently(root: Path) -> None:
+    _bind(root)  # T-IGX-012-A (intentional): the owner is bound by start, not by the first stop event
     base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Continue?"}
     assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
     assert _stop_raw(root, {**base, "session_id": "other-2"}) == {}
@@ -138,7 +149,13 @@ def test_other_session_stop_is_allowed_silently(root: Path) -> None:
     assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
 
 
+def _bind(root: Path, session: str = "owner-1") -> None:
+    # T-IGX-012-A (intentional): a Stop event never binds the owner; only `start --session` does.
+    assert _cli(root, "start", str(root / "plan.md"), "--session", session).returncode == 0
+
+
 def _owned(root: Path) -> Path:
+    _bind(root)
     base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Continue?"}
     assert _blocked(_stop_raw(root, {**base, "session_id": "owner-1"}))
     other = root / "other.md"
@@ -292,35 +309,29 @@ def _not_active(out: dict) -> str:
     return context
 
 
-def test_autostart_on_write_of_a_mandate_plan_binds_the_session(tmp_path: Path) -> None:
-    # Autonomy activation fix (2026-12-06): writing a mandate plan outside Plan Mode starts the guard.
+def test_write_of_a_mandate_plan_does_not_start_it(tmp_path: Path) -> None:
+    # T-IGX-012-A (intentional): writing a plan never starts it (it used to start the guard under a valid mandate).
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "work.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
     out = _write_event(root, plan, "w-1")
     context = out["hookSpecificOutput"]["additionalContext"]
-    assert context.startswith("igx stop guard ACTIVE:") and "mandate M-001" in context and "owner w-1" in context
-    assert "2 open of 2 steps" in context and "decision" not in out
+    assert "prepared, NOT started" in context and "Mandate: M-001" in context and "decision" not in out
     assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
-    assert "work.md" in (root / ACTIVE).read_text(encoding="utf-8")
+    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
     base = {"hook_event_name": "Stop", "cwd": str(root), "last_assistant_message": "Shall I start?"}
-    assert _stop_raw(root, {**base, "session_id": "w-2"}) == {}  # bound to w-1
-    assert _blocked(_stop_raw(root, {**base, "session_id": "w-1"}))
-    # A later edit of the same live plan keeps it and its owner.
-    rel = {"file_path": "agent-env/plans/work.md"}
-    assert _autostart(root, {"session_id": "w-2", "tool_name": "Edit", "tool_input": rel}) == {}
-    state = json.loads((root / ".tmp/session/autonomy/stop-state.json").read_text(encoding="utf-8"))
-    assert state.get("owner") == "w-1"
+    assert _stop_raw(root, {**base, "session_id": "w-1"}) == {}
 
 
-def test_autostart_on_edit_of_a_mandate_plan(tmp_path: Path) -> None:
+def test_edit_of_a_mandate_plan_does_not_start_it(tmp_path: Path) -> None:
+    # T-IGX-012-A (intentional): Edit/MultiEdit never start a plan either.
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "edit.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
     for tool in ("Edit", "MultiEdit"):
         out = _write_event(root, plan, "e-1", tool)
-        assert out and "edit.md" in (root / ACTIVE).read_text(encoding="utf-8")
-        (root / ACTIVE).unlink()
+        assert "NOT started" in out["hookSpecificOutput"]["additionalContext"]
+        assert not (root / ACTIVE).exists()
 
 
 @pytest.mark.parametrize(
@@ -348,43 +359,31 @@ def test_autostart_on_write_never_replaces_another_live_plan(tmp_path: Path) -> 
     assert _cli(root, "start", str(live), "--session", "owner-1").returncode == 0
     plan = root / "agent-env" / "plans" / "new.md"
     plan.write_text(MANDATE_PLAN, encoding="utf-8")
-    assert _write_event(root, plan, "s-2") == {}
+    # T-IGX-012-A (intentional): the foreign plan is only reported as prepared; the live plan is untouched.
+    assert "NOT started" in _write_event(root, plan, "s-2")["hookSpecificOutput"]["additionalContext"]
     assert "live.md" in (root / ACTIVE).read_text(encoding="utf-8")
 
 
-def test_repro_bad_mandate_line_is_not_active_and_blocks_the_stop(tmp_path: Path) -> None:
-    # Real failure on development f708701c6: `Mandate: governance/mandates (product-first; ...)` was ignored
-    # silently, no plan was active and the session stopped to ask the Operator for consent.
+def test_repro_bad_mandate_line_is_reported_and_start_is_refused(tmp_path: Path) -> None:
+    # Real failure on development f708701c6: `Mandate: governance/mandates (product-first; ...)` was ignored silently.
+    # T-IGX-012-A (intentional): writing only reports the contract error; no pending state, no blocked stop.
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
     plan.write_bytes((FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_bytes())
-    context = _not_active(_write_event(root, plan, "r-1"))
+    context = _write_event(root, plan, "r-1")["hookSpecificOutput"]["additionalContext"]
+    assert "NOT started" in context and "Mandate: error:" in context
     assert "'Mandate:' must be 'Mandate: governance/mandates/M-NNN.yaml'" in context
-    assert "do not guess another mandate" in context and "governance/mandates/M-001.yaml" in context
-    assert not (root / ACTIVE).exists()
-    pending = json.loads((root / PENDING).read_text(encoding="utf-8"))
-    assert pending["session"] == "r-1" and pending["plan"].endswith("ARCH_FREEZE_CLOSE_PLAN.md")
-    assert "M-NNN" in pending["reason"]
-    base = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "r-1"}
-    ask = {**base, "last_assistant_message": "The plan is ready. Do you consent to start step 1?"}
-    assert _stop_raw(root, {**base, "session_id": "r-2", "last_assistant_message": "q?"}) == {}  # other session
-    for _ in range(MAX_BLOCKS - 1):
-        out = _stop_raw(root, ask)
-        assert _blocked(out) and "is not active" in out["reason"] and "M-NNN" in out["reason"]
-        assert "ESCALATION: missing_access" in out["reason"]
-    out = _stop_raw(root, ask)
-    assert "decision" not in out and "NOT complete" in out["systemMessage"]
-    assert (root / PENDING).exists()  # an emergency stop is never completion
-    assert _stop_raw(root, {**base, "last_assistant_message": "WAITING: CI run"}) == {}
+    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
+    ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "r-1", "last_assistant_message": "Start?"}
+    assert _stop_raw(root, ask) == {}
+    refused = _cli(root, "start", str(plan), "--session", "r-1")
+    assert refused.returncode == 1 and "Mandate" in refused.stderr and not (root / ACTIVE).exists()
 
 
-def test_repro_with_a_valid_mandate_line_is_active(tmp_path: Path) -> None:
+def test_repro_with_a_valid_mandate_line_start_activates(tmp_path: Path) -> None:
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "ARCH_FREEZE_CLOSE_PLAN.md"
     body = (FIXTURES / "arch_freeze_close_plan_bad_mandate.md").read_text(encoding="utf-8")
-    plan.write_text(body, encoding="utf-8")
-    _not_active(_write_event(root, plan, "v-1"))
-    assert (root / PENDING).exists()
     fixed = body.replace(
         "Mandate: governance/mandates (product-first; see PRODUCT_FIRST_MANDATE_PLAN.md)",
         "Mandate: governance/mandates/M-001.yaml",
@@ -392,9 +391,9 @@ def test_repro_with_a_valid_mandate_line_is_active(tmp_path: Path) -> None:
     assert fixed != body
     plan.write_text(fixed, encoding="utf-8")
     out = _write_event(root, plan, "v-1", "Edit")
-    context = out["hookSpecificOutput"]["additionalContext"]
-    assert context.startswith("igx stop guard ACTIVE:") and "mandate M-001" in context and "of 9 steps" in context
-    assert not (root / PENDING).exists()
+    assert "Mandate: M-001" in out["hookSpecificOutput"]["additionalContext"] and not (root / ACTIVE).exists()
+    started = _cli(root, "start", str(plan), "--session", "v-1")
+    assert started.returncode == 0 and "mandate: M-001" in started.stdout
     ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "v-1", "last_assistant_message": "May I go on?"}
     out = _stop_raw(root, ask)
     assert _blocked(out) and "Open plan step" in out["reason"]
@@ -418,35 +417,34 @@ def test_invalid_mandate_is_not_active(tmp_path: Path, line: str, error: str) ->
     (root / "governance" / "mandates" / "M-009.yaml").write_text("id: M-009\n", encoding="utf-8")
     plan = root / "agent-env" / "plans" / "bad.md"
     plan.write_text(f"# Plan\n\n{line}\n\n- [ ] first\n- [ ] second\n", encoding="utf-8")
-    context = _not_active(_write_event(root, plan, "i-1"))
-    assert error in context
-    assert not (root / ACTIVE).exists()
-    assert error in json.loads((root / PENDING).read_text(encoding="utf-8"))["reason"]
+    context = _write_event(root, plan, "i-1")["hookSpecificOutput"]["additionalContext"]
+    assert "NOT started" in context and error in context  # T-IGX-012-A (intentional): reported, never pending
+    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
+    refused = _cli(root, "start", str(plan), "--session", "i-1")
+    assert refused.returncode == 1 and error in refused.stderr
 
 
-def test_plan_without_mandate_line_gets_feedback_and_start_clears_pending(tmp_path: Path) -> None:
+def test_plan_without_mandate_line_is_prepared_not_started(tmp_path: Path) -> None:
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "nomandate.md"
     plan.write_text("# Plan\n- [ ] first\n- [ ] second\n", encoding="utf-8")
-    context = _not_active(_write_event(root, plan, "n-1"))
-    assert "plan has no `Mandate:` line" in context and "igx_stop_guard.py start <plan>" in context
-    assert not (root / ACTIVE).exists() and (root / PENDING).exists()
+    context = _write_event(root, plan, "n-1")["hookSpecificOutput"]["additionalContext"]
+    assert "prepared, NOT started" in context and "igx_stop_guard.py start <plan>" in context
+    assert not (root / ACTIVE).exists() and not (root / PENDING).exists()
     assert _cli(root, "start", str(plan), "--session", "n-1").returncode == 0
-    assert not (root / PENDING).exists()
 
 
-def test_pending_without_session_applies_and_done_plan_clears_it(tmp_path: Path) -> None:
+def test_legacy_pending_file_is_removed_by_start(tmp_path: Path) -> None:
+    # T-IGX-012-A (intentional): the pending mechanism is gone; start only cleans up a legacy entry.
     root = _mandate_repo(tmp_path)
     plan = root / "agent-env" / "plans" / "nomandate.md"
     plan.write_text("# Plan\n- [ ] first\n- [ ] second\n", encoding="utf-8")
-    _not_active(_write_event(root, plan, ""))
+    (root / PENDING).parent.mkdir(parents=True, exist_ok=True)
+    (root / PENDING).write_text('{"plan": "x", "session": "", "reason": "r"}', encoding="utf-8")
     ask = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "any", "last_assistant_message": "Continue?"}
-    assert _blocked(_stop_raw(root, ask))
-    assert _stop_raw(root, {**ask, "last_assistant_message": "ESCALATION: missing_access - no mandate"}) == {}
-    plan.write_text("# Plan\n- [x] first\n- [x] second\n", encoding="utf-8")
-    assert _write_event(root, plan, "") == {}
+    assert _stop_raw(root, ask) == {}  # a legacy pending entry blocks nothing
+    assert _cli(root, "start", str(plan), "--session", "any").returncode == 0
     assert not (root / PENDING).exists()
-    assert _stop_raw(root, ask) == {}
 
 
 def test_mandate_plan_escalation_and_blocked_operator_steps(tmp_path: Path) -> None:
@@ -457,7 +455,7 @@ def test_mandate_plan_escalation_and_blocked_operator_steps(tmp_path: Path) -> N
         "- [!] ruleset activation - Operator GitHub settings\n- [ ] independent step\n- [ ] another step\n",
         encoding="utf-8",
     )
-    assert "ACTIVE" in _write_event(root, plan, "x-1")["hookSpecificOutput"]["additionalContext"]
+    assert _cli(root, "start", str(plan), "--session", "x-1").returncode == 0
     base = {"hook_event_name": "Stop", "cwd": str(root), "session_id": "x-1"}
     ask = {**base, "last_assistant_message": "Operator: do you approve the FCS decision before I continue?"}
     out = _stop_raw(root, ask)
