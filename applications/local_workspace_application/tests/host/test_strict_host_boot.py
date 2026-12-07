@@ -12,6 +12,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 from secrets import token_bytes, token_hex
+from types import ModuleType
 
 import pytest
 from fastapi.testclient import TestClient
@@ -99,11 +100,12 @@ def test_strict_task_tool_invoker_carries_the_host_side_effect_authorization(
 
     monkeypatch.setattr(factory, "build_lkw_combined_task_enricher", _enricher)
     monkeypatch.setattr(declarative_tool_wiring, "build_declarative_invoker_for_application_host", _invoker)
+    before = _admission_threads()
 
     with TestClient(_boot()):
-        invoker = invoker_factories[0]()
-        declarative_tool_wiring.close_declarative_catalog_tool_invoker(invoker)
+        assert invoker_factories[0]() is not None
 
+    assert _admission_threads() <= before
     assert isinstance(
         invoker_arguments[0]["meaningful_side_effect_authorization"], MeaningfulSideEffectAuthorizationPort
     )
@@ -123,8 +125,15 @@ def test_strict_host_refuses_an_uninitialized_continuation_file(strict_configura
         _boot()
 
 
+@pytest.mark.parametrize(
+    ("module", "late_step"),
+    [
+        (harness_host_runtime, "materialize_host_orchestration_backend"),
+        (factory, "wire_harness_host_long_running_scheduler"),
+    ],
+)
 def test_failed_composition_leaves_no_thread_that_keeps_the_process_alive(
-    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch, module: ModuleType, late_step: str
 ) -> None:
     assert initialize_continuation_state(["api"]) == 0
 
@@ -132,7 +141,7 @@ def test_failed_composition_leaves_no_thread_that_keeps_the_process_alive(
         raise RuntimeError("late composition failure")
 
     before = _admission_threads()
-    monkeypatch.setattr(harness_host_runtime, "materialize_host_orchestration_backend", _fail)
+    monkeypatch.setattr(module, late_step, _fail)
 
     with pytest.raises(RuntimeError, match="late composition failure"):
         _boot()

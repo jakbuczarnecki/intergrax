@@ -14,7 +14,7 @@ ready_for_audit
 - Platform: `build_harness_host_runtime` and the reference projection input builder forward memory admission evidence.
 - Reference deploy persists the effective roster snapshot and package contract metadata through existing stores; authority stays fail-closed.
 - One configured durable continuation file per process (API, worker), created only by the explicit `continuation_state api|worker` step; neither process resumes the other's continuations.
-- A failed or stopped host closes its tool admission thread so the process exits.
+- A failed or stopped Local Workspace host (app composition, app shutdown, worker stop) closes its runtime so the tool admission thread is released and the process exits. Release on a failed platform runtime build and of the per-task declarative invoker comes from T-IGX-262-A.
 - Strict boot test substitutes only the document database server.
 
 ## Test contract
