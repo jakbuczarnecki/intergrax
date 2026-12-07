@@ -218,3 +218,4 @@ def test_r1r1_adas_durable_mechanisms_discovered_and_classified() -> None:
     assert records[f"path:{base}/sqlite_experience_store.py"] is DurableStateClassification.NON_AUTHORITATIVE_PROJECTION
     accounting = f"class:{base}/sqlite_aggregate_accounting.py::SQLiteAdasAggregateAccounting"
     assert records[accounting] is DurableStateClassification.OUTSIDE_STATE_X
+    assert records[f"path:{base}/w2_store.py"] is DurableStateClassification.OUTSIDE_STATE_X

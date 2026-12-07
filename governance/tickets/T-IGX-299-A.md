@@ -9,7 +9,8 @@ Base: origin/development fa54a2345
 PR #1116 (T-IGX-292-A) added `sqlite_experience_store.py` without classifying it, so the STATE-X closed-world inventory failed on import and blocked collection of the tests that use it.
 
 - `SQLiteAdasExperienceStore`: `non_authoritative_projection` (procedural projection of canonical source memory).
-- `SQLiteAdasAggregateAccounting` (same PR): the name-based scanner did not discover it. The class suffix `Accounting` is added to discovery and the class is classified `outside_state_x` (experiment plane; Execution stays the budget authority).
+- `SQLiteAdasAggregateAccounting` (same PR): the name-based scanner did not discover it. The class suffix `AggregateAccounting` is added to discovery and the class is classified `outside_state_x` (experiment plane; Execution stays the budget authority).
+- `w2_store.py` (T-IGX-310-A, merged while this package was open, also unclassified): `outside_state_x` (experiment plane).
 - No product code, family or exclusion is changed.
 
 ## Test contract
@@ -18,8 +19,8 @@ PR #1116 (T-IGX-292-A) added `sqlite_experience_store.py` without classifying it
 
 ## Residual gaps
 
-- `SQLiteAgentDesignArchive` and `SQLitePromotionOperationJournal` (older than PR #1116) are durable but still not discovered by the scanner.
-- Neither ADAS store has platform backup or restore consistency, and neither is wired by a host composition.
+- `SQLiteAgentDesignArchive`, `SQLitePromotionOperationJournal` and `SQLiteAdasTrialJournal` are durable but still not discovered by the name-based scanner.
+- The classified ADAS stores have no platform backup or restore consistency and no host composition.
 - If aggregate accounting becomes a production admission gate, its STATE-X family needs a decision.
 
 ## Write set
