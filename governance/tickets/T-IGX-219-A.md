@@ -122,3 +122,7 @@ quality_gate
 ## Review
 
 Independent review pending; the reviewer is not an implementer session of this ticket.
+
+Review: PASS @ 4112f07ba79ba4170c074a23ef01126215c59ce2
+Reviewer session: local_3929cdf0-c485-48f5-b120-4db6cd822ddb
+Reviewed PR: #1062 merged as 38a1c5429cd9dfe0b2a979ea70864322e59b9652
