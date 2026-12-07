@@ -104,6 +104,8 @@ class InMemoryW2Store:
                 or parent.status is not AgentCandidateStatus.EVALUATED
                 or parent.objective_id != composite.objective_id
                 or parent.baseline != composite.baseline
+                or parent.search_run_id != composite.search_run_id
+                or (parent.evaluation_result or {}).get("passed") is not True
             ):
                 raise AgentDesignArchiveError("parent is not an evaluated candidate of this objective and baseline")
         key = ("composite", tenant_id, workspace_id, composite.composite_id)

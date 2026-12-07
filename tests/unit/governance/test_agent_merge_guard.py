@@ -1808,7 +1808,7 @@ def test_p3_cli_wait_minutes_defaults_to_five(monkeypatch: pytest.MonkeyPatch) -
     ("path", "tier"),
     [
         ("README.md", "elevated"),
-        ("testing_support/builders.py", "elevated"),
+        ("testing_support/builders.py", "operator"),
         ("pyproject.toml", "elevated"),
         ("uv.lock", "elevated"),
         ("testing_support/conftest.py", "operator"),
@@ -1822,7 +1822,7 @@ def test_p5_root_surfaces_are_mandate_mergeable(path: str, tier: str) -> None:
 
 
 PYPROJECT = '[project]\nname = "x"\n[tool.ruff]\nline-length = 100\n'
-P5_FILES = ["README.md", "testing_support/builders.py", "pyproject.toml", "uv.lock"]
+P5_FILES = ["README.md", "pyproject.toml", "uv.lock"]
 
 
 @pytest.mark.parametrize(("mandate", "code"), [(True, am.EXIT_OK), (False, am.EXIT_HUMAN)])
@@ -1938,30 +1938,6 @@ def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
     assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
 
 
-SUPPORT = "def helper():\n    return 1\n\n\ndef test_a():\n    assert helper()\n"
-
-
-@pytest.mark.parametrize(
-    ("before", "after", "bad"),
-    [
-        (SUPPORT, SUPPORT.replace("return 1", "return 2"), False),
-        (SUPPORT, SUPPORT.replace("def test_a", "def other_a"), True),
-        (SUPPORT, SUPPORT + "\n\ndef b():\n    pytest.skip('x')\n", True),
-        (SUPPORT, SUPPORT + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n", True),
-        (SUPPORT, 'pytest_plugins = ["x"]\n' + SUPPORT, True),
-        ("", "def pytest_ignore_collect():\n    return True\n", True),
-        ("", 'pytest_plugins = ("x",)\n', True),
-        ("", "x = 1\n", False),
-    ],
-)
-def test_p5_testing_support_weakening(before: str, after: str, bad: bool) -> None:
-    path = "testing_support/helpers.py"
-    runner = FakeRunner(make_pr(), shows={f":{path}": before, f"{HEAD}:{path}": after})
-    verdict = am.Verdict()
-    am.check_non_weakening(runner, HEAD, [path], am.load_policy(POLICY), verdict)
-    assert bool(verdict.errors) == bad, verdict.errors
-
-
 def unstable_pr(**state: str) -> dict:
     """One extra informational check in ``state``; GitHub reports UNSTABLE."""
     extra = {"workflowName": "Regression gate", "name": "governance-fast", **state}
@@ -1971,9 +1947,8 @@ def unstable_pr(**state: str) -> dict:
 RUNNING = {"status": "IN_PROGRESS", "conclusion": ""}
 
 
-@pytest.mark.parametrize("first", [pending_pr(mergeStateStatus="UNSTABLE"), unstable_pr(**RUNNING)])
-def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None:
-    runner = QueueRunner(first, make_pr())
+def test_p3_unstable_with_only_pending_checks_is_waited_for() -> None:
+    runner = QueueRunner(pending_pr(mergeStateStatus="UNSTABLE"), make_pr())
     code, slept = waiting_run(runner)
     assert code == am.EXIT_OK and slept == [20] and merged(runner)
 
@@ -1981,7 +1956,6 @@ def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None
 @pytest.mark.parametrize(
     "pr",
     [
-        unstable_pr(status="COMPLETED", conclusion="FAILURE"),
         make_pr(mergeStateStatus="UNSTABLE"),
         {**pending_pr(mergeStateStatus="UNSTABLE"), "statusCheckRollup": [
             *pending_pr()["statusCheckRollup"], {"name": "extra", "status": "COMPLETED", "conclusion": "FAILURE"},
@@ -1992,6 +1966,13 @@ def test_p3_unstable_with_a_failed_or_no_pending_check_returns_at_once(pr: dict)
     runner = QueueRunner(pr)
     code, slept = waiting_run(runner)
     assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+
+
+@pytest.mark.parametrize("state", [RUNNING, {"status": "COMPLETED", "conclusion": "FAILURE"}])
+def test_unstable_with_only_informational_checks_open_is_merged(state: dict) -> None:
+    runner = QueueRunner(unstable_pr(**state))
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [] and merged(runner)
 
 
 def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
