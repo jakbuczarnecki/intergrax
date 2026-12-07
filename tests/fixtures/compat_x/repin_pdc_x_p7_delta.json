@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "5617c23b5c46314d407fd979c3f405a22a0b084a",
+  "measured_at_sha": "a675710476beb06e3a4066e8a14a88254f346ee4",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7504,
-    "remainder_raw_candidates": 7503,
-    "remainder_fingerprint_sha256": "58c840b108fb4ac69d10b53938c7ef023b2332da10f88f29aaa0084e74a58829",
+    "raw_candidates": 7505,
+    "remainder_raw_candidates": 7504,
+    "remainder_fingerprint_sha256": "75e5daa5113e1aca98c57b1db9f688e91d5890f1a1fd2dc1f15af636e830fcfc",
     "semantic_surfaces": 2068,
     "legacy_projected_semantic_surfaces": 1971,
-    "exclusions": 5436,
+    "exclusions": 5437,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -115,7 +115,8 @@
     "G-2d119ca2d": "2d119ca2d feat(retention): compose the artifact sweep in the Legal queue worker (T-IGX-218-A) (#1067)",
     "G-7a5cfbb5a": "7a5cfbb5a feat: golden dataset admission and runtime construction gate (T-IGX-211-A) (#1051)",
     "G-7c2d05047": "7c2d05047 fix(scheduler): name the rules file in the non-array recurrence error",
-    "G-010691b82": "010691b82 fix(events): bridge model-call diagnostics as signals and clear TRACE-X reds (T-IGX-202-A) (#1037)"
+    "G-010691b82": "010691b82 fix(events): bridge model-call diagnostics as signals and clear TRACE-X reds (T-IGX-202-A) (#1037)",
+    "G-a67571047": "a67571047 fix(gca): check trust and revocation of the ACTIVE revision before strict serving (T-IGX-228-A) (#1113)"
   },
   "added_candidate_ids": [
     {
@@ -1215,6 +1216,13 @@
       "group": "G-7c2d05047",
       "owning_change": "7c2d05047 fix(scheduler): name the rules file in the non-array recurrence error",
       "reason": "new read of RecurrenceRule from configuration; reader only"
+    },
+    {
+      "id": "wire:intergrax/applications/_shared/strict_serving_package_trust.py:module_level:model_validate_json:1",
+      "kind": "wire.persistence",
+      "group": "G-a67571047",
+      "owning_change": "a67571047 fix(gca): check trust and revocation of the ACTIVE revision before strict serving (T-IGX-228-A) (#1113)",
+      "reason": "new read of the operator's package trust file (_TrustFile, extra forbidden); reader only, new format"
     }
   ],
   "removed_candidate_ids": [
@@ -2131,10 +2139,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.long_running_bridge.py::module_level.model_dump:152:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.planning_runner.py::module_level.model_dump:357:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -2247,27 +2251,27 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1100:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1108:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:502:5",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:507:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:688:6",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:693:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:933:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:938:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:966:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:971:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:502:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:507:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -2300,6 +2304,10 @@
     },
     {
       "id": "exclusion.wire.intergrax.skills.execution_pinning_persistence.py::module_level.model_validate:211:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications._shared.strict_serving_package_trust.py::module_level.model_validate_json:59:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
@@ -2601,10 +2609,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.long_running_bridge.py::module_level.model_dump:154:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.nexus.orchestration.planning_runner.py::module_level.model_dump:366:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -2778,7 +2782,7 @@
       "path": "intergrax/agent_distribution/admin_service.py",
       "signal": "source.contains:adapter",
       "class": "TRANSLATION_ONLY",
-      "evidence_line": 210,
+      "evidence_line": 213,
       "evidence_text": "from intergrax.llm_adapters.contracts.llm_profile import LLMProfile",
       "classification": "heuristic hit, not a compatibility shim"
     },
