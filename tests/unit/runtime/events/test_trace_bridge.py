@@ -111,7 +111,7 @@ def test_trace_bridge_maps_tool_invocation_start() -> None:
     assert event.payload["trace_seq"] == 3
 
 
-def test_trace_bridge_maps_llm_call_recorded_schema() -> None:
+def test_trace_bridge_maps_llm_call_recorded_diagnostic_to_signal() -> None:
     task, task_id, run_id, attempt_id, execution_id = _task_with_identity()
     trace = TraceEvent(
         event_id="llm-1",
@@ -144,9 +144,10 @@ def test_trace_bridge_maps_llm_call_recorded_schema() -> None:
         payload_schema_id=CoreLLMCallRecordedDiagV1.schema_id(),
         payload_dict=payload,
     )
-    assert event.event_type == RuntimeEventType.LLM_CALL
-    assert event.payload["model"] == "gpt-test"
-    assert event.payload["total_tokens"] == 16
+    assert event.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert event.event_kind == "platform.diagnostic.trace"
+    assert event.payload["data"]["diagnostic_data"] == payload
+    assert_runtime_event_schema(event)
 
 
 def test_trace_bridge_maps_llm_routing_attempt_schema() -> None:

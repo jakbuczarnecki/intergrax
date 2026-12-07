@@ -74,10 +74,19 @@ _NON_MODEL_CALL_CASES = [
         {"schema_id": "intergrax.diag.engine.core_llm.catalog_miss", "payload": {"model_id": "m1"}},
     ),
     ("critic.l1_judge", {"payload": {"passed": True}}),
+    (
+        "core_llm",
+        {"schema_id": "intergrax.diag.engine.core_llm.call_recorded", "payload": {"model": "m1"}},
+    ),
+    (
+        "core_llm",
+        {"schema_id": "intergrax.diag.engine.core_llm.adapter_returned", "payload": {"model": "m1"}},
+    ),
+    ("core_llm", {"payload": {"finish_reason": "stop"}}),
 ]
 
-# Model-call diagnostics (call_recorded, adapter_returned) still bridge to LLM_CALL and are not
-# covered: llm_call.v3 needs an input hash and context reference the bridge does not have.
+# Model-call evidence (llm_call.v3) is written only by the model-call recorder. Trace diagnostics,
+# including call_recorded and adapter_returned, never bridge to LLM_CALL.
 _CASES = [
     *_NON_MODEL_CALL_CASES,
     ("evaluator_loop.model_attempt", {}),
