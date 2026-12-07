@@ -20,6 +20,8 @@ An earlier uncommitted draft of this ticket named the agent session id `4497df20
 
 - `governance/tickets/T-IGX-185-A.md`
 - `intergrax/applications/_shared/memory_builtin_qualification.py`
+- `tests/qualification/compat_x/_compat_x_event_evolution_r3_r1.py`
+- `tests/qualification/compat_x/_compat_x_plugin_provider_r4_inventory.py`
 
 ## Evidence record
 

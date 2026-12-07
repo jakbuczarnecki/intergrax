@@ -17,13 +17,9 @@ if TYPE_CHECKING:
 
 _REPO_ROOT: Final = Path(__file__).resolve().parents[3]
 _PRODUCTION_SCAN_ROOTS: Final = ("intergrax", "agents", "applications")
-_PRODUCTION_SCAN_EXCLUDE: Final = frozenset(
-    {"tests", "testing_support", "docs", "scripts", "__pycache__"}
-)
+_PRODUCTION_SCAN_EXCLUDE: Final = frozenset({"tests", "testing_support", "docs", "scripts", "__pycache__"})
 
-_COMPAT_X_ARCH_POLICY: Final = (
-    "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
-)
+_COMPAT_X_ARCH_POLICY: Final = "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
 _PACKAGE_COMPAT_SEMANTIC: Final = "intergrax/core/distribution/platform_compatibility.py"
 _PACKAGE_MANIFEST: Final = "intergrax/core/plugins/package_contract.py"
 _PACKAGE_MANIFEST_IO: Final = "intergrax/core/plugins/manifest_io.py"
@@ -34,12 +30,8 @@ _PROVIDER_CONTRACT_SPEC: Final = "intergrax/integrations/registry/contract_spec.
 _PROVIDER_PLUGIN_REGISTER: Final = "intergrax/integrations/registry/plugin_register.py"
 _PROVIDER_FACTORY: Final = "intergrax/integrations/registry/factory.py"
 _REGISTRY_V2: Final = "intergrax/runtime/integrations/registry_v2.py"
-_EXTERNAL_COMPAT_CONTRACTS: Final = (
-    "intergrax/integrations/contracts/external_contract_compatibility.py"
-)
-_EXTERNAL_COMPAT_EXTENSIONS: Final = (
-    "intergrax/integrations/external_contract_compatibility_extensions.py"
-)
+_EXTERNAL_COMPAT_CONTRACTS: Final = "intergrax/integrations/contracts/external_contract_compatibility.py"
+_EXTERNAL_COMPAT_EXTENSIONS: Final = "intergrax/integrations/external_contract_compatibility_extensions.py"
 _EXTERNAL_COMPAT_SERVICE: Final = "intergrax/integrations/external_contract_compatibility_service.py"
 _SANCTIONED_EXTERNAL_COMPAT_MODULES: Final = frozenset(
     {
@@ -167,6 +159,7 @@ class PluginProviderClassificationEvidence(StrEnum):
     UNRELATED_DOMAIN_COMPATIBILITY_NAMING = "unrelated_domain_compatibility_naming"
     OPENAI_API_COMPATIBILITY_ALIAS = "openai_api_compatibility_alias"
     CONTRACT_IDENTITY_ASSERTION = "contract_identity_assertion"
+    EVIDENCE_VALUE_EXTENSION_CHECK = "evidence_value_extension_check"
     SYNTHETIC_SHADOW_PROBE = "synthetic_shadow_probe"
     SYNTHETIC_UNCLASSIFIED_PROBE = "synthetic_unclassified_probe"
     PRODUCTION_COMPATIBILITY_AUTHORITY_SCAN = "production_compatibility_authority_scan"
@@ -293,12 +286,37 @@ _PLATFORM_COMPATIBILITY_SAFE_CONSUMER_MODULES: Final = frozenset(
 def _path_bounded_non_r4_compat_classification(
     path: str,
     name: str,
-) -> tuple[
-    PluginProviderCompatibilityDisposition,
-    PluginProviderClassificationEvidence,
-    str,
-] | None:
+) -> (
+    tuple[
+        PluginProviderCompatibilityDisposition,
+        PluginProviderClassificationEvidence,
+        str,
+    ]
+    | None
+):
     """Evidence-backed classification for non-R4 compatibility vocabulary (no name-only fallback)."""
+    if (
+        path
+        == "applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py"
+        and name == "_assert_build_context_environment_compatible"
+    ):
+        return (
+            PluginProviderCompatibilityDisposition.NON_COMPATIBILITY_USE,
+            PluginProviderClassificationEvidence.CONTRACT_IDENTITY_ASSERTION,
+            "host_admission_configuration_equality_not_plugin_provider_policy",
+        )
+    if path == "intergrax/debug/router.py" and name == "_assert_body_tenant_compatible":
+        return (
+            PluginProviderCompatibilityDisposition.NON_COMPATIBILITY_USE,
+            PluginProviderClassificationEvidence.CONTRACT_IDENTITY_ASSERTION,
+            "request_tenant_identity_equality_not_plugin_provider_policy",
+        )
+    if path.endswith("adaptive/agent_design_search/contracts.py") and name == "_evidence_values_compatible":
+        return (
+            PluginProviderCompatibilityDisposition.NON_COMPATIBILITY_USE,
+            PluginProviderClassificationEvidence.EVIDENCE_VALUE_EXTENSION_CHECK,
+            "adas_evidence_json_extension_check_not_plugin_provider_policy",
+        )
     if path == "intergrax/integrations/examples/custom_memory_kv/compatibility.py":
         if name == "CustomMemoryKvSchemaCompatibilityEvaluator":
             return (
@@ -571,7 +589,8 @@ def _classify_call(
         elif callee == "register_integration" and (
             path.startswith("intergrax/integrations/registry/")
             and path != _PROVIDER_CATALOG
-            or path in {
+            or path
+            in {
                 _PROVIDER_PLUGIN_REGISTER,
                 "intergrax/core/catalog_bootstrap.py",
             }
@@ -814,22 +833,14 @@ def count_provider_catalog_delegates(
     records: tuple[PluginProviderCompatibilityCandidateRecord, ...] | None = None,
 ) -> int:
     items = records if records is not None else plugin_provider_r4_inventory()
-    return sum(
-        1
-        for r in items
-        if r.disposition == PluginProviderCompatibilityDisposition.PROVIDER_CATALOG_DELEGATE
-    )
+    return sum(1 for r in items if r.disposition == PluginProviderCompatibilityDisposition.PROVIDER_CATALOG_DELEGATE)
 
 
 def count_provider_projection_only(
     records: tuple[PluginProviderCompatibilityCandidateRecord, ...] | None = None,
 ) -> int:
     items = records if records is not None else plugin_provider_r4_inventory()
-    return sum(
-        1
-        for r in items
-        if r.disposition == PluginProviderCompatibilityDisposition.PROVIDER_PROJECTION_ONLY
-    )
+    return sum(1 for r in items if r.disposition == PluginProviderCompatibilityDisposition.PROVIDER_PROJECTION_ONLY)
 
 
 def count_shadow_external_compat_authorities(
@@ -848,9 +859,7 @@ def count_compatibility_activation_shortcuts(
 ) -> int:
     items = records if records is not None else plugin_provider_r4_closed_world_records()
     return sum(
-        1
-        for r in items
-        if r.disposition == PluginProviderCompatibilityDisposition.COMPATIBILITY_ACTIVATION_SHORTCUT
+        1 for r in items if r.disposition == PluginProviderCompatibilityDisposition.COMPATIBILITY_ACTIVATION_SHORTCUT
     )
 
 
@@ -861,8 +870,7 @@ def count_compatibility_governance_shortcuts(
     return sum(
         1
         for r in items
-        if r.disposition
-        == PluginProviderCompatibilityDisposition.COMPATIBILITY_GOVERNANCE_AUTHORITY_SHORTCUT
+        if r.disposition == PluginProviderCompatibilityDisposition.COMPATIBILITY_GOVERNANCE_AUTHORITY_SHORTCUT
     )
 
 
@@ -873,8 +881,7 @@ def count_compatibility_execution_shortcuts(
     return sum(
         1
         for r in items
-        if r.disposition
-        == PluginProviderCompatibilityDisposition.COMPATIBILITY_EXECUTION_AUTHORITY_SHORTCUT
+        if r.disposition == PluginProviderCompatibilityDisposition.COMPATIBILITY_EXECUTION_AUTHORITY_SHORTCUT
     )
 
 
@@ -885,8 +892,7 @@ def count_external_semantic_assessment_authorities(
     discovered = {
         r.operation
         for r in items
-        if r.module_path == _EXTERNAL_COMPAT_CONTRACTS
-        and r.operation in _CANONICAL_EXTERNAL_SEMANTIC_ANCHORS
+        if r.module_path == _EXTERNAL_COMPAT_CONTRACTS and r.operation in _CANONICAL_EXTERNAL_SEMANTIC_ANCHORS
     }
     return 1 if discovered == _CANONICAL_EXTERNAL_SEMANTIC_ANCHORS else 0
 
@@ -909,8 +915,7 @@ def count_implementation_based_compatibility_authorities(
     return sum(
         1
         for r in items
-        if r.disposition
-        == PluginProviderCompatibilityDisposition.IMPLEMENTATION_BASED_COMPATIBILITY_AUTHORITY
+        if r.disposition == PluginProviderCompatibilityDisposition.IMPLEMENTATION_BASED_COMPATIBILITY_AUTHORITY
     )
 
 
@@ -927,31 +932,21 @@ def validate_r4_closed_world_classification(
     for row in items:
         if row.disposition == PluginProviderCompatibilityDisposition.NON_COMPATIBILITY_USE:
             if row.classification_evidence == PluginProviderClassificationEvidence.UNSPECIFIED:
-                violations.append(
-                    f"NON_COMPATIBILITY_USE without positive evidence: {row.module_path}:{row.line}"
-                )
+                violations.append(f"NON_COMPATIBILITY_USE without positive evidence: {row.module_path}:{row.line}")
     return tuple(violations)
 
 
 def qualification_composition_authority_violations(
-    matrix: "tuple[CompatOwnerMatrixRow, ...] | None" = None,
+    matrix: tuple[CompatOwnerMatrixRow, ...] | None = None,
 ) -> tuple[str, ...]:
     from tests.qualification.compat_x._compat_x_owner_discovery import COMPAT_X_OWNER_MATRIX
-    from tests.qualification.compat_x._compat_x_types import CompatOwnerMatrixRow, OwnerResponsibilityState
+    from tests.qualification.compat_x._compat_x_types import OwnerResponsibilityState
 
-    owner_matrix: tuple[CompatOwnerMatrixRow, ...] = (
-        matrix if matrix is not None else COMPAT_X_OWNER_MATRIX
-    )
+    owner_matrix: tuple[CompatOwnerMatrixRow, ...] = matrix if matrix is not None else COMPAT_X_OWNER_MATRIX
     violations: list[str] = []
-    policy_rows = [
-        r
-        for r in owner_matrix
-        if r.concern == "plugin_provider_compatibility_policy"
-    ]
+    policy_rows = [r for r in owner_matrix if r.concern == "plugin_provider_compatibility_policy"]
     if len(policy_rows) != 1:
-        violations.append(
-            f"plugin_provider_compatibility_policy owner rows: {len(policy_rows)} (expected 1)"
-        )
+        violations.append(f"plugin_provider_compatibility_policy owner rows: {len(policy_rows)} (expected 1)")
     for row in policy_rows:
         if row.responsibility_state is not OwnerResponsibilityState.CURRENT_CONFIRMED_OWNER:
             violations.append("plugin_provider_compatibility_policy not CURRENT_CONFIRMED_OWNER")
@@ -963,10 +958,7 @@ def qualification_composition_authority_violations(
         1
         for row in owner_matrix
         if row.responsibility_state is OwnerResponsibilityState.CURRENT_CONFIRMED_OWNER
-        and (
-            row.semantic_owner_path.startswith("tests/")
-            or row.composition_owner_path.startswith("tests/")
-        )
+        and (row.semantic_owner_path.startswith("tests/") or row.composition_owner_path.startswith("tests/"))
         and row.concern
         in {
             "plugin_provider_compatibility_policy",
@@ -977,13 +969,9 @@ def qualification_composition_authority_violations(
     )
     if qual_authority != 0:
         violations.append(f"qualification semantic/composition authority rows: {qual_authority}")
-    external_rows = [
-        r for r in owner_matrix if r.concern == "external_contract_semantic_assessment"
-    ]
+    external_rows = [r for r in owner_matrix if r.concern == "external_contract_semantic_assessment"]
     if len(external_rows) != 1:
-        violations.append(
-            f"external_contract_semantic_assessment owner rows: {len(external_rows)} (expected 1)"
-        )
+        violations.append(f"external_contract_semantic_assessment owner rows: {len(external_rows)} (expected 1)")
     elif external_rows[0].semantic_owner_path != _EXTERNAL_COMPAT_CONTRACTS:
         violations.append("external_contract_semantic_assessment semantic owner drift")
     return tuple(violations)
@@ -998,9 +986,7 @@ def _bounded_platform_compatibility_consumer_violations() -> tuple[str, ...]:
         source = file_path.read_text(encoding="utf-8")
         if "check_platform_compatibility(" not in source:
             continue
-        violations.append(
-            f"unclassified platform compatibility consumer outside bounded surface: {rel}"
-        )
+        violations.append(f"unclassified platform compatibility consumer outside bounded surface: {rel}")
     return tuple(violations)
 
 
@@ -1161,11 +1147,7 @@ def _external_assessment_method_semantics(method_names: frozenset[str]) -> bool:
     if canonical.issubset(method_names):
         return True
     has_assess = "assess" in method_names or "evaluate" in method_names
-    has_evidence = (
-        "collect_evidence" in method_names
-        or "collect" in method_names
-        or "gather_evidence" in method_names
-    )
+    has_evidence = "collect_evidence" in method_names or "collect" in method_names or "gather_evidence" in method_names
     has_expectation = "resolve_expectation" in method_names or "resolve" in method_names
     return has_assess and has_evidence and has_expectation
 
@@ -1324,7 +1306,8 @@ def collect_plugin_provider_compatibility_r4_violations(
         )
     if count_external_semantic_assessment_authorities(records) != 1:
         violations.append(
-            f"external semantic assessment authority count {count_external_semantic_assessment_authorities(records)} (expected 1)"
+            "external semantic assessment authority count "
+            f"{count_external_semantic_assessment_authorities(records)} (expected 1)"
         )
     if count_shadow_external_compat_authorities(records) != 0:
         violations.append("parallel external contract compatibility authority detected")
@@ -1336,7 +1319,8 @@ def collect_plugin_provider_compatibility_r4_violations(
         violations.append("compatibility_to_execution_authority_shortcut detected")
     if count_package_platform_evaluator_authorities(records) != 1:
         violations.append(
-            f"package/platform evaluator semantic authority count {count_package_platform_evaluator_authorities(records)} (expected 1)"
+            "package/platform evaluator semantic authority count "
+            f"{count_package_platform_evaluator_authorities(records)} (expected 1)"
         )
     registry_v2_authority = sum(
         1
@@ -1351,11 +1335,7 @@ def collect_plugin_provider_compatibility_r4_violations(
         for r in records
         if r.module_path == _REGISTRY_V2 and r.operation == "register_integration"
     )
-    v2_regs = [
-        r
-        for r in records
-        if r.module_path == _REGISTRY_V2 and r.operation == "register_integration"
-    ]
+    v2_regs = [r for r in records if r.module_path == _REGISTRY_V2 and r.operation == "register_integration"]
     if v2_regs and not projection_only:
         violations.append("registry_v2 register_integration is not projection-only disposition")
     return tuple(violations)
@@ -1371,39 +1351,37 @@ def plugin_provider_compatibility_r4_gate_passes(
 
 # --- Synthetic adversarial fixtures (qualification probes; not production) ---
 
-SYNTHETIC_SHADOW_PACKAGE_EVALUATOR_SOURCE: Final[str] = '''
+SYNTHETIC_SHADOW_PACKAGE_EVALUATOR_SOURCE: Final[str] = """
 from packaging.specifiers import SpecifierSet
 
 def decide_plugin_compat(declared: str, platform: str) -> bool:
     return platform in SpecifierSet(declared)
-'''
+"""
 
-SYNTHETIC_UNKNOWN_PLUGIN_COMPATIBILITY_SOURCE: Final[str] = '''
+SYNTHETIC_UNKNOWN_PLUGIN_COMPATIBILITY_SOURCE: Final[str] = """
 def provider_contract_compatible(left: str, right: str) -> bool:
     return left == right
-'''
+"""
 
-_UNKNOWN_COMPAT_PROBE_MODULE: Final = (
-    "intergrax/applications/provider_bridge/provider_contract_compatible.py"
-)
+_UNKNOWN_COMPAT_PROBE_MODULE: Final = "intergrax/applications/provider_bridge/provider_contract_compatible.py"
 
-SYNTHETIC_SANCTIONED_CATALOG_DELEGATE_SOURCE: Final[str] = '''
+SYNTHETIC_SANCTIONED_CATALOG_DELEGATE_SOURCE: Final[str] = """
 from intergrax.integrations.registry.catalog import IntegrationEntry, register_integration
 
 def register_via_catalog_delegate(entry: IntegrationEntry) -> None:
     register_integration(entry)
-'''
+"""
 
-SYNTHETIC_ROGUE_LOCAL_PROVIDER_REGISTRY_SOURCE: Final[str] = '''
+SYNTHETIC_ROGUE_LOCAL_PROVIDER_REGISTRY_SOURCE: Final[str] = """
 from intergrax.integrations.registry.catalog import IntegrationEntry
 
 _ROGUE_LOCAL_REGISTRY: dict[str, IntegrationEntry] = {}
 
 def rogue_local_register(entry: IntegrationEntry) -> None:
     _ROGUE_LOCAL_REGISTRY[entry.slug] = entry
-'''
+"""
 
-SYNTHETIC_SHADOW_EXTERNAL_ASSESSMENT_SOURCE: Final[str] = '''
+SYNTHETIC_SHADOW_EXTERNAL_ASSESSMENT_SOURCE: Final[str] = """
 class RogueExternalContractAssessment:
     def resolve_expectation(self, subject: object) -> object:
         return subject
@@ -1413,21 +1391,21 @@ class RogueExternalContractAssessment:
 
     def assess(self, expectation: object, evidence: tuple[object, ...]) -> bool:
         return True
-'''
+"""
 
-SYNTHETIC_COMPATIBILITY_ACTIVATION_SHORTCUT_SOURCE: Final[str] = '''
+SYNTHETIC_COMPATIBILITY_ACTIVATION_SHORTCUT_SOURCE: Final[str] = """
 def admit_on_platform_compatibility(compatibility: object) -> None:
     if compatibility.compatible:
         activate_plugin("demo")
-'''
+"""
 
-SYNTHETIC_COMPATIBILITY_GOVERNANCE_SHORTCUT_SOURCE: Final[str] = '''
+SYNTHETIC_COMPATIBILITY_GOVERNANCE_SHORTCUT_SOURCE: Final[str] = """
 def grant_on_platform_compatibility(compatibility: object) -> None:
     if compatibility.compatible:
         grant_permission("execute")
-'''
+"""
 
-SYNTHETIC_BENIGN_ADMISSION_CONSUMER_SOURCE: Final[str] = '''
+SYNTHETIC_BENIGN_ADMISSION_CONSUMER_SOURCE: Final[str] = """
 from intergrax.core.distribution import PlatformCompatibility, check_platform_compatibility
 from intergrax.core.plugins.platform_qualification import evaluate_package_production_admission
 
@@ -1437,41 +1415,39 @@ def admit_package(qualification: object) -> object:
         "1.0.0",
     )
     return evaluate_package_production_admission(qualification, compatibility=compat)
-'''
+"""
 
-SYNTHETIC_NEUTRAL_LOCAL_PROVIDER_REGISTRY_SOURCE: Final[str] = '''
+SYNTHETIC_NEUTRAL_LOCAL_PROVIDER_REGISTRY_SOURCE: Final[str] = """
 from intergrax.integrations.registry.catalog import IntegrationEntry
 
 _PROVIDER_ENTRIES: dict[str, IntegrationEntry] = {}
 
 def add_provider(entry: IntegrationEntry) -> None:
     _PROVIDER_ENTRIES[entry.slug] = entry
-'''
+"""
 
-SYNTHETIC_PRODUCTION_PATH_ACTIVATION_SHORTCUT_SOURCE: Final[str] = '''
+SYNTHETIC_PRODUCTION_PATH_ACTIVATION_SHORTCUT_SOURCE: Final[str] = """
 def production_admit_on_platform_compatibility(compatibility: object) -> None:
     if compatibility.compatible:
         activate_plugin("demo")
-'''
+"""
 
-SYNTHETIC_REGISTRY_V2_SHADOW_REGISTER_SOURCE: Final[str] = '''
+SYNTHETIC_REGISTRY_V2_SHADOW_REGISTER_SOURCE: Final[str] = """
 from intergrax.integrations.registry.catalog import IntegrationEntry, register_integration
 
 def rogue_register(entry: IntegrationEntry) -> None:
     register_integration(entry)
-'''
+"""
 
-SYNTHETIC_IMPLEMENTATION_COMPATIBILITY_SOURCE: Final[str] = '''
+SYNTHETIC_IMPLEMENTATION_COMPATIBILITY_SOURCE: Final[str] = """
 def provider_is_compatible(impl: object) -> bool:
     return impl.__class__.__name__.endswith("Integration")
-'''
+"""
 
 
 def classify_synthetic_shadow_package_evaluator() -> PluginProviderCompatibilityDisposition:
     records = discover_plugin_provider_compatibility_candidates(
-        extra_sources=(
-            ("intergrax/synthetic/shadow_package_eval.py", SYNTHETIC_SHADOW_PACKAGE_EVALUATOR_SOURCE),
-        )
+        extra_sources=(("intergrax/synthetic/shadow_package_eval.py", SYNTHETIC_SHADOW_PACKAGE_EVALUATOR_SOURCE),)
     )
     shadow = [
         r
@@ -1484,9 +1460,7 @@ def classify_synthetic_shadow_package_evaluator() -> PluginProviderCompatibility
 
 def classify_synthetic_unknown_helper() -> PluginProviderCompatibilityDisposition:
     records = discover_plugin_provider_compatibility_candidates(
-        extra_sources=(
-            (_UNKNOWN_COMPAT_PROBE_MODULE, SYNTHETIC_UNKNOWN_PLUGIN_COMPATIBILITY_SOURCE),
-        )
+        extra_sources=((_UNKNOWN_COMPAT_PROBE_MODULE, SYNTHETIC_UNKNOWN_PLUGIN_COMPATIBILITY_SOURCE),)
     )
     for row in records:
         if row.module_path == _UNKNOWN_COMPAT_PROBE_MODULE and row.operation == "provider_contract_compatible":
@@ -1507,9 +1481,7 @@ def classify_synthetic_sanctioned_catalog_delegate() -> PluginProviderCompatibil
 
 def classify_synthetic_registry_shadow_register() -> PluginProviderCompatibilityDisposition:
     records = discover_plugin_provider_compatibility_candidates(
-        extra_sources=(
-            ("intergrax/synthetic/rogue_catalog_register.py", SYNTHETIC_REGISTRY_V2_SHADOW_REGISTER_SOURCE),
-        )
+        extra_sources=(("intergrax/synthetic/rogue_catalog_register.py", SYNTHETIC_REGISTRY_V2_SHADOW_REGISTER_SOURCE),)
     )
     for row in records:
         if row.module_path == "intergrax/synthetic/rogue_catalog_register.py":
