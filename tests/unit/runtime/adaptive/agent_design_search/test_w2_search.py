@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -103,6 +103,8 @@ def _lab(
     limits: dict[str, object] | None = None,
     store: InMemoryW2Store | None = None,
     admission: AdasAdmissionContext | None = None,
+    ledger: AdasLabBudgetLedger | None = None,
+    **controller_options: Any,
 ) -> _Lab:
     profiles = InMemoryProfileVersionStore()
     base = w2_objective(profiles).model_dump()
@@ -119,10 +121,11 @@ def _lab(
         strategy=RuleBasedW2VariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=lab_evaluator(),
-        ledger=AdasLabBudgetLedger(),
+        ledger=ledger or AdasLabBudgetLedger(),
         accounting=SQLiteAdasAggregateAccounting(tmp_path / "accounting.db"),
         task_input=LAB_TASK_INPUT,
         admission_context=admission or lab_admission(),
+        **controller_options,
     )
     return _Lab(controller, objective, archive, store, gate)
 
@@ -294,3 +297,100 @@ def test_lineage_needs_archived_evaluated_parents(tmp_path: Path) -> None:
 
     with pytest.raises(AgentDesignArchiveError):
         lab.store.append_composite(composite, archive=lab.archive, tenant_id="tenant-a", workspace_id="ws-a")
+
+
+class _DebitLedger(AdasLabBudgetLedger):
+    def __init__(self) -> None:
+        self.debits: list[int] = []
+
+    def consume_budget(self, execution_id: Any, amounts: Any) -> None:
+        self.debits.append(amounts.total_tokens)
+
+
+def test_every_arm_is_debited_on_the_canonical_ledger(tmp_path: Path) -> None:
+    ledger = _DebitLedger()
+
+    _run(_lab(tmp_path, _Port(), ledger=ledger))
+
+    assert ledger.debits == [10, 10, 10, 10]
+
+
+def test_task_cancellation_keeps_finished_arm_accounting(tmp_path: Path) -> None:
+    class _Hanging(_Port):
+        async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+            if request.max_parallel_nodes is not None:
+                await asyncio.Event().wait()
+            return await super().execute_root(request)
+
+    ledger = _DebitLedger()
+    store = InMemoryW2Store()
+    saved: list[W2SearchResult] = []
+    store.append_search_result = saved.append  # type: ignore[method-assign]
+    lab = _lab(tmp_path, _Hanging(), ledger=ledger, store=store)
+
+    async def scenario() -> None:
+        task = asyncio.ensure_future(lab.controller.run(lab.objective))
+        # Lets the baseline settle and the finished candidate arm return.
+        await asyncio.sleep(0.2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+
+    (result,) = saved
+    assert result.status == "cancelled"
+    assert len(result.execution_ids) == 2
+    assert ledger.debits == [10, 10]
+    assert result.resource_accounting.tokens_consumed is None
+
+
+def test_low_execution_limit_runs_what_fits(tmp_path: Path) -> None:
+    port = _Port()
+
+    result = _run(_lab(tmp_path, port, limits={"max_root_executions": 2}))
+
+    assert result.status == "completed"
+    assert result.stop_reason == "composite_skipped:search_limits"
+    assert len(port.requests) == 2
+
+
+def test_failed_candidate_does_not_hide_its_evaluated_sibling(tmp_path: Path) -> None:
+    class _OneFails(_Port):
+        async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+            outcome = await super().execute_root(request)
+            if request.merge_strategy is MergeStrategy.CONCAT:
+                return replace(outcome, succeeded=False, failure_reason="boom")
+            return outcome
+
+    result = _run(_lab(tmp_path, _OneFails()))
+
+    assert result.stop_reason == "candidate_execution_failed"
+    assert [item.evaluation is not None for item in result.candidates] == [False, True]
+
+
+def test_deadline_passed_before_selection_abstains(tmp_path: Path) -> None:
+    port = _Port()
+
+    def clock() -> datetime:
+        late = timedelta(days=1) if len(port.requests) == 4 else timedelta()
+        return datetime.now(UTC) + late
+
+    result = _run(_lab(tmp_path, port, clock=clock))
+
+    assert result.stop_reason == "admission_rejected_deadline"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+
+
+def test_lineage_rejects_parents_of_another_run(tmp_path: Path) -> None:
+    lab = _lab(tmp_path, _Port())
+    result = _run(lab)
+    composite_id = next(item.candidate_id for item in result.candidates if item.composite)
+    scope = {"tenant_id": "tenant-a", "workspace_id": "ws-a"}
+    stored = lab.store.get_composite(composite_id, **scope)
+    assert stored is not None
+    assert stored.static_gate_rule_ids
+
+    foreign = stored.model_copy(update={"search_run_id": "run-other", "composite_id": "comp-x"})
+    with pytest.raises(AgentDesignArchiveError):
+        lab.store.append_composite(foreign, archive=lab.archive, **scope)

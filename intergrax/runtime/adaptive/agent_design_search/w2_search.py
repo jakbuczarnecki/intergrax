@@ -8,6 +8,7 @@ execution engine, budget authority or promotion authority, and fails closed.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -151,6 +152,9 @@ class W2DesignSearchController:
             return self._result(search, "failed", "baseline_binding_rejected", detail="scope_mismatch")
         try:
             result = await self._search(search)
+        except asyncio.CancelledError:
+            self._store.append_search_result(self._result(search, "cancelled", "cancelled", detail="task cancelled"))
+            raise
         except AdasTrialStopped as stop:
             status = "cancelled" if stop.reason == "cancelled" else "failed"
             result = self._result(search, status, stop.reason, detail=stop.detail)
@@ -209,8 +213,11 @@ class W2DesignSearchController:
             reason = "repeated_gate_failure" if len(drafts) > 1 else "static_gate_rejected"
             return self._result(search, "completed", reason)
 
+        # Candidates beyond the execution limit are not dispatched and stay unevaluated.
+        room = objective.aggregate_limits.max_root_executions - search.runner.dispatched
+        runnable = passed[:room]
         requests: list[AdasRootExecutionRequest] = []
-        for draft, _ in passed:
+        for draft, _ in runnable:
             delta = draft.configuration_delta
             arm_merge, arm_width = merge, width
             if delta.admitted_field == "merge_strategy":
@@ -221,14 +228,19 @@ class W2DesignSearchController:
         outcomes = await search.runner.run(requests)
 
         parents: list[W2EvaluatedParent] = []
-        for (draft, gate), outcome in zip(passed, outcomes, strict=True):
+        failures: list[str] = []
+        for (draft, gate), outcome in zip(runnable, outcomes, strict=True):
             if not outcome.succeeded:
-                detail = f"{draft.candidate_id}: {outcome.failure_reason or 'unknown'}"
-                return self._result(search, "failed", "candidate_execution_failed", detail=detail)
+                failures.append(f"{draft.candidate_id}: {outcome.failure_reason or 'unknown'}")
+                continue
             selection = self._evaluate(search, draft.candidate_id, draft.candidate_configuration_digest, outcome)
             self._snapshot(draft, objective, 2, AgentCandidateStatus.EVALUATED, gate, selection)
             parents.append(W2EvaluatedParent(draft, selection.candidate_result, selection.utility_delta))
 
+        if failures:
+            return self._result(search, "failed", "candidate_execution_failed", detail="; ".join(failures))
+        if len(runnable) < len(passed):
+            return self._select(search, "composite_skipped:search_limits")
         note = await self._compose_and_verify(search, parents)
         return self._select(search, note)
 
@@ -382,6 +394,8 @@ class W2DesignSearchController:
     def _select(self, search: _Search, note: str) -> W2SearchResult:
         if self._cancelled:
             return self._result(search, "cancelled", "cancelled", detail="search cancelled")
+        if self._clock() >= search.objective.aggregate_limits.deadline_at:
+            return self._result(search, "failed", "admission_rejected_deadline", detail="expired before selection")
         evaluated = [item for item in search.verdicts.values() if item.evaluation is not None]
         winners = [item for item in evaluated if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE]
         if winners:
