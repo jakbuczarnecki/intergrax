@@ -1,5 +1,7 @@
 # INTELLIGENCE-X — qualification dossier index
 
+**Program entry point:** [canonical product roadmap](INTELLIGENCE_X_ROADMAP.md). This index covers the II-W0-05 dossier only.
+
 **Batch:** II-W0-B-DOCUMENTATION-ADOPTION-01 (package II-W0-05)
 **Integration base:** `4aae44a7647a18da740eaa3b8295352294941b85`
 **Ticket:** `governance/tickets/T-IGX-079-E.md`
