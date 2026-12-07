@@ -14,6 +14,8 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _REPO = Path(__file__).resolve().parents[3]
 _TIER0 = _REPO / "intergrax"
 _TIER0_CLI = _TIER0 / "cli"
+# `intergrax init demo` copies this template into an external project; `echo` is that project's agent.
+_SCAFFOLD_TEMPLATE_IMPORT = "intergrax/scaffold/external_project/app.py: import_module('echo.echo_agent')"
 
 
 def _tier23_roots(repo: Path) -> set[str]:
@@ -61,15 +63,46 @@ def _cli_tier23_module_string_violations(repo: Path) -> list[str]:
                     head = value.split(".", 1)[0]
                     if head in tier_roots and not value.startswith("intergrax."):
                         violations.append(f"{rel}: literal {value!r}")
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-                if node.func.attr in {"import_module", "__import__"}:
-                    if node.args and isinstance(node.args[0], ast.Constant):
-                        arg = node.args[0].value
-                        if isinstance(arg, str):
-                            head = arg.split(".", 1)[0]
-                            if head in tier_roots:
-                                violations.append(f"{rel}: import_module({arg!r})")
     return violations
+
+
+def _dynamic_upward_imports(root: Path, repo: Path) -> list[str]:
+    tier_roots = _tier23_roots(repo)
+    violations: list[str] = []
+    for path in sorted(root.rglob("*.py")):
+        rel = path.relative_to(repo).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not node.args:
+                continue
+            func = node.func
+            if isinstance(func, ast.Attribute):
+                name = func.attr
+            elif isinstance(func, ast.Name):
+                name = func.id
+            else:
+                continue
+            arg = node.args[0]
+            if name not in {"import_module", "__import__"} or not isinstance(arg, ast.Constant):
+                continue
+            if isinstance(arg.value, str) and arg.value.split(".", 1)[0] in tier_roots:
+                violations.append(f"{rel}: {name}({arg.value!r})")
+    return violations
+
+
+def test_tier0_has_no_dynamic_upward_imports() -> None:
+    assert _dynamic_upward_imports(_TIER0, _REPO) == [_SCAFFOLD_TEMPLATE_IMPORT]
+
+
+@pytest.mark.parametrize(
+    "call",
+    ['importlib.import_module("applications.foo")', '__import__("agents.bar")'],
+)
+def test_negative_control_dynamic_upward_import_outside_cli_detected(tmp_path: Path, call: str) -> None:
+    fake = tmp_path / "intergrax" / "runtime" / "fake.py"
+    fake.parent.mkdir(parents=True)
+    fake.write_text(f"import importlib\n{call}\n", encoding="utf-8")
+    assert len(_dynamic_upward_imports(tmp_path / "intergrax", tmp_path)) == 1
 
 
 def test_tier0_has_no_static_upward_imports() -> None:
