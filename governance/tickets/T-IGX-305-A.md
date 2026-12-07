@@ -16,7 +16,6 @@ quality_gate
 ## Write set
 
 - `governance/tickets/T-IGX-305-A.md`
-- `agent-env/plans/ahe-adas-gap-closure.md`
 - `intergrax/runtime/adaptive/agent_design_search/search_controller.py`
 - `intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py`
 - `intergrax/runtime/adaptive/agent_design_search/contracts.py`
