@@ -85,6 +85,11 @@ History: preserve
 - `applications/local_workspace_application/tests/test_lkw_evidence_metadata.py`
 - `applications/local_workspace_application/tests/test_run_artifact_metadata.py`
 - `applications/local_workspace_application/tests/test_lkw_evidence_live_smoke.py`
+- `applications/local_workspace_application/scripts/run-lkw-elasticsearch-proof.bat`
+- `applications/local_workspace_application/tests/host/test_execution_surface_convergence.py`
+- `applications/local_workspace_application/tests/host/test_lkw_fastapi_lifecycle.py`
+- `applications/local_workspace_application/tests/host/test_local_workspace_host_smoke.py`
+- `agents/local_search/README.md`
 - `tests/unit/applications/test_wf_serving_tenant_fail_closed.py`
 - `governance/tickets/T-IGX-051-A.md`
 
