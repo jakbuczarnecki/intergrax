@@ -1,7 +1,7 @@
 # T-IGX-298-A | Finish a deferred persisted trace through the neutral orchestration session
 
 Mandate: governance/mandates/M-000.yaml
-Implementer session: BV-04 side session of local_636954a0-3307-4cd8-ab05-6c5c9f53be48
+Implementer session: local_64984126-e4aa-477f-a419-3971ed4119cf
 
 ## Scope
 
