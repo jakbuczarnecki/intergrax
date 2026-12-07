@@ -173,10 +173,17 @@ class W2TrialRunner:
         except BaseException:
             for task in tasks:
                 task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            finished = await asyncio.gather(*tasks, return_exceptions=True)
             self._blocked = True
-            # Consumption of an interrupted dispatch is unknown, never zero.
-            for reservation, _ in admitted:
+            for (reservation, _), result in zip(admitted, finished, strict=True):
+                if isinstance(result, AdasRootExecutionOutcome):
+                    # This arm finished before the interruption: its accounting is known.
+                    if result.execution_id:
+                        self.execution_ids += (result.execution_id,)
+                    self._settle(reservation, result)
+                    continue
+                # Consumption of an interrupted dispatch is unknown, never zero.
+                self.tokens_unknown = self.monetary_unknown = True
                 self.accounting.settle(self.scope, reservation, tokens=None, monetary=None)
             raise
         ids = [item.execution_id for item in outcomes if item.execution_id]
