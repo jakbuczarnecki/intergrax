@@ -34,3 +34,6 @@ jobs:
 
       - name: Enterprise debt register check
         run: uv run --frozen python scripts/governance/check_enterprise_debt_register.py
+
+      - name: Evidence-debt triage gate (EC-14)
+        run: uv run --frozen python scripts/qualification/ec_register_triage.py --check
