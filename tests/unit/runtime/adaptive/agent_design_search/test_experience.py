@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import pickle
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -49,6 +48,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import Ada
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_store import SQLiteAdasExperienceStore
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.strategies import AgentDesignStrategy, RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
@@ -66,21 +66,6 @@ pytestmark = pytest.mark.unit
 
 _IDENTITY = RequestIdentity(tenant_id="tenant-a", user_id="user-a")
 _RETENTION = timedelta(days=90)
-
-
-class _DurableProcedureStore(InMemoryProceduralMemoryStore):
-    """Test double for a Memory-owned durable provider: records survive a new instance."""
-
-    def __init__(self, path: Path) -> None:
-        super().__init__()
-        self._path = path
-        if path.exists():
-            self._records = pickle.loads(path.read_bytes())
-
-    def upsert_procedure(self, scope: ProceduralMemoryScope, record: ProcedureRecord) -> ProcedureRecord:
-        stored = super().upsert_procedure(scope, record)
-        self._path.write_bytes(pickle.dumps(self._records))
-        return stored
 
 
 @dataclass
@@ -368,11 +353,11 @@ async def test_deletion_removes_influence() -> None:
 @pytest.mark.asyncio
 async def test_experience_survives_restart(tmp_path: Path) -> None:
     archive = SQLiteAgentDesignArchive(tmp_path / "adas.sqlite")
-    first = _world(archive, _DurableProcedureStore(tmp_path / "memory.bin"))
+    first = _world(archive, SQLiteAdasExperienceStore(tmp_path / "experience.sqlite"))
     _, reference = await _published(first)
 
     memory = AdasExperienceMemory(
-        memory=_memory_service(_DurableProcedureStore(tmp_path / "memory.bin")),
+        memory=_memory_service(SQLiteAdasExperienceStore(tmp_path / "experience.sqlite")),
         archive=SQLiteAgentDesignArchive(tmp_path / "adas.sqlite"),
         authority=first.authority,
     )
@@ -381,7 +366,7 @@ async def test_experience_survives_restart(tmp_path: Path) -> None:
 
     # Memory alone is not evidence: without the ADAS lineage nothing is trusted.
     orphaned = AdasExperienceMemory(
-        memory=_memory_service(_DurableProcedureStore(tmp_path / "memory.bin")),
+        memory=_memory_service(SQLiteAdasExperienceStore(tmp_path / "experience.sqlite")),
         archive=SQLiteAgentDesignArchive(tmp_path / "empty.sqlite"),
         authority=first.authority,
     )
