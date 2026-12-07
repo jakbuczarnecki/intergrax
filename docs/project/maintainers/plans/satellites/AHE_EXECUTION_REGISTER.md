@@ -51,9 +51,9 @@ G6/IIAC and freeze gates were not commissioned or reached for AHE.
 
 Package `intergrax/runtime/adaptive/agent_design_search/`: search (W1 and W2 controllers, trials, composition, stores), selection (W3), experience (W4), stopping, accounting and economics (W5) and promotion (W6) modules. W7 tooling: `scripts/qualification/ahe_w7/`.
 
-Added after the previous observation: W3 selection (PR #1063), W5 limits, stopping and economics (PR #1064), W4 experience (PR #1065) and W1 gap closure (PR #1069), all merged 2026-12-07. The `adas-tests` job passed on the observed SHA (588 passed, run 47859097078); the regression gate on the same SHA failed in `governance-fast` and `evol-x-b4-preflight`.
+Added after the previous observation: W3 selection (PR #1063), W5 limits, stopping and economics (PR #1064), W4 experience (PR #1065) and W1 gap closure (PR #1069), all merged 2026-12-07. The `adas-tests` job passed on `5617c23b5` (588 passed, run 47859097078); the regression gate on `5617c23b5` failed in `governance-fast` and `evol-x-b4-preflight`.
 
-Merged afterwards, also 2026-12-07: W6 (PRs #1114, #1131), W4/W5 durable stores (#1116), controller wiring (#1119, #1125), W7 tooling (#1118) and W2 (#1129, #1133). Independent review PASS is recorded in tickets T-IGX-291-A to 294-A, 305-A, 310-A and 311-A; T-IGX-300-A records none. A review PASS is not an acceptance. CI of the observed SHA was still queued at observation.
+Merged afterwards, also 2026-12-07: W6 (PRs #1114, #1131), W4/W5 durable stores (#1116), controller wiring (#1119, #1125), W7 tooling (#1118) and W2 (#1129, #1133). Independent review PASS is recorded in tickets T-IGX-291-A to 294-A, 305-A, 310-A and 311-A; T-IGX-300-A records none. A review PASS is not an acceptance. The four workflow runs listed for the observed SHA (boundary-gates, enterprise-debt-register, Enterprise audit, LLM adapters guard; runs 47899674985, 47899901628, 47899675260, 47899751278) completed as `startup_failure`; they give no test result.
 
 ### 3.2 Pull requests
 
