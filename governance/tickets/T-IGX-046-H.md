@@ -12,7 +12,7 @@ ARCH-FREEZE node PT-G01 (roadmap section 5.3): non-product gates with a seeded r
 | Direct-serving count (S7a) | DP-19; `PLAN_T-IGX-043-H.md` sections 4.D and 9 |
 | Importlib prefix check (S11) | DP-21; seam ledger `dynamic_import`; `PLAN_T-IGX-043-H.md` sections 4.E and 9 |
 
-The construction gate (S9) is not built: no tracked text names its constructor set. FRZ-BND-05 keeps the `RuntimeContext` scan of OD-AF-W3-BND05-01 variant A (`T-IGX-043-H`) and the FC-1 construction gate (`T-IGX-043-A`). Target branch: `development`. Sensitivity: NONPRODUCT.
+The construction gate (S9) was not part of this package; it is built under `T-IGX-211-A` (see the section below). FRZ-BND-05 keeps the `RuntimeContext` scan of OD-AF-W3-BND05-01 variant A (`T-IGX-043-H`) and the FC-1 construction gate (`T-IGX-043-A`). Target branch: `development`. Sensitivity: NONPRODUCT.
 
 ## Authorization
 
@@ -40,6 +40,10 @@ Plan section 9: one `uv run pytest` over the five new test files plus `test_seam
 ## Out of scope
 
 Product paths, `governance/architecture/seam_ledger.yaml`, `.github/`, `pyproject.toml`, `uv.lock`, FRZ and roadmap, the construction gate (S9), a package-to-tier classifier (TL-FIX-A), importlib seams outside `intergrax/applications/_shared` and the readiness scoreboard (Q-WB-07).
+
+## Construction gate S9 (delivered under T-IGX-211-A)
+
+Constructor set: `RuntimeContext(...)`, `RuntimeContext.build`, `NexusLoop(...)` over `intergrax/`, `agents/`, `applications/` (tests excluded), closed world with a reasoned allowlist: `tests/unit/architecture/test_rw_gates_construction_ownership.py`. The FRZ-BND-05 Tier-2 scan also detects the Nexus re-export. Independent review of `T-IGX-211-A` is pending.
 
 ## Implementer session
 
