@@ -39,6 +39,7 @@ from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
     compose_worker_artifact_services,
+    require_worker_retention_composition,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -147,6 +148,12 @@ def build_nexus_task_execution_registry(
         )
         if on_artifact_services is not None:
             on_artifact_services(services)
+    require_worker_retention_composition(
+        worker_registry,
+        production_mode=production_mode,
+        artifact_store=artifact_store,
+        audit=artifact_audit,
+    )
     return worker_registry
 
 

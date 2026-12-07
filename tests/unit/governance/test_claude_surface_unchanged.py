@@ -40,7 +40,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0d91fcd4 -> ef8dbe3b.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> 776ff286.  # noqa: E501
     # T-IGX-012-A (intentional): WAITING only without an unblocked step, marker-specific escalation dedup, mark-vector signature, 776ff286 -> 6c94db71.  # noqa: E501
-    "scripts/hooks/igx_stop_guard.py": "6c94db71169d76f84d5307396758271a967d5e80",
+    # T-IGX-012-A (intentional): F10, an owned waiting plan (only `- [!]` left) is not replaced, cleared or taken by another session, 6c94db71 -> 1e06b4c4.  # noqa: E501
+    "scripts/hooks/igx_stop_guard.py": "1e06b4c4ec538553105e24e0b954522bab2990a1",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.

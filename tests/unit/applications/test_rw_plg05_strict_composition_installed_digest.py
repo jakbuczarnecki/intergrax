@@ -128,7 +128,7 @@ def _wire_up_to_context_bootstrap(
     """Run the host wiring through its security bootstrap; return the loaded defense groups."""
     loaded = _stub_defense_entry_points(monkeypatch, (_spec(EP_SECURITY_DEFENSES),))
 
-    def _stop() -> None:
+    def _stop(**_kwargs: object) -> None:
         raise _StopWiring
 
     monkeypatch.setattr(environment_wiring, "bootstrap_application_context_catalog", _stop)
@@ -146,7 +146,7 @@ def test_rw_plg05_strict_host_wiring_refuses_altered_installed_plugin_file(
     admission = _installed_plugin_admission(monkeypatch, tmp_path, altered=True)
     loaded = _stub_defense_entry_points(monkeypatch, (_spec(EP_SECURITY_DEFENSES),))
 
-    def _stop() -> None:
+    def _stop(**_kwargs: object) -> None:
         raise _StopWiring
 
     monkeypatch.setattr(environment_wiring, "bootstrap_application_context_catalog", _stop)

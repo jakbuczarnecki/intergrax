@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from intergrax.hosting.control import HostedApplicationControlCoordinator
 from intergrax.hosting.shutdown import SystemMonotonicClock
 from intergrax.hosting.signals import PortableForegroundSignalAdapter
 from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueOutput
 from intergrax.tools.registry.wiring import ToolWiringContext
+
 from local_workspace_application.file_watcher import (
     FileSnapshot,
     FileWatcherCheckpoint,
@@ -63,17 +63,13 @@ def _sidecar_config(tmp_path: Path) -> FileWatcherSidecarConfig:
     return FileWatcherSidecarConfig(
         runtime_config=_runtime_config(tmp_path),
         poll_interval_seconds=1.0,
-        checkpoint_path=(
-            tmp_path / "data" / "file_watcher" / "checkpoint.json"
-        ).resolve(),
+        checkpoint_path=(tmp_path / "data" / "file_watcher" / "checkpoint.json").resolve(),
     )
 
 
 class _FakeMonotonicClock:
     def __init__(self, values: list[float] | None = None) -> None:
-        self._values = list(
-            values or [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]
-        )
+        self._values = list(values or [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0])
         self._index = 0
 
     def monotonic(self) -> float:
@@ -101,11 +97,7 @@ class _FakeSleeper:
         self.sleeps.append(seconds)
         if self._raise_on is not None and len(self.sleeps) == self._raise_on:
             raise RuntimeError("sleep boom")
-        if (
-            self._control is not None
-            and self._shutdown_after is not None
-            and len(self.sleeps) >= self._shutdown_after
-        ):
+        if self._control is not None and self._shutdown_after is not None and len(self.sleeps) >= self._shutdown_after:
             self._control.request_shutdown("test.stop")
 
 
@@ -262,12 +254,11 @@ class _RecordingLogger(logging.Logger):
         self.records.append(("error", str(msg), dict(kwargs.get("extra") or {})))
 
 
-def _enabled_settings(
-    tmp_path: Path, **overrides: object
-) -> LocalWorkspaceBackendSettings:
+def _enabled_settings(tmp_path: Path, **overrides: object) -> LocalWorkspaceBackendSettings:
     payload: dict[str, object] = {
         "file_watcher_enabled": True,
         "file_watcher_tenant_id": "tenant-a",
+        "file_watcher_principal_id": "operator-a",
         "file_watcher_workspace_id": "workspace-a",
         "file_watcher_collection_id": "collection-a",
         "allowed_read_roots": frozenset({str(tmp_path.resolve())}),
@@ -292,9 +283,7 @@ def _build_sidecar(
     clock: _FakeMonotonicClock | None = None,
     logger: logging.Logger | None = None,
 ) -> tuple[FileWatcherSidecar, HostedApplicationControlCoordinator, _FakeSignalBridge]:
-    resolved_control = control or HostedApplicationControlCoordinator(
-        clock=_UtcWallClock()
-    )
+    resolved_control = control or HostedApplicationControlCoordinator(clock=_UtcWallClock())
     bridge = signal_bridge or _FakeSignalBridge()
     sidecar = FileWatcherSidecar(
         config=_sidecar_config(tmp_path),
@@ -373,9 +362,7 @@ def test_restore_before_poll_detects_downtime_change(tmp_path: Path) -> None:
     )
     provider = _FakeSnapshotProvider([(current,)])
     runtime = FileWatcherRuntime(
-        config=_runtime_config(
-            tmp_path, debounce_seconds=10.0, max_batch_wait_seconds=30.0
-        ),
+        config=_runtime_config(tmp_path, debounce_seconds=10.0, max_batch_wait_seconds=30.0),
         snapshot_provider=provider,
         enqueuer=_FakeEnqueuer(),
     )
@@ -1013,9 +1000,7 @@ def test_production_signal_adapter_composition() -> None:
     assert api3.handlers[signal.SIGINT] is previous
 
 
-def test_disabled_composition_skips_kafka(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_disabled_composition_skips_kafka(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     called = {"kafka": False}
 
     def _boom() -> object:
@@ -1033,9 +1018,7 @@ def test_disabled_composition_skips_kafka(
     assert called["kafka"] is False
 
 
-def test_message_bus_not_enabled(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_message_bus_not_enabled(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     called = {"kafka": False}
 
     def _boom() -> object:
@@ -1067,9 +1050,7 @@ def test_message_bus_initialization_failure(
     )
     monkeypatch.setattr(
         "local_workspace_application.file_watcher.sidecar.create_local_workspace_kafka_message_bus",
-        lambda: (_ for _ in ()).throw(
-            RuntimeError("broker localhost:9092 redis://secret")
-        ),
+        lambda: (_ for _ in ()).throw(RuntimeError("broker localhost:9092 redis://secret")),
     )
     settings = _enabled_settings(tmp_path)
     result = run_local_workspace_file_watcher_sidecar(settings=settings)
@@ -1092,9 +1073,7 @@ def test_production_builder_uses_existing_boundaries(tmp_path: Path) -> None:
     assert isinstance(sidecar._sleeper, SystemFileWatcherSleeper)
     assert isinstance(sidecar._signal_bridge, PortableForegroundSignalAdapter)
     assert isinstance(sidecar._control, HostedApplicationControlCoordinator)
-    expected = (
-        Path(settings.data_home).resolve() / "data" / "file_watcher" / "checkpoint.json"
-    )
+    expected = Path(settings.data_home).resolve() / "data" / "file_watcher" / "checkpoint.json"
     assert sidecar._config.checkpoint_path == expected
     # ToolWiringContext.message_bus is the injected bus
     wiring = ToolWiringContext(message_bus=bus)  # type: ignore[arg-type]
@@ -1145,8 +1124,6 @@ def test_boundary_static_inspection() -> None:
         assert forbidden not in combined
 
     # time.sleep only inside SystemFileWatcherSleeper.sleep
-    run_method = sidecar_text.split("def run(self)", 1)[1].split(
-        "def _run_after_signals", 1
-    )[0]
+    run_method = sidecar_text.split("def run(self)", 1)[1].split("def _run_after_signals", 1)[0]
     assert "time.sleep" not in run_method
     assert "time.sleep(seconds)" in sidecar_text

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity
 from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueInput, MessageBusEnqueueOutput
 from intergrax.tools.providers.message_bus.service import message_bus_enqueue
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -36,6 +37,8 @@ def enqueue_background_ingest_job(
     job: LkwBackgroundIngestJob,
     *,
     run_id: str | None = None,
+    principal_id: str | None = None,
 ) -> MessageBusEnqueueOutput:
     params = build_background_ingest_enqueue_input(job, run_id=run_id)
-    return message_bus_enqueue(ctx, params)
+    identity = TaskExecutionIdentity(principal_id=principal_id) if principal_id else None
+    return message_bus_enqueue(ctx, params, identity=identity)

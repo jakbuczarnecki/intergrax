@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -23,7 +23,6 @@ from intergrax.runtime.background_execution.identity_persistence import (
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.runtime.vendor_knowledge.errors import (
     VendorKnowledgeError,
     VendorKnowledgeErrorCode,
@@ -104,6 +103,7 @@ def _job(
     trigger_delivery_id: str | None = None,
 ) -> VendorKnowledgeSyncJob:
     return VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -269,9 +269,7 @@ def test_worker_incremental_and_reconciliation_paths() -> None:
     recon = handler(
         tenant_id="tenant-1",
         run_id="run-1",
-        payload=encode_vendor_knowledge_sync_job(
-            _job(mode=KnowledgeSyncMode.RECONCILIATION, restart=True)
-        ),
+        payload=encode_vendor_knowledge_sync_job(_job(mode=KnowledgeSyncMode.RECONCILIATION, restart=True)),
         execution_identity=_execution_identity(),
     )
     assert recon.success is True

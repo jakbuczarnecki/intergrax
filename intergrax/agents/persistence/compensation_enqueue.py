@@ -11,10 +11,10 @@ from intergrax.agents.persistence.compensation_queue_store import (
     CompensationJob,
     CompensationQueueStore,
 )
+from intergrax.agents.persistence.side_effect_ledger import SideEffectLedger
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
-from intergrax.agents.persistence.side_effect_ledger import SideEffectLedger
 from intergrax.contracts.execution_identity import validate_task_id
 from intergrax.contracts.side_effect import CompensationRequest, SideEffectRecord
 from intergrax.tools.tool_execution_profile import (
@@ -103,7 +103,7 @@ async def enqueue_compensations_for_step_failure(
     compensation_queue: CompensationQueueStore | None = None,
     run_id: str = "",
     task_id: str = "",
-    tenant_id: str = "default",
+    tenant_id: str,
     agent_id: str = "",
 ) -> CompensationEnqueueResult:
     """
@@ -113,6 +113,8 @@ async def enqueue_compensations_for_step_failure(
     * ``manual`` → mark side effect failed; operator HITL follow-up.
     * ``read_only`` / ``none`` → no action.
     """
+    if not tenant_id.strip():
+        raise ValueError("tenant_id must be non-empty")
     result = CompensationEnqueueResult()
     if ledger is None:
         return result

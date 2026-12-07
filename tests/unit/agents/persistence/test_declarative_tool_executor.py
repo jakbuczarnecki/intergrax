@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.persistence.declarative_tool_executor import (
     CallableDeclarativeToolInvoker,
     DeclarativeToolInvokeResult,
@@ -45,6 +44,7 @@ async def test_declarative_executor_commits_on_success() -> None:
         actions=[{"tool_id": "email.send", "idempotency_key": key, "args": {"to": "a@example.com"}}],
         ledger=ledger,
         invoker=invoker,
+        tenant_id="default",
     )
     assert invoke_count == 1
     assert result.results[0].status == "success"
@@ -89,6 +89,7 @@ async def test_declarative_executor_skips_replay_without_invoke() -> None:
         ],
         ledger=ledger,
         invoker=invoker,
+        tenant_id="default",
     )
     assert invoke_count == 0
     assert result.results[0].status == "replay_skipped"
@@ -107,6 +108,7 @@ async def test_declarative_executor_surfaces_failed_invoke() -> None:
         actions=[{"tool_id": "email.send", "args": {}}],
         ledger=SideEffectLedger(),
         invoker=invoker,
+        tenant_id="default",
     )
     assert result.failed_tool_id == "email.send"
     assert result.results[0].error == "smtp_down"

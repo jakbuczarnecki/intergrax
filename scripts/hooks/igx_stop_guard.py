@@ -12,9 +12,9 @@ Hook mode (no arguments, Claude Code ``Stop`` event or Cursor native ``stop``, J
 * owner binding (T-IGX-177-A, T-IGX-012-A task-bounded autonomy): only ``start --session <id>`` (default: env
   ``CLAUDE_CODE_SESSION_ID``) or ``ExitPlanMode`` autostart binds the owner; a Stop event NEVER binds it. A plan
   without an owner is nobody's: it blocks no Claude Code session (events with a ``session_id``), and events of another
-  ``session_id`` are allowed silently. T-IGX-178-A: while the active plan has an unblocked open step, ``start`` of
-  another plan and ``stop`` are refused unless ``--session`` names the recorded owner or ``--takeover`` is given;
-  restarting the same plan keeps the owner;
+  ``session_id`` are allowed silently. T-IGX-178-A: while the active plan has an unblocked open step (F10: or, when
+  owned, any ``- [!]`` step), ``start`` of another plan and ``stop`` are refused unless ``--session`` names the
+  recorded owner or ``--takeover`` is given; restarting the same plan keeps the owner;
 * a step ``- [!] <step> - <reason>`` is blocked: not open for continuation and not done;
 * ``WAITING:`` passes only when no unblocked open step remains (the plan stays active); with one it is blocked once
   (``waited`` = signature; the identical WAITING again passes). Mark a waiting step ``- [!] <step> - waiting: <who>``;
@@ -50,7 +50,7 @@ checkout never sees that checkout's plan; ``CLAUDE_PROJECT_DIR`` is used only wh
 
 Autostart (``PostToolUse`` hook, argument ``autostart``): only ``ExitPlanMode`` starts a plan (the user accepted it
 in Plan Mode = explicit go-ahead): a multi-step checkbox plan (at least two steps, one open) becomes the active plan
-bound to the event ``session_id`` when no live plan exists in that checkout and the plan was not stopped by the
+bound to the event ``session_id`` when no held plan exists in that checkout and the plan was not stopped by the
 Operator. Writing never starts a plan: for ``Write``/``Edit``/``MultiEdit`` of ``agent-env/plans/<name>.md`` the model
 only gets a one-line ``prepared, NOT started`` context (plus the plan's ``Mandate:`` check result); there is no pending
 state and no blocked stop for an unstarted plan. Cursor: the generic guard is not registered there, so no autostart.
@@ -470,9 +470,24 @@ def _live_plan(root: Path) -> Path | None:
         return None
 
 
+def _held_plan(root: Path) -> Path | None:
+    """The active plan no other session may take (F10): the live plan, or an owned plan with any unfinished step
+    (``- [ ]`` or ``- [!]``), so an owner waiting on a blocker keeps it. An unbound waiting plan stays nobody's."""
+    live = _live_plan(root)
+    if live is not None:
+        return live
+    try:
+        loaded = read_plan(root) if (root / ACTIVE).is_file() else None
+        if loaded is None or not loaded[0].is_file() or not _load_state(root).get("owner"):
+            return None
+        return loaded[0] if any(not done for done, _ in loaded[1]) else None
+    except (OSError, ValueError):
+        return None
+
+
 def _conflict(root: Path, plan: Path | None, session: str, takeover: bool) -> str:
     """Why ``start``/``stop`` may not replace or clear the live plan of another session (empty when allowed)."""
-    live = _live_plan(root)
+    live = _held_plan(root)
     if live is None or takeover:
         return ""
     owner = str(_load_state(root).get("owner") or "")
@@ -790,8 +805,8 @@ def autostart_decide(root: Path, data: dict) -> dict | None:
     if not candidates:
         return None
     session = str(data.get("session_id") or "")
-    if _live_plan(root) is not None:
-        return None  # never take over (or re-announce) a plan that still has open steps
+    if _held_plan(root) is not None:
+        return None  # never take over (or re-announce) a plan that still has open or owned waiting steps
     for plan in candidates:
         if not plan.is_file():
             continue

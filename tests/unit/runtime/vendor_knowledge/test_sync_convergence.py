@@ -12,18 +12,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest
-from pydantic import ValidationError
-
 import intergrax.runtime.vendor_knowledge as vk
+import pytest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
 from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskQueue,
     DocumentStoreTaskWorker,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
 from intergrax.runtime.vendor_knowledge import sync_jobs, sync_task, sync_worker
 from intergrax.runtime.vendor_knowledge.models import KnowledgeCursor
 from intergrax.runtime.vendor_knowledge.sync_coordinator import VendorKnowledgeSyncCoordinator
@@ -52,6 +50,7 @@ from intergrax.runtime.vendor_knowledge.sync_task import (
     owner_id_for_sync_run,
     register_vendor_knowledge_sync_handler,
 )
+from pydantic import ValidationError
 from tests.unit.runtime.vendor_knowledge._sync_fakes import (
     IdempotentRecordingSink,
     RecordingBindingService,
@@ -71,11 +70,7 @@ def _sha(value: str) -> str:
 def _class_defs(module_name: str, class_name: str) -> list[str]:
     path = _PACKAGE / f"{module_name}.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    return [
-        node.name
-        for node in tree.body
-        if isinstance(node, ast.ClassDef) and node.name == class_name
-    ]
+    return [node.name for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
 
 
 def _assign_targets(module_name: str, name: str) -> list[str]:
@@ -104,17 +99,11 @@ def test_exactly_one_job_model_and_schema_definition() -> None:
     assert _class_defs("sync_jobs", "VendorKnowledgeSyncJob") == ["VendorKnowledgeSyncJob"]
     assert _class_defs("sync_task", "VendorKnowledgeSyncJob") == []
     assert _class_defs("sync_worker", "VendorKnowledgeSyncJob") == []
-    assert _assign_targets("sync_jobs", "VENDOR_KNOWLEDGE_SYNC_TASK_NAME") == [
-        "VENDOR_KNOWLEDGE_SYNC_TASK_NAME"
-    ]
-    assert _assign_targets("sync_jobs", "VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA") == [
-        "VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA"
-    ]
+    assert _assign_targets("sync_jobs", "VENDOR_KNOWLEDGE_SYNC_TASK_NAME") == ["VENDOR_KNOWLEDGE_SYNC_TASK_NAME"]
+    assert _assign_targets("sync_jobs", "VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA") == ["VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA"]
     assert _assign_targets("sync_task", "VENDOR_KNOWLEDGE_SYNC_TASK_NAME") == []
     assert _assign_targets("sync_task", "VENDOR_KNOWLEDGE_SYNC_JOB_SCHEMA") == []
-    assert _class_defs("sync_worker", "VendorKnowledgeSyncWorkerOutput") == [
-        "VendorKnowledgeSyncWorkerOutput"
-    ]
+    assert _class_defs("sync_worker", "VendorKnowledgeSyncWorkerOutput") == ["VendorKnowledgeSyncWorkerOutput"]
     assert _class_defs("sync_task", "VendorKnowledgeSyncWorkerOutput") == []
 
 
@@ -133,6 +122,7 @@ def test_application_dispatcher_and_handler_use_canonical_contract() -> None:
     queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
     dispatcher = VendorKnowledgeSyncDispatcher(queue)
     job = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -222,6 +212,7 @@ def test_application_adapter_schedules_continuation_with_delivery_id() -> None:
         sleeper=lambda _: None,
     )
     job = VendorKnowledgeSyncJob(
+        origin_principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-1",
@@ -264,9 +255,7 @@ def test_legacy_run_id_payload_rejected() -> None:
         "restart": False,
     }
     with pytest.raises((ValidationError, ValueError)):
-        decode_vendor_knowledge_sync_job(
-            json.dumps(legacy, separators=(",", ":"), sort_keys=True).encode("utf-8")
-        )
+        decode_vendor_knowledge_sync_job(json.dumps(legacy, separators=(",", ":"), sort_keys=True).encode("utf-8"))
 
 
 @pytest.mark.unit
@@ -287,6 +276,7 @@ def test_standalone_runtime_uses_same_job_format() -> None:
     )
     assert isinstance(runtime.scheduler, VendorKnowledgeSyncScheduler)
     handle = runtime.scheduler.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-runtime",
@@ -342,8 +332,14 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
         retry_delays_seconds=(),
         sleeper=lambda _: None,
     )
-    worker = DocumentStoreTaskWorker(queue, registry, claim_limit=4, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = DocumentStoreTaskWorker(
+        queue,
+        registry,
+        claim_limit=4,
+        identity_persistence=wire_background_execution_identity_persistence(document_store=store),
+    )
     start = dispatcher.enqueue_incremental(
+        principal_id="user-1",
         tenant_id="tenant-1",
         binding_id="binding-1",
         operation_id="op-lkw",
@@ -355,9 +351,7 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
     assert first is not None
     assert first.status.value == "SUCCEEDED"
     assert first.output is not None
-    out1 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(
-        json.loads(first.output.decode("utf-8"))
-    )
+    out1 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(first.output.decode("utf-8")))
     assert out1.has_more is True
     assert out1.delivery_id is not None
     assert out1.continuation_task_id is not None
@@ -372,9 +366,7 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
     assert cont is not None
     assert cont.status.value == "SUCCEEDED"
     assert cont.output is not None
-    out2 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(
-        json.loads(cont.output.decode("utf-8"))
-    )
+    out2 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(cont.output.decode("utf-8")))
     assert out2.has_more is False
     assert out2.delivery_id is not None
     assert out1.delivery_id != out2.delivery_id

@@ -71,14 +71,14 @@ def build_routing_context_from_runtime(
     invocation_usage: AcpInvocationUsageView | None = None,
 ) -> RoutingContext:
     """
-    Build a routing snapshot from runtime fields and optional request metadata.
+      Build a routing snapshot from runtime fields and optional request metadata.
 
-  When explicit values are omitted, known metadata keys and budget meters are used.
+    When explicit values are omitted, known metadata keys and budget meters are used.
     """
     meta = dict(metadata or {})
     resolved_task_class = task_class or _meta_str(meta, "task_class", "capability")
     resolved_agent_id = agent_id or _meta_str(meta, "agent_id")
-    resolved_tenant = tenant_id or _meta_str(meta, "tenant_id") or "default"
+    resolved_tenant = tenant_id or _meta_str(meta, "tenant_id") or ""
     resolved_step = step_index
     if resolved_step is None:
         raw_step = meta.get("step_index")
@@ -124,14 +124,10 @@ def refresh_llm_routing_context(
         agent_id=agent_id if agent_id is not None else snapshot.agent_id,
         step_index=step_index if step_index is not None else snapshot.step_index,
         budget_degrade_active=(
-            budget_degrade_active
-            if budget_degrade_active is not None
-            else snapshot.budget_degrade_active
+            budget_degrade_active if budget_degrade_active is not None else snapshot.budget_degrade_active
         ),
         budget_limits=budget_limits if budget_limits is not None else snapshot.budget_limits,
-        invocation_usage=(
-            invocation_usage if invocation_usage is not None else snapshot.invocation_usage
-        ),
+        invocation_usage=(invocation_usage if invocation_usage is not None else snapshot.invocation_usage),
         metadata=merged_metadata,
     )
     context = build_routing_context_from_runtime(
