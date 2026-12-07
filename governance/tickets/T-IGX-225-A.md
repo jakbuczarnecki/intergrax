@@ -12,6 +12,7 @@ Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final canonical roadmap correction)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (final correction review fix)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (ticket renumber)
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (acceptance and SSOT cut-over)
 
 ## Lifecycle state
 
@@ -37,9 +38,13 @@ Validation and review results for the final SHA are recorded in the PR descripti
 Consolidate the SFX roadmap into one candidate product roadmap with requirement trace, progress register, Operator
 decision register and source register; add navigation notes to the existing SFX documents. The correction replaces
 the R1 and R2 graphs with one canonical outcome-unit graph, records the Operator decisions D1-D5 as later scoped
-supersession, and adds the closed source register with the cut-over contract. The set stays CANDIDATE and is not
-activated: the SFX master plan stays the only normative plan. No ADR is accepted, nothing is signed, no gate or status
-is passed and nothing is authorized.
+supersession, and adds the closed source register with the cut-over contract.
+
+Second Operator order (chat, "SCENARIO-FACTORY-X final roadmap acceptance, publication and SSOT cut-over",
+2026-12-07): record the acceptance and F-01..F-04, make the limited finalization, perform the source-of-truth cut-over
+and merge PR #1057 after the applicable checks, through an allowed path only. PR #1057 was merged at the qualified candidate `a30e14cf4` before this finalization (2026-12-07T15:49:09Z, merge `be5f4150b`) with the set still CANDIDATE; a follow-up performs acceptance and cut-over, and merging it is the Operator's act.
+No ADR is accepted, nothing is signed, no gate is passed, and no execution mandate or product implementation is
+authorized.
 
 ## Test contract
 
@@ -59,9 +64,13 @@ is passed and nothing is authorized.
 - `docs/project/maintainers/qualification/scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md`
 - `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
 - `docs/project/capabilities/plan/SCENARIO_FACTORY.md`
+- `docs/project/capabilities/README.md`
+- `docs/project/maintainers/qualification/scenario_factory_x/SFX_WBS.md`
+- `docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md`
 - `governance/tickets/T-IGX-225-A.md`
 
 ## Out of scope
 
-The SFX master plan file (its blob is a recorded II-W0-06 source binding). Product code, tests, scripts, execution environment, mandates, other programs, any gate or package closure, merge.
-Publication needs independent qualification and a separate Operator consent.
+The SFX master plan file (its blob is a recorded II-W0-06 source binding). Product code, tests, scripts, execution environment, mandates, other programs, any gate or package closure.
+Merge is authorized by the second Operator order after the applicable checks and is performed only through an allowed
+path; this ticket itself authorizes nothing.

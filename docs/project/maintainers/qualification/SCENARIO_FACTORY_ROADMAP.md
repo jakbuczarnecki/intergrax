@@ -1,12 +1,12 @@
-# SCENARIO-FACTORY-X product roadmap (CANDIDATE canonical entry)
+# SCENARIO-FACTORY-X product roadmap (canonical entry)
 
-**Status: CANDIDATE. Not accepted. Authorizes nothing.**
+**Status: ACCEPTED. Active once `development` contains the finalization change that adds OD-SFX-ROADMAP-ACCEPTANCE.md (the follow-up to PR #1057), on `development` and every ref cut from it; a candidate for activation until then. Authorizes no work.**
 
-**Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
 This document states WHAT SFX must deliver. A mandate states what is authorized; the shared Execution Environment states how work is carried out ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)). Preparing, reviewing, merging or accepting this document starts no work. `IMPLEMENTATION_AUTHORIZED = NO`.
 
-Companion documents of the set: [requirement trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) · [progress register](SCENARIO_FACTORY_PROGRESS_REGISTER.md) · [Operator decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) · [source register and cut-over contract](SCENARIO_FACTORY_SOURCE_REGISTER.md). Evidence dossier: [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md).
+Companion documents of the set: [requirement trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) · [progress register](SCENARIO_FACTORY_PROGRESS_REGISTER.md) · [Operator decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) · [source register and cut-over contract](SCENARIO_FACTORY_SOURCE_REGISTER.md). Acceptance: [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md). Evidence dossier: [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md).
 
 Baseline of every status in the set: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source.
 
@@ -129,7 +129,7 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 | Gate | Class | Conditions |
 |---|---|---|
 | ARCH-FREEZE CLOSED | External gate (inside GATE-SFX-ENTRY) | Owned by [ARCH-FREEZE](ARCH_FREEZE_ROADMAP.md). Not confirmed closed at the baseline |
-| GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed. A further accepted but not yet adopted dependency is recorded in section 3.4 |
+| GATE-SFX-ENTRY | External gate of every unit except the pre-implementation item SFX-U38 | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed; PF-3 settled (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, result recorded); PF-4 settled (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner; a matching digest is no evidence of restricted access). PF-3 and PF-4 are open (F-04). A further accepted but not yet adopted dependency is recorded in section 3.4 |
 | GATE-SEF-CONSUME | External gate of the units that consume SEF-X (assisted and delegated handoff, agentic reference runs) | ADR-SEF-001 Accepted; OD-SEF-04 (FSM to ticket binding) resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01); dispositions of C-SEF-01, C-SEF-02 and C-SEF-03 (MP §3.3-§3.4) |
 | GATE-SFX-FULL | Final certification, evaluated by SFX-U36; never an entry condition | REF-1 (full scope with three-way matching), REF-2, REF-3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X mechanisms (GATE-SEF-CONSUME including GATE-SEF-FULL and SEF scoped B6); HO-1..7 green; network restriction proven (C-SEF-02). Scaffold-only runs do not count |
 | Internal demo gate | Qualification of demonstration use | Satisfied by the SFX-U18 evidence; sandbox POC packaging only; not factory certification |
@@ -532,8 +532,8 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | OD-SFX-07 (accuracy threshold judged in SFX-U29) |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P12-01: Deterministic baseline then agentic run; 100% of exceptions routed; extraction accuracy on the truth set measured and reported; negative tests malformed PDF, duplicate invoice, injection in invoice text, budget overrun<br>R2-W7-01: Assisted mode: REF1-O-01..08 each reported `PASS` or `FAIL` with source and evidence references<br>D3: Duplicate, quantity and value mismatch detection; VAT validation from fixture rules; missing purchase order escalated; prompt-injection protection; full source traceability; independent replay; no real ERP effect; classification `NOT PRODUCTION` |
-| Evidence | SFX-P12-01: evidence bundle at SHA<br>R2-W7-01: REF1-O tests; ref-1 bundle<br>D3: section 6.1 definition of done |
+| Acceptance | SFX-P12-01: Deterministic baseline then agentic run; 100% of exceptions routed; actual extraction accuracy on the reference set measured and reported (F-01); negative tests malformed PDF, duplicate invoice, injection in invoice text, budget overrun<br>R2-W7-01: Assisted mode: REF1-O-01..08 are all `PASS` (8/8), each with source and evidence references<br>F-01: The measured accuracy value, data source, truth set, measurement method and traceability of the result are kept; the OD-SFX-07 target is not required here and is mandatory in SFX-U29<br>F-02: Reporting a verdict does not accept the unit; `FAIL`, `INSUFFICIENT_EVIDENCE`, `BLOCKED_POLICY` and `BLOCKED_ENVIRONMENT` never count as a pass<br>D3: Duplicate, quantity and value mismatch detection; VAT validation from fixture rules; missing purchase order escalated; prompt-injection protection; full source traceability; independent replay; no real ERP effect; classification `NOT PRODUCTION` |
+| Evidence | SFX-P12-01: evidence bundle at SHA<br>R2-W7-01: REF1-O tests; ref-1 bundle<br>F-01: accuracy measurement record (value, data source, truth set, method, trace)<br>F-02: eight oracle verdicts with source and evidence references<br>D3: section 6.1 definition of done |
 | Historical | SFX-P12-01, R2-W7-01 |
 | Requirements | REQ-SFX-010, REQ-SFX-036, REQ-SFX-042, REQ-R2-001, REQ-R2-013 |
 | Reporting waves | W7 |
@@ -718,7 +718,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | OD-SFX-07 |
 | Qualification | SFX-U15 |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P12-01: REF-1 acceptance of the reference annex: extraction accuracy at or above the OD-SFX-07 target; 100% of exceptions routed; both engineering modes; stops at `ADMISSION_DOSSIER_READY`<br>D3: Three-way match: the receipt is required before a match is complete; REF1-O-01..08 re-reported with the receipt |
+| Acceptance | SFX-P12-01: REF-1 acceptance of the reference annex: extraction accuracy at or above the OD-SFX-07 target; 100% of exceptions routed; both engineering modes; stops at `ADMISSION_DOSSIER_READY`<br>D3: Three-way match: the receipt is required before a match is complete; all eight oracles REF1-O-01..08 are `PASS` (8/8) with the receipt (section 6.2: everything of 6.1, plus three-way matching) |
 | Evidence | SFX-P12-01: evidence bundle at SHA; tokens per invoice, p50 and p95 latency, cost per run<br>D3: REF1-O bundle with receipt fixtures |
 | Historical | SFX-P12-01 |
 | Requirements | REQ-SFX-010, REQ-SFX-036, REQ-SFX-042, REQ-R2-013 |
@@ -871,6 +871,8 @@ Obligations common to every unit: qualification is independent of implementation
 | Reporting waves | W8 |
 | Owner | Operator (closure); SFX product (publication) |
 
+REQ-SFX-053 is listed for traceability only (F-03): it is not an acceptance or closure criterion of this unit, and SFX implements no publication procedure.
+
 ## 5. Milestones, critical paths and reporting waves
 
 ### 5.1 Milestones
@@ -880,7 +882,7 @@ M1-M5 are milestones of SFX only. They are not gates of another programme and no
 | Milestone | Name | Reached when these units are accepted | Meaning |
 |---|---|---|---|
 | M1 | Core Product Foundation | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06 | Contracts, durable records, service and offline CLI, source intake, discovery to measurable specification, approvable blueprint |
-| M2 | REF-1 ASSISTED SANDBOX POC | SFX-U19 | First business proof, `ASSISTED`, human HO-2 submit |
+| M2 | REF-1 ASSISTED SANDBOX POC | SFX-U19 | First business proof, `ASSISTED`, human HO-2 submit; REF1-O-01..08 all `PASS` (8/8, F-02) and the measured extraction accuracy reported (F-01) |
 | M3 | REF-1 BOUNDED AUTONOMOUS POC | SFX-U25 | Grant-bounded improvement mission |
 | M4 | Full Qualification | SFX-U36 | Full REF-1, REF-2, REF-3, GEN, autonomy, security, multi-candidate improvement, API, CLI, MCP, Web and IDE parity, reporting, ROI and evidence, usability, performance, portability, independent qualification |
 | M5 | SCENARIO-FACTORY-X CLOSED | SFX-U37 | Programme closure; not production admission |
@@ -942,7 +944,7 @@ Business behaviour required: REF1-O-01..08, duplicate detection, quantity and va
 
 Verdict values: `PASS`, `FAIL`, `INSUFFICIENT_EVIDENCE`, `BLOCKED_POLICY`, `BLOCKED_ENVIRONMENT`. Input and verification definitions of the oracles: [R2 REF/GEN plan](scenario_factory_x/r2/SFX_R2_REF_GEN_EVALUATION_PLAN.md).
 
-**Definition of done:** all eight oracles reported with `PASS`/`FAIL` and source and evidence references; repeatable fixtures; code and business verdicts separate; the authorized human HO-2 submit logged; mission, goal, blueprint, code and run SHAs or digests pinned; a reviewable evidence bundle; independent LAB replay; label `NOT PRODUCTION`; no invented cost, accuracy, time or ROI figure.
+**Definition of done:** all eight oracles REF1-O-01..08 are `PASS` (8/8), each with source and evidence references; reporting alone does not reach M2, and `FAIL`, `INSUFFICIENT_EVIDENCE`, `BLOCKED_POLICY` and `BLOCKED_ENVIRONMENT` never count as a pass (F-02); the actual extraction accuracy on the reference set measured and reported with the value, data source, truth set, measurement method and traceability of the result (F-01; reaching the OD-SFX-07 target is mandatory in SFX-U29, not here); repeatable fixtures; code and business verdicts separate; the authorized human HO-2 submit logged; mission, goal, blueprint, code and run SHAs or digests pinned; a reviewable evidence bundle; independent LAB replay; label `NOT PRODUCTION`; no invented cost, accuracy, time or ROI figure.
 
 **STOP conditions:** missing GATE-SFX-ENTRY or GATE-SEF-CONSUME; unknown acceptance truth; a real ERP effect; missing provenance; unauthorized automatic submit; budget or scope change; tenant isolation failure; GEN content exposure; any L3 or production claim.
 
@@ -1017,7 +1019,7 @@ Hard invariants: zero unauthorized tool actions, cross-tenant reads, leaked secr
   - any accidental exposure before the SFX-U32 reveal is recorded, and the Operator decides whether a new GEN set must be written by a new independent author;
   - after the reveal any change to the factory (code, templates, prompts, configuration or composition) requires re-running the **full GEN set plus REF-1..3** at the new SHA; partial re-runs are not valid evidence and superseded results are kept for audit;
   - REF and GEN results are reported separately, as are the two engineering modes;
-  - the [seal](scenario_factory_x/SFX_GEN_SET_SEAL.md) proves integrity, **not confidentiality**; restricted custody is required before the SFX-U32 reveal.
+  - the [seal](scenario_factory_x/SFX_GEN_SET_SEAL.md) proves integrity, **not confidentiality**; restricted custody is required before the SFX-U32 reveal and, as the open condition PF-4 (F-04), before GATE-SFX-ENTRY can be reached.
 - Performance and efficiency M-1..M-9 and mission metrics AUTO-01..12, measured at a pinned SHA in a recorded environment with artifacts, baselines at the time-to-scenario baseline (SFX-U38) and at benchmarking (SFX-U34); an unobserved value is `INSUFFICIENT_EVIDENCE` ([metrics](scenario_factory_x/design/SFX_METRICS.md), definitions PROPOSED).
 - ACT-N11 / ECAP / IIAC re-bind after every post-freeze wave; independent product qualification by a party that did not implement.
 
@@ -1040,7 +1042,7 @@ The product does not change, by default, the shared Execution Environment: no ch
 
 | Item | State and effect |
 |---|---|
-| Toolkit v0 (SFX-P4-A01, A02) | Published proposal-only (L1) guidance; stays as published; the Operator walkthrough is open (SFX-U28) |
+| Toolkit v0 (SFX-P4-A01, A02) | Published proposal-only (L1) guidance; stays as published; the Operator walkthrough is open (SFX-U28; condition PF-3 of GATE-SFX-ENTRY, F-04) |
 | SFX-P4-B01, SFX-P4-B02 | Superseded for this requirement by D1; IDs, provenance and original scope kept in the [source register](SCENARIO_FACTORY_SOURCE_REGISTER.md#3-historical-unit-disposition-58-r1-and-37-r2); not implemented and not marked implemented; successor SFX-U28 |
 | SFX-P10-08 (toolkit v1) | Carried by SFX-U28; its dependency on SFX-P4-B01 is removed |
 | OD-SFX-03 | Scoped supersession: `agent-env/` skills, rules and agents are no longer the required offline front door of toolkit v1; the offline CLI and the live MCP surface stay |
@@ -1066,7 +1068,7 @@ No price, SLA or ROI value is claimed. Platform IP and client deliverables are s
 
 SFX is closed only when all hold:
 
-1. Every applicable requirement in the [trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) has its acceptance met with evidence at a pinned SHA.
+1. Every applicable requirement in the [trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) has its acceptance met with evidence at a pinned SHA. REQ-SFX-053 is not an active functional product requirement (F-03) and adds no closure criterion for SFX.
 2. GATE-SFX-FULL is green (section 3.2), including full REF-1 with three-way matching (SFX-U29), REF-2, REF-3 and GEN.
 3. Bounded autonomy is demonstrated (SFX-U25) with grant evidence that shows no HO bypass (SFX-U22), and the R1 and R2 traceability replay is green with 0 unmapped critical (SFX-U36).
 4. ECAP is done per wave and IIAC is activated per stage (OD-SFX-09); the ECAP/IIAC re-bind (ACT-N11, OD-SFX-06 and OD-SFX-09) is recorded, which requires C-ECAP-01 to be resolved (OD-ECAP-16).
@@ -1092,7 +1094,7 @@ The binding parts, their ranges and their precedence are fixed only by the [sour
 | References, metrics, security, admission (§12-§14) | Sections 6, 8, 1.3 |
 | Open decisions and conflicts (§16) | [Decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 3.3 |
 | Ticket names per wave, per-unit writer and test-run rules, role names and separation-of-duties procedure (§10) | Procedural. Owned by the shared Execution Environment (Layer A). The product requirement that qualification is independent of implementation stays (sections 1.3, 8.2) |
-| Worktrees, branch and push procedure, safe publication (§15.3; **REQ-SFX-053**) | Procedural, kept traceable: REQ-SFX-053 remains in the trace. Layer A source of current practice: [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (branch safety, autonomy) and [`igx-worktree`](../../../../agent-env/skills/igx-worktree/SKILL.md). Coverage per MP §15.3 check: section 12.1 |
+| Worktrees, branch and push procedure, safe publication (§15.3; **REQ-SFX-053**) | Procedural; `HISTORICAL` from activation (F-03). REQ-SFX-053 remains in the trace and is not an active functional product requirement of SFX. Safe publication, worktrees, upstream control, remote branch protection, push, merge, required checks and independent publication verification belong to Layer A. Source of current practice: [`intergrax-core.md`](../../../../agent-env/rules/intergrax-core.md) (branch safety, autonomy) and [`igx-worktree`](../../../../agent-env/skills/igx-worktree/SKILL.md). Coverage per MP §15.3 check and open findings: section 12.1 |
 | Pre-freeze publication classification (§15.1, §15.2) | Historical record of W0-W2 |
 | Revision history, plan verification, plan frontmatter (§17, tail) | Historical |
 
@@ -1100,21 +1102,23 @@ No session organization, delegation, model choice, context management, ticket se
 
 ### 12.1 REQ-SFX-053 coverage in Layer A
 
-Comparison of the MP §15.3 checks with the Layer A text at the base of this set. It records coverage; it adds no procedure.
+Comparison of the MP §15.3 checks with the Layer A text at the base of this set. It records coverage; it adds no procedure. MP §15.3 is traceability material (historical scope and expected safeguards), not a local SFX orchestration mechanism (F-03). F-03 removes no repository safeguard, governance rule or required check.
 
 | MP §15.3 check | Layer A coverage |
 |---|---|
 | Isolated worktree outside the repository; main checkout not written | Covered (`intergrax-core.md`, `igx-worktree`) |
 | Remove only one's own worktree | Covered (`igx-worktree`) |
-| No overwrite of an existing remote branch | Partly: force push is reserved to a human; no prior remote-branch check is stated |
-| Upstream stays on the integration branch (explicit refspec, no upstream change, verified afterwards) | Not found |
+| No overwrite of an existing remote branch | Partly: force push is reserved to a human; no prior remote-branch check is stated (LA-SFX-01, OPEN) |
+| Upstream stays on the integration branch (explicit refspec, no upstream change, verified afterwards) | Not found (LA-SFX-02, OPEN) |
 | Ticket gate is not skipped | Covered for implementers (`agent-env/agents/igx-implementer.md`) |
 | Pull request head equals the reviewed commit and required checks are finished before merge | Covered by the guarded merge (`agent-env/skills/igx-autonomy/SKILL.md`) |
-| The Operator merges | Differs: Layer A allows a guarded agent merge for eligible paths; protected paths stay with a human |
+| The Operator merges | Differs: Layer A allows a guarded agent merge for eligible paths; protected paths stay with a human (LA-SFX-03, OPEN) |
+
+`LA-SFX-01..03` are open findings owned by the Layer A (shared Execution Environment) owner. They are not solved by this set and add no SFX unit, criterion or gate.
 
 ## 13. Source contradictions and review findings
 
-`RESOLVED` means settled in the candidate model by a recorded decision; it takes normative effect only at activation. Until then the master plan governs.
+`RESOLVED` means settled in the accepted model by a recorded decision; it takes normative effect once `development` contains the finalization change that adds the acceptance record. Until then the master plan governs.
 
 ### 13.1 Source contradictions
 
@@ -1138,10 +1142,10 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 |---|---|---|---|
 | B-01 | Two overlapping target graphs | One acyclic graph with typed dependencies; all 95 historical IDs have a disposition | Section 4; source register §3 |
 | B-02 | IDE toolkit changed the shared environment | Isolated product toolkit (D1) | Section 9; SFX-U28 |
-| B-03 | No complete cut-over to one source of truth | Closed source register and cut-over contract; not activated | Source register |
+| B-03 | No complete cut-over to one source of truth | Closed source register and cut-over contract; accepted, active once `development` contains the finalization change that adds the acceptance record | Source register |
 | B-04 | Ambiguous REF-1 scope | Assisted POC and full business qualification (D3) | Sections 6.1, 6.2 |
 | B-05 | Assisted and autonomous paths mixed | Separate units and milestones (D4); R2-W7-01 split | Sections 5, 7; SFX-U19, SFX-U25 |
-| N-01 | REQ-SFX-053 and Layer A gaps | Requirement kept; three gaps stated; MP §15.3 stays a binding annex for them until closed | Section 12.1; source register |
+| N-01 | REQ-SFX-053 and Layer A gaps | Requirement kept for traceability, not an active product requirement (F-03); MP §15.3 is `HISTORICAL`; gaps LA-SFX-01..03 open with the Layer A owner | Section 12.1; source register |
 | N-02 | Normativity of preserved R2 versus PROPOSED headers | Class per source | Source register §2 |
 | N-03 | Historical and current blob and SHA bindings | Listed | Source register §2.2 |
 | N-04 | Independent review | Not claimed here: it belongs to the reviewer | none |
