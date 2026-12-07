@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, FastAPI, HTTPException, status
-
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
+
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.proof_summary import attach_lkw_proof_summary_metadata
 from local_workspace_application.serving.run_artifact_metadata import ensure_run_artifact_bundle_metadata
@@ -26,7 +26,7 @@ class LocalWorkspaceRunService:
 
     async def run_task(self, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
         metadata = dict(body.metadata)
-        if body.tenant_id and "tenant_id" not in metadata:
+        if "tenant_id" not in metadata:
             metadata["tenant_id"] = body.tenant_id
         task = Task(
             tenant_id=body.tenant_id,
@@ -54,7 +54,7 @@ class LocalWorkspaceRunService:
             metadata,
             task_result=result,
             runtime_event_persistence=self.runtime_event_persistence,
-            tenant_id=body.tenant_id or "default",
+            tenant_id=task.tenant_id,
         )
         attach_lkw_proof_summary_metadata(
             metadata,

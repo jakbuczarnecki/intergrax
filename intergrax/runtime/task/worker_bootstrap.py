@@ -6,9 +6,7 @@
 from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
-from typing import Optional, Tuple  # noqa: F401, UP035
-
-from celery import Celery
+from typing import TYPE_CHECKING, Optional, Tuple  # noqa: F401, UP035
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
@@ -60,6 +58,9 @@ from intergrax.runtime.execution.durable_execution_wiring import (
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
+
+if TYPE_CHECKING:
+    from celery import Celery
 
 
 def build_nexus_task_execution_registry(
@@ -221,6 +222,9 @@ def create_nexus_celery_worker_app(
         artifact_audit=artifact_audit,
         on_artifact_services=on_artifact_services,
     )
+
+    # Celery is an optional dependency; only this composition root needs it.
+    from celery import Celery
 
     app = Celery(app_name, broker=broker_url, backend=backend_url)
     app.conf.task_always_eager = task_always_eager

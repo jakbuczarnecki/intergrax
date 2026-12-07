@@ -15,7 +15,8 @@ from intergrax.contracts.evaluation_contracts import (
     EvalScenario,
 )
 from intergrax.eval.eval_result import EvalResult
-from intergrax.runtime.architecture.evaluation_assets import GoldenDatasetAsset
+from intergrax.runtime.adaptive.governance_pipeline import validate_evaluation_assets_bundle
+from intergrax.runtime.architecture.evaluation_assets import EvaluationAssetBundle, GoldenDatasetAsset
 from intergrax.runtime.architecture.evaluation_scenario_loader import (
     load_scenario_library_dataset,
 )
@@ -171,3 +172,16 @@ def test_r004_blank_revision_and_bad_code_sha_rejected() -> None:
     payload["code_sha"] = "not-a-sha"
     with pytest.raises(ValidationError, match="code_sha"):
         EvalRun.model_validate(payload)
+
+
+def test_r002_asset_bundle_admission_requires_a_bound_content_digest() -> None:
+    unbound = GoldenDatasetAsset(dataset_id="g", version="1", storage_ref="x")
+
+    assert validate_evaluation_assets_bundle(EvaluationAssetBundle(datasets=[unbound])) is False
+    bound = EvaluationAssetBundle(datasets=[unbound.bind_content(b"row")])
+    assert validate_evaluation_assets_bundle(bound) is True
+
+
+def test_r002_golden_dataset_asset_rejects_a_malformed_content_digest() -> None:
+    with pytest.raises(ValidationError, match="content_digest"):
+        GoldenDatasetAsset(dataset_id="g", version="1", storage_ref="x", content_digest="latest")

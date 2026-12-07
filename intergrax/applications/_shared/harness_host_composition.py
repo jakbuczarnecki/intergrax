@@ -10,7 +10,7 @@ Tier-3 authors MUST use ``HarnessHostRuntime.execution`` — not this module.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_orchestration_application_wiring_target import (
@@ -141,7 +141,10 @@ def resolve_harness_host_runtime_event_persistence(
     store = runtime.observability.runtime_event_store
     if store is not None:
         return store
-    return _require_internal_composition(runtime).runtime_event_persistence
+    return cast(
+        RuntimeEventPersistence | None,
+        _require_internal_composition(runtime).runtime_event_persistence,
+    )
 
 
 def bootstrap_harness_host_platform(

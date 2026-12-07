@@ -33,7 +33,7 @@ def test_local_workspace_backend_run():
     with TestClient(app) as client:
         response = client.post(
             f"{_PREFIX}/run",
-            json={"message": "hello", "capability": "local.workspace.search"},
+            json={"tenant_id": "default", "message": "hello", "capability": "local.workspace.search"},
         )
     assert response.status_code == 200
     assert response.json().get("state") == "completed"

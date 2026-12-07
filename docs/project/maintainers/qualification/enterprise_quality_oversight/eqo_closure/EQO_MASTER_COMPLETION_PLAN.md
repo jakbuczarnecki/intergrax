@@ -1,5 +1,7 @@
 # EQO master completion plan (index)
 
+> **Archived.** Historical provenance only; no instruction below is in force. The product entry for this work is the [Enterprise Campaign roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md) with its [closure criteria](../../ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md).
+
 Canonical execution plan: Cursor plan `eqo_closure_master_7499b85e.plan.md` (v2).
 
 ## Machine registries

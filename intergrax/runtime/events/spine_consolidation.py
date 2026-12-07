@@ -149,6 +149,12 @@ PLATFORM_KIND_CATALOG: Final[dict[str, PlatformKindEntry]] = {
         ops_hint="ops:alert",
         retention_class=RetentionClass.AUDIT,
     ),
+    "platform.diagnostic.trace": PlatformKindEntry(
+        kind="platform.diagnostic.trace",
+        phase=ExecutionPhase.STEP_EXECUTION,
+        ops_hint="ops:diagnostic",
+        retention_class=RetentionClass.DEBUG,
+    ),
 }
 
 
@@ -205,9 +211,7 @@ def build_platform_signal_event(
         phase=phase or entry.phase,
         severity=severity,
         correlation_id=correlation_id or task_id,
-        parent_event_id=(
-            validate_event_id(parent_event_id) if parent_event_id is not None else None
-        ),
+        parent_event_id=(validate_event_id(parent_event_id) if parent_event_id is not None else None),
         payload=body,
     )
 
