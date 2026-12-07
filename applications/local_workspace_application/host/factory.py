@@ -4,6 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from functools import wraps
 from pathlib import Path
 from typing import Any, cast
 
@@ -35,6 +39,7 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
 )
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
@@ -46,6 +51,8 @@ from intergrax.runtime.observability.operator_wiring import (
 from starlette.middleware.cors import CORSMiddleware
 
 from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHarnessHostRuntimeComposition,
+    LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostRuntimeComposition,
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
@@ -85,7 +92,44 @@ from local_workspace_application.serving.workspace_routes import (
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.request_principal import build_request_principal_binding
 
+_composing: ContextVar[list[LocalWorkspaceHarnessHostRuntimeComposition]] = ContextVar("lkw_composing")
 
+
+def _release_on_failed_composition[**P](compose: Callable[P, FastAPI]) -> Callable[P, FastAPI]:
+    """Close an already built host runtime when composition fails, so the process can exit."""
+
+    @wraps(compose)
+    def _compose(*args: P.args, **kwargs: P.kwargs) -> FastAPI:
+        built: list[LocalWorkspaceHarnessHostRuntimeComposition] = []
+        token = _composing.set(built)
+        try:
+            return compose(*args, **kwargs)
+        except BaseException:
+            for composition in built:
+                composition.close()
+            raise
+        finally:
+            _composing.reset(token)
+
+    return _compose
+
+
+def _close_host_runtime_on_shutdown(app: FastAPI, composition: LocalWorkspaceHarnessHostRuntimeComposition) -> None:
+    """Release host runtime workers and the continuation file once the application lifespan ends."""
+    inner = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def _lifespan(target: FastAPI) -> AsyncIterator[Any]:
+        try:
+            async with inner(target) as state:
+                yield state
+        finally:
+            composition.close()
+
+    app.router.lifespan_context = _lifespan
+
+
+@_release_on_failed_composition
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -130,6 +174,7 @@ def create_local_workspace_backend_app(
         notification_adapter=host_notification_adapter,
         agent_contract_authority=agent_contract_authority,
     )
+    _composing.get().append(harness_host_runtime)
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
     runtime = harness_host_runtime.runtime
@@ -167,6 +212,9 @@ def create_local_workspace_backend_app(
         compensation_queue_store=runtime.compensation_queue_store,
         idempotency_store=runtime.reliability.idempotency_store,
     )
+    side_effect_authorization = runtime.env_wiring.composition.meaningful_side_effect_authorization
+    if env.execution_mode is ExecutionMode.STRICT and side_effect_authorization is None:
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_side_effect_authorization_missing")
     lkw_task_enricher = build_lkw_combined_task_enricher(
         env,
         default_capability=cast(str, manifest.default_capability),
@@ -181,6 +229,7 @@ def create_local_workspace_backend_app(
             tenant_id=host_tenant_id,
             idempotency_store=runtime.reliability.idempotency_store,
             tool_life_execution_recovery=runtime.tool_life_execution_recovery,
+            meaningful_side_effect_authorization=side_effect_authorization,
         ),
     )
     lkw_host_execution = runtime.execution
@@ -457,4 +506,5 @@ def create_local_workspace_backend_app(
     app.state.lkw_host_readiness = resolved_readiness
     app.state.lkw_task_executor = lkw_task_executor
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
+    _close_host_runtime_on_shutdown(app, harness_host_runtime)
     return app

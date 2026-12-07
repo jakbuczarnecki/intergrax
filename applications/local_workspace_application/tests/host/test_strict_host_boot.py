@@ -1,0 +1,153 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The real strict LKW process host composes from configuration, with no authority or memory bypass.
+
+The only substitution is the document database server: a durable file-backed store stands in for
+MongoDB behind the product's own document store resolver.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from secrets import token_bytes, token_hex
+
+import pytest
+from fastapi.testclient import TestClient
+from intergrax.applications._shared import declarative_tool_wiring, harness_host_runtime
+from intergrax.contracts.execution_continuation import ExecutionContinuationError
+from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+
+from local_workspace_application.host import factory
+from local_workspace_application.host.background_worker_main import (
+    activate_local_workspace_reference_production_authority,
+)
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationStateError,
+)
+from local_workspace_application.host.continuation_state import (
+    main as initialize_continuation_state,
+)
+from local_workspace_application.host.main import create_local_workspace_process_app
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.workspaces import document_store_factory
+
+_ADMISSION_THREAD = "dependency-admission-boundary"
+
+
+@pytest.fixture
+def strict_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    store = SqliteFileDocumentStore(tmp_path / "documents.sqlite", cursor_secret=token_bytes(32))
+    monkeypatch.setattr(document_store_factory, "resolve_managed_workspace_document_store", lambda *a, **k: store)
+    monkeypatch.chdir(tmp_path)
+    for name, value in {
+        "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET": token_hex(32),
+        "INTERGRAX_LLM_PROVIDER": "ollama",
+        "INTERGRAX_QDRANT_URL": "http://localhost:6333",
+        "INTERGRAX_SANDBOX_ROOT": str(tmp_path / "sandbox"),
+        "LOCAL_WORKSPACE_VECTOR_STORE": "qdrant",
+        "LOCAL_WORKSPACE_HOST_TENANT_ID": "lkw-boot-tenant",
+        "LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT": "http://127.0.0.1:4318/v1/logs",
+        "LOCAL_WORKSPACE_API_CONTINUATION_STATE_FILE": str(tmp_path / "continuation" / "api.json"),
+    }.items():
+        monkeypatch.setenv(name, value)
+    return tmp_path
+
+
+def _boot() -> object:
+    settings = LocalWorkspaceBackendSettings.from_env()
+    composition, _ = activate_local_workspace_reference_production_authority(settings)
+    return create_local_workspace_process_app(process_composition=composition, settings=settings)
+
+
+def _admission_threads() -> set[threading.Thread]:
+    return {thread for thread in threading.enumerate() if thread.name == _ADMISSION_THREAD}
+
+
+def test_strict_process_host_boots_and_releases_its_resources(strict_configuration: Path) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+    before = _admission_threads()
+
+    app = _boot()
+    with TestClient(app) as client:
+        assert client.get("/openapi.json").status_code == 200
+
+    assert _admission_threads() <= before
+    # The single-writer lock was released: a restarted process composes on the same file.
+    with TestClient(_boot()):
+        pass
+
+
+def test_strict_task_tool_invoker_carries_the_host_side_effect_authorization(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+    build_enricher = factory.build_lkw_combined_task_enricher
+    build_invoker = declarative_tool_wiring.build_declarative_invoker_for_application_host
+    invoker_factories: list[Callable[[], object]] = []
+    invoker_arguments: list[dict[str, object]] = []
+
+    def _enricher(*args: object, **kwargs: object) -> object:
+        invoker_factories.append(kwargs["declarative_tool_invoker_factory"])
+        return build_enricher(*args, **kwargs)
+
+    def _invoker(*args: object, **kwargs: object) -> object:
+        invoker_arguments.append(kwargs)
+        return build_invoker(*args, **kwargs)
+
+    monkeypatch.setattr(factory, "build_lkw_combined_task_enricher", _enricher)
+    monkeypatch.setattr(declarative_tool_wiring, "build_declarative_invoker_for_application_host", _invoker)
+
+    with TestClient(_boot()):
+        invoker = invoker_factories[0]()
+        declarative_tool_wiring.close_declarative_catalog_tool_invoker(invoker)
+
+    assert isinstance(
+        invoker_arguments[0]["meaningful_side_effect_authorization"], MeaningfulSideEffectAuthorizationPort
+    )
+
+
+def test_strict_host_refuses_without_continuation_file_configuration(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_API_CONTINUATION_STATE_FILE", "")
+
+    with pytest.raises(LocalWorkspaceContinuationStateError, match="api_continuation_state_file_missing"):
+        _boot()
+
+
+def test_strict_host_refuses_an_uninitialized_continuation_file(strict_configuration: Path) -> None:
+    with pytest.raises(LocalWorkspaceContinuationStateError, match="api_continuation_state_file_not_initialized"):
+        _boot()
+
+
+def test_failed_composition_leaves_no_thread_that_keeps_the_process_alive(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+
+    def _fail(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("late composition failure")
+
+    before = _admission_threads()
+    monkeypatch.setattr(harness_host_runtime, "materialize_host_orchestration_backend", _fail)
+
+    with pytest.raises(RuntimeError, match="late composition failure"):
+        _boot()
+
+    assert _admission_threads() <= before
+
+
+def test_continuation_initialization_never_overwrites_and_files_are_per_process(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+    with pytest.raises(ExecutionContinuationError, match="already exists"):
+        initialize_continuation_state(["api"])
+
+    shared = str(strict_configuration / "continuation" / "api.json")
+    monkeypatch.setenv("LOCAL_WORKSPACE_WORKER_CONTINUATION_STATE_FILE", shared)
+    with pytest.raises(LocalWorkspaceContinuationStateError, match="state_file_shared"):
+        initialize_continuation_state(["worker"])

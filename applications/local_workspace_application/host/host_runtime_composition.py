@@ -20,16 +20,25 @@ from intergrax.applications._shared.harness_registry_authority import (
 )
 from intergrax.applications._shared.llm_resolver import resolve_environment_llm_adapter
 from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
+from intergrax.applications._shared.production_execution_continuation_store import (
+    SerializedSealExecutionContinuationStateStore,
+)
 from intergrax.applications._shared.production_process_composition import ProductionProcessComposition
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
+from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
@@ -69,6 +78,15 @@ class LocalWorkspaceHarnessHostRuntimeComposition:
     environment: ApplicationEnvironmentProfile
     document_store: DocumentStore
     runtime: HarnessHostRuntime
+    continuation_state_store: ExecutionContinuationStateStore | None = None
+
+    def close(self) -> None:
+        """Stop the harness runtime workers and release the single-writer continuation file."""
+        try:
+            self.runtime.close()
+        finally:
+            if isinstance(self.continuation_state_store, SerializedSealExecutionContinuationStateStore):
+                self.continuation_state_store.close()
 
 
 def build_local_workspace_host_environment(
@@ -153,6 +171,7 @@ def build_local_workspace_harness_host_runtime(
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
     notification_adapter: NotificationAdapter | None = None,
     agent_contract_authority: ContractAuthority | None = None,
+    execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
 ) -> LocalWorkspaceHarnessHostRuntimeComposition:
     """Compose harness host runtime with one tenant authority and configured providers."""
     if registry_projection is None:
@@ -171,6 +190,11 @@ def build_local_workspace_harness_host_runtime(
         idempotency_db_path if idempotency_db_path is not None else Path(settings.idempotency_db_path)
     )
     resolved_host_runtime = host_runtime or LocalWorkspaceHostRuntimeComposition()
+    resolved_continuation = execution_continuation_state_store
+    if resolved_continuation is None and resolved_environment.execution_mode is ExecutionMode.STRICT:
+        resolved_continuation = open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        )
     runtime = build_harness_host_runtime(
         resolved_manifest,
         resolved_environment,
@@ -190,6 +214,7 @@ def build_local_workspace_harness_host_runtime(
         disable_human_decision_persistence=True,
         llm_adapter=resolve_environment_llm_adapter(resolved_environment, tenant_id=resolved_tenant.tenant_id),
         agent_contract_authority=agent_contract_authority,
+        execution_continuation_state_store=resolved_continuation,
         memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),
     )
     return LocalWorkspaceHarnessHostRuntimeComposition(
@@ -197,6 +222,7 @@ def build_local_workspace_harness_host_runtime(
         environment=resolved_environment,
         document_store=resolved_document_store,
         runtime=runtime,
+        continuation_state_store=resolved_continuation,
     )
 
 

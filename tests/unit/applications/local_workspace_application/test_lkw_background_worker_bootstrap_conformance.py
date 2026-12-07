@@ -57,6 +57,10 @@ from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
     build_local_workspace_worker_bootstrap_diagnostics,
 )
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
@@ -612,11 +616,21 @@ def test_worker_bootstrap_diagnostic_and_worker_runtime_share_canonical_document
         registry_projection=projection,
         settings=settings,
         document_store=resolved_once,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
     worker_runtime = _build_worker_diagnostic_runtime(
         registry_projection=projection,
         settings=settings,
         document_store=resolved_once,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
 
     diagnostic_read = build_diagnostic_read_service(
@@ -671,11 +685,16 @@ async def test_worker_bootstrap_b6_failure_problem_visible_via_worker_read_side(
         registry_projection=projection,
         settings=settings,
         document_store=document_store,
+        environment_profile=environment_profile,
+        agent_contract_authority=None,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.WORKER
+        ),
     )
     read_service = build_diagnostic_read_service(
         resolve_host_diagnostic_read_dependencies(worker_runtime),
     )
-    listed = read_service.list_problems(tenant_id=environment_profile.profile_id)
+    listed = read_service.list_problems(tenant_id=settings.host_tenant_id)
     assert listed.total_count == 1
 
 
