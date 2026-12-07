@@ -1,0 +1,28 @@
+# T-IGX-236-A | AHE W1 and W2-B01 decision package and register status
+
+Mandate: governance/mandates/M-004.yaml
+Implementer session: local_2d444bf3-5ad6-47ba-a147-d4f175d43f80
+
+## Scope
+
+Test the adaptive and ADAS suites on `development` after PRs 1063, 1064, 1065 and 1069; write one decision package for
+the W1 and W2-B01 certification authority; set the execution register to the post-merge status. No product code, no
+review, no merge, no acceptance, certification or disposition.
+
+## Test contract
+
+- `uv run pytest tests/acceptance/adaptive tests/unit/runtime/adaptive tests/integration/runtime/adaptive tests/unit/applications/test_adaptive_feature_flag_gate.py tests/unit/applications/test_adaptive_orchestration_merge_strategy.py`
+
+## Lifecycle state
+
+in_review
+
+## Write set
+
+- `governance/tickets/T-IGX-236-A.md`
+- `docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md`
+- `docs/project/maintainers/qualification/ahe_w1/W1_W2B01_DECISION_PACKAGE.md`
+
+## Review
+
+pending
