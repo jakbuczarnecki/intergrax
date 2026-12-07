@@ -1,4 +1,4 @@
-# T-IGX-297-A — EC-17 W2 item replay and EC probe records
+# T-IGX-372-A — EC-17 W2 item replay and EC probe records
 
 Mandate: governance/mandates/M-003.yaml
 Implementer session: local_2f9a9667-c71f-4b3a-8e66-5259632a21cc
@@ -14,7 +14,9 @@ probes at a named revision, and record the outcome of each item as evidence or a
 
 ## Write set
 
-- `governance/tickets/T-IGX-297-A.md`
+- `governance/tickets/T-IGX-372-A.md`
+- `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/EC17_RECORD.md`
+- `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/RESULTS.json`
 - `scripts/qualification/ec_evidence_reuse.py`
 - `tests/unit/qualification/test_ec_evidence_reuse.py`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/w2-01/RUN_MANIFEST.json`
