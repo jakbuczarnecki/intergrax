@@ -1,0 +1,41 @@
+# T-IGX-213-A | SCENARIO-FACTORY-X canonical product roadmap consolidation (documentation only)
+
+Traceability record only: it carries no mandate and no approval and authorizes nothing. Origin: direct Operator order in
+chat (SCENARIO-FACTORY-X canonical product roadmap consolidation, 2026-12-07), for this documentation work only.
+M-000 is not used.
+Implementer session: igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1
+
+## Lifecycle state
+
+draft
+
+## Scope
+
+Consolidate the SFX roadmap into one candidate product roadmap with requirement trace, progress register and Operator
+decision register; add navigation notes to the existing SFX documents. The SFX master plan stays the only normative
+plan. No requirement, decision, ADR, gate, status or authorization change.
+
+## Test contract
+
+- `uv run python scripts/docs/check_docs_domain_pairs.py`
+- `uv run python -m scripts.governance.roadmap_neutrality`
+- `uv run python -m scripts.governance.igx_gov ticket`
+- `git diff --check`
+
+## Write set
+
+- `docs/project/maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md`
+- `docs/project/maintainers/qualification/SCENARIO_FACTORY_REQUIREMENT_TRACE.md`
+- `docs/project/maintainers/qualification/SCENARIO_FACTORY_PROGRESS_REGISTER.md`
+- `docs/project/maintainers/qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md`
+- `docs/project/maintainers/qualification/scenario_factory_x/SFX_INDEX.md`
+- `docs/project/maintainers/qualification/scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md`
+- `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
+- `docs/project/capabilities/plan/SCENARIO_FACTORY.md`
+- `governance/tickets/plans/SFX-MASTER-PLAN.md` (navigation note only)
+- `governance/tickets/T-IGX-213-A.md`
+
+## Out of scope
+
+Product code, tests, scripts, execution environment, mandates, other programs, any gate or package closure, merge.
+Publication needs independent qualification and a separate Operator consent.
