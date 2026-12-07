@@ -1,0 +1,113 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+
+"""Strict-host composition of post-run governance from the host's own authorities."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from intergrax.runtime.governance.history_evaluator import HistoryAwareEvaluator
+from intergrax.runtime.governance.history_policy_config import HistoryPolicyConfig
+from intergrax.runtime.governance.policy_actions import (
+    AlertingPolicyAction,
+    BlockingPolicyAction,
+    LoggingPolicyAction,
+)
+from intergrax.runtime.governance.post_run_governance_binding import (
+    PostRunGovernanceBinding,
+    compose_post_run_governance_binding,
+)
+from intergrax.runtime.governance.production_governance_composition import (
+    ProductionGovernanceInputs,
+)
+from intergrax.runtime.governance.sqlite_execution_metrics_store import (
+    SQLiteExecutionMetricsStore,
+)
+from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
+from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
+from intergrax.runtime.replay.persisted_trace_event_store import PersistedRunTraceEventStore
+from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
+from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.replay.service import ReplayService
+from intergrax.runtime.replay.sqlite_replay_store import (
+    SQLiteReplayArtifactStore,
+    SQLiteRunRecordStore,
+)
+
+from governed_contractor_application.host.governed_contractor_host_runtime_composition import (
+    resolve_production_runtime_policy_bundle_from_settings,
+)
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+
+STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW = 20
+
+
+@dataclass(frozen=True, slots=True)
+class StrictPostRunGovernancePaths:
+    """Explicit durable database files; there is no default and no in-memory mode."""
+
+    trace_db_path: Path
+    run_record_db_path: Path
+    metrics_db_path: Path
+
+    def __post_init__(self) -> None:
+        for name in ("trace_db_path", "run_record_db_path", "metrics_db_path"):
+            value = getattr(self, name)
+            if not isinstance(value, Path):
+                raise ValueError(f"strict post-run governance requires {name} as a Path")
+            text = str(value).strip()
+            if text in ("", ".", ":memory:") or text.lower().startswith("file:"):
+                raise ValueError(f"strict post-run governance requires an on-disk {name}")
+
+
+def compose_strict_post_run_governance_binding(
+    settings: GovernedContractorBackendSettings,
+    *,
+    tenant_id: str,
+    paths: StrictPostRunGovernancePaths,
+    replay_policy_config: ExecutionPolicyConfig,
+    history_policy_config: HistoryPolicyConfig,
+) -> PostRunGovernanceBinding:
+    """Compose one tenant-bound binding.
+
+    ``paths.trace_db_path`` must be the trace database the host loop writes.
+    Thresholds come only from the two policy configs supplied by the caller.
+    """
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        raise ValueError("strict post-run governance requires tenant_id")
+    if not isinstance(paths, StrictPostRunGovernancePaths):
+        raise ValueError("strict post-run governance requires StrictPostRunGovernancePaths")
+    if not isinstance(history_policy_config, HistoryPolicyConfig):
+        raise ValueError("strict post-run governance requires history_policy_config")
+    policy_bundle = resolve_production_runtime_policy_bundle_from_settings(settings)
+    run_record_store = SQLiteRunRecordStore(str(paths.run_record_db_path), tenant_id=tenant_id)
+    replay_engine = ReplayEngine(
+        run_record_store,
+        PersistedRunTraceEventStore(SQLiteRunTraceStore(paths.trace_db_path)),
+        SQLiteReplayArtifactStore(str(paths.run_record_db_path), tenant_id=tenant_id),
+    )
+    return compose_post_run_governance_binding(
+        ProductionGovernanceInputs(
+            policy_bundle=policy_bundle,
+            replay_service=ReplayService(replay_engine),
+            metrics_engine=ExecutionMetricsEngine(),
+            history_evaluator=HistoryAwareEvaluator(history_policy_config),
+            replay_policy_config=replay_policy_config,
+            metrics_store=SQLiteExecutionMetricsStore(
+                str(paths.metrics_db_path),
+                tenant_id=tenant_id,
+            ),
+            actions=(LoggingPolicyAction(), AlertingPolicyAction(), BlockingPolicyAction()),
+            history_window=STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW,
+        ),
+        run_record_store=run_record_store,
+    )
+
+
+__all__ = [
+    "STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW",
+    "StrictPostRunGovernancePaths",
+    "compose_strict_post_run_governance_binding",
+]

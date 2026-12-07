@@ -27,6 +27,8 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `intergrax/runtime/replay/policy.py`
 - `intergrax/runtime/replay/policy_config.py`
 - `tests/unit/runtime/replay/test_execution_policy_block.py`
+- `applications/governed_contractor_application/host/strict_post_run_governance_composition.py`
+- `applications/governed_contractor_application/tests/host/test_strict_post_run_governance_composition.py`
 
 ## Lifecycle state
 
