@@ -21,12 +21,17 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasEvalComparisonReference,
     AdasEvalRunReference,
     AdasExecutionReference,
+    AdasScenarioOutput,
     AgentCandidateEvaluationResult,
     AgentDesignObjective,
     SearchSelectionOutcome,
     adas_eval_comparison_id,
     adas_eval_profile_ref,
     derive_adas_evaluation,
+)
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasScenarioDispatch,
+    AdasScenarioResult,
 )
 
 
@@ -38,6 +43,12 @@ class AdasArmOutput:
     final_response: str
     configuration_digest: str
     tokens_consumed: float | None
+    scenario_outputs: tuple[AdasScenarioResult, ...] = ()
+
+    def output_for(self, scenario_id: str) -> str:
+        if not self.scenario_outputs:
+            return self.final_response
+        return {item.scenario_id: item.final_response for item in self.scenario_outputs}[scenario_id]
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +59,8 @@ class ComparativeEvaluation:
     baseline_run: EvalRun
     candidate_run: EvalRun
     comparison: EvalComparison
+    baseline_outputs: tuple[AdasScenarioOutput, ...]
+    candidate_outputs: tuple[AdasScenarioOutput, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +104,24 @@ class AgentCandidateEvaluator:
         dispatched = {"task_input": task_input}
         return all(scenario.input_payload == dispatched for scenario in self._dataset.scenarios)
 
+    def scenario_dispatches(self, task_input: str) -> tuple[AdasScenarioDispatch, ...] | None:
+        """Inputs to run per scenario; empty when one task input covers all, None when an input cannot run."""
+        if self.dispatches_every_scenario_input(task_input):
+            return ()
+        dispatches: list[AdasScenarioDispatch] = []
+        for scenario in self._dataset.scenarios:
+            value = scenario.input_payload.get("task_input")
+            if set(scenario.input_payload) != {"task_input"} or not isinstance(value, str) or not value.strip():
+                return None
+            dispatches.append(AdasScenarioDispatch(scenario_id=scenario.scenario_id, task_input=value))
+        return tuple(dispatches)
+
+    def _outputs(self, arm: AdasArmOutput) -> tuple[AdasScenarioOutput, ...]:
+        return tuple(
+            AdasScenarioOutput(scenario_id=item.scenario_id, output_text=arm.output_for(item.scenario_id))
+            for item in self._dataset.scenarios
+        )
+
     def evaluate(
         self,
         *,
@@ -124,12 +155,16 @@ class AgentCandidateEvaluator:
             baseline_run=baseline_run,
             candidate_run=candidate_run,
             comparison=comparison,
+            baseline_outputs=self._outputs(baseline),
+            candidate_outputs=self._outputs(candidate),
         )
 
     def _run(self, tenant_id: str, arm: AdasArmOutput) -> EvalRun:
         def observed_output(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
             # Nothing is measured per scenario: unknown, not zero. Arm totals are accounted by the ledger.
-            return EvalSubjectOutput(output_text=arm.final_response, cost=None, latency_ms=None, tokens=None)
+            return EvalSubjectOutput(
+                output_text=arm.output_for(scenario.scenario_id), cost=None, latency_ms=None, tokens=None
+            )
 
         return execute_eval_run(
             dataset=self._dataset,

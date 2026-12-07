@@ -35,6 +35,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalRevisionRef,
     EvalRun,
     EvalScenario,
+    text_digest,
 )
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.eval.eval_comparison import compare_eval_runs
@@ -1882,6 +1883,15 @@ def infer_w1_terminal_evidence_outcome(
     return W1TerminalEvidenceOutcome.STATIC_PRE_EXECUTION_REJECTION
 
 
+class AdasScenarioOutput(BaseModel):
+    """Output text of one evaluated scenario; its digest is the one the eval run recorded."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    scenario_id: str
+    output_text: str
+
+
 class AgentCandidateEvidenceBundle(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1938,6 +1948,9 @@ class AgentCandidateEvidenceBundle(BaseModel):
     eval_dataset: EvalDataset | None = None
     baseline_eval_run: EvalRun | None = None
     candidate_eval_run: EvalRun | None = None
+    objective: AgentDesignObjective | None = None
+    baseline_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
+    candidate_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
 
     @model_validator(mode="after")
     def _evaluation_refs_resolve_to_embedded_runs(self) -> Self:
@@ -2000,6 +2013,40 @@ class AgentCandidateEvidenceBundle(BaseModel):
             ):
                 raise ValueError("evaluation references do not resolve to the embedded eval runs")
             _require_values_follow_run(result, dataset, run)
+        return self
+
+    @model_validator(mode="after")
+    def _persisted_objective_matches_digest(self) -> Self:
+        objective = self.objective
+        if objective is None:
+            return self
+        digest = hashlib.sha256(canonical_json_bytes(objective.model_dump(mode="json"))).hexdigest()
+        if self.objective_digest != digest:
+            raise ValueError("objective does not match objective_digest")
+        if (
+            objective.objective_id != self.objective_id
+            or objective.tenant_id != self.tenant_id
+            or objective.workspace_id != self.workspace_id
+            or objective.dataset_content_digest != self.dataset_content_digest
+            or objective.baseline.baseline_configuration_digest != self.baseline_configuration_digest
+        ):
+            raise ValueError("objective does not belong to this evidence bundle")
+        return self
+
+    @model_validator(mode="after")
+    def _persisted_outputs_match_run_digests(self) -> Self:
+        for outputs, run in (
+            (self.baseline_scenario_outputs, self.baseline_eval_run),
+            (self.candidate_scenario_outputs, self.candidate_eval_run),
+        ):
+            if outputs is None:
+                continue
+            if run is None:
+                raise ValueError("scenario outputs require their eval run")
+            recorded = sorted((item.scenario_id, item.output_digest) for item in run.telemetry)
+            persisted = sorted((item.scenario_id, text_digest(item.output_text)) for item in outputs)
+            if persisted != recorded:
+                raise ValueError("scenario outputs do not match the eval run output digests")
         return self
 
     @field_validator("objective_digest", "dataset_content_digest")
@@ -2230,6 +2277,9 @@ def compute_evidence_bundle_digest(bundle: AgentCandidateEvidenceBundle) -> str:
         "eval_dataset",
         "baseline_eval_run",
         "candidate_eval_run",
+        "objective",
+        "baseline_scenario_outputs",
+        "candidate_scenario_outputs",
     )
     for key in binding_keys:
         if payload.get(key) is None:

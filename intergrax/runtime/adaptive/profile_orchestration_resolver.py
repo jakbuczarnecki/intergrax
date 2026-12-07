@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from intergrax.contracts.host_profile_slices import OrchestrationProfile
+from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionRecord
 
 
@@ -30,6 +31,10 @@ def apply_orchestration_profile_version(
     long_running_enabled = payload.get("long_running_enabled")
     if isinstance(long_running_enabled, bool):
         updates["long_running_enabled"] = long_running_enabled
+
+    merge_strategy = payload.get("merge_strategy")
+    if isinstance(merge_strategy, str) and merge_strategy in {item.value for item in MergeStrategy}:
+        updates["merge_strategy"] = merge_strategy
 
     if not updates:
         return base_profile

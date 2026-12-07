@@ -1066,6 +1066,9 @@ def test_c06_eight_adas_contract_field_inventories() -> None:
             "eval_dataset",
             "baseline_eval_run",
             "candidate_eval_run",
+            "objective",
+            "baseline_scenario_outputs",
+            "candidate_scenario_outputs",
             "sealed",
         },
         AdasW1SelectionAccountingEvidence: {
