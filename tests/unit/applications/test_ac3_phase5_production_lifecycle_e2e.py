@@ -19,22 +19,27 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_models import (
+    AgentUpgradeOutcome,
     BindAgentRequest,
     BuildApplicationRevisionRequest,
     BuildRevisionResult,
     InstallAgentRequest,
     SetAgentEnablementRequest,
     UpdateAgentBindingRequest,
+    UpgradeAgentRequest,
 )
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
 from intergrax.agent_distribution.agent_project_metadata import AgentProjectMetadata
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
+from intergrax.agent_distribution.binding_service import BindingService
 from intergrax.agent_distribution.catalog import (
     AgentCatalogEntry,
     CatalogProviderKind,
     CatalogSourceIdentity,
+)
+from intergrax.agent_distribution.control_plane_governance import (
+    StaticApplicationEnvironmentTenantResolver,
 )
 from intergrax.agent_distribution.dependency import RepositoryDependencyDeclaration
 from intergrax.agent_distribution.deployment import DeploymentInstanceState
@@ -50,13 +55,16 @@ from intergrax.agent_distribution.in_memory_stores import (
     InMemoryApplicationAgentBindingStore,
 )
 from intergrax.agent_distribution.installation_service import InstallationService
-from intergrax.agent_distribution.binding_service import BindingService
 from intergrax.agent_distribution.materialization import (
     MaterializationInput,
     MaterializationOutput,
 )
 from intergrax.agent_distribution.materialization_service import (
     RuntimeMaterializationService,
+)
+from intergrax.agent_distribution.runtime_context_staging import (
+    RUNTIME_LOCK_MANIFEST_FILENAME,
+    directory_content_digest,
 )
 from intergrax.agent_distribution.runtime_graph_service import (
     CandidateRuntimeGraphBuilder,
@@ -66,10 +74,6 @@ from intergrax.agent_distribution.runtime_revision import (
     RuntimeRevisionState,
 )
 from intergrax.agent_distribution.runtime_revision_service import RuntimeRevisionService
-from intergrax.agent_distribution.runtime_context_staging import (
-    RUNTIME_LOCK_MANIFEST_FILENAME,
-    directory_content_digest,
-)
 from intergrax.agent_distribution.trust import (
     AgentInstallationTrustRecord,
     AgentQualificationEvidenceKind,
@@ -81,8 +85,15 @@ from intergrax.applications._shared.harness_host_runtime import (
 from intergrax.applications._shared.harness_registry_authority import (
     HarnessHostRegistryAuthorityError,
 )
+from intergrax.applications._shared.product_manifest_registry import (
+    iter_product_manifests,
+)
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
+)
+from intergrax.applications._shared.production_platform_persistence import (
+    resolve_harness_host_profile_persistence_kwargs_from_composition,
+    resolve_reference_production_strict_host_environment,
 )
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
@@ -106,20 +117,20 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
+from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.core.qualification import QualificationStatus
-from intergrax.agent_distribution.control_plane_governance import (
-    StaticApplicationEnvironmentTenantResolver,
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    backing_execution_continuation_state_store,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
+from intergrax.runtime.governance.decision_requirement_policy import (
+    decision_governed_side_effect_requirement_policy,
+)
+from testing_support.agent_distribution.install_contract_authority_fixtures import (
+    declared_contract_for,
+    package_contract_authority_record,
 )
 from testing_support.agent_platform_dependency_resolver import (
     make_identity_dependency_resolver,
@@ -130,14 +141,21 @@ from tests.unit.agent_distribution.test_agent_platform_admin_service import (
     admin_test_principal,
     allow_mutation_boundary,
 )
+from tests.unit.applications.scenario_runtime_test_support import (
+    production_attached_environment,
+    stub_strict_scenario_backends,
+)
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
 @pytest.fixture(autouse=True)
-def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+def _stub_host_llm(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from testing_support.builder import MeteringFakeLLMAdapter
 
+    stub_strict_scenario_backends(monkeypatch, tmp_path / "sandbox")
     adapter = MeteringFakeLLMAdapter()
 
     def _resolve(
@@ -150,6 +168,11 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
             return agent_override
         return adapter
 
+    registered = (*iter_product_manifests(), (_APP, _manifest()))
+    monkeypatch.setattr(
+        "intergrax.applications._shared.import_policy.iter_product_manifests",
+        lambda: registered,
+    )
     monkeypatch.setattr(
         "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
         _resolve,
@@ -166,14 +189,14 @@ def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
 
 _APP = "app_a"
 _ENV = "env-prod"
+_TENANT = "tenant-test"
 _RELEASE = "rel-1"
 _LOGICAL_AGENT_ID = "search"
 _SLOT_ID = "slot-search"
 _BINDING_ID = "bind-search"
 _META_REF_A = "meta://package-a"
 _META_REF_B = "meta://package-b"
-_PACKAGE_ID_A = "package-a"
-_PACKAGE_ID_B = "package-b"
+_PACKAGE_ID = "package-a"
 _DIGEST_A = "sha256:" + ("a" * 64)
 _DIGEST_B = "sha256:" + ("b" * 64)
 _FACTORY_REF_A = AgentBindingFactoryReference(
@@ -192,6 +215,7 @@ _REVISION_N_PLUS_1 = "rev-phase5-n-plus-1"
 class _DesiredState:
     installation_id: str
     package_digest: str
+    package_version: str
     distribution_package_id: str
     metadata_ref: str
     factory_reference: AgentBindingFactoryReference
@@ -201,7 +225,8 @@ class _DesiredState:
 _STATE_A = _DesiredState(
     installation_id="inst-phase5-a",
     package_digest=_DIGEST_A,
-    distribution_package_id=_PACKAGE_ID_A,
+    package_version="1.0.0",
+    distribution_package_id=_PACKAGE_ID,
     metadata_ref=_META_REF_A,
     factory_reference=_FACTORY_REF_A,
     merged_config=_CONFIG_A,
@@ -209,11 +234,17 @@ _STATE_A = _DesiredState(
 _STATE_B = _DesiredState(
     installation_id="inst-phase5-b",
     package_digest=_DIGEST_B,
-    distribution_package_id=_PACKAGE_ID_B,
+    package_version="1.1.0",
+    distribution_package_id=_PACKAGE_ID,
     metadata_ref=_META_REF_B,
     factory_reference=_FACTORY_REF_B,
     merged_config=_CONFIG_B,
 )
+
+
+def _agent_contract() -> AgentContract:
+    """Contract of the materialized agent, declared under the logical agent id."""
+    return EchoAgent().get_contract().model_copy(update={"id": _LOGICAL_AGENT_ID})
 
 
 class _Phase5VenvBundleMaterializer:
@@ -224,9 +255,7 @@ class _Phase5VenvBundleMaterializer:
     def __init__(self, artifact_root_base: Path) -> None:
         self._artifact_root_base = artifact_root_base
 
-    def materialize(
-        self, materialization_input: MaterializationInput
-    ) -> MaterializationOutput:
+    def materialize(self, materialization_input: MaterializationInput) -> MaterializationOutput:
         revision_id = materialization_input.runtime_revision.runtime_revision_id
         artifact_root = self._artifact_root_base / revision_id
         site_packages = artifact_root / "site-packages"
@@ -265,9 +294,7 @@ class _Phase5VenvBundleMaterializer:
             encoding="utf-8",
             newline="\n",
         )
-        (artifact_root / ".intergrax-runtime-graph.json").write_text(
-            "{}\n", encoding="utf-8"
-        )
+        (artifact_root / ".intergrax-runtime-graph.json").write_text("{}\n", encoding="utf-8")
         digest = directory_content_digest(artifact_root)
         return MaterializationOutput(
             materialization_artifact_digest=digest,
@@ -286,6 +313,7 @@ class Phase5Harness:
     admin: AgentPlatformAdminService
     manifest: ApplicationManifest
     environment: ApplicationEnvironmentProfile
+    state_root: Path
 
 
 def _manifest() -> ApplicationManifest:
@@ -317,9 +345,7 @@ def _trust_record(package_digest: str) -> AgentInstallationTrustRecord:
     )
 
 
-def _build_request(
-    revision_id: str, *, mutation_id: str
-) -> BuildApplicationRevisionRequest:
+def _build_request(revision_id: str, *, mutation_id: str) -> BuildApplicationRevisionRequest:
     return BuildApplicationRevisionRequest(
         mutation_id=mutation_id,
         runtime_revision_id=revision_id,
@@ -341,10 +367,10 @@ def _build_request(
 
 def _build_phase5_harness(tmp_path: Path) -> Phase5Harness:
     composition = create_reference_production_process_composition()
-    environment = ApplicationEnvironmentProfile.product_defaults(profile_id=_ENV)
-    launcher, governance = wire_governed_reference_production_launcher(
-        composition, environment
+    environment = resolve_reference_production_strict_host_environment(
+        production_attached_environment(_ENV),
     )
+    launcher, governance = wire_governed_reference_production_launcher(composition, environment)
     stores = composition.agent_platform_runtime.stores
     state = composition.agent_platform_runtime.distribution_state
     activation = launcher.services.activation_service
@@ -352,12 +378,14 @@ def _build_phase5_harness(tmp_path: Path) -> Phase5Harness:
     metadata_provider = _MetadataProvider(
         {
             _META_REF_A: AgentProjectMetadata(
-                distribution_package_id=_PACKAGE_ID_A,
+                distribution_package_id=_PACKAGE_ID,
                 dependencies=(),
+                declared_contracts=(declared_contract_for(_agent_contract()),),
             ),
             _META_REF_B: AgentProjectMetadata(
-                distribution_package_id=_PACKAGE_ID_B,
+                distribution_package_id=_PACKAGE_ID,
                 dependencies=(),
+                declared_contracts=(declared_contract_for(_agent_contract()),),
             ),
         }
     )
@@ -370,7 +398,7 @@ def _build_phase5_harness(tmp_path: Path) -> Phase5Harness:
                     provider_kind=CatalogProviderKind.BUILTIN,
                 ),
                 display_name="Search",
-                package_id_line=_PACKAGE_ID_A,
+                package_id_line=_PACKAGE_ID,
             )
         ]
     )
@@ -398,18 +426,14 @@ def _build_phase5_harness(tmp_path: Path) -> Phase5Harness:
         activation_service=activation,
         graph_builder=CandidateRuntimeGraphBuilder(metadata_provider),
         materialization_service=RuntimeMaterializationService(
-            {
-                MaterializationTopology.VENV_BUNDLE: _Phase5VenvBundleMaterializer(
-                    tmp_path
-                )
-            }
+            {MaterializationTopology.VENV_BUNDLE: _Phase5VenvBundleMaterializer(tmp_path)}
         ),
         metadata_provider=metadata_provider,
         catalog_provider=catalog,
         dependency_resolver=make_identity_dependency_resolver(),
         mutation_authorization_boundary=allow_mutation_boundary(),
         environment_tenant_resolver=StaticApplicationEnvironmentTenantResolver(
-            "tenant-test",
+            _TENANT,
         ),
     )
     return Phase5Harness(
@@ -419,6 +443,36 @@ def _build_phase5_harness(tmp_path: Path) -> Phase5Harness:
         admin=admin,
         manifest=_manifest(),
         environment=environment,
+        state_root=tmp_path,
+    )
+
+
+def _install_request(
+    desired: _DesiredState,
+    *,
+    mutation_id: str,
+) -> InstallAgentRequest:
+    return InstallAgentRequest(
+        mutation_id=mutation_id,
+        installation_id=desired.installation_id,
+        installation_slot_id=_SLOT_ID,
+        package_identity=AgentPackageIdentity(
+            distribution_package_id=desired.distribution_package_id,
+            package_version=desired.package_version,
+            package_digest=desired.package_digest,
+        ),
+        artifact_store_ref=f"store://artifacts/{desired.installation_id}",
+        trust_record=_trust_record(desired.package_digest),
+        agent_project_metadata_ref=desired.metadata_ref,
+        package_contract_authority=(
+            package_contract_authority_record(
+                contract=_agent_contract(),
+                package_digest=desired.package_digest,
+                distribution_package_id=desired.distribution_package_id,
+                artifact_store_ref=f"store://artifacts/{desired.installation_id}",
+                agent_project_metadata_ref=desired.metadata_ref,
+            ),
+        ),
     )
 
 
@@ -431,19 +485,7 @@ def _install_desired_state(
     harness.admin.install_agent(
         application_id=_APP,
         application_environment_id=_ENV,
-        request=InstallAgentRequest(
-            mutation_id=mutation_id,
-            installation_id=desired.installation_id,
-            installation_slot_id=_SLOT_ID,
-            package_identity=AgentPackageIdentity(
-                distribution_package_id=desired.distribution_package_id,
-                package_version="1.0.0",
-                package_digest=desired.package_digest,
-            ),
-            artifact_store_ref=f"store://artifacts/{desired.installation_id}",
-            trust_record=_trust_record(desired.package_digest),
-            agent_project_metadata_ref=desired.metadata_ref,
-        ),
+        request=_install_request(desired, mutation_id=mutation_id),
         principal=admin_test_principal(),
     )
     harness.admin.bind_agent(
@@ -475,7 +517,16 @@ def _install_desired_state(
 
 
 def _mutate_desired_state_a_to_b(harness: Phase5Harness) -> None:
-    _install_desired_state(harness, _STATE_B, mutation_id="mut-phase5-install-b")
+    upgraded = harness.admin.upgrade_agent(
+        application_id=_APP,
+        application_environment_id=_ENV,
+        request=UpgradeAgentRequest(
+            **dict(_install_request(_STATE_B, mutation_id="mut-phase5-upgrade-b")),
+            expected_active_installation_id=_STATE_A.installation_id,
+        ),
+        principal=admin_test_principal(),
+    )
+    assert upgraded.outcome is AgentUpgradeOutcome.UPGRADED
     binding = harness.admin._binding_store.get_binding(_BINDING_ID)  # noqa: SLF001
     assert binding is not None
     updated_binding = binding.model_copy(
@@ -584,12 +635,28 @@ def _resolve_active_projection(harness: Phase5Harness):
 
 def _nexus_registry_agent_ids(harness: Phase5Harness) -> tuple[str, ...]:
     projection = _resolve_active_projection(harness)
+    persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
+        production_mode=True,
+        composition=harness.composition,
+    )
+    continuation_backing = ExecutionContinuationDurableBacking()
+    backing_execution_continuation_state_store(continuation_backing)
     runtime = build_harness_host_runtime(
         harness.manifest,
         harness.environment,
         registry_projection=projection,
-        use_in_memory_trace=True,
-        document_store=InMemoryDocumentStore(),
+        tenant_id=_TENANT,
+        trace_db_path=harness.state_root / "trace.sqlite3",
+        runtime_events_db_path=harness.state_root / "events.sqlite3",
+        document_store=persistence.document_store,
+        key_value_cache=persistence.key_value_cache,
+        orchestration_decision_requirement_policy=decision_governed_side_effect_requirement_policy(
+            required_actions=frozenset({"nexus.dispatch"}),
+        ),
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=execution_continuation_state_store_from_durable_export(
+            export_durable_continuation_state(continuation_backing),
+        ),
     )
     return tuple(runtime.registry.list_agent_ids())
 
@@ -600,17 +667,11 @@ def _assert_store_universe(harness: Phase5Harness) -> None:
     activation = services.activation_service
     assert activation._revision_store is stores.revision_store  # noqa: SLF001
     assert activation._serving_store is stores.serving_store  # noqa: SLF001
-    assert (
-        services.projection_coordinator._projection_store
-        is stores.registry_projection_store
-    )  # noqa: SLF001
+    assert services.projection_coordinator._projection_store is stores.registry_projection_store  # noqa: SLF001
     assert harness.admin._revision_store is stores.revision_store  # noqa: SLF001
     assert harness.admin._materialization_store is stores.materialization_store  # noqa: SLF001
     assert harness.admin._lock_store is stores.lock_store  # noqa: SLF001
-    assert (
-        harness.admin._effective_roster_snapshot_store
-        is stores.effective_roster_snapshot_store
-    )  # noqa: SLF001
+    assert harness.admin._effective_roster_snapshot_store is stores.effective_roster_snapshot_store  # noqa: SLF001
 
 
 def test_phase5_initial_activation_build_ready_commit_serve_nexus(
@@ -676,17 +737,11 @@ def test_phase5_n_plus_one_switch_preserves_n_until_commit(tmp_path: Path) -> No
 
     resolved_after = _resolve_active_projection(harness)
     assert resolved_after.evidence.runtime_revision_id == _REVISION_N_PLUS_1
-    assert resolved_after.evidence.materialization_artifact_digest == (
-        built_n1.materialization_artifact_digest
-    )
+    assert resolved_after.evidence.materialization_artifact_digest == (built_n1.materialization_artifact_digest)
     assert _active_serving_revision(harness) == _REVISION_N_PLUS_1
     assert _nexus_registry_agent_ids(harness) == (_LOGICAL_AGENT_ID,)
 
-    superseded = (
-        harness.composition.agent_platform_runtime.stores.revision_store.get_revision(
-            _REVISION_N
-        )
-    )
+    superseded = harness.composition.agent_platform_runtime.stores.revision_store.get_revision(_REVISION_N)
     assert superseded is not None
     assert superseded.revision_state is RuntimeRevisionState.SUPERSEDED
 
@@ -717,22 +772,16 @@ def test_phase5_failed_prepare_preserves_active_n(tmp_path: Path) -> None:
         _REVISION_N_PLUS_1,
         mutation_id="mut-phase5-build-n-plus-1",
     )
-    harness.launcher.services.projection_input_store.register(
-        _projection_bundle(harness, built_n1)
-    )
-    deployment_adapter = (
-        harness.launcher.services.activation_service._deployment_adapter
-    )  # noqa: SLF001
+    harness.launcher.services.projection_input_store.register(_projection_bundle(harness, built_n1))
+    deployment_adapter = harness.launcher.services.activation_service._deployment_adapter  # noqa: SLF001
     deployment_adapter.fail_readiness(_REVISION_N_PLUS_1)
 
-    with pytest.raises(
-        RuntimeReadinessError, match="candidate readiness validation failed"
-    ):
+    with pytest.raises(RuntimeReadinessError, match="candidate readiness validation failed"):
         harness.launcher.services.activation_service.prepare_candidate(
             application_id=_APP,
             application_environment_id=_ENV,
             runtime_revision_id=_REVISION_N_PLUS_1,
-            artifact_locator="artifact://wrong-digest",
+            artifact_locator=built_n1.artifact_locator,
         )
 
     assert _active_serving_revision(harness) == _REVISION_N
@@ -742,9 +791,7 @@ def test_phase5_failed_prepare_preserves_active_n(tmp_path: Path) -> None:
 
 def test_phase5_no_active_revision_fails_closed() -> None:
     harness = _build_phase5_harness(Path("/tmp/unused"))
-    with pytest.raises(
-        HarnessHostRegistryAuthorityError, match="no active traffic-serving"
-    ):
+    with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         bootstrap_production_registry_projection(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -758,9 +805,7 @@ def test_phase5_ready_without_commit_does_not_serve(tmp_path: Path) -> None:
     built = _build_revision(harness, _REVISION_N, mutation_id="mut-phase5-build-n")
     _prepare_ready(harness, built)
 
-    with pytest.raises(
-        HarnessHostRegistryAuthorityError, match="no active traffic-serving"
-    ):
+    with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         bootstrap_production_registry_projection(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -803,9 +848,7 @@ def test_phase5_historical_n_resolvable_after_n_plus_one_commit(tmp_path: Path) 
         runtime_revision_id=_REVISION_N,
     )
     assert historical.runtime_revision.runtime_revision_id == _REVISION_N
-    assert (
-        historical.effective_roster.effective_roster_revision_id == roster_n_revision_id
-    )
+    assert historical.effective_roster.effective_roster_revision_id == roster_n_revision_id
     assert historical.effective_roster.entries[0].package_digest == _DIGEST_A
     assert historical.effective_roster.entries[0].merged_config == _CONFIG_A
 
@@ -818,9 +861,7 @@ def test_phase5_historical_n_resolvable_after_n_plus_one_commit(tmp_path: Path) 
         authority=authority,
     )
     assert historical_projection.evidence.runtime_revision_id == _REVISION_N
-    assert historical_projection.evidence.materialization_artifact_digest == (
-        built_n.materialization_artifact_digest
-    )
+    assert historical_projection.evidence.materialization_artifact_digest == (built_n.materialization_artifact_digest)
 
     current_bundle = _projection_bundle(harness, built_n1)
     assert current_bundle.effective_roster.entries[0].package_digest == _DIGEST_B
@@ -852,9 +893,7 @@ def test_phase5_commit_projection_failure_leaves_serving_on_n(tmp_path: Path) ->
         artifact_locator=built_n1.artifact_locator,
     )
 
-    with pytest.raises(
-        RegistryProjectionError, match="missing frozen projection inputs"
-    ):
+    with pytest.raises(RegistryProjectionError, match="missing frozen projection inputs"):
         harness.launcher.services.activation_service.commit_activation(
             application_id=_APP,
             application_environment_id=_ENV,
