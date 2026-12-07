@@ -47,13 +47,15 @@ Meaning of the impact classes: **BLOCKS** - the ARCH-FREEZE entry condition cann
 | State | Entry requirement (checked mechanically) |
 |---|---|
 | INGESTED | Source resolves; baseline SHA; all structural fields present. Owner, severity, impact class and track may be provisional. |
-| TRIAGED | `owner_status=CONFIRMED`; `severity != UNRATED`; impact class != `UNKNOWN`; `next_track != UNCLASSIFIED`; closure and reopen conditions authored for this row (not template); `needs_independent_audit` decided. |
+| TRIAGED | `owner_status=CONFIRMED`; `severity != UNRATED`; impact class != `UNKNOWN`; `next_track != UNCLASSIFIED`; closure conditions authored for this row (not template); a reopen condition is recorded (row-authored or `DEFAULT_POLICY`); `needs_independent_audit` decided. |
 | PLANNED | Ticket, decision request or plan reference recorded in `canonical_refs`. |
 | IN_PROGRESS | Work started under that reference. |
 | VERIFYING | Evidence submitted at an exact SHA. |
 | CLOSED | `closure_evidence`, `closed_at_sha`, `closed_by`, `reviewed_by` (a different party); `independent_audit_ref` when `needs_independent_audit=yes`; stale rows additionally `reverified_at_sha`. |
 | EXCEPTION_ACCEPTED | Acceptance record (`path@sha`), accepting authority, scope reference, impact class other than `UNKNOWN`, review date or reopen condition. |
 | SUPERSEDED / WITHDRAWN | Reference to the surviving row, or evidence at an exact SHA that the item is not a debt. |
+
+**Triage gate (EC-14).** `scripts/qualification/ec_register_triage.py` applies the binding C05 conditions to every `INGESTED`/`TRIAGED` row and records the unmet ones in `triage_blockers`; CI runs it with `--check`. It rates, owns and closes nothing. C05 does not require a row-authored reopen condition, so rows with the default reopen policy can be `TRIAGED`.
 
 ## 6. Who may change what
 
