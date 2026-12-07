@@ -7,6 +7,10 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+from intergrax.contracts.agent_execution_result import (
+    AgentExecutionResult,
+    AgentExecutionStatus,
+)
 from intergrax.logging import IntergraxLogging
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
@@ -23,6 +27,11 @@ from intergrax.runtime.replay.contracts.run_record_dto import RunRecordDTO
 from intergrax.runtime.replay.contracts.run_record_store import RunRecordStore
 from intergrax.runtime.replay.policy import PolicyDecisionType
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
+from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_contract import TaskResultSummary, TaskValidationSummary
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 
 # Persisted traces yield no replay steps, so these rules would be judged on empty data.
 _STEP_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls", "max_steps")
@@ -112,3 +121,36 @@ def compose_post_run_governance_binding(
         run_record_store=run_record_store,
         replay_policy_config=inputs.replay_policy_config,
     )
+
+
+def withhold_task_result_output(result: TaskResult, failure: str) -> TaskResult:
+    """Rebuild a refused result from identity and accounting fields only.
+
+    Allow-list on purpose: every other field of the task result and of the agent execution
+    result can carry agent output, including fields added later.
+    """
+    execution = result.execution_result
+    withheld_execution = None
+    if execution is not None:
+        withheld_execution = AgentExecutionResult(
+            agent_id=execution.agent_id,
+            run_id=execution.run_id,
+            status=AgentExecutionStatus.FAILED,
+            errors=[failure],
+            cost=execution.cost,
+            duration_seconds=execution.duration_seconds,
+        )
+    withheld = TaskResult(
+        task_id=result.task_id,
+        run_id=result.run_id,
+        state=TaskState.FAILED,
+        agent_id=result.agent_id,
+        execution_result=withheld_execution,
+        summary=TaskResultSummary(
+            validation=TaskValidationSummary(valid=False, errors=[failure]),
+            metrics=result.summary.metrics,
+        ),
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+    )
+    withheld.sync_metadata()
+    return withheld

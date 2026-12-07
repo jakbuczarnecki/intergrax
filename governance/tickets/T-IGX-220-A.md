@@ -40,6 +40,7 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `intergrax/applications/_shared/harness_host_runtime.py`
 - `tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
 - `applications/governed_contractor_application/host/factory.py`
+- `applications/governed_contractor_application/host/strict_external_work_authoritative_factory_injection.py` (hands the governance service to the strict runtime context)
 - `applications/governed_contractor_application/host/settings.py`
 - `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py`
 - `tests/qualification/prod_q/_prod_q_strict_external_work_provider_qualification_config.py`

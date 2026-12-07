@@ -121,6 +121,12 @@ def test_direct_agent_terminal_point_applies_verdict_exactly_once(failure: str |
             run_id="run-a",
             status=AgentExecutionStatus.COMPLETED,
             summary="answer",
+            artifacts=[{"name": "answer"}],
+            structured_data={"value": "answer"},
+            evidence=[{"quote": "answer"}],
+            warnings=["answer"],
+            used_tools=["answer"],
+            next_recommendations=["answer"],
         ),
     )
     delegate = TaskBoundAgenticDelegate(
@@ -138,3 +144,4 @@ def test_direct_agent_terminal_point_applies_verdict_exactly_once(failure: str |
         assert governed.execution_result.summary == ""
         assert governed.execution_result.status is AgentExecutionStatus.FAILED
         assert failure in governed.execution_result.errors
+        assert '"answer"' not in governed.model_dump_json().replace('"answer":""', "")

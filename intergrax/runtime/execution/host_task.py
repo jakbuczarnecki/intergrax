@@ -128,6 +128,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    withhold_task_result_output,
 )
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
@@ -284,20 +285,7 @@ class TaskBoundAgenticDelegate:
         )
         if failure is None:
             return result
-        return result.model_copy(
-            update={
-                "state": TaskState.FAILED,
-                "answer": "",
-                "execution_result": execution_result.model_copy(
-                    update={
-                        "status": AgentExecutionStatus.FAILED,
-                        "summary": "",
-                        "structured_output": None,
-                        "errors": [*execution_result.errors, failure],
-                    }
-                ),
-            }
-        )
+        return withhold_task_result_output(result, failure)
 
 
 def build_host_task_strategy_router(

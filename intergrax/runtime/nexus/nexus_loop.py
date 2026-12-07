@@ -121,6 +121,7 @@ from intergrax.runtime.governance.governance_evidence_recorder import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    withhold_task_result_output,
 )
 from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -987,12 +988,13 @@ class NexusLoop:
                 phase=ExecutionPhase.COMPLETION,
                 error=exc,
             )
-            if self._apply_post_run_governance(task, answer=answer) is not None:
+            refusal = self._apply_post_run_governance(task, answer=answer)
+            if refusal is not None:
                 answer = ""
             resolution = self._commit_durable_terminal_authority(task)
             if resolution.should_publish_terminal_event:
                 await self._publish_terminal_runtime_event(task)
-            return self._build_result(
+            blocked = self._build_result(
                 task,
                 trace_emitter,
                 answer=answer,
@@ -1003,6 +1005,7 @@ class NexusLoop:
                 graph_id=graph_id,
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
+            return blocked if refusal is None else withhold_task_result_output(blocked, refusal)
 
         from intergrax.runtime.policy.pre_output_policy_bridge import (
             apply_pre_output_policy,
@@ -1033,6 +1036,8 @@ class NexusLoop:
             graph_id=graph_id,
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
+        if failure is not None:
+            result = withhold_task_result_output(result, failure)
         try:
             await self._lifecycle_hooks.after(
                 HookPoint.AFTER_FINALIZATION,

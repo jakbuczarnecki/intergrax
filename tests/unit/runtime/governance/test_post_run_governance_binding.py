@@ -7,6 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from intergrax.contracts.agent_execution_result import (
+    AgentExecutionResult,
+    AgentExecutionStatus,
+)
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -143,7 +147,7 @@ def test_two_authorities_are_rejected(store) -> None:
         )
 
 
-async def _finish(loop: NexusLoop):
+async def _finish(loop: NexusLoop, *, answer: str = "ok", executions=()):
     from testing_support.runtime_event_metric_scope_for_tests import (
         open_runtime_event_metric_scope_for_tests,
     )
@@ -157,8 +161,8 @@ async def _finish(loop: NexusLoop):
         result = await loop._finish_task(  # noqa: SLF001
             task,
             TaskTraceEmitter(run_id=run_id, attempt_id=attempt_id),
-            answer="ok",
-            executions=[],
+            answer=answer,
+            executions=list(executions),
             validation=ValidationResult(valid=True),
             plan=None,
             retry_records=[],
@@ -198,3 +202,36 @@ async def test_nexus_terminal_event_follows_verdict(store, kwargs, state) -> Non
     assert len(published) == 1
     assert published[0].startswith(f"{state}:")
     assert ("completed" in published[0]) is (state == "completed")
+
+
+_LEAK = "LEAKED-AGENT-OUTPUT"
+
+
+def _leaking_execution() -> AgentExecutionResult:
+    return AgentExecutionResult(
+        agent_id="a1",
+        run_id="r1",
+        status=AgentExecutionStatus.COMPLETED,
+        summary=_LEAK,
+        artifacts=[{"name": _LEAK}],
+        structured_data={"value": _LEAK},
+        evidence=[{"quote": _LEAK}],
+        warnings=[_LEAK],
+        errors=[_LEAK],
+        used_tools=[_LEAK],
+        next_recommendations=[_LEAK],
+    )
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_blocked_nexus_result_carries_no_agent_output(store) -> None:
+    binding = _binding(store, decision=PolicyDecisionType.BLOCK)
+    loop = NexusLoop(AgentRegistry(), post_run_governance=binding, production_mode=False)
+
+    _task, result = await _finish(loop, answer=_LEAK, executions=[_leaking_execution()])
+
+    assert result.state is TaskState.FAILED
+    assert result.execution_result is not None
+    assert result.execution_result.status is AgentExecutionStatus.FAILED
+    assert _LEAK not in result.model_dump_json()
