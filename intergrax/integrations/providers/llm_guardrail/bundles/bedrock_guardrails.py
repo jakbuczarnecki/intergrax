@@ -12,6 +12,7 @@ from intergrax.integrations.contracts.llm_guardrail import (
     GuardrailScanResult,
     LlmGuardrailBackend,
 )
+from intergrax.integrations.providers.llm_guardrail._vendor_opens import engine_error_result
 from intergrax.integrations.providers.llm_guardrail.bundles._base import BaseGuardrailAdapter
 from pydantic import BaseModel, ConfigDict
 
@@ -48,11 +49,7 @@ def _bedrock_scan(text: str, *, mode: str, policy_id: str | None) -> GuardrailSc
     try:
         response = bedrock_apply_guardrail(text, policy_id=policy_id, mode=mode)
     except Exception as exc:  # noqa: BLE001 — vendor boundary
-        return GuardrailScanResult(
-            allowed=True,
-            detail=f"bedrock_guardrails skipped: {exc}",
-            audit_payload={"engine": "bedrock_guardrails", "policy_id": policy_id},
-        )
+        return engine_error_result("bedrock_guardrails", exc)
     action = str(response.get("action", "NONE"))
     blocked = action.upper() in {"GUARDRAIL_INTERVENED", "BLOCKED"}
     if blocked:

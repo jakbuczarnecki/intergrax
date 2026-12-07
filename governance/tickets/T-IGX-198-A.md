@@ -1,0 +1,41 @@
+# T-IGX-198-A | Guardrail and vision stub fail-closed (follow-up of T-IGX-043-C review)
+
+Mandate: governance/mandates/M-002.yaml
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+
+## Scope
+
+An independent review failed `T-IGX-043-C`. Three fixes:
+
+1. HTTP guardrails: an API key with no endpoint is a configuration error (no placeholder host); an engine error blocks.
+   Llama Guard uses `INTERGRAX_LLAMA_GUARD_INFERENCE_URL` as its endpoint, as the readiness check already assumed.
+2. Bedrock and NeMo guardrails: an engine error blocks with `engine_degraded=True`, in every posture.
+3. Vision stub: reachable only through `VisionProfile.lab_stub()` (typed `LabSelectorOptIn`); an environment variable
+   or a plain profile mapping no longer enables it.
+
+## Test contract
+
+- Red-first, then green: `uv run pytest tests/unit/integrations/providers/llm_guardrail/test_t_igx_198_engine_errors_block.py tests/unit/model_inference/test_t_igx_198_vision_stub_lab_only.py`
+- Regression: `uv run pytest tests/unit/integrations/providers/llm_guardrail tests/unit/model_inference`
+- `uv run python -m scripts.governance.igx_gov ticket`
+
+## Write set
+
+- `intergrax/integrations/providers/llm_guardrail/` (`_vendor_opens.py`, `bundles/{bedrock_guardrails,llama_guard,nemo_guardrails}.py`, `nemo_guardrails/opens.py`)
+- `intergrax/model_inference/registry/vision_profile.py`
+- `tests/unit/integrations/providers/llm_guardrail/`, `tests/unit/model_inference/`
+- `governance/tickets/T-IGX-198-A.md`
+
+## Out of scope
+
+New vendor integrations, live vendor calls, merge. Observed and not changed: an HTTP 200 reply with no
+`allowed`/`safe` field still passes; `bedrock_apply_guardrail` builds the `bedrock` client instead of
+`bedrock-runtime`, so real calls now block.
+
+## Lifecycle state
+
+quality_gate
+
+## Review
+
+Independent review pending; the reviewer is not an implementer session of this ticket.

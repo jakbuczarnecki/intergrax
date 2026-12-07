@@ -217,7 +217,7 @@ def test_nt_fc3_vis9_run_modality_job_segment_ocr_errors_without_stub(tmp_path) 
 
 
 def test_nt_fc3_vis10_vision_detect_stub_profile_exposes_provenance(tmp_path) -> None:
-    profile = VisionProfile(provider=VisionProvider.STUB)
+    profile = VisionProfile.lab_stub()
     registry = profile.build_registry()
     image = tmp_path / "x.png"
     image.write_bytes(b"\x89PNG\r\n\x1a\n")
