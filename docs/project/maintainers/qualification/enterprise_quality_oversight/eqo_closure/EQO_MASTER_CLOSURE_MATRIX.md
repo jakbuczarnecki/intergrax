@@ -1,5 +1,7 @@
 # EQO master closure matrix (C01–C25)
 
+> **Status record only.** Criteria are defined in the [closure-criteria register](../../ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md) and remaining work in the [Enterprise Campaign roadmap](../../ENTERPRISE_CAMPAIGN_ROADMAP.md); execution wording here is historical.
+
 > **RECONCILED 2026-11-27 (W2.1-D, OP-EC-01 OD-W2-DOCS continuation).**
 > - Current: development == origin/development == 3190a4487; Wave 2 merges 79f52a89f, a3c6a9d43, f52eb70e8, b7002e24f, plus follow-up commits 7d2cc3d28 (ticket Lifecycle formatting) and 3190a4487 (INTELLIGENCE-X R2 docs, PROPOSED, not Wave 2 scope) are pushed.
 > - PR #680 was MERGED 2026-11-21 into arch-freeze/rw-train as 65ef1f196, now an ancestor of development; this supersedes the lines below that place #680 only on rw-train or as an open draft. C16/C21 statuses are unchanged.

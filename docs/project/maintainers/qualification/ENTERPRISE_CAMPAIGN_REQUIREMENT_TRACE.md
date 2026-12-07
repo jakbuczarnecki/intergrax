@@ -1,4 +1,4 @@
-# Enterprise Campaign requirement trace (candidate)
+# Enterprise Campaign requirement trace
 
 Snapshot: `8cde539138a572f1f40769ab906e75b509fa9bc9`. This is coverage/ownership accounting, not an accepted closure matrix. The source files are the authorities for literal original requirements; no historical procedural instruction is activated here. Acceptance references point to section 3 of [product roadmap](ENTERPRISE_CAMPAIGN_ROADMAP.md), or to the relevant external owner's canonical contract. Archived source rows retain all original text and provenance.
 
@@ -29,11 +29,11 @@ The table maps every exact WBS ID; acceptance wording remains in [WBS source](en
 
 | WBS ID | Product acceptance / owner | Source dependencies (historical IDs, not product scheduling) |
 |---|---|---|
-| EQO-W0-01 | EC-18 / provenance (EQO owner) | — |
-| EQO-W0-02 | EC-18 / provenance (EQO owner) | — |
-| EQO-W0-03 | EC-18 / provenance (EQO owner) | — |
-| EQO-W0-04 | EC-18 / provenance (EQO owner) | — |
-| EQO-W0-05 | EC-18 / provenance (EQO owner) | — |
+| EQO-W0-01 | EC-24 / baseline check | — |
+| EQO-W0-02 | EC-24 / baseline check | — |
+| EQO-W0-03 | EC-24 / baseline check | — |
+| EQO-W0-04 | EC-24 / baseline check | — |
+| EQO-W0-05 | EC-24 / baseline check | — |
 | EQO-W2-01 | EC-17 / AF W2 owner | EQO-W0-03 |
 | EQO-W2-02 | EC-17 / AF W2 owner | EQO-W0-01 |
 | EQO-W2-03 | EC-17 / AF W2 owner | — |
@@ -153,7 +153,7 @@ The table maps every exact WBS ID; acceptance wording remains in [WBS source](en
 | EQO-C-02 | EC-16 / Campaign C owner | EQO-W2-05 |
 | EQO-C-03 | EC-16 / Campaign C owner | EQO-W0-01 |
 | EQO-C-04 | EC-16 / Campaign C owner | EQO-C-03 |
-| EQO-C-05 | EC-16 / Campaign C owner | EQO-C-03 |
+| EQO-C-05 | EC-26 / post-FCS replay binding | EQO-C-03 |
 | EQO-C-CLS | EC-16 / Campaign C owner | EQO-C-01, EQO-C-02, EQO-C-03 |
 | EQO-E-01 | EC-14 / EDER owner | EQO-W0-02 |
 | EQO-E-02 | EC-14 / EDER owner | EQO-E-01 |
@@ -161,307 +161,311 @@ The table maps every exact WBS ID; acceptance wording remains in [WBS source](en
 | EQO-E-04 | EC-14 / EDER owner | EQO-E-02 |
 | EQO-E-05 | EC-14 / EDER owner | EQO-E-02 |
 | EQO-E-CLS | EC-14 / EDER owner | EQO-E-01, EQO-E-02 |
-| EQO-X-01 | EC-18 / EQO or AF owner | EQO-W2-02 |
-| EQO-X-02 | EC-18 / EQO or AF owner | EQO-W0-01 |
-| EQO-X-03 | EC-18 / EQO or AF owner | EQO-W0-01 |
-| EQO-X-04 | EC-18 / EQO or AF owner | EQO-W0-01 |
-| EQO-X-05 | EC-18 / EQO or AF owner | EQO-C-03 |
-| EQO-X-06 | EC-18 / EQO or AF owner | EQO-W0-01 |
-| EQO-X-07 | EC-18 / EQO or AF owner | EQO-W0-01 |
-| EQO-X-08 | EC-18 / EQO or AF owner | EQO-W0-01 |
+| EQO-X-01 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W2-02 |
+| EQO-X-02 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
+| EQO-X-03 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
+| EQO-X-04 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
+| EQO-X-05 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-C-03 |
+| EQO-X-06 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
+| EQO-X-07 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
+| EQO-X-08 | EC-25 / cross-cutting finding (AF evidence reused) | EQO-W0-01 |
 | EQO-CL-01 | EC-09/17 / finding owner | — |
 | EQO-RV-01 | EC-15 / EQO owner | — |
-| EQO-W7-01 | external EQO after FCS / EC-18 | FCS |
-| EQO-W7-02 | external EQO after FCS / EC-18 | EQO-W7-01 |
-| EQO-W7-03 | external EQO after FCS / EC-18 | EQO-W7-02 |
-| EQO-W7-04 | external EQO after FCS / EC-18 | EQO-W7-01 |
-| EQO-W8-01 | external EQO after M3 / EC-23 input | M3 |
-| EQO-W8-02 | external EQO after M3 / EC-23 input | EQO-W8-01 |
-| EQO-W8-CLS | external EQO after M3 / EC-23 input | EQO-W8-01 |
-| EQO-W9-01 | external EQO after M3 / EC-23 input | EQO-W8-CLS |
-| EQO-W9-02 | external EQO after M3 / EC-23 input | EQO-W9-01, FCS ancestry |
+| EQO-W7-01 | EC-26 / post-FCS | FCS |
+| EQO-W7-02 | EC-26 / post-FCS | EQO-W7-01 |
+| EQO-W7-03 | EC-26 / post-FCS | EQO-W7-02 |
+| EQO-W7-04 | EC-26 / post-FCS | EQO-W7-01 |
+| EQO-W8-01 | EC-26 / post-M3 | M3 |
+| EQO-W8-02 | EC-26 / post-M3 | EQO-W8-01 |
+| EQO-W8-CLS | EC-26 / post-M3 | EQO-W8-01 |
+| EQO-W9-01 | EC-26 / post-M3 | EQO-W8-CLS |
+| EQO-W9-02 | EC-26 / post-M3 | EQO-W9-01, FCS ancestry |
 
 ## Finding coverage — 240 unique source rows
 
 Source [master finding matrix](enterprise_quality_oversight/eqo_closure/EQO_A_REM_MASTER_FINDING_MATRIX.jsonl), [B2](enterprise_quality_oversight/eqo_closure/EQO_B2_DISPOSITION.jsonl), [B1](enterprise_quality_oversight/eqo_closure/EQO_B1_ADVERSARIAL_TEST_MATRIX.jsonl), [owner evidence](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_04_delta_02/PACKAGE_D_W4_OWNER_DELIVERY_EVIDENCE.jsonl), and original campaign A FINDINGS.jsonl. B2 186 (95 DOC_FIX_BY_OWNER, 79 OWNER_DECISION, 7 REQUALIFY, 5 NONE), B1 51, no overlap, remaining 3 (A3-004/A6-004 Campaign C and A2-025 historical AF merge). Owner evidence is 57-row subset of B2; its historic disposition is not an independent closure. For every row source final_closure_criterion remains authoritative; historical status preserved and never upgraded.
 
-| Finding | Source route / product acceptance | Canonical owner | Historical D subset disposition |
-|---|---|---|---|
-| EQOA-A1-001 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | ALREADY_CORRECTED_VERIFIED |
-| EQOA-A1-002 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) / PROD-Q | ALREADY_CORRECTED_VERIFIED |
-| EQOA-A2-001 | EQO-X-02 / EC-09 (OWNER_DECISION) | TOOL-LIFE-X / Roadmap owner (Operator) | — |
-| EQOA-A2-002 | EQO-X-02 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / Operator | — |
-| EQOA-A1-003 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TRACE-X / PROD-Q owners | OWNER_PATCH_DELIVERED |
-| EQOA-A1-004 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED |
-| EQOA-A3-001 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | PARTIAL_OWNER_PATCH |
-| EQOA-A3-002 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A3-003 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A3-004 | Campaign C / EC-16 | HIST campaign / ARCH-FREEZE | — |
-| EQOA-A4-002 | EQO-W4-03 / EC-09 (OWNER_DECISION) | SKILL-X / durability owner | — |
-| EQOA-A2-004 | EQO-W4-03 / EC-09 (OWNER_DECISION) | HIST campaign / TOOL-LIFE-X owner | — |
-| EQOA-A6-001 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — |
-| EQOA-A6-002 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Delivery DevOS / IIAC-GOV-1 | — |
-| EQOA-A1-005 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED |
-| EQOA-A0-001 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A0-002 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A0-003 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A0-004 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A0-005 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A0-006 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — |
-| EQOA-A0-007 | EQO-X-03 / EC-09 (OWNER_DECISION) | PDC-X / IIAC-GOV-1 | — |
-| EQOA-A0-008 | EQO-W4-04 / EC-09 (REQUALIFY) | PDC-X (T-IGX-041-J EBH-7 re-pin) | — |
-| EQOA-A4-003 | EQO-W2-02 / EC-09 (OWNER_DECISION) | ARCH-FREEZE (FRZ-BND-03 owner) | — |
-| EQOA-A4-004 | EQO-W2-02 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / Tier-2 agents owners | — |
-| EQOA-A4-005 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Dependency governance owner (DEP4) | PARTIAL_OWNER_PATCH |
-| EQOA-A4-006 | WB02 / EC-17 | TENANT-X / PDC-X D4 | — |
-| EQOA-A1-006 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-007 | EQO-W4-05 / EC-09 (NONE) | Roadmap owner (Operator) | — |
-| EQOA-A2-006 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | IIAC-GOV-1 / EVOL-X owners | — |
-| EQOA-A4-007 | WB05 / EC-17 | ARCH-FREEZE (FRZ-BND-03) | — |
-| EQOA-A3-005 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | OWNER_PATCH_DELIVERED |
-| EQOA-A6-003 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — |
-| EQOA-A3-006 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | OWNER_PATCH_DELIVERED |
-| EQOA-A4-008 | EQO-W4-05 / EC-09 (NONE) | EQO-A executor / Operator | — |
-| EQOA-A6-004 | Campaign C / EC-16 | ENT-AUDIT-X | — |
-| EQOA-A6-005 | EQO-W4-02 / EC-09/EC-12 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A6-006 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — |
-| EQOA-A6-007 | WB11 / EC-17 | ENT-AUDIT-X | — |
-| EQOA-A6-008 | EQO-W4-02 / EC-09/EC-13 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A7-033 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A7-034 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A7-035 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A7-036 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Roadmap owner / PDC-X | — |
-| EQOA-A7-037 | WB11 / EC-17 | QUAL-X / EBH-7 | — |
-| EQOA-A1-023 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Autonomous Work / Integrations (AW-7C) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-024 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Governance domain | OWNER_PATCH_DELIVERED |
-| EQOA-A1-008 | WB11 / EC-17 | ARCH-FREEZE | — |
-| EQOA-A1-009 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS residual owner (Harness AI program) / ARCH-FREEZE | OWNER_PATCH_DELIVERED |
-| EQOA-A1-010 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE / TRACE-X SSOT owner (SIGN-6_TRACE publication) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-011 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A1-012 | WB11 / EC-17 | COMPAT-X stage owner | — |
-| EQOA-A1-013 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap S01 maintainers (PROD-Q stage owner) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-014 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PROD-Q stage owner (roadmap S01) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-015 | WB11 / EC-17 | PROD-Q stage owner | — |
-| EQOA-A1-016 | EQO-W4-05 / EC-09 (NONE) | Operator / ARCH-FREEZE | — |
-| EQOA-A1-017 | EQO-X-08 / EC-09 (OWNER_DECISION) | Operator (roadmap status) / TOOL-LIFE-X stage owner | — |
-| EQOA-A1-018 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator / DIST-SCALE-X stage owner | — |
-| EQOA-A1-019 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap maintainers (EBH-6 stage owner) | OWNER_PATCH_DELIVERED |
-| EQOA-A1-020 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X program owner | PARTIAL_OWNER_PATCH |
-| EQOA-A1-021 | WB01 / EC-17 | ARCH-FREEZE program owner | — |
-| EQOA-A1-022 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap maintainers | OWNER_PATCH_DELIVERED |
-| EQOA-A2-041 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-042 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE (HARNESS program) | — |
-| EQOA-A2-043 | WB07 / EC-17 | Stage owners (HARNESS, LLM, RAG, Memory) | — |
-| EQOA-A2-044 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS program | — |
-| EQOA-A2-011 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner | OWNER_PATCH_DELIVERED |
-| EQOA-A2-012 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Integrations domain | — |
-| EQOA-A2-013 | EQO-W4-05 / EC-09 (NONE) | HARNESS program | — |
-| EQOA-A2-014 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | PARTIAL_OWNER_PATCH |
-| EQOA-A2-015 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_FORMAL_ACCEPTANCE |
-| EQOA-A2-016 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | — |
-| EQOA-A2-017 | EQO-X-08 / EC-09 (OWNER_DECISION) | PDC-X | — |
-| EQOA-A2-018 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | SCENARIO-FACTORY-X | OWNER_PATCH_DELIVERED |
-| EQOA-A2-007 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owners / ARCH-FREEZE | — |
-| EQOA-A2-008 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A2-009 | WB05 / EC-17 | PDC-X D6 / ARCH-FREEZE | — |
-| EQOA-A2-010 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Autonomous Work / Integrations | OWNER_PATCH_DELIVERED |
-| EQOA-A2-045 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness program owner | OWNER_PATCH_DELIVERED |
-| EQOA-A2-046 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness program owner | — |
-| EQOA-A2-047 | WB04 / EC-17 | QUAL-X / ARCH-FREEZE | — |
-| EQOA-A2-048 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-049 | WB07 / EC-17 | TRACE-X stage owner / ARCH-FREEZE | — |
-| EQOA-A2-019 | WB10 / EC-17 | TRACE-X stage owner / PDC-X D7 | — |
-| EQOA-A2-020 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-021 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — |
-| EQOA-A2-050 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-051 | WB11 / EC-17 | QUAL-X | — |
-| EQOA-A2-022 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-023 | WB11 / EC-17 | PROD-Q | — |
-| EQOA-A2-024 | WB11 / EC-17 | PROD-Q | — |
-| EQOA-A2-025 | AF historical MERGED; no new closure | ARCH-FREEZE | — |
-| EQOA-A2-026 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | QUAL-X / SKILL-X / TOOL-LIFE-X owners | — |
-| EQOA-A2-027 | WB09 / EC-17 | Agent Skills domain | — |
-| EQOA-A2-028 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TOOL-LIFE-X | OWNER_PATCH_DELIVERED |
-| EQOA-A2-029 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 stage owner / Operator | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A2-030 | WB10 / EC-17 | ARCH-FREEZE | — |
-| EQOA-A2-031 | WB12 / EC-17 | NPSC owner / ARCH-FREEZE | — |
-| EQOA-A2-032 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A2-033 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owners | — |
-| EQOA-A2-034 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A2-035 | EQO-W4-04 / EC-09 (REQUALIFY) | PDC-X | — |
-| EQOA-A2-036 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — |
-| EQOA-A2-037 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A2-038 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A2-039 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner | OWNER_PATCH_DELIVERED |
-| EQOA-A2-040 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A3-029 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | OWNER_PATCH_DELIVERED |
-| EQOA-A3-030 | EQO-W4-04 / EC-09 (REQUALIFY) | ARCH-FREEZE | — |
-| EQOA-A3-007 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A3-008 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A3-009 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | OWNER_PATCH_DELIVERED |
-| EQOA-A3-010 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A3-011 | WB05 / EC-17 | EBH-2G owner | — |
-| EQOA-A3-012 | EQO-X-05 / EC-09 (REQUALIFY) | TENANT-X / PDC-X D2 | — |
-| EQOA-A3-013 | EQO-W4-04 / EC-09 (REQUALIFY) | TENANT-X / ARCH-FREEZE | — |
-| EQOA-A3-014 | EQO-W4-03 / EC-09 (OWNER_DECISION) | COMPAT-X / STATE-X / PDC-X D8 | — |
-| EQOA-A3-015 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Operator | OWNER_PATCH_DELIVERED |
-| EQOA-A3-016 | EQO-W4-03 / EC-09 (OWNER_DECISION) | CTRL-X / ARCH-FREEZE | — |
-| EQOA-A3-017 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS-FINAL owner / ARCH-FREEZE | — |
-| EQOA-A3-018 | EQO-W4-02 / EC-09/EC-10 (DOC_FIX_BY_OWNER) | STATE-X owner | PARTIAL_OWNER_PATCH |
-| EQOA-A3-019 | WB12 / EC-17 | EBH-7 / ARCH-FREEZE | — |
-| EQOA-A3-020 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Checklist maintainer | OWNER_PATCH_DELIVERED |
-| EQOA-A3-021 | EQO-X-08 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / PDC-X | — |
-| EQOA-A3-022 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A3-023 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | QUAL-X / TOOL-LIFE-X stage owners | OWNER_PATCH_DELIVERED |
-| EQOA-A3-024 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | CTRL-X / QUAL-X / PDC-X D6 | OWNER_PATCH_DELIVERED |
-| EQOA-A3-025 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q / ARCH-FREEZE | — |
-| EQOA-A3-026 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE B7 (T-B7-PROMOTE-BND) | — |
-| EQOA-A3-027 | WB03 / EC-17 | PROD-Q | — |
-| EQOA-A3-028 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE B7 (T-B7-PROMOTE-BND) | — |
-| EQOA-A4-044 | WB01 / EC-17 | Execution Engine owner (HARNESS/EBH-4 line); ARCH-FREEZE | — |
-| EQOA-A4-009 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Nexus/Execution owner | — |
-| EQOA-A4-010 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Governance domain owner; EBH-6 / FRZ-DOC rows | — |
-| EQOA-A4-011 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Platform Foundation domain owner; ARCH-FREEZE | — |
-| EQOA-A4-012 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / roadmap owner | — |
-| EQOA-A4-013 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / roadmap owner | — |
-| EQOA-A4-014 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Agent contracts domain owner | — |
-| EQOA-A4-015 | WB01 / EC-17 | Governance + Execution owners | — |
-| EQOA-A4-016 | EQO-W4-03 / EC-09 (OWNER_DECISION) | LLM domain owner (EBH-2E) / ARCH-FREEZE | — |
-| EQOA-A4-017 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Modality / model_inference owner (PDC-X D3 MODEL-RUNTIME) | — |
-| EQOA-A4-018 | EQO-W4-02 / EC-09/EC-11 (DOC_FIX_BY_OWNER) | LLM domain owner (EBH-2E) / Modality owner | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A4-019 | EQO-W4-03 / EC-09 (OWNER_DECISION) | CONFIG-X / RAG / Notifications owners | — |
-| EQOA-A4-020 | WB05 / EC-17 | Integrations owner (EBH-2F) / ARCH-FREEZE | — |
-| EQOA-A4-021 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | MCP-SERVER-X owner | ALREADY_CORRECTED_VERIFIED |
-| EQOA-A4-022 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools domain owner | — |
-| EQOA-A4-023 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools / Marketplace / Platform Plugins owners | — |
-| EQOA-A4-024 | EQO-W4-03 / EC-09 (OWNER_DECISION) | STATE-X owner / CONFIG-X owner | — |
-| EQOA-A4-025 | WB06 / EC-17 | CONFIG-X owner | — |
-| EQOA-A4-026 | WB03 / EC-17 | Runtime interactions owner / PROD-Q | — |
-| EQOA-A4-027 | WB02 / EC-17 | TENANT-X owner / PROD-Q | — |
-| EQOA-A4-028 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — |
-| EQOA-A4-029 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Memory domain owner | ALREADY_CORRECTED_VERIFIED |
-| EQOA-A4-030 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Memory domain owner | — |
-| EQOA-A4-031 | WB03 / EC-17 | Context Engineering owner | — |
-| EQOA-A4-032 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — |
-| EQOA-A4-033 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — |
-| EQOA-A4-034 | WB07 / EC-17 | HARNESS-W4 / PROD-Q | — |
-| EQOA-A4-035 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — |
-| EQOA-A4-036 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — |
-| EQOA-A4-037 | WB03 / EC-17 | GOV-X / PROD-Q | — |
-| EQOA-A4-038 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EVOL-X / ENT-AUDIT-X / PDC-X owners (ARCH-FREEZE documentation) | PARTIAL_OWNER_PATCH |
-| EQOA-A4-039 | WB12 / EC-17 | PDC-X D8 / PROOF_RECEIPTS owner | — |
-| EQOA-A4-040 | WB09 / EC-17 | PDC-X D4 / PROD-Q | — |
-| EQOA-A4-041 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE documentation; QUAL-X owner | PARTIAL_OWNER_PATCH |
-| EQOA-A4-042 | WB06 / EC-17 | CONFIG-X owner | — |
-| EQOA-A4-043 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROOF_RECEIPTS owner / LKW-PROOF-04..05 | — |
-| EQOA-A4-045 | WB07 / EC-17 | PDC-X D8 | — |
-| EQOA-A4-046 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A4-047 | WB12 / EC-17 | SCENARIO-FACTORY-X | — |
-| EQOA-A5-001 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Integrations owner / ARCH-FREEZE | — |
-| EQOA-A5-002 | WB06 / EC-17 | PDC-X D3 | — |
-| EQOA-A5-003 | WB01 / EC-17 | PDC-X D6 / ARCH-FREEZE | — |
-| EQOA-A5-004 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness / TOOL-LIFE-X owner | — |
-| EQOA-A5-005 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools domain owner | — |
-| EQOA-A5-006 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A5-011 | EQO-W4-04 / EC-09 (REQUALIFY) | TENANT-X stage owner / ARCH-FREEZE | — |
-| EQOA-A5-012 | WB10 / EC-17 | STATE-X / TRACE-X stage owners | — |
-| EQOA-A5-013 | EQO-W4-05 / EC-09 (NONE) | PDC-X D6 / TENANT-X owner | — |
-| EQOA-A5-007 | EQO-X-04 / EC-09 (REQUALIFY) | ROADMAP-REPLAY-X / PDC-X | — |
-| EQOA-A5-008 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — |
-| EQOA-A5-009 | EQO-W4-03 / EC-09 (OWNER_DECISION) | DIST-SCALE-X | — |
-| EQOA-A5-010 | WB12 / EC-17 | DUP-X | — |
-| EQOA-A5-014 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PRE-ENT campaign owner (T-IGX-034-A) / Operator | PARTIAL_OWNER_PATCH |
-| EQOA-A5-015 | WB04 / EC-17 | ARCH-FREEZE | — |
-| EQOA-A7-001 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — |
-| EQOA-A7-002 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE / Observability / platform | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A7-003 | WB11 / EC-17 | ARCH-FREEZE | — |
-| EQOA-A7-004 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | platform | — |
-| EQOA-A7-005 | EQO-X-08 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A7-006 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 owner | PARTIAL_OWNER_PATCH |
-| EQOA-A7-007 | WB11 / EC-17 | Qualification / EBH-6 owner | — |
-| EQOA-A7-008 | EQO-W4-03 / EC-09 (OWNER_DECISION) | EBH-7 owner / Operator | — |
-| EQOA-A7-009 | WB02 / EC-17 | Tenant platform | — |
-| EQOA-A7-010 | EQO-W4-03 / EC-09 (OWNER_DECISION) | EBH-7 / DUP-X owners | — |
-| EQOA-A7-011 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | DUP-X / EBH-6 owners | — |
-| EQOA-A7-017 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A7-018 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A7-019 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A7-020 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TRACE-X / roadmap owner | PARTIAL_OWNER_PATCH |
-| EQOA-A7-021 | WB05 / EC-17 | ARCH-FREEZE B7 | — |
-| EQOA-A7-022 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | MCP-SERVER-X | — |
-| EQOA-A7-023 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A7-024 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HIST campaign / roadmap owner | PARTIAL_OWNER_PATCH |
-| EQOA-A7-012 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | — |
-| EQOA-A7-013 | WB04 / EC-17 | PDC-X D6 / Operator | — |
-| EQOA-A7-014 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PDC-X | — |
-| EQOA-A7-015 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A7-016 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D1/D2/D6/D7/D8 | — |
-| EQOA-A7-025 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A7-026 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Operator / ticket owners | — |
-| EQOA-A7-027 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — |
-| EQOA-A7-028 | WB02 / EC-17 | EBH-7 / Operator | — |
-| EQOA-A7-029 | EQO-X-08 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A7-030 | WB01 / EC-17 | Operator / TOOL-LIFE-X and SKILL-X owners | — |
-| EQOA-A7-031 | WB02 / EC-17 | EBH-7 | — |
-| EQOA-A7-032 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 / DUP-X | — |
-| EQOA-A8-001 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D5 (reconciliation PDC-D5-R016) | BLOCKED_EXACT_AUTHORITY |
-| EQOA-A8-002 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A8-003 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE (DUP-X scope) | — |
-| EQOA-A8-004 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A8-005 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D1/D2 and domain owners | — |
-| EQOA-A8-006 | WB02 / EC-17 | Domain owners; PROD-Q | — |
-| EQOA-A8-007 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Domain owners | — |
-| EQOA-A8-008 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owner (AW / Capability Catalog) | — |
-| EQOA-A8-009 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | AW stage owner | PARTIAL_OWNER_PATCH |
-| EQOA-A8-010 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ERL stage owner / C17 | — |
-| EQOA-A8-011 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | COMPAT-X owner | — |
-| EQOA-A8-012 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROOF_RECEIPTS owner | — |
-| EQOA-A8-013 | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — |
-| EQOA-A8-014 | EQO-W4-03 / EC-09 (OWNER_DECISION) | A4 / Operator | — |
-| EQOA-A8-015 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Domain owners | — |
-| EQOA-A8-016 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PLATFORM_PLUGINS owner | ALREADY_CORRECTED_VERIFIED |
-| EQOA-A8-017 | EQO-W4-03 / EC-09 (OWNER_DECISION) | PDC-X D8 | — |
-| EQOA-A8-018 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EVOL-X / MCP-SERVER-X / SFX / PDC-X doc owners | PARTIAL_OWNER_PATCH |
-| EQOA-A8-019 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Docs governance / feature owners | — |
-| EQOA-A8-020 | WB12 / EC-17 | RAG / LCI owner; Token Optimization owner | — |
-| EQOA-A8-021 | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator / roadmap owner | — |
-| EQOA-A8-022 | EQO-W4-03 / EC-09 (OWNER_DECISION) | MCP-SERVER-X owner / PROD-Q | — |
-| EQOA-A8-023 | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Feature doc owners | — |
+**Per-finding acceptance text** is not the matrix field `final_closure_criterion` (identical in all rows). It is: `acceptance_preserved` in the [W4 accounting](enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl) (the 186 non-B1, non-C findings); `closure_condition` in the [evidence-debt register](enterprise_debt_register/register.jsonl) (239 findings, including B1); title and recommendation in [Campaign A findings](enterprise_quality_oversight/campaign_a/findings/FINDINGS.jsonl). Only the product condition is binding; wording about tickets, sessions, pull requests or merge windows in those files is historical procedure. A required independence or exact-revision condition stays binding. Severity and W4 status are copied from those sources and are not re-evaluated.
+
+| Finding | Severity | Source route / product acceptance | Canonical owner | Historical D subset disposition | Latest published W4 status |
+|---|---|---|---|---|---|
+| EQOA-A1-001 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | ALREADY_CORRECTED_VERIFIED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-002 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) / PROD-Q | ALREADY_CORRECTED_VERIFIED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-001 | HIGH | EQO-X-02 / EC-25 (OWNER_DECISION) | TOOL-LIFE-X / Roadmap owner (Operator) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-002 | BLOCKER | EQO-X-02 / EC-25 (OWNER_DECISION) | ARCH-FREEZE / Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A1-003 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TRACE-X / PROD-Q owners | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-004 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-001 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-002 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-003 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-004 | MEDIUM | Campaign C / EC-16 | HIST campaign / ARCH-FREEZE | — | — |
+| EQOA-A4-002 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | SKILL-X / durability owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-004 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | HIST campaign / TOOL-LIFE-X owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A6-001 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A6-002 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Delivery DevOS / IIAC-GOV-1 | — | OWNER_DECISION_REQUIRED |
+| EQOA-A1-005 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A0-001 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-002 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-003 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-004 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-005 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-006 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-007 | HIGH | EQO-X-03 / EC-25 (OWNER_DECISION) | PDC-X / IIAC-GOV-1 | — | OWNER_DECISION_REQUIRED |
+| EQOA-A0-008 | MEDIUM | EQO-W4-04 / EC-09 (REQUALIFY) | PDC-X (T-IGX-041-J EBH-7 re-pin) | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A4-003 | BLOCKER | EQO-W2-02 / EC-17 (OWNER_DECISION) | ARCH-FREEZE (FRZ-BND-03 owner) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-004 | HIGH | EQO-W2-02 / EC-17 (OWNER_DECISION) | ARCH-FREEZE / Tier-2 agents owners | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-005 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Dependency governance owner (DEP4) | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-006 | MEDIUM | WB02 / EC-17 | TENANT-X / PDC-X D4 | — | — |
+| EQOA-A1-006 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner (Operator) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-007 | INFO | EQO-W4-05 / EC-09 (NONE) | Roadmap owner (Operator) | — | NONE_JUSTIFICATION_REUSED |
+| EQOA-A2-006 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | IIAC-GOV-1 / EVOL-X owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-007 | LOW | WB05 / EC-17 | ARCH-FREEZE (FRZ-BND-03) | — | — |
+| EQOA-A3-005 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A6-003 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A3-006 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | FRZ checklist owner (Operator) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-008 | INFO | EQO-W4-05 / EC-09 (NONE) | EQO-A executor / Operator | — | NONE_JUSTIFICATION_REUSED |
+| EQOA-A6-004 | MEDIUM | Campaign C / EC-16; coverage-map extension in EC-12 | ENT-AUDIT-X | — | — |
+| EQOA-A6-005 | MEDIUM | EQO-W4-02 / EC-09/EC-12 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A6-006 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ENT-AUDIT-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A6-007 | MEDIUM | WB11 / EC-17 | ENT-AUDIT-X | — | — |
+| EQOA-A6-008 | LOW | EQO-W4-02 / EC-09/EC-13 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-033 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-034 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-035 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Register owners (Operator) | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-036 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Roadmap owner / PDC-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-037 | MEDIUM | WB11 / EC-17 | QUAL-X / EBH-7 | — | — |
+| EQOA-A1-023 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Autonomous Work / Integrations (AW-7C) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-024 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Governance domain | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-008 | LOW | WB11 / EC-17 | ARCH-FREEZE | — | — |
+| EQOA-A1-009 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS residual owner (Harness AI program) / ARCH-FREEZE | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-010 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE / TRACE-X SSOT owner (SIGN-6_TRACE publication) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-011 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A1-012 | LOW | WB11 / EC-17 | COMPAT-X stage owner | — | — |
+| EQOA-A1-013 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap S01 maintainers (PROD-Q stage owner) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-014 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PROD-Q stage owner (roadmap S01) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-015 | LOW | WB11 / EC-17 | PROD-Q stage owner | — | — |
+| EQOA-A1-016 | INFO | EQO-W4-05 / EC-09 (NONE) | Operator / ARCH-FREEZE | — | NONE_JUSTIFICATION_REUSED |
+| EQOA-A1-017 | MEDIUM | EQO-X-08 / EC-25 (OWNER_DECISION) | Operator (roadmap status) / TOOL-LIFE-X stage owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A1-018 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator / DIST-SCALE-X stage owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A1-019 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap maintainers (EBH-6 stage owner) | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-020 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X program owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A1-021 | MEDIUM | WB01 / EC-17 | ARCH-FREEZE program owner | — | — |
+| EQOA-A1-022 | INFO | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap maintainers | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-041 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-042 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE (HARNESS program) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-043 | MEDIUM | WB07 / EC-17 | Stage owners (HARNESS, LLM, RAG, Memory) | — | — |
+| EQOA-A2-044 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS program | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-011 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-012 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Integrations domain | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A2-013 | INFO | EQO-W4-05 / EC-09 (NONE) | HARNESS program | — | NONE_JUSTIFICATION_REUSED |
+| EQOA-A2-014 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-015 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_FORMAL_ACCEPTANCE | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-016 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A2-017 | INFO | EQO-X-08 / EC-25 (OWNER_DECISION) | PDC-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-018 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | SCENARIO-FACTORY-X | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-007 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owners / ARCH-FREEZE | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-008 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-009 | MEDIUM | WB05 / EC-17 | PDC-X D6 / ARCH-FREEZE | — | — |
+| EQOA-A2-010 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Autonomous Work / Integrations | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-045 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness program owner | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-046 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness program owner | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-047 | MEDIUM | WB04 / EC-17 | QUAL-X / ARCH-FREEZE | — | — |
+| EQOA-A2-048 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-049 | MEDIUM | WB07 / EC-17 | TRACE-X stage owner / ARCH-FREEZE | — | — |
+| EQOA-A2-019 | MEDIUM | WB10 / EC-17 | TRACE-X stage owner / PDC-X D7 | — | — |
+| EQOA-A2-020 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-021 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-050 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-051 | MEDIUM | WB11 / EC-17 | QUAL-X | — | — |
+| EQOA-A2-022 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-023 | MEDIUM | WB11 / EC-17 | PROD-Q | — | — |
+| EQOA-A2-024 | MEDIUM | WB11 / EC-17 | PROD-Q | — | — |
+| EQOA-A2-025 | BLOCKER | EC-25: recorded MERGED without ticket, PR or merge SHA; unverified until exact-SHA re-audit or explicit independence statement | ARCH-FREEZE | — | — |
+| EQOA-A2-026 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | QUAL-X / SKILL-X / TOOL-LIFE-X owners | — | EXACT_BLOCKER |
+| EQOA-A2-027 | MEDIUM | WB09 / EC-17 | Agent Skills domain | — | — |
+| EQOA-A2-028 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TOOL-LIFE-X | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-029 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 stage owner / Operator | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-030 | MEDIUM | WB10 / EC-17 | ARCH-FREEZE | — | — |
+| EQOA-A2-031 | MEDIUM | WB12 / EC-17 | NPSC owner / ARCH-FREEZE | — | — |
+| EQOA-A2-032 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-033 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owners | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-034 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-035 | MEDIUM | EQO-W4-04 / EC-09 (REQUALIFY) | PDC-X | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A2-036 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A2-037 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-038 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A2-039 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Roadmap owner | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A2-040 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-029 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-030 | MEDIUM | EQO-W4-04 / EC-09 (REQUALIFY) | ARCH-FREEZE | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A3-007 | INFO | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-008 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-009 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-010 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-011 | LOW | WB05 / EC-17 | EBH-2G owner | — | — |
+| EQOA-A3-012 | HIGH | EQO-X-05 / EC-25 (REQUALIFY) | TENANT-X / PDC-X D2 | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A3-013 | MEDIUM | EQO-W4-04 / EC-09 (REQUALIFY) | TENANT-X / ARCH-FREEZE | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A3-014 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | COMPAT-X / STATE-X / PDC-X D8 | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-015 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Operator | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-016 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | CTRL-X / ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-017 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HARNESS-FINAL owner / ARCH-FREEZE | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A3-018 | LOW | EQO-W4-02 / EC-09/EC-10 (DOC_FIX_BY_OWNER) | STATE-X owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-019 | MEDIUM | WB12 / EC-17 | EBH-7 / ARCH-FREEZE | — | — |
+| EQOA-A3-020 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Checklist maintainer | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-021 | MEDIUM | EQO-X-08 / EC-25 (OWNER_DECISION) | ARCH-FREEZE / PDC-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-022 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-023 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | QUAL-X / TOOL-LIFE-X stage owners | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-024 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | CTRL-X / QUAL-X / PDC-X D6 | OWNER_PATCH_DELIVERED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A3-025 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q / ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-026 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE B7 (T-B7-PROMOTE-BND) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A3-027 | MEDIUM | WB03 / EC-17 | PROD-Q | — | — |
+| EQOA-A3-028 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE B7 (T-B7-PROMOTE-BND) | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A4-044 | MEDIUM | WB01 / EC-17 | Execution Engine owner (HARNESS/EBH-4 line); ARCH-FREEZE | — | — |
+| EQOA-A4-009 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | Nexus/Execution owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-010 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Governance domain owner; EBH-6 / FRZ-DOC rows | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-011 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Platform Foundation domain owner; ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-012 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / roadmap owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-013 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE / roadmap owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-014 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Agent contracts domain owner | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-015 | MEDIUM | WB01 / EC-17 | Governance + Execution owners | — | — |
+| EQOA-A4-016 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | LLM domain owner (EBH-2E) / ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-017 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Modality / model_inference owner (PDC-X D3 MODEL-RUNTIME) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-018 | MEDIUM | EQO-W4-02 / EC-09/EC-11 (DOC_FIX_BY_OWNER) | LLM domain owner (EBH-2E) / Modality owner | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-019 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | CONFIG-X / RAG / Notifications owners | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-020 | MEDIUM | WB05 / EC-17 | Integrations owner (EBH-2F) / ARCH-FREEZE | — | — |
+| EQOA-A4-021 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | MCP-SERVER-X owner | ALREADY_CORRECTED_VERIFIED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-022 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools domain owner | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-023 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools / Marketplace / Platform Plugins owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-024 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | STATE-X owner / CONFIG-X owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-025 | MEDIUM | WB06 / EC-17 | CONFIG-X owner | — | — |
+| EQOA-A4-026 | MEDIUM | WB03 / EC-17 | Runtime interactions owner / PROD-Q | — | — |
+| EQOA-A4-027 | MEDIUM | WB02 / EC-17 | TENANT-X owner / PROD-Q | — | — |
+| EQOA-A4-028 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-029 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Memory domain owner | ALREADY_CORRECTED_VERIFIED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-030 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | Memory domain owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-031 | LOW | WB03 / EC-17 | Context Engineering owner | — | — |
+| EQOA-A4-032 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-033 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A4-034 | LOW | WB07 / EC-17 | HARNESS-W4 / PROD-Q | — | — |
+| EQOA-A4-035 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-036 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROD-Q | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-037 | MEDIUM | WB03 / EC-17 | GOV-X / PROD-Q | — | — |
+| EQOA-A4-038 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EVOL-X / ENT-AUDIT-X / PDC-X owners (ARCH-FREEZE documentation) | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-039 | LOW | WB12 / EC-17 | PDC-X D8 / PROOF_RECEIPTS owner | — | — |
+| EQOA-A4-040 | MEDIUM | WB09 / EC-17 | PDC-X D4 / PROD-Q | — | — |
+| EQOA-A4-041 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE documentation; QUAL-X owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A4-042 | LOW | WB06 / EC-17 | CONFIG-X owner | — | — |
+| EQOA-A4-043 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROOF_RECEIPTS owner / LKW-PROOF-04..05 | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-045 | LOW | WB07 / EC-17 | PDC-X D8 | — | — |
+| EQOA-A4-046 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A4-047 | MEDIUM | WB12 / EC-17 | SCENARIO-FACTORY-X | — | — |
+| EQOA-A5-001 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | Integrations owner / ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A5-002 | MEDIUM | WB06 / EC-17 | PDC-X D3 | — | — |
+| EQOA-A5-003 | LOW | WB01 / EC-17 | PDC-X D6 / ARCH-FREEZE | — | — |
+| EQOA-A5-004 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Harness / TOOL-LIFE-X owner | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A5-005 | INFO | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Tools domain owner | — | EXACT_BLOCKER |
+| EQOA-A5-006 | INFO | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A5-011 | MEDIUM | EQO-W4-04 / EC-09 (REQUALIFY) | TENANT-X stage owner / ARCH-FREEZE | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A5-012 | LOW | WB10 / EC-17 | STATE-X / TRACE-X stage owners | — | — |
+| EQOA-A5-013 | INFO | EQO-W4-05 / EC-09 (NONE) | PDC-X D6 / TENANT-X owner | — | NONE_JUSTIFICATION_REUSED |
+| EQOA-A5-007 | HIGH | EQO-X-04 / EC-25 (REQUALIFY) | ROADMAP-REPLAY-X / PDC-X | — | REQUALIFY_BOUND_TO_FORMAL_GATE |
+| EQOA-A5-008 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE | — | EXACT_BLOCKER |
+| EQOA-A5-009 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | DIST-SCALE-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A5-010 | MEDIUM | WB12 / EC-17 | DUP-X | — | — |
+| EQOA-A5-014 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PRE-ENT campaign owner (T-IGX-034-A) / Operator | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A5-015 | LOW | WB04 / EC-17 | ARCH-FREEZE | — | — |
+| EQOA-A7-001 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ENT-AUDIT-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-002 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ARCH-FREEZE / Observability / platform | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-003 | MEDIUM | WB11 / EC-17 | ARCH-FREEZE | — | — |
+| EQOA-A7-004 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | platform | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-005 | INFO | EQO-X-08 / EC-25 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-006 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-007 | MEDIUM | WB11 / EC-17 | Qualification / EBH-6 owner | — | — |
+| EQOA-A7-008 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | EBH-7 owner / Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-009 | MEDIUM | WB02 / EC-17 | Tenant platform | — | — |
+| EQOA-A7-010 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | EBH-7 / DUP-X owners | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-011 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | DUP-X / EBH-6 owners | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-017 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-018 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-019 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-020 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | TRACE-X / roadmap owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-021 | MEDIUM | WB05 / EC-17 | ARCH-FREEZE B7 | — | — |
+| EQOA-A7-022 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | MCP-SERVER-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-023 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-024 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | HIST campaign / roadmap owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A7-012 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-013 | MEDIUM | WB04 / EC-17 | PDC-X D6 / Operator | — | — |
+| EQOA-A7-014 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | PDC-X | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-015 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-016 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D1/D2/D6/D7/D8 | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A7-025 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-026 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Operator / ticket owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A7-027 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-028 | MEDIUM | WB02 / EC-17 | EBH-7 / Operator | — | — |
+| EQOA-A7-029 | INFO | EQO-X-08 / EC-25 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A7-030 | MEDIUM | WB01 / EC-17 | Operator / TOOL-LIFE-X and SKILL-X owners | — | — |
+| EQOA-A7-031 | LOW | WB02 / EC-17 | EBH-7 | — | — |
+| EQOA-A7-032 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EBH-6 / DUP-X | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A8-001 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D5 (reconciliation PDC-D5-R016) | BLOCKED_EXACT_AUTHORITY | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A8-002 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-003 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE (DUP-X scope) | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-004 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-005 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PDC-X D1/D2 and domain owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A8-006 | LOW | WB02 / EC-17 | Domain owners; PROD-Q | — | — |
+| EQOA-A8-007 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Domain owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A8-008 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Stage owner (AW / Capability Catalog) | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A8-009 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | AW stage owner | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A8-010 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | ERL stage owner / C17 | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
+| EQOA-A8-011 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | COMPAT-X owner | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A8-012 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | PROOF_RECEIPTS owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-013 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | ARCH-FREEZE | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-014 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | A4 / Operator | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-015 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Domain owners | — | ALREADY_CORRECTED_PRIOR_OWNER_EVIDENCE |
+| EQOA-A8-016 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | PLATFORM_PLUGINS owner | ALREADY_CORRECTED_VERIFIED | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A8-017 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | PDC-X D8 | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-018 | MEDIUM | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | EVOL-X / MCP-SERVER-X / SFX / PDC-X doc owners | PARTIAL_OWNER_PATCH | MISSING_OWNER_AUTHORIZATION |
+| EQOA-A8-019 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Docs governance / feature owners | — | EXACT_BLOCKER |
+| EQOA-A8-020 | MEDIUM | WB12 / EC-17 | RAG / LCI owner; Token Optimization owner | — | — |
+| EQOA-A8-021 | MEDIUM | EQO-W4-03 / EC-09 (OWNER_DECISION) | Operator / roadmap owner | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-022 | LOW | EQO-W4-03 / EC-09 (OWNER_DECISION) | MCP-SERVER-X owner / PROD-Q | — | OWNER_DECISION_REQUIRED |
+| EQOA-A8-023 | LOW | EQO-W4-02 / EC-09 (DOC_FIX_BY_OWNER) | Feature doc owners | — | ALREADY_CORRECTED_DOCUMENTARY_DISPOSITION |
 
 ## C01–C25 coverage
 
-The [closure matrix](enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md) remains the status authority. Rows below retain the latest EC03 checkpoint, not a re-evaluation on snapshot. No FULLY_MET row found. The master plan index references an original Cursor plan not present in inspected repository sources; for rows where literal acceptance is unavailable, the route is provisional, not a substitute definition.
+Literal criteria and their met conditions are in the [closure-criteria register](ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md). The [closure matrix](enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md) holds the latest published status (EC-03 checkpoint, not re-evaluated here); it contains no criterion text. No row is fully met. Routes in the third column are this consolidation's assignment, not source statements.
 
 | Criterion | Historical status | EC contribution or external owner |
 |---|---|---|
-| C01 | PARTIALLY_MET | EC-09/18 |
+| C01 | PARTIALLY_MET | EC-09/17/18 |
 | C02 | PARTIALLY_MET | EC-17 |
-| C03 | PARTIALLY_MET | EC-02/03/04/17 |
+| C03 | PARTIALLY_MET | EC-17 |
 | C04 | PARTIALLY_MET | EC-16 |
-| C05 | PARTIALLY_MET | EC-14/16 |
-| C06 | PARTIALLY_MET | EC-12/AF |
-| C07 | NOT_MET | EQO-X-01/02 (AF) |
-| C08 | PARTIALLY_MET | EC-17/TENANT-X |
-| C09 | NOT_MET | AF FCS/M3 |
-| C10 | NOT_MET | EC-08/AF |
-| C11 | PARTIALLY_MET | EC-17/18 |
+| C05 | PARTIALLY_MET | EC-14 |
+| C06 | PARTIALLY_MET | EC-12 / AF |
+| C07 | NOT_MET | EC-25 / AF |
+| C08 | PARTIALLY_MET | EC-17 / AF TENANT-X |
+| C09 | NOT_MET | AF FCS/M3; EC-26 |
+| C10 | NOT_MET | EC-18/26 |
+| C11 | PARTIALLY_MET | EC-18 |
 | C12 | PARTIALLY_MET | EC-18 |
-| C13 | NOT_VERIFIED | EQO owner — criterion unavailable |
-| C14 | PARTIALLY_MET | AF KR / EC-18 |
-| C15 | NOT_VERIFIED | EQO owner — criterion unavailable |
-| C16 | NOT_VERIFIED | AF RB-2 / governance-fast |
-| C17 | NOT_VERIFIED | EQO owner — criterion unavailable |
-| C18 | PARTIALLY_MET | EC-14/09 / owner decisions |
-| C19 | PARTIALLY_MET | IIAC owner / EC-19 |
-| C20 | PARTIALLY_MET | EC-15/17 |
-| C21 | PARTIALLY_MET | EC-17 / AF W2 |
-| C22 | NOT_VERIFIED | EQO owner — criterion unavailable |
+| C13 | NOT_VERIFIED | EC-18 |
+| C14 | PARTIALLY_MET | EC-25 / AF KR |
+| C15 | NOT_VERIFIED | EC-04/07 |
+| C16 | NOT_VERIFIED | EC-25 / AF RB-2 |
+| C17 | NOT_VERIFIED | EC-17 / AF TENANT-X |
+| C18 | PARTIALLY_MET | EC-09/14 |
+| C19 | PARTIALLY_MET | IIAC owner / AF RB-2 |
+| C20 | PARTIALLY_MET | EC-15/17/23 |
+| C21 | PARTIALLY_MET | EC-23 |
+| C22 | NOT_VERIFIED | EC-22/18 |
 | C23 | PARTIALLY_MET | EC-18 |
-| C24 | NOT_MET | EQO W8 / AF M3 |
-| C25 | NOT_MET | EQO W9 terminal |
+| C24 | NOT_MET | EC-26 / AF M3 |
+| C25 | NOT_MET | EC-26 |
 
 ## Dependency verification and limitations
 
 Parsed all WBS Dependencies and expanded each wildcard WB edge by WB01–WB12 from source DAG. 151 distinct WBS nodes; 340 edge occurrences (including duplicated edges across source lists); topological traversal covered all nodes including the 4 non-WBS references FCS, M3, FCS ancestry, ARCH-FREEZE-PT-Q02-GATE. No directed cycle detected in that expanded static graph. FCS, M3, PT-Q02 are external AF milestones; FCS ancestry is a semantic prerequisite, not a task ID. Critical path list additionally uses group aliases EQO-W3-WB01 and EQO-W3-WB03; resolve through their eight constituent WBS rows, not invented tasks. Conditional COR/DRV edges require actual finding/pin change; this is not proof of dynamic graph reachability or closure. Product graph in roadmap has no dependency from EC pre-G2 delivery to EQO W9. Its ordering admits independent work and preserves evidence invalidation.
 
-Known limitations: source master plan literal acceptance absent, individual R05–09 definitions unresolved, R19 inferred. W4_186_ACCOUNTING.jsonl at the historical ticket locator returned 404; B2 186-row canonical registry is present, and no claim of equivalence to the missing artefact beyond observed IDs. Static source/evidence inspection only, no tests executed. All 151/240 IDs traced, not certified. Full semantic audit and actual formal acceptance remain outstanding.
+The dependency column of the WBS table shows only the WBS `Dependencies` field; the [source DAG](enterprise_quality_oversight/eqo_closure/EQO_MASTER_DEPENDENCY_DAG.json) holds further edges (including closure gates into ARCH-FREEZE PT-Q02) and is part of the dependency set. Product scheduling follows the roadmap graph, which places baseline checks in EC-24 (early), cross-cutting findings in EC-25 and post-FCS work in EC-26 (late) so that no cycle arises between accounting, campaign work and the freeze ladder.
+
+Known limitations: no source defines R05-R09 individually; the R19 definition is a reconstruction.
