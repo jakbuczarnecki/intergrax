@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,8 +14,27 @@ from intergrax.agent_distribution.deployment import (
     DeploymentInstanceState,
     FakeInMemoryRuntimeDeploymentAdapter,
 )
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.identity import AgentPackageIdentity
+from intergrax.agent_distribution.installation import AgentInstallationRecord, InstallationState
+from intergrax.agent_distribution.roster import EffectiveRoster
+from intergrax.agent_distribution.sqlite_stores import (
+    SqliteAgentInstallationStore,
+    SqliteRuntimeRevisionStore,
+)
+from intergrax.agent_distribution.trust import (
+    AgentInstallationTrustRecord,
+    AgentPackageTrustPolicy,
+    AgentPackageTrustRevocationState,
+    AgentQualificationEvidenceKind,
+    AgentTrustEvidenceRef,
+)
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedRuntimeDeploymentAdapter,
+)
+from intergrax.applications._shared.production_agent_capability_runtime import (
+    AgentCapabilityApplicationComposition,
+    ProductionPackageTrustComposition,
 )
 from intergrax.applications._shared.production_process_lifecycle import (
     ProductionProcessLifecycle,
@@ -36,7 +56,11 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     open_strict_production_serving_session,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.core.qualification.status import QualificationStatus
+from intergrax.runtime.security.security_audit_trail import SecurityAuditTrail
 from starlette.testclient import TestClient
+from testing_support import canonical_agent_lifecycle_composition as canonical_module
+from testing_support.canonical_agent_lifecycle_composition import default_stage15_proof_config
 from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
     _governance,
 )
@@ -92,6 +116,79 @@ _GCA_ENV = build_governed_contractor_environment_profile(
     GovernedContractorBackendSettings.from_env(),
 ).profile_id
 _GCA_RELEASE = "gca-qualification-rel-1"
+
+
+def _qualification_package_trust() -> ProductionPackageTrustComposition:
+    """Non-lab trust sources: the strict launcher refuses a lab composition."""
+    return ProductionPackageTrustComposition(
+        attestation_verifier=Ed25519PackageAttestationVerifier(),
+        revocation_state_source=AgentPackageTrustRevocationState,
+        policy_source=AgentPackageTrustPolicy,
+        evaluation_time_source=lambda: datetime.now(UTC),
+        lifecycle_evidence_trail=SecurityAuditTrail(),
+        is_lab=False,
+    )
+
+
+def _qualification_application_composition(tmp_path: Path) -> AgentCapabilityApplicationComposition:
+    base = canonical_module._build_application_composition(
+        default_stage15_proof_config(),
+        tmp_path / "application-composition",
+        canonical_module._StaticCatalogProvider((), resolutions_by_version={}),
+        canonical_module._MetadataProvider({}),
+    )
+    return replace(
+        base,
+        catalog_providers=(),
+        admin_config=replace(base.admin_config, package_trust=_qualification_package_trust()),
+    )
+
+
+def _bind_trusted_installations(roster: EffectiveRoster, stores) -> EffectiveRoster:
+    """Pin enabled entries to installations and record their trust evidence in durable stores."""
+    revision_store = stores.revision_store
+    installation_store = (
+        SqliteAgentInstallationStore(revision_store._db)
+        if isinstance(revision_store, SqliteRuntimeRevisionStore)
+        else None
+    )
+    entries = []
+    for entry in roster.entries:
+        if not entry.effective_enablement:
+            entries.append(entry)
+            continue
+        installation_id = (
+            f"inst-{roster.application_environment_id}-{entry.installation_slot_id}-{entry.package_digest[-16:]}"
+        )
+        entries.append(entry.model_copy(update={"active_installation_id": installation_id}))
+        if installation_store is None or installation_store.get_installation(installation_id) is not None:
+            continue
+        installation_store.persist_installation(
+            AgentInstallationRecord(
+                installation_id=installation_id,
+                installation_slot_id=entry.installation_slot_id,
+                environment_id=roster.application_environment_id,
+                package_identity=AgentPackageIdentity(
+                    distribution_package_id=entry.distribution_package_id,
+                    package_version="1.0.0",
+                    package_digest=entry.package_digest,
+                ),
+                installation_state=InstallationState.VERIFIED,
+                trust_record=AgentInstallationTrustRecord(
+                    qualification_status=QualificationStatus.PRODUCTION_QUALIFIED,
+                    package_digest=entry.package_digest,
+                    publisher_identity_ref="publisher:acme",
+                    source_provider_id="builtin",
+                    trust_evidence_refs=(
+                        AgentTrustEvidenceRef(
+                            evidence_id="evidence:strict-qualification",
+                            kind=AgentQualificationEvidenceKind.SIGNATURE_VERIFICATION,
+                        ),
+                    ),
+                ),
+            ),
+        )
+    return roster.model_copy(update={"entries": tuple(entries)}).with_revision_id()
 
 
 def _qualified_gca_bundle(
@@ -196,7 +293,8 @@ def _qualified_gca_bundle(
                 manifest_origin_ref="manifest:agents/external_contractor_adapter",
             ),
         ),
-    ).with_revision_id()
+    )
+    roster = _bind_trusted_installations(roster, stores)
     revision = RuntimeRevision(
         runtime_revision_id=revision_id,
         application_id=roster.application_id,
@@ -321,6 +419,7 @@ def _qualified_canonical_bundle(
             )
             .with_revision_id()
         )
+    roster = _bind_trusted_installations(roster, stores)
     revision = _revision(revision_id, roster=roster, artifact_digest=digest, lock=lock)
     locator = _seed_canonical_authority(
         stores,
@@ -427,6 +526,7 @@ def _lifecycle_gca_kwargs(storage: StrictProductionProcessStorage) -> dict[str, 
     return {
         "composition_builder": builder,
         "owned_governed_external_work_host_store_bundle": owned,
+        "application_composition": _qualification_application_composition(storage.agent_distribution_db.parent),
     }
 
 

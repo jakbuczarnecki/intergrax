@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Final
 
 import pytest
-
 from intergrax.agent_distribution.deployment import (
     ServingUnitAttestationError,
     ServingUnitAttestationRequest,
@@ -45,9 +44,7 @@ from tests.unit.applications.test_production_registry_startup_ac3_final import (
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
-_EXPECTED_QUALIFICATION_BASELINE: Final = (
-    "775605893f4bb58c6a52a17eb68b2cac789100b1"
-)
+_EXPECTED_QUALIFICATION_BASELINE: Final = "775605893f4bb58c6a52a17eb68b2cac789100b1"
 
 
 def test_c_g00_qualification_baseline_ancestor() -> None:
@@ -114,12 +111,8 @@ def test_c_dim2_02_negative_missing_artifact_fail_closed(tmp_path: Path) -> None
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        owned_governed_external_work_host_store_bundle=gca_kwargs[
-            "owned_governed_external_work_host_store_bundle"
-        ],
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        owned_governed_external_work_host_store_bundle=gca_kwargs["owned_governed_external_work_host_store_bundle"],
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, artifact_root, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -176,12 +169,8 @@ def test_c_dim2_03_negative_wrong_digest_fail_closed_on_strict_activation(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        owned_governed_external_work_host_store_bundle=gca_kwargs[
-            "owned_governed_external_work_host_store_bundle"
-        ],
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        owned_governed_external_work_host_store_bundle=gca_kwargs["owned_governed_external_work_host_store_bundle"],
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, artifact_root, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -256,12 +245,8 @@ def test_c_dim2_05_negative_untrusted_artifact_root_fail_closed(tmp_path: Path) 
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        owned_governed_external_work_host_store_bundle=gca_kwargs[
-            "owned_governed_external_work_host_store_bundle"
-        ],
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        owned_governed_external_work_host_store_bundle=gca_kwargs["owned_governed_external_work_host_store_bundle"],
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -396,12 +381,9 @@ def test_c_dim3_03_negative_stale_ready_physical_unit_denied_on_reopen(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        owned_governed_external_work_host_store_bundle=gca_kwargs[
-            "owned_governed_external_work_host_store_bundle"
-        ],
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        owned_governed_external_work_host_store_bundle=gca_kwargs["owned_governed_external_work_host_store_bundle"],
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,

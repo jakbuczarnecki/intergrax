@@ -10,7 +10,6 @@ from typing import Final
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.agent_distribution.deployment import (
     DeploymentInstanceState,
     ServingUnitAttestationError,
@@ -20,9 +19,6 @@ from intergrax.agent_distribution.runtime_revision import RuntimeRevisionState
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedDeploymentError,
     VenvBundleColocatedRuntimeDeploymentAdapter,
-)
-from intergrax.applications._shared.production_control_plane_governance_wiring import (
-    ProductionControlPlaneGovernance,
 )
 from intergrax.applications._shared.production_process_lifecycle import (
     open_production_process_lifecycle,
@@ -98,18 +94,10 @@ def _authority_snapshot(
         environment.application_id,
         environment.application_environment_id,
     )
-    active_ids = tuple(
-        r.runtime_revision_id
-        for r in revisions
-        if r.revision_state is RuntimeRevisionState.ACTIVE
-    )
+    active_ids = tuple(r.runtime_revision_id for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE)
     return IntegratedServingAuthoritySnapshot(
-        traffic_revision_id=(
-            serving.traffic_serving_revision_id if serving is not None else None
-        ),
-        serving_pointer_revision=(
-            serving.serving_pointer_revision if serving is not None else 0
-        ),
+        traffic_revision_id=(serving.traffic_serving_revision_id if serving is not None else None),
+        serving_pointer_revision=(serving.serving_pointer_revision if serving is not None else 0),
         active_revision_ids=active_ids,
         physical_unit_count=_physical_unit_count(adapter),
     )
@@ -176,14 +164,12 @@ def test_c_dim9_01_positive_strict_session_deploy_prepare_attest_handoff(
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim9-positive"
-    storage, adapter, governance, composition_builder, stores, intent = (
-        _open_activation_bundle(
-            d4,
-            tmp_path,
-            environment=environment,
-            revision_id=revision_id,
-            marker="dim9-positive",
-        )
+    storage, adapter, governance, composition_builder, stores, intent = _open_activation_bundle(
+        d4,
+        tmp_path,
+        environment=environment,
+        revision_id=revision_id,
+        marker="dim9-positive",
     )
     before = _authority_snapshot(stores, adapter, environment=environment)
     assert before.traffic_revision_id is None
@@ -196,6 +182,7 @@ def test_c_dim9_01_positive_strict_session_deploy_prepare_attest_handoff(
             deployment_adapter=adapter,
             activation_intent=intent,
             composition_builder=composition_builder,
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
     try:
@@ -230,14 +217,12 @@ def test_c_dim9_02_physical_prepare_failure_no_serving_promotion_or_handoff(
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
-    storage, adapter, governance, composition_builder, stores, fail_intent = (
-        _open_activation_bundle(
-            d4,
-            tmp_path,
-            environment=environment,
-            revision_id="rev-c-dim9-prepare-fail",
-            marker="dim9-prepare-fail",
-        )
+    storage, adapter, governance, composition_builder, stores, fail_intent = _open_activation_bundle(
+        d4,
+        tmp_path,
+        environment=environment,
+        revision_id="rev-c-dim9-prepare-fail",
+        marker="dim9-prepare-fail",
     )
     fail_bundle = fail_intent.projection_input
     fail_revision_id = fail_bundle.runtime_revision.runtime_revision_id
@@ -264,6 +249,7 @@ def test_c_dim9_02_physical_prepare_failure_no_serving_promotion_or_handoff(
                 deployment_adapter=adapter,
                 activation_intent=fail_intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     assert failed_session is None
@@ -282,14 +268,12 @@ def test_c_dim9_03_readiness_failure_after_physical_prepare_no_handoff(
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim9-readiness-fail"
-    storage, adapter, governance, composition_builder, stores, intent = (
-        _open_activation_bundle(
-            d4,
-            tmp_path,
-            environment=environment,
-            revision_id=revision_id,
-            marker="dim9-readiness-fail",
-        )
+    storage, adapter, governance, composition_builder, stores, intent = _open_activation_bundle(
+        d4,
+        tmp_path,
+        environment=environment,
+        revision_id=revision_id,
+        marker="dim9-readiness-fail",
     )
     before = _authority_snapshot(stores, adapter, environment=environment)
     units_before = _physical_unit_count(adapter)
@@ -308,6 +292,9 @@ def test_c_dim9_03_readiness_failure_after_physical_prepare_no_handoff(
                     deployment_adapter=adapter,
                     activation_intent=intent,
                     composition_builder=composition_builder,
+                    application_composition=d4._qualification_application_composition(
+                        storage.agent_distribution_db.parent
+                    ),
                     missing_continuation_file_policy="empty",
                 )
     assert physical_prepare.call_count >= 1
@@ -343,14 +330,12 @@ def test_c_dim9_04_untrusted_physical_attestation_rejected_preserving_serving_st
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
-    storage, adapter, governance, composition_builder, stores, intent = (
-        _open_activation_bundle(
-            d4,
-            tmp_path,
-            environment=environment,
-            revision_id="rev-c-dim9-attest-baseline",
-            marker="dim9-attest-base",
-        )
+    storage, adapter, governance, composition_builder, stores, intent = _open_activation_bundle(
+        d4,
+        tmp_path,
+        environment=environment,
+        revision_id="rev-c-dim9-attest-baseline",
+        marker="dim9-attest-base",
     )
     baseline_session = open_strict_production_serving_session(
         storage=storage,
@@ -359,6 +344,7 @@ def test_c_dim9_04_untrusted_physical_attestation_rejected_preserving_serving_st
         deployment_adapter=adapter,
         activation_intent=intent,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     baseline_revision = baseline_session.serving_runtime_handoff.identity.runtime_revision_id
@@ -395,14 +381,12 @@ def test_c_dim9_05_failed_strict_startup_cleans_process_slot_after_physical_unit
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
     revision_id = "rev-c-dim9-cleanup"
-    storage, adapter, governance, composition_builder, stores, intent = (
-        _open_activation_bundle(
-            d4,
-            tmp_path,
-            environment=environment,
-            revision_id=revision_id,
-            marker="dim9-cleanup",
-        )
+    storage, adapter, governance, composition_builder, stores, intent = _open_activation_bundle(
+        d4,
+        tmp_path,
+        environment=environment,
+        revision_id=revision_id,
+        marker="dim9-cleanup",
     )
     units_before = _physical_unit_count(adapter)
     serving_unit_ref_holder: list[str] = []
@@ -428,6 +412,9 @@ def test_c_dim9_05_failed_strict_startup_cleans_process_slot_after_physical_unit
                     deployment_adapter=adapter,
                     activation_intent=intent,
                     composition_builder=composition_builder,
+                    application_composition=d4._qualification_application_composition(
+                        storage.agent_distribution_db.parent
+                    ),
                     missing_continuation_file_policy="empty",
                 )
     assert len(serving_unit_ref_holder) == 1

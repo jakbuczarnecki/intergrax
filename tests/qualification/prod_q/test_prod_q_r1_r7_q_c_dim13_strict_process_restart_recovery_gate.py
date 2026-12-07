@@ -18,20 +18,13 @@ Event **C** (fresh adapter / unit table loss) is exercised as a negative DIM13-0
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.host.strict_production_serving import (
-    create_governed_contractor_strict_production_asgi_app,
-)
 from intergrax.agent_distribution.deployment import ServingUnitAttestationRequest
 from intergrax.agent_distribution.runtime_revision import RuntimeRevisionState
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
@@ -53,13 +46,14 @@ from intergrax.applications._shared.venv_bundle_runtime_agent_factory_resolver i
     VenvBundleRuntimeAgentFactoryResolver,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
-    with_qualified_strict_external_work_provider_pin,
-)
+from starlette.testclient import TestClient
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     assert_identity_continuity,
     load_d4_launcher_module,
     repo_root,
+)
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     strict_http_auth_headers,
@@ -72,6 +66,12 @@ from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admissio
     _patch_gca_strict_http_wiring,
     _run_request_json,
 )
+
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
+)
+
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
 _EXPECTED_START_HEAD: Final = "82b9c9ec05abece8ae74269413ec44a32ec5c8cc"
@@ -83,6 +83,7 @@ class _AuthoritySnapshot:
     serving_pointer_revision: int
     active_revision_ids: tuple[str, ...]
     physical_unit_count: int
+
 
 @pytest.fixture(autouse=True)
 def _isolate_production_process_lifecycle_slot() -> None:
@@ -125,18 +126,10 @@ def _authority_snapshot(
         environment.application_id,
         environment.application_environment_id,
     )
-    active_ids = tuple(
-        r.runtime_revision_id
-        for r in revisions
-        if r.revision_state is RuntimeRevisionState.ACTIVE
-    )
+    active_ids = tuple(r.runtime_revision_id for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE)
     return _AuthoritySnapshot(
-        traffic_revision_id=(
-            serving.traffic_serving_revision_id if serving is not None else None
-        ),
-        serving_pointer_revision=(
-            serving.serving_pointer_revision if serving is not None else 0
-        ),
+        traffic_revision_id=(serving.traffic_serving_revision_id if serving is not None else None),
+        serving_pointer_revision=(serving.serving_pointer_revision if serving is not None else 0),
         active_revision_ids=active_ids,
         physical_unit_count=_physical_unit_count(adapter),
     )
@@ -164,9 +157,8 @@ def _activate_durable_traffic_serving(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -244,11 +236,11 @@ def _strict_http_get_ok(
     run_url: str,
     tenant_id: str,
 ) -> None:
+    from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
     from intergrax.runtime.task.task import TaskResult, TaskState
     from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
         terminal_task_result_exposure_no_decision_gate,
     )
-    from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 
     completed = TaskResult(
         task_id=mint_task_id(),
@@ -320,9 +312,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
         revision_id=revision_id,
         marker="dim13-baseline",
     )
-    before = _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    )
+    before = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
     assert before.traffic_revision_id == revision_id
     assert revision_id in before.active_revision_ids
 
@@ -335,7 +325,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
     )
     try:
         assert session.readiness.ready_for_traffic is True
-        handoff = session.serving_runtime_handoff
+        assert session.serving_runtime_handoff is not None
         assert_identity_continuity(session, revision_id=revision_id)
         _attest_handoff_unit(session, adapter)
         app, run_url = _build_strict_http_app(d4, session)
@@ -387,8 +377,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
     _simulate_process_runtime_restart(session_before)
 
     with patch(
-        "intergrax.applications._shared.production_lifecycle.ProductionLifecycleLauncher."
-        "deploy_and_activate",
+        "intergrax.applications._shared.production_lifecycle.ProductionLifecycleLauncher.deploy_and_activate",
         side_effect=AssertionError("unauthorized activation during restart recovery"),
     ):
         session_after = _open_strict_session(
@@ -442,9 +431,10 @@ def test_c_dim13_04_no_traffic_before_completed_reconciliation(
         revision_id=revision_id,
         marker="dim13-no-traffic",
     )
-    assert _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    ).traffic_revision_id == revision_id
+    assert (
+        _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id).traffic_revision_id
+        == revision_id
+    )
 
     fresh_adapter = VenvBundleColocatedRuntimeDeploymentAdapter(
         trusted_artifact_parent_roots=storage.trusted_artifact_parent_roots,
@@ -471,9 +461,7 @@ def test_c_dim13_04_no_traffic_before_completed_reconciliation(
             missing_file_policy="empty",
             provider_invocation_db=storage.provider_invocation_db,
             composition_builder=composition_builder,
-            serving_reconciliation_targets=(
-                (environment.application_id, environment.application_environment_id),
-            ),
+            serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
         )
 
 
@@ -539,9 +527,7 @@ def test_c_dim13_05_recovery_reconciliation_idempotent(
         assert first.evidence.outcome == RECONCILIATION_OUTCOME_READY
         assert second.evidence.outcome == RECONCILIATION_OUTCOME_READY
         assert first.attestation is not None and second.attestation is not None
-        assert (
-            first.attestation.serving_unit_ref == second.attestation.serving_unit_ref
-        )
+        assert first.attestation.serving_unit_ref == second.attestation.serving_unit_ref
         snapshot = _authority_snapshot(
             session.composition.agent_platform_runtime.stores,
             adapter,

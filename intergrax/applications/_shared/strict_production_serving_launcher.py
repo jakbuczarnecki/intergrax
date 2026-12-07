@@ -27,6 +27,7 @@ from intergrax.applications._shared.colocated_serving_runtime_composition import
 )
 from intergrax.applications._shared.deploy_activate_pipeline import (
     ReferenceProductionLifecycleGovernanceBlockedError,
+    RevisionTrustAdmissionNotComposedError,
 )
 from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
     cleanup_errors_from_close_failure,
@@ -391,7 +392,15 @@ def open_strict_production_serving_session(
 
     When ``activation_intent`` is omitted, uses reconciled durable ACTIVE serving state only
     (no redundant activation mutation). When provided, runs ``deploy_and_activate`` first.
+
+    A lab ``package_trust`` composition admits unsigned packages and has an empty revocation
+    state, so it is refused here. Activation also requires composed trust admission, which only
+    ``application_composition`` provides.
     """
+    if application_composition is not None and application_composition.admin_config.package_trust.is_lab:
+        raise StrictProductionServingLauncherError(
+            "strict production serving refuses a lab package_trust composition",
+        )
     physical_adapter = _require_venv_production_adapter(deployment_adapter)
     if governance is None:
         raise StrictProductionServingLauncherError(
@@ -433,7 +442,10 @@ def open_strict_production_serving_session(
                     principal=governance.principal,
                     admission_mutation_id=activation_intent.admission_mutation_id,
                 )
-            except ReferenceProductionLifecycleGovernanceBlockedError as exc:
+            except (
+                ReferenceProductionLifecycleGovernanceBlockedError,
+                RevisionTrustAdmissionNotComposedError,
+            ) as exc:
                 raise StrictProductionServingLauncherError(str(exc)) from exc
 
         try:

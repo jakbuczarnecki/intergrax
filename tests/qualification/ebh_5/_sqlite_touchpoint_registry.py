@@ -77,6 +77,12 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "Append-only decision events",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+        SqliteTouchpointClassification.FIXED_SUBSTRATE,
+        None,
+        "Execution metrics SQLite impl (OD-EBH5-04)",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/runtime/events/stores/sqlite_runtime_event_store.py",
         SqliteTouchpointClassification.FIXED_SUBSTRATE,
         "runtime.events.runtime_store",
