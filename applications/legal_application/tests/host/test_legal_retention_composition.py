@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import sys
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,7 +14,11 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.harness_host_runtime import (
+    HarnessHostRuntime,
+    build_harness_host_runtime,
+    close_harness_host_runtime,
+)
 from intergrax.applications._shared.production_platform_persistence import (
     resolve_reference_production_strict_host_environment,
 )
@@ -23,6 +27,7 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
 from intergrax.contracts.persistence_topology import PersistenceTopology
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.integrations.registry.catalog_manifests import LOG
 from intergrax.runtime.agent_governance.document_store_audit_sink import GOVERNANCE_AUDIT_PARTITION_PREFIX
@@ -33,7 +38,6 @@ from intergrax.runtime.task.worker_bootstrap import ARTIFACT_RETENTION_SWEEP_TRI
 from intergrax.skills.registry.profile import SkillProfile
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret, install_host_llm_stub
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 from legal_application.host.factory import create_legal_backend_app
 from legal_application.host.retention_wiring import (
@@ -105,10 +109,19 @@ def _legal_environment(settings: LegalBackendSettings, *, host_posture: bool) ->
     return env.model_copy(update={"meta": meta})
 
 
+@pytest.fixture
+def host_runtimes() -> Iterator[list[HarnessHostRuntime]]:
+    runtimes: list[HarnessHostRuntime] = []
+    yield runtimes
+    for runtime in runtimes:
+        close_harness_host_runtime(runtime)
+
+
 def _build_host(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     settings: LegalBackendSettings,
+    runtimes: list[HarnessHostRuntime],
 ) -> tuple[Any, SqliteFileDocumentStore]:
     install_host_llm_stub(monkeypatch)
     install_diagnostic_cursor_secret(monkeypatch)
@@ -130,7 +143,9 @@ def _build_host(
     def _relaxed_runtime(manifest: Any, _env: Any, **kwargs: Any) -> Any:
         kwargs.pop("registry_projection")  # development assembly builds its own registry
         kwargs["tenant_id"] = "tenant-a"  # the shipped factory passes no host tenant
-        return build_harness_host_runtime(manifest.model_copy(update={"environment": relaxed}), relaxed, **kwargs)
+        relaxed_manifest = manifest.model_copy(update={"environment": relaxed})
+        runtimes.append(build_harness_host_runtime(relaxed_manifest, relaxed, **kwargs))
+        return runtimes[-1]
 
     monkeypatch.setattr("legal_application.host.factory.build_harness_host_runtime", _relaxed_runtime)
     monkeypatch.setattr(
@@ -143,17 +158,17 @@ def _build_host(
         registry_projection=build_legal_test_registry_projection(settings),
         settings=settings,
         document_store=document_store,
-        key_value_cache=DispatcherTestKVStore(),
+        key_value_cache=SqliteDistributedKVStore(tmp_path / "kv.db"),
     )
     return app, document_store
 
 
 def test_the_legal_worker_runs_the_sweep_and_writes_audit_evidence(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, host_runtimes: list[HarnessHostRuntime]
 ) -> None:
     store_path = tmp_path / "artifacts.db"
     settings = _settings(artifact_retention_tenant_ids=("tenant-a",), artifact_store_sqlite_path=str(store_path))
-    app, document_store = _build_host(monkeypatch, tmp_path, settings)
+    app, document_store = _build_host(monkeypatch, tmp_path, settings, host_runtimes)
     store = open_artifact_store_at(store_path)
     past = datetime.now(UTC) - timedelta(hours=2)
     store.put(
@@ -197,10 +212,14 @@ def test_the_legal_worker_runs_the_sweep_and_writes_audit_evidence(
     ],
 )
 def test_the_strict_legal_worker_refuses_to_start_without_retention_configuration(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, overrides: dict[str, object], missing: str
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    host_runtimes: list[HarnessHostRuntime],
+    overrides: dict[str, object],
+    missing: str,
 ) -> None:
     with pytest.raises(LegalRetentionConfigurationError, match=missing):
-        _build_host(monkeypatch, tmp_path, _settings(**overrides))
+        _build_host(monkeypatch, tmp_path, _settings(**overrides), host_runtimes)
 
 
 @pytest.mark.parametrize(
