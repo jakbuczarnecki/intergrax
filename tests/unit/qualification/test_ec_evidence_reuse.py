@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import dataclasses
+import sys
+import time
+from pathlib import Path
 
 import pytest
 from scripts.qualification import ec_evidence_reuse as reuse
@@ -76,3 +79,13 @@ def test_results_of_another_revision_are_not_carried_over() -> None:
     w2_items = {f"W2-{number:02d}" for number in range(1, 14)}
     assert sorted(row["probe_id"] for row in rows) == sorted(workstreams | w2_items)
     assert all(row["disposition"] != "REEXECUTED" for row in rows)
+
+
+def test_timeout_stops_the_whole_process_tree(tmp_path: Path) -> None:
+    marker = tmp_path / "grandchild-survived"
+    grandchild = f"import pathlib, time; time.sleep(4); pathlib.Path({str(marker)!r}).touch()"
+    parent = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {grandchild!r}]); time.sleep(60)"
+    with (tmp_path / "log").open("w", encoding="utf-8") as stream:
+        assert reuse.run_bounded([sys.executable, "-c", parent], tmp_path, stream, timeout=2) == "TIMEOUT"
+    time.sleep(5)
+    assert not marker.exists()

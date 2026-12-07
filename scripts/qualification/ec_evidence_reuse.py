@@ -20,13 +20,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shlex
+import signal
 import subprocess
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = Path("docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs")
@@ -140,6 +143,21 @@ def classify_all(root: Path, target: str, results: dict[str, object] | None = No
     return rows
 
 
+def run_bounded(args: Sequence[str], root: Path, stream: IO[str], timeout: float) -> int | str:
+    """Run a command; on timeout stop its whole process tree and return ``"TIMEOUT"``."""
+    process = subprocess.Popen(args, cwd=root, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        return process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # ``uv run`` starts the interpreter as a child, which outlives a kill of the launcher alone.
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        return "TIMEOUT"
+
+
 def run_probes(root: Path, out: Path, timeout: int = 1200, only: str = "") -> dict[str, object]:
     """Execute the preregistered command of each selected probe at HEAD and write ``results.json``."""
     probes = [probe for probe in load_probes(root) if probe.probe_id.startswith(only.upper())]
@@ -154,12 +172,7 @@ def run_probes(root: Path, out: Path, timeout: int = 1200, only: str = "") -> di
         args = [*args[:2], "--frozen", "--no-sync", *args[2:]]
         log = out / f"{probe.probe_id.lower()}.log"
         with log.open("w", encoding="utf-8") as stream:
-            try:
-                code: int | str = subprocess.run(
-                    args, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout, check=False
-                ).returncode
-            except subprocess.TimeoutExpired:
-                code = "TIMEOUT"
+            code = run_bounded(args, root, stream, timeout)
         lines = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()
         results.append(
             {
