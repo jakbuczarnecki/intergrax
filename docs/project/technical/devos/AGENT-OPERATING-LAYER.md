@@ -184,13 +184,16 @@ built-ins `explore`, `generalPurpose`, `ci-investigator`, `bugbot`, `security-re
 
 ## 5. Autonomy model
 
-**What it is.** Under a valid mandate or approved plan, agents execute step by step and never ask for a go-ahead.
+**What it is.** Autonomy is bounded by the task actually assigned to the session: within it, under a valid mandate
+or a started plan, agents execute step by step and never ask for a go-ahead. A mandate or a prepared plan starts
+nothing; an Operator stop (`/igx-run-plan stop`, alias `cancel`) records the plan as STOPPED, not complete, and only
+`start <plan> --resume` restarts it.
 
 **Plans.** Multi-step or mandate work first writes `agent-env/plans/<name>.md` with `- [ ]` steps and a
-`Mandate: governance/mandates/M-NNN.yaml` line. The Claude Code stop guard starts automatically when a plan with at least
-two steps (one open) and exactly one `Mandate:` line is accepted via `ExitPlanMode` or written under `agent-env/plans/`,
-and the mandate loads at `origin/development` and is valid for `implement` today. Otherwise the session sees
-`igx stop guard NOT ACTIVE: <error>`. `/igx-run-plan <plan>` starts the guard by hand (`status`, `stop` also exist; exit 3
+`Mandate: governance/mandates/M-NNN.yaml` line. Only accepting a plan with at least
+two steps (one open) via `ExitPlanMode` or `/igx-run-plan <plan>` starts the Claude Code stop guard; writing a plan under
+`agent-env/plans/` prints `prepared, NOT started` and starts nothing (`start` validates the `Mandate:` line against
+`origin/development`). `/igx-run-plan <plan>` starts the guard by hand (`status`, `stop` also exist; exit 3
 means another session owns an open plan).
 
 ```mermaid

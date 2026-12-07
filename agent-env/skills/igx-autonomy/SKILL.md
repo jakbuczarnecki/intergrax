@@ -5,7 +5,14 @@ description: Orchestration protocol and decision policy - sub-agent DONE/BLOCKED
 
 # igx-autonomy
 
-Goal: the approved plan or the work under a valid mandate runs without go-ahead questions; the Operator hears only about what was not planned.
+Goal: the assigned plan or task runs without go-ahead questions; the Operator hears only about what was not planned.
+
+## Task bounds
+
+- Delegate only work inside your own task.
+- Never start or propose a session to execute a mandate, roadmap or plan you only prepared, checked, approved or published.
+- The handoff guard denies a brief naming a mandate or plan that your own active plan does not execute; use initiation `offer` when the Operator named that session.
+- An Operator stop: `/igx-run-plan stop`, end the turn, no further escalations.
 
 ## Sub-agent report
 

@@ -39,6 +39,17 @@ T-IGX-178-A:
 - History: the guarded merge squashes by default; the line `History: preserve` (exactly that) makes it a merge
   commit that keeps the PR commits. Any other `History:` value is a C1 error.
 
+## Standing mandate M-000: standard product work (T-IGX-012-A)
+
+`M-000.yaml` authorizes standard product work that the Operator orders in a session (a feature, defect fix, refactor,
+test or documentation change of the product tiers), independent of any roadmap, domain or feature. The Operator's
+order defines the goal and scope of the package; M-000 defines only paths, operations and limits. The package ticket
+carries `Mandate: governance/mandates/M-000.yaml` and quotes the order (English rendering) in its `## Scope`; nothing
+is published beforehand. M-000 excludes elevated (`mandate_mergeable`) and protected paths, roadmap and qualification
+documents and the requirement documents of other mandates, so work that needs those stays under an individual mandate
+or the Operator. A ticket that already names a mandate keeps it (the base `Mandate:` line is fixed), so M-000 never
+replaces the limits of an existing mandate. Like any mandate it starts no work: only an assignment does.
+
 ## Example (illustration only, not a mandate)
 
 ```yaml

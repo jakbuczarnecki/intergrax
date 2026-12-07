@@ -18,19 +18,19 @@ alwaysApply: true
 
 ## Session artifacts
 
-- Temp, diagnostic and proof files go under `.tmp/` only (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
-- Git worktrees (not session artifacts): only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`. Never `git worktree add` inside the repo.
+- Temp, diagnostic and proof files only under `.tmp/` (`.tmp/session/<task>/`, `.tmp/proof/<id>/<run>/`), never in tracked trees.
+- Git worktrees: only under `<parent>/_wt/<repo-name>/<slug>` per `/igx-worktree`.
 
 ## Test budget
 
 - Max 10 concurrent `uv run pytest` machine-wide; start at >= 3 GB free RAM.
 - One `uv run pytest`/ruff per step, many paths; no xdist (`-n`).
-- Split long regressions; never hold a slot for hours.
+- Split long regressions.
 
 ## Token use
 
 - Before a step state: read scope, edit scope, tests. Reading beyond scope: minimum needed (max 3 files), note why, continue. Editing outside the edit scope: escalate.
-- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`. Listed guides only.
+- Read with `offset`/`limit` or grep first. Bare SPEC path: execute via `coordination/README.md`; no unscoped `coordination/`.
 - Replies: terse (<= 12 lines); `terse` <= 6; full report only on request.
 
 ## No polling
@@ -47,17 +47,17 @@ alwaysApply: true
 
 ## Product first
 
-- Working product is the goal; governance serves it. Mandate authorizes; package = trace record + PR; certification only when required: `/igx-devos-package-delivery`, `/igx-autonomy`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Working product is the goal; governance serves it. Mandate (chat task: `M-000`) authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 
 <!-- igx:authority begin -->
 ## Autonomy
 
-- Under a valid mandate or approved plan, execute step by step; never ask for a go-ahead or whether to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
+- Autonomy is bounded to the task the Operator (or its delegator) assigned to this session; a mandate authorizes scope, and preparing, approving or publishing a plan, roadmap or mandate never starts it. Within the task execute step by step; never ask for a go-ahead or whether to start, continue, commit, test, retry or take the next step: decide from plan, ADRs, rules, code.
 - Stop only with `ESCALATION: <type>` (unplanned architecture; scope/cost/reversibility; plan/rules/code contradiction; forbidden action; missing access): one batched message with options, recommendation, consequence, cost.
 - In Cursor, the eligible top-level agent is the sole executor for authorized assignments and may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer (see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory gates use the authorized publisher: guarded `git push origin development` only when authorized; `AUTHORIZED_INTEGRATION` uses the authorized candidate publisher. Binding Operator-only publication and isolated worktree requirements take precedence. Fast-forward only; no force push. External acceptance, merge, branch integration and GitHub settings stay human.
 - Sub-agents commit only as ticket `Implementer session` (protected paths: human), end with `DONE:` or `BLOCKED: <type>: ...`; the parent decides alone when plan, ADR, rules or code answer (`/igx-autonomy`).
 - Plan finished: print `PLAN COMPLETE` and a short summary when the approved work is complete (Cursor direct execution per `.cursor/rules/igx-cursor-direct-execution.mdc`); verify publication by the authorized publisher. Where the Operator owns publication, hand off the verified candidate and report awaiting publication, not completion.
-- Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`), never wait for a signature; exclusions, Operator-reserved decisions, review, qualification still apply.
+- Under a valid mandate, approval blocks, plan digests and delegate signatures are historical: migrate tickets (`governance/mandates/README.md`); exclusions, Operator-reserved decisions, review, qualification still apply.
 <!-- igx:authority end -->
 
 ## Model selection
