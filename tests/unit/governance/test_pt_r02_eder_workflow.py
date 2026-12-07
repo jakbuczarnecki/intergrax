@@ -15,6 +15,7 @@ _PATH = Path(__file__).resolve().parents[3] / ".github/workflows/enterprise-debt
 _ID = "enterprise-debt-register"
 _SYNC = "uv sync --extra dev-ci --frozen"
 _CHECK = "uv run --frozen python scripts/governance/check_enterprise_debt_register.py"
+_TRIAGE = "uv run --frozen python scripts/qualification/ec_register_triage.py --check"
 
 Workflow = dict[Any, Any]
 
@@ -34,7 +35,7 @@ def _violations(workflow: Workflow) -> list[str]:
     for node in (job, *steps):
         found.extend(key for key in ("if", "continue-on-error") if key in node)
     commands = [step["run"].strip() for step in steps if "run" in step]
-    if commands != [_SYNC, _CHECK]:
+    if commands != [_SYNC, _CHECK, _TRIAGE]:
         found.append("commands")
     return found
 
@@ -60,14 +61,19 @@ def _removed_step(workflow: Workflow) -> None:
     workflow["jobs"][_ID]["steps"].pop()
 
 
+def _removed_register_check(workflow: Workflow) -> None:
+    steps = workflow["jobs"][_ID]["steps"]
+    workflow["jobs"][_ID]["steps"] = [step for step in steps if step.get("run", "").strip() != _CHECK]
+
+
 def _continue_on_error(workflow: Workflow) -> None:
     workflow["jobs"][_ID]["steps"][-1]["continue-on-error"] = True
 
 
 @pytest.mark.parametrize(
     "mutate",
-    [_path_filter, _job_condition, _removed_step, _continue_on_error],
-    ids=["path-filter", "job-if", "removed-step", "continue-on-error"],
+    [_path_filter, _job_condition, _removed_step, _removed_register_check, _continue_on_error],
+    ids=["path-filter", "job-if", "removed-step", "removed-register-check", "continue-on-error"],
 )
 def test_weakened_workflow_is_rejected(mutate: Callable[[Workflow], None]) -> None:
     workflow = _load()
