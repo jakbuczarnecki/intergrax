@@ -506,6 +506,9 @@ def build_strict_http_invocation_qual_fixture(
     assert err is None, f"integration import blocked: {err}"
     install_diagnostic_cursor_secret(monkeypatch)
     install_host_llm_stub(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "eqo-strict-http-synthetic-qualification-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
 
     external_fake = DeterministicExternalWorkFake()
     env_profile = d4._ac3_environment()

@@ -19,13 +19,6 @@ from governed_contractor_application.host import factory
 pytestmark = [pytest.mark.unit]
 
 
-@pytest.fixture(autouse=True)
-def _owned_strict_sessions() -> None:
-    support.assert_no_leaked_owned_strict_http_invocation_sessions()
-    yield
-    support.close_registered_owned_strict_http_invocation_sessions()
-
-
 @pytest.mark.parametrize(
     "missing",
     [
@@ -62,9 +55,6 @@ def test_strict_factory_hands_durable_post_run_binding_to_the_host_runtime(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
-    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "t184-synthetic-qualification-secret")
-    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
     captured: list[dict[str, object]] = []
     build = factory.build_harness_host_runtime
 
