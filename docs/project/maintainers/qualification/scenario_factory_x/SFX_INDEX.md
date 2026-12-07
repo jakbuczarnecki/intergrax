@@ -1,10 +1,10 @@
-# SCENARIO-FACTORY-X — campaign index (SSOT hub)
+# SCENARIO-FACTORY-X — campaign index
 
-**Candidate roadmap set (not accepted):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
 
 **Stage ID:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory
 **Roadmap status:** `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`
-**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) — Revision R1, operator-approved 2026-11-12; approval scope W0–W2
+**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) — Revision R1, operator-approved 2026-11-12; approval scope W0–W2; superseded as a plan from the activation above
 **Product vision and implementation handoff (documentation-only):** [SFX_IMPLEMENTATION_HANDOFF.md](./SFX_IMPLEMENTATION_HANDOFF.md) — implementation-facing navigation map for R1 + adopted R2; **not** `PRE_IMPLEMENTATION_READY` or implementation authorization
 **Original R2 strategic blueprint (archived input, not canonical):** [INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md](./r2/research/INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md) — the historical 2026-11-23 proposal, with adopted semantics governed by master plan §18
 **Base pin:** `eadb1c2116feb0a2090b234a36fd4182bd6ace8d` (`origin/development`)
@@ -17,6 +17,8 @@
 **Tickets:** [`T-IGX-037-A`](../../../../../governance/tickets/T-IGX-037-A.md) · [`T-IGX-037-B`](../../../../../governance/tickets/T-IGX-037-B.md) · [`T-IGX-037-C`](../../../../../governance/tickets/T-IGX-037-C.md) · [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) · [`T-IGX-037-E`](../../../../../governance/tickets/T-IGX-037-E.md) · [`T-IGX-070-A`](../../../../../governance/tickets/T-IGX-070-A.md)
 
 ## Authority map (one SSOT per concern)
+
+Historical map of the dossier. From activation, what binds is fixed only by the [source register](../SCENARIO_FACTORY_SOURCE_REGISTER.md).
 
 | Concern | SSOT artifact |
 | --- | --- |

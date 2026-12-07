@@ -1,15 +1,21 @@
-# SCENARIO-FACTORY-X progress register (CANDIDATE)
+# SCENARIO-FACTORY-X progress register
 
-**Status: CANDIDATE. Not accepted. Authorizes nothing.**
+**Status: ACCEPTED. Active from the merge of this change into `development`; a candidate for activation on any other ref. Authorizes no work.**
 
-**Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
 
-Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source. Merge SHAs are those recorded in [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md) and the [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md); they were not re-qualified here.
+Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Later integration head `78e10d66a`: the commits after the base touch no SFX source. Merge SHAs are those recorded in [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md) and the [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md); they were not re-qualified here. Qualified roadmap candidate `a30e14cf48b4bbca170c370f4284348c0b0eb864`; `development` at acceptance `ce103ffa5152c0a75f246f440754465c1191e66e` ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). "From merge" below means from the merge of this change into `development`.
 
 ## 1. Programme flags
 
 | Flag | Value |
 |---|---|
+| `CANONICAL_ROADMAP` | ACCEPTED |
+| `SSOT` | ACTIVE (from merge) |
+| `ROADMAP_PUBLICATION` | PUBLISHED (from merge); publication is not delivered runtime |
+| `PRODUCT_IMPLEMENTATION` | NOT STARTED |
+| `EXECUTION_MANDATE` | NOT PUBLISHED |
+| `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
 | `IMPLEMENTATION_AUTHORIZED` | NO |
@@ -19,6 +25,8 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | GATE-SFX-FULL | Not met |
 | SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |
 | ADR-SFX-001..006 | All Proposed |
+
+**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access.
 
 **Pending adoption (not a gate, not a unit blocker):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work has recorded owner acceptance (T-IGX-079-F R8); the adoption (II-W0-06 / IX-R02, including II-FIND-11/12) is not executed and the gate is not reached ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10).
 
@@ -30,13 +38,13 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
-| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody (PF-4) |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
 | W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SFX-05 for SFX-U17; OD-SEF-R2 for SFX-U23 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
-| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody |
+| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody (PF-4) |
 | W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; C-ECAP-01; OD-SFX-11 |
 
 ## 3. Milestones
@@ -55,6 +63,9 @@ All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a do
 
 | Finding | State |
 |---|---|
+| LA-SFX-01 (control of an existing remote branch only partly covered) | OPEN; owner: Layer A ([roadmap section 12.1](SCENARIO_FACTORY_ROADMAP.md#121-req-sfx-053-coverage-in-layer-a)) |
+| LA-SFX-02 (no clear coverage of the upstream-invariance check) | OPEN; owner: Layer A |
+| LA-SFX-03 (historical Operator-only merge differs from today's guarded merge) | OPEN; owner: Layer A |
 | `F-GOV-01` | `OPERATOR_ACCEPTED_WITH_FINDING` ([record](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md), not signed) |
 | `G6_GOVERNANCE_VERDICT` | `NONCOMPLIANT` |
 | F-R1-01, F-ATTR-01 | Open, LOW |

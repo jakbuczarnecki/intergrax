@@ -1,13 +1,13 @@
 # SCENARIO-FACTORY-X — Product Vision and Implementation Handoff (R1 + adopted R2)
 
-**Candidate roadmap set (not accepted):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect when this change is merged into `development`: from that merge the set is the single source of truth for SFX and [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. On any other ref the set is a candidate for activation and the master plan remains the normative plan. At no time are two plans normative.
 
 **Document purpose:** an implementation-facing handoff, not a second master plan, WBS, ADR, requirements registry, or approval authority.
 **Prepared:** 2026-11-23; documentation baseline `origin/development@7c16d9b5488234475e80a2e758158decca5e5ac5`.
-**Design posture:** R1 is binding except where the operator-adopted R2 architecture overlay in master plan §18 is explicit; proposed R2 contracts, individual ADR changes, delegated engineering grants, and formal entry gates retain their own approvals.
+**Design posture (as prepared; from activation the source register fixes what binds):** R1 is binding except where the operator-adopted R2 architecture overlay in master plan §18 is explicit; proposed R2 contracts, individual ADR changes, delegated engineering grants, and formal entry gates retain their own approvals.
 **Delivery posture:** `DOCUMENTATION_HANDOFF_PREPARED`; `IMPLEMENTATION_AUTHORIZED = NO`; `SFX_PRE_IMPLEMENTATION_READY` is not declared by this document.
 
-> Read this document when planning SFX product implementation, after the entry point named above. Follow the canonical source for every technical rule. If this handoff and the canonical source conflict, stop and resolve against the master plan, ticket/ADR/OD and owning subsystem. Do not manufacture an approval or silently extend scope.
+> Read this document when planning SFX product implementation, after the entry point named above. Follow the canonical source for every technical rule. If this handoff and the canonical source conflict, stop and resolve against the SFX roadmap set and its source register, ticket/ADR/OD and owning subsystem. Do not manufacture an approval or silently extend scope.
 
 ## 1. Product definition and value
 
