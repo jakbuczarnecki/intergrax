@@ -1,70 +1,57 @@
-# T-IGX-046-H — PT-G01 G2-only: registry bypass maintenance gate AST (EC-02/P1)
+# T-IGX-046-H — PT-G01 G2-only: non-product gate set (EC-02/P1)
 
 ## Scope
 
-ARCH-FREEZE slice of PT-G01 (OD-EC02-P1): AST enforcement of DP-14 in `scripts/maintenance/check_agent_registry_bypass.py` (finding EQOA-A4-004). The rewrite is on `development` (`f364202f0`, `d80ed0875`) without a recorded approval; the remaining work is the non-UTF-8 fail-closed finding (plan sections 1 and 3). Target branch: `development`. Sensitivity: NONPRODUCT.
+ARCH-FREEZE node PT-G01 (roadmap section 5.3): non-product gates with a seeded red case each, green at the G2 candidate. First slice (landed, PR #837): AST enforcement of DP-14 in `scripts/maintenance/check_agent_registry_bypass.py` (EQOA-A4-004). Second slice (this package): the gates whose meaning tracked repository text defines.
 
-Write set (post-`plan_approved`):
+| Gate | Definition source |
+|---|---|
+| Seam ledger closed world (A4-011, NT-ROW-004) | `PT-G01_GAP_DIAGNOSIS.md` row S10; `PLATFORM_FOUNDATION.md` plan TL-FIX-A (unclassified fails closed, relative-import cases) |
+| EBH-3 scan extension (A5-001, NT-ROW-015) | diagnosis row; finding EQOA-A5-001 recommendation (extend with an allowlist) |
+| Profile parity (S4a) | DP-17; `PLAN_T-IGX-043-H.md` sections 4.B and 9 |
+| Direct-serving count (S7a) | DP-19; `PLAN_T-IGX-043-H.md` sections 4.D and 9 |
+| Importlib prefix check (S11) | DP-21; seam ledger `dynamic_import`; `PLAN_T-IGX-043-H.md` sections 4.E and 9 |
 
-```text
-scripts/maintenance/check_agent_registry_bypass.py
-tests/unit/maintenance/test_check_agent_registry_bypass_ast.py
-governance/tickets/T-IGX-046-H.md
-```
+The construction gate (S9) is not built: no tracked text names its constructor set. FRZ-BND-05 keeps the `RuntimeContext` scan of OD-AF-W3-BND05-01 variant A (`T-IGX-043-H`) and the FC-1 construction gate (`T-IGX-043-A`). Target branch: `development`. Sensitivity: NONPRODUCT.
 
-## Plan digest
+## Authorization
 
-Plan digest: eddd4a78e73a1062d3b6e0aaae19c12e89066ff44c35fceda61815a7f7e15587
+Mandate: governance/mandates/M-002.yaml
 
-Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md). Computed with `scripts/governance/plan_digest.py`; recompute after any plan edit.
+History: preserve
 
-## Operator signing delegation
+Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-046-H.md`](plans/PLAN_T-IGX-046-H.md) (amendment A1, section 9). The legacy delegate approval block (plan digest `eddd4a78...`, 2026-12-04) is historical under M-002 and was dropped per `governance/mandates/README.md` (Migration); it did not approve `f364202f0` and `d80ed0875`.
 
-Commission date: 2026-12-04 (Europe/Warsaw), operator chat.
+## Write set
 
-Operator decision (English rendering of the Polish answer "Tak, osobna delegacja" to "Will you issue a separate signing
-delegation for T-IGX-046-H with digest eddd4a78?", asked after the Operator was told that
-`RW_TRAIN_STANDING_DELEGATION_RECORD_2.md` covers only approval commits on `arch-freeze/rw-train` made before FCS):
-
-> Yes, a separate delegation
-
-Plan digest covered: eddd4a78e73a1062d3b6e0aaae19c12e89066ff44c35fceda61815a7f7e15587
-
-Earlier Operator answers in the orchestrator chat on the same day (English renderings): "Yes, only 046-H" and
-"Yes, revert and sign". The orchestrator session reports an independent review 4 PASS bound to this digest.
-
-Designated session: a fresh, independent signing session started after the commit that adds this section. Scope:
-record the Operator's approval of the exact plan digest above for T-IGX-046-H only, in the `Approved` section of this
-ticket, on branch `af-w4-scaffold`, for work that targets `development`. It does not approve the earlier commits
-`f364202f0` and `d80ed0875` (plan note on their disposition). It rests on this section, not on record 2. Expires upon
-recording this decision. Assurance: `process_enforced`.
-
-Recorded by session: local_59b97559-3862-4910-bb54-f0d39e888f7a (not the designated signing session).
-
-## Approved
-
-Approved: operator-delegate @ 2026-12-04T13:12:02+01:00
-Delegation: governance/tickets/T-IGX-046-H.md@5eaaeb28df84f5fa610e870818311c75b5fe6962
-Delegate session: local_f38a67d8-8d6e-4211-b254-09fa525cb2bb
-Basis: Operator approval in chat on 2026-12-04 (English rendering "Yes, only 046-H", "Yes, revert and sign", "Yes, a separate delegation"), as recorded in the delegation section above; the orchestrator session reports an independent review 4 PASS bound to this digest (no review record seen by the signing session); work targets `development`; the earlier commits `f364202f0` and `d80ed0875` are not approved by this line.
-
-R-2 attestation supplied by the designated session (local_f38a67d8-8d6e-4211-b254-09fa525cb2bb):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
+- `scripts/maintenance/seam_ledger_lib.py`
+- `tests/unit/architecture/test_g01_seam_ledger_closed_world.py`
+- `tests/unit/architecture/test_g01_ebh3_scan_roots.py`
+- `tests/unit/architecture/test_g01_profile_parity.py`
+- `tests/unit/architecture/test_g01_direct_serving_count.py`
+- `tests/unit/architecture/test_g01_import_loader_prefix_check.py`
+- `governance/tickets/plans/PLAN_T-IGX-046-H.md`
+- `governance/tickets/T-IGX-046-H.md`
 
 ## Test contract
 
-Plan section 6: one pytest command (AST tests plus WA-13/WA-17) behind the pytest lock, the two maintenance scripts, `uv run python -m scripts.governance.igx_gov ticket`.
+Plan section 9: one `uv run pytest` over the five new test files plus `test_seam_ledger_gate.py` and the EBH-3 gate; `check_seam_ledger.py` exit 0; `igx_gov ticket`.
 
 ## Out of scope
 
-Product paths, `check_intergrax_no_applications_imports.py`, `.github/`, `pyproject.toml`, `uv.lock`, FRZ and roadmap, other PT-G01 gates.
+Product paths, `governance/architecture/seam_ledger.yaml`, `.github/`, `pyproject.toml`, `uv.lock`, FRZ and roadmap, the construction gate (S9), a package-to-tier classifier (TL-FIX-A), importlib seams outside `intergrax/applications/_shared` and the readiness scoreboard (Q-WB-07).
+
+## Implementer session
+
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
 ## Lifecycle state
 
 in_progress
 
-plan_pending → plan_approved (`Approved` section, commit `f87b33103`) → in_progress: batch S1.4a implementation on branch `af-impl-046h`.
+## Review
+
+Independent reviewer: open. The implementer does not review this work.
 
 ## Verification evidence
 

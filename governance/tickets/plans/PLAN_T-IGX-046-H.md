@@ -105,3 +105,16 @@ One process at a time; pytest only behind `D:\Projekty\_wt\_locks\pytest.lock` (
 - Independent V reviewer (not implementer, not plan author) checks the whole gate against section 4, including the earlier commits.
 
 Nothing in this plan claims PASS, FRZ promotion, stage closure, independent verification, G2 or M3. An implementer never approves or independently reviews their own work. Push, PR, merge and integration are human-only. Commits carry `Ref: governance/tickets/T-IGX-046-H.md` and no AI-tool attribution.
+
+## 9. Amendment A1 (under mandate M-002): remaining pre-G2 PT-G01 gates
+
+Supersedes the sentence of section 2 that leaves the remaining gates outside this ticket. Gates, definition sources and the write set are in the ticket (`## Scope`, `## Write set`). Every gate carries a seeded red case. No product path changes; an existing violation outside product code is recorded as a closed census that may shrink and may not grow.
+
+Test commands (one process at a time):
+
+```text
+uv run pytest tests/unit/architecture/test_g01_*.py tests/unit/architecture/test_seam_ledger_gate.py tests/unit/architecture/test_ebh_3_dependency_ownership_gate.py -q
+uv run python scripts/maintenance/check_seam_ledger.py
+uv run python -m scripts.governance.igx_gov ticket
+```
+
