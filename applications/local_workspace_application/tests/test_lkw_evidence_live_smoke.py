@@ -6,7 +6,8 @@ LKW.2 closeout regression coverage:
 - ``test_lkw_evidence_live_smoke_index`` — ``local.workspace.index``
 - ``test_lkw_evidence_live_smoke_search`` — ``local.workspace.search``
 - ``test_lkw_evidence_live_smoke_synthesize`` — ``local.workspace.synthesize``
-- ``test_lkw_evidence_live_smoke_pipeline`` — ``local.workspace.pipeline`` (index → search → synthesize → shadow artifact)
+- ``test_lkw_evidence_live_smoke_pipeline`` — ``local.workspace.pipeline``
+  (index → search → synthesize → shadow artifact)
 """
 
 from __future__ import annotations
@@ -75,12 +76,13 @@ def lkw_smoke_client(
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
 
-    with TestClient(create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection())) as client:
+    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection())
+    with TestClient(app) as client:
         yield client
 
 
 def _post_run(client: TestClient, payload: dict[str, Any]) -> dict[str, Any]:
-    response = client.post(f"{_PREFIX}/run", json=payload)
+    response = client.post(f"{_PREFIX}/run", json={"tenant_id": "default", **payload})
     assert response.status_code == 200, response.text
     body = response.json()
     assert body.get("state") == "completed", body
