@@ -133,7 +133,7 @@ def test_direct_agent_terminal_point_applies_verdict_exactly_once(failure: str |
         task, agent_engine=object(), agent_router=object(), post_run_governance=_Verdict()
     )
 
-    governed = delegate._apply_post_run_governance(task, result, run_id="run-a", started_at=0.0)
+    governed = delegate._apply_post_run_governance(task, result, run_id="run-a", attempt_id="attempt-a", started_at=0.0)
 
     assert calls == ["answer"]
     if failure is None:

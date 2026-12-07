@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.agent_execution_result import (
@@ -73,13 +74,17 @@ class PostRunGovernanceBinding:
         status: str,
         final_answer: str | None,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        record_run_trace: Callable[[], None] | None = None,
     ) -> str | None:
         """Return ``None`` only when the run may succeed; any other outcome is a reason."""
         for name, value in (("tenant_id", tenant_id), ("run_id", run_id), ("agent_id", agent_id)):
             if not (value or "").strip():
                 return f"post-run governance: blank {name}"
-        stage = "run record save"
+        stage = "run trace write"
         try:
+            if record_run_trace is not None:
+                record_run_trace()
+            stage = "run record save"
             self.run_record_store.save(
                 tenant_id,
                 RunRecordDTO(
