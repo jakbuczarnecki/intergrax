@@ -8,7 +8,7 @@ This document states WHAT SFX must deliver. A mandate states what is authorized;
 
 Companion documents of the set: [requirement trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) · [progress register](SCENARIO_FACTORY_PROGRESS_REGISTER.md) · [Operator decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md). Evidence dossier: [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md).
 
-Baseline of every status in the set: `266357417e253c1b3cb39a5b1175ef8b152dbba7`.
+Baseline of every status in the set: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed).
 
 Abbreviations: **MP** = SFX master plan. Where this document says "authoritative detail: MP §n", that section keeps authority over the detail. After a switch of authority such sections remain binding as referenced annexes; they stop being a master plan.
 
@@ -125,11 +125,11 @@ One `EngineeringHandoffPort`, two modes:
 | Gate | Class | Conditions |
 |---|---|---|
 | ARCH-FREEZE CLOSED | Formal entry (external) | Owned by [ARCH-FREEZE](ARCH_FREEZE_ROADMAP.md). Not confirmed closed at the baseline |
-| GATE-SFX-ENTRY | Formal entry for SFX-P4-B and P5+ | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed |
+| GATE-SFX-ENTRY | Formal entry for SFX-P4-B and P5+ | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05, 09, 14 signed; capability inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed. For SFX-P5+ the accepted record also requires `GATE-INTELLIGENCE-CONSUME` (below), so these conditions must not be read as the only SFX-P5+ predecessors |
 | GATE-SEF-CONSUME | Formal entry for agentic engineering (SFX-P8-03, R2-W4-06..08, agentic REF runs) | ADR-SEF-001 Accepted; OD-SEF-04 resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL; SEF scoped B6 (T-P12-003); OD-SFX-10 signed; SEF records SFX as intake consumer (C-SEF-01) |
 | GATE-SFX-FULL | Qualification | REF-1, REF-2, REF-3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X; HO-1..7 green; network restriction proven (C-SEF-02). Scaffold-only runs do not count |
 | Internal demo gate | Exit evidence of R2-W6-03/04 | Sandbox POC packaging only; not factory certification |
-| `GATE-INTELLIGENCE-CONSUME` | **Accepted additive rule for SFX-P5+, normative edit open; not yet part of any SFX gate** | `T-IGX-079-F` records the SFX owner acceptance R8 (2026-12-04) that SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate. The SFX master plan is not amended, and the [INTELLIGENCE-X master plan](../../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) states that adoption has not been made. This candidate does not add it to GATE-SFX-ENTRY; it must be settled before SFX-P5 (SC-10) |
+| `GATE-INTELLIGENCE-CONSUME` | **Proposed gate: owner acceptance recorded, formal adoption not executed; not part of GATE-SFX-ENTRY** | Accepted record: [`T-IGX-079-F`](../../../../governance/tickets/T-IGX-079-F.md) R8 (2026-12-04), SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate; R1/R2 unchanged. Unexecuted: the adoption (II-W0-06, product result IX-R02); its plan is approved, and approval is not execution. Open edit: the SFX dependency overlay. The [INTELLIGENCE-X roadmap](intelligence_x/INTELLIGENCE_X_ROADMAP.md) states that SFX-P5+ consumption takes effect only through that adopted dependency and that the gate record belongs to the Operator / authorized certifier ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The gate is not reached. Settle before SFX-P5 (SC-10) |
 
 ### 3.3 Cross-program dependencies
 
@@ -137,8 +137,8 @@ One `EngineeringHandoffPort`, two modes:
 |---|---|
 | SEF-X | SFX consumes it; one-way edge (OD-SFX-10 open); SEF-X does not depend on SFX. Open conflicts C-SEF-01 (consumer registration), C-SEF-02 (egress enforcement is optional on the SEF side), C-SEF-03 (`VerificationRecord` has no SEF task), C-SEF-04 (READINESS kit coupling) |
 | Enterprise Campaign / ECAP | Every post-freeze wave ends with a re-bind: ECAP A1-A8 delta audit, D1-D6 classification, IIAC ACT-N11 audited re-bind, independent review. C-ECAP-01 (ECAP section 16 applicability) is OPEN and blocks R2-W8-03 until OD-ECAP-16 |
-| Integrax Intelligence | Consumer relation; additive SFX-P5+ rule accepted, edit open (section 3.2, SC-10). INTELLIGENCE-X does not depend on SFX |
-| Adaptive Harness Evolution | No SFX source states a dependency |
+| Integrax Intelligence | Consumer relation; additive SFX-P5+ rule accepted by the SFX owner, adoption (IX-R02) not executed (section 3.2, SC-10). II-W8-07 delivers a consumer contract with a reference adopter, not an SFX product build. INTELLIGENCE-X does not depend on completing SFX |
+| Adaptive Harness Evolution | No SFX entry dependency: the [AHE roadmap](../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) states that AHE completion is not a mandatory prerequisite for starting Scenario Factory. Optional consumption through accepted public contracts, no private adaptive harness; AHE-W8-03 (Scenario Factory integration) is AHE-owned work and adds no SFX unit or gate |
 | SCENARIO-READINESS-X | Runs in parallel; SFX does not block it, defines no Delivery Kit template and does not duplicate its settlement reference (C-RDY-01) |
 | SCENARIO-GATE | SFX is not a predecessor; the gate is needed only for production admission of a generated scenario |
 | PROD-Q | Live provider qualification per integration before any production use |
@@ -280,6 +280,7 @@ Path to `REF1_ASSISTED_SANDBOX_POC`:
 ```text
 ARCH-FREEZE CLOSED
  -> GATE-SFX-ENTRY
+ -> [GATE-INTELLIGENCE-CONSUME, for SFX-P5+: accepted record, adoption open, SC-10]
  -> W3 Foundation (R2-W3-01..05 on SFX-P5)
  -> W4 CORE (R2-W4-01..05: goals, oracles, blueprint, scaffold baseline, candidate planner)
  -> [GATE-SEF-CONSUME] -> R2-W4-06 Assisted SEF Handoff (HO-2)
@@ -431,6 +432,6 @@ Reported, not resolved here. Until an owner resolves them the master plan govern
 | SC-07 | OD-SEF-04 means "engineering FSM binding to tickets" in the SEF plan and MP §3.3, but "delegated submit semantics (proposed)" in the R2 decision register; MP §18.6 writes "OD-SEF-R2 / OD-SEF-04" |
 | SC-08 | OD-ECAP-16 is cited by SFX documents; no decision record for it was found in the repository |
 | SC-09 | R2 maps the W3 unit R2-W3-05 to both SFX-P5-07 and the W5 unit SFX-P10-01. The unit graphs are acyclic separately and together, but treating the mapping as identity of nodes gives a cycle (SFX-P10-01 needs all of W4, which needs W3). The mapping is therefore traceability only |
-| SC-10 | `T-IGX-079-F` records the SFX owner acceptance of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+, while the SFX capability pair still says PROPOSED / DEFERRED_PENDING_AUTHORITY and the SFX master plan lists only GATE-SFX-ENTRY |
+| SC-10 | `T-IGX-079-F` records the SFX owner acceptance of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+, and the INTELLIGENCE-X roadmap places its effect in the unexecuted IX-R02 adoption, while the SFX capability pair still says PROPOSED / DEFERRED_PENDING_AUTHORITY and the SFX master plan lists only GATE-SFX-ENTRY |
 
 The first assisted POC needs GATE-SEF-CONSUME, which includes SEF GATE-SEF-FULL and SEF scoped B6: this is the largest external dependency on the path.

@@ -4,7 +4,7 @@
 
 **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
 
-Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts at baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`. Merge SHAs are those recorded in [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md) and the [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md); they were not re-qualified here.
+Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). Merge SHAs are those recorded in [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md) and the [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md); they were not re-qualified here.
 
 ## 1. Programme flags
 
@@ -17,7 +17,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts at baseline `26635741
 | GATE-SFX-ENTRY | Not met |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
 | GATE-SFX-FULL | Not met |
-| `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Owner acceptance recorded; master plan edit open; gate not reached (SC-10) |
+| `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Proposed gate: owner acceptance R8 recorded; adoption (II-W0-06 / IX-R02) not executed; gate not reached (SC-10) |
 | SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |
 | ADR-SFX-001..006 | All Proposed |
 
@@ -31,7 +31,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts at baseline `26635741
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs Proposed | none | ADR acceptance (OD-SFX-06) |
 | W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0; human usability round 0 `NOT_RUN`; GEN restricted custody |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
-| W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY |
+| W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY; P5+ also awaits the Intelligence dependency (SC-10) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: W3; GATE-SEF-CONSUME for P8-03 and R2-W4-06..08; OD-SEF-R2 for R2-W4-07 |
 | W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: W4; OD-SFX-05 for P10-04 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: W5 |
@@ -55,6 +55,8 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts at baseline `26635741
 | `G6_GOVERNANCE_VERDICT` | `NONCOMPLIANT` |
 | F-R1-01, F-ATTR-01 | Open, LOW |
 | T-IGX-070-A, T-IGX-070-C ticket lifecycle | `plan_pending` in the ticket files |
+| II-FIND-11 (T-IGX-070-C digest mismatch `5b15f41e…` vs `7c039ad2…`) | Reconciliation contract accepted (R10); not executed; signed OD-SFX-R2 preserved |
+| II-FIND-12 ("sole mandatory predecessor" of SCENARIO-GATE in the [wave 6 packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md)) | Wording "required, not only" accepted (R11); edit open |
 
 ## 5. Maintenance rule
 

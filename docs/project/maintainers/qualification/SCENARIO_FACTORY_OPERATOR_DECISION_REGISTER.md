@@ -4,7 +4,7 @@
 
 **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
 
-Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`. The decision records in [`operator_decisions/`](scenario_factory_x/operator_decisions/) are the source; this table is an index.
+Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Status basis: audit baseline `266357417e253c1b3cb39a5b1175ef8b152dbba7`, actual base `2562ca78c` (#1046 and #1048 reconciled; documentation only, no recorded gate or SFX status changed). The decision records in [`operator_decisions/`](scenario_factory_x/operator_decisions/) are the source; this table is an index.
 
 ## 1. Signed decisions
 
@@ -26,7 +26,8 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 |---|---|
 | [OD-SFX-21](scenario_factory_x/operator_decisions/OD-SFX-21.md) | Human pilot removed from pre-freeze documentation closure only; SFX-P12-05 and OD-SFX-07 unchanged |
 | [OD-SFX-R2-GOV-01](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md) | Accept F-GOV-01 scoped, with the governance finding kept |
-| R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. The SFX master plan edit is open (SC-10) |
+| R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption is not executed (SC-10) |
+| R10, R11 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | II-FIND-11 reconciliation contract (a `T-IGX-070-C` change only by a separate authorized batch); II-FIND-12 SCENARIO-READINESS-X is a required, not the only, predecessor |
 
 ## 3. Open decisions
 
@@ -70,5 +71,8 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | IDE toolkit v0 Operator walkthrough | Open (only a simulated dry run exists) |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Not accepted |
+| Formal adoption of `GATE-INTELLIGENCE-CONSUME` for SFX-P5+ | Open. Confirmed by sources: owner acceptance R8 and approval of the II-W0-06 plan. Not confirmed: execution of the adoption (IX-R02), amendment of the SFX master plan or capability pair, cross-program graph validation, independent review, G6, closure, or any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The remaining step is that adoption, under its own authority, before SFX-P5 |
+| II-FIND-11 and II-FIND-12 edits | Contract and wording accepted; not executed |
+| Source binding of the SFX master plan | II-W0-06 records the exact blob `41650185…`; any edit of that file needs the binding to be re-recorded by its owner |
 
 The [wave 6 entry decision packet](scenario_factory_x/SFX_WAVE6_ENTRY_DECISION_PACKET.md) is decision preparation material; it signs nothing.

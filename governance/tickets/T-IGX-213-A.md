@@ -4,6 +4,7 @@ Traceability record only: it carries no mandate and no approval and authorizes n
 chat (SCENARIO-FACTORY-X canonical product roadmap consolidation, 2026-12-07), for this documentation work only.
 M-000 is not used.
 Implementer session: igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (rebase onto 2562ca78c and reconciliation)
 
 ## Lifecycle state
 
@@ -32,10 +33,9 @@ plan. No requirement, decision, ADR, gate, status or authorization change.
 - `docs/project/maintainers/qualification/scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md`
 - `docs/project/capabilities/architecture/SCENARIO_FACTORY.md`
 - `docs/project/capabilities/plan/SCENARIO_FACTORY.md`
-- `governance/tickets/plans/SFX-MASTER-PLAN.md` (navigation note only)
 - `governance/tickets/T-IGX-213-A.md`
 
 ## Out of scope
 
-Product code, tests, scripts, execution environment, mandates, other programs, any gate or package closure, merge.
+The SFX master plan file (its blob is a recorded II-W0-06 source binding). Product code, tests, scripts, execution environment, mandates, other programs, any gate or package closure, merge.
 Publication needs independent qualification and a separate Operator consent.
