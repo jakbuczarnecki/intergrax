@@ -33,7 +33,7 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W5-01 … W5-05 | INTEGRATED, PENDING_QUALIFICATION (optional in the W1 controller) | NOT_RECORDED | PRs #1064, #1116, #1119, #1125; T-IGX-232-A, 292-A, 294-A, 305-A | No host composition or production execution port; per-scenario measurements come from lab ports only; monetary bound reserved, not enforced on execution; Execution remains the budget authority; W2 controller does not use W5 stopping or economics |
 | AHE-W6-01 … W6-06 | INTEGRATED (consumed ports), PENDING_QUALIFICATION | NOT_RECORDED | PRs #1114, #1131; T-IGX-291-A, 300-A | No production activation; production Governance, Evaluation and Execution adapters and health source not wired; no host reads workspace overrides, calls canary routing or schedules the rollback monitor; registration not connected to the canonical agent registry; AHI and AHI-ADAS-90 obligations open; W2 candidates cannot be promoted; T-IGX-300-A review not recorded |
 | AHE-W7-01 … W7-06 | PARTIAL (offline tooling, protocol proposal) | NOT_RECORDED | PR #1118, T-IGX-293-A; [protocol proposal](../../qualification/ahe_w7/W7_PROTOCOL_PROPOSAL.md) | Protocol, thresholds and cost not approved (Operator); no measured run; needs the root execution composition (R-11) |
-| AHE-W8-01 … W8-05 | NOT_IMPLEMENTED | NOT_RECORDED | PR #1124 open, not merged | Consumer owners |
+| AHE-W8-01 … W8-05 | PARTIAL (AHE-side contracts and tooling) | NOT_RECORDED | PR #1124, T-IGX-330-A | Consumer owners; consumer wiring, measured W7 evidence, independent audit |
 
 ## 2. Gate status
 
