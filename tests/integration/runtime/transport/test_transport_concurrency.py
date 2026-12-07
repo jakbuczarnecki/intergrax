@@ -4,26 +4,25 @@
 
 from __future__ import annotations
 
-import uuid
-import time
 import threading
+import time
+import uuid
+
 import pytest
-from typing import Optional
-
-from pydantic import BaseModel
-
-from intergrax.runtime.transport.config import (
-    TransportConfig,
-    KafkaTransportConfig,
-    RabbitMQTransportConfig,
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
 )
 from intergrax.runtime.transport.bootstrap import build_transport
-
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.runtime.transport.config import (
+    KafkaTransportConfig,
+    RabbitMQTransportConfig,
+    TransportConfig,
+)
 from intergrax.tools.execution_models import ToolExecutionResult
-
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.integration
 
@@ -32,7 +31,7 @@ class InMemoryKVStore(DistributedKVStore):
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return self._data.get((tenant_id, key))
 
     def set(
@@ -41,7 +40,7 @@ class InMemoryKVStore(DistributedKVStore):
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._data[(tenant_id, key)] = value
 
@@ -52,10 +51,10 @@ class InMemoryKVStore(DistributedKVStore):
         self,
         tenant_id: str,
         key: str,
-        expected: Optional[bytes],
+        expected: bytes | None,
         new_value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         current = self._data.get((tenant_id, key))
         if current != expected:
@@ -99,6 +98,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
     execution_counter = {"count": 0}
     counter_lock = threading.Lock()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

@@ -1,11 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NOT_COMPOSED gate for golden dataset content (PDC-D5-R002, T-IGX-189-A).
+"""Golden dataset content admission gate (PDC-D5-R002, T-IGX-189-A, T-IGX-211-A).
 
-No production module loads the content behind ``GoldenDatasetAsset.storage_ref``, so there
-is no loader to enforce ``verify_content`` in. This gate fails as soon as one appears
-without it: a module that reads ``storage_ref``, or a new module that takes up the golden
-dataset contracts, must call ``verify_content`` on the loaded bytes before use.
+Content behind ``GoldenDatasetAsset.storage_ref`` is admitted by ``load_golden_dataset``, which calls
+``verify_content`` on the bytes; the Phase V governance report loads every dataset of its bundle through
+it. This gate fails when either piece disappears, or when another module reads ``storage_ref`` or takes up
+the golden dataset contracts without calling ``verify_content``.
 """
 
 from __future__ import annotations
@@ -20,6 +20,9 @@ pytestmark = pytest.mark.unit
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCAN_ROOTS = ("intergrax", "agents", "applications", "scripts", "platform_proofs")
 CONTRACT_MODULE = "intergrax/runtime/architecture/evaluation_assets.py"
+ADMISSION_MODULE = "intergrax/runtime/architecture/golden_dataset_admission.py"
+ADMISSION_FUNCTION = "load_golden_dataset"
+ADMISSION_COMPOSITION = "scripts/release/phase_v_governance_report.py"
 # Modules that handle asset metadata only. They are still checked for ``storage_ref`` reads.
 METADATA_ONLY_MODULES = frozenset(
     {
@@ -49,6 +52,24 @@ def _names_asset_contract(node: ast.AST) -> bool:
 
 def _calls_verify_content(node: ast.AST) -> bool:
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "verify_content"
+
+
+def _calls_admission(node: ast.AST) -> bool:
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == ADMISSION_FUNCTION
+
+
+def _missing_admission(root: Path) -> list[str]:
+    missing: list[str] = []
+    module = root / ADMISSION_MODULE
+    body = ast.parse(module.read_text(encoding="utf-8-sig")).body if module.is_file() else []
+    functions = [n for n in body if isinstance(n, ast.FunctionDef) and n.name == ADMISSION_FUNCTION]
+    if not any(_calls_verify_content(node) for function in functions for node in ast.walk(function)):
+        missing.append(f"verified loader {ADMISSION_FUNCTION}")
+    composition = root / ADMISSION_COMPOSITION
+    tree = ast.parse(composition.read_text(encoding="utf-8-sig") if composition.is_file() else "")
+    if not any(_calls_admission(node) for node in ast.walk(tree)):
+        missing.append(f"admission call in {ADMISSION_COMPOSITION}")
+    return missing
 
 
 def unverified_dataset_consumers(root: Path) -> list[str]:
@@ -98,7 +119,7 @@ def missing_anchors(root: Path) -> list[str]:
         tree = ast.parse(path.read_text(encoding="utf-8-sig"))
         if not any(_names_asset_contract(node) for node in ast.walk(tree)):
             missing.append(f"asset contract use in {relative}")
-    return missing
+    return missing + _missing_admission(root)
 
 
 def _module(root: Path, relative: str, source: str) -> None:
@@ -135,6 +156,8 @@ def _anchored_tree(root: Path) -> None:
     )
     for relative in METADATA_ONLY_MODULES:
         _module(root, relative, "from x import GoldenDatasetAsset\n")
+    _module(root, ADMISSION_MODULE, "def load_golden_dataset(asset, reader):\n    asset.verify_content(b'')\n")
+    _module(root, ADMISSION_COMPOSITION, "from x import GoldenDatasetAsset\nload_golden_dataset(a, b)\n")
 
 
 @pytest.mark.parametrize(
@@ -169,6 +192,22 @@ def test_nt_rw_gates_renamed_contract_is_reported(tmp_path: Path, old: str, new:
 def test_nt_rw_gates_moved_gate_target_is_reported(tmp_path: Path, relative: str, expected: str) -> None:
     _anchored_tree(tmp_path)
     (tmp_path / relative).unlink()
+
+    assert expected in missing_anchors(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("relative", "old", "expected"),
+    [
+        (ADMISSION_MODULE, "asset.verify_content", f"verified loader {ADMISSION_FUNCTION}"),
+        (ADMISSION_COMPOSITION, "load_golden_dataset(a, b)", f"admission call in {ADMISSION_COMPOSITION}"),
+    ],
+)
+def test_nt_rw_gates_removed_admission_is_reported(tmp_path: Path, relative: str, old: str, expected: str) -> None:
+    _anchored_tree(tmp_path)
+    assert missing_anchors(tmp_path) == []
+    path = tmp_path / relative
+    path.write_text(path.read_text(encoding="utf-8").replace(old, "None"), encoding="utf-8")
 
     assert expected in missing_anchors(tmp_path)
 

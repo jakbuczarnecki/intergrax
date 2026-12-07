@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from fastmcp import FastMCP
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_application_server import (
     McpIdentityMode,
     compose_application_mcp_server,
@@ -23,6 +24,7 @@ def build_research_mcp_server(
     tool_registry=None,
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
 ) -> FastMCP:
     """MCP tools for research host — includes research pipeline tool as host custom binding."""
     _ = route_prefix
@@ -46,6 +48,7 @@ def build_research_mcp_server(
             default_user_id="research-user",
             identity_mode=identity_mode,
             fails_closed=fails_closed,
+            harness_auth=harness_auth,
             intent="research_summarize",
         )
 
@@ -59,6 +62,7 @@ def build_research_mcp_server(
         tool_registry=tool_reg,
         identity_mode=identity_mode,
         fails_closed=fails_closed,
+        harness_auth=harness_auth,
         extra_bindings=(research_pipeline_binding(),),
         custom_host_tools={"run_research_pipeline": run_research_pipeline},
     )

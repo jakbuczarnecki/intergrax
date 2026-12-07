@@ -158,6 +158,7 @@ def _activate_durable_traffic_serving(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
@@ -330,7 +331,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
     )
     try:
         assert session.readiness.ready_for_traffic is True
-        _ = session.serving_runtime_handoff
+        assert session.serving_runtime_handoff is not None
         assert_identity_continuity(session, revision_id=revision_id)
         _attest_handoff_unit(session, adapter)
         app, run_url = _build_strict_http_app(d4, session, tmp_path)

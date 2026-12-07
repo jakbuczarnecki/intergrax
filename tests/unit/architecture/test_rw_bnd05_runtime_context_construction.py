@@ -5,6 +5,7 @@ Posture: a Tier-2 agent must not hard-code ``production_mode`` as a literal or r
 
 Construction: Tier-2 modules under ``agents/`` and ``intergrax/agents/`` must not call
 ``RuntimeContext(...)`` or ``RuntimeContext.build(...)``; the sanctioned host composes runtime context.
+The Nexus re-export of the class is the same class and is detected too.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ _TIER2_ROOTS = ("agents", "intergrax/agents")
 _EXCLUDED_PARTS = frozenset({"tests", "notebooks", "__pycache__"})
 _RUNTIME_CONTEXT = "RuntimeContext"
 _CANONICAL_MODULE = "intergrax.runtime.execution.agent_runtime_context"
+_REEXPORT_MODULE = "intergrax.runtime.nexus.engine.runtime_context"
 
 # Diagnostic record (historical census); not an acceptance assertion on product code.
 _DOCUMENTED_UNAUTHORIZED_CENSUS_SITES: tuple[tuple[str, int, str], ...] = (
@@ -88,11 +90,11 @@ def _dotted_name(expr: ast.expr) -> str | None:
 
 
 def _is_canonical_runtime_context_module(dotted: str) -> bool:
-    return dotted == _CANONICAL_MODULE or dotted.endswith(".agent_runtime_context")
+    return dotted in (_CANONICAL_MODULE, _REEXPORT_MODULE) or dotted.endswith(".agent_runtime_context")
 
 
 def _register_module_alias(aliases: dict[str, str], local: str, imported: str) -> None:
-    if _is_canonical_runtime_context_module(imported) or imported == _CANONICAL_MODULE:
+    if _is_canonical_runtime_context_module(imported):
         aliases[local] = _CANONICAL_MODULE
 
 
@@ -106,7 +108,7 @@ def _runtime_context_bindings(tree: ast.AST) -> tuple[frozenset[str], dict[str, 
         if isinstance(node, ast.Import):
             for alias in node.names:
                 local = alias.asname or alias.name.split(".")[-1]
-                if alias.name == _CANONICAL_MODULE or alias.name.endswith(".agent_runtime_context"):
+                if _is_canonical_runtime_context_module(alias.name):
                     _register_module_alias(module_aliases, local, alias.name)
         elif isinstance(node, ast.ImportFrom) and node.module:
             if node.level:
@@ -117,7 +119,9 @@ def _runtime_context_bindings(tree: ast.AST) -> tuple[frozenset[str], dict[str, 
                     local = alias.asname or alias.name
                     if _is_canonical_runtime_context_module(module_path):
                         _register_module_alias(module_aliases, local, _CANONICAL_MODULE)
-                if module_path == _CANONICAL_MODULE and alias.name == _RUNTIME_CONTEXT:
+                if f"{module_path}.{alias.name}" == _REEXPORT_MODULE:
+                    _register_module_alias(module_aliases, alias.asname or alias.name, _REEXPORT_MODULE)
+                if module_path in (_CANONICAL_MODULE, _REEXPORT_MODULE) and alias.name == _RUNTIME_CONTEXT:
                     local = alias.asname or alias.name
                     class_aliases.add(local)
         elif isinstance(node, ast.ClassDef) and node.name == _RUNTIME_CONTEXT and node.col_offset == 0:
@@ -157,7 +161,7 @@ def _refers_to_canonical_runtime_context(
     if isinstance(expr, ast.Attribute) and expr.attr == "build":
         return _refers_to_canonical_runtime_context(expr.value, class_aliases, module_aliases)
     dotted = _dotted_name(expr)
-    return dotted == f"{_CANONICAL_MODULE}.{_RUNTIME_CONTEXT}"
+    return dotted in (f"{_CANONICAL_MODULE}.{_RUNTIME_CONTEXT}", f"{_REEXPORT_MODULE}.{_RUNTIME_CONTEXT}")
 
 
 def _classify_runtime_context_call(
@@ -284,6 +288,24 @@ def _assert_detector_synthetic_controls() -> None:
         "    return RuntimeContext.build(config=1, session_manager=2)\n"
     )
     assert scan_runtime_context_construction("agents/rogue/local_class.py", unrelated_class) == []
+
+    for reexport_import, name in (
+        ("from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext", "RuntimeContext"),
+        ("from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext as RC", "RC"),
+        ("from intergrax.runtime.nexus.engine import runtime_context as rc", "rc.RuntimeContext"),
+        ("import intergrax.runtime.nexus.engine.runtime_context as rc", "rc.RuntimeContext"),
+        (
+            "import intergrax.runtime.nexus.engine.runtime_context",
+            "intergrax.runtime.nexus.engine.runtime_context.RuntimeContext",
+        ),
+    ):
+        lines = (reexport_import, "def rogue():", f"    return {name}(config=c), {name}.build(config=c)")
+        source = "\n".join(lines)
+        found = sorted(v.kind for v in scan_runtime_context_construction("agents/rogue/reexport.py", source))
+        assert found == [
+            "unauthorized RuntimeContext construction",
+            "unauthorized RuntimeContext.build call",
+        ], reexport_import
 
     rogue_posture = (
         "class Rogue:\n"

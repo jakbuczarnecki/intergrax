@@ -109,6 +109,8 @@ Platform Foundation evidence is **gate- and audit-oriented**:
 - **CI gates:** `uv run pytest -m gate -q` · `uv run intergrax doctor --ci` (plan §6.1 default).
 - **Tier import guards:** `scripts/check_no_upward_application_imports.py`, `scripts/maintenance/check_intergrax_no_applications_imports.py`, `scripts/maintenance/check_agents_no_tier3_imports.py`.
 - **Harness evidence pack:** [`HARNESS_EVIDENCE_PACK.md`](../maintainers/plans/HARNESS_EVIDENCE_PACK.md) - smoke audit and artifact checker closeouts.
+- **QUAL-X:** [`QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md`](../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+- **RI-01:** [`RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md`](../maintainers/qualification/RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md).
 - **Tier-boundary audits:** PF-TIER snapshot `4c92e0a` · Protocol v2 [`TIER_LAYER_BOUNDARIES`](../../audit_results/2026-08-18/TIER_LAYER_BOUNDARIES.md) · [`PLATFORM_FOUNDATION`](../../audit_results/2026-08-18/PLATFORM_FOUNDATION.md).
 - **Platform audit protocol:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md).
 

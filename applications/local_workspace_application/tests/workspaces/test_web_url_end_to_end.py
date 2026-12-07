@@ -6,69 +6,65 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.harness_host_runtime import (
+    build_harness_host_runtime,
+)
+from intergrax.contracts.agent_execution_result import (
+    AgentExecutionResult,
+    AgentExecutionStatus,
+)
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
-)
-from intergrax.runtime.background_execution.identity_persistence import (
-    wire_background_execution_identity_persistence,
 )
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import (
     build_adapter_response,
 )
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
-from intergrax.queueing.providers.document_store.colocated_worker import (
-    DocumentStoreTaskWorker,
-)
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.contracts.agent_execution_result import (
-    AgentExecutionResult,
-    AgentExecutionStatus,
-)
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.websearch.capture.contracts import (
     CapturedWebContent,
     WebContentCaptureRequest,
 )
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
-from intergrax.applications._shared.harness_host_runtime import (
-    build_harness_host_runtime,
-)
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
-from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
-)
-from local_workspace_application.host.lkw_task_enricher import (
-    build_lkw_combined_task_enricher,
-)
-from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from tests.fixtures.harness_host_task_execution import (
     build_harness_environment_host_task_execution,
 )
+
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
+from local_workspace_application.host.lkw_task_enricher import (
+    build_lkw_combined_task_enricher,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
-from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving import workspace_routes
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
+)
+from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
+    build_lkw_test_task_worker,
+    use_lkw_strict_composition,
 )
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingResult,
@@ -109,9 +105,7 @@ def _assert_web_url_rag_retrieval_evidence(
     """Require the public Ask citation excerpt to contain the retrieved fixture marker."""
     assert citation["source_id"] == source_id
     assert citation["file_name"] == display_url
-    assert marker in citation["excerpt"], (
-        "retrieved evidence excerpt must contain the fixture marker"
-    )
+    assert marker in citation["excerpt"], "retrieved evidence excerpt must contain the fixture marker"
     assert "track=secret" not in json.dumps(citation)
 
 
@@ -135,18 +129,16 @@ class RecordingFakeLLM(BaseLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         _ = temperature, max_tokens, run_id, messages
         return build_adapter_response(content=self._fixed_text)
 
 
 class FakeWebContentCapture:
-    def __init__(
-        self, *, policy: WebUrlAccessPolicy | None = None, text: str = FIXTURE_TEXT
-    ) -> None:
+    def __init__(self, *, policy: WebUrlAccessPolicy | None = None, text: str = FIXTURE_TEXT) -> None:
         self._policy = policy or WebUrlAccessPolicy(dns_resolver=_resolve_public)
         self._text = text
 
@@ -225,6 +217,7 @@ def _search_task_result(
         task_id="search-1",
         run_id="search-1",
         state=TaskState.COMPLETED,
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         answer="ok",
         execution_result=AgentExecutionResult(
             agent_id="local_search",
@@ -280,9 +273,7 @@ def e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("DATA_HOME", str(data_home))
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(tmp_path / "docs"))
     (tmp_path / "docs").mkdir()
-    settings = replace(
-        LocalWorkspaceBackendSettings.from_env(), data_home=str(data_home)
-    )
+    settings = replace(LocalWorkspaceBackendSettings.from_env(), data_home=str(data_home))
     executor = _FakeExecutor()
     sync = ManagedWorkspaceSyncService(repo, executor)  # type: ignore[arg-type]
     runtime = build_managed_workspace_sync_runtime(
@@ -316,14 +307,12 @@ def e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     ingestion = app.state.lkw_knowledge_ingestion_service
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(runtime.wiring_context.message_bus, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))  # type: ignore[arg-type]
+    worker = build_lkw_test_task_worker(runtime.wiring_context.message_bus, registry, document_store=store)  # type: ignore[arg-type]
 
     async def _search_execute(task: Any) -> TaskResult:
         metadata = getattr(task, "metadata", {}) or {}
         workspace_id = str(metadata.get("workspace_id") or "")
-        tenant_id = str(
-            getattr(task, "tenant_id", "") or metadata.get("tenant_id") or ""
-        )
+        tenant_id = str(getattr(task, "tenant_id", "") or metadata.get("tenant_id") or "")
         refs = repo.list_document_refs(tenant_id=tenant_id, workspace_id=workspace_id)
         if not refs:
             return _search_task_result(
@@ -365,7 +354,7 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     for path in (data_home, sqlite_dir, shadow_dir, user_docs):
         path.mkdir(parents=True, exist_ok=True)
 
-    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "inmemory")
+    use_lkw_strict_composition(monkeypatch)
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(user_docs.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -385,6 +374,9 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         env,
         settings=settings,
+        tenant_id=LKW_TEST_HOST_TENANT_ID,
+        document_store=store,
+        registry_projection=build_lkw_test_registry_projection(settings),
     )
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
@@ -432,9 +424,7 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         web_content_capture=capture,
         vectorstore_manager=harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
     )
-    vectorstore_manager = (
-        harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager
-    )
+    vectorstore_manager = harness_runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager
 
     with TestClient(app) as client:
         yield {
@@ -479,9 +469,7 @@ def test_web_url_http_worker_and_ask_projection_with_test_doubles(e2e_bundle) ->
     op = repo.get_operation(tenant_id=tenant, operation_id=operation_id)
     assert op is not None
     assert op.status is WorkspaceOperationStatus.COMPLETED
-    source = repo.get_source(
-        tenant_id=tenant, workspace_id=workspace_id, source_id=source_id
-    )
+    source = repo.get_source(tenant_id=tenant, workspace_id=workspace_id, source_id=source_id)
     assert source is not None
     assert source.status is WorkspaceSourceStatus.READY
     assert repo.list_document_refs(tenant_id=tenant, workspace_id=workspace_id)
@@ -540,9 +528,7 @@ def test_web_url_end_to_end_real_rag_ask_proof(rag_e2e_bundle) -> None:
     assert op.status is WorkspaceOperationStatus.COMPLETED, (op.error_code, op.error)
     assert op.documents_indexed >= 1
 
-    source = repo.get_source(
-        tenant_id=tenant, workspace_id=workspace_id, source_id=source_id
-    )
+    source = repo.get_source(tenant_id=tenant, workspace_id=workspace_id, source_id=source_id)
     assert source is not None
     assert source.status is WorkspaceSourceStatus.READY
 

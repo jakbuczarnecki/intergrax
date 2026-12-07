@@ -7,15 +7,15 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskQueue, TaskRequest, TaskResult, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
+
+from local_workspace_application.tests.lkw_test_composition import build_lkw_test_task_worker
 from local_workspace_application.workspaces.ask_repository import WorkspaceAskRepository
 from local_workspace_application.workspaces.knowledge_ingestion import (
     KnowledgeIngestionResult,
@@ -173,11 +173,13 @@ def _build_stack(
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue if isinstance(bus, DocumentStoreTaskQueue) else queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(
+        queue if isinstance(bus, DocumentStoreTaskQueue) else queue, registry, document_store=store
+    )
     if not isinstance(bus, DocumentStoreTaskQueue):
         # Raising bus path still needs a DocumentStoreTaskQueue reference for typing; unused.
         queue = DocumentStoreTaskQueue(store)
-        worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+        worker = build_lkw_test_task_worker(queue, registry, document_store=store)
     return store, repo, intake, ingestion, queue, worker, resolver, processor
 
 
@@ -275,13 +277,16 @@ def test_durable_acceptance_persists_queued_operation() -> None:
     assert loaded_op.queue_task_id
     assert loaded_op.queue_provider
     assert loaded_op.input_id == loaded_input.input_id
-    assert queue.get_status(
-        TaskHandle(
-            task_id=loaded_op.queue_task_id,
-            provider=loaded_op.queue_provider or "",
-            tenant_id=TENANT,
+    assert (
+        queue.get_status(
+            TaskHandle(
+                task_id=loaded_op.queue_task_id,
+                provider=loaded_op.queue_provider or "",
+                tenant_id=TENANT,
+            )
         )
-    ) is TaskStatus.PENDING
+        is TaskStatus.PENDING
+    )
 
 
 def test_deterministic_idempotency() -> None:
@@ -500,9 +505,7 @@ def test_duplicate_delivery_processing_skips_processor() -> None:
     repo.put_source(source)
     repo.put_operation(operation)
 
-    result = asyncio_run(
-        ingestion.run_operation(tenant_id=TENANT, operation_id="op:processing")
-    )
+    result = asyncio_run(ingestion.run_operation(tenant_id=TENANT, operation_id="op:processing"))
     assert result.status is WorkspaceOperationStatus.PROCESSING
     assert processor.calls == 0
 
@@ -624,7 +627,7 @@ def test_reconcile_workspace_requeues_accepted_operation() -> None:
     ingestion = KnowledgeIngestionService(repo, processor)
     registry = TaskExecutionRegistry()
     register_knowledge_ingestion_worker_handler(registry, ingestion)
-    worker = DocumentStoreTaskWorker(queue, registry, identity_persistence=wire_background_execution_identity_persistence(document_store=store))
+    worker = build_lkw_test_task_worker(queue, registry, document_store=store)
 
     resumed = intake.reconcile_workspace(tenant_id=TENANT, workspace_id=WORKSPACE)
     assert resumed >= 1
@@ -709,8 +712,7 @@ def test_create_sync_operation_rejects_non_local_source() -> None:
         is None
     )
     assert all(
-        op.operation_type is not WorkspaceOperationType.SOURCE_SYNC
-        for op in repo.list_operations(tenant_id=TENANT)
+        op.operation_type is not WorkspaceOperationType.SOURCE_SYNC for op in repo.list_operations(tenant_id=TENANT)
     )
 
 

@@ -7,14 +7,13 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Literal
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
+from intergrax.runtime.vendor_knowledge.models import JsonValue
 from intergrax.runtime.vendor_knowledge.tenant_connection_auth import (
     TenantConnectionAuthBeginResult,
     TenantConnectionAuthExchangeResult,
@@ -35,7 +34,8 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
 from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
 )
-from intergrax.runtime.vendor_knowledge.models import JsonValue
+
+from local_workspace_application.tests.lkw_test_composition import ResolvedMaterialTestFactory
 from local_workspace_application.workspaces.tenant_connection_authorization_transaction import (
     TenantConnectionAuthorizationCompletionState,
     TenantConnectionAuthorizationTransaction,
@@ -84,8 +84,8 @@ class _FakeIntegration:
     integration_kind = IntegrationCategory.COLLABORATION_SUITE.value
 
 
-class _FakeFactory:
-    def create_integration(self, **kwargs: object) -> _FakeIntegration:
+class _FakeFactory(ResolvedMaterialTestFactory):
+    def create_integration_with_resolved_credential(self, **kwargs: object) -> _FakeIntegration:
         _ = kwargs
         return _FakeIntegration()
 
@@ -216,7 +216,7 @@ def test_begin_stores_verifier_not_in_transaction() -> None:
         provider_id=_PROVIDER,
         redirect_uri=_REDIRECT,
     )
-    transaction = TenantConnectionAuthorizationTransactionRepository(
+    TenantConnectionAuthorizationTransactionRepository(
         InMemoryDocumentStore(),
     )
     # repository uses same store - get via internal
@@ -611,10 +611,7 @@ def test_abandoned_exchanging_without_staged_credentials_becomes_unknown(mock_no
         authorization_transaction_ref=pending.authorization_transaction_ref,
     )
     assert stored is not None
-    assert (
-        stored.completion_state
-        is TenantConnectionAuthorizationCompletionState.EXCHANGE_OUTCOME_UNKNOWN
-    )
+    assert stored.completion_state is TenantConnectionAuthorizationCompletionState.EXCHANGE_OUTCOME_UNKNOWN
     assert verifier_path in secrets.deleted
 
 
@@ -778,9 +775,7 @@ def test_terminal_state_cleanup_is_idempotent(mock_now) -> None:
                     **pending.model_dump(),
                     "completion_state": terminal,
                     "consumed_at": (
-                        _NOW
-                        if terminal is TenantConnectionAuthorizationCompletionState.COMPLETED
-                        else None
+                        _NOW if terminal is TenantConnectionAuthorizationCompletionState.COMPLETED else None
                     ),
                     "version": pending.version + 1,
                 }

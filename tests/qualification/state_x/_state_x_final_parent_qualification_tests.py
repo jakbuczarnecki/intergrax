@@ -213,5 +213,6 @@ def test_sxf_primary_frz_evidence_tests_exist(row) -> None:
         ):
             mod = importlib.import_module(pkg)
             if hasattr(mod, test_name):
-                return
-        raise AssertionError(f"evidence test not found: {test_name}")
+                break
+        else:
+            raise AssertionError(f"evidence test not found: {test_name}")

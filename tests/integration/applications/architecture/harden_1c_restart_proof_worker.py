@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import secrets
 import sys
 from dataclasses import asdict, is_dataclass
 from datetime import datetime
@@ -30,6 +31,7 @@ from intergrax.applications._shared.integration_wiring import bootstrap_applicat
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
+    MemoryProfile,
     ObservabilityProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
@@ -44,7 +46,11 @@ from intergrax.runtime.diagnostics.diagnostic_read_models import (
 from intergrax.runtime.diagnostics.document_store_problem_persistence import (
     DocumentStoreProblemPersistence,
 )
-from intergrax.runtime.diagnostics.persistence_conformance import sample_problem
+from intergrax.runtime.diagnostics.persistence_conformance import (
+    sample_occurrences,
+    sample_problem,
+    sample_subject_refs,
+)
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemStatus
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.tools.registry.wiring import document_store_surface
@@ -102,6 +108,7 @@ def _install_llm_stub() -> None:
     import intergrax.applications._shared.llm_resolver as llm_resolver
 
     llm_resolver.resolve_llm_adapter = _resolve  # type: ignore[method-assign]
+    llm_resolver.resolve_optional_llm_adapter = _resolve  # type: ignore[method-assign]
 
 
 def _echo_registry() -> AgentRegistry:
@@ -114,6 +121,10 @@ def _product_manifest(*, integration_profile: IntegrationProfile) -> Application
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="harden.1c.product")
     env.application_profile = ApplicationProfile.PRODUCT
     env.integration_profile = integration_profile
+    # This proof covers durable Problem persistence only. PRODUCT posture fails closed for RAG
+    # without bound vendors and for persistent memory without provider qualification evidence.
+    env.context_profile = env.context_profile.model_copy(update={"enable_rag": False})
+    env.memory_profile = MemoryProfile()
     env.observability_profile = ObservabilityProfile(
         trace_sqlite_enabled=True,
         otel_enabled=False,
@@ -140,8 +151,10 @@ def _resolve_platform_document_store() -> ConditionalDocumentStore:
     return assert_conditional_document_store(document_store_surface(store))
 
 
-def _build_product_runtime(work_dir: Path) -> tuple[HarnessHostRuntime, ConditionalDocumentStore]:
+def _build_product_runtime(work_dir: Path, *, tenant_id: str) -> tuple[HarnessHostRuntime, ConditionalDocumentStore]:
     bootstrap_application_integration_catalog()
+    # PRODUCT posture fails closed without a cursor signing secret; the proof needs no stable one.
+    os.environ.setdefault("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", secrets.token_hex(32))
     integration_profile = IntegrationProfile(document_store="mongodb")
     manifest = _product_manifest(integration_profile=integration_profile)
     env = manifest.environment
@@ -149,6 +162,8 @@ def _build_product_runtime(work_dir: Path) -> tuple[HarnessHostRuntime, Conditio
         _fail("manifest environment is required")
 
     work_dir.mkdir(parents=True, exist_ok=True)
+    # The guarded sandbox fails closed without an explicit root.
+    os.environ.setdefault("INTERGRAX_SANDBOX_ROOT", str(work_dir / "sandbox"))
     runtime = build_harness_host_runtime(
         manifest,
         env,
@@ -156,6 +171,7 @@ def _build_product_runtime(work_dir: Path) -> tuple[HarnessHostRuntime, Conditio
         registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
         trace_db_path=work_dir / "trace.db",
         runtime_events_db_path=work_dir / "events.db",
+        tenant_id=tenant_id,
     )
     wiring_context = runtime.env_wiring.composition.tool_wiring_context
     if wiring_context is None or wiring_context.document_store is None:
@@ -196,7 +212,7 @@ def _run_probe() -> None:
 
 def _run_phase_a(*, work_dir: Path, tenant_id: str) -> None:
     _install_llm_stub()
-    runtime, store = _build_product_runtime(work_dir)
+    runtime, store = _build_product_runtime(work_dir, tenant_id=tenant_id)
     runtime_deps = resolve_host_diagnostic_runtime_dependencies(
         env_wiring=runtime.env_wiring,
         observability=runtime.observability,
@@ -207,6 +223,17 @@ def _run_phase_a(*, work_dir: Path, tenant_id: str) -> None:
         _fail("expected DocumentStoreProblemPersistence for phase A write")
 
     record = runtime_deps.problem_persistence.create(sample_problem(tenant_id=tenant_id))
+    # Occurrence history is persisted separately from the Problem record.
+    occurrences = sample_occurrences(
+        subject_refs=sample_subject_refs(record),
+        observed_at=record.first_seen_at,
+    )
+    for occurrence in occurrences:
+        runtime_deps.occurrence_persistence.append_if_absent(
+            tenant_id=record.tenant_id,
+            problem_id=record.problem_id,
+            occurrence=occurrence,
+        )
     payload = {
         "ok": True,
         "pid": os.getpid(),
@@ -216,7 +243,7 @@ def _run_phase_a(*, work_dir: Path, tenant_id: str) -> None:
         "status": record.status,
         "occurrence_count": record.occurrence_count,
         "grouping_provenance": grouping_provenance_from_problem_provenance(record.provenance),
-        "occurrences": record.occurrences,
+        "occurrences": occurrences,
         "store_object_id": id(store),
         "runtime_object_id": id(runtime),
     }
@@ -235,7 +262,7 @@ def _run_phase_b(
     expect: dict[str, Any],
 ) -> None:
     _install_llm_stub()
-    runtime, store = _build_product_runtime(work_dir)
+    runtime, store = _build_product_runtime(work_dir, tenant_id=tenant_id)
     read_deps = resolve_host_diagnostic_read_dependencies(runtime)
     if not isinstance(read_deps.problem_persistence, DocumentStoreProblemPersistence):
         _fail("expected DocumentStoreProblemPersistence for phase B read")

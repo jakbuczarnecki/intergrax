@@ -152,6 +152,9 @@ def create_intergrax_assistant_application(
         from intergrax_assistant_application.mcp.server import build_intergrax_assistant_mcp_server
 
         tool_registry = runtime.env_wiring.tool_wiring.registry
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
         from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         mcp = build_intergrax_assistant_mcp_server(
@@ -160,6 +163,10 @@ def create_intergrax_assistant_application(
             route_prefix=settings.route_prefix,
             tool_registry=tool_registry,
             fails_closed=wiring_fails_closed(env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                env.identity_profile,
+                integration_profile=env.integration_profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

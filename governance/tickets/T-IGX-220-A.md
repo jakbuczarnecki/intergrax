@@ -68,9 +68,11 @@ hands it to the host loop (EC-05/07 wiring); other hosts are unchanged.
 Done: the strict HTTP run is served by `TaskBoundAgenticDelegate` (not `NexusLoop._finalize`); post-run
 governance is applied there once per run (3 runs, 3 durable records); BLOCK fails the run and blanks the
 answer (unit proof). Exit hang fixed (replaced tool invoker is now closed).
-Open (Operator/architect decision): no existing rule can breach on this path, so no end-to-end BLOCK smoke:
-step rules are rejected (replay steps are not persisted), `fail_on_answer_change` is never set by the
-history evaluator, history ratios feed no reachable rule. PR stays draft.
+Delivered: the fail-closed post-run governance wiring.
+NOT met: the end-to-end threshold BLOCK criterion. No existing rule can breach on this path (step rules are
+rejected because replay steps are not persisted, `fail_on_answer_change` is never set by the history
+evaluator, history ratios feed no reachable rule). Deferred to a follow-up package that persists replay
+steps; the thresholds acceptance row is not claimed.
 Pre-existing, not caused here: `test_uaep_agent_decision_deny_blocks_subsequent_protected_step` fails with
 `EvalScenarioStepSignatureError` also with `origin/development` sources.
 

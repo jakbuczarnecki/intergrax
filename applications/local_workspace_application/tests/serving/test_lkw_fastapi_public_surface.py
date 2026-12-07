@@ -10,6 +10,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.fastapi_router import mount_local_workspace_routes
@@ -95,6 +98,7 @@ def test_post_run_reaches_task_executor() -> None:
             task_id="task-http",
             run_id="run-http",
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="ok",
             agent_id="local_search",
             metadata={},

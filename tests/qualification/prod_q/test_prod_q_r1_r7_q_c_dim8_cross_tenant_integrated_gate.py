@@ -276,6 +276,7 @@ def _open_tenant_b_serving_session(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
@@ -454,6 +455,7 @@ def test_c_dim8_02_tenant_a_cannot_activate_tenant_b_environment(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     assert physical_prepare.call_count == 0
@@ -522,6 +524,7 @@ def test_c_dim8_03_serving_environment_scope_mismatch_rejected(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=composition_builder,
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     assert physical_prepare.call_count == 0
@@ -634,6 +637,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle_baseline, locator_baseline, *_rest = d4._qualified_canonical_bundle(
@@ -691,7 +695,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
     assert cross_authz.decision.action is PolicyAction.DENY
     assert _serving_snapshot(stores, adapter, handoff_present=True) == baseline_snap
 
-    from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+    from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (  # noqa: E501
         _test_policy_bundle,
     )
 

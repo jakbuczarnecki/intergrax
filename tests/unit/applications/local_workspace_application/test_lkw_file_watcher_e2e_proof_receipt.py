@@ -23,12 +23,7 @@ _SCRIPTS_DIR = _LKW_ROOT / "scripts"
 _PROOF_SCRIPT = _SCRIPTS_DIR / "run-lkw-file-watcher-e2e-proof.py"
 _PROOF_BAT = _SCRIPTS_DIR / "run-lkw-file-watcher-e2e-proof.bat"
 _PUBLIC_PLATFORM_PROOF = (
-    _PROJECT_ROOT
-    / "applications"
-    / "local_workspace_application"
-    / "docs"
-    / "proof"
-    / "LKW_PLATFORM_PROOF.md"
+    _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
 _VERIFICATION_DOC = (
     _PROJECT_ROOT
@@ -57,13 +52,7 @@ _IMPLEMENTATION_PLAN = (
     / "local_workspace_application"
     / "IMPLEMENTATION_PLAN.md"
 )
-_RUNTIME_ARCH = (
-    _PROJECT_ROOT
-    / "docs"
-    / "project"
-    / "architecture"
-    / "intergrax_runtime_architecture.md"
-)
+_RUNTIME_ARCH = _PROJECT_ROOT / "docs" / "project" / "architecture" / "intergrax_runtime_architecture.md"
 
 
 def _read(path: Path) -> str:
@@ -71,9 +60,7 @@ def _read(path: Path) -> str:
 
 
 def _load_proof_module():
-    spec = importlib.util.spec_from_file_location(
-        "lkw_file_watcher_e2e_proof_receipt", _PROOF_SCRIPT
-    )
+    spec = importlib.util.spec_from_file_location("lkw_file_watcher_e2e_proof_receipt", _PROOF_SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -85,9 +72,7 @@ def _sample_workload_evidence(proof: Any, **overrides: Any) -> Any:
     values: dict[str, Any] = {
         "marker": "LKW_FILE_WATCHER_E2E_20260719T120000Z_ab12cd34",
         "proof_filename": "lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt",
-        "container_source_path": (
-            "/data/user_docs/lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt"
-        ),
+        "container_source_path": ("/data/user_docs/lkw_file_watcher_e2e_20260719T120000Z_ab12cd34.txt"),
         "watcher_checkpoint_ready": True,
         "embedding_warmup_completed": True,
         "task_count_before_file": 3,
@@ -103,6 +88,10 @@ def _sample_workload_evidence(proof: Any, **overrides: Any) -> Any:
         "source_file_modified_after_index": False,
         "restart_mode": "non_destructive",
         "volumes_removed": False,
+        "message_bus_task_id": "watcher-task-1",
+        "change_token": "watcher-change-token-1",
+        "broker_run_id": "watcher-idempotency-key-1",
+        "idempotency_key": "watcher-idempotency-key-1",
     }
     values.update(overrides)
     return proof.FileWatcherE2EWorkloadEvidence(**values)
@@ -111,10 +100,7 @@ def _sample_workload_evidence(proof: Any, **overrides: Any) -> Any:
 def test_build_file_watcher_proof_id_valid_and_blank() -> None:
     proof = _load_proof_module()
     run_id = "LKW_FILE_WATCHER_E2E_20260719T120000Z_ab12cd34"
-    assert (
-        proof.build_file_watcher_proof_id(run_id)
-        == f"local_workspace:file_watcher_persistent_search:{run_id}"
-    )
+    assert proof.build_file_watcher_proof_id(run_id) == f"local_workspace:file_watcher_persistent_search:{run_id}"
     with pytest.raises(ValueError):
         proof.build_file_watcher_proof_id("")
     with pytest.raises(ValueError):
@@ -132,9 +118,7 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     )
 
     assert receipt.schema_version == "intergrax.proof_receipt.v1"
-    assert (
-        receipt.proof_id == f"local_workspace:file_watcher_persistent_search:{run_id}"
-    )
+    assert receipt.proof_id == f"local_workspace:file_watcher_persistent_search:{run_id}"
     assert receipt.proof_kind == "file_watcher_persistent_search"
     assert receipt.application_id == "local_workspace"
     assert receipt.result.value == "PASS"
@@ -148,13 +132,8 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert provider["enqueue_trigger"] == "filesystem_create"
     assert provider["watcher_process"] == "foreground_sidecar"
     assert provider["watcher_checkpoint_store"] == "json_file"
-    assert (
-        provider["checkpoint_restore_verified"] is evidence.checkpoint_restore_verified
-    )
-    assert (
-        provider["watcher_final_checkpoint_saved"]
-        is evidence.watcher_final_checkpoint_saved
-    )
+    assert provider["checkpoint_restore_verified"] is evidence.checkpoint_restore_verified
+    assert provider["watcher_final_checkpoint_saved"] is evidence.watcher_final_checkpoint_saved
     assert provider["vector_store_provider"] == "qdrant"
     assert provider["persistent_index"] is True
     assert provider["document_store_provider"] == "mongodb"
@@ -164,10 +143,7 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert provider["task_topic_increased"] is evidence.task_topic_increased
     assert provider["task_count_before_restart"] == evidence.task_count_before_restart
     assert provider["task_count_after_restart"] == evidence.task_count_after_restart
-    assert (
-        provider["duplicate_enqueue_after_restart"]
-        is evidence.duplicate_enqueue_after_restart
-    )
+    assert provider["duplicate_enqueue_after_restart"] is evidence.duplicate_enqueue_after_restart
     assert provider["restart_services"] == [
         "lkw-file-watcher",
         "lkw-background-worker",
@@ -186,32 +162,15 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert domain["embedding_warmup_completed"] is evidence.embedding_warmup_completed
     assert domain["reviewer_rerun_required"] is evidence.reviewer_rerun_required
     assert domain["watcher_checkpoint_ready"] is evidence.watcher_checkpoint_ready
-    assert (
-        domain["watcher_restored_after_restart"]
-        is evidence.watcher_restored_after_restart
-    )
-    assert (
-        domain["search_results_before_restart"]
-        == evidence.search_results_before_restart
-    )
-    assert (
-        domain["source_ref_found_before_restart"]
-        is evidence.source_ref_found_before_restart
-    )
+    assert domain["watcher_restored_after_restart"] is evidence.watcher_restored_after_restart
+    assert domain["search_results_before_restart"] == evidence.search_results_before_restart
+    assert domain["source_ref_found_before_restart"] is evidence.source_ref_found_before_restart
     assert domain["restart_mode"] == evidence.restart_mode
     assert domain["volumes_removed"] is evidence.volumes_removed
-    assert (
-        domain["source_file_modified_after_index"]
-        is evidence.source_file_modified_after_index
-    )
+    assert domain["source_file_modified_after_index"] is evidence.source_file_modified_after_index
     assert domain["reindexed_after_restart"] is evidence.reindexed_after_restart
-    assert (
-        domain["search_results_after_restart"] == evidence.search_results_after_restart
-    )
-    assert (
-        domain["source_ref_found_after_restart"]
-        is evidence.source_ref_found_after_restart
-    )
+    assert domain["search_results_after_restart"] == evidence.search_results_after_restart
+    assert domain["source_ref_found_after_restart"] is evidence.source_ref_found_after_restart
 
     guardrails = receipt.guardrails
     assert guardrails["manual_index_command"] is False
@@ -234,8 +193,7 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert metadata["recorded_from_live_run"] is True
     assert metadata["reviewer_guide"] == "applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md"
     assert (
-        metadata["verification_document"]
-            == "applications/local_workspace_application/docs/"
+        metadata["verification_document"] == "applications/local_workspace_application/docs/"
         "LKW_7_FILE_WATCHER_VERIFICATION.md"
     )
 
@@ -484,20 +442,11 @@ def test_public_reviewer_document_contains_core_steps_12_and_13() -> None:
     assert "row_key =\n  proof/file_watcher_persistent_search/<run_id>" in text or (
         "proof/file_watcher_persistent_search/<run_id>" in text
     )
-    assert "ProofReceipt is authoritative" in text or (
-        "MongoDB-backed ProofReceipt is the authoritative" in text
-    )
+    assert "ProofReceipt is authoritative" in text or ("MongoDB-backed ProofReceipt is the authoritative" in text)
     completion_idx = text.index("## Core Platform Proof completion")
     assert text.index("## Step 12 — Run the File Watcher E2E proof") < completion_idx
-    assert (
-        text.index(
-            "## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express"
-        )
-        < completion_idx
-    )
-    core_shortcuts = text.split("## Core reviewer shortcuts", 1)[1].split(
-        "## Optional Windows reviewer shortcut", 1
-    )[0]
+    assert text.index("## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express") < completion_idx
+    core_shortcuts = text.split("## Core reviewer shortcuts", 1)[1].split("## Optional Windows reviewer shortcut", 1)[0]
     assert "run-lkw-file-watcher-e2e-proof.bat" in core_shortcuts
     assert "proof_kind=file_watcher_persistent_search" in core_shortcuts
     assert "run-lkw-windows-interaction-proof.bat" not in core_shortcuts
@@ -559,9 +508,7 @@ def test_plan_status_documents_agree_lkw7_closed() -> None:
     runtime = _read(_RUNTIME_ARCH)
 
     for text in (architecture, runtime):
-        assert _table_status_for_milestone(text, "LKW.7") == "Closed", (
-            "LKW.7 Closed missing"
-        )
+        assert _table_status_for_milestone(text, "LKW.7") == "Closed", "LKW.7 Closed missing"
         assert "LKW.7C2 Planned" not in text
         assert "LKW.7C2 next" not in text
         assert "LKW.7C In progress" not in text
@@ -576,12 +523,6 @@ def test_plan_status_documents_agree_lkw7_closed() -> None:
 
     # Detailed LKW.7C* status lives in architecture + runtime roadmap tables.
     for text in (architecture, runtime):
-        assert _table_status_for_milestone(text, "LKW.7C") == "Closed", (
-            "LKW.7C Closed missing"
-        )
-        assert _table_status_for_milestone(text, "LKW.7C1") == "Done", (
-            "LKW.7C1 Done missing"
-        )
-        assert _table_status_for_milestone(text, "LKW.7C2") == "Done", (
-            "LKW.7C2 Done missing"
-        )
+        assert _table_status_for_milestone(text, "LKW.7C") == "Closed", "LKW.7C Closed missing"
+        assert _table_status_for_milestone(text, "LKW.7C1") == "Done", "LKW.7C1 Done missing"
+        assert _table_status_for_milestone(text, "LKW.7C2") == "Done", "LKW.7C2 Done missing"

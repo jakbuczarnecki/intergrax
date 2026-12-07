@@ -11,7 +11,7 @@ from intergrax.agents.authoring.patterns.types import (
     Observation,
     ReasoningResult,
 )
-from intergrax.contracts.agent_contract_meta import AgentRiskLevel
+from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.sanctioned_external_work_operation import (
     SanctionedExternalWorkOperationPort,
@@ -29,6 +29,7 @@ from intergrax.runtime.policy.meaningful_side_effect_authorization import (
 )
 
 from external_contractor_adapter.capabilities import CAPABILITIES
+from external_contractor_adapter.contract import build_agent_contract
 
 # LLM / catalog (Tier-3 host): intergrax/llm_adapters/USAGE.md — LLMProfile, ModelCatalog,
 # optional LLMRoutingProfile on ApplicationEnvironmentProfile; agents use stub LLM below only in tests.
@@ -80,6 +81,10 @@ class ExternalContractorAdapterAgent(ReflexAgent):
         self._sanctioned_operation_port = sanctioned_operation_port
         self._require_sanctioned_external_work_mutations = require_sanctioned_external_work_mutations
         self._strict_host_runtime_materialization = None
+
+    def get_contract(self) -> AgentContract:
+        """Expose the declarative contract the host authority registers (``contract.py``)."""
+        return build_agent_contract()
 
     def inject_sanctioned_external_work_host_dependencies(
         self,

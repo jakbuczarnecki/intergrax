@@ -25,6 +25,7 @@ from intergrax.skills.instruction_policy_pins import (
     SkillPolicyFragmentPin,
     SkillPromptInstructionPin,
     apply_skill_bridge_at_bind,
+    prompt_instruction_base_id,
     verify_skill_bridge_on_resume,
 )
 from intergrax.skills.registry.factory import enabled_skill_ids_for_profile
@@ -396,7 +397,7 @@ def verify_skill_execution_binding_integrity(
     if skill_registry is not None:
         _verify_registry_content_witness_against_catalog(binding, skill_registry)
 
-    pack_prompt_ids = frozenset(binding.resolved_pack.prompt_instruction_ids)
+    pack_prompt_ids = frozenset(prompt_instruction_base_id(ref) for ref in binding.resolved_pack.prompt_instruction_ids)
     pinned_prompt_ids = frozenset(item.prompt_id for item in binding.pinned_prompt_instructions)
     if pack_prompt_ids != pinned_prompt_ids:
         raise SkillResolutionError(

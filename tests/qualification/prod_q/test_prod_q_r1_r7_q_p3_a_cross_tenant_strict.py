@@ -288,6 +288,7 @@ def test_p3t01_cross_tenant_activation_blocked_before_handoff(
                 deployment_adapter=adapter,
                 activation_intent=intent,
                 composition_builder=d4._composition_builder(tmp_path),
+                application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
                 missing_continuation_file_policy="empty",
             )
     finally:
@@ -322,6 +323,7 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle_baseline, locator_baseline, *_rest = d4._qualified_canonical_bundle(
@@ -381,6 +383,7 @@ def test_p3t01_legitimate_tenant_b_state_unchanged_after_cross_tenant_attempt(
             deployment_adapter=adapter,
             activation_intent=intent,
             composition_builder=d4._composition_builder(tmp_path),
+            application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
             missing_continuation_file_policy="empty",
         )
 
@@ -415,6 +418,7 @@ def test_p3t02_wrong_tenant_http_does_not_invoke_inner_execution(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(

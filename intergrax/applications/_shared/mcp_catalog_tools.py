@@ -10,6 +10,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
     McpCatalogInvocationComposition,
     execute_mcp_catalog_tool_invocation,
@@ -47,6 +48,7 @@ def mount_catalog_tools_on_mcp(
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND,
     call_admission: McpEngineConcurrentCallAdmission | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
 ) -> None:
     """
     Register catalog tool schemas on an MCP server.
@@ -60,7 +62,7 @@ def mount_catalog_tools_on_mcp(
     """
     assert_mcp_identity_composition(
         identity_mode=identity_mode,
-        harness_auth=None,
+        harness_auth=harness_auth,
         fails_closed=fails_closed,
     )
     if include_invoke_stub:
@@ -69,7 +71,7 @@ def mount_catalog_tools_on_mcp(
         async def list_catalog_tools() -> list[dict[str, Any]]:
             """List enabled catalog tools (tool_id, description, input schema)."""
             async with sanitized_tool_errors("list_catalog_tools"):
-                require_mcp_caller_principal(identity_mode=identity_mode)
+                require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=harness_auth)
                 # registry reads may block (host-provided registries): keep them off the server event loop
                 payload = await asyncio.to_thread(to_mcp_tools, registry)
                 return bound_mcp_result_or_raise(payload)
@@ -78,7 +80,7 @@ def mount_catalog_tools_on_mcp(
         async def describe_catalog_tool(tool_id: str) -> dict[str, Any]:
             """Return MCP schema for one catalog tool_id."""
             async with sanitized_tool_errors("describe_catalog_tool"):
-                require_mcp_caller_principal(identity_mode=identity_mode)
+                require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=harness_auth)
 
                 def _describe() -> dict[str, Any]:
                     if not registry.has(tool_id):

@@ -44,11 +44,15 @@ def assert_mcp_identity_composition(
     harness_auth: HarnessAuthState | None,
     fails_closed: bool,
 ) -> None:
-    """Refuse composition that would admit unverified tenant/user identity on a fail-closed host."""
+    """Refuse composition that would admit unverified tenant/user identity on a fail-closed host.
+
+    ``harness_auth`` must be able to verify a caller (identity provider or API key); a state that
+    enforces nothing is the same as no harness auth.
+    """
     if not fails_closed:
         return
     mode = coerce_mcp_identity_mode(identity_mode)
-    if mode is McpIdentityMode.LOCAL_DEV_EXPLICIT or harness_auth is None:
+    if mode is McpIdentityMode.LOCAL_DEV_EXPLICIT or not _harness_auth_requires_principal(harness_auth):
         raise McpIdentityCompositionError(
             "MCP identity composition refuses LOCAL_DEV_EXPLICIT or missing harness auth when fails_closed",
         )

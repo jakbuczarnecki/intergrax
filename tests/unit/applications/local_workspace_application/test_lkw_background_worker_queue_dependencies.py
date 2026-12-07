@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.applications._shared.host_queue_execution_wiring import (
     HostQueueExecutionDependencies,
 )
@@ -16,6 +15,7 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
+
 from local_workspace_application.host.background_worker_constructor import BlockingBackgroundWorker
 from local_workspace_application.host.background_worker_factory import (
     build_local_workspace_background_worker_wiring,
@@ -25,8 +25,9 @@ from local_workspace_application.host.background_worker_main import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
 
 
 def _blocking_worker_mock() -> MagicMock:

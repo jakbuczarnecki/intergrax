@@ -61,7 +61,11 @@ class _DurableKV(DistributedKVStore):
 
 
 @pytest.fixture
-def celery_stub(monkeypatch: pytest.MonkeyPatch) -> None:
+def celery_stub(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        "intergrax.debug.store.resolve_task_checkpoints_db_path",
+        lambda explicit=None: explicit or tmp_path / "checkpoints.sqlite3",
+    )
     celery_stub = types.ModuleType("celery")
     celery_stub.Celery = MagicMock()
     monkeypatch.setitem(sys.modules, "celery", celery_stub)
@@ -120,4 +124,46 @@ def test_underpowered_sqlite_topology_rejected_for_shared_requirement(
             required_idempotency_persistence_topology=PersistenceTopology.SHARED_MULTI_HOST,
             production_mode=True,
         )
+    assert refusal.value.reason is UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE
+
+
+def _wire(tmp_path, *, kv_store: DistributedKVStore):
+    return wire_optional_queue_execution(
+        enabled=True,
+        host_execution=MagicMock(),
+        registry=MagicMock(),
+        run_service=MagicMock(),
+        queue_backend=ProductionQueueBackend.CELERY,
+        kv_store=kv_store,
+        causal_evidence_persistence=MagicMock(spec=CausalEvidencePersistence),
+        document_store=SqliteFileDocumentStore(
+            tmp_path / "tasks.db",
+            cursor_secret=b"arch-freeze-f-topology-secret-32b",
+        ),
+        idempotency_store=SQLiteIdempotencyStore(str(tmp_path / "idempotency.sqlite3")),
+        production_mode=True,
+    )
+
+
+def test_worker_opens_its_own_checkpoint_client(tmp_path, celery_stub: None) -> None:
+    from intergrax.debug.store import open_default_task_checkpoint_persistence
+    from intergrax.runtime.task import worker_bootstrap
+
+    host_client = open_default_task_checkpoint_persistence()
+    _wire(tmp_path, kv_store=_DurableKV())
+
+    worker_client = worker_bootstrap.create_nexus_celery_worker_app.call_args.kwargs["checkpoint_store"]
+    assert worker_client is not None
+    assert worker_client is not host_client
+    assert (tmp_path / "checkpoints.sqlite3").exists()
+
+
+def test_process_local_identity_kv_refused_for_out_of_process_worker(tmp_path, celery_stub: None) -> None:
+    class _ProcessLocalKV(_DurableKV):
+        @property
+        def survives_process_restart(self) -> bool:
+            return False
+
+    with pytest.raises(UnsupportedQueueBackendError) as refusal:
+        _wire(tmp_path, kv_store=_ProcessLocalKV())
     assert refusal.value.reason is UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE

@@ -5,13 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, mark_background_task_without_external_side_effects
 from intergrax.runtime.vendor_knowledge import (
     IndexedSourceDescriptorV1,
     IndexedSourceEligibilityRequestV1,
@@ -102,10 +101,7 @@ class _Discovery:
 
 class _Connections:
     def __init__(self, *connections: SafeTenantConnectionV1) -> None:
-        self.connections = {
-            (connection.tenant_id, connection.connection_ref): connection
-            for connection in connections
-        }
+        self.connections = {(connection.tenant_id, connection.connection_ref): connection for connection in connections}
 
     def get_connection(self, *, tenant_id: str, connection_ref: str):
         return self.connections.get((tenant_id, connection_ref))
@@ -214,6 +210,8 @@ def _resolver(
         registry.register(provider)
     handler_registry = sync_handler_registry or VendorKnowledgeSyncHandlerRegistry()
     if sync_handler_registry is None:
+
+        @mark_background_task_without_external_side_effects
         def shared_handler() -> None:
             return None
 
@@ -250,9 +248,7 @@ async def test_two_neutral_plugins_produce_same_canonical_plan_shape() -> None:
     executable_registration = register_vendor_knowledge_sync_executable(
         task_registry=task_registry,
         coordinator_factory=lambda _tenant_id, _owner_id: object(),  # type: ignore[return-value]
-        dispatcher=VendorKnowledgeSyncDispatcher(
-            DocumentStoreTaskQueue(InMemoryDocumentStore())
-        ),
+        dispatcher=VendorKnowledgeSyncDispatcher(DocumentStoreTaskQueue(InMemoryDocumentStore())),
         registration_token="shared-sync-v1",
         retry_delays_seconds=(),
         sleeper=lambda _: None,
@@ -314,18 +310,24 @@ async def test_two_neutral_plugins_produce_same_canonical_plan_shape() -> None:
     assert first_proof.binding_plan.source_descriptor.provider_id == "provider-a"
     assert second_proof.binding_plan.source_descriptor.provider_id == "provider-b"
     assert first_proof.proof_revision != second_proof.proof_revision
-    assert shared_handler_registry.resolve_registration(
-        provider_id="provider-a",
-        integration_kind=IntegrationCategory.ISSUE_TRACKER,
-        source_kind="issues",
-        handler_ref="synthetic.sync.v1",
-    ).handler is canonical_handler
-    assert shared_handler_registry.resolve_registration(
-        provider_id="provider-b",
-        integration_kind=IntegrationCategory.COLLABORATION_SUITE,
-        source_kind="documents",
-        handler_ref="synthetic.sync.v1",
-    ).handler is canonical_handler
+    assert (
+        shared_handler_registry.resolve_registration(
+            provider_id="provider-a",
+            integration_kind=IntegrationCategory.ISSUE_TRACKER,
+            source_kind="issues",
+            handler_ref="synthetic.sync.v1",
+        ).handler
+        is canonical_handler
+    )
+    assert (
+        shared_handler_registry.resolve_registration(
+            provider_id="provider-b",
+            integration_kind=IntegrationCategory.COLLABORATION_SUITE,
+            source_kind="documents",
+            handler_ref="synthetic.sync.v1",
+        ).handler
+        is canonical_handler
+    )
     assert "credential_ref" not in first_proof.model_dump()
     assert "credential_ref" not in second_proof.model_dump()
 
@@ -347,12 +349,13 @@ async def test_qualification_is_deterministic_and_proof_expires() -> None:
     assert first.is_current(_NOW + timedelta(seconds=299))
     assert not first.is_current(_NOW + timedelta(seconds=300))
     changed_snapshot = await _resolver(
-            connections=(connection,),
-            discovery=_Discovery((_resource(connection, snapshot_version="snapshot-2"),)),
-            providers=(_Provider(connection, source_kind="issues"),),
-        ).resolve(_request(snapshot_version="snapshot-2"))
+        connections=(connection,),
+        discovery=_Discovery((_resource(connection, snapshot_version="snapshot-2"),)),
+        providers=(_Provider(connection, source_kind="issues"),),
+    ).resolve(_request(snapshot_version="snapshot-2"))
     assert first.proof_revision != changed_snapshot.proof_revision
 
+    @mark_background_task_without_external_side_effects
     def handler() -> None:
         return None
 
@@ -498,15 +501,11 @@ async def test_cross_tenant_missing_resource_and_non_callable_handler_fail_close
     )
 
     cross_tenant_proof = await cross_tenant.resolve(_request(tenant_id="tenant-b"))
-    missing_resource_proof = await missing_resource.resolve(
-        _request(remote_resource_id="resource-missing")
-    )
+    missing_resource_proof = await missing_resource.resolve(_request(remote_resource_id="resource-missing"))
     non_callable_proof = await non_callable_handler.resolve(_request())
 
     assert cross_tenant_proof.status is IndexedSourceEligibilityStatusV1.CONNECTION_INACTIVE
-    assert cross_tenant_proof.safe_reason_code == (
-        "indexed_source_eligibility_connection_not_found"
-    )
+    assert cross_tenant_proof.safe_reason_code == ("indexed_source_eligibility_connection_not_found")
     assert missing_resource_proof.status is IndexedSourceEligibilityStatusV1.RESOURCE_UNAVAILABLE
     assert non_callable_proof.status is IndexedSourceEligibilityStatusV1.HANDLER_UNAVAILABLE
 
@@ -554,7 +553,7 @@ async def test_handler_registration_dimensions_must_match(
         integration_kind=registered_integration,
         source_kind=registered_source,
         handler_ref=registered_handler_ref,
-        handler=lambda: None,
+        handler=mark_background_task_without_external_side_effects(lambda: None),
     )
 
     proof = await _resolver(
@@ -577,7 +576,7 @@ async def test_handler_removal_invalidates_next_resolution() -> None:
         integration_kind=connection.integration_kind,
         source_kind="issues",
         handler_ref="synthetic.sync.v1",
-        handler=lambda: None,
+        handler=mark_background_task_without_external_side_effects(lambda: None),
     )
     resolver = _resolver(
         connections=(connection,),
@@ -635,12 +634,15 @@ async def test_canonical_registration_is_the_eligibility_source_of_truth() -> No
     after = await resolver.resolve(_request())
     assert after.status is IndexedSourceEligibilityStatusV1.ELIGIBLE
     assert after.binding_plan is not None
-    assert handler_registry.resolve_registration(
-        provider_id=provider.provider_id,
-        integration_kind=provider.integration_kind,
-        source_kind=provider.source_kind,
-        handler_ref=provider.sync_handler_ref(),
-    ).handler is registered_handler
+    assert (
+        handler_registry.resolve_registration(
+            provider_id=provider.provider_id,
+            integration_kind=provider.integration_kind,
+            source_kind=provider.source_kind,
+            handler_ref=provider.sync_handler_ref(),
+        ).handler
+        is registered_handler
+    )
     assert handler_registry.disable(
         provider_id=provider.provider_id,
         integration_kind=provider.integration_kind,
@@ -669,9 +671,7 @@ def test_registry_is_complete_deterministic_and_removable() -> None:
     provider = _Provider(connection, source_kind="issues")
 
     registry.register(provider)
-    assert registry.registered_keys() == (
-        ("provider-a", IntegrationCategory.ISSUE_TRACKER, "issues"),
-    )
+    assert registry.registered_keys() == (("provider-a", IntegrationCategory.ISSUE_TRACKER, "issues"),)
     with pytest.raises(ValueError, match="already_registered"):
         registry.register(provider)
     assert registry.unregister(

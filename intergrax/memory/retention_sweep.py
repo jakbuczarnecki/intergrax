@@ -54,6 +54,9 @@ from intergrax.memory.contracts.memory_security_governance import (
 from intergrax.memory.memory_temporal import _parse_iso_timestamp, is_memory_entry_expired
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest
+from intergrax.queueing.worker.registry import (
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.utils.time_provider import SystemTimeProvider
 
 __all__ = [
@@ -411,6 +414,7 @@ def register_memory_retention_sweep_task(
             )
         )
 
+    mark_background_task_without_external_side_effects(handler)
     definition = TaskDefinition(
         task_name=MEMORY_RETENTION_SWEEP_TASK_NAME,
         payload_schema=MemoryRetentionSweepPayload,

@@ -95,9 +95,9 @@ class DeployActivatePipelineContext:
     environment_tenant_resolver: ApplicationEnvironmentTenantResolver
     # Optional trust re-check of the revision (T-IGX-041-A, F-D1-02), e.g.
     # ``AgentPlatformAdminService.assert_revision_trust_admissible``. It must raise to refuse.
-    # ``None`` resolves the check from the composed capability runtime's admin service; a
-    # composition without a capability runtime is an explicit pass-through
-    # (``RevisionTrustAdmissionState.NOT_COMPOSED``, T-IGX-051-B Part B/C).
+    # ``None`` resolves the check from the composed capability runtime's admin service; without
+    # a capability runtime the state is ``RevisionTrustAdmissionState.NOT_COMPOSED``
+    # (T-IGX-051-B Part B/C), which ``require_composed_trust_admission`` turns into a refusal.
     revision_trust_admission: Callable[[RuntimeRevision], None] | None = None
     require_composed_trust_admission: bool = False
 
@@ -112,8 +112,9 @@ class RevisionTrustAdmissionState(StrEnum):
     A lab composition (``package_trust.is_lab``, ``lab_package_trust_composition``) has an empty
     revocation state and admits unsigned packages, so on a lab composition nothing is revoked here.
 
-    ``NOT_COMPOSED``: no capability runtime is composed (for example the shipped GCA strict path); the
-    pipeline passes through without a trust check.
+    ``NOT_COMPOSED``: no capability runtime is composed. With
+    ``require_composed_trust_admission`` (set by ``ProductionLifecycleLauncher``) activation is
+    refused; otherwise (reference lifecycle only) the pipeline passes through without a trust check.
     """
 
     CONTEXT_HOOK = "trust_admission_context_hook"

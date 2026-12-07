@@ -58,6 +58,8 @@ def _audit_lab_host() -> int:
 
 
 def _audit_product_host_auditability() -> int:
+    import os
+    import secrets
     import tempfile
 
     from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
@@ -70,6 +72,10 @@ def _audit_product_host_auditability() -> int:
     from intergrax.runtime.registry.agent_registry import AgentRegistry
 
     from echo.echo_agent import EchoAgent
+
+    # A product host requires a composition-bound cursor secret; this audit issues no
+    # cursor that outlives the process, so an ephemeral one satisfies the contract.
+    os.environ.setdefault("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", secrets.token_hex(32))
 
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id="obs.auditability.product")
     environment.execution_mode = ExecutionMode.BALANCED
@@ -106,6 +112,7 @@ def _audit_product_host_auditability() -> int:
         registry=registry,
         registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
         document_store=InMemoryDocumentStore(),
+        tenant_id="obs-auditability-tenant",
         trace_db_path=temp_dir / "trace.db",
         runtime_events_db_path=temp_dir / "events.db",
     )

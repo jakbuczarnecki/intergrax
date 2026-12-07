@@ -5,20 +5,21 @@
 from __future__ import annotations
 
 import os
-from typing import Generator
+from collections.abc import Generator
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportBackendRegistryError,
     ObservabilityExportOperatorConfig,
     build_observability_export_runtime_plugin,
 )
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
 
-pytestmark = [pytest.mark.unit]
+pytestmark = pytest.mark.unit
 
 
 @pytest.fixture(autouse=True)
@@ -46,9 +47,7 @@ def test_enabled_otlp_config() -> None:
     """Enabled OTLP export returns a valid ObservabilityExportOperatorConfig."""
     os.environ["LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_ENABLED"] = "true"
     os.environ["LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_BACKEND"] = "otlp"
-    os.environ["LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT"] = (
-        "http://otel-collector:4318/v1/logs"
-    )
+    os.environ["LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT"] = "http://otel-collector:4318/v1/logs"
     os.environ["LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME"] = "intergrax-lkw"
     os.environ["LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_VERSION"] = "dev"
     os.environ["LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT"] = "dev"
@@ -295,6 +294,7 @@ def test_enabled_sentry_config_builds_runtime_plugin() -> None:
     assert plugin.plugin_id == "runtime.observability_export"
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_factory_explicit_config_wins(tmp_path, monkeypatch) -> None:
     """When explicit observability_export is passed to factory, it takes precedence
     over settings-derived config."""
@@ -317,6 +317,8 @@ def test_factory_explicit_config_wins(tmp_path, monkeypatch) -> None:
     )
 
     # The factory should use the explicit config, not build one from disabled settings
-    app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection(), observability_export=explicit_config)
+    app = create_local_workspace_backend_app(
+        registry_projection=build_lkw_test_registry_projection(), observability_export=explicit_config
+    )
     assert app is not None
     assert app.title

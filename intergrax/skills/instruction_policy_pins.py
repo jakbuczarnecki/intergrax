@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -51,22 +52,32 @@ def parse_prompt_instruction_ref(ref: str) -> tuple[str, int | None]:
     return match.group("prompt_id"), int(match.group("version"))
 
 
+def prompt_instruction_base_id(ref: str) -> str:
+    """Prompt id of an instruction ref (``prompt`` or ``prompt@N``)."""
+    return parse_prompt_instruction_ref(ref)[0]
+
+
+def _requested_versions(refs: Iterable[str]) -> dict[str, int]:
+    requested: dict[str, int] = {}
+    for raw_ref in refs:
+        prompt_id, explicit_version = parse_prompt_instruction_ref(raw_ref)
+        if explicit_version is None:
+            continue
+        previous = requested.get(prompt_id)
+        if previous is not None and previous != explicit_version:
+            raise SkillBridgeCompositionError(
+                f"conflicting prompt versions for {prompt_id}: {previous} vs {explicit_version}",
+            )
+        requested[prompt_id] = explicit_version
+    return requested
+
+
 def collect_prompt_version_requests(
     composition: ResolvedSkillComposition,
 ) -> dict[str, int]:
-    requested: dict[str, int] = {}
-    for manifest in composition.observed_manifests:
-        for raw_ref in manifest.prompt_instruction_ids:
-            prompt_id, explicit_version = parse_prompt_instruction_ref(raw_ref)
-            if explicit_version is None:
-                continue
-            previous = requested.get(prompt_id)
-            if previous is not None and previous != explicit_version:
-                raise SkillBridgeCompositionError(
-                    f"conflicting prompt versions for {prompt_id}: {previous} vs {explicit_version}",
-                )
-            requested[prompt_id] = explicit_version
-    return requested
+    return _requested_versions(
+        raw_ref for manifest in composition.observed_manifests for raw_ref in manifest.prompt_instruction_ids
+    )
 
 
 def resolve_skill_prompt_instruction_pins(
@@ -77,9 +88,12 @@ def resolve_skill_prompt_instruction_pins(
 ) -> tuple[SkillPromptInstructionPin, ...]:
     if not pack.prompt_instruction_ids:
         return ()
-    explicit_versions = collect_prompt_version_requests(composition) if composition is not None else {}
+    refs = list(pack.prompt_instruction_ids)
+    if composition is not None:
+        refs.extend(raw for manifest in composition.observed_manifests for raw in manifest.prompt_instruction_ids)
+    explicit_versions = _requested_versions(refs)
     pins: list[SkillPromptInstructionPin] = []
-    for prompt_id in sorted(pack.prompt_instruction_ids):
+    for prompt_id in sorted({prompt_instruction_base_id(ref) for ref in pack.prompt_instruction_ids}):
         pin_config: PromptPinConfig | None = None
         if prompt_id in explicit_versions:
             pin_config = PromptPinConfig(

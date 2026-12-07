@@ -7,11 +7,15 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id, mint_task_id, validate_task_id
 from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.tools.registry.wiring import ToolWiringContext  # noqa: F401 — primes import graph
-from intergrax.runtime.task.task import Task, TaskResult as RuntimeTaskResult, TaskState
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
@@ -84,6 +88,7 @@ class _FakeRunner:
             task_id=task.task_id,
             run_id=run_id,
             state=TaskState.COMPLETED,
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             answer="indexed",
             agent_id=task.agent_id,
             metadata={

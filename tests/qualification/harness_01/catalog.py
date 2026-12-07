@@ -371,7 +371,12 @@ HARNESS_01_EXECUTION_MATRIX: tuple[Harness01ExecutionRow, ...] = (
         "Context evidence / compaction trace",
         "Context engine outputs",
         "CANONICAL",
-        (_ref(_nid("tests/qualification/ce_02/test_ce_02_gates.py", "test_ce2_q1_single_budget_resolution_entry"), "GATE"),),
+        (
+            _ref(
+                _nid("tests/qualification/ce_02/test_ce_02_gates.py", "test_ce2_q1_single_budget_resolution_entry"),
+                "GATE",
+            ),
+        ),
     ),
     Harness01ExecutionRow(
         "execution.declarative_compensation",
@@ -422,8 +427,10 @@ HARNESS_01_RUNTIME_TOOL_INVOKER_REFERENCE_ALLOWLIST: frozenset[str] = frozenset(
     {
         "intergrax/applications/_shared/declarative_tool_wiring.py",
         "intergrax/contracts/execution/crash_injection.py",
+        "intergrax/queueing/worker/registry.py",
         "intergrax/runtime/attestation/boundary_emitter.py",
         "intergrax/runtime/agent_governance/ports.py",
+        "intergrax/runtime/execution/agent_runtime_context.py",
         "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
         "intergrax/runtime/nexus/agents/idempotency_runtime_overlay.py",
         "intergrax/runtime/execution/host_runtime_config.py",

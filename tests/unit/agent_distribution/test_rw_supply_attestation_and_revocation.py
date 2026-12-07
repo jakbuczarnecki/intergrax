@@ -63,6 +63,7 @@ from intergrax.agent_distribution.trust import (
     AgentQualificationEvidenceKind,
     AgentTrustEvidenceRef,
 )
+from intergrax.applications._shared import strict_production_serving_launcher as strict_launcher
 from intergrax.applications._shared.production_agent_platform_runtime import ProductionAgentPlatformRuntime
 from intergrax.applications._shared.production_lifecycle import ProductionLifecycleLauncher
 from intergrax.applications._shared.production_process_composition import (
@@ -95,8 +96,6 @@ from testing_support.canonical_agent_lifecycle_composition import default_stage1
 from testing_support.enterprise_agent_lifecycle_composition import EnterpriseAgentLifecycleProofStack
 from tests.qualification.pdc_x.d1 import _d1_harness as h
 from tests.qualification.pdc_x.d1_repair import _support as s
-
-from governed_contractor_application.host import single_node_profile_v1_strict_startup as strict_startup
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.production_agent_capability_runtime import (
@@ -548,26 +547,11 @@ def test_sup_02c_revoked_digest_refused_reference_launcher(tmp_path: Path, monke
     assert scenario.traffic_revision() is None
 
 
-class _LoaderReached(RuntimeError):
-    pass
-
-
-def test_sup_02d_strict_startup_refuses_lab_trust_composition(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sup_02d_strict_launcher_refuses_lab_trust_composition(tmp_path: Path) -> None:
     from intergrax.applications._shared.production_agent_capability_runtime import (
         AgentCapabilityApplicationComposition,
     )
 
-    reached: list[str] = []
-
-    def _sentinel_loader(**_: object) -> object:
-        reached.append("profile_loader")
-        raise _LoaderReached("profile loader reached")
-
-    monkeypatch.setattr(
-        strict_startup,
-        "load_validate_and_admit_single_node_production_profile_v1_from_env",
-        _sentinel_loader,
-    )
     lab_composition: AgentCapabilityApplicationComposition = canonical_module._build_application_composition(
         default_stage15_proof_config(),
         tmp_path,
@@ -576,16 +560,17 @@ def test_sup_02d_strict_startup_refuses_lab_trust_composition(tmp_path: Path, mo
     )
 
     caught = _capture(
-        lambda: strict_startup.open_gca_strict_production_serving_session_from_single_node_production_profile_v1(
-            environment=cast("strict_startup.StrictProductionServingEnvironment", object()),
-            governance=cast("strict_startup.ProductionControlPlaneGovernance", object()),
-            deployment_adapter=cast("strict_startup.RuntimeDeploymentAdapter", object()),
+        lambda: strict_launcher.open_strict_production_serving_session(
+            storage=cast("strict_launcher.StrictProductionProcessStorage", object()),
+            environment=cast("strict_launcher.StrictProductionServingEnvironment", object()),
+            governance=cast("strict_launcher.ProductionControlPlaneGovernance", object()),
+            deployment_adapter=cast("strict_launcher.RuntimeDeploymentAdapter", object()),
             application_composition=lab_composition,
         )
     )
 
-    assert reached == []
-    assert isinstance(caught, ValueError) and "package_trust" in str(caught)
+    assert isinstance(caught, strict_launcher.StrictProductionServingLauncherError)
+    assert "package_trust" in str(caught)
 
 
 # --------------------------------------------------------------------------- NT-RW-SUP-03 (EX-D1-04)

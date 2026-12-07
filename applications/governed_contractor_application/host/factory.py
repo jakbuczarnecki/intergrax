@@ -519,6 +519,9 @@ def create_governed_contractor_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
         from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from governed_contractor_application.mcp.server import build_governed_contractor_mcp_server
@@ -529,6 +532,10 @@ def create_governed_contractor_backend_app(
             route_prefix=settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
             fails_closed=wiring_fails_closed(env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                env.identity_profile,
+                integration_profile=env.integration_profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(
             runtime,
