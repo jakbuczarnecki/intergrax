@@ -14,3 +14,5 @@ None of the three items was executed; no status is claimed beyond that.
 Unblock order: EC-24, then the EC-17 blockers, then EC-16, EC-25, EC-18.
 
 Search used for EC-24: `git log origin/development --since=2026-11-26` and open pull request titles.
+
+Owner of each of the three blockers: the EC campaign coordinator, who assigns EC-24 and schedules the items.

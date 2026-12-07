@@ -60,3 +60,20 @@ Historical FAIL and BLOCKED verdicts are preserved unchanged.
 - B4: partial W2 items 02, 03, 09, 10, 11, 12.
 - B5: A4-040 and F-3, held outside EC.
 - B6: negative tests run inside the probes but are not mapped finding by finding.
+
+## Blocker owners
+
+Owners are vocabulary ids chosen by the area of what is missing; no person is assigned.
+
+| Blocker | Owner |
+|---|---|
+| B1 rerun on `development` | `QUAL-X` (implementing session of T-IGX-372-A) |
+| B2 independent audit | `QUAL-X` |
+| B3 WB07 | `DOMAIN:TOOLS` |
+| B3 WB09 | `ARCH-FREEZE` (holds the serving command) |
+| B3 WB10 | `TRACE-X` (restart/resume), `ROADMAP-REPLAY-X` (replay counters) |
+| B3 WB11 | `PDC-X` |
+| B4 partial W2 items and W2-02 CI wiring | `ARCH-FREEZE` (owns the `WL-*` batches) |
+| B5 A4-040, F-3 | `ARCH-FREEZE` |
+| B6 finding-level negative test map | `QUAL-X` |
+
