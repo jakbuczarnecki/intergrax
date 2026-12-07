@@ -3,12 +3,13 @@
 """``intergrax doctor`` — harness health checks (Phase DX-3.3, DX-8.1)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import argparse
 import subprocess
 import sys
 from pathlib import Path
+
+from intergrax.utils import attribute_access
 
 
 def register_parser(sub: argparse._SubParsersAction) -> None:
@@ -52,26 +53,26 @@ def run_doctor(args: argparse.Namespace) -> int:
     checks: list[tuple[str, bool, str]] = []
 
     scripts = [
-        ("agent_registry_bypass", "check_agent_registry_bypass.py"),
-        ("agents_no_tier3_imports", "check_agents_no_tier3_imports.py"),
-        ("scaffold_harness_alignment", "check_scaffold_harness_alignment.py"),
-        ("harness_no_getattr", "check_harness_no_getattr.py"),
-        ("harness_guardrail_wiring", "check_harness_guardrail_wiring.py"),
-        ("context_engine_wiring", "check_context_engine_wiring.py"),
-        ("llm_adapter_typed_returns", "check_llm_adapter_typed_returns.py"),
-        ("llm_profile_runtime", "check_llm_profile_runtime.py"),
-        ("model_catalog_coverage", "check_model_catalog_coverage.py"),
-        ("tool_injection_defense", "check_tool_injection_defense.py"),
-        ("legacy_tool_plan_booleans", "check_legacy_tool_plan_booleans.py"),
-        ("runtime_event_tenant", "check_runtime_event_tenant_propagation.py"),
+        ("agent_registry_bypass", "maintenance/check_agent_registry_bypass.py"),
+        ("agents_no_tier3_imports", "maintenance/check_agents_no_tier3_imports.py"),
+        ("scaffold_harness_alignment", "maintenance/check_scaffold_harness_alignment.py"),
+        ("harness_no_getattr", "maintenance/check_harness_no_getattr.py"),
+        ("harness_guardrail_wiring", "maintenance/check_harness_guardrail_wiring.py"),
+        ("context_engine_wiring", "maintenance/check_context_engine_wiring.py"),
+        ("llm_adapter_typed_returns", "maintenance/check_llm_adapter_typed_returns.py"),
+        ("llm_profile_runtime", "maintenance/check_llm_profile_runtime.py"),
+        ("model_catalog_coverage", "maintenance/check_model_catalog_coverage.py"),
+        ("tool_injection_defense", "maintenance/check_tool_injection_defense.py"),
+        ("legacy_tool_plan_booleans", "maintenance/check_legacy_tool_plan_booleans.py"),
+        ("runtime_event_tenant", "maintenance/check_runtime_event_tenant_propagation.py"),
         ("audit_ideal_dx_subset", "gates/check_audit_ideal_gates.py"),
-        ("skill_selection_hook", "check_skill_selection_hook.py"),
+        ("skill_selection_hook", "maintenance/check_skill_selection_hook.py"),
     ]
     for name, script_name in scripts:
         ok, msg = _run_script(root / "scripts" / script_name, root)
         checks.append((name, ok, msg))
 
-    maturity_script = root / "scripts" / "harness_maturity_report.py"
+    maturity_script = root / "scripts" / "gates" / "harness_maturity_report.py"
     if maturity_script.is_file():
         proc = subprocess.run(
             [sys.executable, str(maturity_script), "--json"],

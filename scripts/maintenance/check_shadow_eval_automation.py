@@ -3,6 +3,7 @@
 
 """AUDIT-IDEAL-25.1 — shadow eval path automation gate."""
 
+# ruff: noqa: E402 - imports follow the sys.path bootstrap
 from __future__ import annotations
 
 import sys
@@ -32,7 +33,7 @@ def main() -> int:
     if wiring.governance_bridge is None:
         print("governance_bridge required for shadow eval", file=sys.stderr)
         return 1
-    trend_script = ROOT / "scripts" / "export_harness_shadow_eval_trend.py"
+    trend_script = ROOT / "scripts" / "release" / "export_harness_shadow_eval_trend.py"
     if not trend_script.is_file():
         print("missing export_harness_shadow_eval_trend.py", file=sys.stderr)
         return 1
