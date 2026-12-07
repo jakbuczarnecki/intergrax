@@ -23,8 +23,13 @@ product_scope: >-
   at the exact write set of PLAN_T-IGX-079-F, and the external-program documents in it only as the approved
   cross-program dependency overlays after the owner acceptances that plan requires. Adaptive Harness Evolution is owned
   by mandate M-004. The one II-W0-05 write-set file docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md is a
-  pinned requirement document of M-004 and is excluded here: its II-W0-05 status-wording edit is prepared, but published
-  only by the Operator (own authorization and merge), and II-W0-05 is not complete without it. Existing functionality of
+  pinned requirement document of M-004 and is excluded here. M-005 does not authorize changing it, also not in the
+  candidate commits R and C of PLAN_T-IGX-079-E A1.3: before the candidate is frozen the Operator gives a separate
+  authorization for that file in R and C, recorded in T-IGX-079-E, or makes those commits personally (it can be given
+  together with the T-IGX-150-A authorization). The plan's write set W and digest stay unchanged (Q01 still compares W
+  over R..C); the migrated ticket's "## Write set" omits this one file and cites the plan. Any merged change to the file
+  needs the Operator. In intergrax/runtime/adaptive/ only integration points that an INTELLIGENCE-X result needs are
+  covered; AHE work stays with M-004. Existing functionality of
   ARCH-FREEZE, Enterprise Campaign, Adaptive Harness and other domains is used according to semantic ownership, not
   reimplemented. Decision text and sources: INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md (D1-D10).
   Not covered (stay with the Operator or the named independent role): opening any GATE-II-* gate; the
@@ -32,8 +37,8 @@ product_scope: >-
   required owner acceptances; approval of FOUNDATION-ACCEPTED; acceptance of ENV-QUALIFIED; changes of frozen
   contracts; new providers, dependencies or environments; live provider admission and PROD-Q; any change of the
   requirement documents or of this mandate; changes of protected documents of ARCH-FREEZE, Enterprise Campaign, SFX,
-  SEF, Adaptive Harness or the global roadmap beyond the II-W0-05 and II-W0-06 write sets; publication of the
-  M-004-pinned file named above, although it is in the II-W0-05 write set; the missing CI dependency
+  SEF, Adaptive Harness or the global roadmap beyond the II-W0-05 and II-W0-06 write sets; any change of the
+  M-004-pinned file named above, also in R and C, although it is in the II-W0-05 write set;the missing CI dependency
   of ENT-A-PRD-01 (part of T-IGX-150-A, a precondition of the new II-W0-05 candidate); the open items U-02..U-09, which this mandate does not resolve.
 allowed_paths:
   - intergrax/
@@ -110,6 +115,9 @@ excluded_paths:
   - docs/project/maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md
   - governance/tickets/plans/PLAN_T-IGX-093-A.md
   - governance/tickets/plans/PLAN_T-IGX-105-A.md
+  - docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md
+  - docs/project/maintainers/qualification/ahe*
+  - scripts/qualification/ahe*
 operations: [implement, test, push, open_pr, guarded_merge]
 budget:
   policy: agent-env/rules/intergrax-core.md

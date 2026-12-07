@@ -26,7 +26,7 @@ RECON = [source reconciliation](INTELLIGENCE_X_SOURCE_RECONCILIATION.md).
 | D3 | Budget as in M-002/M-003: policy `agent-env/rules/intergrax-core.md`; no separate money cap; existing plan, environment, test and concurrency limits; no paid overage, new plan, provider or extra service without a separate decision. Independent of the executing tool and model. | M-002, M-003. |
 | D4 | Valid from 2026-12-07 to 2027-06-30; effective only once published on `origin/development`. | Mandate canon. |
 | D5 | U-01 is resolved per MP section 4.1 (binding below). | RECON U-01 and its Architect recommendation; MP section 4.1. |
-| D6 | II-W0-05 is authorized at the current scope of `PLAN_T-IGX-079-E.md`, except publication of the one file pinned by M-004 (AHE) (binding below). | RECON U-03; `T-IGX-079-E`. |
+| D6 | II-W0-05 is authorized at the current scope of `PLAN_T-IGX-079-E.md`, except changes of the one file pinned by M-004 (AHE) (binding below). | RECON U-03; `T-IGX-079-E`. |
 | D7 | U-10: the future FOUNDATION-ACCEPTED record is a dedicated checkpoint in `T-IGX-079-F`, recorded by the Operator only after formal ARCH-FREEZE closure and independent confirmation of all evidence. It is not created now. | RECON U-10; DEC-12 (`T-IGX-079-G`). |
 | D8 | U-11: one minimal future header and navigation correction of the Intelligence architecture document is approved, limited to the scope of RECON "U-11: proposed correction scope": current entry point to the product roadmap, MP named as the source catalogue of the 69 packages, ratification OD-INTELLIGENCE-01 stated as done. No change of requirements, sections 1-17, historical digests or accepted contracts. It stays a separate bounded documentation change merged by the Operator; M-005 excludes the file and nothing changes now. | RECON U-11. |
 | D9 | Cross-roadmap boundaries (below). | MP sections 4.2 and 6; `PLAN_T-IGX-079-E.md`, `PLAN_T-IGX-079-F.md`; RECON U-09. |
@@ -53,8 +53,12 @@ II-W0-06; **S2**, actual satisfaction of the Foundation Acceptance criteria; **S
   `dc782b4e15613ff8b9f37ae751ddbb2f2ad989408b6c2472d8cef3ff38528002` (verified equal to the file on 2026-12-07), plus
   the required qualification of a new candidate.
 - One-file exception: `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md` is in that write set and is a pinned
-  requirement document of mandate M-004 (AHE), so M-005 excludes it. Its II-W0-05 status-wording edit is prepared, but
-  published only by the Operator (own authorization and merge). II-W0-05 is not complete without it.
+  requirement document of mandate M-004 (AHE), so M-005 excludes it and does not authorize changing it, also not in the
+  candidate commits R and C (plan A1.3). Its adopted wording is already on `development` (`8c6ebf4a4`).
+- Before the candidate is frozen the Operator gives a separate authorization for that file in R and C, recorded in
+  `T-IGX-079-E`, or makes those commits personally; it can be given together with the `T-IGX-150-A` authorization.
+- The plan's write set W and digest stay unchanged (Q01 still compares W over R..C). The migrated ticket's
+  `## Write set` omits this one file and cites the plan. Any merged change to the file needs the Operator.
 - Path: the existing migration of a ticket to a mandate (`governance/mandates/README.md`). The old approval block is
   not recreated and no approval is invented; historical records stay.
 - Unchanged: all historical evidence, owner conditions, annex R2 limitations, independent baseline acceptance and
@@ -64,9 +68,11 @@ II-W0-06; **S2**, actual satisfaction of the Foundation Acceptance criteria; **S
 
 - INTELLIGENCE-X uses existing functionality of ARCH-FREEZE, Enterprise Campaign, Adaptive Harness and other domains
   according to semantic ownership and does not reimplement it.
-- Adaptive Harness Evolution is owned by mandate M-004 (AHE); its requirement documents are excluded from M-005.
-- II-W0-05 keeps its enumerated documentary adoption scope; publication of
-  `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md` is the Operator's (D6 exception).
+- Adaptive Harness Evolution is owned by mandate M-004 (AHE); its requirement documents, execution register and
+  qualification paths are excluded from M-005. In `intergrax/runtime/adaptive/` M-005 covers only integration points
+  that an INTELLIGENCE-X result needs; AHE work stays with M-004.
+- II-W0-05 keeps its enumerated documentary adoption scope; M-005 does not authorize changing
+  `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`, also not in R and C (D6).
 - II-W0-06 keeps exactly the approved cross-program dependency overlays. Preparing agreed changes, publishing them and
   the owner decisions are separate things; the protected targets keep the owner acceptances the plan requires.
 - M-005 does not replace the separate competence to change protected documents of ARCH-FREEZE, Enterprise Campaign,
@@ -99,9 +105,9 @@ changes of requirements or of the mandate. Routine technical decisions inside th
    It is `plan_pending` and not implemented (digest
    `467c8093e4521bfd57af93bb4e42f480b8d838e942d0ef9573db7962a161e846`). Its CI part is U-09 and its write set includes
    `.github/` and `scripts/ci/`, which M-005 does not cover. It needs its own Operator authorization.
-2. **II-W0-05 cannot be completed by M-005 alone.** The status-wording edit of
-   `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md` (pinned by M-004, AHE) needs the Operator's own
-   authorization and merge (D6).
+2. **Candidate commits R and C change an excluded file.** Before the candidate is frozen the Operator authorizes
+   `docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md` (pinned by M-004, AHE) in R and C, recorded in
+   `T-IGX-079-E`, or makes those commits personally (D6).
 3. II-W0-06 depends on II-W0-05.
 4. Executable W1 additionally needs formal ARCH-FREEZE closure and `GATE-II-ENTRY`.
 5. Mandate coverage does not make a path agent-mergeable. `README.md`, `testing_support/`, `pyproject.toml`,
@@ -111,7 +117,6 @@ changes of requirements or of the mandate. Routine technical decisions inside th
 ## What can start after activation
 
 - Migration of `T-IGX-079-E` and `T-IGX-079-F` to the mandate (`Mandate:`, `Implementer session:`, `## Write set`,
-  `## Review`; history stays recorded), and independent documentation preparation (MP section 4.2), including
-  preparation, not publication, of the D6 exception edit.
+  `## Review`; history stays recorded), and independent documentation preparation (MP section 4.2).
 - The read-only II-W1-01 baseline candidate (DEC-21, `T-IGX-079-G`); its recorded authority state (U-04) is still to
   be reconciled.
