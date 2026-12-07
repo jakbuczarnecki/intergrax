@@ -243,6 +243,12 @@ def wire_optional_queue_execution(
             "for required transport→execution audit evidence admission",
         )
 
+    if idempotency_store is None:
+        # The task handler is refused without a ledger; this worker is in-process and lab-only.
+        from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+
+        idempotency_store = InMemoryIdempotencyStore()
+
     worker_app = create_nexus_celery_worker_app(
         app_name=app_name,
         broker_url="memory://",
@@ -252,6 +258,7 @@ def wire_optional_queue_execution(
         task_always_eager=True,
         kv_store=kv_store,
         causal_evidence_persistence=causal_evidence_persistence,
+        idempotency_store=idempotency_store,
         orchestration_triggers=orchestration_triggers,
         pipeline_capability_suffix=pipeline_capability_suffix,
         task_enricher=task_enricher,

@@ -100,7 +100,7 @@ class _HostAuditSink:
 
 @pytest.fixture(autouse=True)
 def _offline_host(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env: None)
+    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env, **_: None)
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
 
 
