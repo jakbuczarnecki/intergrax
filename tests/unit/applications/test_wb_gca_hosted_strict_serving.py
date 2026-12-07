@@ -83,6 +83,7 @@ def test_nt_wb_26_package_b_serves_through_hosted_runner(monkeypatch: pytest.Mon
         lambda: object(),
     )
     monkeypatch.setattr(pb_cmd, "load_strict_production_serving_environment_from_env", lambda: object())
+    monkeypatch.setattr(pb_cmd, "load_strict_serving_package_trust_from_env", lambda: object())
     monkeypatch.setattr(
         pb_cmd,
         "load_single_node_production_profile_v1_from_env",

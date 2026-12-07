@@ -187,12 +187,15 @@ def _open_strict_session(
     adapter,
     composition_builder,
 ) -> StrictProductionServingSession:
+    d4, err = load_d4_launcher_module()
+    assert err is None, f"integration import blocked: {err}"
     return open_strict_production_serving_session(
         storage=storage,
         environment=environment,
         governance=governance,
         deployment_adapter=adapter,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
 

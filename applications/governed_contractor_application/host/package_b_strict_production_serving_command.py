@@ -28,6 +28,9 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionServingLauncherError,
     StrictProductionServingSession,
 )
+from intergrax.applications._shared.strict_serving_package_trust import (
+    load_strict_serving_package_trust_from_env,
+)
 
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.single_node_profile_v1_strict_startup import (
@@ -115,6 +118,7 @@ def run_package_b_strict_production_serving_command() -> None:
         _validate_operator_backend_settings(settings)
         governance = load_package_b_operator_production_control_plane_governance_from_env()
         environment = load_strict_production_serving_environment_from_env()
+        serving_package_trust = load_strict_serving_package_trust_from_env()
         profile_config = load_single_node_production_profile_v1_from_env()
         validate_configured_single_node_production_profile_v1(profile_config)
         deployment_adapter = VenvBundleColocatedRuntimeDeploymentAdapter(
@@ -126,6 +130,7 @@ def run_package_b_strict_production_serving_command() -> None:
                 environment=environment,
                 governance=governance,
                 deployment_adapter=deployment_adapter,
+                serving_package_trust=serving_package_trust,
             )
         )
     except (
