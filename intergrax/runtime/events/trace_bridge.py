@@ -11,8 +11,8 @@ existing ``RunTraceWriter`` / ``TaskTraceEmitter`` (architecture §5.2, §42.1).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Union
+from datetime import UTC, datetime
+from typing import Any, Union
 
 from intergrax.contracts.event_severity import EventSeverity
 from intergrax.contracts.execution_identity import (
@@ -20,8 +20,8 @@ from intergrax.contracts.execution_identity import (
     ExecutionId,
     RunId,
     TaskId,
-    peek_active_execution_identity,
     peek_active_execution_id,
+    peek_active_execution_identity,
     require_active_execution_id,
     validate_attempt_id,
     validate_execution_id,
@@ -30,8 +30,9 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.structured_json_value import JsonObject
+from intergrax.contracts.tracing import TraceEvent, TraceLevel
+from intergrax.llm_adapters.registry.catalog_miss_diag import ModelCatalogMissDiagV1
 from intergrax.runtime.events.payload_registry import merge_payload_envelope
-from intergrax.runtime.events.spine_payload_codec import legacy_spine_payload_to_typed
 from intergrax.runtime.events.payloads import (
     GraphNodePayloadV1,
     LlmCallPayloadV1,
@@ -39,9 +40,11 @@ from intergrax.runtime.events.payloads import (
     TraceBridgePayloadV1,
     ValidationPayloadV1,
 )
-from intergrax.llm_adapters.registry.catalog_miss_diag import ModelCatalogMissDiagV1
-from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.events.payloads.spine_families import RetryLifecyclePayloadV1
 from intergrax.runtime.events.phase_coverage import phase_for_event
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.events.spine_payload_codec import legacy_spine_payload_to_typed
+from intergrax.runtime.task.task import Task, TaskState
 
 # Neutral diagnostic schema identifiers (Nexus/runtime producers emit matching payloads).
 GRAPH_NODE_STEP_START = "graph.node_start"
@@ -54,8 +57,6 @@ _CORE_LLM_CALL_SCHEMA = "intergrax.diag.engine.core_llm.call_recorded"
 _CORE_LLM_RETURNED_SCHEMA = "intergrax.diag.engine.core_llm.adapter_returned"
 _CORE_LLM_ROUTING_ATTEMPT_SCHEMA = "intergrax.diag.engine.core_llm.routing_attempt"
 _CORE_LLM_ROUTING_RULE_SCHEMA = "intergrax.diag.engine.core_llm.routing_rule"
-from intergrax.contracts.tracing import TraceEvent, TraceLevel
-from intergrax.runtime.task.task import Task, TaskState
 
 TraceBridgeSubject = Union[Task, "TraceBridgeSubjectView"]
 
@@ -102,6 +103,8 @@ _TOOL_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
 }
 
 _CRITIC_STEP_EVALUATOR_LOOP = "critic.evaluator_loop"
+
+_DIAGNOSTIC_TRACE_EVENT_KIND = "platform.diagnostic.trace"
 
 _CRITIC_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
     "critic.l0_failed": RuntimeEventType.VALIDATION_FAILED,
@@ -168,7 +171,7 @@ def _parse_timestamp(ts_utc: str) -> datetime:
     try:
         return datetime.fromisoformat(ts_utc.replace("Z", "+00:00"))
     except ValueError:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
 
 def runtime_event_from_task_state(
@@ -177,7 +180,7 @@ def runtime_event_from_task_state(
     run_id: RunId,
     attempt_id: AttemptId,
     message: str = "",
-    correlation_id: Optional[str] = None,
+    correlation_id: str | None = None,
 ) -> RuntimeEvent:
     validated_run_id = validate_run_id(run_id)
     validated_attempt_id = validate_attempt_id(attempt_id)
@@ -211,7 +214,7 @@ def runtime_event_from_task_notification(
     event_type: RuntimeEventType,
     phase: ExecutionPhase,
     payload_raw: JsonObject | None = None,
-    correlation_id: Optional[str] = None,
+    correlation_id: str | None = None,
 ) -> RuntimeEvent:
     """Build a typed canonical ``RuntimeEvent`` for explicit task notifications."""
     from intergrax.runtime.events.payload_registry import runtime_event_with_payload
@@ -232,7 +235,7 @@ def runtime_event_from_task_notification(
         event_type=event_type,
         phase=phase,
         severity=EventSeverity.INFO,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         correlation_id=correlation_id or task.task_id,
     )
     return runtime_event_with_payload(
@@ -245,8 +248,8 @@ def runtime_event_from_task_notification(
 def _resolve_event_type_from_trace(
     trace: TraceEvent,
     *,
-    payload_schema_id: Optional[str] = None,
-    payload_dict: Optional[Dict[str, Any]] = None,
+    payload_schema_id: str | None = None,
+    payload_dict: dict[str, Any] | None = None,
 ) -> tuple[RuntimeEventType, ExecutionPhase]:
     task_state_str = trace.tags.get("task_state")
     event_type = RuntimeEventType.STEP_STARTED
@@ -302,6 +305,14 @@ def _resolve_event_type_from_trace(
         event_type = RuntimeEventType.STEP_COMPLETED
         phase = ExecutionPhase.STEP_EXECUTION
 
+    # A diagnostic that no rule classifies is not a step start (EX-L-13).
+    if (
+        event_type == RuntimeEventType.STEP_STARTED
+        and trace.step != "task_lifecycle"
+        and not _step_event_uses_graph_node_payload(event_type, trace, schema_id)
+    ):
+        event_type = RuntimeEventType.DOMAIN_SIGNAL
+
     return event_type, phase
 
 
@@ -323,7 +334,7 @@ def _step_event_uses_graph_node_payload(
         RuntimeEventType.STEP_COMPLETED,
     }:
         return False
-    if trace.step in _GRAPH_STEP_TO_EVENT:
+    if trace.step in _GRAPH_STEP_TO_EVENT or trace.step in _CRITIC_STEP_TO_EVENT:
         return True
     if diagnostic_schema_id == _DIAG_GRAPH_NODE_V1:
         return True
@@ -347,20 +358,13 @@ def _attach_typed_bridge_payload(
     diagnostic_schema_id: str,
 ) -> dict[str, Any]:
     if _step_event_uses_graph_node_payload(event_type, trace, diagnostic_schema_id):
-        node_id = str(
-            extra_payload.get("node_id")
-            or trace.tags.get("node_id")
-            or extra_payload.get("step_name")
-            or ""
-        )
+        node_id = str(extra_payload.get("node_id") or trace.tags.get("node_id") or extra_payload.get("step_name") or "")
         status = str(extra_payload.get("status") or "")
         if not status and event_type == RuntimeEventType.STEP_STARTED:
             status = "running"
         if not status and event_type == RuntimeEventType.STEP_COMPLETED:
             status = "completed"
-        agent_id = str(
-            extra_payload.get("agent_id") or trace.tags.get("agent_id") or ""
-        )
+        agent_id = str(extra_payload.get("agent_id") or trace.tags.get("agent_id") or "")
         typed = GraphNodePayloadV1(
             node_id=node_id,
             status=status,
@@ -372,7 +376,7 @@ def _attach_typed_bridge_payload(
             typed,
             promote_fields={"node_id": node_id} if node_id else None,
         )
-    if event_type == RuntimeEventType.STEP_FAILED and extra_payload:
+    if event_type == RuntimeEventType.STEP_FAILED:
         step_name = str(extra_payload.get("step_name") or trace.step)
         error_type = str(extra_payload.get("error_type") or "error")
         typed = ValidationPayloadV1(
@@ -416,10 +420,7 @@ def _attach_typed_bridge_payload(
         )
     if event_type in _TOOL_STATUS_BY_EVENT:
         tool_name = str(
-            extra_payload.get("tool_id")
-            or extra_payload.get("tool_name")
-            or trace.tags.get("tool_name")
-            or ""
+            extra_payload.get("tool_id") or extra_payload.get("tool_name") or trace.tags.get("tool_name") or ""
         )
         typed = ToolPayloadV1(
             tool_name=tool_name,
@@ -470,6 +471,15 @@ def _attach_typed_bridge_payload(
             typed_lifecycle,
             promote_fields=lifecycle_promote,
         )
+    if event_type in {RuntimeEventType.VALIDATION_STARTED, RuntimeEventType.VALIDATION_FAILED}:
+        typed = ValidationPayloadV1(
+            valid=event_type == RuntimeEventType.VALIDATION_STARTED,
+            stage=trace.step,
+        )
+        return merge_payload_envelope(base, typed)
+    if event_type == RuntimeEventType.RETRY_STARTED:
+        typed = RetryLifecyclePayloadV1(reason=trace.message)
+        return merge_payload_envelope(base, typed)
     from intergrax.contracts.application_observability_attributes import (
         coerce_observability_attribute_mapping,
     )
@@ -546,9 +556,9 @@ def trace_event_to_runtime_event(
     run_id: RunId | None = None,
     attempt_id: AttemptId | None = None,
     execution_id: ExecutionId | None = None,
-    correlation_id: Optional[str] = None,
-    payload_schema_id: Optional[str] = None,
-    payload_dict: Optional[Dict[str, Any]] = None,
+    correlation_id: str | None = None,
+    payload_schema_id: str | None = None,
+    payload_dict: dict[str, Any] | None = None,
 ) -> RuntimeEvent:
     """Map a persisted ``TraceEvent`` to canonical ``RuntimeEvent``."""
     resolved_run_id, resolved_attempt_id, resolved_execution_id = _resolve_bridge_execution_identity(
@@ -563,7 +573,7 @@ def trace_event_to_runtime_event(
         payload_dict=payload_dict,
     )
 
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "trace_event_id": trace.event_id,
         "trace_step": trace.step,
         "trace_component": trace.component.value,
@@ -589,6 +599,10 @@ def trace_event_to_runtime_event(
     if mapped_phase is not None:
         phase = mapped_phase
 
+    extension_kind = ""
+    if event_type == RuntimeEventType.DOMAIN_SIGNAL:
+        extension_kind = _DIAGNOSTIC_TRACE_EVENT_KIND
+
     node_id = trace.tags.get("node_id")
     step_id = trace.tags.get("step_id")
     if extra_payload.get("step_name") and event_type in {
@@ -611,6 +625,7 @@ def trace_event_to_runtime_event(
         node_id=str(node_id) if node_id else None,
         step_id=str(step_id) if step_id else None,
         event_type=event_type,
+        event_kind=extension_kind,
         phase=phase,
         severity=_trace_level_to_severity(trace.level),
         payload=payload,
