@@ -5,12 +5,25 @@ Tested revision: `b286cac6d98f67df2e486f345b1f94de4c724447`, tree `71376eb3bfcaf
 (branch `igx/t-igx-307-a-ec19-strict-gca`; only a test fixture and this ticket differ from `development`).
 It is **not** an ancestor of `development` (blocker B4). Windows, 2026-12-07.
 
-**Verdict: PARTIAL — EC-19 is not closed.** The lifecycle results hold; the blockers are listed below.
+**Verdict: PARTIAL — EC-19 is not closed.** The listed tests passed, but the lifecycle result is
+**not established**: the process did not exit by itself (B1) and the revision is not on `development` (B4).
 
 ## Results
 
 Command: `uv run --frozen --no-sync python <wrapper> <files>`, where the untracked wrapper calls
 `pytest.main(["-q", "-p", "no:randomly", *files])`, lists the non-daemon threads left, then forces exit.
+The plain command is `uv run --frozen --no-sync pytest -q -p no:randomly <files>`; it does not exit (B1).
+Wrapper source (thread-origin tracing omitted; it only annotates the listing):
+
+```python
+import os, sys, threading
+import pytest
+rc = pytest.main(["-q", "-p", "no:randomly", *sys.argv[1:]])
+left = [t for t in threading.enumerate() if t is not threading.current_thread() and not t.daemon]
+print("RC", int(rc), "NONDAEMON", len(left), [t.name for t in left])
+sys.stdout.flush()
+os._exit(int(rc))
+```
 Files:
 
 - `tests/unit/runtime/observability/exporters/test_otlp_transport_adapter.py`
@@ -36,7 +49,7 @@ IDs from `enterprise_debt_register/owner_vocabulary.proposed.json` (confirmed by
 |---|---|
 | Observability | `DOMAIN:OBSERVABILITY` |
 | Compatibility / replay | `COMPAT-X` (accountable); `ROADMAP-REPLAY-X` supplies replay evidence |
-| W4 (`EQO-W4-01..05`) | `OPERATOR` (the requirement trace names the EC-09 / B2 owner) |
+| W4 (`EQO-W4-01..05`) | `EC-09 / B2 owner`, as written in `ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md` (rows `EQO-W4-01..05`); no vocabulary id is assigned there |
 | Evidence debt | `QUAL-X` |
 | Strict GCA | `PROD-Q` |
 
@@ -50,12 +63,27 @@ IDs from `enterprise_debt_register/owner_vocabulary.proposed.json` (confirmed by
 | Results traceable to their revision | Met: commands, revision and outcome are in this record. |
 | Qualified code and evidence on `development` | **Not met**, see B4. |
 | Evidence bound to the published revision | **Partial**: `git ls-remote origin igx/t-igx-307-a-ec19-strict-gca` contains `b286cac6d`; it is published on a branch only (B4). |
-| Evidence revisions are ancestors | `893ad988b`, `33214c615`, `73591e5d2` are ancestors of `development`; `b286cac6d` is not (B4). |
+| Evidence revisions are ancestors | The earlier evidence revisions the roadmap ties to EC-01 (`893ad988b`), EC-02/03 (`33214c615`) and EC-04 (`73591e5d2`) are ancestors of `development`; `b286cac6d` is not (B4). |
 | Zero force push (history stays resolvable) | The three revisions above resolve through `development`. `b286cac6d` resolves only while its branch exists (B4). No force push was used for this change. |
 | No required gate bypassed | This change: commit hooks and `igx_gov ticket` ran, nothing skipped. Campaign-wide: **not established**, see B5. |
 | Independent qualification evidence | **Missing**, see B3. |
 
 ## Blockers
+
+Owners are vocabulary ids chosen by the area of what is missing; no person is assigned.
+
+| Blocker | What is missing | Owner |
+|---|---|---|
+| B1 | strict startup failure releases the admission boundary | `PROD-Q` |
+| B2 `test_harness_01_...` | classification of the runtime tool invoker reference files | `DOMAIN:TOOLS` |
+| B2 `test_pb_s13_...` | close failure surfaced by the serving command | `ARCH-FREEZE` (holds the command) |
+| B2 `test_replay_x_...` (3) | production delta and counters reconciled | `ROADMAP-REPLAY-X` |
+| B2 `test_xd12_...` | domain check mapping for a PDC-touched module | `PDC-X` |
+| B3 | evidence from a session that did not implement | `QUAL-X` |
+| B4 | rerun on a `development` revision | `PROD-Q` (implementing session of T-IGX-307-A) |
+| B5 | audit of gate bypass across the campaign | `QUAL-X`, in EC-23 |
+
+Details:
 
 - **B1 — startup failure keeps the process alive.** After
   `test_launcher_owned_lifespan_attachment_failure_releases_writer_lease` one non-daemon
