@@ -6,6 +6,7 @@
 OS launchers are transport-only. Proof orchestration and acceptance live here.
 """
 
+# ruff: noqa: E402, E731, UP042
 from __future__ import annotations
 
 import argparse
@@ -19,10 +20,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _APP_DIR = _SCRIPT_DIR.parent
@@ -37,13 +39,18 @@ from lkw_host_port_preflight import (
 )
 from lkw_ollama_embedding_bootstrap import (
     OllamaEmbeddingBootstrapError,
+)
+from lkw_ollama_embedding_bootstrap import (
     ensure_ollama_embedding_model as _ensure_ollama_embedding_model,
+)
+from lkw_ollama_embedding_bootstrap import (
     resolve_ollama_embedding_model as _resolve_ollama_embedding_model,
 )
 from lkw_runtime_context_materialization import (
     RuntimeContextMaterializationError,
     materialize_local_workspace_runtime_context,
 )
+
 _DOCKER_DIR = _APP_DIR / "docker"
 _BASE_COMPOSE = _DOCKER_DIR / "docker-compose.yml"
 _ES_COMPOSE = _DOCKER_DIR / "docker-compose.elasticsearch.yml"
@@ -284,11 +291,7 @@ def run_command(
         text=True,
         capture_output=True,
         timeout=timeout,
-        **(
-            {"encoding": encoding, "errors": errors}
-            if encoding is not None
-            else {}
-        ),
+        **({"encoding": encoding, "errors": errors} if encoding is not None else {}),
     )
     if check and completed.returncode != 0:
         raise CoreProofError(
@@ -478,9 +481,7 @@ def check_startup_host_port_preflight(config: ProofConfig) -> None:
             continue
         details: dict[str, str] = {
             "occupied_port": str(port),
-            "recommended_action": (
-                "Free the required Core Platform Proof host ports before starting."
-            ),
+            "recommended_action": ("Free the required Core Platform Proof host ports before starting."),
         }
         if product_owned is not None and port in product_owned:
             details["occupied_by"] = "lkw_product_quickstart"
@@ -725,10 +726,7 @@ def mongodb_child_env(*, stack: str = "managed") -> dict[str, str]:
     database = _env_default("LKW_MONGODB_DATABASE", "intergrax_proofs")
     collection = _env_default("LKW_MONGODB_COLLECTION", "proof_receipts")
     host_port = _env_default("LKW_MONGODB_HOST_PORT", "27018")
-    uri = (
-        f"mongodb://{username}:{password}@127.0.0.1:{host_port}/"
-        f"{database}?authSource=admin"
-    )
+    uri = f"mongodb://{username}:{password}@127.0.0.1:{host_port}/{database}?authSource=admin"
     return {
         "INTERGRAX_MONGODB_URI": uri,
         "INTERGRAX_MONGODB_DATABASE": database,
@@ -746,13 +744,9 @@ def ensure_external_mongodb_env() -> None:
     if not uri:
         raise CoreProofError("external_mongodb_uri_required")
     if not os.environ.get("INTERGRAX_MONGODB_DATABASE", "").strip():
-        os.environ["INTERGRAX_MONGODB_DATABASE"] = _env_default(
-            "LKW_MONGODB_DATABASE", "intergrax_proofs"
-        )
+        os.environ["INTERGRAX_MONGODB_DATABASE"] = _env_default("LKW_MONGODB_DATABASE", "intergrax_proofs")
     if not os.environ.get("INTERGRAX_MONGODB_COLLECTION", "").strip():
-        os.environ["INTERGRAX_MONGODB_COLLECTION"] = _env_default(
-            "LKW_MONGODB_COLLECTION", "proof_receipts"
-        )
+        os.environ["INTERGRAX_MONGODB_COLLECTION"] = _env_default("LKW_MONGODB_COLLECTION", "proof_receipts")
 
 
 def verify_external_mongodb_reachable() -> None:
@@ -821,9 +815,7 @@ def run_python_child(
         encoding=_PYTHON_CHILD_IO_ENCODING,
         errors="strict",
     )
-    combined = (completed.stdout or "") + (
-        "\n" + completed.stderr if completed.stderr else ""
-    )
+    combined = (completed.stdout or "") + ("\n" + completed.stderr if completed.stderr else "")
     return completed.returncode, combined
 
 
@@ -973,9 +965,7 @@ def search_retrieve_ready(response: Mapping[str, Any]) -> bool:
     if search_summary.get("used") is not True:
         return False
     reason = search_summary.get("reason")
-    return (
-        isinstance(reason, str) and reason.strip() == _SEARCH_REASON_RETRIEVE_COMPLETE
-    )
+    return isinstance(reason, str) and reason.strip() == _SEARCH_REASON_RETRIEVE_COMPLETE
 
 
 def extract_search_diagnostics(response: Mapping[str, Any]) -> SearchDiagnostics | None:
@@ -1002,9 +992,7 @@ def extract_search_diagnostics(response: Mapping[str, Any]) -> SearchDiagnostics
         source_refs = ()
 
     raw_tool_reason_value = search_summary.get("raw_tool_reason")
-    raw_tool_reason = (
-        str(raw_tool_reason_value) if raw_tool_reason_value is not None else None
-    )
+    raw_tool_reason = str(raw_tool_reason_value) if raw_tool_reason_value is not None else None
     used_value = search_summary.get("used")
     used = used_value if isinstance(used_value, bool) else None
     reason_value = search_summary.get("reason")
@@ -1064,9 +1052,7 @@ def _raise_persistence_search_failure(
     _print_kv("expected_source_ref", expected_source_ref)
     _print_kv(f"source_ref_found_{when}", "true" if source_ref_found else "false")
     _emit_search_diagnostics_kv(diagnostics)
-    if diagnostics is None or (
-        diagnostics.num_results <= 0 and diagnostics.evidence_count <= 0
-    ):
+    if diagnostics is None or (diagnostics.num_results <= 0 and diagnostics.evidence_count <= 0):
         raise CoreProofError("search_results_missing")
     if not source_ref_found:
         raise CoreProofError("expected_source_ref_missing")
@@ -1275,9 +1261,7 @@ def validate_environment(config: ProofConfig) -> None:
     if phase_requires_docker(config):
         if _which("docker") is None:
             raise CoreProofError("docker_missing")
-        compose_probe = run_command(
-            ["docker", "compose", "version"], cwd=_REPO_ROOT, timeout=30
-        )
+        compose_probe = run_command(["docker", "compose", "version"], cwd=_REPO_ROOT, timeout=30)
         if compose_probe.returncode != 0:
             raise CoreProofError(
                 "docker_compose_unavailable",
@@ -1373,6 +1357,7 @@ def phase_elasticsearch(config: ProofConfig) -> PhaseOutcome:
         timeout_seconds=min(180, config.phase_timeout_seconds),
     )
     run_payload = {
+        "tenant_id": "default",
         "message": "Find documents about local workspace observability proof",
         "capability": "local.workspace.search",
         "metadata": {
@@ -1487,8 +1472,7 @@ def phase_persistence(config: ProofConfig) -> PhaseOutcome:
         deadline=before_deadline,
     )
     source_ref_found_before_restart = (
-        before_diagnostics is not None
-        and container_source_path in before_diagnostics.source_refs
+        before_diagnostics is not None and container_source_path in before_diagnostics.source_refs
     )
     if not persistence_search_succeeded(
         before_diagnostics,
@@ -1522,8 +1506,7 @@ def phase_persistence(config: ProofConfig) -> PhaseOutcome:
         deadline=after_deadline,
     )
     source_ref_found_after_restart = (
-        after_diagnostics is not None
-        and container_source_path in after_diagnostics.source_refs
+        after_diagnostics is not None and container_source_path in after_diagnostics.source_refs
     )
     if not persistence_search_succeeded(
         after_diagnostics,
@@ -1656,15 +1639,9 @@ def phase_application_hosting(config: ProofConfig) -> PhaseOutcome:
             "proof_kind": "platform_application_hosting",
             "run_id": str(parsed.get("proof_receipt_run_id", "")).strip(),
             "correlation_id": str(parsed.get("correlation_id", "")).strip(),
-            "proof_receipt_recorded": str(
-                parsed.get("proof_receipt_recorded", "")
-            ).strip(),
-            "proof_receipt_verified": str(
-                parsed.get("proof_receipt_verified", "")
-            ).strip(),
-            "proof_receipt_query_verified": str(
-                parsed.get("proof_receipt_query_verified", "")
-            ).strip(),
+            "proof_receipt_recorded": str(parsed.get("proof_receipt_recorded", "")).strip(),
+            "proof_receipt_verified": str(parsed.get("proof_receipt_verified", "")).strip(),
+            "proof_receipt_query_verified": str(parsed.get("proof_receipt_query_verified", "")).strip(),
         },
     )
 
@@ -1838,9 +1815,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--kafka-ui",
-        default=_env_default(
-            "LKW_BACKGROUND_TASK_PROOF_KAFKA_UI_URL", _DEFAULT_KAFKA_UI
-        ),
+        default=_env_default("LKW_BACKGROUND_TASK_PROOF_KAFKA_UI_URL", _DEFAULT_KAFKA_UI),
     )
     parser.add_argument(
         "--mongo-express",
@@ -1998,11 +1973,7 @@ def run_core_proof(
                     background_receipt = outcomes["background-task"].receipt_id
                     hosting_receipt = outcomes["application-hosting"].receipt_id
                     watcher_receipt = outcomes["file-watcher"].receipt_id
-                    if (
-                        not background_receipt
-                        or not hosting_receipt
-                        or not watcher_receipt
-                    ):
+                    if not background_receipt or not hosting_receipt or not watcher_receipt:
                         _emit_failure("file-watcher", "receipt_ids_incomplete")
                     else:
                         functional_pass = True
@@ -2018,9 +1989,7 @@ def run_core_proof(
                 _print_kv("core_teardown_error_type", type(exc).__name__)
                 teardown_ok = False
                 if functional_pass:
-                    failure_phase = (
-                        config.phase if config.phase != "all" else "file-watcher"
-                    )
+                    failure_phase = config.phase if config.phase != "all" else "file-watcher"
                     _emit_failure(failure_phase, "proof_teardown_failed")
                     functional_pass = False
                     exit_code = 1
@@ -2032,9 +2001,7 @@ def run_core_proof(
             emit_final_pass(
                 config,
                 background_task_receipt_id=outcomes["background-task"].receipt_id or "",
-                application_hosting_receipt_id=(
-                    outcomes["application-hosting"].receipt_id or ""
-                ),
+                application_hosting_receipt_id=(outcomes["application-hosting"].receipt_id or ""),
                 file_watcher_receipt_id=outcomes["file-watcher"].receipt_id or "",
             )
         exit_code = 0

@@ -34,6 +34,7 @@ echo "Step 1/3: executing a real LKW run..."
 response="$(curl -fsS -X POST "${LKW_BASE_URL%/}/v1/local_workspace/run" \
   -H "Content-Type: application/json" \
   -d '{
+    "tenant_id": "default",
     "message": "Find documents about local workspace observability proof",
     "capability": "local.workspace.search",
     "metadata": {
