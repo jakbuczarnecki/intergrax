@@ -8,3 +8,5 @@ class ExecutionPolicyConfig:
     min_tool_calls: int | None = None
     max_steps: int | None = None
     fail_on_answer_change: bool = False
+    # When True a breach of any configured rule yields BLOCK instead of WARN.
+    block_on_breach: bool = False
