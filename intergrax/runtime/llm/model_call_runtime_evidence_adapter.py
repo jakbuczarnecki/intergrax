@@ -40,6 +40,11 @@ class ModelCallRuntimeEvidenceAdapter:
         return self._inner.context_window_tokens
 
     @property
+    def usage(self):
+        # Keeps the wrapper ``LLMUsageTrackable``: tool planners hold it and register it for metering.
+        return self._inner.usage  # pyright: ignore[reportAttributeAccessIssue]
+
+    @property
     def inner_adapter(self) -> LLMAdapter:
         return self._inner
 
@@ -171,4 +176,18 @@ def wrap_model_call_runtime_evidence(adapter: LLMAdapter) -> LLMAdapter:
     return ModelCallRuntimeEvidenceAdapter(adapter)
 
 
-__all__ = ["ModelCallRuntimeEvidenceAdapter", "wrap_model_call_runtime_evidence"]
+def unwrap_model_call_runtime_evidence(adapter: LLMAdapter) -> LLMAdapter:
+    """Return the adapter behind the evidence wrapper, for type and hook inspection only.
+
+    Model calls must still go through the wrapper so that evidence is recorded.
+    """
+    if isinstance(adapter, ModelCallRuntimeEvidenceAdapter):
+        return adapter.inner_adapter
+    return adapter
+
+
+__all__ = [
+    "ModelCallRuntimeEvidenceAdapter",
+    "unwrap_model_call_runtime_evidence",
+    "wrap_model_call_runtime_evidence",
+]

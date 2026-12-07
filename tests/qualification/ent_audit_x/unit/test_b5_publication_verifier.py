@@ -241,3 +241,27 @@ def test_gitattributes_marks_a_future_tree_as_byte_preserved() -> None:
         ["git", "-C", str(root), "check-attr", "text", "--", probe], capture_output=True, text=True, check=True
     )
     assert done.stdout.strip().endswith("text: unset"), done.stdout
+
+
+def test_freeze_normal_tree_directory_name_is_accepted() -> None:
+    root = _repo_root()
+    tes = "32a9633440007eb4e8f00a825bbf2e399192b346"
+    tree = root / (f"docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/freeze_normal_at_{tes}")
+    errors = verify_b5_publication_tree(root, tree, expected_qualification_sha=tes)
+    assert not errors, errors
+
+
+@pytest.mark.parametrize("name_prefix", ["", "other_at_"])
+def test_unknown_directory_prefix_fails(name_prefix: str) -> None:
+    root = _repo_root()
+    source = _published_tree(root)
+    if source is None:
+        pytest.skip("no B5 handoff tree")
+    dest = _fixture_copy(root, source, f"unknown-prefix-{name_prefix or 'bare'}")
+    sha = json.loads((dest / "publication_index.v1.json").read_text(encoding="utf-8"))["qualification_sha"]
+    renamed = dest.parent / f"{name_prefix}{sha}"
+    if renamed.exists():
+        shutil.rmtree(renamed)
+    dest.rename(renamed)
+    errors = verify_b5_publication_tree(root, renamed)
+    assert any("directory name" in error for error in errors), errors

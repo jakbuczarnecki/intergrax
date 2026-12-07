@@ -31,14 +31,16 @@ def lab_harness_context_from_build_context(
     trace_db_path: Path | None = None,
 ) -> LabHarnessContext:
     """Build harness context from public factory context plus explicit host deps."""
-    bundle = (
-        policy_bundle if policy_bundle is not None else build_runtime_policy_bundle()
-    )
+    bundle = policy_bundle if policy_bundle is not None else build_runtime_policy_bundle()
     resolved_trace = trace_db_path if trace_db_path is not None else ctx.trace_db_path
+    environment = ctx.environment
     return lab_harness_context_from_modality_tooling(
         policy_bundle=bundle,
         strict_harness=ctx.strict_harness,
         trace_db_path=resolved_trace,
         tool_wiring_context=tool_wiring_context,
         tool_registry=tool_registry,
+        dependency_concurrency_admission=(
+            environment.reliability_profile.dependency_concurrency_admission if environment is not None else None
+        ),
     )
