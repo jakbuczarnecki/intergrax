@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, FrozenSet, Literal, Mapping, Optional
+from typing import ClassVar, Literal
 
 from intergrax.applications._shared.settings_loader import (
     ApplicationSettingsEnvHost,
@@ -25,7 +26,7 @@ from intergrax.fastapi_core.config import ApiEnvironment
 LegalIdentitySource = Literal["body_or_context", "context_only"]
 
 
-def _parse_api_key_map(raw: Optional[str]) -> Mapping[str, ApiKeyIdentity]:
+def _parse_api_key_map(raw: str | None) -> Mapping[str, ApiKeyIdentity]:
     """
     JSON object: { \"api_key_string\": { \"tenant_id\": \"...\", \"user_id\": \"...\", \"scopes\": [\"*\"] } }
     """
@@ -65,14 +66,16 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     route_prefix: str = "/v1/legal"
     include_scheduler: bool = True
     include_queue_worker: bool = False
+    artifact_retention_tenant_ids: tuple[str, ...] = ()
+    artifact_store_sqlite_path: str | None = None
     legal_product_profile: str = "strict_legal"
     legal_llm_provider: str = "ollama"
     legal_default_agent_id: str = "legal-default"
     identity_source: LegalIdentitySource = "body_or_context"
-    cors_allow_origins: FrozenSet[str] = field(default_factory=frozenset)
-    allowed_hosts: FrozenSet[str] = field(default_factory=frozenset)
-    openapi_enabled_override: Optional[bool] = None
-    session_sqlite_path: Optional[str] = None
+    cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
+    allowed_hosts: frozenset[str] = field(default_factory=frozenset)
+    openapi_enabled_override: bool | None = None
+    session_sqlite_path: str | None = None
     api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
     interaction_execute_default: bool = True
     enable_rag: bool = False
@@ -82,7 +85,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     tools_mode: str = "off"
     extra_enabled_tool_ids: tuple[str, ...] = ()
     enable_modality_tools: bool = False
-    legal_llm_model: Optional[str] = None
+    legal_llm_model: str | None = None
     enable_llm_guardrails: bool = False
     llm_guardrail_primary: str = "llm_guard"
     llm_guardrail_semantic: str = "presidio"
@@ -120,14 +123,12 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
         if id_src_env in {"body_or_context", "context_only"}:
             identity_source = id_src_env
         else:
-            identity_source = (
-                "context_only" if environment == ApiEnvironment.PROD else "body_or_context"
-            )
+            identity_source = "context_only" if environment == ApiEnvironment.PROD else "body_or_context"
 
         cors = env.csv_set("BACKEND_CORS_ORIGINS")
         hosts = env.csv_set("BACKEND_ALLOWED_HOSTS")
 
-        openapi_override: Optional[bool] = None
+        openapi_override: bool | None = None
         if env.raw("BACKEND_OPENAPI") is not None:
             openapi_override = env.bool("BACKEND_OPENAPI")
 
@@ -153,15 +154,11 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
         json_keys = env.str("BACKEND_API_KEYS_JSON", default="")
         if json_keys:
             if keys:
-                raise ValueError(
-                    "Use either LEGAL_BACKEND_BOOTSTRAP_API_KEY or LEGAL_BACKEND_API_KEYS_JSON, not both."
-                )
+                raise ValueError("Use either LEGAL_BACKEND_BOOTSTRAP_API_KEY or LEGAL_BACKEND_API_KEYS_JSON, not both.")
             keys = _parse_api_key_map(json_keys)
 
         if environment == ApiEnvironment.PROD and identity_source != "context_only":
-            raise ValueError(
-                "LEGAL_BACKEND_ENV=prod requires LEGAL_IDENTITY_SOURCE=context_only (or omit to default)."
-            )
+            raise ValueError("LEGAL_BACKEND_ENV=prod requires LEGAL_IDENTITY_SOURCE=context_only (or omit to default).")
         if environment == ApiEnvironment.PROD and not env.bool("BACKEND_ALLOW_UNAUTHENTICATED", default=False):
             if not keys:
                 raise ValueError(
@@ -198,6 +195,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
             "allowed_hosts": hosts,
             "openapi_enabled_override": openapi_override,
             "session_sqlite_path": session_db,
+            "artifact_retention_tenant_ids": tuple(sorted(env.csv_set("ARTIFACT_RETENTION_TENANT_IDS"))),
+            "artifact_store_sqlite_path": env.optional_str("ARTIFACT_STORE_SQLITE_PATH"),
             "api_keys_map": keys,
             "interaction_execute_default": env.bool("INTERACTION_EXECUTE_DEFAULT", default=True),
             "enable_rag": enable_rag,

@@ -53,6 +53,7 @@ from legal_application.host.host_runtime_composition import LegalHostRuntimeComp
 from legal_application.host.orchestration_decision_requirement_policy import (
     resolve_legal_harness_orchestration_decision_requirement_policy,
 )
+from legal_application.host.retention_wiring import resolve_legal_retention_wiring
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
 from legal_application.serving.fastapi_router import mount_legal_agent_routes
@@ -137,6 +138,16 @@ def create_legal_backend_app(
     inline_adapter = HostTaskExecutionRunAdapter(host_execution, task_enricher=task_enricher)
     run_service = DefaultRunService(run_store, inline_adapter)
     inline_adapter.bind_run_service(run_service)
+    wiring_context = runtime.env_wiring.composition.tool_wiring_context
+    queue_document_store = wiring_context.document_store if wiring_context is not None else None
+    production_mode = env.execution_mode is ExecutionMode.STRICT
+    retention = resolve_legal_retention_wiring(
+        settings,
+        production_mode=production_mode,
+        required_topology=env.meta.required_persistence_topology,
+        document_store=queue_document_store,
+    )
+    queue_celery_app: object | None = None
     if settings.include_queue_worker:
         queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
         queue_wiring = wire_optional_queue_execution(
@@ -150,9 +161,16 @@ def create_legal_backend_app(
             causal_evidence_persistence=queue_dependencies.causal_evidence_persistence,
             orchestration_triggers=orchestration_triggers,
             pipeline_capability_suffix=pipeline_capability_suffix,
-            production_mode=env.execution_mode is ExecutionMode.STRICT,
+            production_mode=production_mode,
+            document_store=queue_document_store,
+            idempotency_store=runtime.reliability.idempotency_store,
+            required_idempotency_persistence_topology=env.meta.required_persistence_topology,
+            artifact_store=retention.artifact_store if retention is not None else None,
+            artifact_audit=retention.audit if retention is not None else None,
+            artifact_sweep_tenant_ids=retention.tenant_ids if retention is not None else (),
         )
         run_service.bind_execution_adapter(queue_wiring.execution_adapter)
+        queue_celery_app = queue_wiring.celery_app
 
     api_cfg = ApiConfig(
         environment=settings.environment,
@@ -272,4 +290,6 @@ def create_legal_backend_app(
         integration_profile=env.integration_profile,
     )
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
+    # The Celery worker/beat process runs this app; the retention sweep is on its beat schedule.
+    app.state.queue_celery_app = queue_celery_app
     return app
