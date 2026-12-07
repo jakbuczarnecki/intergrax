@@ -25,6 +25,10 @@ class TaskPreparationExecutor(TaskExecutor, Protocol):
     def prepare(self, task: Task) -> Task: ...
 
 
+class InboundTenantConflictError(ValueError):
+    """The payload asserts a tenant other than the one the host bound to the request."""
+
+
 @dataclass(frozen=True)
 class InteractionIntakeResult:
     task: Task
@@ -43,7 +47,10 @@ class InteractionIntakeService:
         verifier: InboundRequestVerifier | None = None,
         task_enricher: Callable[[Task], Task] | None = None,
         lab_opt_in: LabSelectorOptIn | None = None,
+        tenant_authority: Callable[[object], str] | None = None,
     ) -> None:
+        """``tenant_authority`` binds the HTTP request to a tenant; client values never choose it."""
+        self.tenant_authority = tenant_authority
         self._adapter = adapter or create_interaction_adapter()
         if verifier is None:
             if lab_opt_in is None:
@@ -76,7 +83,12 @@ class InteractionIntakeService:
     ) -> InteractionIntakeResult:
         self._verifier.verify(headers=headers, body=body)
         payload = parse_inbound_http_body(content_type=content_type, body=body)
-        return await self.intake_payload(payload, tenant_id=tenant_id, execute=execute)
+        if self.tenant_authority is None:
+            return await self.intake_payload(payload, tenant_id=tenant_id, execute=execute)
+        asserted = payload.get("tenant_id")
+        if asserted and str(asserted) != tenant_id:
+            raise InboundTenantConflictError("tenant_id in payload conflicts with the bound tenant")
+        return await self.intake_payload(payload, tenant_id=tenant_id, execute=execute, tenant_is_bound=True)
 
     async def intake_payload(
         self,
@@ -84,12 +96,15 @@ class InteractionIntakeService:
         *,
         tenant_id: str,
         execute: bool = False,
+        tenant_is_bound: bool = False,
     ) -> InteractionIntakeResult:
         task = intake_payload_to_task(
             payload,
             tenant_id=tenant_id,
             adapter=self._adapter,
         )
+        if tenant_is_bound:
+            task = task.model_copy(update={"tenant_id": tenant_id})
         if not execute:
             task = self._prepare_task(task)
             return InteractionIntakeResult(task=task, executed=False)

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from intergrax.applications._shared.harness_auth import (
     HarnessAuthenticatedPrincipal,
     require_harness_auth,
+    require_harness_authenticated_principal,
     resolve_harness_authenticated_principal,
 )
 from intergrax.applications._shared.harness_principal import (
@@ -49,7 +50,7 @@ class ResearchRunService:
             tenant_id = canonical.tenant_id
             user_id = canonical.user_id or body.user_id
         else:
-            if authenticated_principal is None and not body.tenant_id:
+            if authenticated_principal is None and not body.tenant_id.strip():
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="tenant_id_required",
@@ -84,6 +85,7 @@ def mount_research_routes(
     *,
     host_execution: HostTaskExecutionPort,
     prefix: str = "/v1/research",
+    require_authenticated_principal: bool = False,
 ) -> ResearchRunService:
     service = ResearchRunService.from_host_execution(host_execution)
     router = APIRouter(prefix=prefix, tags=["research"])
@@ -96,6 +98,8 @@ def mount_research_routes(
             resolve_harness_authenticated_principal
         ),
     ) -> ResearchRunResponseV1:
+        if require_authenticated_principal:
+            require_harness_authenticated_principal(authenticated_principal)
         try:
             return await service.run_pipeline(
                 body,
