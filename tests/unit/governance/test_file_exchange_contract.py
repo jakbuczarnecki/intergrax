@@ -154,7 +154,7 @@ def test_coordination_paths_and_publication_modes():
     assert fxc.SPEC_PATH.fullmatch(SPEC) and fxc.REPORT_PATH.fullmatch(REPORT)
     assert fxc.ARTIFACT_PATH.fullmatch(SPEC) and fxc.ARTIFACT_PATH.fullmatch(REPORT)
     assert not fxc.SPEC_PATH.fullmatch(REPORT)
-    assert not fxc.ARTIFACT_PATH.fullmatch("coordination/other/0001-x/SPEC.md")
+    assert not fxc.ARTIFACT_PATH.fullmatch("other/0001-x/SPEC.md")
     assert not fxc.ARTIFACT_PATH.fullmatch("coordination/arch-freeze/1-x/SPEC.md")
     assert fxc.PUBLICATION_MODES == {"REPORT_ONLY", "DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"}
     assert "REPORT_ONLY" not in fxc.PRODUCT_WRITING_MODES

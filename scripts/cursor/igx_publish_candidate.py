@@ -32,7 +32,18 @@ from igx_integrator import (
 WAVE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,63}$")
 WORKER = re.compile(r"^(?:ec-v[0-9]+|af2|feat|fix)/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 INTEGRATE = re.compile(r"^integrate/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
-TARGETS = {"development", "arch-freeze/rw-train"}
+DEFAULT_TARGET = "development"
+REFUSED_TARGETS = frozenset({"main", "master"})
+_INTEGRATION_TARGET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*){0,3}$")
+
+
+def _target_allowed(target: object) -> bool:
+    """development, or a non-protected integration branch named by the trusted Operator record."""
+    if not isinstance(target, str) or target in REFUSED_TARGETS or not _INTEGRATION_TARGET.fullmatch(target):
+        return False
+    return ".." not in target and not target.endswith((".lock", "/", "."))
+
+
 PLAN_DIGEST = re.compile(r"^[0-9a-f]{64}$")
 OPERATOR_DECISION_ID = re.compile(r"^OD-[A-Z0-9][A-Z0-9-]*$")
 _TICKET_PLAN_DIGEST = re.compile(r"^Plan digest:\s*([0-9a-f]{64})\s*$", re.MULTILINE | re.IGNORECASE)
@@ -131,10 +142,10 @@ def validate_authorization_schema1(p: dict[str, Any], wave: str) -> None:
         raise Blocked("unknown schema-1 fields")
     if p.get("mode") != "CHATGPT_DIRECT_IMPLEMENTATION":
         raise Blocked("candidate publication not authorized")
-    if p.get("target") not in TARGETS:
+    if not _target_allowed(p.get("target")):
         raise Blocked("target outside candidate publication scope")
     kind = p.get("kind")
-    if kind not in {"product", "docs"} or (p["target"] == "arch-freeze/rw-train" and kind != "product"):
+    if kind not in {"product", "docs"} or (p["target"] != DEFAULT_TARGET and kind != "product"):
         raise Blocked("target/kind outside candidate publication scope")
     branch = p.get("branch")
     if not isinstance(branch, str) or not WORKER.fullmatch(branch):
@@ -344,7 +355,7 @@ def verify_ticket_on_development(p: dict[str, Any], checkout: Path, dev_sha: str
         raise Blocked("canonical ticket does not authorize implementation")
     if p.get("schema") == 2:
         verify_operator_decision_binding(ticket, p["operator_decision"].strip())
-    plan_path = f"governance/tickets/plans/PLAN_{Path(p['ticket']).stem}.md"
+    plan_path = f"governance/tickets/plans/PLAN_{Path(p['ticket']).stem}.md"  # neutrality-allow: ticket plan lookup
     try:
         plan_text = gh_file_at_ref(plan_path, dev_sha)
     except Blocked as exc:

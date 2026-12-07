@@ -1,0 +1,153 @@
+# © Artur Czarnecki. All rights reserved.
+"""Roadmap Neutrality Gate: structural detection, roadmap independence of the EE and File Exchange."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from scripts.governance import check_file_exchange as cfx  # noqa: E402
+from scripts.governance import file_exchange_contract as fxc  # noqa: E402
+from scripts.governance import roadmap_neutrality as gate  # noqa: E402
+
+SKILL_OK = "---\nname: x\n---\nGeneric procedure: read the task, its mandate requirements and cited sources.\n"
+
+
+def _write(root: Path, rel: str, text: str) -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _ee_repo(root: Path) -> Path:
+    _write(
+        root,
+        "AGENTS.md",
+        "# Agents\nRead the assigned task. Ticket T-IGX-012-A is the trailer; (T-IGX-177-A) provenance.\n",
+    )
+    _write(root, "agent-env/rules/core.md", "# Rule\nUse the paths the task names.\n")
+    _write(root, "agent-env/skills/s/SKILL.md", SKILL_OK)
+    _write(root, "coordination/README.md", "# Coordination\nPaths use coordination/<domain>/NNNN-slug/SPEC.md.\n")
+    return root
+
+
+def _ee_hashes(root: Path) -> dict[str, str]:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in gate.surfaces(root)}
+
+
+def _detectors(root: Path) -> set[str]:
+    return {f.detector for f in gate.scan(root)}
+
+
+@pytest.mark.xfail(strict=True, reason="S2 neutralizes agent-env text")
+def test_real_repo_is_neutral() -> None:
+    assert [f.render() for f in gate.scan(ROOT)] == []
+
+
+def test_gate_module_does_not_self_trigger() -> None:
+    path = ROOT / "scripts" / "governance" / "roadmap_neutrality.py"
+    assert gate.scan_file(ROOT, path) == []
+
+
+def test_unknown_new_roadmap_needs_no_ee_change(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    before = _ee_hashes(root)
+    slug = "zq-new-program"
+    _write(root, f"coordination/{slug}/0001-first/SPEC.md", "# SPEC\n")
+    _write(root, "governance/mandates/M-900.md", "requirements:\n  - docs/product/zq/REQ.md@v1\n")
+    _write(root, "docs/project/maintainers/plans/ZQ_NEW.md", "# plan\n")
+    assert gate.scan(root) == []
+    assert fxc.domains(root) == (slug,)
+    path = f"coordination/{slug}/0001-first/SPEC.md"
+    assert fxc.SPEC_PATH.fullmatch(path)
+    assert cfx.spec_task_id(path) == "ZNP-0001"
+    assert _ee_hashes(root) == before
+
+
+def test_renamed_and_moved_roadmap_keeps_ee_green(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/old-slug/0002-t/SPEC.md", "# SPEC\n")
+    _write(root, "docs/product/old/DOC.md", "doc\n")
+    before = _ee_hashes(root)
+    (root / "coordination/old-slug").rename(root / "coordination/new-slug")
+    (root / "docs/product/old").rename(root / "docs/product/moved")
+    assert gate.scan(root) == []
+    assert fxc.domains(root) == ("new-slug",)
+    assert fxc.SPEC_PATH.fullmatch("coordination/new-slug/0002-t/SPEC.md")
+    assert _ee_hashes(root) == before
+
+
+def test_task_without_roadmap_passes(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "governance/tickets/T-IGX-900-A.md", "Ref: governance/tickets/T-IGX-900-A.md\n")
+    assert gate.scan(root) == []
+    assert fxc.domains(root) == ()
+
+
+@pytest.mark.parametrize(
+    ("rel", "text", "detector"),
+    [
+        ("agent-env/rules/r.md", "See docs/project/maintainers/qualification/X_REPORT.md\n", "path"),
+        ("agent-env/rules/r.md", "Read coordination/some-domain/0001-a/SPEC.md\n", "path"),
+        ("agent-env/skills/s/SKILL.md", "Decision OD-" + "FOO-01 applies.\n", "decision"),
+        (".cursor/rules/a.mdc", "Wave EC-V3-W01 only.\n", "wave-id"),
+        (".claude/agents/a.md", "Requirement ABC-DEF-06 holds.\n", "requirement-id"),
+        ("AGENTS.md", "Program FOO-BAR-" + "X is active.\n", "program-code"),
+        ("AGENTS.md", "Read ZED_" + "ROAD" + "MAP.md first.\n", "artifact"),
+        ("docs/project/technical/devos/D.md", "| Domain | Source |\n|---|---|\n| a | b |\n", "domain-table"),
+        ("agent-env/rules/r.md", "Rule for T-IGX-099-A only.\n", "task-scoped"),
+        ("agent-env/rules/r.md", "Use T-IGX-100-A D0-3 here.\n", "task-scoped"),
+        ("scripts/hooks/h.py", 'MAP = {"alpha-dom": 1, "beta-dom": 2}\n', "domain-literal"),
+        ("agent-env/skills/t/SKILL.md", "---\ntoolkit: tk\n---\nbody\n", "toolkit-explicit-only"),
+    ],
+)
+def test_each_detector_fires(tmp_path: Path, rel: str, text: str, detector: str) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/alpha-dom/0001-a/SPEC.md", "x\n")
+    _write(root, "coordination/beta-dom/0001-a/SPEC.md", "x\n")
+    _write(root, rel, text)
+    assert detector in _detectors(root)
+
+
+def test_toolkit_explicit_only_waives_paths_only(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    ok = "---\ntoolkit: tk\ndisable-model-invocation: true\n---\nUses docs/product/schemas/a.json\n"
+    _write(root, "agent-env/skills/t/SKILL.md", ok)
+    assert gate.scan(root) == []
+    _write(root, "agent-env/skills/t/SKILL.md", ok + "Wave AF-W4 here.\n")
+    assert _detectors(root) == {"wave-id"}
+    _write(root, "agent-env/rules/t.md", "---\ntoolkit: tk\nloading: explicit\n---\nx\n")
+    _write(root, "agent-env/agents/igx-t.md", "---\ntoolkit: tk\n---\nx\n")
+    assert "toolkit-explicit-only" in _detectors(root)
+
+
+def test_placeholders_and_wildcards_allowed(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    text = (
+        "docs/product/<slug>/x.md, coordination/<domain>/NNNN/SPEC.md, OD-* wildcard, governance/tickets/plans/<n>.md\n"
+    )
+    _write(root, "agent-env/rules/p.md", text)
+    assert gate.scan(root) == []
+
+
+def test_sync_check_reports_neutrality_finding(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location("sync_agent_env_nt", ROOT / "scripts/governance/sync_agent_env.py")
+    assert spec and spec.loader
+    sync = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sync)
+    finding = gate.Finding("agent-env/rules/r.md", 3, "path", "docs/product/x.md")
+    monkeypatch.setattr(gate, "scan", lambda _root: [finding])
+    assert sync.neutrality_problems() == ["roadmap-neutrality: agent-env/rules/r.md:3 path: docs/product/x.md"]
+
+
+def test_domain_prefix_is_deterministic_and_generic() -> None:
+    assert cfx.domain_prefix("alpha-beta-gamma") == "ABG"
+    assert cfx.domain_prefix("solo") == "SS"

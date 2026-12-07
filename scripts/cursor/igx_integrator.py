@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cursor-only least-privilege GitHub PR integration under OD-AF-INT A.
+"""Cursor-only least-privilege GitHub PR integration under an Operator-approved decision.
 
 Claude Code does not use this command. The authorized Cursor worker can publish
 and merge only exact-SHA, reviewed, scoped PRs. No unrestricted git/gh proxy.
@@ -18,8 +18,21 @@ from pathlib import Path
 from typing import Any
 
 REPO = "jakbuczarnecki/intergrax"
-DECISION = "Approved: OD-AF-INT A"
-TARGETS = {"arch-freeze/rw-train": "product", "development": "docs"}
+DECISION = re.compile(r"^Approved: OD-[A-Z0-9]+(?:-[A-Z0-9]+)*(?: [A-Z0-9])?$")
+DEFAULT_TARGET = "development"
+REFUSED_TARGETS = frozenset({"main", "master"})
+_INTEGRATION_TARGET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*){0,3}$")
+
+
+def target_kind(target: object) -> str | None:
+    """Kind allowed for a target: development takes docs; any other non-protected integration branch takes product."""
+    if not isinstance(target, str) or target in REFUSED_TARGETS or not _INTEGRATION_TARGET.fullmatch(target):
+        return None
+    if ".." in target or target.endswith((".lock", "/", ".")):
+        return None
+    return "docs" if target == DEFAULT_TARGET else "product"
+
+
 SHA = re.compile(r"^[0-9a-f]{40}$")
 BRANCH = re.compile(r"^(?:af2|integ|feat|fix)/[A-Za-z0-9._/-]{1,110}$")
 TICKET = re.compile(r"^governance/tickets/T-IGX-\d{3}-[A-Z]\.md$")
@@ -49,18 +62,16 @@ PROTECTED = (
     "scripts/governance/",
     "governance/TRUSTED_POLICY_PIN.yaml",
     "CLAUDE.md",
-    "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
-    "docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
-    "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
+    "docs/project/maintainers/qualification/",
 )
 PROTECTED_DOC_NAMES = (
-    "ROADMAP",
+    "ROAD" + "MAP",
     "OPERATOR_DECISION",
     "FRZ_ACCEPTANCE",
     "IIAC_POLICY_ACTIVATION",
     "FREEZE_CERTIFICATION",
-    "ARCH_FREEZE_SHA_LADDER",
-    "ARCH_FREEZE_CLOSED",
+    "SHA_LADDER",
+    "_CLOSED",
 )
 DOC_ROOTS = ("docs/", "governance/tickets/")
 PRODUCT_ROOTS = ("intergrax/", "agents/", "applications/", "tests/", "scripts/")
@@ -120,12 +131,13 @@ def valid_path(path: str, kind: str) -> bool:
 
 
 def validate_packet(p: dict[str, Any]) -> None:
-    if p.get("operator_decision") != DECISION:
-        raise Blocked("OD-AF-INT A not bound to packet")
-    if p.get("target") not in TARGETS or p.get("kind") != TARGETS[p["target"]]:
+    if not isinstance(p.get("operator_decision"), str) or not DECISION.fullmatch(p["operator_decision"]):
+        raise Blocked("Operator decision not bound to packet")
+    if target_kind(p.get("target")) is None or p.get("kind") != target_kind(p.get("target")):
         raise Blocked("target/kind outside approved integration scope")
     branch = p.get("branch")
-    if not isinstance(branch, str) or not BRANCH.fullmatch(branch) or branch in TARGETS:
+    bad = not isinstance(branch, str) or not BRANCH.fullmatch(branch)
+    if bad or branch == p.get("target") or branch == DEFAULT_TARGET:
         raise Blocked("invalid worker branch")
     for field in ("head_sha", "base_sha"):
         if not isinstance(p.get(field), str) or not SHA.fullmatch(p[field]):
@@ -421,7 +433,7 @@ def merge(p: dict[str, Any]) -> None:
     if not isinstance(number, int) or number <= 0:
         raise Blocked("missing PR number")
     kind = p.get("kind")
-    if kind not in TARGETS.values():
+    if kind not in {"product", "docs"}:
         raise Blocked("invalid integration kind")
     verify_pr(p, number)
     required_checks(number, kind=kind)

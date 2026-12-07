@@ -25,8 +25,19 @@ CURRENT_VERSION = "1.5"
 MANAGED_CONTRACT_PATH = "scripts/governance/file_exchange_contract.py"
 ACTIVATION_UNAVAILABLE = "Trusted File Exchange 1.5 activation history is unavailable: failing closed"
 
-DOMAINS = ("arch-freeze", "enterprise-campaign", "intelligence", "adaptive-harness-evolution")
-_DOMAIN_RE = "(?:" + "|".join(DOMAINS) + ")"
+_DOMAIN_SLUG = r"[a-z0-9][a-z0-9-]*"
+# A File Exchange domain is any existing directory coordination/<slug>/; nothing is enumerated here.
+_DOMAIN_RE = f"(?:{_DOMAIN_SLUG})"
+
+
+def domains(root: Path) -> tuple[str, ...]:
+    """Domain slugs present as directories under ``coordination/`` of ``root`` (data, not a list)."""
+    base = Path(root) / "coordination"
+    if not base.is_dir():
+        return ()
+    return tuple(sorted(d.name for d in base.iterdir() if d.is_dir() and re.fullmatch(_DOMAIN_SLUG, d.name)))
+
+
 _DIR_RE = r"[0-9]{4,}-[a-z0-9][a-z0-9-]*"
 SPEC_PATH_PATTERN = rf"coordination/{_DOMAIN_RE}/{_DIR_RE}/SPEC\.md"
 REPORT_PATH_PATTERN = rf"coordination/{_DOMAIN_RE}/{_DIR_RE}/REPORT\.md"

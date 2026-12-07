@@ -35,15 +35,17 @@ PLAN_COMMAND = re.compile(
     r'\$(?:intergrax-codex:)?codex-igx-run-plan(?:[ \t]+("[^"\r\n]+"|\x27[^\x27\r\n]+\x27|[^\s`]+))?'
 )
 STEP = re.compile(r"^\s*[-*]\s+\[( |x|X)\]\s+(.*\S)\s*$", re.MULTILINE)
-ROADMAPS = {
-    "arch-freeze": "arch-freeze",
-    "enterprise campaign": "enterprise-campaign",
-    "intergrax intelligence": "intelligence",
-    "intelligence": "intelligence",
-    "adaptive harness evolution": "adaptive-harness-evolution",
-    "adaptive harness": "adaptive-harness-evolution",
-    "harness adaptive": "adaptive-harness-evolution",
-}
+
+
+def coordinator_slug(name: str) -> str | None:
+    """Generic name -> coordination domain slug; authorized only if coordination/<slug>/ exists (fail closed)."""
+    slug = re.sub(r"[\s_]+", "-", name.strip().lower())
+    root = Path(__file__).resolve().parents[2]
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) or not (root / "coordination" / slug).is_dir():
+        return None
+    return slug
+
+
 SPEC_PATH = fxc.SPEC_PATH_PATTERN
 SPEC_ASSIGNMENT = re.compile(r"@?(" + SPEC_PATH + r")(?:[ \t]*\r?\n[ \t]*SPEC_COMMIT:[ \t]*([a-f0-9]{40}))?")
 PUSH = re.compile(r"\bgit(?:\.exe|\.cmd)?\b[^\n;&|]*\bpush\b", re.IGNORECASE)
@@ -165,8 +167,9 @@ def assignment_prompt(data: dict[str, Any], root: Path) -> dict[str, Any]:
         and "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md" in prompt
     ):
         names = [name.strip().lower() for name in re.split(r"[,;]", roadmaps[1])]
-        if names and all(name in ROADMAPS for name in names):
-            save_state(path, {"role": "coordinator", "roadmaps": sorted({ROADMAPS[name] for name in names})})
+        slugs = [coordinator_slug(name) for name in names]
+        if names and all(slugs):
+            save_state(path, {"role": "coordinator", "roadmaps": sorted(set(slugs))})
             return context("UserPromptSubmit", "Assigned File Exchange Coordinator; only assigned SPEC writes.")
     prior = load_state(path)
     if prior and prompt.lower().rstrip(".") in {"continue", "resume", "kontynuuj", "wznów", "kontynuuj realizację"}:

@@ -257,19 +257,22 @@ def _immutable_spec_commit(repo: Path, spec_path: str, tip: str) -> str:
     return sha(history[0])
 
 
-_DOMAIN_PREFIX = {
-    "arch-freeze": "AF",
-    "enterprise-campaign": "EC",
-    "intelligence": "II",
-    "adaptive-harness-evolution": "AHE",
-}
-_TASK_ID = re.compile(r"\b(AF|EC|II|AHE)-([0-9]{4})\b")
-_LEADING_TASK_ID = re.compile(r"(AF|EC|II|AHE)-([0-9]{4})(?![0-9A-Za-z_-])")
+_TASK_ID = re.compile(r"\b([A-Z]{2,4})-([0-9]{4})\b")
+_LEADING_TASK_ID = re.compile(r"([A-Z]{2,4})-([0-9]{4})(?![0-9A-Za-z_-])")
+
+
+def domain_prefix(domain: str) -> str:
+    """Deterministic task-ID prefix derived from the domain slug alone (no per-domain table).
+
+    Initials of the hyphen-separated words; a single-word slug uses its first letter twice.
+    """
+    parts = [p for p in domain.split("-") if p]
+    return (parts[0][0] * 2 if len(parts) == 1 else "".join(p[0] for p in parts)).upper()
 
 
 def spec_task_id(spec_path: str) -> str:
     _, domain, directory, _ = spec_path.split("/")
-    return f"{_DOMAIN_PREFIX[domain]}-{directory.split('-', 1)[0]}"
+    return f"{domain_prefix(domain)}-{directory.split('-', 1)[0]}"
 
 
 def _declared_predecessor(spec_text: str) -> str | None:
