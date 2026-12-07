@@ -1,9 +1,12 @@
 # Scenario Factory — architecture (multi-layer feature)
 
-**Status:** **Proposed** — documentation only; no product code. Implementation (SFX-P5+) is gated by `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`.  
-**Pair:** [plan/SCENARIO_FACTORY.md](../plan/SCENARIO_FACTORY.md)  
-**Stage:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory · roadmap `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY` ([roadmap](../../maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) §3, §3.0.7b)  
-**SSOT:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12) — this page is a summary; the SSOT wins on any difference.  
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
+
+**Status:** **Proposed** — documentation only; no product code. Implementation (SFX-P5+) is gated by `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`.
+**Pair:** [plan/SCENARIO_FACTORY.md](../plan/SCENARIO_FACTORY.md)
+**Stage:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory · roadmap `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY` ([roadmap](../../maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) §3, §3.0.7b)
+**SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record) — this page is a summary; the SSOT wins on any difference.
+**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12), superseded as a plan from then; "SSOT §n" citations on this page point to its sections, which bind only as the source register states.
 **Dossier:** [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md)
 **Public overview (reader-facing, planned status):** [`overview/SCENARIO_FACTORY.md`](../../overview/SCENARIO_FACTORY.md)
 
@@ -145,4 +148,4 @@ One line per area (as of 2026-11-26 @ `646e63953`); "not applicable" lines state
 ## Related domain architecture
 
 Coordinates, does not override: [`COLLABORATIVE_WORK.md`](../../architecture/COLLABORATIVE_WORK.md), [`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md), [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](../../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md), [`APPLICATION_HOSTING.md`](../../architecture/APPLICATION_HOSTING.md), [`AGENT_DISTRIBUTION.md`](../../architecture/AGENT_DISTRIBUTION.md), [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md). Architecture principles: [`INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md).
-**Integrax Intelligence consumer (PROPOSED):** [`INTEGRAX_INTELLIGENCE.md`](INTEGRAX_INTELLIGENCE.md) — Scenario Factory is the first strategic product consumer of qualified shared intelligence. **PROPOSED** additional SFX-P5+ entry: scoped `GATE-INTELLIGENCE-CONSUME` after `INTELLIGENCE-X` (pending operator ratification of `SFX-MASTER-PLAN.md`; does not alter SFX-P0..P4 preparatory work).
+**Integrax Intelligence consumer (architecture ratified under OD-INTELLIGENCE-01):** [`INTEGRAX_INTELLIGENCE.md`](INTEGRAX_INTELLIGENCE.md) — Scenario Factory is the first strategic product consumer of qualified shared intelligence once runtime qualification exists. **PROPOSED / DEFERRED_PENDING_AUTHORITY** additional SFX-P5+ entry: scoped `GATE-INTELLIGENCE-CONSUME` (pending amendment of approved `SFX-MASTER-PLAN.md` digest; does not alter SFX-P0..P4 preparatory work).

@@ -1,6 +1,6 @@
 <!--
 © Artur Czarnecki. All rights reserved.
-Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.
+Intergrax is proprietary, source-visible software. No general use license is granted. See LICENSE.
 See LICENSE for permitted evaluation, collaboration, and contribution use.
 -->
 
@@ -12,7 +12,7 @@ Intergrax exists for teams building specialized agent applications that would ot
 > This page explains the problem category and evaluation boundary. See [PROOFS.md](../proofs/PROOFS.md) for detailed evidence and claim limits.
 >
 > **Document roles:** Use this page when evaluating category, problem, fit, alternatives, and strategic/business thesis. Use [Architecture Overview](../architecture/ARCHITECTURE_OVERVIEW.md) when evaluating architecture, responsibility boundaries, execution model, and platform composition.
-**Proposed strategic sequence (not qualified):** Enterprise Foundation → [Integrax Intelligence](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) (INTELLIGENCE-X, cross-domain capability) → Product & Application Ecosystem.
+**Ratified strategic sequence (architecture under OD-INTELLIGENCE-01; runtime qualification not established):** Enterprise Foundation → [Integrax Intelligence](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) (INTELLIGENCE-X, cross-domain capability) → Product & Application Ecosystem.
 
 ---
 
@@ -154,9 +154,9 @@ Potential adopter or sponsor profiles include:
 - an enterprise product team building a specialized governed AI application; and
 - an integrator or solution engineering group delivering repeated customer-specific AI applications.
 
-### LKW as the current product wedge
+### LKW as the earlier reference application
 
-LKW is the current product path used to test this thesis. It exercises whether a reusable governed foundation can support a concrete, understandable workflow: approved knowledge → grounded Ask → source and evidence → persistence and reviewability.
+LKW is the earlier reference application used to test this thesis. It exercises whether a reusable governed foundation can support a concrete, understandable workflow: approved knowledge → grounded Ask → source and evidence → persistence and reviewability.
 
 LKW also serves as the **reference application** for the bounded **Governed Evidence Decision Proof** - demonstrating governed answer admissibility over controlled live organizational evidence through real runtime and HTTP paths, with policy-derived obligations, execution-time authority, temporal rules, and persisted structural proof. Validation is bounded to Docker-backed organizational services and controlled live providers; it is not external SaaS validation. See the [Governed Evidence Decision Proof](../../../applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md) and [PROOFS.md](../proofs/PROOFS.md).
 
@@ -240,7 +240,7 @@ Intergrax may coexist with model providers, retrieval systems, integration tools
 
 | Item | Public role | Status | Notes |
 | ---- | ----------- | ------ | ----- |
-| **LKW** | **Active reference product** | **PARTIAL** | **Backend Product Alpha / MVP** - bounded product workflows; see product tour and platform proof paths. |
+| **LKW** | **Earlier reference application** | **PARTIAL** | **Backend Product Alpha / MVP** - bounded product workflows; see product tour and platform proof paths. |
 | **Token Optimization** | **Featured platform-capability proof** | **PARTIAL** | Implemented deterministic mechanisms; bounded executable offline smoke proof. Manual vLLM prefix-cache evidence is separate - no public_evidence_eligible vLLM proof_id today. |
 
 **Evidence and detail:** [LKW Platform Proof](../../../applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) · [Token Optimization guide](../capabilities/token_optimization/README.md) · [PROOFS.md](../proofs/PROOFS.md)
