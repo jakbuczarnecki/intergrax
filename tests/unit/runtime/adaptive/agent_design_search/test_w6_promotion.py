@@ -54,6 +54,7 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     InMemoryProfileActivePointerStore,
     ProfileActivePointerStore,
     SQLiteProfileActivePointerStore,
+    effective_active_pointer,
 )
 from intergrax.runtime.adaptive.profile_version_store import (
     InMemoryProfileVersionStore,
@@ -158,8 +159,11 @@ class _World:
         return operation
 
     def active(self) -> str:
-        pointer = self.pointers.get_pointer(
-            tenant_id="tenant-a", task_class="merge-lab", artifact_type=ProfileArtifactType.ORCHESTRATION
+        pointer = effective_active_pointer(
+            self.pointers,
+            task_class="merge-lab",
+            artifact_type=ProfileArtifactType.ORCHESTRATION,
+            **_SCOPE,
         )
         assert pointer is not None
         return pointer.active_version_id
