@@ -23,6 +23,7 @@ from intergrax.runtime.task.worker_payload import (
     decode_execution_request,
     encode_execution_request,
 )
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from testing_support.admitted_root_governance_identity import (
     lab_admitted_root_governance_identity_for_task,
 )
@@ -50,6 +51,7 @@ def _echo_celery_stack(*, wait_for_result: bool = True):
         task_always_eager=True,
         kv_store=DispatcherTestKVStore(),
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+        idempotency_store=InMemoryIdempotencyStore(),
         production_mode=False,
     )
     queue = CeleryTaskQueue(app)
@@ -202,6 +204,7 @@ def test_worker_checkpoint_resume_via_queue_payload(tmp_path) -> None:
         task_always_eager=True,
         kv_store=DispatcherTestKVStore(),
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
+        idempotency_store=InMemoryIdempotencyStore(),
         production_mode=False,
     )
     queue = CeleryTaskQueue(app)
