@@ -14,7 +14,7 @@ acceptance, certification or disposition; no tests rerun.
 
 ## Lifecycle state
 
-in_review
+quality_gate
 
 ## Write set
 
@@ -24,3 +24,6 @@ in_review
 ## Review
 
 pending
+
+Review: PASS @ 0ccb06654e5e6d06affc178cfa5da116771f6857
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
