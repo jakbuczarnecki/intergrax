@@ -49,7 +49,7 @@ class _FakeSandboxHost:
 
 def _no_llm_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
     # Composition under test needs no model; the optional adapter resolution is stubbed out.
-    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env: None)
+    monkeypatch.setattr(environment_wiring, "resolve_optional_environment_llm_adapter", lambda env, **_: None)
 
 
 def _bare_env(profile_id: str, mode: ExecutionMode) -> ApplicationEnvironmentProfile:
