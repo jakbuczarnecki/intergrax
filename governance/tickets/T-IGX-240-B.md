@@ -8,6 +8,9 @@ Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
 Draft preparation annex for II-W0-06 (adopts, executes and closes nothing) and a drift-check note appended to the
 II-W1-01 inventory. No gate, closure count, plan file, canonical Intelligence document or existing proposal changes.
 
+Follow-up after a second check: correct the annex predecessor sets (scoped SEF consumption, `GATE-SEF-CONSUME`
+C-SEF tension) and record the limits of the cycle-check counts.
+
 ## Write set
 
 - `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-06_PREPARATION_ANNEX.md`

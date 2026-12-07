@@ -1,10 +1,11 @@
 # Scenario Factory — delivery plan (multi-layer feature)
 
-**Candidate roadmap set (not accepted):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
 **Architecture pair:** [architecture/SCENARIO_FACTORY.md](../architecture/SCENARIO_FACTORY.md)
-**SSOT:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12; approval scope W0–W2)
-**Campaign dossier (authoritative WBS, gaps, SHA ladder, traceability):** [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md)
+**SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record)
+**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12; approval scope W0–W2), superseded as a plan from then; "SSOT" citations below point to it and are historical.
+**Campaign dossier (historical WBS, gaps, SHA ladder, traceability snapshots):** [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md)
 **Workstream documents (on demand):** `../../maintainers/qualification/scenario_factory_x/` — research, inventory, design drafts, UX, IDE walkthrough (created by T-IGX-037-B..E; kept in the dossier, outside the PDC closed-world doc scan, per operator amendment 2026-11-12)
 
 Do not duplicate the WBS here — edit the dossier files only.
@@ -44,7 +45,7 @@ Architecture hub: [`INTEGRAX_INTELLIGENCE.md`](../architecture/INTEGRAX_INTELLIG
 
 | Gate | Opens | Conditions (SSOT) |
 |---|---|---|
-| **GATE-SFX-ENTRY** | W3+ | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05/09/14 signed; inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed (§10) |
+| **GATE-SFX-ENTRY** | W3+ | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted (OD-SFX-06); OD-SFX-05/09/14 signed; inventory re-pinned at `FREEZE_CERTIFICATION_SHA`; GEN set sealed (§10); PF-3 and PF-4 settled ([roadmap definition](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md), which governs) |
 | **GATE-SEF-CONSUME** | SFX-P8-03; agentic runs in W7 | ADR-SEF-001 Accepted; OD-SEF-04 resolved; CON-N-01..05 and CON-E-01/02/04/05 implemented; SEF GATE-SEF-FULL passed; SEF scoped B6 (T-P12-003) on consumed mechanisms; OD-SFX-10 signed; SFX registered as SEF intake consumer (§3.3) |
 | **GATE-SFX-FULL** | SFX closure (W8) | REF-1..3 and the GEN set verified end to end in `AGENTIC_ENGINEERING` mode on Accepted and certified SEF-X mechanisms; HO-1..7 green; network restriction on agentic engineering (C-SEF-02) (§3.1, §11) |
 

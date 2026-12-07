@@ -1,10 +1,10 @@
-# SCENARIO-FACTORY-X — campaign index (SSOT hub)
+# SCENARIO-FACTORY-X — campaign index
 
-**Candidate roadmap set (not accepted):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** This SFX roadmap set is a CANDIDATE and is not accepted. [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1 with the section 18 R2 overlay) remains the only normative SFX master plan until this set has passed the required qualification and the Operator has explicitly accepted it. The acceptance record must, in the same change, mark the master plan as superseded, so that two normative master plans never exist. Until then, where the two differ, the master plan governs.
+**SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
 **Stage ID:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory
 **Roadmap status:** `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`
-**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) — Revision R1, operator-approved 2026-11-12; approval scope W0–W2
+**Master plan:** [`SFX-MASTER-PLAN.md`](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) — Revision R1, operator-approved 2026-11-12; approval scope W0–W2; superseded as a plan from the activation above
 **Product vision and implementation handoff (documentation-only):** [SFX_IMPLEMENTATION_HANDOFF.md](./SFX_IMPLEMENTATION_HANDOFF.md) — implementation-facing navigation map for R1 + adopted R2; **not** `PRE_IMPLEMENTATION_READY` or implementation authorization
 **Original R2 strategic blueprint (archived input, not canonical):** [INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md](./r2/research/INTEGRAX_SFX_R2_STRATEGIC_BLUEPRINT_2026-11-23.md) — the historical 2026-11-23 proposal, with adopted semantics governed by master plan §18
 **Base pin:** `eadb1c2116feb0a2090b234a36fd4182bd6ace8d` (`origin/development`)
@@ -17,6 +17,8 @@
 **Tickets:** [`T-IGX-037-A`](../../../../../governance/tickets/T-IGX-037-A.md) · [`T-IGX-037-B`](../../../../../governance/tickets/T-IGX-037-B.md) · [`T-IGX-037-C`](../../../../../governance/tickets/T-IGX-037-C.md) · [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) · [`T-IGX-037-E`](../../../../../governance/tickets/T-IGX-037-E.md) · [`T-IGX-070-A`](../../../../../governance/tickets/T-IGX-070-A.md)
 
 ## Authority map (one SSOT per concern)
+
+Historical map of the dossier. From activation, what binds is fixed only by the [source register](../SCENARIO_FACTORY_SOURCE_REGISTER.md).
 
 | Concern | SSOT artifact |
 | --- | --- |
@@ -69,7 +71,7 @@ Scheduled decisions OD-SFX-05..14 have no record yet (master plan §16). OD-SFX-
 | P2 | W1 | ADR-SFX-001..006 (Proposed), contract schema drafts, canonicalization, metrics, gap analysis | T-IGX-037-C | **Published** — PR #486, merge `9a1dee280`. ADR-SFX-001..006 stay `Proposed`; 17 JSON schemas |
 | P3 | W2 | UX design, prototype, usability protocol, GEN set seal (human round 0 removed from the pre-freeze closure by OD-SFX-21) | T-IGX-037-D | **Published** — PR #487, merge `c323dbd41`; corrections PR #493 and #500. Usability protocol: every result field `NOT_RUN`. GEN seal states integrity, not confidentiality |
 | P4 | W2 / W3 | P4-A01/A02 proposal-only IDE toolkit v0 (W2); P4-B01/B02 generator + role registry (W3) | T-IGX-037-E (A01/A02); TBD (post-freeze) for B01/B02 | A: **Published** — PR #487 plus corrections PR #493, #496 (`3f7cb7ea1`) and #498 (`c7a3ba858`); dry run `DRY_RUN_COMPLETE_WITH_FINDINGS`; operator walkthrough of toolkit v0 still open; B: **Blocked** (GATE-SFX-ENTRY) |
-| GATE-SFX-ENTRY | — | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted; OD-SFX-05/09/14 signed; inventory re-pinned; GEN set sealed | — | **Not met** |
+| GATE-SFX-ENTRY | — | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted; OD-SFX-05/09/14 signed; inventory re-pinned; GEN set sealed; PF-3 and PF-4 settled ([roadmap definition](../SCENARIO_FACTORY_ROADMAP.md), which governs) | — | **Not met** |
 | P5 | W3 | Tier-2 package, contracts, canonicalizer, persistence adapters, Tier-3 host, service + CLI v0 | TBD (post-freeze) | **Blocked** (ARCH-FREEZE, GATE-SFX-ENTRY) |
 | P6 | W4 | Discovery agent, spec author + validator, session resume | TBD (post-freeze) | **Blocked** |
 | P7 | W4 | Resolver, blueprint/profile composer, integration setup, semantic diff | TBD (post-freeze) | **Blocked** |

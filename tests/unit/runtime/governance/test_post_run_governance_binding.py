@@ -121,10 +121,19 @@ def test_every_non_pass_is_a_failure(store, kwargs, override, expected) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("rule", ["max_total_tokens", "max_llm_call_delta", "min_tool_calls", "max_steps"])
+@pytest.mark.parametrize("rule", ["max_total_tokens", "max_llm_call_delta", "min_tool_calls"])
 def test_rules_needing_replay_steps_are_rejected(store, rule) -> None:
     with pytest.raises(PostRunGovernanceBindingError, match=rule):
         PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig(**{rule: 1}))
+
+
+@pytest.mark.parametrize(("recorded_steps", "refused"), [(0, True), (2, False)])
+def test_max_steps_without_step_evidence_is_refused(store, recorded_steps, refused) -> None:
+    binding = PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig(max_steps=5))
+
+    failure = _reason(binding, record_run_trace=lambda: recorded_steps)
+
+    assert (failure == "post-run governance: no step evidence for max_steps") is refused
 
 
 @pytest.mark.unit

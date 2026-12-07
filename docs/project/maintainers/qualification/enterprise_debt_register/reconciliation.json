@@ -192,19 +192,18 @@
   "vocabulary_ids": 55,
   "vocabulary_file": "owner_vocabulary.proposed.json",
   "vocabulary_status": "CONFIRMED (DP-47 option a; addendum 4 of eqo_a_remediation/OPERATOR_ANSWERS_CODE_WAVE_TRANSCRIPTION.md, 2026-11-17)",
-  "vocabulary_confirmation_scope": "DP-47 vocabulary CONFIRMED (2026-11-17) + OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B): 821 SINGLE_PROPOSED + 120 gap rows set to owner_status=CONFIRMED (941 total); 132 OPERATOR_ONLY preserved; accountable_person remains null on all 1073 rows",
+  "vocabulary_confirmation_scope": "DP-47 vocabulary CONFIRMED (2026-11-17) + OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B): 821 SINGLE_PROPOSED + 120 gap rows set to owner_status=CONFIRMED (941 total); 132 OPERATOR_ONLY preserved until EC-14 D1 (2026-12-07, T-IGX-245-A), which confirmed them (1073 total); accountable_person remains null on all 1073 rows",
   "rows_by_owner_vocabulary_status": {
    "CONFIRMED": 1073
   },
-  "rows_owner_status_confirmed": 941,
+  "rows_owner_status_confirmed": 1073,
   "rows_by_owner_status": {
-   "OPERATOR_ONLY": 132,
-   "CONFIRMED": 941
+   "CONFIRMED": 1073
   },
   "rows_with_owner_ref": 1073,
   "rows_without_owner_ref": 0,
   "rows_with_accountable_person": 0,
-  "owner_status_note": "the merged schema enum has no value PROPOSED_UNCONFIRMED; SINGLE_PROPOSED / SHARED_UNRESOLVED / OPERATOR_ONLY were the initial proposed values alongside owner_vocabulary_status=CONFIRMED (DP-47, 2026-11-17). Under OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B, EQO-E-03), 941 rows (821 SINGLE_PROPOSED + 120 gap mappings) were updated to owner_status=CONFIRMED while 132 OPERATOR_ONLY rows remain preserved and accountable_person stays null on all 1073 rows.",
+  "owner_status_note": "the merged schema enum has no value PROPOSED_UNCONFIRMED; SINGLE_PROPOSED / SHARED_UNRESOLVED / OPERATOR_ONLY were the initial proposed values alongside owner_vocabulary_status=CONFIRMED (DP-47, 2026-11-17). Under OP-EC-01 / OD-EQO-09=A (2026-11-26, T-IGX-090-B, EQO-E-03), 941 rows (821 SINGLE_PROPOSED + 120 gap mappings) were updated to owner_status=CONFIRMED while 132 OPERATOR_ONLY rows remain preserved and accountable_person stays null on all 1073 rows. Operator decision EC-14 D1 (2026-12-07, T-IGX-245-A; README section 11): the 132 OPERATOR_ONLY rows are confirmed with owner OPERATOR, so all 1073 rows are CONFIRMED.",
   "unmapped_owner_raw": [
    "Docs governance / feature owners",
    "Feature doc owners",
@@ -264,7 +263,8 @@
    "tbd": 482
   },
   "rows_by_lifecycle": {
-   "INGESTED": 1073
+   "INGESTED": 878,
+   "TRIAGED": 195
   },
   "rows_by_current_head_status": {
    "UNKNOWN": 215,

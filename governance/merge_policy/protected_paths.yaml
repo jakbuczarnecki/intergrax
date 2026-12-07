@@ -36,12 +36,21 @@ mandate_mergeable:
   - .github/workflows/boundary-gates.yml
   - .github/workflows/rag-guard.yml
   - .github/workflows/llm-adapters-guard.yml
+  # T-IGX-285-A: root surfaces of a package. Only dependency, version and description changes of pyproject.toml and
+  # uv.lock changes without a new source are agent-mergeable; the rest stays with the Operator.
+  - README.md
+  - testing_support/
+  - pyproject.toml
+  - uv.lock
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:
   - tests/unit/governance/
   - "**/conftest.py"
   - conftest.py
+  # T-IGX-285-A: these two steer every pytest run (collection, temp roots); a file entry beats testing_support/ above.
+  - testing_support/pytest_temp_plugin.py
+  - testing_support/pytest_temp_root.py
   - docs/*delegation*
   - docs/*decision_register*
   - docs/*/operator_decisions/*

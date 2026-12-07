@@ -958,7 +958,7 @@
       "path": "intergrax/agent_distribution/admin_service.py",
       "signal": "source.contains:adapter",
       "class": "TRANSLATION_ONLY",
-      "evidence_line": 194,
+      "evidence_line": 210,
       "evidence_text": "from intergrax.llm_adapters.contracts.llm_profile import LLMProfile",
       "classification": "heuristic hit, not a compatibility shim"
     },

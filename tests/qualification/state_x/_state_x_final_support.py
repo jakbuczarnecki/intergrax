@@ -463,7 +463,7 @@ TENANT_ISOLATION_AUDIT_FINAL: Final[TenantIsolationAuditFinal] = TenantIsolation
     fail_closed_behavior=True,
     adversarial_evidence=(
         "test_r3_r2_q12_tenant_isolation",
-        "test_r3_r2_q18_same_key_cross_tenant_compensation_isolation",
+        "test_r3_r2_q18_compensation_tenant_isolation",
         "test_r4_r1_worker_recovery_cross_tenant_checkpoint_denied",
         "test_r6_q29_cross_tenant_resume_denied",
         "test_r6_q30_cross_tenant_retry_keying",

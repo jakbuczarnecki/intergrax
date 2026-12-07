@@ -75,6 +75,7 @@ def build_host_task_execution(
         _root_child_work_ingress=root_child_work_ingress,
         _post_run_governance=nexus_loop.post_run_governance,
         _governance_evidence_recorder=nexus_loop.governance_evidence_recorder,
+        _trace_store=nexus_loop.trace_store,
     )
 
 

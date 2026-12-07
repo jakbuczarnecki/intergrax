@@ -154,6 +154,9 @@ from intergrax.agent_distribution.package_attestation import (
 )
 from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
 from intergrax.agent_distribution.resolver import DependencyResolver
+from intergrax.agent_distribution.revision_trust_admission import (
+    assert_revision_packages_trust_admissible,
+)
 from intergrax.agent_distribution.roster import (
     EffectiveRoster,
     ManifestDefaultAgentDeclaration,
@@ -2140,30 +2143,15 @@ class AgentPlatformAdminService:
         coordinator, revocation-state, policy and time sources. Unlike the build-time check,
         an enabled entry without an installation or without a trust record is a denial.
         """
-        roster = self._effective_roster_authority.require_for_revision(revision)
-        policy = self._package_trust_policy_source()
-        evaluated_at = self._package_trust_evaluation_time_source()
-        revocation_state = self._package_trust_revocation_state_source()
-        for entry in roster.entries:
-            if not entry.effective_enablement:
-                continue
-            installation = (
-                self._installation_store.get_installation(entry.active_installation_id)
-                if entry.active_installation_id is not None
-                else None
-            )
-            if installation is None or installation.trust_record is None:
-                raise AgentPackageTrustError(
-                    "enabled roster entry lacks an installation trust record",
-                    reason_code=AgentPackageTrustReasonCode.MISSING_REQUIRED_EVIDENCE.value,
-                )
-            self._package_trust_coordinator.assert_install_admission(
-                trust_record=installation.trust_record,
-                package_identity=installation.package_identity,
-                revocation_state=revocation_state,
-                policy=policy,
-                evaluated_at=evaluated_at,
-            )
+        assert_revision_packages_trust_admissible(
+            revision,
+            roster_authority=self._effective_roster_authority,
+            installation_store=self._installation_store,
+            coordinator=self._package_trust_coordinator,
+            policy=self._package_trust_policy_source(),
+            evaluated_at=self._package_trust_evaluation_time_source(),
+            revocation_state=self._package_trust_revocation_state_source(),
+        )
 
     def _assert_runtime_revision_trust_admission(
         self,

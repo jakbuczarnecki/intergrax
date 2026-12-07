@@ -1,6 +1,6 @@
 <!--
 © Artur Czarnecki. All rights reserved.
-Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.
+Intergrax is proprietary, source-visible software. No general use license is granted. See [LICENSE](../../../LICENSE).
 See LICENSE for permitted evaluation, collaboration, and contribution use.
 -->
 
@@ -272,7 +272,7 @@ Use [PROOFS.md](PROOFS.md) for implementation status, bounded verification, part
 | --- | --- |
 | [README](../../../README.md) | First contact - Scenarios, Products, Platform entry points |
 | [PROOFS.md](PROOFS.md) | Public evidence-and-claims dashboard |
-| [LKW Product Tour](../../../applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) | Active reference product walkthrough |
+| [LKW Product Tour](../../../applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) | Earlier reference application walkthrough |
 | [LKW Quick Start](../../../applications/local_workspace_application/docs/product/QUICKSTART.md) | Runnable product evaluation path |
 | [Architecture Overview](../architecture/ARCHITECTURE_OVERVIEW.md) | Platform architecture mental model |
 | [Platform Proof Library (maintainers)](../../../platform_proofs/README.md) | Technical proof infrastructure and authoring |

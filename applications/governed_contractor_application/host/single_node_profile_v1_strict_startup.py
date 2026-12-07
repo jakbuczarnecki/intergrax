@@ -26,6 +26,7 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionServingEnvironment,
     StrictProductionServingSession,
 )
+from intergrax.applications._shared.strict_serving_package_trust import StrictServingPackageTrust
 
 from governed_contractor_application.host.sqlite_governed_external_work_host_store_bundle import (
     SQLiteGovernedExternalWorkHostStoreBackend,
@@ -44,6 +45,7 @@ def open_gca_strict_production_serving_session_from_single_node_production_profi
     missing_continuation_file_policy: MissingContinuationFilePolicy = "fail",
     application_composition: AgentCapabilityApplicationComposition | None = None,
     env: EnvReader | None = None,
+    serving_package_trust: StrictServingPackageTrust | None = None,
 ) -> tuple[
     StrictProductionServingSession,
     SQLiteGovernedExternalWorkHostStoreBackend,
@@ -55,8 +57,8 @@ def open_gca_strict_production_serving_session_from_single_node_production_profi
     then open the sanctioned GCA strict production serving session.
 
     The shared strict launcher refuses a lab package-trust composition. Without an
-    ``application_composition`` (the shipped serve-only path) reconciled ACTIVE state can be
-    served, but activation is refused.
+    ``application_composition`` (the shipped serve-only path) reconciled ACTIVE state is served
+    only after a trust re-check over ``serving_package_trust``, and activation is refused.
     """
     config, storage, writer_hold = load_validate_and_admit_single_node_production_profile_v1_from_env(
         env=env,
@@ -71,6 +73,7 @@ def open_gca_strict_production_serving_session_from_single_node_production_profi
             activation_intent=activation_intent,
             missing_continuation_file_policy=missing_continuation_file_policy,
             application_composition=application_composition,
+            serving_package_trust=serving_package_trust,
         )
     except BaseException:
         writer_hold.release()

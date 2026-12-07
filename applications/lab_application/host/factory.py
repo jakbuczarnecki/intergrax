@@ -46,10 +46,9 @@ from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecut
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
 
 from lab_application.host.agent_builders import build_lab_agent_builders
-from lab_application.host.integration_wiring import LabIntegrationWiring
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.host.tool_wiring import wire_lab_tools
-from lab_application.host.wiring import bootstrap_lab_integration_wiring
+from lab_application.host.wiring import LabIntegrationWiring, bootstrap_lab_integration_wiring
 from lab_application.manifest import build_lab_manifest
 from lab_application.serving.fastapi_router import mount_lab_routes
 

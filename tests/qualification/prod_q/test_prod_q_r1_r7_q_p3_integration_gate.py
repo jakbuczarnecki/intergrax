@@ -192,6 +192,7 @@ def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> No
         governance=governance,
         deployment_adapter=adapter,
         composition_builder=composition_builder,
+        application_composition=d4._qualification_application_composition(storage.agent_distribution_db.parent),
         missing_continuation_file_policy="empty",
     )
     try:
