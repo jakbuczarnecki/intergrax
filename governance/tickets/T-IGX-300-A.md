@@ -12,7 +12,7 @@ No production activation and no other owner's authority. `search_controller.py` 
 
 ## Lifecycle state
 
-in_progress
+quality_gate
 
 ## Write set
 
@@ -83,3 +83,6 @@ PR 1138 at 8c95e2648: FAIL. Fixed: a superseded rollback now needs proof that it
 applied, and a tenant rollback accepts an already active previous version.
 
 Review of the fixes: pending.
+
+Review: PASS @ 9181b73033a8fbc700f0fe474a3e579c5aa04cd5
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
