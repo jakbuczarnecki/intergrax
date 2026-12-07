@@ -83,6 +83,7 @@ class RuntimeEventReaderClassificationEvidence(str, Enum):  # noqa: UP042 - keep
     RUNTIME_INGESTION_EVENT_FACTORY = "runtime_ingestion_event_factory"
     RUNTIME_LLM_CALL_EVENT_FACTORY = "runtime_llm_call_event_factory"
     RUNTIME_PLANNER_EVENT_FACTORY = "runtime_planner_event_factory"
+    RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER = "runtime_queue_lifecycle_event_recorder"
     PLATFORM_SIGNAL_EVENT_FACTORY = "platform_signal_event_factory"
     PLATFORM_SPINE_SIGNAL_EVENT_FACTORY = "platform_spine_signal_event_factory"
     TRACE_BRIDGE_RUNTIME_EVENT_FACTORY = "trace_bridge_runtime_event_factory"
@@ -109,6 +110,7 @@ _NON_PERSISTED_CONSTRUCTION_EVIDENCE: Final = frozenset(
         RuntimeEventReaderClassificationEvidence.RUNTIME_INGESTION_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.RUNTIME_LLM_CALL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.RUNTIME_PLANNER_EVENT_FACTORY,
+        RuntimeEventReaderClassificationEvidence.RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER,
         RuntimeEventReaderClassificationEvidence.PLATFORM_SIGNAL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.PLATFORM_SPINE_SIGNAL_EVENT_FACTORY,
         RuntimeEventReaderClassificationEvidence.TRACE_BRIDGE_RUNTIME_EVENT_FACTORY,
@@ -200,6 +202,11 @@ _CONSTRUCTOR_POSITIVE_EVIDENCE_RULES: Final = (
         "runtime/events/planner_events.py",
         "record_plan_failed",
         RuntimeEventReaderClassificationEvidence.RUNTIME_PLANNER_EVENT_FACTORY,
+    ),
+    (
+        "runtime/events/queue_lifecycle.py",
+        "record_queue_lifecycle_event",
+        RuntimeEventReaderClassificationEvidence.RUNTIME_QUEUE_LIFECYCLE_EVENT_RECORDER,
     ),
     (
         "runtime/events/signals.py",
