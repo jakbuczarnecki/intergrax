@@ -92,6 +92,14 @@ def _clean_self_check(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(am, "self_check", lambda run, root=am.REPO: [])
 
 
+def test_success_line_prints_the_full_new_head_sha(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sha = _head(repo)
+    run = Fake(repo, sha)
+    assert review_record.record(run, 7, TICKET, sha, REVIEWER, "ready_for_audit") == 0
+    commit = run.pushed[0].split(":", 1)[0]
+    assert len(commit) == 40 and capsys.readouterr().out.rstrip().endswith(f": {commit}")
+
+
 def test_records_a_ticket_only_commit_on_top_of_the_reviewed_head(repo: Path) -> None:
     sha = _head(repo)
     run = Fake(repo, sha)

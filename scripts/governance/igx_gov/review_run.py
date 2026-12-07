@@ -180,7 +180,12 @@ def review_run(
         proof.mkdir(parents=True, exist_ok=True)
         (proof / "result.json").write_text(out, encoding="utf-8")
         if code != 0:
-            raise am.ToolError(f"claude exited {code}: {err.strip()[:300]}")
+            try:
+                failed = json.loads(out)
+            except ValueError:
+                failed = None
+            result = str(failed.get("result") or "")[:300] if isinstance(failed, dict) else ""
+            raise am.ToolError(f"claude exited {code}: {err.strip()[:300]} {result}".rstrip())
         try:
             data = json.loads(out)
         except ValueError as exc:
