@@ -10,30 +10,27 @@ from typing import TYPE_CHECKING
 from intergrax.contracts.canonical_inner_governance import (
     CanonicalInnerExecutionGuardPort,
 )
+from intergrax.contracts.dependency_concurrency_admission import (
+    DependencyConcurrencyAdmissionConfiguration,
+)
 from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
     ExecutionTerminalOutcomeByExecutionIdStore,
 )
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvoker,
 )
-from intergrax.contracts.dependency_concurrency_admission import (
-    DependencyConcurrencyAdmissionConfiguration,
-)
+from intergrax.contracts.execution_deadline.clock import UtcClockPort
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
-from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-    materialize_tool_dependency_attempt_boundary,
-)
-from intergrax.contracts.execution_deadline.clock import UtcClockPort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
-from intergrax.runtime.execution.deadline_authority.system_clocks import SystemUtcClock
 from intergrax.runtime.agent_governance.authorization_boundary import (
     AgentRuntimeGovernanceBoundary,
 )
 from intergrax.runtime.execution.continuation.composition import (
     ExecutionEngineContinuationDependencies,
 )
+from intergrax.runtime.execution.deadline_authority.system_clocks import SystemUtcClock
 from intergrax.runtime.execution.suspended_operation.composition import (
     validate_production_suspended_operation_wiring,
     wire_default_suspended_operation_codec_registry,
@@ -43,6 +40,9 @@ from intergrax.runtime.execution.suspended_operation.composition import (
 from intergrax.runtime.execution.suspended_operation.reentry_coordinator import (
     ExecutionSuspendedWorkReentryCoordinator,
 )
+from intergrax.runtime.long_running.persistence_contract import (
+    TaskCheckpointPersistence,
+)
 from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
     InternalOrchestrationContinuation,
 )
@@ -50,20 +50,20 @@ from intergrax.runtime.nexus.tools.continuation_aware_catalog_tool_host import (
     ContinuationAwareCatalogToolHost,
     ContinuationAwareCatalogToolHostDependencies,
 )
-from intergrax.runtime.long_running.persistence_contract import (
-    TaskCheckpointPersistence,
-)
 from intergrax.runtime.nexus.tools.nexus_execution_bound_catalog_tool_invoker import (
     NexusExecutionBoundCatalogToolInvoker,
 )
 from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
     build_production_runtime_tool_invoker,
 )
+from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
+from intergrax.runtime.sandbox.isolation_gate import SandboxAvailabilityProvider
 from intergrax.runtime.tools.idempotency_pre_effect_coordinator import (
     IdempotencyPreEffectCoordinator,
 )
-from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
-from intergrax.runtime.sandbox.isolation_gate import SandboxAvailabilityProvider
 from intergrax.runtime.tools.scope_policy import ToolScopePolicy
 from intergrax.tools.durable_invocation_wiring_binding_resolver import (
     DurableToolInvocationWiringBindingResolver,
@@ -99,8 +99,7 @@ def build_execution_bound_catalog_tool_composition(
     document_store: ConditionalDocumentStore | None,
     continuation_dependencies: ExecutionEngineContinuationDependencies | None,
     reentry_claim_owner_id: str,
-    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver
-    | None = None,
+    durable_wiring_binding_resolver: DurableToolInvocationWiringBindingResolver | None = None,
     task_checkpoint_store: TaskCheckpointPersistence | None = None,
     idempotency_store: IdempotencyStore | None = None,
     tool_executor: ToolExecutor | None = None,
@@ -115,33 +114,36 @@ def build_execution_bound_catalog_tool_composition(
         production_mode=production_mode,
     )
     pre_effect_coordinator = (
-        IdempotencyPreEffectCoordinator(idempotency_store=idempotency_store)
-        if idempotency_store is not None
-        else None
+        IdempotencyPreEffectCoordinator(idempotency_store=idempotency_store) if idempotency_store is not None else None
     )
-    tool_invoker = build_production_runtime_tool_invoker(
-        registry=registry,
-        executor=tool_executor,
-        sandbox_availability=sandbox_availability,
-        agent_runtime_governance=agent_runtime_governance,
-        inner_execution_guard=canonical_inner_execution_guard,
-        meaningful_side_effect_authorization=meaningful_side_effect_authorization,
-        scope_policy=scope_policy,
-        idempotency_store=idempotency_store,
-        pre_effect_coordinator=pre_effect_coordinator,
-        production_mode=production_mode,
-        effect_crash_injection=tool_runtime_effect_crash_injection,
-        dependency_attempt_boundary=dependency_boundary,
-    )
+    try:
+        tool_invoker = build_production_runtime_tool_invoker(
+            registry=registry,
+            executor=tool_executor,
+            sandbox_availability=sandbox_availability,
+            agent_runtime_governance=agent_runtime_governance,
+            inner_execution_guard=canonical_inner_execution_guard,
+            meaningful_side_effect_authorization=meaningful_side_effect_authorization,
+            scope_policy=scope_policy,
+            idempotency_store=idempotency_store,
+            pre_effect_coordinator=pre_effect_coordinator,
+            production_mode=production_mode,
+            effect_crash_injection=tool_runtime_effect_crash_injection,
+            dependency_attempt_boundary=dependency_boundary,
+        )
+    except BaseException:
+        # No invoker exists to own the boundary, so its non-daemon thread is released here.
+        if dependency_boundary is not None:
+            dependency_boundary.begin_shutdown()
+            dependency_boundary.drain_and_close()
+        raise
     shared_utc_clock = utc_clock if utc_clock is not None else SystemUtcClock()
     suspended_store = wire_suspended_execution_operation_store(
         document_store=document_store,
         utc_clock=shared_utc_clock,
     )
     reentry_coordinator: ExecutionSuspendedWorkReentryCoordinator | None = None
-    continuation_aware_dependencies: (
-        ContinuationAwareCatalogToolHostDependencies | None
-    ) = None
+    continuation_aware_dependencies: ContinuationAwareCatalogToolHostDependencies | None = None
     if continuation_dependencies is not None:
         if production_mode:
             validate_production_suspended_operation_wiring(
@@ -150,8 +152,7 @@ def build_execution_bound_catalog_tool_composition(
             )
             if task_checkpoint_store is None:
                 raise RuntimeError(
-                    "STRICT execution requires task_checkpoint_store for "
-                    "agent governance pause projection",
+                    "STRICT execution requires task_checkpoint_store for agent governance pause projection",
                 )
         continuation_aware_dependencies = ContinuationAwareCatalogToolHostDependencies(
             suspended_operation_store=suspended_store,
@@ -173,14 +174,10 @@ def build_execution_bound_catalog_tool_composition(
         production_mode=production_mode,
         continuation_aware_dependencies=continuation_aware_dependencies,
     )
-    if (
-        continuation_dependencies is not None
-        and continuation_aware_dependencies is not None
-    ):
+    if continuation_dependencies is not None and continuation_aware_dependencies is not None:
         if durable_wiring_binding_resolver is None:
             raise RuntimeError(
-                "continuation-aware catalog invocation requires "
-                "durable_wiring_binding_resolver",
+                "continuation-aware catalog invocation requires durable_wiring_binding_resolver",
             )
         host = ContinuationAwareCatalogToolHost(
             tool_invoker=tool_invoker,

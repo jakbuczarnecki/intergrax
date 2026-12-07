@@ -8,6 +8,7 @@ decision record through materialization, and Tier-2 agents take the runtime post
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -223,14 +224,20 @@ def test_profile_disabling_task_memory_is_not_reenabled_by_env(
 
 def test_strict_harness_runtime_refuses_missing_human_store_without_ack(tmp_path: Path) -> None:
     """NT-FC1-20: refused before the loop is returned."""
+    threads_before = set(threading.enumerate())
     with pytest.raises(HumanDecisionPersistenceNotConfiguredError):
         _strict_harness(tmp_path)
+    # A refused build returns no runtime to close, so it must not leave the admission thread behind.
+    assert not [t for t in set(threading.enumerate()) - threads_before if t.name == "dependency-admission-boundary"]
 
 
 def test_strict_harness_runtime_accepts_the_typed_acknowledgement(tmp_path: Path) -> None:
     """Control for NT-FC1-20: the acknowledgement path composes."""
     runtime = _strict_harness(tmp_path, disable_human_decision_persistence=True)
-    assert runtime.environment.execution_mode is ExecutionMode.STRICT
+    try:
+        assert runtime.environment.execution_mode is ExecutionMode.STRICT
+    finally:
+        runtime.close()
 
 
 def test_strict_worker_composition_refuses_missing_persistence() -> None:
@@ -262,8 +269,11 @@ def test_injected_human_decision_store_reaches_tool_wiring_context(tmp_path: Pat
 
     store = create_sqlite_human_decision_store(db_path=tmp_path / "human_decisions.db")
     runtime = _strict_harness(tmp_path, human_decision_store=store)
-    ctx_store = runtime.env_wiring.tool_wiring.wiring_context.human_decision_store
-    assert ctx_store is store
+    try:
+        ctx_store = runtime.env_wiring.tool_wiring.wiring_context.human_decision_store
+        assert ctx_store is store
+    finally:
+        runtime.close()
 
 
 def _policy_bundle() -> ImmutableRuntimePolicyBundle:

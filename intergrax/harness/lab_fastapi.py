@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from fastapi import APIRouter, FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
@@ -14,17 +14,18 @@ from intergrax.applications._shared.harness_host_composition import bootstrap_ha
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.identity_wiring import wire_application_identity
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+from intergrax.applications._shared.workspace_cleanup_wiring import apply_factory_lifespans
+from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
-from intergrax.contracts.execution_identity import mint_task_id
 
 
 class HarnessRunRequestV1(BaseModel):
     tenant_id: str = "lab"
     user_id: str = "lab-user"
-    session_id: Optional[str] = None
+    session_id: str | None = None
     message: str = Field(min_length=1)
     capability: str = Field(min_length=1)
     metadata: dict[str, object] = Field(default_factory=dict)
@@ -32,10 +33,10 @@ class HarnessRunRequestV1(BaseModel):
 
 class HarnessRunResponseV1(BaseModel):
     task_id: str
-    run_id: Optional[str] = None
+    run_id: str | None = None
     state: str
     answer: str = ""
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     metadata: dict[str, object] = Field(default_factory=dict)
 
 
@@ -112,6 +113,7 @@ def create_lab_fastapi_from_runtime(
             registry=runtime.registry,
             prefix=route_prefix,
         )
+    apply_factory_lifespans(app, runtime)
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
     wire_application_identity(
         app,
