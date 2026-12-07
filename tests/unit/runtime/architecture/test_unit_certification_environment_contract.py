@@ -5,10 +5,14 @@
 from __future__ import annotations
 
 import re
+import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "ci"))
+import run_regression_gate_ci as regression_gate  # noqa: E402
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -67,9 +71,7 @@ def _optional_extra_packages(extra_name: str) -> frozenset[str]:
     if extra_name not in optional:
         return frozenset()
     return frozenset(
-        _requirement_distribution_name(requirement)
-        for requirement in optional[extra_name]
-        if requirement.strip()
+        _requirement_distribution_name(requirement) for requirement in optional[extra_name] if requirement.strip()
     )
 
 
@@ -80,9 +82,7 @@ def test_canonical_unit_cert_extra_is_declared() -> None:
 
 def test_unit_cert_extra_covers_required_import_graph() -> None:
     packages = _optional_extra_packages(CANONICAL_EXTRA)
-    missing = sorted(
-        name for name in _REQUIRED_DISTRIBUTIONS if name.casefold() not in packages
-    )
+    missing = sorted(name for name in _REQUIRED_DISTRIBUTIONS if name.casefold() not in packages)
     assert not missing, f"{CANONICAL_EXTRA} missing distributions: {missing}"
 
 
@@ -93,24 +93,28 @@ def test_unit_cert_extra_excludes_forbidden_heavy_integrations() -> None:
 
 
 def test_nightly_regression_gate_syncs_unit_cert_profile() -> None:
-    workflow = (_repo_root() / ".github" / "workflows" / "unit-tests.yml").read_text(
-        encoding="utf-8"
-    )
+    workflow = (_repo_root() / ".github" / "workflows" / "unit-tests.yml").read_text(encoding="utf-8")
     assert _CI_SYNC_PATTERN.search(workflow), (
         "unit-tests.yml gate job must run: uv sync --extra dev-ci --extra dev-unit-cert"
     )
 
 
 def test_unit_cert_documentation_matches_extra_name() -> None:
-    doc_path = (
-        _repo_root()
-        / "docs"
-        / "project"
-        / "maintainers"
-        / "quality"
-        / "UNIT_TEST_CERTIFICATION_ENVIRONMENT.md"
-    )
+    doc_path = _repo_root() / "docs" / "project" / "maintainers" / "quality" / "UNIT_TEST_CERTIFICATION_ENVIRONMENT.md"
     text = doc_path.read_text(encoding="utf-8")
     assert CANONICAL_EXTRA in text
     assert "uv sync --all-extras" in text
     assert "anti-pattern" in text.casefold() or "Anti-pattern" in text
+
+
+def test_governance_tier_job_syncs_vector_qdrant() -> None:
+    workflow = (_repo_root() / ".github" / "workflows" / "unit-tests.yml").read_text(encoding="utf-8")
+    job = workflow.split("\n  gate-governance-tier:\n", 1)[1]
+    job = re.split(r"^  [A-Za-z0-9_-]+:$", job, maxsplit=1, flags=re.MULTILINE)[0]
+    assert "run: uv sync --extra dev-ci --extra vector-qdrant --frozen" in job
+
+
+def test_local_governance_tier_job_syncs_vector_qdrant() -> None:
+    sync = regression_gate._gate_governance_tier_job().steps[0]
+    assert "--extra vector-qdrant" in " ".join(sync.command)
+    assert "--extra vector-qdrant" not in " ".join(regression_gate._uv_sync().command)
