@@ -1,6 +1,6 @@
 ---
 name: igx-devos-package-delivery
-description: Product-first, batch-first delivery for InterGRAX product packages; an Operator mandate authorizes the work and the ticket is only the minimal traceability record. Use when implementing a product package.
+description: Product-first, batch-first delivery for InterGRAX product packages; an Operator mandate (standing M-000 for an Operator chat task) authorizes the work and the ticket is only the minimal traceability record. Use when implementing a product package.
 ---
 
 # Package delivery (mandate authorizes, ticket traces)
@@ -11,9 +11,10 @@ description: Product-first, batch-first delivery for InterGRAX product packages;
 4. Before push: `uv run python -m scripts.governance.igx_gov ticket`.
 5. Update ticket **Lifecycle state** and **Checkpoint** when closing the package.
 
-## Mandate model (the only route for new packages, T-IGX-177-A)
+## Mandate model (T-IGX-177-A; standing mandate T-IGX-012-A)
 
 - A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no per-package approval, delegation or plan published beforehand.
+- Chat task (the Operator orders standard product work in the session): new ticket with `Mandate: governance/mandates/M-000.yaml`, `## Scope` quoting the order (English rendering). Work that needs paths, permissions or budgets beyond M-000, or that a roadmap or another mandate governs, uses that individual mandate or goes to the Operator. Never change a ticket's existing `Mandate:` line.
 - The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
 - One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs `igx_gov merge`; the implementer session never reviews or merges.
 - Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (e.g. `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.

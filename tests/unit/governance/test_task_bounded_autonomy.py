@@ -44,7 +44,7 @@ def _run(script: Path, root: Path, *args: str, payload: dict | None = None, **en
 
 
 def _cli(root: Path, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
-    return _run(GUARD, root, *args, **env)
+    return _run(GUARD, root, *args, payload=None, **env)
 
 
 def _out(done: subprocess.CompletedProcess[str]) -> dict:

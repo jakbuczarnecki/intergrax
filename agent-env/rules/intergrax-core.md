@@ -50,7 +50,7 @@ loading: always
 
 ## Product first
 
-- Working product is the goal; governance serves it. Mandate authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Working product is the goal; governance serves it. Mandate (chat task: `M-000`) authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
 <!-- igx:active:end -->
 
 <!-- igx:active:start -->

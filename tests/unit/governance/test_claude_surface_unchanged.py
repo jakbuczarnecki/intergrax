@@ -98,7 +98,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-177-A (intentional) pass 2: mandate authorizes, package delivery skill, 6dfe7321 -> ff5c8fb7.
     # Activation fix (intentional): mandate work, plan file first, history, ff5c8fb7 -> a35a1ec8.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, a35a1ec8 -> e76b158b.  # noqa: E501
-    "agent-env/rules/intergrax-core.md": "e76b158b044133a5284cc6a4e8a81b0ca006fe05",
+    # T-IGX-012-A (intentional): Product first names the standing mandate M-000 for an Operator chat task, e76b158b -> d1573a95.  # noqa: E501
+    "agent-env/rules/intergrax-core.md": "d1573a95ea9e2f1299ea61011aaa23247b4bfb3b",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
