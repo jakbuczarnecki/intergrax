@@ -26,7 +26,7 @@ Implementer session: local_0dc738d1-e908-4814-a40c-3b93f86c92de
 
 ## Lifecycle state
 
-`quality_gate`
+quality_gate
 
 ## Review
 
