@@ -198,6 +198,7 @@ class ScenarioRuntimeComposition:
     agent_contract_authority: ContractAuthority | None = None
     application_tool_registry: ToolRegistry | None = None
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
+    document_store: Any | None = None
 
     @property
     def terminal_diagnostic_trigger_attached(self) -> bool:
@@ -385,6 +386,7 @@ def rebuild_scenario_runtime_from_composition(
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
+        document_store=composition.document_store,
     )
 
 
@@ -596,6 +598,7 @@ def build_scenario_runtime_from_environment(
         manifest=resolved_manifest,
         agent_contract_authority=agent_contract_authority,
         memory_admission_evidence=memory_admission_evidence,
+        document_store=document_store,
         application_tool_registry=application_tool_registry,
     )
 

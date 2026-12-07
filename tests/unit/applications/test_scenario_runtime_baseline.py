@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from intergrax.applications._shared.memory_provider_admission import MemoryOrgSessionAdmissionError
@@ -41,7 +41,6 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.validation import ValidationResult
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.contracts.vector_store import VectorStore as IntegrationVectorStore
 from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.memory.contracts.provider_admission_evidence import (
     MemoryProviderAdmissionEvidenceContext,
@@ -59,6 +58,7 @@ from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from tests.unit.applications.scenario_runtime_test_support import stub_strict_scenario_backends
 
 from echo.echo_agent import EchoAgent
 
@@ -247,17 +247,7 @@ def _strict_scenario_environment() -> ApplicationEnvironmentProfile:
 
 @pytest.fixture
 def _strict_scenario_backends(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Stub the external vector store, embedding stack and cursor secret; memory admission stays real."""
-    monkeypatch.setattr(
-        "intergrax.rag.vectorstore.bootstrap.integration_vectorstore.resolve",
-        lambda *_args, **_kwargs: MagicMock(spec=IntegrationVectorStore),
-    )
-    monkeypatch.setattr(
-        "intergrax.applications._shared.environment_wiring.resolve_rag_stack_for_memory_wiring",
-        lambda *_args, **_kwargs: None,
-    )
-    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
-    monkeypatch.setenv("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", "scenario-strict-cursor-secret-0123456789")
+    stub_strict_scenario_backends(monkeypatch, tmp_path / "sandbox")
 
 
 def _build_strict_composition(
@@ -292,6 +282,8 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(
 ) -> None:
     evidence = package_gate_memory_admission_evidence()
     composition = _build_strict_composition(tmp_path, memory_admission_evidence=evidence)
+    rebuilt = rewire_scenario_decision_wiring(composition)
+    assert rebuilt.memory_admission_evidence is evidence
     assert composition.orchestration_session.host_execution is not None
     assert composition.memory_admission_evidence is evidence
 

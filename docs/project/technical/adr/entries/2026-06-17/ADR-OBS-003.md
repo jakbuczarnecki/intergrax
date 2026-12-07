@@ -40,6 +40,8 @@ Adopt **layered runtime event identity** on the existing HOS bus:
 
 **Pre-release spine consolidation:** collapse non-lifecycle types (adaptive, capacity, scale, hook detail) into `DOMAIN_SIGNAL` + `platform.*` kinds before v1 publication (OBS-EVOL-9.7).
 
+**Spine budget amendment (T-IGX-188-A):** the publication budget is 59, equal to the member count. The 59th member, `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, is a spine value because the TRACE-X P4-R1 reconstruction authority requires typed, critical-delivery evidence that `DOMAIN_SIGNAL` (best effort) does not give. There is no spare headroom.
+
 ## Consequences
 
 ### Positive

@@ -5,7 +5,6 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -42,7 +41,7 @@ def _legacy_flat_event_payload(event_type: str) -> dict[str, object]:
 
 
 def test_publication_spine_budget_within_target() -> None:
-    assert publication_spine_type_count() <= 58
+    assert publication_spine_type_count() <= 59
     assert_publication_spine_budget()
 
 
