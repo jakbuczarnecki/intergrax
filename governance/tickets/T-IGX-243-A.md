@@ -26,6 +26,7 @@ Executed UAEP steps are collected per run, written to the run trace before evalu
 - `intergrax/runtime/governance/policy_actions.py`
 - `intergrax/runtime/governance/post_run_governance_binding.py`
 - `intergrax/runtime/nexus/nexus_loop.py`
+- `intergrax/runtime/nexus/orchestration/long_running_bridge.py`
 - `intergrax/runtime/nexus/uaep/uaep_executor.py`
 - `intergrax/runtime/replay/trace_replay_bridge.py`
 - `intergrax/runtime/task/task_trace.py`

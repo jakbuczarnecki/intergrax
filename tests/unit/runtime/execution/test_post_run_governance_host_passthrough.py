@@ -25,8 +25,12 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.execution.environment_orchestration_materialization import (
     materialize_host_orchestration_backend,
+)
+from intergrax.runtime.execution.harness_task_execution_port import (
+    build_harness_root_task_execution_port,
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import (
     HostOrchestrationLoopInitSpec,
@@ -42,15 +46,23 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
+    is_resumed_invocation,
 )
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.tracing.sqlite_run_trace_store import SQLiteRunTraceStore
 from intergrax.runtime.nexus.uaep.uaep_executor import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.replay.policy import PolicyDecisionType
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
 from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
-from intergrax.runtime.task.task import Task, TaskState
+from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from intergrax.runtime.task.task_contract import VERDICT_APPROVE
+from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from testing_support.admitted_root_governance_identity import (
+    lab_admitted_root_governance_identity_for_task,
+)
 from testing_support.nexus_hitl_test_agent import NexusBasicHitlTestAgent
 
 pytestmark = pytest.mark.unit
@@ -223,3 +235,59 @@ async def test_resumed_uaep_step_is_counted_and_marks_the_run_resumed() -> None:
 
     assert [step.status for step in collector.steps] == ["finished"]
     assert collector.resumed is True
+
+
+async def test_loop_run_restored_during_intake_is_refused_under_max_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The UAEP replay of a checkpointed step marks the run too; mute it so the intake restore decides alone.
+    monkeypatch.setattr("intergrax.runtime.nexus.uaep.uaep_executor.mark_run_resumed", lambda: None)
+
+    class _AllowService:
+        def evaluate(self, **_: object) -> object:
+            return SimpleNamespace(decision=SimpleNamespace(decision=PolicyDecisionType.ALLOW, reasons=[]))
+
+    agent = NexusBasicHitlTestAgent(extended_human_approval=True)
+
+    def _task(**fields: object) -> Task:
+        return Task(
+            tenant_id="t1",
+            user_id="u1",
+            message="m",
+            agent_id=agent.get_contract().id,
+            context=TaskContext(capability="hitl.basic"),
+            **fields,
+        )
+
+    checkpoints = SQLiteTaskCheckpointStore(db_path=tmp_path / "ckpt.db")
+    registry = AgentRegistry()
+    registry.register(agent)
+    records = SQLiteRunRecordStore(str(tmp_path / "records.db"), tenant_id="t1")
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=checkpoints,
+        notification_adapter=LoggingNotificationAdapter(),
+        trace_store=SQLiteRunTraceStore(tmp_path / "trace.db"),
+        post_run_governance=PostRunGovernanceBinding(_AllowService(), records, ExecutionPolicyConfig(max_steps=5)),
+        production_mode=False,
+    )
+    runner = UnifiedTaskRunner(
+        build_harness_root_task_execution_port(loop),
+        admitted_governance_identity_for_task=lab_admitted_root_governance_identity_for_task,
+    )
+    run_id = mint_run_id()
+    first = _task()
+    first.options.long_running.enabled = True
+    paused = await runner.run_task(first, run_id=run_id)
+    checkpoint = checkpoints.get_latest(paused.task_id, "t1")
+    task = _task(task_id=paused.task_id)
+    task.options.human.response_text = "approve"
+    task.options.human.approver = local_development_approver_evidence(tenant_id="t1", actor_id="u1")
+    assert not is_resumed_invocation(task)
+
+    result = await runner.run_task(task, run_id=run_id, attempt_id=checkpoint.runtime.attempt_id)
+
+    assert paused.state is TaskState.WAITING_FOR_HUMAN
+    assert result.state is TaskState.FAILED
+    assert result.answer == ""
+    assert result.execution_result.errors == ["post-run governance: resumed run cannot be judged by max_steps"]
