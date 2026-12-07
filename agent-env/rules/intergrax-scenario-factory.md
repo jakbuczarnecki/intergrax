@@ -1,11 +1,12 @@
 ---
-description: SCENARIO-FACTORY-X (SFX) invariants for the sfx skills and personas - proposal-only drafts under .tmp/sfx/<slug>/ that follow the sfx.*.v1 schemas, secret_ref only, no runtime, no approval or admission claims
-loading: auto
+description: Scenario Factory (SFX) invariants for the sfx skills and personas - proposal-only drafts under .tmp/sfx/<slug>/ that follow the sfx.*.v1 schemas, secret_ref only, no runtime, no approval or admission claims
+loading: explicit
+toolkit: scenario-factory
 ---
 
 # Intergrax - Scenario Factory (SFX) invariants
 
-Applies whenever an `sfx-*` skill or an SFX persona brief (`agent-env/agents/sfx-*.md`) is in use, or the user asks to design a business scenario with SFX. Authority: SFX master plan R1 §7.7, §7.9, §7.10 and §13; `governance/tickets/plans/PLAN_T-IGX-037-E.md`.
+Explicit-only toolkit rule: load it only when an Operator-assigned task or mandate names this toolkit (an `sfx-*` skill or an SFX persona brief, `agent-env/agents/sfx-*.md`). The task and its cited sources define the scope.
 
 ## Invariants
 
@@ -16,8 +17,8 @@ Applies whenever an `sfx-*` skill or an SFX persona brief (`agent-env/agents/sfx
 5. **Secrets.** Only `secret_ref` strings. Never ask for, copy or store a key, password, token or credential-bearing connection string. If the user pastes one, keep it out of every file and tell the user to rotate it.
 6. **No claims.** Never claim or record approval, certification, sandbox qualification, PROD-Q, production admission, a passed test, or a lifecycle state past `DRAFT`. Approval is a human decision binding outside v0.
 7. **No product edits, no runtime.** Never edit `intergrax/`, `agents/`, `applications/`, `scripts/`, `tests/`, `docs/`, `governance/`, `agent-env/`, `.claude/` or `.cursor/`. Never run `uv`, `python`, `pytest`, the scaffold, a scenario, an executing MCP tool, or a call to an external system.
-8. **Cite owners.** Every platform capability named in a draft or a reply cites its owner path from the capability inventory `docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.json` (fallback: master plan §5 seed, labelled "seed, not re-pinned"). No owner path, no capability. The owner path is extracted from the row's `code_path` by the rule in `sfx-resolve` (step 3).
-9. **STOP before SFX-P5.** Approve, Build, Run, Catalog and Timeline have no v0 path. Say that they need the SFX-P5+ service, CLI and MCP (after ARCH-FREEZE CLOSED and GATE-SFX-ENTRY), name the planned operation, and stop. Never emulate them.
+8. **Cite owners.** Every platform capability named in a draft or a reply cites its owner path from the capability inventory `docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.json` (fallback: the seed the task cites, labelled "seed, not re-pinned"). No owner path, no capability. The owner path is extracted from the row's `code_path` by the rule in `sfx-resolve` (step 3).
+9. **STOP before SFX-P5.** Approve, Build, Run, Catalog and Timeline have no v0 path. Say that they need the SFX-P5+ service, CLI and MCP (not available to this toolkit), name the planned operation, and stop. Never emulate them.
 
 ## Draft conventions (v0, no tooling yet)
 

@@ -47,14 +47,14 @@ def _detectors(root: Path) -> set[str]:
     return {f.detector for f in gate.scan(root)}
 
 
-@pytest.mark.xfail(strict=True, reason="S2 neutralizes agent-env text")
 def test_real_repo_is_neutral() -> None:
     assert [f.render() for f in gate.scan(ROOT)] == []
 
 
-def test_gate_module_does_not_self_trigger() -> None:
-    path = ROOT / "scripts" / "governance" / "roadmap_neutrality.py"
-    assert gate.scan_file(ROOT, path) == []
+def test_gate_module_and_its_test_are_excluded_by_path() -> None:
+    scanned = {p.relative_to(ROOT).as_posix() for p in gate.surfaces(ROOT)}
+    assert "scripts/governance/roadmap_neutrality.py" not in scanned
+    assert "tests/unit/governance/test_roadmap_neutrality.py" not in scanned
 
 
 def test_unknown_new_roadmap_needs_no_ee_change(tmp_path: Path) -> None:
@@ -97,11 +97,11 @@ def test_task_without_roadmap_passes(tmp_path: Path) -> None:
     [
         ("agent-env/rules/r.md", "See docs/project/maintainers/qualification/X_REPORT.md\n", "path"),
         ("agent-env/rules/r.md", "Read coordination/some-domain/0001-a/SPEC.md\n", "path"),
-        ("agent-env/skills/s/SKILL.md", "Decision OD-" + "FOO-01 applies.\n", "decision"),
+        ("agent-env/skills/s/SKILL.md", "Decision OD-FOO-01 applies.\n", "decision"),
         (".cursor/rules/a.mdc", "Wave EC-V3-W01 only.\n", "wave-id"),
         (".claude/agents/a.md", "Requirement ABC-DEF-06 holds.\n", "requirement-id"),
-        ("AGENTS.md", "Program FOO-BAR-" + "X is active.\n", "program-code"),
-        ("AGENTS.md", "Read ZED_" + "ROAD" + "MAP.md first.\n", "artifact"),
+        ("AGENTS.md", "Program FOO-BAR-X is active.\n", "program-code"),
+        ("AGENTS.md", "Read ZED_ROADMAP.md first.\n", "artifact"),
         ("docs/project/technical/devos/D.md", "| Domain | Source |\n|---|---|\n| a | b |\n", "domain-table"),
         ("agent-env/rules/r.md", "Rule for T-IGX-099-A only.\n", "task-scoped"),
         ("agent-env/rules/r.md", "Use T-IGX-100-A D0-3 here.\n", "task-scoped"),
@@ -151,3 +151,15 @@ def test_sync_check_reports_neutrality_finding(monkeypatch: pytest.MonkeyPatch, 
 def test_domain_prefix_is_deterministic_and_generic() -> None:
     assert cfx.domain_prefix("alpha-beta-gamma") == "ABG"
     assert cfx.domain_prefix("solo") == "SS"
+
+
+def test_protocol_heading_waiver_is_exact_and_coordination_only(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    heading = "## 4. ROADMAP PROGRESS & Remaining Work\n"
+    _write(root, "coordination/REPORT_TEMPLATE.md", heading)
+    assert gate.scan(root) == []
+    _write(root, "coordination/REPORT_TEMPLATE.md", "Read ROADMAP PROGRESS first.\n")
+    assert "artifact" in _detectors(root)
+    _write(root, "coordination/REPORT_TEMPLATE.md", "x\n")
+    _write(root, "agent-env/rules/r.md", heading)
+    assert "artifact" in _detectors(root)

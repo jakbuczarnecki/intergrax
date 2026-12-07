@@ -94,7 +94,7 @@ applications/ MAY import from agents/ and intergrax/
 
 # English-only VCS and GitHub
 
-`git commit` subject/body, PR title/body, `gh pr create` text, and merge or PR commentary agents prepare: **English only** (no Polish in version control or GitHub). Operator chat language is separate. EQO and autonomous agents rewrite non-English before push.
+`git commit` subject/body, PR title/body, `gh pr create` text, and merge or PR commentary agents prepare: **English only** (no Polish in version control or GitHub). Operator chat language is separate. Autonomous agents rewrite non-English before push.
 
 # Intergrax Codex adapter policy
 

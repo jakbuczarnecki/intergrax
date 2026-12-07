@@ -2,6 +2,7 @@
 name: sfx-test-plan
 description: SFX Test step (plan only) - drafts scenario_test_plan.v1.json and test_plan_notes.md under .tmp/sfx/<slug>/ with positive, negative, security and adversarial cases and dataset needs; never runs a test (proposal-only, L1).
 disable-model-invocation: true
+toolkit: scenario-factory
 ---
 
 # SFX test plan (Test, plan only)
@@ -39,7 +40,7 @@ Design how the scenario will be proven in a later L2 sandbox: intended behaviour
    - `SECURITY`: at least one case per adversarial class, with the class first in `description`: prompt injection (direct and indirect), tenant crossover, secret leakage (canary `secret_ref` names, never real values), budget exhaustion (tokens, cost, time, steps on every LLM step), retry (idempotent writes, bounded retries, dead-lettering, no duplicate side effects);
    - `PERFORMANCE`: the latency and volume targets from `non_functional`;
    - `EVAL`: quality measured over a labelled dataset: deterministic scoring against labels (for example field accuracy against a truth set), or LLM-judged scoring only with a rubric in the notes. Targets are not fixed here.
-4. `eval_suites`: `suite_id`, `metric` (an id), `target_ref` matching `^OD-SFX-07(:...)?$`. Targets are not fixed here; they reference OD-SFX-07.
+4. `eval_suites`: `suite_id`, `metric` (an id), `target_ref` matching the target-reference pattern of the `sfx.scenario_test_plan.v1` schema. Targets are not fixed here; they reference the eval-target decision that schema names.
 5. Write `test_plan_notes.md` (companion note): per case the oracle (deterministic where possible; LLM-judged only with rubric and reason) and the runner capability with its owner path from the resolution report, or `runner: unresolved`; dataset needs per `fixture_ref` (shape, size, synthetic generation method, provenance, labels; no real personal data, no production extracts); coverage (criteria without a case, adversarial classes without a case); "Schema deviations".
 6. Tell the user the coverage and the gaps. State that no test has run and no result exists.
 

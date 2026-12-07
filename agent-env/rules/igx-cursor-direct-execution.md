@@ -15,7 +15,7 @@ loading: cursor-always
 
 - **Execution** (scope, tests, commit with exactly one `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, local quality gates) is the same regardless of publication mode.
 - **Publication** is selected only by the contract field `PUBLICATION_MODE` (or historical equivalent on an already-authorized integration wave). The label `CHATGPT_DIRECT_IMPLEMENTATION` names a **historical integration contract shape**; it does **not** by itself grant publication authority and is **not** an implicit substitute for `AUTHORIZED_INTEGRATION` when no remote authorization exists.
-- Do not delegate publication that the executor is authorized to perform. A binding Operator-only publication decision (including T-IGX-100-A D0-3 for W4) takes precedence: prepare the exact verified candidate, then hand off only the reserved step. Never bypass hooks, force-push, or use skip variables.
+- Do not delegate publication that the executor is authorized to perform. A binding Operator-only publication decision (recorded in the task, ticket or mandate) takes precedence: prepare the exact verified candidate, then hand off only the reserved step. Never bypass hooks, force-push, or use skip variables.
 
 ## DIRECT_DEVELOPMENT (default)
 

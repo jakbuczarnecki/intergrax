@@ -49,7 +49,7 @@ request, so each 1k trimmed from it is paid once per request, not once per sessi
 5. Connectors and MCP schemas (about 43k, out of repo): not editable here. Operator action, see
    [`TOKEN_ECONOMY.md`](TOKEN_ECONOMY.md).
 
-## Scope decision (OD-3)
+## Scope decision
 
 This ticket does not edit any of the files above. Edits under `agent-env/` go to a follow-up ticket coordinated
 with SDD Recovery, because those files are the single source of truth shared with Cursor and are regenerated

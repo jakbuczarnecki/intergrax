@@ -2,6 +2,7 @@
 name: sfx-session
 description: SFX guided session - runs the Scenario Factory lifecycle step by step with the user, one question at a time, resuming from .tmp/sfx/<slug>/sfx_session_state.v1.json; writes proposal-only L1 drafts and explains which steps are not available before SFX-P5.
 disable-model-invocation: true
+toolkit: scenario-factory
 ---
 
 # SFX session (full lifecycle, IDE toolkit v0)
@@ -47,7 +48,7 @@ This skill loads no persona itself. Each step skill names its brief in `agent-en
    | `IMPROVE` | `sfx-blueprint` (new version) | `scenario_blueprint.v1.json`, `versions/...`, `blueprint_diff.md` |
 
 4. **Between steps.** Ask one question at a time. After each step, show a short summary of what was drafted and the open questions with `blocking_for` `draft` or `build` (rule, Blocking), then ask whether to continue to the next step. Stop and ask when a question with `blocking_for: draft` remains; never design around it. A `build` blocker (for example any `UNRESOLVED` requirement, listed as an `IQ` id) does not stop drafting, but repeat it in every summary and in Present; the drafts are not ready for Approve while it is open.
-5. **Steps without a v0 skill.** Explain the step in two or three lines, name the planned operation, and move on to the next available step. Operation names are not final; they come from the PC-6 operation map (ADR-SFX-004, UX design §7.1).
+5. **Steps without a v0 skill.** Explain the step in two or three lines, name the planned operation, and move on to the next available step. Operation names are not final; they come from the PC-6 operation map (the SFX design's operation map).
 
    | Step | Why not in v0 | Planned door | Plan unit |
    |---|---|---|---|

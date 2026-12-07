@@ -40,4 +40,4 @@ Code review (C4) is category B evidence recorded in the ticket `## Review`; it i
 
 ## Qualification
 
-FRZ-* statuses remain authoritative in `docs/project/maintainers/qualification/` — referenced, not modified, by DCP.
+Program statuses remain authoritative in the qualification records the task cites — referenced, not modified, by DCP.

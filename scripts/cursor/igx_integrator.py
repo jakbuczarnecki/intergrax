@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cursor-only least-privilege GitHub PR integration under an Operator-approved decision.
+"""Cursor-only least-privilege GitHub PR integration under the Operator integration authorization record.
 
 Claude Code does not use this command. The authorized Cursor worker can publish
 and merge only exact-SHA, reviewed, scoped PRs. No unrestricted git/gh proxy.
@@ -18,19 +18,36 @@ from pathlib import Path
 from typing import Any
 
 REPO = "jakbuczarnecki/intergrax"
-DECISION = re.compile(r"^Approved: OD-[A-Z0-9]+(?:-[A-Z0-9]+)*(?: [A-Z0-9])?$")
-DEFAULT_TARGET = "development"
+AUTHORIZATION_PATH = ".cursor/publication/integration_authorization.json"
 REFUSED_TARGETS = frozenset({"main", "master"})
-_INTEGRATION_TARGET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*){0,3}$")
+KINDS = frozenset({"docs", "product"})
 
 
-def target_kind(target: object) -> str | None:
-    """Kind allowed for a target: development takes docs; any other non-protected integration branch takes product."""
-    if not isinstance(target, str) or target in REFUSED_TARGETS or not _INTEGRATION_TARGET.fullmatch(target):
-        return None
-    if ".." in target or target.endswith((".lock", "/", ".")):
-        return None
-    return "docs" if target == DEFAULT_TARGET else "product"
+def parse_authorization(data: Any) -> dict[str, Any]:
+    """Validate the Operator integration authorization record (data, not code). Fail closed."""
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise Blocked("invalid integration authorization record")
+    decision, targets = data.get("operator_decision"), data.get("targets")
+    if not isinstance(decision, str) or not re.fullmatch(r"Approved: \S.*", decision):
+        raise Blocked("invalid integration authorization record")
+    if not isinstance(targets, dict) or not targets:
+        raise Blocked("invalid integration authorization record")
+    for name, kind in targets.items():
+        if not isinstance(name, str) or name in REFUSED_TARGETS or kind not in KINDS:
+            raise Blocked("invalid integration authorization record")
+    return {"operator_decision": decision, "targets": dict(targets)}
+
+
+def load_authorization() -> dict[str, Any]:
+    """Read the Operator authorization record from canonical development (same trust path as check_ticket)."""
+    record = gh_api(f"contents/{AUTHORIZATION_PATH}?ref=development")
+    if not isinstance(record, dict) or record.get("encoding") != "base64":
+        raise Blocked("integration authorization record missing at canonical development")
+    try:
+        data = json.loads(base64.b64decode("".join(record["content"].split())).decode("utf-8"))
+    except (KeyError, ValueError, UnicodeError) as exc:
+        raise Blocked("integration authorization record could not be decoded") from exc
+    return parse_authorization(data)
 
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -65,7 +82,7 @@ PROTECTED = (
     "docs/project/maintainers/qualification/",
 )
 PROTECTED_DOC_NAMES = (
-    "ROAD" + "MAP",
+    "ROADMAP",  # neutrality-allow: protected-document denylist (safety mechanism)
     "OPERATOR_DECISION",
     "FRZ_ACCEPTANCE",
     "IIAC_POLICY_ACTIVATION",
@@ -131,13 +148,14 @@ def valid_path(path: str, kind: str) -> bool:
 
 
 def validate_packet(p: dict[str, Any]) -> None:
-    if not isinstance(p.get("operator_decision"), str) or not DECISION.fullmatch(p["operator_decision"]):
+    auth = load_authorization()
+    if p.get("operator_decision") != auth["operator_decision"]:
         raise Blocked("Operator decision not bound to packet")
-    if target_kind(p.get("target")) is None or p.get("kind") != target_kind(p.get("target")):
+    targets = auth["targets"]
+    if p.get("target") in REFUSED_TARGETS or p.get("target") not in targets or p.get("kind") != targets[p["target"]]:
         raise Blocked("target/kind outside approved integration scope")
     branch = p.get("branch")
-    bad = not isinstance(branch, str) or not BRANCH.fullmatch(branch)
-    if bad or branch == p.get("target") or branch == DEFAULT_TARGET:
+    if not isinstance(branch, str) or not BRANCH.fullmatch(branch) or branch in targets or branch in REFUSED_TARGETS:
         raise Blocked("invalid worker branch")
     for field in ("head_sha", "base_sha"):
         if not isinstance(p.get(field), str) or not SHA.fullmatch(p[field]):
@@ -433,7 +451,7 @@ def merge(p: dict[str, Any]) -> None:
     if not isinstance(number, int) or number <= 0:
         raise Blocked("missing PR number")
     kind = p.get("kind")
-    if kind not in {"product", "docs"}:
+    if kind not in KINDS:
         raise Blocked("invalid integration kind")
     verify_pr(p, number)
     required_checks(number, kind=kind)

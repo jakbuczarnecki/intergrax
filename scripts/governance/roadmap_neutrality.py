@@ -33,23 +33,28 @@ DELIVERY_TREES = (
 # Coordination files that are EE templates/instructions, not domains.
 _COORD_NON_DOMAIN = r"(?![A-Z_]+\.md)"
 _TEXT_SUFFIXES = {".md", ".mdc", ".json", ".toml", ".yaml", ".yml", ".txt", ".py", ".sh", ".ps1"}
-_ARTIFACT_WORDS = "|".join(
-    ("ROAD" + "MAP", "MASTER" + "_PLAN", "CLOSURE" + "_MATRIX", "REQUIREMENT" + "_TRACE", "COMPLETION" + "_PLAN")
-)
+_ARTIFACT_WORDS = "|".join(("ROADMAP", "MASTER_PLAN", "CLOSURE_MATRIX", "REQUIREMENT_TRACE", "COMPLETION_PLAN"))
 # A code line may carry this marker (with a reason) when it names a delivery-layer path as a mechanism.
-_ALLOW = "neutrality-" + "allow:"
+_ALLOW = "neutrality-allow:"
+# The gate and its test necessarily contain the detector tokens; excluded by path, never by string splitting.
+_SELF_EXCLUDED = frozenset(
+    {"scripts/governance/roadmap_neutrality.py", "tests/unit/governance/test_roadmap_neutrality.py"}
+)
+# Versioned File Exchange protocol identifiers (REPORT template 1.5 section heading, validated by existing
+# tooling and present in published reports). An exact, closed list; any other occurrence is still a finding.
+_PROTOCOL_TOKENS = ("## 4. ROADMAP PROGRESS & Remaining Work",)
 _FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---", re.S)
 _TOOLKIT = re.compile(r"^toolkit:[ \t]*(\S.*)$", re.M)
-_DOMAIN_TABLE = "|".join(("Domain", "Road" + "map", "Campaign", "Program"))
+_DOMAIN_TABLE = "|".join(("Domain", "Roadmap", "Campaign", "Program"))
 
 _PATH = re.compile(r"(?:" + "|".join(re.escape(t) for t in DELIVERY_TREES) + r")/(?![<{*$])[\w./-]+")
 _COORD_PATH = re.compile(r"\bcoordination/" + _COORD_NON_DOMAIN + r"([a-z0-9][a-z0-9-]*)/(?![<{*$])")
 _DETECTORS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("artifact", re.compile(r"\b[A-Z0-9_]*(?:" + _ARTIFACT_WORDS + r")[A-Z0-9_]*(?:\.md)?\b")),
-    ("decision", re.compile(r"\bO" + r"D-[A-Z0-9]+(?:[- ][A-Z0-9]+)*\b")),
+    ("decision", re.compile(r"\bOD-[A-Z0-9]+(?:[- ][A-Z0-9]+)*\b")),
     ("requirement-id", re.compile(r"\b[A-Z]{2,6}-[A-Z]{2,5}-\d{2,}[A-Z]?\b")),
     ("wave-id", re.compile(r"\b[A-Z]{2,5}(?:-V\d+)?-W\d+\b")),
-    ("program-code", re.compile(r"\b[A-Z]{2,}(?:-[A-Z]{2,})*-" + "X" + r"\b|\bFRZ" + r"-")),
+    ("program-code", re.compile(r"\b[A-Z]{2,}(?:-[A-Z]{2,})*-X\b|\bFRZ-")),
     (
         "task-scoped",
         re.compile(r"T-IGX-\d{3}-[A-Z]\)?\s+only|\bonly\s+(?:for\s+)?T-IGX-\d{3}|T-IGX-\d{3}-[A-Z] D\d-\d"),
@@ -88,7 +93,6 @@ def surfaces(root: Path) -> list[Path]:
         "scripts/governance/file_exchange_*.py",
         "scripts/governance/check_file_exchange.py",
         "scripts/governance/sync_agent_env.py",
-        "scripts/governance/roadmap_neutrality.py",
     )
     for pattern in globs:
         out.update(root.glob(pattern))
@@ -98,6 +102,8 @@ def surfaces(root: Path) -> list[Path]:
             continue
         rel = path.relative_to(root).as_posix()
         if rel.startswith((".cursor/publication/", ".claude/worktrees/")) or "__pycache__" in rel:
+            continue
+        if rel in _SELF_EXCLUDED:
             continue
         if rel.endswith("settings.local.json"):
             continue
@@ -130,6 +136,9 @@ def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[
     rel = path.relative_to(root).as_posix()
     text = path.read_text(encoding="utf-8", errors="replace")
     findings: list[Finding] = []
+    if rel.startswith("coordination/"):
+        for token in _PROTOCOL_TOKENS:
+            text = text.replace(token, " " * len(token))
     toolkit = False
     if path.suffix == ".md":
         front = _FRONT.match(text)

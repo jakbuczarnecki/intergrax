@@ -8,8 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[3]
 SYNC = ROOT / "scripts" / "governance" / "sync_agent_env.py"
 
@@ -38,7 +36,6 @@ OPERATOR_ONLY_SKILLS = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="S2 neutralizes agent-env text; the gate in --check reports it until then")
 def test_agent_env_adapters_match_ssot() -> None:
     completed = subprocess.run(
         [sys.executable, str(SYNC), "--check"],
@@ -253,6 +250,6 @@ def test_cursor_dispatch_is_optional_and_respects_bound_publication() -> None:
     assert "Do not pass a model override unless explicitly" in skill
     assert "one bounded invocation" in skill
     rule = _mdc_body("igx-cursor-direct-execution")
-    assert "D0-3 for W4" in rule
+    assert "binding Operator-only publication decision" in rule
     assert "only when executor publication is authorized" in rule
     assert "top-level Composer" not in rule

@@ -474,7 +474,7 @@ orchestrator obtain that review without a second human-driven session, with the 
 - **Held-path freeze** (`verify_held_path_freeze.py`, workflow `held-path-freeze`): compares held paths (`intergrax/`,
   `agents/`, `applications/`, `scripts/`, `.github/`, `pyproject.toml`, `uv.lock` and the IIAC governance files) with their
   state at a recorded `G2` commit. The record
-  `docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json` currently has `status: INACTIVE`, so
+  the held-path freeze record currently has `status: INACTIVE`, so
   the check prints that nothing is compared and exits 0. It is not a required check.
 - **Ticket locks** (`scripts/governance/ticket_lock.py`): advisory lock files under `.tmp/session/ticket-locks/`. No guard
   or CI check reads them. The only enforced lock is the pre-push finalization lock `igx-finalize.lock` (single host, TTL
