@@ -336,6 +336,8 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/governance/production_governance_composition.py",
     "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
     "intergrax/runtime/policy/runtime_policy_engine.py",
+    # Slice 9 (T-IGX-213-A): exact file that entered the PDC wave diff through evaluation asset admission.
+    "intergrax/runtime/adaptive/governance_pipeline.py",
 )
 
 
