@@ -1,0 +1,235 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""SQLite-backed durable aggregate accounting behind ``AdasAggregateAccountingPort`` (AHE-W5-01).
+
+It records what the canonical owners reconciled and grants nothing: limits come from the
+authorized objective, and ``AdasExperimentBudgetGuard`` still decides admission. A reservation
+is charged from the moment it is written until it is settled, so a crash never frees budget.
+"""
+
+from __future__ import annotations
+
+import math
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasAggregateUsage,
+    AdasBudgetRefusal,
+    AdasExperimentLimits,
+    AdasExperimentScope,
+    is_known_amount,
+)
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS adas_budget_scopes (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    accepted_scope_ref TEXT NOT NULL,
+    max_executions INTEGER NOT NULL,
+    token_allowance REAL NOT NULL,
+    monetary_allowance REAL NOT NULL,
+    deadline_at TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref)
+);
+
+CREATE TABLE IF NOT EXISTS adas_budget_executions (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    accepted_scope_ref TEXT NOT NULL,
+    execution_id TEXT NOT NULL,
+    reserved_tokens REAL NOT NULL,
+    reserved_monetary REAL NOT NULL,
+    settled INTEGER NOT NULL DEFAULT 0,
+    actual_tokens REAL,
+    actual_monetary REAL,
+    PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref, execution_id)
+);
+"""
+
+_SCOPE_FILTER = "tenant_id = ? AND workspace_id = ? AND accepted_scope_ref = ?"
+
+
+class AdasAccountingError(ValueError):
+    """The requested accounting write contradicts what is already recorded."""
+
+
+class AdasAccountingRefused(AdasAccountingError):
+    """The reservation does not fit the authorized limits; nothing was written."""
+
+    def __init__(self, refusal: AdasBudgetRefusal) -> None:
+        super().__init__(refusal.value)
+        self.refusal = refusal
+
+
+def _scope_key(scope: AdasExperimentScope) -> tuple[str, str, str]:
+    key = (scope.tenant_id, scope.workspace_id, scope.accepted_scope_ref)
+    if not all(part.strip() for part in key):
+        raise AdasAccountingError("tenant, workspace and accepted scope are required")
+    return key
+
+
+class SQLiteAdasAggregateAccounting:
+    """Restart-safe reserve and settle accounting of one or more experiment scopes."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = Path(db_path)
+        self._connection: sqlite3.Connection | None = None
+
+    def _connect(self) -> sqlite3.Connection:
+        if self._connection is None:
+            self._connection = sqlite3.connect(self._db_path, isolation_level=None)
+            self._connection.row_factory = sqlite3.Row
+            self._connection.executescript(_SCHEMA)
+        return self._connection
+
+    def close(self) -> None:
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
+
+    def __enter__(self) -> SQLiteAdasAggregateAccounting:
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        self.close()
+
+    @contextmanager
+    def _write(self) -> Iterator[sqlite3.Connection]:
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+            conn.execute("COMMIT")
+        finally:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+
+    def open_scope(self, scope: AdasExperimentScope, limits: AdasExperimentLimits) -> None:
+        """Bind the authorized limits once; reopening with other limits is refused."""
+        key = _scope_key(scope)
+        values = (
+            limits.max_executions,
+            float(limits.token_allowance),
+            float(limits.monetary_allowance),
+            limits.deadline_at.isoformat(),
+        )
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT max_executions, token_allowance, monetary_allowance, deadline_at "
+                f"FROM adas_budget_scopes WHERE {_SCOPE_FILTER}",
+                key,
+            ).fetchone()
+            if row is None:
+                conn.execute("INSERT INTO adas_budget_scopes VALUES (?, ?, ?, ?, ?, ?, ?)", key + values)
+            elif tuple(row) != values:
+                raise AdasAccountingError("scope is already bound to different limits")
+
+    def reserve(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """Atomically charge the upper bound of one execution before it is dispatched.
+
+        An ``execution_id`` is accepted once, so a retry or a second caller never gets a
+        second admission for it.
+        """
+        key = _scope_key(scope)
+        if not execution_id.strip():
+            raise AdasAccountingError("execution_id is required")
+        if not is_known_amount(tokens) or not is_known_amount(monetary):
+            raise AdasAccountingRefused(AdasBudgetRefusal.ACCOUNTING_UNKNOWN)
+        with self._write() as conn:
+            limits = conn.execute(f"SELECT * FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone()
+            if limits is None:
+                raise AdasAccountingRefused(AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE)
+            duplicate = conn.execute(
+                f"SELECT 1 FROM adas_budget_executions WHERE {_SCOPE_FILTER} AND execution_id = ?",
+                (*key, execution_id),
+            ).fetchone()
+            if duplicate is not None:
+                raise AdasAccountingError("execution is already accounted")
+            used = self._usage(conn, key)
+            if used.executions is None or used.tokens is None or used.monetary is None:
+                raise AdasAccountingRefused(AdasBudgetRefusal.ACCOUNTING_UNKNOWN)
+            if now >= datetime.fromisoformat(limits["deadline_at"]):
+                raise AdasAccountingRefused(AdasBudgetRefusal.DEADLINE_EXCEEDED)
+            if used.executions >= limits["max_executions"]:
+                raise AdasAccountingRefused(AdasBudgetRefusal.EXECUTIONS_EXHAUSTED)
+            if used.tokens + tokens > limits["token_allowance"]:
+                raise AdasAccountingRefused(AdasBudgetRefusal.TOKENS_EXHAUSTED)
+            if used.monetary + monetary > limits["monetary_allowance"]:
+                raise AdasAccountingRefused(AdasBudgetRefusal.COST_EXHAUSTED)
+            conn.execute(
+                "INSERT INTO adas_budget_executions "
+                "(tenant_id, workspace_id, accepted_scope_ref, execution_id, reserved_tokens, reserved_monetary) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (*key, execution_id, float(tokens), float(monetary)),
+            )
+
+    def settle(
+        self,
+        scope: AdasExperimentScope,
+        execution_id: str,
+        *,
+        tokens: float | None,
+        monetary: float | None,
+    ) -> None:
+        """Record the reconciled consumption; ``None`` is unknown and blocks the scope until known.
+
+        Overshoot is recorded as it happened. A known amount is final; repeating it is a no-op.
+        """
+        key = _scope_key(scope)
+        for amount in (tokens, monetary):
+            if amount is not None and not is_known_amount(amount):
+                raise AdasAccountingError("amounts must be finite and non-negative")
+        with self._write() as conn:
+            row = conn.execute(
+                "SELECT settled, actual_tokens, actual_monetary FROM adas_budget_executions "
+                f"WHERE {_SCOPE_FILTER} AND execution_id = ?",
+                (*key, execution_id),
+            ).fetchone()
+            if row is None:
+                raise AdasAccountingError("execution was not reserved in this scope")
+            if row["settled"]:
+                for recorded, amount in ((row["actual_tokens"], tokens), (row["actual_monetary"], monetary)):
+                    if recorded is not None and recorded != amount:
+                        raise AdasAccountingError("conflicting settlement")
+            conn.execute(
+                "UPDATE adas_budget_executions SET settled = 1, actual_tokens = ?, actual_monetary = ? "
+                f"WHERE {_SCOPE_FILTER} AND execution_id = ?",
+                (tokens, monetary, *key, execution_id),
+            )
+
+    def read_usage(self, scope: AdasExperimentScope) -> AdasAggregateUsage:
+        """A scope that was never opened is unknown, not empty."""
+        key = _scope_key(scope)
+        conn = self._connect()
+        if conn.execute(f"SELECT 1 FROM adas_budget_scopes WHERE {_SCOPE_FILTER}", key).fetchone() is None:
+            return AdasAggregateUsage(None, None, None)
+        return self._usage(conn, key)
+
+    @staticmethod
+    def _usage(conn: sqlite3.Connection, key: tuple[str, str, str]) -> AdasAggregateUsage:
+        rows = conn.execute(f"SELECT * FROM adas_budget_executions WHERE {_SCOPE_FILTER}", key).fetchall()
+
+        def total(reserved: str, actual: str) -> float | None:
+            amounts = [row[actual] if row["settled"] else row[reserved] for row in rows]
+            if any(amount is None for amount in amounts):
+                return None
+            return math.fsum(amounts)
+
+        return AdasAggregateUsage(
+            executions=len(rows),
+            tokens=total("reserved_tokens", "actual_tokens"),
+            monetary=total("reserved_monetary", "actual_monetary"),
+        )
