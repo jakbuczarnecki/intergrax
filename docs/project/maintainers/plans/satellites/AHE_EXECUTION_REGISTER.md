@@ -7,6 +7,8 @@ Records state. It grants nothing, and no entry here is an acceptance. Test resul
 
 **Certification authority:** on 2026-12-07 the Operator stated in chat that the Operator is the certification authority for W1 and W2-B01. This designates the authority; it records no acceptance.
 
+**Sequencing decision:** on 2026-12-07 the Operator answered "Tak, implementuj W2" to whether W2-03..05 may be implemented before formal W1 and W2-B01 acceptance. It changes sequencing only; acceptance is still required to close.
+
 Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPLEMENTED`, `DOCUMENT`. `PENDING_QUALIFICATION` = implemented on `development`, not independently qualified. Acceptance state: `ACCEPTED` / `CLOSED` only where an authority recorded it; otherwise `NOT_RECORDED`.
 
 ## 1. Package status
@@ -22,10 +24,10 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W1-04 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
 | AHE-W1-05 | INTEGRATED, PENDING_QUALIFICATION (witnesses executed) | NOT_RECORDED | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
 | AHE-W2-01 | INTEGRATED (contracts, static gate) | NOT_RECORDED | PR #896, T-IGX-132-A | W2-B01 acceptance |
-| AHE-W2-02 | PARTIAL (W2 caps and rule-based strategy) | NOT_RECORDED | PR #896 | Search controller does not use W2 |
-| AHE-W2-03 | NOT_IMPLEMENTED | NOT_RECORDED | — | No parallel trials |
-| AHE-W2-04 | NOT_IMPLEMENTED | NOT_RECORDED | — | No composition module |
-| AHE-W2-05 | NOT_IMPLEMENTED | NOT_RECORDED | — | — |
+| AHE-W2-02 | INTEGRATED (W2 controller), PENDING_QUALIFICATION | NOT_RECORDED | PR #896; T-IGX-310-A | Test-owned execution port (R-11) |
+| AHE-W2-03 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | T-IGX-310-A | Cancellation observed between dispatch batches |
+| AHE-W2-04 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | T-IGX-310-A | Composite has no sealed evidence bundle |
+| AHE-W2-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | T-IGX-310-A | W3/W4/W5 stopping not wired into W2; independent certification open |
 | AHE-W3-01 … W3-04 | INTEGRATED (modules), PENDING_QUALIFICATION | NOT_RECORDED | PR #1063, T-IGX-231-A | Not wired into the search controller; blinding removes known identity tokens only; human intervention counts have no canonical producer; AHI-ADAS-30 status unchanged |
 | AHE-W4-01 … W4-05 | INTEGRATED, PENDING_QUALIFICATION | NOT_RECORDED | PR #1065, T-IGX-233-A | No production experience authority (default denies; Memory owner consent reserved); no ADAS hooks or lifecycle events |
 | AHE-W5-01 … W5-05 | INTEGRATED (consumed ports), PENDING_QUALIFICATION | NOT_RECORDED | PR #1064, T-IGX-232-A | No durable canonical aggregate accounting; no monetary ledger dimension; no atomic cross-search reservation; no further-experiment loop (W2 gated) |
@@ -114,7 +116,7 @@ All seven workflows succeeded on the heads of PR #911, PR #896 and PR #1046. The
 | ID | Gap |
 |---|---|
 | R-11 | No qualified real root execution composition owned by Execution implements the ADAS root execution port; only the protocol and test ports exist. Needed before W7; this is not a production activation requirement |
-| G-W2 | Multiple-candidate search, parallel trials, composition and composite verification are absent |
+| G-W2 | Multi-candidate search, parallel trials, composition and composite verification are implemented (T-IGX-310-A), not qualified |
 | G-SC | ADAS dispatches per-scenario inputs to a port that supports it; no canonical root composition runs them (part of R-11) |
 | G-EV | Objective and output texts are persisted and digest-verified; token counts are not re-derivable; baseline records are tenant-scoped only |
 | G-AUD | AUD-09, AUD-11 and AUD-12 await disposition; AUD-13 is reduced to R-11. State: [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) |

@@ -226,6 +226,21 @@ class AgentStaticGate:
         )
         return decision
 
+    def resolve_w2_baseline(
+        self,
+        *,
+        objective: W2AgentDesignObjective,
+        authoritative_tenant_id: str,
+        authoritative_workspace_id: str,
+    ) -> tuple[StaticGateDecision, tuple[MergeStrategy, int | None] | None]:
+        """The verified baseline values, or the rejection that withholds them."""
+        return self._resolve_w2_baseline(
+            objective.baseline,
+            objective=objective,
+            authoritative_tenant_id=authoritative_tenant_id,
+            authoritative_workspace_id=authoritative_workspace_id,
+        )
+
     def validate_w2_candidate(
         self,
         draft: W2AgentCandidateDraft,
