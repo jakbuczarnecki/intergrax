@@ -35,10 +35,13 @@ closed with `producer_identity_required`. No identity is minted or defaulted.
   `host/settings.py`, `serving/background_task_proof_routes.py`, `.env.example`,
   `docker/file-watcher-e2e.compose.yml` and their tests
 
-## Open review finding
+- Originating principal on LKW sync/intake: `workspaces/{request_principal,models,service,knowledge_intake,
+  sync_enqueue,connected_source_sync_enqueue,connected_source_sync_service,connected_source_wiring}.py`,
+  `serving/{workspace_routes,knowledge_connected_source_routes}.py`, `host/factory.py`,
+  `scripts/run-lkw-background-task-proof.py`, `tests/conftest.py` and the affected LKW tests
 
-LKW `workspaces/knowledge_intake.py` and `workspaces/sync_enqueue.py` call `message_bus_enqueue` without an
-identity and therefore fail closed; their jobs carry no originating principal. Not fixed here.
+`WorkspaceOperation.originating_principal_id` is stamped from the authenticated request. Records without it, and
+operations created outside an HTTP request, are refused (`originating_principal_required`).
 
 ## Out of scope
 

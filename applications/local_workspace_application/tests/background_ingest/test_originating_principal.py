@@ -7,8 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
-from intergrax.fastapi_core.context import update_request_context
-from intergrax.fastapi_core.middleware.request_context import RequestContextMiddleware
+from intergrax.fastapi_core.context import RequestContext
 from intergrax.queueing.contracts.task_queue import TaskHandle
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -45,13 +44,13 @@ def test_request_principal_is_bound_only_inside_the_request() -> None:
     app.router.dependencies.append(Depends(bind_request_principal))
 
     def _authenticate(request: Request) -> None:
-        update_request_context(request, tenant_id="t-1", user_id="user-1")
+        request.state.context = RequestContext(
+            request_id="req-1", tenant_id="t-1", user_id="user-1", path="/who", method="GET", auth=None
+        )
 
     @app.get("/who", dependencies=[Depends(_authenticate)])
     def _who() -> dict[str, str | None]:
         return {"principal": current_request_principal_id()}
-
-    app.add_middleware(RequestContextMiddleware)
 
     assert TestClient(app).get("/who").json() == {"principal": "user-1"}
     assert current_request_principal_id() is None
