@@ -618,6 +618,14 @@ class NexusLoop:
         return self._registry
 
     @property
+    def post_run_governance(self) -> PostRunGovernanceBinding | None:
+        return self._post_run_governance
+
+    @property
+    def governance_evidence_recorder(self) -> GovernanceEvidenceRecorder | None:
+        return self._governance_evidence_recorder
+
+    @property
     def agent_engine(self) -> AgentEngine:
         return self._engine
 

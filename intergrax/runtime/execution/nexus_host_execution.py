@@ -73,6 +73,8 @@ def build_host_task_execution(
         _run_budget_persistence=run_budget_persistence,
         _deadline_authority_resolver=deadline_authority_resolver,
         _root_child_work_ingress=root_child_work_ingress,
+        _post_run_governance=nexus_loop.post_run_governance,
+        _governance_evidence_recorder=nexus_loop.governance_evidence_recorder,
     )
 
 
