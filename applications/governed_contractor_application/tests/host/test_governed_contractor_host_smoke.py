@@ -20,6 +20,9 @@ from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     strict_http_auth_headers,
     with_strict_http_api_keys,
 )
+from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    strict_post_run_governance_settings_fields,
+)
 from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_production_gca_launcher import (
     _GCA_ENV,
     _gca_environment,
@@ -158,6 +161,7 @@ def strict_gca_client(
                 include_interaction_routes=False,
                 include_task_control=False,
                 runtime_policy_bundle=_test_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=_GCA_ENV,
         ),
