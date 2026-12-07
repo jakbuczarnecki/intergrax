@@ -1,5 +1,8 @@
 # T-IGX-073-E — W2-RECOVERY-01: RW-PLAN, phase-check-3, PT-V04, Campaign B alpha
 
+Mandate: governance/mandates/M-002.yaml
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+
 ## Owner
 
 AF-CLOSE (D-2, 2026-11-26)
@@ -15,9 +18,9 @@ Architecture mandate **W2-RECOVERY-01** on `development` @ `8aaa178a5d45736ed51e
 
 Does **not** set `SCOPE`, `G2`, `RW-PLAN-AUDIT` PASS, or `REV-MASTER` formal PASS.
 
-## Approved
+## Historical approval record
 
-Approved: W2-RECOVERY-01 architecture mandate @ 2026-11-24
+Evidence only, no authority: W2-RECOVERY-01 architecture mandate, 2026-11-24. Migrated to mandate M-002 by T-IGX-181-A.
 
 ## Test contract
 
@@ -187,6 +190,27 @@ erify_rw_plan_phase_check3.py, uild_rw_plan.py, unit tests).
 - This supersedes the earlier statements that FRZ-BND-06 stays EVIDENCE_MISSING. Recorded rows now 20 RED_AT_PREFIX, 0 EVIDENCE_MISSING.
 - Integration must keep these commits (merge commit, no squash or rebase). Not formal FRZ/G2/IIAC/G6 closure.
 
+## Write set
+
+- `docs/project/maintainers/qualification/arch_freeze_program/RW_PLAN.md`
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan.v1.json`
+- `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bindings.v1.json`
+- `docs/project/maintainers/qualification/arch_freeze_program/SOURCES.sha256`
+- `docs/project/maintainers/qualification/arch_freeze_program/continuation/`
+- `scripts/governance/build_rw_plan.py`
+- `scripts/governance/verify_rw_plan_phase_check3.py`
+- `tests/unit/governance/test_build_rw_plan.py`
+- `tests/unit/governance/test_verify_rw_plan_phase_check3.py`
+- `tests/unit/governance/test_verify_rw_plan_phase_check3_op_b_closure03.py`
+- `tests/unit/governance/test_verify_rw_plan_phase_check3_pre_g2_gate.py`
+- `governance/tickets/T-IGX-073-E.md`
+
+## Review
+
+No review of the migration yet; recorded by the reviewer of the T-IGX-181-A pull request.
+
 ## Lifecycle state
 
-in_progress — AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.
+in_progress
+
+State history (kept from the earlier one-line value, which the lifecycle parser could not read): AF-W3-OP-B-TYP-SETTLEMENT-01 settled FRZ-TYP-01/03 OP-B rows; AF-W3-OP-B-DEBT-SETTLEMENT-01 settled FRZ-DEBT-02; AF-A1 (T-IGX-043-A) settled FRZ-EXE-02; AF-A3 (T-IGX-051-B) settled FRZ-SEC-06; all three integrated on `integrate/af-batch-1` (AF batch 1, merges with --no-ff, not pushed). FRZ-DEBT-03, the remaining OP-B obligations (open rows BND-06, DEBT-03, DEBT-04, PLG-05, TEN-02, TYP-05) and G2 open.
