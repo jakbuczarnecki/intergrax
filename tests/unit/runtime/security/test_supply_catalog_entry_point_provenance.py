@@ -133,3 +133,17 @@ def test_strict_context_helpers_do_not_discover_entry_points(imported: list[str]
     resolve_context_plugin_registry_from_environment(env)
 
     assert imported == []
+
+
+def test_the_shipped_context_entry_point_does_not_block_a_strict_catalog() -> None:
+    context_bootstrap.reset_context_catalog_bootstrap_for_tests()
+    discovery.reset_entry_point_spec_cache_for_tests()
+
+    result = context_bootstrap.bootstrap_context_catalog(
+        discover_entry_points=True,
+        plugin_provenance=_provenance(),
+        require_plugin_provenance=True,
+    )
+
+    assert result.load_report.critical_bootstrap_acceptable
+    assert "intergrax.builtin" in result.catalog_plugin_ids

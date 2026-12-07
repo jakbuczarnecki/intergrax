@@ -37,6 +37,7 @@ Change:
 - `intergrax/runtime/execution/agent_runtime_context.py`
 - `intergrax/runtime/nexus/artifacts/retention.py`
 - `intergrax/runtime/task/worker_bootstrap.py`
+- `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py`
 - `tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py`
 - `tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py`
 - `tests/unit/runtime/task/test_worker_retention_composition.py`

@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
 _context_shipped_done = False
 _SHIPPED_BUILTIN_PLUGIN_ID = "intergrax.builtin"
+# The framework's own entry point for the shipped plugin (pyproject.toml).
+_SHIPPED_BUILTIN_ENTRY_POINT_VALUE = "intergrax.context.providers.builtin:BuiltinContextPlugin"
 
 
 def reset_context_catalog_bootstrap_for_tests() -> None:
@@ -174,7 +176,23 @@ def bootstrap_context_catalog(
     rejected: list[PluginAdmissionRejection] = []
     failed: list[EntryPointLoadResult] = []
     if plugin_provenance is not None:
-        _admitted, provenance_rejections = plugin_provenance.partition(iter_entry_point_specs(EP_CONTEXT))
+        # The shipped plugin is already registered from first-party code, so its own entry point is
+        # neither imported nor attested; every other entry point must pass provenance admission.
+        third_party: list[EntryPointSpec] = []
+        for spec in iter_entry_point_specs(EP_CONTEXT):
+            if register_shipped and spec.value == _SHIPPED_BUILTIN_ENTRY_POINT_VALUE:
+                rejected.append(
+                    PluginAdmissionRejection(
+                        spec=spec,
+                        reason_code=PluginAdmissionReasonCode.SHIPPED_ID_COLLISION,
+                        reason=f"Context plugin {_SHIPPED_BUILTIN_PLUGIN_ID!r} is shipped; skipping",
+                        plugin_id=_SHIPPED_BUILTIN_PLUGIN_ID,
+                        fail_closed=False,
+                    )
+                )
+                continue
+            third_party.append(spec)
+        _admitted, provenance_rejections = plugin_provenance.partition(third_party)
         rejected.extend(provenance_rejections)
     skip_names = frozenset(item.spec.name for item in rejected)
 
