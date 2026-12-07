@@ -71,6 +71,36 @@ def unverified_dataset_consumers(root: Path) -> list[str]:
     return offenders
 
 
+def missing_anchors(root: Path) -> list[str]:
+    """Return what the gate relies on that is gone; a non-empty result means it could pass vacuously."""
+    missing: list[str] = []
+    for scan_root in SCAN_ROOTS:
+        if next((root / scan_root).rglob("*.py"), None) is None:
+            missing.append(f"scan root {scan_root}")
+    contract = root / CONTRACT_MODULE
+    if not contract.is_file():
+        missing.append(f"module {CONTRACT_MODULE}")
+    else:
+        tree = ast.parse(contract.read_text(encoding="utf-8-sig"))
+        classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+        missing.extend(f"class {name}" for name in sorted(_ASSET_NAMES - classes.keys()))
+        body = classes["GoldenDatasetAsset"].body if "GoldenDatasetAsset" in classes else []
+        fields = {n.target.id for n in body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
+        if "storage_ref" not in fields:
+            missing.append("field GoldenDatasetAsset.storage_ref")
+        if "verify_content" not in {n.name for n in body if isinstance(n, ast.FunctionDef)}:
+            missing.append("method GoldenDatasetAsset.verify_content")
+    for relative in sorted(METADATA_ONLY_MODULES):
+        path = root / relative
+        if relative.split("/")[0] not in SCAN_ROOTS or not path.is_file():
+            missing.append(f"module {relative}")
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+        if not any(_names_asset_contract(node) for node in ast.walk(tree)):
+            missing.append(f"asset contract use in {relative}")
+    return missing
+
+
 def _module(root: Path, relative: str, source: str) -> None:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -82,6 +112,65 @@ def test_nt_rw_gates_golden_dataset_content_has_no_unverified_consumer() -> None
         "golden dataset consumer without content admission: call "
         "GoldenDatasetAsset.verify_content(content) on the loaded bytes before use (PDC-D5-R002)"
     )
+
+
+def test_nt_rw_gates_golden_dataset_gate_anchors_exist() -> None:
+    assert missing_anchors(REPO_ROOT) == [], (
+        "the golden dataset gate lost its target: update its constants and names with the contract (PDC-D5-R002)"
+    )
+
+
+def _anchored_tree(root: Path) -> None:
+    for scan_root in SCAN_ROOTS:
+        _module(root, f"{scan_root}/placeholder.py", "")
+    _module(
+        root,
+        CONTRACT_MODULE,
+        "class GoldenDatasetAsset:\n"
+        "    storage_ref: str\n"
+        "    def verify_content(self, content):\n"
+        "        pass\n"
+        "class EvaluationAssetBundle:\n"
+        "    pass\n",
+    )
+    for relative in METADATA_ONLY_MODULES:
+        _module(root, relative, "from x import GoldenDatasetAsset\n")
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("class GoldenDatasetAsset", "class GoldenSet", "class GoldenDatasetAsset"),
+        ("class EvaluationAssetBundle", "class AssetBundle", "class EvaluationAssetBundle"),
+        ("storage_ref", "storage_uri", "field GoldenDatasetAsset.storage_ref"),
+        ("verify_content", "check_content", "method GoldenDatasetAsset.verify_content"),
+    ],
+)
+def test_nt_rw_gates_renamed_contract_is_reported(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    _anchored_tree(tmp_path)
+    assert missing_anchors(tmp_path) == []
+    contract = tmp_path / CONTRACT_MODULE
+    contract.write_text(contract.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    assert expected in missing_anchors(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("relative", "expected"),
+    [
+        ("platform_proofs/placeholder.py", "scan root platform_proofs"),
+        (CONTRACT_MODULE, f"module {CONTRACT_MODULE}"),
+        (
+            "scripts/release/phase_v_governance_report.py",
+            "module scripts/release/phase_v_governance_report.py",
+        ),
+    ],
+)
+def test_nt_rw_gates_moved_gate_target_is_reported(tmp_path: Path, relative: str, expected: str) -> None:
+    _anchored_tree(tmp_path)
+    (tmp_path / relative).unlink()
+
+    assert expected in missing_anchors(tmp_path)
 
 
 @pytest.mark.parametrize(

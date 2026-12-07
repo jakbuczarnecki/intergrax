@@ -22,7 +22,8 @@ Result at `26dcea239`: no consumer of golden dataset content exists, so there is
 
 Delivered: a static gate that fails when a production module reads `storage_ref`, or newly takes up the golden dataset
 contracts, without calling `verify_content`. It is a reachability guard, not content admission, and does not follow
-dynamic access such as `getattr`.
+dynamic access such as `getattr`. An anchoring test fails when the contract names, the scan directories or the
+metadata-only modules change, so a rename or move cannot make the gate pass vacuously.
 
 ## Finding state
 
@@ -40,7 +41,8 @@ EX-D5-03 is not implemented here; it stays with the Operator.
 ## Test contract
 
 - `uv run pytest tests/unit/architecture/test_rw_gates_golden_dataset_content_admission.py` (red with a temporary
-  unverified loader module under `intergrax/eval/`, green without it)
+  unverified loader module under `intergrax/eval/`, green without it; the anchoring test red with `storage_ref` and
+  `verify_content` temporarily renamed in the contract)
 
 ## Write set
 
