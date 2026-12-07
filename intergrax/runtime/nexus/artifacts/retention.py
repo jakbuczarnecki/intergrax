@@ -11,8 +11,8 @@ deleted by TTL: the sweeper skips them and the store refuses them as well.
 
 EX-D8-01: ``produce_audit_evidence_artifact`` is the producer of ``AUDIT_EVIDENCE`` artifacts and
 ``require_retention_composition`` is the fail-closed composition gate a production root calls (the
-store, the audit recorder and the sweep registration must all be present). No shipped root calls the
-gate yet; wiring it into the worker root is outside this module.
+store, the audit recorder and the sweep registration must all be present). The Nexus worker root
+(``build_nexus_task_execution_registry``) calls it. This module triggers no sweep on its own.
 """
 
 from __future__ import annotations

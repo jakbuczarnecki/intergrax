@@ -5,8 +5,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
+from typing import TYPE_CHECKING
 
 from intergrax.context.plugin import ContextPlugin, register_context_plugin
 from intergrax.context.registry import (
@@ -23,16 +24,25 @@ from intergrax.core.plugins.admission import (
     DomainPluginLoadReport,
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    PluginProvenanceAdmission,
 )
 from intergrax.core.plugins.discovery import (
     EP_CONTEXT,
     ConflictPolicy,
     EntryPointLoadResult,
     EntryPointSpec,
+    iter_entry_point_specs,
     load_entry_point_targets,
     resolve_entry_point_plugin_type,
 )
 from intergrax.core.plugins.errors import PluginLoadError
+from intergrax.core.security.security_configuration import (
+    PLUGIN_TRUST_POLICY_MISSING,
+    SecurityConfigurationError,
+)
+
+if TYPE_CHECKING:
+    from intergrax.context.registry import ContextPluginRegistry
 
 _context_shipped_done = False
 _SHIPPED_BUILTIN_PLUGIN_ID = "intergrax.builtin"
@@ -79,9 +89,7 @@ def _register_context_entry_point(
     on_conflict: ConflictPolicy,
 ) -> tuple[bool, PluginAdmissionRejection | None]:
     if not issubclass(plugin_type, ContextPlugin):
-        message = (
-            f"Context entry point {spec.name!r} does not implement ContextPlugin"
-        )
+        message = f"Context entry point {spec.name!r} does not implement ContextPlugin"
         return False, PluginAdmissionRejection(
             spec=spec,
             reason_code=PluginAdmissionReasonCode.INVALID_TARGET_TYPE,
@@ -100,9 +108,7 @@ def _register_context_entry_point(
         return False, PluginAdmissionRejection(
             spec=spec,
             reason_code=reason_code,
-            reason=(
-                f"Context plugin {plugin_id!r} already registered; skipping"
-            ),
+            reason=(f"Context plugin {plugin_id!r} already registered; skipping"),
             plugin_id=plugin_id,
             fail_closed=False,
         )
@@ -124,11 +130,17 @@ def bootstrap_context_catalog(
     context_plugins: Sequence[type[ContextPlugin]] = (),
     discover_entry_points: bool = False,
     on_conflict: ConflictPolicy = "error",
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = False,
 ) -> ContextCatalogBootstrapResult:
     """
     Register shipped builtin context plugin and optional third-party plugins.
 
     Idempotent per process for shipped registration.
+
+    ``plugin_provenance`` is checked per entry point before its target is imported, as for the
+    tool, skill and integration catalogs. With ``require_plugin_provenance=True`` (strict hosts)
+    discovery without a policy raises :class:`SecurityConfigurationError`.
     """
     global _context_shipped_done
     if register_shipped and not _context_shipped_done:
@@ -151,14 +163,26 @@ def bootstrap_context_catalog(
             load_report=DomainPluginLoadReport.empty(EP_CONTEXT),
         )
 
+    if require_plugin_provenance and plugin_provenance is None:
+        raise SecurityConfigurationError(
+            item="plugin_provenance",
+            reason_code=PLUGIN_TRUST_POLICY_MISSING,
+            message=f"entry-point discovery for {EP_CONTEXT!r} requires a PluginProvenanceAdmission",
+        )
+
     accepted: list[EntryPointSpec] = []
     rejected: list[PluginAdmissionRejection] = []
     failed: list[EntryPointLoadResult] = []
+    if plugin_provenance is not None:
+        _admitted, provenance_rejections = plugin_provenance.partition(iter_entry_point_specs(EP_CONTEXT))
+        rejected.extend(provenance_rejections)
+    skip_names = frozenset(item.spec.name for item in rejected)
 
     for result in load_entry_point_targets(
         EP_CONTEXT,
         on_conflict=ep_policy,
         on_load_failure="fail_fast",
+        skip_names=skip_names,
     ):
         if result.error is not None:
             failed.append(result)
@@ -170,8 +194,7 @@ def bootstrap_context_catalog(
             )
         except PluginLoadError as exc:
             raise PluginLoadError(
-                f"Failed to load {EP_CONTEXT}:{result.spec.name} "
-                f"({result.spec.value}): {exc}"
+                f"Failed to load {EP_CONTEXT}:{result.spec.name} ({result.spec.value}): {exc}"
             ) from exc
 
         registered, rejection = _register_context_entry_point(
@@ -189,9 +212,7 @@ def bootstrap_context_catalog(
     load_report = DomainPluginLoadReport(
         group=EP_CONTEXT,
         accepted=tuple(sorted(accepted, key=lambda spec: (spec.name, spec.value))),
-        rejected=tuple(
-            sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))
-        ),
+        rejected=tuple(sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))),
         failed=tuple(sorted(failed, key=lambda item: (item.spec.name, item.spec.value))),
         registered_count=len(accepted),
     )
@@ -204,7 +225,7 @@ def bootstrap_context_catalog(
 
 def materialize_context_plugin_registry(
     plugin_ids: Sequence[str] | None = None,
-) -> "ContextPluginRegistry":
+) -> ContextPluginRegistry:
     """Build a registry instance from catalog entries (enabled plugin ids)."""
     from intergrax.context.registry import ContextPluginRegistry
 

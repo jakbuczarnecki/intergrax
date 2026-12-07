@@ -30,6 +30,8 @@ from intergrax.integrations.contracts.document_store import ConditionalDocumentS
 from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
+from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
+from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
@@ -85,6 +87,8 @@ def wire_optional_queue_execution(
     orchestration_triggers: frozenset[str] = frozenset(),
     pipeline_capability_suffix: str = ".pipeline",
     production_mode: bool,
+    artifact_store: ArtifactStore | None = None,
+    artifact_audit: GovernanceAuditRecorder | None = None,
 ) -> QueueWorkerWiring:
     backend = queue_backend or resolve_production_queue_backend()
     if not enabled and not production_queue_requires_worker(backend):
@@ -154,6 +158,8 @@ def wire_optional_queue_execution(
             task_enricher=task_enricher,
             production_mode=production_mode,
             document_store_task_queue=durable_queue,
+            artifact_store=artifact_store,
+            artifact_audit=artifact_audit,
         )
 
         def _publish_wake(handle, request) -> None:  # noqa: ANN001
