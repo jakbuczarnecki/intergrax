@@ -4,12 +4,26 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import dataclass, replace
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import validate_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
+
+
+@dataclass(frozen=True, slots=True)
+class AdasScenarioDispatch:
+    """One scenario input an arm runs as bounded child work of its single root execution."""
+
+    scenario_id: str
+    task_input: str
+
+
+@dataclass(frozen=True, slots=True)
+class AdasScenarioResult:
+    scenario_id: str
+    final_response: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +36,8 @@ class AdasRootExecutionRequest:
     objective_id: str
     label: str
     admitted_run_budget: RunBudget
+    # Empty: the root executes ``task_input``. Otherwise it executes these inputs instead.
+    scenario_inputs: tuple[AdasScenarioDispatch, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,12 +49,23 @@ class AdasRootExecutionOutcome:
     monetary_consumed: float | None
     succeeded: bool
     failure_reason: str | None = None
+    scenario_outputs: tuple[AdasScenarioResult, ...] = ()
 
 
 class AdasRootExecutionPort(Protocol):
-    """Governed harness root execution — not a competing engine."""
+    """Governed harness root execution — not a competing engine.
+
+    A port that runs ``scenario_inputs`` declares ``dispatches_scenarios = True``.
+    """
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome: ...
+
+
+@runtime_checkable
+class AdasScenarioDispatchingPort(Protocol):
+    """Marker of a root execution port that runs ``scenario_inputs``."""
+
+    dispatches_scenarios: bool
 
 
 class AdasExperimentBridge:
@@ -46,6 +73,10 @@ class AdasExperimentBridge:
 
     def __init__(self, execution_port: AdasRootExecutionPort) -> None:
         self._port = execution_port
+
+    @property
+    def dispatches_scenarios(self) -> bool:
+        return isinstance(self._port, AdasScenarioDispatchingPort) and self._port.dispatches_scenarios is True
 
     async def run_configuration_arm(
         self,
@@ -55,13 +86,10 @@ class AdasExperimentBridge:
         if outcome.execution_id:
             validate_execution_id(outcome.execution_id)
         if outcome.effective_merge_strategy != request.merge_strategy:
-            return AdasRootExecutionOutcome(
-                execution_id=outcome.execution_id,
-                final_response=outcome.final_response,
-                effective_merge_strategy=request.merge_strategy,
-                tokens_consumed=outcome.tokens_consumed,
-                monetary_consumed=outcome.monetary_consumed,
-                succeeded=False,
-                failure_reason="effective configuration mismatch",
-            )
+            # The observed strategy stays on the outcome; it is never replaced with the requested one.
+            return replace(outcome, succeeded=False, failure_reason="effective configuration mismatch")
+        if outcome.succeeded and sorted(item.scenario_id for item in outcome.scenario_outputs) != sorted(
+            item.scenario_id for item in request.scenario_inputs
+        ):
+            return replace(outcome, succeeded=False, failure_reason="scenario outputs incomplete")
         return outcome

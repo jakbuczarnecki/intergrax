@@ -129,8 +129,9 @@ class AgentDesignSearchController:
                 reason="evaluation dataset rejected",
                 detail="objective dataset does not match the evaluation dataset [eval_dataset_mismatch]",
             )
-        # W1 executes one root task per arm, so a scenario with any other input would never be executed.
-        if not self._evaluator.dispatches_every_scenario_input(self._task_input):
+        # One root execution per arm: distinct scenario inputs run inside it, and only on a port that does so.
+        scenario_inputs = self._evaluator.scenario_dispatches(self._task_input)
+        if scenario_inputs is None or (scenario_inputs and not self._bridge.dispatches_scenarios):
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -170,6 +171,7 @@ class AgentDesignSearchController:
                 objective_id=objective.objective_id,
                 label="baseline",
                 admitted_run_budget=admitted_run_budget,
+                scenario_inputs=scenario_inputs,
             )
         )
         if not baseline_exec.succeeded:
@@ -383,6 +385,7 @@ class AgentDesignSearchController:
                 objective_id=objective.objective_id,
                 label="candidate",
                 admitted_run_budget=candidate_admitted,
+                scenario_inputs=scenario_inputs,
             )
         )
         if not candidate_exec.succeeded:
@@ -462,12 +465,14 @@ class AgentDesignSearchController:
                     final_response=baseline_exec.final_response,
                     configuration_digest=objective.baseline.baseline_configuration_digest,
                     tokens_consumed=baseline_exec.tokens_consumed,
+                    scenario_outputs=baseline_exec.scenario_outputs,
                 ),
                 candidate=AdasArmOutput(
                     execution_id=candidate_exec.execution_id,
                     final_response=candidate_exec.final_response,
                     configuration_digest=draft.candidate_configuration_digest,
                     tokens_consumed=candidate_exec.tokens_consumed,
+                    scenario_outputs=candidate_exec.scenario_outputs,
                 ),
             )
             selection = self._evaluator.select(objective=objective, evaluation=evaluation)
@@ -554,6 +559,9 @@ class AgentDesignSearchController:
                 eval_dataset=evaluation.dataset,
                 baseline_eval_run=evaluation.baseline_run,
                 candidate_eval_run=evaluation.candidate_run,
+                objective=objective,
+                baseline_scenario_outputs=evaluation.baseline_outputs,
+                candidate_scenario_outputs=evaluation.candidate_outputs,
             )
             bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
             validate_evidence_bundle_against_archive(bundle, evaluated)

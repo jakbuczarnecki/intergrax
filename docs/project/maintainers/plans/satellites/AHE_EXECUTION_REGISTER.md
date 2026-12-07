@@ -17,8 +17,8 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | AHE-W1-01 | INTEGRATED | NOT_RECORDED | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
 | AHE-W1-02 | INTEGRATED | NOT_RECORDED | PR #815 and corrective PRs | §3 residuals |
 | AHE-W1-03 | INTEGRATED (test-owned execution port) | NOT_RECORDED | same | No qualified real root execution composition owned by Execution (R-11) |
-| AHE-W1-04 | INTEGRATED | NOT_RECORDED | same; PR #911 | Objective not persisted; tokens and output texts not re-derivable |
-| AHE-W1-05 | PARTIAL | NOT_RECORDED | AHE-0005 report | Several §5.30 rows are arguments, not witnesses |
+| AHE-W1-04 | INTEGRATED | NOT_RECORDED | same; PR #911; T-IGX-230-A | Token counts not re-derivable |
+| AHE-W1-05 | INTEGRATED (witnesses executed) | NOT_RECORDED | AHE-0005 report; [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) | Independent qualification and AUD dispositions open |
 | AHE-W2-01 | INTEGRATED (contracts, static gate) | NOT_RECORDED | PR #896, T-IGX-132-A | W2-B01 acceptance |
 | AHE-W2-02 | PARTIAL (W2 caps and rule-based strategy) | NOT_RECORDED | PR #896 | Search controller does not use W2 |
 | AHE-W2-03 | NOT_IMPLEMENTED | NOT_RECORDED | — | No parallel trials |
@@ -116,11 +116,10 @@ All seven workflows succeeded on the heads of PR #911, PR #896 and PR #1046. The
 | ID | Gap |
 |---|---|
 | R-11 | No qualified real root execution composition owned by Execution implements the ADAS root execution port; only the protocol and test ports exist. Needed before W7; this is not a production activation requirement |
-| G-MS | `profile_orchestration_resolver` does not apply `merge_strategy`; ADAS passes it on the port request |
 | G-W2 | Multiple-candidate search, parallel trials, composition and composite verification are absent |
-| G-SC | Every scenario input equals one task input; per-scenario execution is not delivered |
-| G-EV | Objective not persisted, so its digest cannot be re-verified from the archive; token counts and output texts not re-derivable; baseline records are tenant-scoped only |
-| G-AUD | Audit findings AUD-09, AUD-11, AUD-12 and AUD-13 were outside PR #911 |
+| G-SC | ADAS dispatches per-scenario inputs to a port that supports it; no canonical root composition runs them (part of R-11) |
+| G-EV | Objective and output texts are persisted and digest-verified; token counts are not re-derivable; baseline records are tenant-scoped only |
+| G-AUD | AUD-09, AUD-11 and AUD-12 await disposition; AUD-13 is reduced to R-11. State: [T-IGX-230-A evidence](../../qualification/ahe_w1/W1_GAP_CLOSURE_EVIDENCE.md) |
 | G-EXT | No hooks, lifecycle events, trusted experience or promotion code |
 | G-SF | Scaffold materialization deferred (D-2) |
 
