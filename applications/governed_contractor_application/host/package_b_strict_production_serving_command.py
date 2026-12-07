@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 
 from intergrax.agent_distribution.venv_bundle_colocated_runtime_deployment_adapter import (
     VenvBundleColocatedRuntimeDeploymentAdapter,
@@ -31,6 +32,7 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
 from intergrax.applications._shared.strict_serving_package_trust import (
     load_strict_serving_package_trust_from_env,
 )
+from intergrax.core.security.secret_safety import redact_secret_shaped_values
 
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.single_node_profile_v1_strict_startup import (
@@ -48,6 +50,27 @@ _LEGACY_STRICT_SERVE_MARKERS = (
 
 class PackageBStrictProductionServingCommandError(RuntimeError):
     """Package B strict production serving command cannot start safely."""
+
+
+class PackageBStrictProductionServingCommandFailureGroup(
+    ExceptionGroup,
+    PackageBStrictProductionServingCommandError,
+):
+    """
+    Serving failure together with the command-owned session close failure.
+
+    Keeps both errors as group members and stays a command error, so ``main`` exits 2.
+    """
+
+    def derive(self, excs: Sequence[Exception]) -> PackageBStrictProductionServingCommandFailureGroup:
+        return PackageBStrictProductionServingCommandFailureGroup(self.message, excs)
+
+
+def _describe_failure(exc: BaseException) -> str:
+    """Operator-facing text for one failure; nested groups are expanded to their members."""
+    if isinstance(exc, BaseExceptionGroup):
+        return "; ".join(_describe_failure(member) for member in exc.exceptions)
+    return f"{type(exc).__name__}: {redact_secret_shaped_values(str(exc))}"
 
 
 def _reject_legacy_strict_serve_invocation() -> None:
@@ -84,11 +107,14 @@ def _reraise_with_command_owned_close_failure(
 ) -> None:
     if close_exc is None:
         raise primary_exc
-    raise_primary_with_cleanup_errors(
-        primary_exc,
-        [close_exc],
-        message=("package B strict production serving command failed; errors during command-owned session close"),
-    )
+    message = "package B strict production serving command failed; errors during command-owned session close"
+    if isinstance(primary_exc, PackageBStrictProductionServingCommandError) and isinstance(close_exc, Exception):
+        raise PackageBStrictProductionServingCommandFailureGroup(
+            f"{message}: serving failure: {_describe_failure(primary_exc)}; "
+            f"session close failure: {_describe_failure(close_exc)}",
+            [primary_exc, close_exc],
+        ) from primary_exc
+    raise_primary_with_cleanup_errors(primary_exc, [close_exc], message=message)
 
 
 def _validate_operator_backend_settings(
@@ -160,13 +186,8 @@ def run_package_b_strict_production_serving_command() -> None:
     except BaseException as exc:
         close_exc = _close_strict_session_when_command_still_owns_shutdown(session)
         wrapped = PackageBStrictProductionServingCommandError(str(exc))
-        if close_exc is None:
-            raise wrapped from exc
-        raise_primary_with_cleanup_errors(
-            wrapped,
-            [close_exc],
-            message=("package B strict production serving command failed; errors during command-owned session close"),
-        )
+        wrapped.__cause__ = exc
+        _reraise_with_command_owned_close_failure(wrapped, close_exc)
 
 
 def main() -> None:
