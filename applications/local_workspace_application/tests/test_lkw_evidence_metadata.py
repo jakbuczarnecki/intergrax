@@ -5,12 +5,12 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 import pytest
-
 from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
+
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.serving.fastapi_router import LocalWorkspaceRunService
@@ -61,6 +61,7 @@ async def test_run_task_attaches_lkw_evidence_metadata() -> None:
 
     response = await service.run_task(
         LocalWorkspaceRunRequestV1(
+            tenant_id="default",
             message="find docs",
             capability="local.workspace.search",
         )

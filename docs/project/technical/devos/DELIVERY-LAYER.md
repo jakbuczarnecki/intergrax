@@ -59,10 +59,8 @@ single interpretation in `scripts/governance/mandate.py`.
 check requires: the mandate is valid today, the operation is permitted, every ticket write-set item lies inside the
 mandate, and `History:` is valid. The merge guard additionally checks the changed paths against the write set and the mandate ([merge guard](./AGENT-OPERATING-LAYER.md#8-merge-guard)); the mandate directory is Operator-merge-only.
 
-| Mandate | Scope |
-|---|---|
-| M-001 | KR-24 (product scaffold passes strict agent-contract authority) and wiring `recurrence.py` into host composition; valid 2026-12-06 to 2027-01-31 |
-| M-002 | The whole ARCH-FREEZE roadmap up to its final goal; Operator-reserved decisions, GitHub settings, protected-path merges and layer A surfaces are excluded; valid 2026-12-06 to 2027-06-30 |
+Mandates are listed in `governance/mandates/`; each states its own scope, exclusions and validity period.
+
 
 **What a mandate never is.** It is not orchestration, not a roadmap, not a plan. It does not exempt a change from any gate,
 review or qualification. Its `budget.limits` is a process limit that no gate reads. All agents and the Operator share one
@@ -72,15 +70,15 @@ GitHub token, so a mandate is a repository-process control, not proof of identit
 
 | Location | Content |
 |---|---|
-| [`docs/project/overview/`](../../overview/ROADMAP.md) | Public product roadmap and the harness and public-experience roadmaps |
-| `docs/project/maintainers/qualification/` | [`ARCH_FREEZE_ROADMAP.md`](../../maintainers/qualification/ARCH_FREEZE_ROADMAP.md) (canonical ARCH-FREEZE specification) and other campaign roadmaps |
-| `governance/tickets/plans/` | Master plans for Intelligence-X, ASF-SEF and Scenario Factory |
+| [`docs/project/overview/`](../../overview/) | Public product roadmaps |
+| the qualification tree under `docs/project/maintainers/` | Canonical campaign specifications and qualification records |
+| the plan tree under `governance/tickets/` | Campaign master plans |
 | `coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md` | Names the canonical starting points per domain for File Exchange |
 
 **Roadmap neutrality standard.** Roadmaps carry product scope, requirements, dependencies, acceptance criteria and quality
 targets only. Procedure lives in `agent-env/`, `governance/agent-control-plane/` and `governance/merge_policy/`; authority
 lives in Operator mandates ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md), "Policy source classes").
-Example: `ARCH_FREEZE_ROADMAP.md` states that it prescribes no execution procedure and treats the older plan file as history.
+Example: a `<roadmap>.md` may state that it prescribes no execution procedure and treats the older plan file as history.
 
 **From goal to packages.** An executor receives extracted requirements and acceptance criteria, never roadmap orchestration
 text. The roadmap supplies the requirement text; a mandate pins it by commit (`requirements`) and supplies the
@@ -135,8 +133,8 @@ CI fails a new non-mandate ticket that carries a legacy approval. Delegation rec
 | Plan kind | Location | Status |
 |---|---|---|
 | Agent plan | `agent-env/plans/<name>.md` | Current. `- [ ]` steps and a `Mandate:` line; starts the stop guard. Part of the agent operating layer |
-| Ticket plan | `governance/tickets/plans/PLAN_T-IGX-*.md` | Historical and legacy: linked from a ticket by `Plan digest:` and `Plan:` for legacy approval. New packages publish no plan beforehand |
-| Master plans | `governance/tickets/plans/*-MASTER-PLAN.md` | Campaign-level plans (Intelligence-X, ASF-SEF, SFX) |
+| Ticket plan | `governance/tickets/plans/<plan>.md` | Historical and legacy: linked from a ticket by `Plan digest:` and `Plan:` for legacy approval. New packages publish no plan beforehand |
+| Campaign plans | `governance/tickets/plans/<campaign-plan>.md` | Campaign-level plans |
 
 ## 6. File Exchange
 
@@ -146,8 +144,8 @@ File Exchange (`coordination/`, contract 1.5) is the architect-to-executor contr
 - Roles: the Coordinator (Architect) publishes SPECs and records acceptance; the Executor implements, tests, publishes its
   work and the REPORT; the Operator authorizes material decisions; an independent verifier replays the result. A SPEC grants
   no permission; the protocol governs transport, not authorization.
-- Layout: `coordination/<domain>/<NNNN-slug>/SPEC.md` and `REPORT.md`; domains `arch-freeze`, `enterprise-campaign`,
-  `intelligence`, `adaptive-harness-evolution`.
+- Layout: `coordination/<domain>/<NNNN-slug>/SPEC.md` and `REPORT.md`; a domain is any existing directory under
+  `coordination/`, and the Operator or the first SPEC creates new ones.
 - A path-only message naming a SPEC is an execution assignment: the executor reads the SPEC at its publication commit and
   begins without routine confirmation questions.
 - Publication modes `REPORT_ONLY`, `DIRECT_DEVELOPMENT`, `AUTHORIZED_INTEGRATION` are declarations, not authority.
@@ -193,7 +191,7 @@ durable telemetry and performance benefit remain subject to qualification. The C
 - Delivery categories ([EVIDENCE-AND-CERTIFICATION.md](./EVIDENCE-AND-CERTIFICATION.md)): A functional delivery and B
   functional verification apply to every task; C formal certification applies only when it is the task goal or a binding
   requirement. B never turns into C on its own.
-- Qualification results feed back as layer B facts (for example `docs/project/maintainers/qualification/` records and the
+- Qualification results feed back as layer B facts (for example records in the qualification tree and the
   roadmap progress rows). Agents do not certify: an implementer never sets `g6_independent_audit_pass` or
   `dcp_program_certified`, and a certification task still runs the full independent process.
 - The Execution Environment program is closed (`EXEC_ENV_CLOSURE.md`); product delivery has priority. The short package

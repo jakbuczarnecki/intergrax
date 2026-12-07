@@ -96,6 +96,11 @@ def _assert_skill_fragment_admissible(
     rules = _extract_declarative_rules(payload)
     host_rules = _host_rule_index(bundle)
 
+    if "allowed_tools" in payload or "tool_access" in payload:
+        raise SkillBridgeCompositionError(
+            f"skill fragment adds tools beyond the host tool access policy: {fragment_id}",
+        )
+
     if payload.get("require_human_on_critical") is False and bundle.require_human_on_critical:
         raise SkillBridgeCompositionError(
             f"skill fragment cannot clear require_human_on_critical: {fragment_id}",

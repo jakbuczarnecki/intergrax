@@ -63,6 +63,7 @@ Environment overrides:
 curl -s -X POST "http://127.0.0.1:8097/v1/attestation_demo/poc/run" \
   -H "Content-Type: application/json" \
   -d '{
+    "tenant_id": "default",
     "message": "Partner PoC sample",
     "capability": "attestation.demo",
     "partition_key": "attestation_demo",

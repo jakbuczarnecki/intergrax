@@ -142,6 +142,44 @@ def test_generic_cursor_only_and_audit_children_are_denied(guard, name):
     assert response["hookSpecificOutput"]["permissionDecision"] == "deny"
 
 
+def _existing_coordination_slug() -> str:
+    dirs = sorted(d.name for d in (ROOT / "coordination").iterdir() if d.is_dir() and d.name[:1].isalnum())
+    assert dirs, "the repository must have at least one coordination domain"
+    return dirs[0]
+
+
+def test_coordinator_slug_accepts_only_an_existing_coordination_directory():
+    module = load_guard()
+    slug = _existing_coordination_slug()
+    assert module.coordinator_slug(slug) == slug
+    assert module.coordinator_slug("  " + slug.upper().replace("-", " ") + " ") == slug
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "no-such-domain-xyz",
+        "",
+        "../coordination",
+        "..",
+        ".",
+        "a/b",
+        "a\b",
+        "x/../..",
+        "Intergrax Intelligence",
+    ],
+)
+def test_coordinator_slug_fails_closed_for_missing_domains_traversal_and_former_aliases(name):
+    assert load_guard().coordinator_slug(name) is None
+
+
+def test_coordinator_slug_refuses_separators_even_when_the_directory_exists():
+    module = load_guard()
+    slug = _existing_coordination_slug()
+    for bad in (slug + "/", "/" + slug, slug + "/.."):
+        assert module.coordinator_slug(bad) is None
+
+
 def test_secret_read_and_patch_denials(guard):
     module, root = guard
     for name, args in (
@@ -482,6 +520,18 @@ def test_codex_coordinator_can_publish_only_new_assigned_spec(exchange_repo):
     assert module.assigned_role(event(root, "PreToolUse"), root)["role"] == "coordinator"
     _assign(module, root, "coordination/intelligence/0002-example/REPORT.md")
     assert _push(module, root, "git push origin HEAD:development")
+
+
+@pytest.mark.parametrize("label", ["Assigned domains", "Assigned roadmaps", "Przypisane roadmapy", "Przypisane domeny"])
+def test_codex_coordinator_accepts_both_assignment_labels(exchange_repo, label):
+    module, root, _, _, _, _ = exchange_repo
+    prompt = (
+        "Take the Architect / Coordinator role\n"
+        "coordination/ARCHITECT_COORDINATOR_INSTRUCTIONS.md\n"
+        f"{label}: enterprise-campaign"
+    )
+    assert "Coordinator" in _assign(module, root, prompt)["hookSpecificOutput"]["additionalContext"]
+    assert module.assigned_role(event(root, "PreToolUse"), root)["role"] == "coordinator"
 
 
 def test_codex_report_only_contract_does_not_grant_product_scope(exchange_repo):

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 from intergrax.applications._shared.host_overriding_runtime_agent_factory_resolver import (
     HostOverridingRuntimeAgentFactoryResolver,
@@ -71,6 +72,7 @@ def build_strict_sanctioned_external_work_runtime_agent_factory_resolver(
     environment: ApplicationEnvironmentProfile | None = None,
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     governance_service: GovernanceService | None = None,
+    trace_db_path: Path | None = None,
 ) -> HostOverridingRuntimeAgentFactoryResolver:
     if not host_runtime.require_sanctioned_external_work_mutations:
         raise ValueError(
@@ -81,6 +83,7 @@ def build_strict_sanctioned_external_work_runtime_agent_factory_resolver(
         environment=environment,
         immutable_policy_bundle=immutable_policy_bundle,
         governance_service=governance_service,
+        trace_db_path=trace_db_path,
     )
     wrap = build_strict_external_work_authoritative_factory_wrapper(
         injection,
@@ -102,6 +105,7 @@ def reproject_registry_with_strict_sanctioned_external_work(
     environment: ApplicationEnvironmentProfile | None = None,
     immutable_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     governance_service: GovernanceService | None = None,
+    trace_db_path: Path | None = None,
 ) -> MaterializedRegistryProjection:
     """Materialize one authoritative registry using host-injected AC3 factory only."""
     decorated = build_strict_sanctioned_external_work_runtime_agent_factory_resolver(
@@ -112,6 +116,7 @@ def reproject_registry_with_strict_sanctioned_external_work(
         environment=environment,
         immutable_policy_bundle=immutable_policy_bundle,
         governance_service=governance_service,
+        trace_db_path=trace_db_path,
     )
     reprojection_bundle = RegistryProjectionInputBundle(
         runtime_revision=bundle.runtime_revision,
@@ -130,6 +135,7 @@ def reproject_registry_with_strict_sanctioned_external_work(
         environment=environment,
         immutable_policy_bundle=immutable_policy_bundle,
         governance_service=governance_service,
+        trace_db_path=trace_db_path,
     )
     rebind_strict_external_work_serving_runtime_materialization(
         agent_registry=projection.agent_registry,

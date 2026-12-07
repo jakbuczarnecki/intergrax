@@ -330,6 +330,12 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/decision_exposure_mapping.py",
     # Slice 7 (T-IGX-093-C / AHE-ACC-01-PDC-IMPACT-01): integration wave residuals — FULL per prefix.
     "intergrax/runtime/adaptive/agent_design_search",
+    # Slice 8 (T-IGX-043-I, mandate M-002): PDC wave-diff residuals - exact files only, no package prefix.
+    "intergrax/llm/messages.py",
+    "intergrax/runtime/governance/governance_policy_decision_evidence_recording.py",
+    "intergrax/runtime/governance/production_governance_composition.py",
+    "intergrax/runtime/governance/sqlite_execution_metrics_store.py",
+    "intergrax/runtime/policy/runtime_policy_engine.py",
 )
 
 

@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.catalog_bootstrap import CatalogBootstrapResult, bootstrap_catalogs
-from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugin_env import discover_plugins_admitted
+from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
 from intergrax.skills.registry import SkillProfile, SkillRegistry, build_registry_from_profile
 
 
@@ -31,8 +31,7 @@ def skill_plugin_bootstrap_errors(report: DomainPluginLoadReport) -> tuple[str, 
     for item in report.rejected:
         if item.fail_closed:
             errors.append(
-                "skill plugin admission rejected: "
-                f"{item.spec.name}: {item.reason_code.value}",
+                f"skill plugin admission rejected: {item.spec.name}: {item.reason_code.value}",
             )
     if not errors:
         errors.append("skill plugin bootstrap admission is not acceptable")
@@ -54,13 +53,16 @@ def build_application_skill_wiring(
     profile: SkillProfile,
     *,
     catalog_bootstrap: CatalogBootstrapResult | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationSkillWiring:
     skill_bundle_ids = tuple(profile.enabled_bundles) if profile.enabled_bundles else None
     if catalog_bootstrap is None:
         bootstrap_catalogs(
             register_shipped=True,
             skill_bundle_ids=skill_bundle_ids,
-            discover_entry_points=discover_plugins_enabled(),
+            discover_entry_points=discover_plugins_admitted(plugin_provenance),
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=True,
         )
     registry = build_registry_from_profile(profile)
     return ApplicationSkillWiring(profile=profile, registry=registry)

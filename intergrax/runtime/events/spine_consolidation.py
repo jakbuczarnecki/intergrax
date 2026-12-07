@@ -21,7 +21,7 @@ from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.events.event_taxonomy import EventCategory, RetentionClass
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 
-_PUBLICATION_SPINE_TARGET_MAX = 58
+_PUBLICATION_SPINE_TARGET_MAX = 59
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +149,12 @@ PLATFORM_KIND_CATALOG: Final[dict[str, PlatformKindEntry]] = {
         ops_hint="ops:alert",
         retention_class=RetentionClass.AUDIT,
     ),
+    "platform.diagnostic.trace": PlatformKindEntry(
+        kind="platform.diagnostic.trace",
+        phase=ExecutionPhase.STEP_EXECUTION,
+        ops_hint="ops:diagnostic",
+        retention_class=RetentionClass.DEBUG,
+    ),
 }
 
 
@@ -205,9 +211,7 @@ def build_platform_signal_event(
         phase=phase or entry.phase,
         severity=severity,
         correlation_id=correlation_id or task_id,
-        parent_event_id=(
-            validate_event_id(parent_event_id) if parent_event_id is not None else None
-        ),
+        parent_event_id=(validate_event_id(parent_event_id) if parent_event_id is not None else None),
         payload=body,
     )
 

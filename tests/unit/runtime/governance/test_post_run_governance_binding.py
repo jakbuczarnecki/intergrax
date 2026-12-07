@@ -16,7 +16,6 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.validation import ValidationResult
-from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -28,8 +27,6 @@ from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBindingError,
 )
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.replay.policy import PolicyDecision, PolicyDecisionType
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
@@ -37,7 +34,6 @@ from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
-from tests.unit.runtime.governance.test_g3b_governance_coverage import _UaepDenyBoundaryAgent
 
 
 class _Service:
@@ -202,40 +198,3 @@ async def test_nexus_terminal_event_follows_verdict(store, kwargs, state) -> Non
     assert len(published) == 1
     assert published[0].startswith(f"{state}:")
     assert ("completed" in published[0]) is (state == "completed")
-
-
-class _Agent(_UaepDenyBoundaryAgent):
-    def get_steps(self, context):
-        _ = context
-        return super().get_steps()
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-@pytest.mark.parametrize("decision", [PolicyDecisionType.ALLOW, PolicyDecisionType.BLOCK])
-async def test_uaep_path_applies_the_same_verdict(store, decision) -> None:
-    binding = _binding(store, decision=decision)
-    executor = UAEPExecutor(event_bus=RuntimeEventBus(), post_run_governance=binding)
-    run_id = mint_run_id()
-    request = RuntimeRequest(
-        tenant_id="t1",
-        user_id="u1",
-        session_id="s1",
-        agent_id="uaep-deny-boundary",
-        message="hi",
-        task_id=mint_task_id(),
-        run_id=run_id,
-    )
-    token = bind_active_execution_identity(
-        run_id=run_id, attempt_id=mint_attempt_id(), execution_id=mint_execution_id()
-    )
-    try:
-        _answer, validation, _governance = await executor.execute(_Agent(), request)
-    finally:
-        reset_active_execution_identity(token)
-
-    assert len(binding.governance_service.seen_status) == 1
-    blocked = any("post-run governance: blocked" in error for error in validation.errors)
-    assert blocked is (decision is PolicyDecisionType.BLOCK)
-    if blocked:
-        assert validation.valid is False

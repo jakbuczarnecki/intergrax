@@ -111,6 +111,10 @@ class FailoverLLMAdapter(BaseLLMAdapter):
         self.routing_attempt_observer = routing_attempt_observer
 
     @property
+    def wrapped_adapter(self) -> LLMAdapter:
+        return self._chain[0].adapter
+
+    @property
     def context_window_tokens(self) -> int:
         return self._chain[0].adapter.context_window_tokens
 

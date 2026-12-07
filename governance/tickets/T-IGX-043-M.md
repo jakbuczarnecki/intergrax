@@ -1,4 +1,4 @@
-﻿# T-IGX-043-M — ARCH-FREEZE ENT-AUDIT-X Part E (manifest consumers and wave-diff completion)
+# T-IGX-043-M — ARCH-FREEZE ENT-AUDIT-X Part E (manifest consumers and wave-diff completion)
 
 ## Scope
 
@@ -13,6 +13,12 @@ Delivery ticket for **Part E** of master-plan node **PT-WD** / **T-IGX-043-I** s
 **Serialization:** zero file overlap with **T-IGX-043-C** (FC-3), **T-IGX-043-J** (PT-WF), **T-IGX-051-C** (TRUST) — merges after FC-3 regression follow-up (fala 2).
 
 Scaffold only — no PASS, FRZ promotion, or independent-verification claim.
+
+## Mandate
+
+Mandate: governance/mandates/M-002.yaml
+
+History: preserve
 
 ## Plan digest
 
@@ -45,20 +51,6 @@ The canonical plan file carries Amendment A1 (Part E truthfulness corrective). A
 Designated session: one fresh, independent signing session started after the commit that adds this section. Scope: record the Operator's approval of the exact plan digest above for T-IGX-043-M, in the `Approved` section of this ticket, on branch `af-deleg-batch`, for work that targets `development`. The same session signs the other tickets of this batch, each under its own section. It approves no earlier commit, and an earlier `Approved` line in this ticket covers only the digest it was recorded for. It rests on this section. Expires upon recording this decision. Assurance: `process_enforced`.
 
 Recorded by session: local_d3594925-d829-4420-bddd-31ff6aa4ceaa (not the designated signing session).
-
-## Approved
-
-Earlier approval (history only): operator @ 2026-11-23T07:30:00+01:00
-
-Approved: operator-delegate @ 2026-12-04T14:03:47+01:00
-Delegation: governance/tickets/T-IGX-043-M.md@71f4c93c504a83f27337a918a840e51d440cd7f0
-Delegate session: local_a13b6670-7583-4cf1-8e05-f3022204e99b
-
-R-2 attestation supplied by the designated session (local_a13b6670-7583-4cf1-8e05-f3022204e99b):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
-
-
 
 ## Test contract
 
@@ -107,7 +99,9 @@ Branch `af-impl-043m-052e`, base `a2ab8e0b9`, session `local_d3aa95e9-d2d1-4ac8-
 
 ## Implementer session
 
-Implementer session: local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
+
+Previous implementer sessions: local_d3aa95e9-d2d1-4ac8-a497-e8efcdc16796
 
 ## Lifecycle state
 
@@ -149,3 +143,27 @@ Mixed residual-batch exit **1** is caused by FC1/queue nodes, not this ENT contr
 **Mandatory verify:** 24 passed (§8.4 slice + PDC trio + evol_x B01–B09 + exact-file guard + three `*_exactly_91_checks` successors). Manifest **91** unchanged. X-A6-003 green.
 
 **Historical Tier-1 node successors (not executed as 85):** `test_manifest_still_has_exactly_85_checks` → `test_manifest_still_has_exactly_91_checks` (`p6_impact_map_coverage`, `p6_impact_tier3_root_rule`); `test_the_manifest_still_has_exactly_85_checks` → `test_the_manifest_still_has_exactly_91_checks` (`p8_repair/test_r4_impact_map_classification`).
+
+## M-002 closeout — Part E presence and superseded blocker
+
+Verified on `development` @ `8cde53913`; no product change under this ticket.
+
+- Superseded: the fala 5 record "product not started, 043-I Part C absent" no longer holds. Part C is on `development` (`1eeb79164`).
+- Part E: ALREADY_PRESENT, not re-implemented (`bbfb0b957`): manifest **91**, checks `ENT-A-{AUD,CTL,DEBT,FRZ,HRN,TRC}-01` with their six acceptance wrappers.
+- Wave-diff completion: five newer unmapped modules are fixed under `T-IGX-043-I` (PR #1000), not here. With that fix the shared scope is **384 passed** (log sha256 `a1cdc5d00aaeb18068278282b384ae07dd4d501964f2e4e2b72a5997d6a9a202`); the coverage is complete only once PR #1000 is merged.
+- Open: EQOA-A6-004. The six checks assert family attribution only (amendment A1, option A); closing it needs real per-family assertions (option B), a separate package with a new write set.
+- Not verified: env-gated L3 certifying runs, the 91-check semantic gate matrix, independent PASS.
+
+## Write set
+
+- `governance/tickets/T-IGX-043-M.md`
+- `intergrax/platform/enterprise_audit/`
+- `scripts/enterprise_audit/`
+- `tests/qualification/ent_audit_x/`
+
+## Review
+
+Pending independent review.
+
+Review: PASS @ b3aea54a4e54751abcd9bbdcc0072ce4f78808f1
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97

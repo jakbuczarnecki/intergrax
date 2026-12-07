@@ -148,7 +148,7 @@ class AgentDesignSearchController:
             started_at=started,
         )
 
-        admission, stop = self._policy.admit_root_execution(search_run_id=search_run_id)
+        admission, stop = self._policy.admit_search_root(search_run_id=search_run_id)
         if admission is not SearchAdmissionOutcome.ADMITTED:
             detail = stop.detail if stop and stop.detail else str(admission.value)
             return self._admission_stopped_run(objective, search_run, started, admission, detail)
@@ -334,7 +334,7 @@ class AgentDesignSearchController:
                 stop_reason=gate.reason,
             )
 
-        admission, stop = self._policy.admit_root_execution(
+        admission, stop = self._policy.admit_search_root(
             search_run_id=search_run_id,
             candidate_id=draft.candidate_id,
         )

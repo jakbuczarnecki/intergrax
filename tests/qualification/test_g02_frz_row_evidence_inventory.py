@@ -525,9 +525,20 @@ def test_nt_g02_01_zero_unresolved_evidence_missing_is_valid_future_state() -> N
     assert validate_qualification_completeness_zero_missing(synthetic) == []
 
 
+def _ga2r_with_seeded_missing_row() -> dict:
+    """GA2R rows with one row forced unresolved, independent of how many are open today."""
+    ga2r = _load_ga2r_rows()
+    excluded = {"FRZ-PLG-06", "FRZ-OWN-02", "FRZ-CTR-01"}
+    canonical = _load_code_fix_inventory()
+    in_scope = _inventory_frz_ids(_load_inventory()) & set(_validation_sources()["code_fix"]) - excluded
+    # A canonical RED_AT_PREFIX row may not be contradicted by GA2R, so seed any other row.
+    frz_id = sorted(i for i in in_scope if canonical.get(i, {}).get("red_first_status") != "RED_AT_PREFIX")[0]
+    return {**ga2r, frz_id: {**ga2r.get(frz_id, {}), "status": "EVIDENCE_MISSING"}}
+
+
 def test_nt_g02_01_evidence_missing_does_not_imply_inventory_corruption() -> None:
     inventory = _load_inventory()
-    ctx = _validation_sources()
+    ctx = _validation_sources(ga2r=_ga2r_with_seeded_missing_row())
     integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **ctx)
     assert integrity == []
     assert unresolved
@@ -578,7 +589,7 @@ def test_nt_g02_01_seeded_invalid_evidence_path_refused() -> None:
 
 def test_nt_g02_01_historical_v5_evidence_does_not_require_duplicate_ga2r_entry() -> None:
     inventory = _load_inventory()
-    ga2r = _load_ga2r_rows()
+    ga2r = _ga2r_with_seeded_missing_row()
     historical = {k: v for k, v in ga2r.items() if k not in {"FRZ-PLG-06", "FRZ-OWN-02", "FRZ-CTR-01"}}
     integrity, unresolved = validate_frz_inventory_and_qualification(inventory, **_validation_sources(ga2r=historical))
     assert integrity == []

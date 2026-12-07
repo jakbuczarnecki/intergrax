@@ -1,16 +1,16 @@
 ---
-description: Cursor-only, operator-approved least-privilege integration for Grok Composer campaigns (OD-AF-INT A).
+description: Cursor-only, operator-approved least-privilege integration through the guarded integrator runner.
 alwaysApply: false
 ---
-# Cursor-only OD-AF-INT A scoped exception
+# Cursor-only integrator scoped exception
 
-Operator recorded `Approved: OD-AF-INT A` on 2026-11-22. This overrides the general human-only push / PR / merge rule **only for** the new `igx-integrator` Cursor subagent operating through `scripts/cursor/igx_integrator.py` and exactly the approved targets.
+The Operator authorization record `.cursor/publication/integration_authorization.json` (read from canonical `development`) holds the one approved decision and the exact targets with their kind (docs or product). This overrides the general human-only push / PR / merge rule **only for** the `igx-integrator` Cursor subagent operating through `scripts/cursor/igx_integrator.py` and exactly those targets. A missing or invalid record means no authority.
 
 - Grok remains `may_commit: false`; existing Composer implementers and reviewers retain their current permissions. No new Claude Code subagent or privilege is created.
 - An integrator may commit on its own isolated integration worktree, and use the Cursor integration runner to publish or merge only SHA-bound, independently reviewed and required-CI-green PRs.
-- Product `arch-freeze/rw-train` and docs/tickets `development` only. `main`, FCS, freeze pin ladder, IIAC, FRZ promotions, roadmap, operator-only decisions and GitHub settings remain prohibited.
+- Only the record's targets with the record's kind. `main`, integration-train merges into `development`, certification or activation records, roadmap documents, operator-only decisions and GitHub settings remain prohibited.
 - Direct `git push` / `gh pr create` / `gh pr merge` from any Cursor agent are forbidden. Use the guarded runner; failures are BLOCKED, never bypassed.
 - No permission change is made to Claude Code. Shared core rules apply without exception to every other role.
-- This approval is not a waiver of required checks, an IIAC PASS, or authorization for an ARCH-FREEZE CLOSED claim.
+- This approval is not a waiver of required checks, an IIAC PASS, or authorization for any closure claim.
 
 ChatGPT Direct Execution is a separate candidate-only publication path defined by the always-on Cursor Direct Execution rule. This legacy integration exception does not apply to candidate draft publication and is not a prerequisite for it. No legacy merge or independent-review requirement is changed.

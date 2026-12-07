@@ -23,8 +23,8 @@ CHECKER = REPO_ROOT / "scripts" / "docs" / "check_docs_domain_pairs.py"
 _DOCS_SCRIPTS = REPO_ROOT / "scripts" / "docs"
 if str(_DOCS_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_DOCS_SCRIPTS))
-from docs_domain_common import canonical_domain_ids  # noqa: E402
 import check_docs_domain_pairs as domain_pairs  # noqa: E402
+from docs_domain_common import canonical_domain_ids  # noqa: E402
 
 _FEATURE_INDEX_ROW = re.compile(r"^\| `([A-Z][A-Z0-9_]+)` \|", re.MULTILINE)
 
@@ -98,3 +98,13 @@ def test_checker_fails_on_feature_pair_mismatch(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(domain_pairs, "_canonical_feature_ids", lambda: ["FEATURE_A", "FEATURE_B"])
     domain_pairs._check_feature_pairs(errors)
     assert any("canonical feature missing capabilities/architecture/FEATURE_A.md" in item for item in errors)
+
+
+def test_checker_fails_on_unindexed_feature_architecture_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "ORPHAN_FEATURE.md").write_text("x", encoding="utf-8")
+    monkeypatch.setattr(domain_pairs, "FEATURE_ARCH", tmp_path)
+    errors: list[str] = []
+    domain_pairs._check_unindexed_features(errors)
+    assert errors == [
+        "capabilities/architecture/ORPHAN_FEATURE.md is not indexed in capabilities/README.md",
+    ]

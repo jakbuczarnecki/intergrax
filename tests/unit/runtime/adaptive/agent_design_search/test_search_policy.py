@@ -168,21 +168,21 @@ def test_budget_exhaustion_blocks_second_root() -> None:
     )
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=1.0,
         monetary=0.0,
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=1.0,
         monetary=0.0,
         execution_id="exec_f123456789abcdef0123456789abcdef",
     )
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert outcome is SearchAdmissionOutcome.REJECTED_BUDGET
 
 
@@ -192,7 +192,7 @@ def test_cancellation_blocks_dispatch() -> None:
     objective = sample_w1_objective(baseline=baseline)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     policy.request_cancel()
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1")
     assert outcome is SearchAdmissionOutcome.REJECTED_CANCELLED
 
 
@@ -207,7 +207,7 @@ def test_missing_accounting_blocks_dispatch() -> None:
         monetary=None,
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1")
     assert outcome is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
 
 
@@ -222,7 +222,7 @@ def test_deadline_exceeded() -> None:
     )
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1", now=now)
+    outcome, _ = policy.admit_search_root(search_run_id="run-1", now=now)
     assert outcome is SearchAdmissionOutcome.REJECTED_DEADLINE
 
 
@@ -237,7 +237,7 @@ def test_admitted_run_budget_derived_from_aggregate_and_ledger() -> None:
     )
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1")
     assert outcome is SearchAdmissionOutcome.ADMITTED
     assert policy.admitted_run_budget.max_total_tokens == 10_000
 
@@ -253,14 +253,14 @@ def test_admitted_run_budget_caps_to_remaining_aggregate() -> None:
     )
     objective = sample_w1_objective(baseline=baseline, limits=limits)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=9_500.0,
         monetary=0.0,
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
-    outcome, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand")
+    outcome, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand")
     assert outcome is SearchAdmissionOutcome.ADMITTED
     assert policy.admitted_run_budget.max_total_tokens == 500
 
@@ -282,7 +282,7 @@ def test_partial_telemetry_blocks_admission(
     objective = sample_w1_objective(baseline=baseline)
     ledger = ConsumeTrackingLedger()
     policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     evidence = policy.reconcile_execution(
         tokens=tokens,
@@ -298,7 +298,7 @@ def test_partial_telemetry_blocks_admission(
     else:
         assert evidence.tokens_consumed == tokens
         assert evidence.monetary_consumed is None
-    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    blocked, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
 
 
@@ -307,7 +307,7 @@ def test_ledger_reconciliation_failure_blocks_admission() -> None:
     baseline = seed_baseline_profile(store)
     objective = sample_w1_objective(baseline=baseline)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=FailingConsumeLedger())
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     evidence = policy.reconcile_execution(
         tokens=1.0,
@@ -318,7 +318,7 @@ def test_ledger_reconciliation_failure_blocks_admission() -> None:
     assert evidence.monetary_consumed == 0.0
     assert policy.root_executions_consumed == 0
     assert not policy.accounting_reconciled
-    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    blocked, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
 
 
@@ -359,14 +359,14 @@ def test_failed_second_reconciliation_preserves_aggregate_observations(
     objective = sample_w1_objective(baseline=baseline)
     ledger = RecordingConsumeLedger(fail_on=fail_on)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=ledger)
-    assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+    assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     policy.reconcile_execution(
         tokens=10.0,
         monetary=0.0,
         execution_id="exec_0123456789abcdef0123456789abcdef",
     )
-    admitted, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    admitted, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert admitted is SearchAdmissionOutcome.ADMITTED
     policy.mark_dispatched()
     evidence = policy.reconcile_execution(
@@ -381,7 +381,7 @@ def test_failed_second_reconciliation_preserves_aggregate_observations(
     )
     assert policy.root_executions_consumed == 1
     assert policy.accounting_reconciled is False
-    blocked, _ = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-2")
+    blocked, _ = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-2")
     assert blocked is SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING
     assert ledger.attempts == expected_attempts
     assert len(ledger.consumed) == 1
@@ -393,10 +393,10 @@ def test_third_root_admission_rejected() -> None:
     objective = sample_w1_objective(baseline=baseline)
     policy = AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger())
     for execution_id in ("exec_0123456789abcdef0123456789abcdef", "exec_f123456789abcdef0123456789abcdef"):
-        assert policy.admit_root_execution(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
+        assert policy.admit_search_root(search_run_id="run-1")[0] is SearchAdmissionOutcome.ADMITTED
         policy.mark_dispatched()
         policy.reconcile_execution(tokens=1.0, monetary=0.0, execution_id=execution_id)
-    outcome, stop = policy.admit_root_execution(search_run_id="run-1", candidate_id="cand-1")
+    outcome, stop = policy.admit_search_root(search_run_id="run-1", candidate_id="cand-1")
     assert outcome is SearchAdmissionOutcome.REJECTED_BUDGET
     assert stop is not None
     assert stop.detail == "root execution budget exhausted"

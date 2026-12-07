@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
 from docs_domain_common import DOMAIN_ORDER, REPO_ROOT, canonical_domain_ids
 
@@ -65,6 +64,28 @@ def _canonical_feature_ids() -> list[str]:
     return _FEATURE_INDEX_ROW.findall(text[start:end])
 
 
+def _unpaired_feature_ids() -> list[str]:
+    """Architecture files the capabilities README records as having no plan pair."""
+
+    text = CAPABILITIES_README.read_text(encoding="utf-8")
+    start = text.find("## Feature architecture files without a plan pair")
+    if start < 0:
+        return []
+    end = text.find("\n## ", start + 3)
+    return _FEATURE_INDEX_ROW.findall(text[start : end if end >= 0 else len(text)])
+
+
+def _check_unindexed_features(errors: list[str]) -> None:
+    if not FEATURE_ARCH.is_dir() or not CAPABILITIES_README.is_file():
+        return
+    recorded = {*_canonical_feature_ids(), *_unpaired_feature_ids()}
+    for path in sorted(FEATURE_ARCH.glob("*.md")):
+        if path.stem not in recorded:
+            errors.append(
+                f"capabilities/architecture/{path.name} is not indexed in capabilities/README.md",
+            )
+
+
 def _has_path_reference(text: str, *candidates: str) -> bool:
     return any(candidate in text for candidate in candidates)
 
@@ -75,8 +96,7 @@ def _check_domain_pairs(errors: list[str]) -> int:
 
     if tuple(canonical) != DOMAIN_ORDER:
         errors.append(
-            "DOMAIN_ORDER != hub domain ids; "
-            f"hub={canonical}; common={list(DOMAIN_ORDER)}",
+            f"DOMAIN_ORDER != hub domain ids; hub={canonical}; common={list(DOMAIN_ORDER)}",
         )
 
     overlap_plan_only = sorted(canonical_set & PLAN_ONLY_HUBS)
@@ -182,9 +202,7 @@ def main() -> int:
     if not HUB.is_file():
         errors.append("missing docs/project/architecture/intergrax_runtime_architecture.md hub")
 
-    extra_docs_root = [
-        p.name for p in DOCS.glob("*.md") if p.name not in ALLOWED_DOCS_ROOT
-    ]
+    extra_docs_root = [p.name for p in DOCS.glob("*.md") if p.name not in ALLOWED_DOCS_ROOT]
     if extra_docs_root:
         errors.append(f"unexpected files in docs/project/ root: {extra_docs_root}")
 
@@ -198,6 +216,7 @@ def main() -> int:
 
     domain_count = _check_domain_pairs(errors)
     feature_count = _check_feature_pairs(errors)
+    _check_unindexed_features(errors)
 
     if errors:
         print("check_docs_domain_pairs: FAILED")

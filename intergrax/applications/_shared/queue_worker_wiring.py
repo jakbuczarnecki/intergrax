@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from intergrax.applications._shared.production_queue_resolver import (
@@ -30,6 +31,8 @@ from intergrax.integrations.contracts.document_store import ConditionalDocumentS
 from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
+from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
+from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
@@ -85,8 +88,22 @@ def wire_optional_queue_execution(
     orchestration_triggers: frozenset[str] = frozenset(),
     pipeline_capability_suffix: str = ".pipeline",
     production_mode: bool,
+    artifact_store: ArtifactStore | None = None,
+    artifact_audit: GovernanceAuditRecorder | None = None,
+    artifact_sweep_tenant_ids: Sequence[str] = (),
+    artifact_sweep_interval_seconds: float | None = None,
 ) -> QueueWorkerWiring:
+    """``artifact_sweep_tenant_ids`` adds the periodic retention sweep to the Celery beat schedule."""
     backend = queue_backend or resolve_production_queue_backend()
+    if artifact_sweep_tenant_ids and not (
+        production_mode
+        and document_store is not None
+        and artifact_store is not None
+        and backend is ProductionQueueBackend.CELERY
+    ):
+        raise ValueError(
+            "a periodic artifact retention sweep needs the out-of-process durable Celery worker and an artifact_store"
+        )
     if not enabled and not production_queue_requires_worker(backend):
         adapter: ExecutionAdapter = HostTaskExecutionRunAdapter(
             host_execution,
@@ -133,7 +150,11 @@ def wire_optional_queue_execution(
         from intergrax.queueing.providers.document_store.durable_wake_task_queue import (
             DurableWakeTaskQueue,
         )
-        from intergrax.runtime.task.worker_bootstrap import create_nexus_celery_worker_app
+        from intergrax.runtime.task.worker_bootstrap import (
+            DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+            create_nexus_celery_worker_app,
+            schedule_artifact_retention_sweep,
+        )
 
         durable_queue = DocumentStoreTaskQueue(
             document_store,
@@ -154,6 +175,8 @@ def wire_optional_queue_execution(
             task_enricher=task_enricher,
             production_mode=production_mode,
             document_store_task_queue=durable_queue,
+            artifact_store=artifact_store,
+            artifact_audit=artifact_audit,
         )
 
         def _publish_wake(handle, request) -> None:  # noqa: ANN001
@@ -173,6 +196,13 @@ def wire_optional_queue_execution(
             durable_queue=durable_queue,
             publish_wake=_publish_wake,
         )
+        if artifact_sweep_tenant_ids:
+            schedule_artifact_retention_sweep(
+                worker_app,
+                task_queue,
+                tenant_ids=artifact_sweep_tenant_ids,
+                interval_seconds=artifact_sweep_interval_seconds or DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS,
+            )
         adapter = QueuedHostTaskExecutionAdapter(
             task_queue,
             run_service,

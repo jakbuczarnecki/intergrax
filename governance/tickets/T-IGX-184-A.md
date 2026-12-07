@@ -1,73 +1,66 @@
-# T-IGX-184-A | governed strict GCA: durable replay stores and post-run governance (EC-05..07)
+# T-IGX-184-A | tenant fail-closed: remove the remaining 'default' tenant fallbacks
 
-Mandate: governance/mandates/M-003.yaml
-Implementer session: 4497df20-c685-4dfd-a217-f833b8de25e6
+Mandate: governance/mandates/M-002.yaml
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
 ## Scope
 
-EC-06 / EC-07 (ENTERPRISE_CAMPAIGN_ROADMAP section 6). Delivered so far: on-disk, tenant-bound, fail-closed
-SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
+Follow-up of the T-IGX-051-A fix of the local workspace run route (PR #1013). A request or tool call without a tenant
+is refused instead of being admitted as tenant `default`:
+
+- `attestation_demo` PoC run: `tenant_id` is required and non-blank (422). The host has no authenticated tenant source.
+- `dispute_sim_application` and `governed_contractor_application` run routes: the authenticated `RequestContext`
+  tenant wins, a conflicting body tenant is refused (400), and without either tenant the request is refused (422).
+  The dispute sim route now also applies its configured `identity_source` (`context_only` without an authenticated
+  tenant: 401).
+- Local workspace managed routes: `resolve_tenant_id` has no default (400 `tenant_id_required`, the code the sibling
+  connection routes already use).
+- `memory.semantic_search` episodic recall: the tenant comes from `ToolWiringContext.tenant_id`; tool input may only
+  agree with it.
 
 ## Test contract
 
-- `uv run pytest tests/unit/runtime/replay/test_sqlite_replay_store.py tests/qualification/state_x/test_state_x_final_r1_closed_world.py`
-- `uv run pytest tests/unit/runtime/governance/test_post_run_governance_binding.py`
-- `uv run pytest tests/unit/runtime/replay/test_execution_policy_block.py`
-- `uv run pytest tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
-- `uv run pytest applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py`
+- `uv run pytest tests/unit/applications/test_serving_defaults_tenant_fail_closed.py` (red before the change)
+- Application tests of the touched hosts and `tests/unit/tools/providers`, compared with `origin/development`.
 
 ## Write set
 
-- `intergrax/runtime/replay/sqlite_replay_store.py`
-- `tests/unit/runtime/replay/test_sqlite_replay_store.py`
-- `tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py`
+- `applications/attestation_demo/serving/fastapi_router.py`
+- `applications/attestation_demo/README.md`
+- `applications/attestation_demo/docs/BUILD_AND_DEPLOY.md`
+- `applications/attestation_demo/docs/DOCKER_VERIFY_RUNBOOK.md`
+- `applications/attestation_demo/tests/host/test_attestation_demo_smoke.py`
+- `applications/attestation_demo/tests/host/test_partner_contract_hardening.py`
+- `applications/attestation_demo/tests/host/test_partner_ebe9_host_signing.py`
+- `applications/dispute_sim_application/serving/schemas.py`
+- `applications/dispute_sim_application/serving/fastapi_router.py`
+- `applications/dispute_sim_application/host/factory.py`
+- `applications/dispute_sim_application/README.md`
+- `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py`
+- `applications/governed_contractor_application/serving/schemas.py`
+- `applications/governed_contractor_application/serving/fastapi_router.py`
+- `applications/governed_contractor_application/README.md`
+- `applications/governed_contractor_application/tests/host/test_governed_contractor_canonical_execution.py`
+- `applications/local_workspace_application/serving/workspace_routes.py`
+- `applications/local_workspace_application/docs/ASK_WORKSPACE_DISCOVERY.md`
+- `intergrax/tools/providers/memory/contracts.py`
+- `intergrax/tools/providers/memory/service.py`
+- `tests/unit/applications/test_http_canonical_execution.py`
+- `tests/unit/applications/test_serving_defaults_tenant_fail_closed.py`
 - `governance/tickets/T-IGX-184-A.md`
-- `intergrax/runtime/governance/post_run_governance_binding.py`
-- `intergrax/runtime/nexus/nexus_loop.py`
-- `intergrax/runtime/nexus/uaep/uaep_executor.py`
-- `tests/unit/runtime/governance/test_post_run_governance_binding.py`
-- `intergrax/runtime/replay/policy.py`
-- `intergrax/runtime/replay/policy_config.py`
-- `tests/unit/runtime/replay/test_execution_policy_block.py`
-- `applications/governed_contractor_application/host/strict_post_run_governance_composition.py`
-- `applications/governed_contractor_application/tests/host/test_strict_post_run_governance_composition.py`
-- `intergrax/runtime/execution/host_orchestration_loop_init_spec.py`
-- `intergrax/runtime/execution/environment_orchestration_materialization.py`
-- `intergrax/applications/_shared/harness_host_runtime.py`
-- `tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
-- `applications/governed_contractor_application/host/factory.py`
-- `applications/governed_contractor_application/host/settings.py`
-- `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py`
-- `tests/qualification/prod_q/_prod_q_strict_external_work_provider_qualification_config.py`
-- `tests/qualification/prod_q/_prod_q_strict_http_invocation_identity_support.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim10_asgi_runtime_identity_continuity_gate.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim13_strict_process_restart_recovery_gate.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim14_stale_physical_unit_fail_closed_gate.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`
-- `tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_a_cross_tenant_strict.py`
-- `tests/unit/applications/governed_contractor/test_prod_q_r1_r5_strict_gca_startup.py`
-- `tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py`
-- `applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py`
-- `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_http_smoke.py`
+
+## Out of scope
+
+Other `default` tenant fallbacks outside these surfaces, the `user_id` request defaults, pre-existing red tests of the
+touched applications, merge.
 
 ## Lifecycle state
 
-in_progress
-
-## Checkpoint
-
-Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC-06); opt-in
-`ExecutionPolicyConfig.block_on_breach` (default off, no default thresholds).
-Done: strict serving GCA with sanctioned external work composes the binding from explicit settings and
-hands it to the host loop (EC-05/07 wiring); other hosts are unchanged.
-Open: (3) authenticated STRICT `external_contractor.adapt` fails before post-run governance: the strict
-agent injection never receives a `GovernanceService` (`strict_sanctioned_external_work_registry_projection.py`),
-so `RuntimeContext.build` raises and the request returns `CriticalEventDeliveryError`; smoke 3/3,
-end-to-end `handle_task` coverage; (4) check whether a BLOCKED result still carries answer text.
-Note: step-based thresholds are rejected by the binding; verify that `fail_on_answer_change` can actually
-breach on the strict path before claiming the thresholds row.
-Pre-existing, not caused here: `test_uaep_agent_decision_deny_blocks_subsequent_protected_step` fails with
-`EvalScenarioStepSignatureError` also with `origin/development` sources.
+quality_gate
 
 ## Review
+
+Independent review pending; the reviewer is not an implementer session of this ticket.
+
+Review: PASS @ 8beba58f5c21ccda9dc98464e6906ec454a50a38
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97

@@ -763,3 +763,21 @@ def test_coordination_report_inherits_identical_main_hook(coordination_repo):
     assert m.validate_coordination_push(linked) is None
     (main / ".githooks/pre-push").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
     assert "differs" in m.validate_coordination_push(linked)
+
+
+_SPEC_BODY = (
+    "## Execution Directive\ndo it\n## 1. Identity & References\nx\n## 2. Objective\nx\n"
+    "## 3. Implementation\nx\n## 4. Acceptance\nx\n## 5. Constraints & Delivery\nx\n"
+)
+
+
+def test_coordination_push_rejects_ghost_domain_accepts_existing(coordination_repo, monkeypatch):
+    m, root, _, _, _ = coordination_repo
+    monkeypatch.setattr(m.fxc, "domains", lambda _root: ("adaptive-harness-evolution",))
+    ghost = "coordination/ghost-domain/0002-next/SPEC.md"
+    _coordination_commit(root, ghost, _SPEC_BODY)
+    assert m.validate_coordination_push(root, artifact="SPEC") == "Expected exactly one new coordination SPEC.md."
+    assert _git(root, "reset", "-q", "--hard", "HEAD~1").returncode == 0
+    real = "coordination/adaptive-harness-evolution/0002-next/SPEC.md"
+    _coordination_commit(root, real, _SPEC_BODY)
+    assert m.validate_coordination_push(root, artifact="SPEC") is None

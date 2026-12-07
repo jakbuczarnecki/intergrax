@@ -490,19 +490,6 @@ def build_harness_host_runtime(
         effective_environment,
         explicit=registry_assembly_mode,
     )
-    resolved_builders = builders
-    if compose_builders is not None:
-        resolved_builders = compose_builders(env_wiring.composition)
-    resolved_registry, registry_evidence = resolve_harness_host_registry(
-        manifest=resolved_manifest,
-        build_context=env_wiring.build_context,
-        environment=effective_environment,
-        composition=env_wiring.composition,
-        assembly_mode=assembly_mode,
-        registry_projection=registry_projection,
-        registry=registry,
-        builders=resolved_builders,
-    )
     observability_wiring = wire_application_observability(
         effective_environment,
         trace_db_path=trace_db_path,
@@ -524,6 +511,47 @@ def build_harness_host_runtime(
     else:
         assert_observability_assembly_valid(observability_wiring, effective_environment)
         observability = observability_wiring.stores
+    strict_governance_evidence_persistence = (
+        require_strict_orchestration_governance_evidence_persistence(
+            explicit=None,
+            runtime_event_persistence=observability.runtime_event_store,
+            production_mode=production_mode,
+        )
+        if production_mode
+        else None
+    )
+    meaningful_side_effect_wiring = resolve_harness_host_meaningful_side_effect_authorization_wiring(
+        effective_environment,
+        explicit=meaningful_side_effect_authorization,
+        collaborative_work_repositories=collaborative_work_repositories,
+        collaborative_work_integration_profile=collaborative_work_integration_profile,
+        decision_requirement_policy=orchestration_decision_requirement_policy,
+        runtime_policy_evaluator=runtime_policy_evaluator,
+        active_execution_task_scope=active_execution_task_scope,
+        governance_evidence_persistence=strict_governance_evidence_persistence,
+        runtime_event_persistence=observability.runtime_event_store,
+    )
+    resolved_meaningful_side_effect_authorization = meaningful_side_effect_wiring.authorization_port
+    env_wiring = replace(
+        env_wiring,
+        composition=replace(
+            env_wiring.composition,
+            meaningful_side_effect_authorization=resolved_meaningful_side_effect_authorization,
+        ),
+    )
+    resolved_builders = builders
+    if compose_builders is not None:
+        resolved_builders = compose_builders(env_wiring.composition)
+    resolved_registry, registry_evidence = resolve_harness_host_registry(
+        manifest=resolved_manifest,
+        build_context=env_wiring.build_context,
+        environment=effective_environment,
+        composition=env_wiring.composition,
+        assembly_mode=assembly_mode,
+        registry_projection=registry_projection,
+        registry=registry,
+        builders=resolved_builders,
+    )
     host_diagnostic_dependencies = materialize_host_diagnostic_read_dependencies(
         env_wiring=env_wiring,
         observability=observability,
@@ -555,15 +583,6 @@ def build_harness_host_runtime(
     )
     task_memory = wire_task_memory_from_profile(effective_environment)
     resolved_tenant_id = (tenant_id or "").strip()
-    strict_governance_evidence_persistence = (
-        require_strict_orchestration_governance_evidence_persistence(
-            explicit=None,
-            runtime_event_persistence=observability.runtime_event_store,
-            production_mode=production_mode,
-        )
-        if production_mode
-        else None
-    )
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(
             governance_evidence_persistence=strict_governance_evidence_persistence,
@@ -571,18 +590,6 @@ def build_harness_host_runtime(
         if strict_governance_evidence_persistence is not None
         else None
     )
-    meaningful_side_effect_wiring = resolve_harness_host_meaningful_side_effect_authorization_wiring(
-        effective_environment,
-        explicit=meaningful_side_effect_authorization,
-        collaborative_work_repositories=collaborative_work_repositories,
-        collaborative_work_integration_profile=collaborative_work_integration_profile,
-        decision_requirement_policy=orchestration_decision_requirement_policy,
-        runtime_policy_evaluator=runtime_policy_evaluator,
-        active_execution_task_scope=active_execution_task_scope,
-        governance_evidence_persistence=strict_governance_evidence_persistence,
-        runtime_event_persistence=observability.runtime_event_store,
-    )
-    resolved_meaningful_side_effect_authorization = meaningful_side_effect_wiring.authorization_port
     from intergrax.applications._shared.tool_life_host_bootstrap_wiring import (
         resolve_tool_life_host_bootstrap_wiring,
     )

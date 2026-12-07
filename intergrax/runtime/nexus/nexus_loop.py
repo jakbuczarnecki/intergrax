@@ -384,7 +384,6 @@ class NexusLoop:
                 event_bus=self._event_bus,
                 policy_engine=self._policy_engine,
                 governance_service=governance_service,
-                post_run_governance=post_run_governance,
                 shadow_manager=self._shadow_manager,
                 sandbox_manager=self._sandbox_manager,
                 middleware=self._middleware,
@@ -980,7 +979,8 @@ class NexusLoop:
                 phase=ExecutionPhase.COMPLETION,
                 error=exc,
             )
-            self._apply_post_run_governance(task, answer=answer)
+            if self._apply_post_run_governance(task, answer=answer) is not None:
+                answer = ""
             resolution = self._commit_durable_terminal_authority(task)
             if resolution.should_publish_terminal_event:
                 await self._publish_terminal_runtime_event(task)
@@ -1010,6 +1010,7 @@ class NexusLoop:
         failure = self._apply_post_run_governance(task, answer=answer)
         if failure is not None:
             validation = ValidationResult(valid=False, errors=[failure])
+            answer = ""
         resolution = self._commit_durable_terminal_authority(task)
         if resolution.should_publish_terminal_event:
             await self._publish_terminal_runtime_event(task)

@@ -16,6 +16,14 @@ Amended again by T-AF2-VALIDATOR-FIX (ticket T-IGX-050-L), which fixes the findi
 * F3: every ``V21_QUALIFICATION`` state must belong to the section C vocabulary;
 * F4: the matrix-vs-checklist cross-check always runs (no opt-in flag that can be absent);
 * F6: an ``authority_ref`` must carry an identifier-like token, not free-text refusals.
+
+Hardened by T-AF2-VALIDATOR-HARDEN (ticket T-IGX-193-A), findings 2-5 of the wave5 R2 review:
+
+* a hyphenated qualification state is read as one token, so it cannot pass as its first word;
+* an ``authority_ref`` must also name a commit SHA, an upper-case ID or a file path and must not open with a
+  refusal word (a syntactic check: it does not prove that the named authority exists or approves anything);
+* a task row outside the WBS task table (after a blank line, indented) is an error;
+* a duplicate FRZ row in the checklist or the matrix is an error.
 """
 
 from __future__ import annotations
@@ -106,6 +114,13 @@ AUTHORITY_REF_PLACEHOLDERS = frozenset(
 )
 # A real reference carries an identifier-like token (a SHA, a name, an ID) or a path.
 _AUTHORITY_REF_IDENTIFIER_RE = re.compile(r"[A-Za-z0-9]{6,}|[/\\]")
+# ... and at least one structured reference: a commit SHA, an upper-case ID (AUDIT_BASELINE_2) or a file path.
+_AUTHORITY_REF_STRUCTURED_RE = re.compile(
+    r"\b(?=[0-9a-f]*[0-9])[0-9a-f]{6,40}\b"
+    r"|\b(?=[A-Z0-9_-]{4})[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+)+\b"
+    r"|[\w.-]+/[\w./-]*\.[A-Za-z0-9]+"
+)
+_AUTHORITY_REF_REFUSAL_RE = re.compile(r"(?:no|not|refused|rejected|denied|unknown|pending|tbd|todo)\b", re.IGNORECASE)
 
 PROMOTE_FAMS = ("BND", "CTR", "OBS", "OWN", "PLG", "PRD", "REG", "REL", "SEC", "TYP")
 PROMOTE_TASKS = tuple(f"T-B7-PROMOTE-{fam}" for fam in PROMOTE_FAMS)
@@ -171,7 +186,7 @@ POST_REGEN_EDGES: tuple[tuple[str, str], ...] = (
 # --------------------------------------------------------------------------------------
 
 
-def _parse_checklist() -> dict[str, str]:
+def _parse_checklist(errors: list[str] | None = None) -> dict[str, str]:
     statuses: dict[str, str] = {}
     for line in _CHECKLIST.read_text(encoding="utf-8").splitlines():
         m = re.match(r"\| (FRZ-[A-Z]+-\d+) \|", line)
@@ -179,6 +194,8 @@ def _parse_checklist() -> dict[str, str]:
             continue
         parts = [p.strip() for p in line.split("|")[1:-1]]
         if len(parts) >= 5:
+            if errors is not None and m.group(1) in statuses:
+                errors.append(f"duplicate checklist row {m.group(1)}")
             statuses[m.group(1)] = parts[4]
     return statuses
 
@@ -201,7 +218,7 @@ def _is_extension_task(task_id: str) -> bool:
     return task_id.startswith(EXTENSION_TASK_PREFIXES)
 
 
-def _parse_matrix_rows() -> dict[str, tuple[str, str]]:
+def _parse_matrix_rows(errors: list[str] | None = None) -> dict[str, tuple[str, str]]:
     """FRZ_ID -> (CURRENT_STATUS, REMEDIATION_TASK) for every matrix row."""
     rows: dict[str, tuple[str, str]] = {}
     for line in _MATRIX.read_text(encoding="utf-8").splitlines():
@@ -210,12 +227,22 @@ def _parse_matrix_rows() -> dict[str, tuple[str, str]]:
         parts = [p.strip() for p in line.split("|")]
         if len(parts) < 12:
             continue
+        if errors is not None and parts[1] in rows:
+            errors.append(f"duplicate matrix row {parts[1]}")
         rows[parts[1]] = (parts[2], parts[9])
     return rows
 
 
 def _parse_matrix_open_tasks() -> dict[str, str]:
     return {fid: task for fid, (st, task) in _parse_matrix_rows().items() if st == "OPEN"}
+
+
+def _report_stray_task_row(line: str, problems: list[str]) -> None:
+    """A task row outside the task table would be skipped silently; report it."""
+    text = line.strip()
+    first = text.lstrip("|").split("|")[0].strip()
+    if "|" in text and _TASK_ID_FULL_RE.fullmatch(first):
+        problems.append(f"{first}: WBS row outside the task table (after a break or indented): row dropped")
 
 
 def _parse_wbs(errors: list[str] | None = None) -> list[dict[str, str]]:
@@ -226,12 +253,14 @@ def _parse_wbs(errors: list[str] | None = None) -> list[dict[str, str]]:
     for line in _WBS.read_text(encoding="utf-8").splitlines():
         if not line.startswith("|"):
             in_table = False
+            _report_stray_task_row(line, problems)
             continue
         parts = [p.strip() for p in line.split("|")[1:-1]]
         if parts and parts[0] == "TASK_ID":
             in_table = True
             continue
         if not in_table:
+            _report_stray_task_row(line, problems)
             continue
         first = parts[0] if parts else ""
         if first and set(first) <= set("-: "):  # the |---|---| separator row
@@ -304,7 +333,7 @@ def _qualification_state(cell: str) -> tuple[str, str]:
     """Split a V21_QUALIFICATION cell into (state, authority_ref)."""
     text = cell.strip()
     # The first whole token, case-sensitive: "SUPERSEDED_BY_CURRENT_AUTHORITIES" and "superseded_..." are not states.
-    m = re.match(r"\w+", text)
+    m = re.match(r"\w[\w-]*", text)
     state = m.group(0) if m else ""
     ref = _AUTHORITY_REF_RE.search(text)
     return state, (ref.group(1).strip() if ref else "")
@@ -312,7 +341,12 @@ def _qualification_state(cell: str) -> tuple[str, str]:
 
 def _is_placeholder_ref(ref: str) -> bool:
     cleaned = ref.strip().strip("`*_.;:()[]<>\"' ")
-    return cleaned.upper() in AUTHORITY_REF_PLACEHOLDERS or not _AUTHORITY_REF_IDENTIFIER_RE.search(cleaned)
+    return (
+        cleaned.upper() in AUTHORITY_REF_PLACEHOLDERS
+        or _AUTHORITY_REF_REFUSAL_RE.match(cleaned) is not None
+        or not _AUTHORITY_REF_IDENTIFIER_RE.search(cleaned)
+        or not _AUTHORITY_REF_STRUCTURED_RE.search(cleaned)
+    )
 
 
 def _check_qualification_states(wbs_rows: list[dict[str, str]], errors: list[str]) -> set[str]:
@@ -802,7 +836,7 @@ def dag_self_test() -> list[str]:
 
 
 def _matrix_crosscheck(statuses: dict[str, str], errors: list[str]) -> None:
-    matrix = _parse_matrix_rows()
+    matrix = _parse_matrix_rows(errors)
     for fid in sorted(set(statuses) - set(matrix)):
         errors.append(f"matrix cross-check: {fid} is in the checklist but not in the matrix")
     for fid in sorted(set(matrix) - set(statuses)):
@@ -833,7 +867,7 @@ def collect(errors: list[str] | None = None) -> tuple[list[str], dict[str, objec
     errors = [] if errors is None else errors
     stats: dict[str, object] = {}
 
-    statuses = _parse_checklist()
+    statuses = _parse_checklist(errors)
     canonical = set(statuses)
     families = {fid.split("-")[1] for fid in canonical}
     if len(canonical) != EXPECTED_FRZ_ROWS:

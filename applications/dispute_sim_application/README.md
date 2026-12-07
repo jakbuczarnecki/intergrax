@@ -32,7 +32,7 @@ curl -s http://127.0.0.1:8025/health
 curl -s http://127.0.0.1:8025/v1/dispute_sim/agents
 curl -s -X POST http://127.0.0.1:8025/v1/dispute_sim/run \
   -H "Content-Type: application/json" \
-  -d '{"message":"hello","capability":"dispute.intake"}'
+  -d '{"tenant_id":"demo-tenant","message":"hello","capability":"dispute.intake"}'
 ```
 
 ## MCP

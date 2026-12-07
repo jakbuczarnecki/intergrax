@@ -145,7 +145,10 @@ def _check_current(repo: Path, spec: str, report: str, spec_commit: str, report_
 
 
 def check_report(repo: Path, report_path: str, report_commit: str) -> None:
-    require(bool(_REPORT.fullmatch(report_path)), "Invalid coordination report path")
+    require(
+        bool(_REPORT.fullmatch(report_path)) and fxc.artifact_path_valid(report_path, repo),
+        "Invalid coordination report path",
+    )
     report_commit = sha(report_commit)
     spec_path = report_path.removesuffix("REPORT.md") + "SPEC.md"
     history = git(repo, "log", "--format=%H", report_commit, "--", spec_path).splitlines()
@@ -203,7 +206,10 @@ def check_report(repo: Path, report_path: str, report_commit: str) -> None:
 
 def check_spec(repo: Path, spec_path: str, commit: str) -> None:
     """Validate a published SPEC under the contract selected by the trusted activation commit."""
-    require(bool(fxc.SPEC_PATH.fullmatch(spec_path)), "Invalid coordination SPEC path")
+    require(
+        bool(fxc.SPEC_PATH.fullmatch(spec_path)) and fxc.artifact_path_valid(spec_path, repo),
+        "Invalid coordination SPEC path",
+    )
     commit = sha(commit)
     introduced = fxc.introducing_commit(repo, spec_path, commit)
     version = fxc.contract_for(repo, introduced)
@@ -257,19 +263,39 @@ def _immutable_spec_commit(repo: Path, spec_path: str, tip: str) -> str:
     return sha(history[0])
 
 
-_DOMAIN_PREFIX = {
-    "arch-freeze": "AF",
-    "enterprise-campaign": "EC",
-    "intelligence": "II",
-    "adaptive-harness-evolution": "AHE",
-}
-_TASK_ID = re.compile(r"\b(AF|EC|II|AHE)-([0-9]{4})\b")
-_LEADING_TASK_ID = re.compile(r"(AF|EC|II|AHE)-([0-9]{4})(?![0-9A-Za-z_-])")
+_TASK_ID = re.compile(r"\b([A-Z]{2,4})-([0-9]{4})\b")
+_LEADING_TASK_ID = re.compile(r"([A-Z]{2,4})-([0-9]{4})(?![0-9A-Za-z_-])")
+
+
+def domain_prefix(domain: str) -> str:
+    """Deterministic task-ID prefix derived from the domain slug alone (no per-domain table).
+
+    Initials of the hyphen-separated words; a single-word slug uses its first letter twice.
+    """
+    parts = [p for p in domain.split("-") if p]
+    prefix = (parts[0][0] * 2 if len(parts) == 1 else "".join(p[0] for p in parts)).upper() if parts else ""
+    require(
+        bool(re.fullmatch(r"[A-Z]{2,4}", prefix)),
+        f"Domain {domain!r} derives task-ID prefix {prefix!r} that does not match [A-Z]{{2,4}}",
+    )
+    return prefix
+
+
+def validate_domain_prefixes(root: Path) -> dict[str, str]:
+    """Prefix per existing domain; fails closed when a prefix is invalid or two domains derive the same one."""
+    seen: dict[str, str] = {}
+    for domain in fxc.domains(root):
+        prefix = domain_prefix(domain)
+        require(
+            prefix not in seen, f"Domains {seen.get(prefix)!r} and {domain!r} derive the same task-ID prefix {prefix}"
+        )
+        seen[prefix] = domain
+    return {domain: prefix for prefix, domain in seen.items()}
 
 
 def spec_task_id(spec_path: str) -> str:
     _, domain, directory, _ = spec_path.split("/")
-    return f"{_DOMAIN_PREFIX[domain]}-{directory.split('-', 1)[0]}"
+    return f"{domain_prefix(domain)}-{directory.split('-', 1)[0]}"
 
 
 def _declared_predecessor(spec_text: str) -> str | None:
@@ -330,6 +356,7 @@ def closed_spec_paths(repo: Path, base: str, spec_paths: list[str]) -> set[str]:
     Anything unproven keeps the SPEC binding, which fails closed (ambiguity or missing evidence).
     """
     base = sha(base)
+    validate_domain_prefixes(repo)
     closed: set[str] = set()
     introduced: dict[str, str] = {}
     for path in spec_paths:

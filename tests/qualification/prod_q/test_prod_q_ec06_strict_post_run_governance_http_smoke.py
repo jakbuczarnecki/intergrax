@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EC-06 smoke: authenticated strict HTTP runs pass through post-run governance (T-IGX-184-A)."""
+"""EC-06 smoke: authenticated strict HTTP runs pass through post-run governance (T-IGX-220-A)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,9 @@ from pathlib import Path
 
 import pytest
 from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
+from opentelemetry.exporter.otlp.proto.grpc import _log_exporter as grpc_log_exporter
+from opentelemetry.exporter.otlp.proto.http import _log_exporter as http_log_exporter
+from opentelemetry.sdk._logs.export import LogRecordExportResult
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
 from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
     assert_no_leaked_owned_strict_http_invocation_sessions,
@@ -47,6 +50,9 @@ def test_three_consecutive_authenticated_strict_runs_are_recorded(
     fx = build_strict_http_invocation_qual_fixture(
         monkeypatch, tmp_path, revision_id="rev-ec06-allow", default_agent_id=_AGENT_ID
     )
+    # No collector exists in the test environment: accept the OTLP export, keep delivery real.
+    for module in (grpc_log_exporter, http_log_exporter):
+        monkeypatch.setattr(module.OTLPLogExporter, "export", lambda *_: LogRecordExportResult.SUCCESS)
     assert fx.session.environment is not None
     bodies = []
     with strict_http_qualification_asgi_lifespan(fx) as client:

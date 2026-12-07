@@ -13,8 +13,8 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.catalog_bootstrap import CatalogBootstrapResult, bootstrap_catalogs
-from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugin_env import discover_plugins_admitted
+from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginProvenanceAdmission
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.tools.providers.websearch.executor_contract import WebSearchQueryExecutor
@@ -81,6 +81,7 @@ def build_application_tool_wiring(
     security_profile: Any | None = None,
     extras: dict[str, Any] | None = None,
     human_decision_store: HumanDecisionPersistence | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationToolWiring:
     """
     Build a catalog registry for Tier-3 hosts (lab, product, MCP export).
@@ -94,7 +95,9 @@ def build_application_tool_wiring(
         bootstrap_catalogs(
             register_shipped=True,
             tool_bundle_ids=tool_bundle_ids,
-            discover_entry_points=discover_plugins_enabled(),
+            discover_entry_points=discover_plugins_admitted(plugin_provenance),
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=True,
         )
     ctx = wiring_context
     if ctx is None and integration_profile is not None:

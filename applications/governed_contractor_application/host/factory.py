@@ -327,6 +327,7 @@ def create_governed_contractor_backend_app(
             environment=env,
             immutable_policy_bundle=settings.runtime_policy_bundle,
             governance_service=governance_service,
+            trace_db_path=trace_db_path,
         )
     elif (
         strict_topology_reliability

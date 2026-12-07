@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.llm_guardrail import (
     GuardrailRiskLevel,
     GuardrailScanResult,
@@ -111,6 +112,72 @@ def guardrails_ai_validate(text: str) -> GuardrailScanResult | None:
     )
 
 
+def engine_error_result(slug: str, exc: BaseException | str) -> GuardrailScanResult:
+    """Blocking verdict for a configured engine that could not scan the content."""
+    return GuardrailScanResult(
+        allowed=False,
+        risk_level=GuardrailRiskLevel.HIGH,
+        categories=("engine_error",),
+        matched_rules=(f"{slug}:engine_error",),
+        detail=f"{slug} engine error: content blocked",
+        engine_degraded=True,
+        audit_payload={"engine": slug, "engine_error": exc if isinstance(exc, str) else type(exc).__name__},
+    )
+
+
+_Verdict = tuple[bool, tuple[str, ...]] | None
+"""``(allowed, categories)``; ``None`` when the reply does not have the expected shape."""
+
+
+def _generic_verdict(body: dict[str, Any]) -> _Verdict:
+    allowed = body.get("allowed", body.get("safe"))
+    if not isinstance(allowed, bool):
+        return None
+    return allowed, tuple(str(item) for item in body.get("categories", body.get("blocked_categories", ())))
+
+
+def _azure_content_safety_verdict(body: dict[str, Any]) -> _Verdict:
+    """``text:analyze`` reply. Severity 0 is safe; any higher level or a blocklist match blocks."""
+    analysis = body.get("categoriesAnalysis")
+    blocklist = body.get("blocklistsMatch", [])
+    if not isinstance(analysis, list) or not analysis or not isinstance(blocklist, list):
+        return None
+    categories: list[str] = []
+    for item in analysis:
+        if not isinstance(item, dict) or type(item.get("severity")) is not int or "category" not in item:
+            return None
+        if item["severity"] != 0:
+            categories.append(str(item["category"]))
+    if blocklist:
+        categories.append("blocklist")
+    return not categories, tuple(categories)
+
+
+def _lakera_verdict(body: dict[str, Any]) -> _Verdict:
+    """Lakera Guard reply: top-level ``flagged`` (v2) or ``results[].flagged`` (v1)."""
+    results = body["results"] if "results" in body else [body]
+    if not isinstance(results, list) or not results:
+        return None
+    flagged = False
+    categories: list[str] = []
+    for item in results:
+        if not isinstance(item, dict) or not isinstance(item.get("flagged"), bool):
+            return None
+        if not item["flagged"]:
+            continue
+        flagged = True
+        categories.extend(str(name) for name, hit in (item.get("categories") or {}).items() if hit)
+        categories.extend(str(d.get("detector_type")) for d in item.get("breakdown") or () if d.get("detected"))
+    return not flagged, tuple(categories)
+
+
+# Slugs not listed here use the generic ``allowed``/``safe`` contract.
+_VERDICT_PARSERS = {
+    "azure_content_safety": _azure_content_safety_verdict,
+    "lakera": _lakera_verdict,
+}
+
+
 def http_guardrail_scan(
     *,
     slug: str,
@@ -118,17 +185,20 @@ def http_guardrail_scan(
     mode: str,
     env_prefix: str,
     default_path: str,
+    endpoint_url: str | None = None,
 ) -> GuardrailScanResult | None:
     api_key = os.environ.get(f"{env_prefix}_API_KEY", "").strip()
-    base_url = os.environ.get(f"{env_prefix}_BASE_URL", "").strip()
-    if not api_key and not base_url:
+    base_url = endpoint_url or os.environ.get(f"{env_prefix}_BASE_URL", "").strip()
+    if not base_url:
+        if api_key:
+            raise IntegrationConfigurationError(f"{slug!r} requires an endpoint: set {env_prefix}_BASE_URL")
         return None
     try:
         import httpx
     except ImportError:
         return None
 
-    url = (base_url or "https://api.example.com").rstrip("/") + default_path
+    url = base_url.rstrip("/") + default_path
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     payload: dict[str, Any] = {"text": text, "mode": mode}
     try:
@@ -136,14 +206,11 @@ def http_guardrail_scan(
         response.raise_for_status()
         body = response.json()
     except Exception as exc:  # noqa: BLE001 — vendor boundary
-        return GuardrailScanResult(
-            allowed=True,
-            risk_level=GuardrailRiskLevel.LOW,
-            detail=f"{slug} http scan skipped: {exc}",
-            audit_payload={"engine": slug, "http_error": str(exc)},
-        )
-    allowed = bool(body.get("allowed", body.get("safe", True)))
-    categories = tuple(str(item) for item in body.get("categories", body.get("blocked_categories", ())))
+        return engine_error_result(slug, exc)
+    verdict = _VERDICT_PARSERS.get(slug, _generic_verdict)(body) if isinstance(body, dict) else None
+    if verdict is None:
+        return engine_error_result(slug, "unknown_response_shape")
+    allowed, categories = verdict
     return GuardrailScanResult(
         allowed=allowed,
         risk_level=GuardrailRiskLevel.HIGH if not allowed else GuardrailRiskLevel.LOW,
@@ -186,5 +253,5 @@ def vendor_engine_ready(slug: str) -> bool:
             "lakera": "INTERGRAX_LAKERA",
             "azure_content_safety": "INTERGRAX_AZURE_CONTENT_SAFETY",
         }[slug]
-        return bool(os.environ.get(f"{prefix}_API_KEY", "").strip() or os.environ.get(f"{prefix}_BASE_URL", "").strip())
+        return bool(os.environ.get(f"{prefix}_BASE_URL", "").strip())
     return True
