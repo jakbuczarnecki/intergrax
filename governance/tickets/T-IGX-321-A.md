@@ -13,12 +13,13 @@ Implementer session: local_b11045f4-3ba2-45c2-ab08-6c27e50aa6a6
   required.
 - `testing_support/` leaves `mandate_mergeable` (Operator tier again); the other T-IGX-285-A protections stay.
 - `--wait-minutes` accepts only finite values from 0 to 30.
-- C4/C5 treat the desktop host id and transcript id of one session as the same session; without a desktop record the
-  ids are compared as strings.
+- C1, C4/C5, File Exchange and `review-record` treat the desktop host id and transcript ids of one session as the same session; without a desktop record the
+  ids are compared as strings; an unreadable record of a compared id fails the check.
 
 ## Write set
 
 - `scripts/governance/agent_merge.py`
+- `scripts/governance/igx_gov/review_record.py`
 - `governance/merge_policy/protected_paths.yaml`
 - `tests/unit/governance/test_agent_merge_guard.py`
 - `governance/tickets/T-IGX-321-A.md`

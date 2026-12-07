@@ -88,7 +88,6 @@ import tempfile
 import time
 import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -473,10 +472,12 @@ def check_file_exchange_role(
     if not isinstance(receipt, dict):
         verdict.fail("FX: REPORT has no single parseable FILE_EXCHANGE_RECEIPT JSON block")
         return
-    if receipt.get("executor_session") != session:
+    executor = receipt.get("executor_session")
+    if not (isinstance(executor, str) and same_session({session}, {executor})):
         verdict.fail("FX: merging session is not the REPORT executor_session (Executor publishes its own REPORT)")
     verifier = receipt.get("verifier")
-    if isinstance(verifier, dict) and verifier.get("session_id") == session:
+    verifier_id = verifier.get("session_id") if isinstance(verifier, dict) else None
+    if isinstance(verifier_id, str) and same_session({session}, {verifier_id}):
         verdict.fail("FX: merging session equals the REPORT verifier session")
 
 
@@ -728,7 +729,6 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
 
 
 PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
-PYTEST_HOOK_RE = re.compile(r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+pytest_\w+|.*\bpytest_plugins\b).*$", re.MULTILINE)
 
 
 def _strings(value: Any) -> set[str]:
@@ -786,11 +786,6 @@ def _lock_weakened(base: str | None, head: str | None) -> bool:
         return True
 
 
-def _added_pytest_hooks(old: str, new: str) -> list[str]:
-    added = Counter(PYTEST_HOOK_RE.findall(new)) - Counter(PYTEST_HOOK_RE.findall(old))
-    return sorted(line.strip() for line in added)
-
-
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
     """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
@@ -806,9 +801,6 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             if _lock_weakened(old, new):
                 problems.append(f"{path}: new package source, deleted or unreadable")
             continue
-        support = low.startswith("testing_support/") and low.endswith(".py")
-        if support and new is not None and (hooks := _added_pytest_hooks(old or "", new)):
-            problems.append(f"{path}: pytest hook or plugin added {hooks[:3]}")
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
@@ -817,7 +809,7 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif support or (path.startswith("tests/unit/governance/") and path.endswith(".py")):
+        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
             if lost:
                 problems.append(f"{path}: tests removed {lost[:4]}")
@@ -1099,7 +1091,7 @@ def check_ticket(
     impl, impl_err = implementer_session(text)
     if impl_err:
         verdict.fail(f"C1: {impl_err}")
-    if block is not None and block.kind == "delegate" and impl == block.delegate_session:
+    if block is not None and block.kind == "delegate" and impl and same_session({impl}, {block.delegate_session}):
         verdict.fail("C1: delegate session equals the implementer session")
     new_approval = check_approval_binding(run, ticket, text, block, verdict)
     if block is not None and block.kind == "delegate":
@@ -1189,31 +1181,54 @@ DESKTOP_RECORD_GLOBS = (
 )
 
 
-def session_aliases(session: str, home: Path | None = None) -> set[str]:
-    """Every id of the desktop session named by ``session`` (T-IGX-321-A): the host id ``sessionId`` and the
-    transcript id ``cliSessionId`` (as ``local_``/``cli_``). Without a record only ``session`` itself.
+def _desktop_records(home: Path | None) -> tuple[list[set[str]], set[str]]:
+    """Alias groups of the desktop session records and the file stems of the unreadable ones.
 
-    Fixed roots only, never an environment variable. An unreadable record adds no alias.
+    Fixed roots only, never an environment variable.
     """
     user = home or Path.home()
     groups: list[set[str]] = []
+    unreadable: set[str] = set()
     for pattern in DESKTOP_RECORD_GLOBS:
         for path in user.glob(pattern):
             try:
                 record = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+                if not isinstance(record, dict):
+                    raise ValueError("not a JSON object")
+            except (OSError, ValueError, RecursionError) as exc:
+                print(f"[WARN] unreadable session record {ascii(str(path))}: {type(exc).__name__}", file=sys.stderr)
+                unreadable.add(path.stem)
                 continue
-            if not isinstance(record, dict):
+            host, cli, prior = record.get("sessionId"), record.get("cliSessionId"), record.get("priorCliSessionIds")
+            if not isinstance(host, str) or not host:
                 continue
-            host, cli = record.get("sessionId"), record.get("cliSessionId")
-            if isinstance(host, str) and host and isinstance(cli, str) and cli:
-                groups.append({host, f"local_{cli}", f"cli_{cli}"})
+            transcripts = [cli, *(prior if isinstance(prior, list) else [])]
+            group = {f"{prefix}_{t}" for t in transcripts if isinstance(t, str) and t for prefix in ("local", "cli")}
+            groups.append({host, *group})
+    return groups, unreadable
+
+
+def _expand(session: str, groups: Sequence[set[str]]) -> set[str]:
     aliases = {session}
     while True:
         grown = aliases.union(*(g for g in groups if g & aliases))
         if grown == aliases:
             return aliases
         aliases = grown
+
+
+def same_session(left: set[str], right: set[str], home: Path | None = None) -> bool:
+    """True when some id of ``left`` names the same session as some id of ``right`` (T-IGX-321-A).
+
+    The desktop host id ``sessionId`` and the transcript ids ``cliSessionId``/``priorCliSessionIds`` (as ``local_``/
+    ``cli_``) are one session; without a record the ids are compared as strings. An unreadable record named after a
+    compared id (or an alias of one) raises ``ToolError``: the check fails instead of falling back.
+    """
+    groups, unreadable = _desktop_records(home)
+    expanded = {i: _expand(i, groups) for i in left | right}
+    if broken := sorted(unreadable & set().union(*expanded.values())):
+        raise ToolError(f"unreadable desktop session record of a compared session: {broken}")
+    return any(expanded[i] & right for i in left)
 
 
 def check_review(
@@ -1247,12 +1262,11 @@ def check_review(
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not (SESSION_RE.match(reviewer) or CLI_SESSION_RE.match(reviewer)):
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
-    reviewer_ids, merger_ids = session_aliases(reviewer), session_aliases(session)
-    if reviewer_ids & implementers:
+    if same_session({reviewer}, implementers):
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
-    if reviewer in merger_ids and not mandate and not record:
+    if same_session({session}, {reviewer}) and not mandate and not record:
         verdict.fail("C5: merging session equals the reviewer session")
-    if merger_ids & implementers:
+    if same_session({session}, implementers):
         verdict.fail("C5: merging session equals the implementer session (current or previous)")
     if CLI_SESSION_RE.match(reviewer):
         named = reviewed_pr(body) if record else None

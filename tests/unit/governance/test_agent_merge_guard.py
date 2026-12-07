@@ -1938,30 +1938,6 @@ def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
     assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
 
 
-SUPPORT = "def helper():\n    return 1\n\n\ndef test_a():\n    assert helper()\n"
-
-
-@pytest.mark.parametrize(
-    ("before", "after", "bad"),
-    [
-        (SUPPORT, SUPPORT.replace("return 1", "return 2"), False),
-        (SUPPORT, SUPPORT.replace("def test_a", "def other_a"), True),
-        (SUPPORT, SUPPORT + "\n\ndef b():\n    pytest.skip('x')\n", True),
-        (SUPPORT, SUPPORT + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n", True),
-        (SUPPORT, 'pytest_plugins = ["x"]\n' + SUPPORT, True),
-        ("", "def pytest_ignore_collect():\n    return True\n", True),
-        ("", 'pytest_plugins = ("x",)\n', True),
-        ("", "x = 1\n", False),
-    ],
-)
-def test_p5_testing_support_weakening(before: str, after: str, bad: bool) -> None:
-    path = "testing_support/helpers.py"
-    runner = FakeRunner(make_pr(), shows={f":{path}": before, f"{HEAD}:{path}": after})
-    verdict = am.Verdict()
-    am.check_non_weakening(runner, HEAD, [path], am.load_policy(POLICY), verdict)
-    assert bool(verdict.errors) == bad, verdict.errors
-
-
 def unstable_pr(**state: str) -> dict:
     """One extra informational check in ``state``; GitHub reports UNSTABLE."""
     extra = {"workflowName": "Regression gate", "name": "governance-fast", **state}
