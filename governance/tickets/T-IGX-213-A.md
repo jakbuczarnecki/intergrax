@@ -6,6 +6,7 @@ M-000 is not used.
 Implementer session: igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (rebase onto 2562ca78c and reconciliation)
 Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (review findings fix)
+Implementer session: further igx-implementer subagent of session 37b88e57-fd09-4984-84ec-71c73731c0b1 (second-round review findings fix)
 
 ## Lifecycle state
 
@@ -16,7 +17,11 @@ draft
 Verdict on `a5c44392e`: CHANGES REQUIRED, 7 blocking, 11 non-blocking findings. Advisory pre-review only; not a G6
 verdict and not a C4 review record. Disposition: B1-B7 and N1-N11 addressed in the documentation set (B6: the
 Intelligence dependency moved to a pending-adoption note; N8: REQ-SFX-053 coverage recorded check by check; N11:
-recorded as SC-11, not resolved). No re-review of the fixes is recorded here.
+recorded as SC-11, not resolved).
+
+Second round, on `741d254a0`: CHANGES REQUIRED, 2 blocking, 6 non-blocking findings. Advisory pre-review only.
+Disposition: both blocking findings (GEN integrity rules, closure criteria) and M1-M6 addressed; SC-11 stays unresolved,
+with MP section 12 governing. No re-review of these fixes is recorded here.
 
 ## Scope
 

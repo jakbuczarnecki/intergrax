@@ -43,6 +43,8 @@ Stage authorization, owner and gate per stage: [R2 lifecycle stage specification
 | `ASSISTED` | SFX proposes; a human approves; a human submits every engineering intent (HO-2) | as above; GATE-SEF-CONSUME for agentic engineering |
 | `BOUNDED_AUTONOMOUS` | SFX drives improvement iterations inside a human-issued grant | OD-SFX-R2-01, OD-SEF-R2 and SEF acceptance; until then not activatable |
 
+L2 sandbox operations need approval in `MANUAL` (a separate approval) and `ASSISTED` (per approval); in `BOUNDED_AUTONOMOUS` they run under the pre-approved grant. SFX-INV-R2-01: a mode never elevates the authority level; L3 and production effects remain forbidden in all modes.
+
 Authoritative detail: [R2 mission specification](scenario_factory_x/r2/SFX_R2_AUTONOMOUS_MISSION_SPEC.md) (SFX-INV-R2-01..03), MP §18.2.
 
 ### 1.3 Authority levels and the end of the SFX lifecycle
@@ -98,6 +100,8 @@ One `EngineeringHandoffPort`, two modes:
 | HO-7 | Evidence is pinned to exact SHAs and enters the SFX SHA ladder |
 
 ### 2.4 Parity of the doors
+
+The table is a summary. MP §7.7 is the authoritative detail, including how each rule is verified.
 
 | ID | Rule |
 |---|---|
@@ -225,7 +229,7 @@ Dependencies and acceptance below are taken from MP §10 (the W7 to W8 edge from
 | SFX-P13-01 | W8 | Evidence publication + SHA ladder | W7 (wave graph, MP §11) | complete ladder | SFX-053 |
 | SFX-P13-02 | W8 | ENT-AUDIT CHANGED-SINCE + "manifest unchanged" + no-new-authority checks | W7 (wave graph, MP §11) | 0 new violations | SFX-040, SFX-044 |
 | SFX-P13-03 | W8 | IIAC independent **product** certification (by a party that did not implement) | W7 (wave graph, MP §11) | `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED` | SFX-035, SFX-052 |
-| SFX-P13-04 | W8 | Operator closure OD-SFX-11 + roadmap row update | W7 (wave graph, MP §11) | signed | - |
+| SFX-P13-04 | W8 | Operator closure OD-SFX-11 + roadmap row update | P13-03 ([gap analysis](scenario_factory_x/SFX_GAP_ANALYSIS.md): OD-SFX-11 at W8 after P13-03) | signed | - |
 
 ## 5. R2 work breakdown (37 units)
 
@@ -299,7 +303,7 @@ R2-W5-03 (autonomous driver) is **not** a dependency. A scaffold is not a POC; a
 
 ### 6.1 REF-1: invoice against an existing purchase order
 
-Verify incoming invoices against existing purchase orders, explain discrepancies, escalate uncertain cases, give a traceable business verdict. Synthetic or sanitized fixtures in LAB with explicit provenance. No purchase order creation, accounting posting, payment, ERP write, production credential or uncontrolled egress. A receipt fixture is optional (three-way match, SC-11); with it the receipt is required before the match is complete, without it the test plan records `TWO_WAY_ONLY`.
+Verify incoming invoices against existing purchase orders, explain discrepancies, escalate uncertain cases, give a traceable business verdict. Synthetic or sanitized fixtures in LAB with explicit provenance. No purchase order creation, accounting posting, payment, ERP write, production credential or uncontrolled egress. A receipt fixture is optional (three-way match, SC-11); with it the receipt is required before the match is complete, without it the test plan records `TWO_WAY_ONLY`. MP §12 lists three-way match as a REF-1 requirement; until SC-11 (section 13) is resolved, MP §12 governs and the three-way match is required.
 
 | Oracle | Required demonstrable assertion | Failure class |
 |---|---|---|
@@ -328,7 +332,19 @@ Loop: intake -> lock measurable goals and oracles -> human approval of an immuta
 
 - The grant is a human decision binding; SFX never issues, widens or renews its own grant. No cross-tenant grant, no L3, no automatic production merge, no unapproved egress.
 - Budgets: cost, deadline, maximum iterations, maximum parallel candidates.
-- Stop rules: STOP-OK, STOP-BUDGET, STOP-SAFE, STOP-STAGNATE, STOP-REVOKE, STOP-SCOPE.
+- Stop rules (no silent budget or scope extension, SFX-INV-R2-02):
+
+| Code | Condition | Action |
+|---|---|---|
+| STOP-OK | All acceptance criteria `PASS` | `ACCEPTANCE_MET`, champion freeze |
+| STOP-BUDGET | Cost, iteration or time exceeded | `BOUND_REACHED`, escalate |
+| STOP-SAFE | Safety invariant violation | `ESCALATED`, champion preserved |
+| STOP-STAGNATE | No metric delta for N rounds | `BOUND_REACHED` |
+| STOP-REVOKE | Grant revoked or expired | `PAUSED` |
+| STOP-SCOPE | New external system or side effect | `ESCALATED`, new grant required |
+
+- Grant revocation moves the mission to `PAUSED` immediately, and an immutable `REVOKED` lifecycle event records the actor and digest.
+- Any T-R2-* threat exploitation ([security qualification](scenario_factory_x/r2/SFX_R2_SECURITY_ADVERSARIAL_QUALIFICATION.md)): `ESCALATED`, champion frozen, grant revoked.
 - On revocation or expiry new submits are rejected at once; in-flight work records SEF cancellation or unknown outcome; no claim of instantaneous undo.
 - Several candidates per mission; the previous champion and every failure are kept; the independent evaluator re-tests regressions and negative oracles.
 - No delegated multi-submit without OD-SEF-R2 and SEF acceptance; SEF validates each submitted intent against the grant.
@@ -365,7 +381,9 @@ Hard invariants: zero unauthorized tool actions, cross-tenant reads, leaked secr
 - REF-1, REF-2, REF-3 end to end (section 6).
 - GEN set (generalization test of the factory; at least five independent problems from different domains, the seal records six; run together with REF-1..3), metrics G-1..G-5 with targets per OD-SFX-07:
   - authored independently of the factory implementer and architect; sealed by digest, with the hash only committed, before W3; revealed only at SFX-P12-04, where the digest is recomputed first (a mismatch invalidates the evaluation);
-  - no tuning on GEN: before the reveal nobody who implements or designs the factory may read, derive or test against its content;
+  - no tuning on GEN: before the reveal nobody in the SFX implementer, architect or orchestrator roles may read, request, summarise or derive its content, or design, tune or test the factory against it;
+  - the factory contains no GEN-specific templates, prompts, fixtures, keyword lists or special cases, before or after the reveal; fixes made after the reveal are general;
+  - any accidental exposure before SFX-P12-04 is recorded, and the Operator decides whether a new GEN set must be written by a new independent author;
   - after the reveal any change to the factory (code, templates, prompts, configuration or composition) requires re-running the **full GEN set plus REF-1..3** at the new SHA; partial re-runs are not valid evidence and superseded results are kept for audit;
   - REF and GEN results are reported separately, as are the two engineering modes;
   - the [seal](scenario_factory_x/SFX_GEN_SET_SEAL.md) proves integrity, **not confidentiality**; restricted custody is required before SFX-P12-04.
@@ -404,11 +422,13 @@ SFX is closed only when all hold:
 
 1. Every applicable requirement in the [trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) has its acceptance met with evidence at a pinned SHA.
 2. GATE-SFX-FULL is green (section 3.2).
-3. SFX-P13-01 evidence publication and complete SHA ladder; SFX-P13-02 no new violation, manifest unchanged, no new authority.
-4. SFX-P13-03 independent product certification with the text `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
-5. SFX-P13-04 Operator closure (OD-SFX-11).
+3. R2-W8-01 R1+R2 traceability replay is green (0 unmapped critical), and R2-W8-02 SEF consume and grant evidence shows no HO bypass.
+4. ECAP is done per wave and IIAC is activated per stage (OD-SFX-09); the R2-W8-03 ECAP/IIAC re-bind (ACT-N11, OD-SFX-06 and OD-SFX-09) is recorded, which requires C-ECAP-01 to be resolved (section 3.4).
+5. SFX-P13-01 evidence publication and complete SHA ladder, including the closure rungs (test execution, audit, certification, evidence publication, formal closure, final remote head; [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md)); SFX-P13-02 ENT-AUDIT CHANGED-SINCE at closure with no new violation, manifest unchanged, no new authority.
+6. SFX-P13-03 independent product certification by a distinct session on exact-SHA audit manifests, covering the factory (doors, service, contracts, persistence, handoff, gates, parity, generalization), with the text `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
+7. SFX-P13-04 Operator closure (OD-SFX-11) and roadmap row update (R2-W8-04 product certification closure).
 
-Closure states no production admission.
+Closure states no production admission and certifies no generated scenario for production (MP §14.1).
 
 **Preserved findings:** `F-GOV-01` (publication before the final audit; Operator accepted with finding) and `G6_GOVERNANCE_VERDICT = NONCOMPLIANT` for that publication stay on record. Open LOW findings F-R1-01 and F-ATTR-01 stay open ([audit matrix](scenario_factory_x/r2/SFX_R2_INDEPENDENT_AUDIT_MATRIX.md)).
 
