@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from tests.qualification.state_x._state_x_explicit_mechanism_classifications import (
-    EXPLICIT_MECHANISM_CLASSIFICATIONS,
+from tests.qualification.state_x._r5_backup_restore_support import (
+    assert_frz_rec_08_behavioral_evidence_complete,
+    assert_state_x_current_backup_restore_completeness,
 )
-from tests.qualification.state_x._state_x_closed_world_durable_state_support import (
+from tests.qualification.state_x._state_x_closed_world_durable_state_support import (  # noqa: F401 - re-exported to the test module
     STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY,
     DiscoveredMechanism,
     assert_all_discovered_candidates_explicitly_classified,
@@ -26,15 +27,14 @@ from tests.qualification.state_x._state_x_closed_world_durable_state_support imp
     classify_candidate,
     discover_durable_state_candidates,
 )
+from tests.qualification.state_x._state_x_explicit_mechanism_classifications import (
+    EXPLICIT_MECHANISM_CLASSIFICATIONS,
+)
 from tests.qualification.state_x._state_x_final_support import (
     ATOMICITY_MATRIX,
     assert_state_x_final_mechanical_gate,
 )
-from tests.qualification.state_x._r5_backup_restore_support import (
-    assert_state_x_current_backup_restore_completeness,
-    assert_frz_rec_08_behavioral_evidence_complete,
-)
-from tests.qualification.state_x.inventory import (
+from tests.qualification.state_x.inventory import (  # noqa: F401 - re-exported to the test module
     CURRENT_STATE_X_FAMILY_IDS,
     STATE_X_FINAL_R1_R1_START_HEAD,
 )
@@ -55,9 +55,7 @@ F16_BEHAVIORAL_PYTEST_ARGS: Final[tuple[str, ...]] = (
     "tests/unit/runtime/background_execution/test_background_execution_identity.py",
 )
 
-F17_BEHAVIORAL_PYTEST_ARGS: Final[tuple[str, ...]] = (
-    "tests/unit/runtime/execution/continuation",
-)
+F17_BEHAVIORAL_PYTEST_ARGS: Final[tuple[str, ...]] = ("tests/unit/runtime/execution/continuation",)
 
 F18_BEHAVIORAL_PYTEST_ARGS: Final[tuple[str, ...]] = (
     "tests/unit/runtime/execution/deadline_authority/test_harness_02_r1_qualification.py",
@@ -111,9 +109,7 @@ def _run_pytest(paths: tuple[str, ...]) -> PytestManifestResult:
 
 def assert_pytest_manifest_green(paths: tuple[str, ...], *, label: str) -> None:
     outcome = _run_pytest(paths)
-    assert outcome.exit_code == 0, (
-        f"{label} behavioral evidence failed (exit={outcome.exit_code}): {outcome.command}"
-    )
+    assert outcome.exit_code == 0, f"{label} behavioral evidence failed (exit={outcome.exit_code}): {outcome.command}"
 
 
 def assert_f16_behavioral_evidence_green() -> None:
@@ -208,9 +204,7 @@ def assert_r1r1_final_closure_readiness() -> None:
 
 def family_classification_complete(family_id: str, owner_symbol: str) -> None:
     hits = [
-        r
-        for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY
-        if r.family_id == family_id or r.symbol == owner_symbol
+        r for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY if r.family_id == family_id or r.symbol == owner_symbol
     ]
     assert hits, f"missing closed-world records for {family_id}"
 
@@ -224,15 +218,11 @@ def assert_known_provider_controls() -> None:
     assert kv.family_id == "SX-F16"
     assert kv.classification.value == "provider_implementation"
     cont = next(
-        r
-        for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY
-        if r.symbol == "InMemoryExecutionContinuationStateStore"
+        r for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY if r.symbol == "InMemoryExecutionContinuationStateStore"
     )
     assert cont.family_id == "SX-F17"
     backing = next(
-        r
-        for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY
-        if r.symbol == "ExecutionContinuationDurableBacking"
+        r for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY if r.symbol == "ExecutionContinuationDurableBacking"
     )
     assert backing.family_id == "SX-F17"
     assert backing.classification.value == "component_of_family"
@@ -259,13 +249,9 @@ def assert_unknown_inmemory_candidate_unclassified() -> None:
 
 
 def assert_outside_requires_explicit_registry_entry() -> None:
-    outside_mid = (
-        "class:intergrax/runtime/events/persistence_contract.py::NullRuntimeEventPersistence"
-    )
+    outside_mid = "class:intergrax/runtime/events/persistence_contract.py::NullRuntimeEventPersistence"
     assert outside_mid in EXPLICIT_MECHANISM_CLASSIFICATIONS
-    trimmed = {
-        k: v for k, v in EXPLICIT_MECHANISM_CLASSIFICATIONS.items() if k != outside_mid
-    }
+    trimmed = {k: v for k, v in EXPLICIT_MECHANISM_CLASSIFICATIONS.items() if k != outside_mid}
     candidate = DiscoveredMechanism(
         mechanism_id=outside_mid,
         symbol="NullRuntimeEventPersistence",
@@ -273,7 +259,7 @@ def assert_outside_requires_explicit_registry_entry() -> None:
         discovery_kind="class",
     )
     assert classify_candidate(candidate) is not None
-    original = EXPLICIT_MECHANISM_CLASSIFICATIONS
+    original = dict(EXPLICIT_MECHANISM_CLASSIFICATIONS)
     try:
         EXPLICIT_MECHANISM_CLASSIFICATIONS.clear()
         EXPLICIT_MECHANISM_CLASSIFICATIONS.update(trimmed)
@@ -287,9 +273,7 @@ def classification_quality_counts() -> dict[str, int]:
     return {
         "candidates": len(discover_durable_state_candidates()),
         "classified": len(STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY),
-        "review_queue": sum(
-            1 for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY if r.owner_stage == "REVIEW-QUEUE"
-        ),
+        "review_queue": sum(1 for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY if r.owner_stage == "REVIEW-QUEUE"),
         "anonymous_components": sum(
             1
             for r in STATE_X_DURABLE_STATE_CLOSED_WORLD_INVENTORY
