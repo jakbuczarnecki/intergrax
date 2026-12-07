@@ -314,6 +314,8 @@ A package is a trace key and an acceptance bundle, not a required unit of future
 | GATE-II-ENTERPRISE | W8 qualified. | Capacity / Security / Execution | II-W8-08 | Distributed, isolation, durability, and regression evidence. | II-AC-09, II-AC-10 | 3236 |
 | GATE-INTELLIGENCE-CONSUME | Opened only by the W9 closure order after W9-01..07, II-AC-01..13, and the independent certification component. | Operator / authorized certifier | II-W9-08 | The gate record itself. | Completes the remainder of II-AC-14. Not a precondition of II-W9-08. | 3237 |
 
+The "Owner" column of the `GATE-II-*` rows names the owner of the gate evidence. The Operator is the sole opening authority of every `GATE-II-*` (T-IGX-079-G DEC-01; MP section 8 note). `GATE-INTELLIGENCE-CONSUME` stays with the Operator / authorized certifier.
+
 ### 12.2 Procedural milestones (MP section 12)
 
 | Node | Requires | MP line |
@@ -362,7 +364,7 @@ A package is a trace key and an acceptance bundle, not a required unit of future
 | X-03 | Enterprise safety concerns | AR section 9 | IX-R04..R10 | Existing domain owners | per wave | Acceptance 5.1 | VERBATIM |
 | X-04 | Measurement protocol, 8 rules | AR 11.2 | IX-R03, IX-R11 | Evaluation | IX-R03 | Acceptance 4.3 | VERBATIM |
 | X-05 | KPI definitions and proposed targets (not approved) | AR 11.3 | IX-R03, IX-R11 | Evaluation | II-W1-07 lock | Acceptance 4.5 | VERBATIM |
-| X-06 | Minimum qualification coverage and classes | AR 11.4; MP 9 | all | Evaluation | per wave | Acceptance 4.6 | VERBATIM (MP 9); BY REFERENCE (AR 11.4) |
+| X-06 | Minimum qualification coverage and classes | AR 11.4; MP 9 | all | Evaluation | per wave | Acceptance 4.6 | VERBATIM (MP 9), except that "Each batch is risk-based" reads "Qualification selection is risk-based"; BY REFERENCE (AR 11.4) |
 | X-07 | Population custody and contamination | MP 9 | IX-R03, IX-R11 | Evaluation custody | II-W1-05, II-W1-07 | Acceptance 4.2 | VERBATIM |
 | X-08 | Evidence and closure rules | AR 12.2; MP 9 | all | Program acceptance | - | Acceptance 1, 2 | NEUTRALIZED |
 | X-09 | Consumer responsibilities and no private harness | AR 13.2 | IX-R10 | Product owners | IX-R04 | II-AC-12 | BY REFERENCE; roadmap 7, 8 |
