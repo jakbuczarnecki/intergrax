@@ -20,6 +20,21 @@ deprecation path. The current-head count gates stay red by exactly this one cand
 either ratifies the break or restores the old signature. Related, not an inventory item: the same module widened
 `cost`, `latency_ms`, `tokens` and `total_cost` to optional, so older strict readers would reject a null.
 
+## Recheck after merging `development` `84deb1f2d`
+
+The only drift since `5617c23b5` is one line pointer: #1089 moved an excluded `scheduler.py` `model_validate` call
+from line 404 to 405. Counts are unchanged. `development` also carried an AHE ticket under this id until #1101 moved
+it to T-IGX-275-A.
+
+Red with the one held candidate only (current head 7505 raw and 2069 surfaces against pins 7504 and 2068):
+
+- `test_compat_x_pdc_x_p7_repin_delta.py` (5 failed, 20 passed): legacy-projected pin, remainder fingerprint,
+  current-head gate, hidden removal, balanced substitution.
+- `test_compat_x_versioning_r1_r3_identity_gates.py::test_cx_r1_r3_p0_inventory_reconciliation`
+- `test_compat_x_versioning_r1_r5_semantic_identity_reconciliation_gates.py::test_cx_r1_r5_closure_mechanical_inventory_and_delta`
+- `test_compat_x_event_evolution_r3_r1_gates.py` (7 failed): combined gate, probes m, q, r, s, current-head inventory
+  reconciliation, R3 candidate identity.
+
 ## Test contract
 
 - `uv run pytest tests/qualification/compat_x -q` (or the affected node ids)
