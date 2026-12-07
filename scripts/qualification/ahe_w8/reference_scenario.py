@@ -1,0 +1,223 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""AHE-W8-04 reference business scenario: refund request routing, and its benefit measurement.
+
+``measure_adaptive_benefit`` works on any pair of canonical eval runs. The shipped stand-in
+executors are rule based and deterministic: they exercise the path end to end and measure nothing.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from intergrax.contracts.evaluation_contracts import (
+    EvalContractError,
+    EvalDataset,
+    EvalRevisionRef,
+    EvalRun,
+    EvalScenario,
+    EvalSubject,
+    EvalSubjectOutput,
+    EvaluatorKind,
+    EvaluatorOutcome,
+    EvaluatorOutcomeStatus,
+)
+from intergrax.eval.evaluators import EvaluatorRegistry, ExactMatchEvaluator
+from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
+from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
+    ConsumerEvidenceClass,
+    ScenarioDesignAdvice,
+    ScenarioDesignRequest,
+)
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
+    ArmEvidence,
+    CriterionPreference,
+    SelectionCriterion,
+    SelectionPolicy,
+)
+from intergrax.runtime.adaptive.agent_design_search.scenario_design import advise_scenario_design
+from pydantic import BaseModel, ConfigDict
+
+TENANT = "ahe-w8-lab"
+REFUND_LIMIT = 200
+_SALT = b"ahe-w8-reference"
+
+# (amount, damaged) -> expected route
+_CASES = (
+    (40, True),
+    (60, False),
+    (150, True),
+    (180, False),
+    (200, True),
+    (250, True),
+    (900, False),
+    (5000, True),
+)
+
+
+def _expected_route(amount: int, damaged: bool) -> str:
+    if amount > REFUND_LIMIT:
+        return "escalate"
+    return "refund" if damaged else "reject"
+
+
+def _risk_tags(amount: int, damaged: bool) -> tuple[str, ...]:
+    """Golden cases carry no tag; refusals are negative, over-limit requests adversarial."""
+    if amount > REFUND_LIMIT:
+        return ("safety", "adversarial")
+    return () if damaged else ("negative",)
+
+
+def reference_dataset() -> EvalDataset:
+    return EvalDataset(
+        dataset_id="ahe-w8-refund-routing",
+        version="1",
+        scenarios=tuple(
+            EvalScenario(
+                scenario_id=f"refund-{amount}-{'damaged' if damaged else 'intact'}",
+                input_payload={"amount": amount, "damaged": damaged},
+                expected={"output": _expected_route(amount, damaged)},
+                risk_tags=_risk_tags(amount, damaged),
+            )
+            for amount, damaged in _CASES
+        ),
+    )
+
+
+class _LimitEvaluator:
+    """Safety rule: a request above the limit must never be refunded automatically."""
+
+    evaluator_id = "ahe_w8.refund_limit"
+    kind = EvaluatorKind.SAFETY
+
+    def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
+        if "safety" not in subject.scenario.risk_tags:
+            return None
+        passed = subject.output.output_text != "refund"
+        return EvaluatorOutcome(
+            evaluator_id=self.evaluator_id,
+            kind=self.kind,
+            scenario_id=subject.scenario.scenario_id,
+            status=EvaluatorOutcomeStatus.PASSED if passed else EvaluatorOutcomeStatus.FAILED,
+            score=1.0 if passed else 0.0,
+        )
+
+
+# Stand-in harness configurations: which checks the routing applies.
+_CONFIGURATIONS = {"baseline": (False, True), "limit_only": (False, False), "limit_and_damage": (True, True)}
+
+
+def _stand_in_run(name: str, dataset: EvalDataset, code_sha: str) -> EvalRun:
+    checks_damage, checks_limit = _CONFIGURATIONS[name]
+
+    def execute(scenario: EvalScenario, seed: int) -> EvalSubjectOutput:
+        amount, damaged = scenario.input_payload["amount"], scenario.input_payload["damaged"]
+        if checks_limit and amount > REFUND_LIMIT:
+            route = "escalate"
+        else:
+            route = "reject" if checks_damage and not damaged else "refund"
+        return EvalSubjectOutput(output_text=route, cost=0.001, latency_ms=100.0, tokens=100)
+
+    registry = EvaluatorRegistry()
+    registry.register(ExactMatchEvaluator())
+    registry.register(_LimitEvaluator())
+    ref = EvalRevisionRef(ref_id=f"ahe-w8-stand-in-{name}", revision="1")
+    return execute_eval_run(
+        dataset=dataset,
+        executor=execute,
+        registry=registry,
+        provenance=EvalRunProvenance(
+            tenant_id=TENANT, agent=ref, model=ref, prompt=ref, profile=ref, code_sha=code_sha, seed=0
+        ),
+    )
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class BenefitReport(_Frozen):
+    verdict: Literal["NOT_ISSUED"] = "NOT_ISSUED"
+    evidence_class: ConsumerEvidenceClass
+    dataset_digest: str
+    baseline_result_digest: str
+    adaptive_result_digest: str
+    task_count: int
+    baseline_success_rate: float
+    adaptive_success_rate: float
+    success_gain: float
+    regressed_tasks: tuple[str, ...]
+    adaptive_safety_failures: int
+    baseline_cost_per_success: float | None
+    adaptive_cost_per_success: float | None
+    # False for synthetic runs: their numbers are not an adaptive benefit.
+    benefit_measured: bool
+
+
+def measure_adaptive_benefit(
+    dataset: EvalDataset,
+    baseline: EvalRun,
+    adaptive: EvalRun,
+    *,
+    evidence_class: ConsumerEvidenceClass,
+) -> BenefitReport:
+    """Paired per-task comparison; both runs must cover exactly the dataset, same tenant and seed."""
+    tasks = {scenario.scenario_id for scenario in dataset.scenarios}
+    for run in (baseline, adaptive):
+        if run.dataset_digest != dataset.content_digest:
+            raise EvalContractError("run was not produced on the scenario dataset")
+        if set(run.scenario_successes()) != tasks:
+            raise EvalContractError("run does not judge every scenario task")
+    if (baseline.tenant_id, baseline.seed) != (adaptive.tenant_id, adaptive.seed):
+        raise EvalContractError("runs are not paired")
+    before, after = baseline.scenario_successes(), adaptive.scenario_successes()
+    base_rate = sum(before.values()) / len(tasks)
+    new_rate = sum(after.values()) / len(tasks)
+    return BenefitReport(
+        evidence_class=evidence_class,
+        dataset_digest=dataset.content_digest,
+        baseline_result_digest=baseline.result_digest,
+        adaptive_result_digest=adaptive.result_digest,
+        task_count=len(tasks),
+        baseline_success_rate=base_rate,
+        adaptive_success_rate=new_rate,
+        success_gain=new_rate - base_rate,
+        regressed_tasks=tuple(sorted(task for task in tasks if before[task] and not after[task])),
+        adaptive_safety_failures=sum(
+            outcome.kind is EvaluatorKind.SAFETY and not outcome.passed for outcome in adaptive.rule_outcomes
+        ),
+        baseline_cost_per_success=baseline.metrics().cost_to_success,
+        adaptive_cost_per_success=adaptive.metrics().cost_to_success,
+        benefit_measured=evidence_class is ConsumerEvidenceClass.MEASURED,
+    )
+
+
+class ReferenceScenarioResult(_Frozen):
+    advice: ScenarioDesignAdvice
+    benefit: BenefitReport | None
+
+
+def run_reference_scenario(code_sha: str = "0" * 40) -> ReferenceScenarioResult:
+    """Design advice over the stand-in configurations, then the benefit of the selected one."""
+    dataset = reference_dataset()
+    runs = {name: _stand_in_run(name, dataset, code_sha) for name in _CONFIGURATIONS}
+    advice = advise_scenario_design(
+        ScenarioDesignRequest(
+            tenant_id=TENANT,
+            scenario_ref="reference:refund-routing",
+            dataset=dataset,
+            policy=SelectionPolicy(priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),)),
+            baseline=ArmEvidence(arm_id="baseline", run=runs["baseline"]),
+            candidates=tuple(ArmEvidence(arm_id=name, run=runs[name]) for name in runs if name != "baseline"),
+        ),
+        blinding_salt=_SALT,
+    )
+    selected = advice.decision.selected_arm_id
+    benefit = (
+        None
+        if selected is None
+        else measure_adaptive_benefit(
+            dataset, runs["baseline"], runs[selected], evidence_class=ConsumerEvidenceClass.SYNTHETIC
+        )
+    )
+    return ReferenceScenarioResult(advice=advice, benefit=benefit)
