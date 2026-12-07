@@ -3,24 +3,26 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.agents.reference_harness import default_reference_harness
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
+from intergrax.applications._shared.routing_evaluating_adapter import RoutingEvaluatingLLMAdapter
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
-from intergrax.agents.reference_harness import default_reference_harness
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.profile import LLMProfile
-from intergrax.applications._shared.routing_evaluating_adapter import RoutingEvaluatingLLMAdapter
 from intergrax.llm_adapters.routing import (
     BudgetBelowRule,
     LLMRoutingProfile,
     RoutingContext,
 )
-from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.llm.model_call_runtime_evidence_adapter import (
+    ModelCallRuntimeEvidenceAdapter,
+)
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
+
 from lab_application.host.settings import LabApplicationSettings
-from testing_support.builder import build_runtime_request_for_tests
-from testing_support.builder import FakeLLMAdapter
 
 
 @pytest.mark.integration
@@ -41,25 +43,15 @@ def test_mid_run_budget_threshold_swaps_adapter_model(monkeypatch: pytest.Monkey
     inner_local = FakeLLMAdapter(fixed_text="local")
     inner_local.model = "meta-llama/Llama-3.1-8B"
 
-    def _fake_create(
-        _env: object,
-        evaluation: object,
-        _ctx: object | None = None,
-    ) -> FakeLLMAdapter:
-        from intergrax.llm_adapters.routing.contracts import RoutingEvaluation
-
-        assert isinstance(evaluation, RoutingEvaluation)
-        if evaluation.selected_profile.model == "meta-llama/Llama-3.1-8B":
+    def _fake_base(_env: object, profile: LLMProfile, hint: str | None = None) -> FakeLLMAdapter:
+        if profile.model == "meta-llama/Llama-3.1-8B":
             return inner_local
         return inner_primary
 
+    # Adapter construction is owned by the canonical resolver (initial adapter and routing swaps).
     monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver.create_adapter_for_routing_evaluation",
-        _fake_create,
-    )
-    monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver._create_base_llm_adapter",
-        lambda _env, _profile, hint=None: inner_primary,
+        "intergrax.runtime.wiring.llm_resolver._create_base_llm_adapter",
+        _fake_base,
     )
 
     ratio_holder = {"ratio": 0.9}
@@ -93,4 +85,5 @@ def test_materialize_runtime_config_wraps_evaluating_adapter() -> None:
     )
     config = materialize_runtime_config(request, default_reference_harness(), env)
     assert config.llm_routing_snapshot is not None
-    assert isinstance(config.llm_adapter, RoutingEvaluatingLLMAdapter)
+    assert isinstance(config.llm_adapter, ModelCallRuntimeEvidenceAdapter)
+    assert isinstance(config.llm_adapter.inner_adapter, RoutingEvaluatingLLMAdapter)
