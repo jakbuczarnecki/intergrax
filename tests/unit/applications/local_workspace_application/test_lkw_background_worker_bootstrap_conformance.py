@@ -48,6 +48,7 @@ from testing_support.runtime.diagnostics.problem_persistence_test_support import
     query_all_problems_for_tenant,
 )
 
+from local_workspace_application.host import background_worker_main
 from local_workspace_application.host.background_worker_factory import (
     LocalWorkspaceBackgroundWorkerWiring,
 )
@@ -102,6 +103,23 @@ _FORBIDDEN_SOURCE_TOKENS = (
     "build_otlp_observability_exporter",
     "sentry_sdk",
 )
+
+
+@pytest.fixture(autouse=True)
+def _close_composed_host_runtimes(monkeypatch: pytest.MonkeyPatch):
+    """Release every composed host runtime; its admission thread would keep pytest from exiting."""
+    compose = background_worker_main.build_local_workspace_harness_host_runtime
+    composed = []
+
+    def _compose(**kwargs):
+        composition = compose(**kwargs)
+        composed.append(composition)
+        return composition
+
+    monkeypatch.setattr(background_worker_main, "build_local_workspace_harness_host_runtime", _compose)
+    yield
+    for composition in composed:
+        composition.close()
 
 
 def _settings(monkeypatch: pytest.MonkeyPatch) -> LocalWorkspaceBackendSettings:
