@@ -4,7 +4,9 @@ Mandate: governance/mandates/M-002.yaml
 
 Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
-READY_FOR_REVIEW
+## Lifecycle state
+
+ready_for_audit
 
 ## Scope
 
