@@ -17,8 +17,8 @@ the register integrity step. The workflow and its checks are unchanged.
 
 ## Write set
 
-- governance/tickets/T-IGX-244-A.md
-- tests/unit/governance/test_pt_r02_eder_workflow.py
+- `governance/tickets/T-IGX-244-A.md`
+- `tests/unit/governance/test_pt_r02_eder_workflow.py`
 
 ## Out of scope
 
