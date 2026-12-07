@@ -10,16 +10,37 @@ only ever *deny*. It never authorizes a promotion by itself:
   (file existence alone no longer satisfies a gate);
 - G1 (evaluation baseline) is an advisory input: it must be present, but it is never
   sufficient and it never contributes to authorization;
-- authorization is granted only when a governance ticket under ``governance/tickets/``
-  carries an operator ``Approved:`` line inside its ``## Approved`` section (and, for a
-  delegated approval, a ``Delegation:`` line inside the same section), passed via
-  ``--governance-ticket``. Which ticket may authorize which promotion is not decided here.
+- authorization is granted only by a promotion authorization record
+  ``governance/promotions/<id>.md`` that matches the promotion subject exactly (agent,
+  version, revision digest, source -> target stage) and carries an Operator ``Approved:``
+  line inside its ``## Approved`` section. The record is read from the commit that
+  ``refs/heads/development`` of ``origin`` points to, never from the working tree or the
+  current branch. ``governance/promotions/`` is not agent-mergeable (merge policy default
+  deny), so a record reaches that branch only through an Operator merge.
+
+Record format::
+
+    ## Promotion subject
+
+    Agent: <agent id>
+    Version: <agent version>
+    Revision digest: sha256:<64 hex>
+    Source stage: dev|staging
+    Target stage: staging|production
+
+    ## Approved
+
+    Approved: Operator @ <timestamp>
+
+Limit: the check is only as trustworthy as the checkout that runs it (this script, the
+``origin`` remote configuration and the local git installation).
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
 import subprocess
 import sys
@@ -27,11 +48,49 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from intergrax.runtime.architecture.agent_promotion import (  # noqa: E402
+    PromotionStage,
+    is_allowed_stage_transition,
+)
 
 _APPROVED_LINE = re.compile(r"^Approved:\s*(?P<value>\S.*)$", re.MULTILINE)
-_DELEGATION_LINE = re.compile(r"^Delegation:\s*\S", re.MULTILINE)
 _APPROVED_SECTION = re.compile(r"^## Approved[ \t]*\n(?P<body>.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
-_PLACEHOLDER_VALUES = ("pending", "none", "tbd", "n/a")
+_SUBJECT_SECTION = re.compile(r"^## Promotion subject[ \t]*\n(?P<body>.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+_SUBJECT_LINE = re.compile(r"^(?P<key>[A-Za-z][A-Za-z ]*):[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE)
+_OPERATOR_APPROVAL = re.compile(r"^Operator\s*@\s*\S")
+_RECORD_PATH = re.compile(r"^governance/promotions/[A-Za-z0-9][A-Za-z0-9._-]*\.md$")
+_REVISION_DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
+_TRUSTED_REF = "refs/heads/development"
+_GIT_REDIRECTS = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+)
+
+
+@dataclass(frozen=True)
+class PromotionSubject:
+    """What exactly is being promoted; the authorization record must name all of it."""
+
+    agent_id: str
+    agent_version: str
+    revision_digest: str
+    source_stage: str
+    target_stage: str
+
+    def record_fields(self) -> dict[str, str]:
+        return {
+            "Agent": self.agent_id,
+            "Version": self.agent_version,
+            "Revision digest": self.revision_digest,
+            "Source stage": self.source_stage,
+            "Target stage": self.target_stage,
+        }
 
 
 def _exists(relative: str, root: Path = REPO_ROOT) -> bool:
@@ -99,28 +158,86 @@ def gate_g2_policy(root: Path = REPO_ROOT) -> tuple[bool, str]:
     return (True, "resilience + autonomy policy present") if ok else (False, detail)
 
 
-def governance_authorization(ticket: str | None, root: Path = REPO_ROOT) -> tuple[bool, str]:
-    """Authorization comes only from a governance ticket carrying an operator approval."""
-    if not ticket:
-        return False, "no governance ticket supplied"
-    path = (root / ticket).resolve()
-    tickets_dir = (root / "governance" / "tickets").resolve()
-    if tickets_dir not in path.parents or not path.is_file():
-        return False, "governance ticket must be an existing file under governance/tickets/"
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    section = _APPROVED_SECTION.search(text)
-    if section is None:
-        return False, "governance ticket has no '## Approved' section"
-    body = section.group("body")
-    match = _APPROVED_LINE.search(body)
-    if match is None:
-        return False, "governance ticket has no Approved: line in its '## Approved' section"
-    value = match.group("value").strip()
-    if value.lower().startswith(_PLACEHOLDER_VALUES):
-        return False, "governance ticket Approved: line is a placeholder"
-    if value.startswith("operator-delegate") and _DELEGATION_LINE.search(body) is None:
-        return False, "delegated approval has no Delegation: line in the '## Approved' section"
-    return True, f"approved by governance ticket {ticket}"
+def _subject_error(subject: PromotionSubject) -> str:
+    if any(not value or value != value.strip() or "\n" in value for value in subject.record_fields().values()):
+        return "promotion subject is incomplete or malformed"
+    if _REVISION_DIGEST.fullmatch(subject.revision_digest) is None:
+        return "revision digest must be sha256:<64 lowercase hex>"
+    try:
+        source, target = PromotionStage(subject.source_stage), PromotionStage(subject.target_stage)
+    except ValueError:
+        return "unknown promotion stage"
+    if not is_allowed_stage_transition(source, target):
+        return f"unsupported promotion path: {subject.source_stage} -> {subject.target_stage}"
+    return ""
+
+
+def _git(trust_root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
+    env = {key: value for key, value in os.environ.items() if key not in _GIT_REDIRECTS}
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return subprocess.run(
+        ["git", "--no-replace-objects", *args],
+        cwd=trust_root,
+        env=env,
+        capture_output=True,
+        check=False,
+        timeout=60,
+    )
+
+
+def read_trusted_record(path: str, trust_root: Path = REPO_ROOT) -> str | None:
+    """Return ``path`` as committed on ``origin``'s development branch, or ``None``.
+
+    The commit id is asked from the remote itself, so a stale or locally rewritten
+    ``origin/development`` ref is never consulted. Any failure yields ``None``.
+    """
+    try:
+        listed = _git(trust_root, "ls-remote", "--exit-code", "origin", _TRUSTED_REF)
+        heads = [line.split() for line in listed.stdout.decode("utf-8").splitlines()]
+        commits = [head[0] for head in heads if len(head) == 2 and head[1] == _TRUSTED_REF]
+        if listed.returncode != 0 or len(commits) != 1:
+            return None
+        commit = commits[0]
+        if _git(trust_root, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+            _git(trust_root, "fetch", "--quiet", "--no-tags", "origin", _TRUSTED_REF)
+        blob = _git(trust_root, "cat-file", "blob", f"{commit}:{path}")
+        if blob.returncode != 0:
+            return None
+        return blob.stdout.decode("utf-8").replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError, subprocess.TimeoutExpired):
+        return None
+
+
+def promotion_authorization(
+    subject: PromotionSubject | None,
+    record: str | None,
+    trust_root: Path = REPO_ROOT,
+) -> tuple[bool, str]:
+    """Authorize ``subject`` only from a matching Operator record on origin development."""
+    if subject is None:
+        return False, "no complete promotion subject supplied"
+    if not record:
+        return False, "no promotion authorization record supplied"
+    error = _subject_error(subject)
+    if error:
+        return False, error
+    if _RECORD_PATH.fullmatch(record) is None:
+        return False, "authorization record must be governance/promotions/<id>.md"
+    text = read_trusted_record(record, trust_root)
+    if text is None:
+        return False, f"authorization record is not readable from origin {_TRUSTED_REF}"
+    subjects = _SUBJECT_SECTION.findall(text)
+    approvals = _APPROVED_SECTION.findall(text)
+    if len(subjects) != 1 or len(approvals) != 1:
+        return False, "record needs exactly one '## Promotion subject' and one '## Approved' section"
+    entries = [(m.group("key"), m.group("value")) for m in _SUBJECT_LINE.finditer(subjects[0])]
+    for key, expected in subject.record_fields().items():
+        if [value for name, value in entries if name == key] != [expected]:
+            return False, f"record does not match the promotion subject: {key}"
+    approved = _APPROVED_LINE.findall(approvals[0])
+    if len(approved) != 1 or _OPERATOR_APPROVAL.match(approved[0].strip()) is None:
+        return False, "record has no single 'Approved: Operator @ <timestamp>' line"
+    return True, f"authorized by {record} on origin {_TRUSTED_REF}"
 
 
 @dataclass
@@ -135,33 +252,14 @@ class GateReport:
         return not self.structural_failures
 
 
-def promotion_ticket_authorization(
-    governance_ticket: str | None,
-    promotion_ticket: str | None,
-    root: Path = REPO_ROOT,
-) -> tuple[bool, str]:
-    if promotion_ticket is None:
-        return governance_authorization(governance_ticket, root)
-    if governance_ticket is None:
-        return False, "promotion binding requires --governance-ticket"
-    gov = governance_ticket.strip().replace("\\", "/")
-    promo = promotion_ticket.strip().replace("\\", "/")
-    if gov != promo:
-        return False, f"governance ticket {gov!r} does not match promotion ticket {promo!r}"
-    gov_ok, gov_detail = governance_authorization(governance_ticket, root)
-    if not gov_ok:
-        return False, gov_detail
-    return True, f"promotion ticket matches authorized governance ticket {promo}"
-
-
 def run_gates(
-    governance_ticket: str | None = None,
-    promotion_ticket: str | None = None,
+    authorization_record: str | None = None,
     root: Path = REPO_ROOT,
+    *,
+    subject: PromotionSubject | None = None,
+    trust_root: Path = REPO_ROOT,
 ) -> GateReport:
-    if isinstance(promotion_ticket, Path):
-        root = promotion_ticket
-        promotion_ticket = None
+    """``root`` selects the tree for G0-G2 only; authorization trust comes from ``trust_root``."""
     report = GateReport()
     gates = (
         ("G0", gate_g0_runnable, False),
@@ -175,7 +273,7 @@ def run_gates(
         report.lines.append(f"{gate_id}: {status}{tag} - {detail}")
         if not ok:
             report.structural_failures.append(gate_id)
-    promo_ok, promo_detail = promotion_ticket_authorization(governance_ticket, promotion_ticket, root)
+    promo_ok, promo_detail = promotion_authorization(subject, authorization_record, trust_root)
     report.authorization_detail = promo_detail
     # G1 is necessary evidence but never sufficient: authorization needs governance.
     report.authorized = report.ready and promo_ok
@@ -185,12 +283,13 @@ def run_gates(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--with-doctor", action="store_true")
-    parser.add_argument("--governance-ticket", default=None)
     parser.add_argument(
-        "--promotion-ticket",
+        "--authorization-record",
         default=None,
-        help="Ticket that owns this promotion; must equal --governance-ticket when set.",
+        help="governance/promotions/<id>.md, read from origin development.",
     )
+    for flag in ("--agent-id", "--agent-version", "--revision-digest", "--source-stage", "--target-stage"):
+        parser.add_argument(flag, default=None)
     parser.add_argument(
         "--repo-root",
         default=None,
@@ -200,7 +299,9 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.repo_root) if args.repo_root else REPO_ROOT
-    report = run_gates(args.governance_ticket, args.promotion_ticket, root)
+    values = (args.agent_id, args.agent_version, args.revision_digest, args.source_stage, args.target_stage)
+    subject = None if any(value is None for value in values) else PromotionSubject(*values)
+    report = run_gates(args.authorization_record, root, subject=subject)
     for line in report.lines:
         print(line)
 
