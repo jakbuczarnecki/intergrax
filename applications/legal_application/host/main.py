@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
-
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
 from intergrax.applications._shared.production_host_composition import (
     StrictProductionAsgiPlaceholder,
@@ -16,6 +15,7 @@ from intergrax.applications._shared.production_host_composition import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+
 from legal_application.host.factory import create_legal_backend_app
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
@@ -47,6 +47,19 @@ def create_legal_process_app(
         ),
         settings=resolved_settings,
     )
+
+
+def create_legal_worker_celery_app(
+    *,
+    process_composition: ProductionProcessComposition,
+    settings: LegalBackendSettings | None = None,
+) -> object:
+    """Celery app of the Legal queue worker; run it with ``celery worker`` and ``celery beat``."""
+    host = create_legal_process_app(process_composition=process_composition, settings=settings)
+    celery_app = host.state.queue_celery_app
+    if celery_app is None:
+        raise ValueError("the Legal host composed no queue worker; set LEGAL_INCLUDE_QUEUE_WORKER=true")
+    return celery_app
 
 
 def create_app(
