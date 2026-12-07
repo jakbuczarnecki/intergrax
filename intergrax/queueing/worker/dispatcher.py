@@ -95,6 +95,10 @@ def _durable_wake_terminal_ack() -> bytes:
     return encode_logical_task_result(ToolExecutionResult.ok(_TerminalAck()))
 
 
+class _DurableWakeEndNotRecordedError(DocumentStoreWakeClaimNotGrantedError):
+    """The task end is not durably recorded, so the wake message must not be acknowledged."""
+
+
 def _verify_durable_wake_settlement(
     *,
     document_store_task_queue: DocumentStoreTaskQueue,
@@ -345,8 +349,8 @@ def _execute_document_store_wake(
                 error_message=str(exc),
                 presented_claim=presented,
             )
-        except StaleClaimError as stale:
-            raise DocumentStoreWakeClaimNotGrantedError(str(stale)) from stale
+        except Exception as unrecorded:
+            raise _DurableWakeEndNotRecordedError(str(unrecorded)) from unrecorded
         raise
 
     encoded_success: bytes | None = None
@@ -365,15 +369,14 @@ def _execute_document_store_wake(
                 error_message=message,
                 presented_claim=presented,
             )
-    except StaleClaimError as exc:
-        raise DocumentStoreWakeClaimNotGrantedError(str(exc)) from exc
-
-    return _verify_durable_wake_settlement(
-        document_store_task_queue=document_store_task_queue,
-        handle=handle,
-        result=result,
-        encoded_success=encoded_success,
-    )
+        return _verify_durable_wake_settlement(
+            document_store_task_queue=document_store_task_queue,
+            handle=handle,
+            result=result,
+            encoded_success=encoded_success,
+        )
+    except Exception as unrecorded:
+        raise _DurableWakeEndNotRecordedError(str(unrecorded)) from unrecorded
 
 
 def register_dispatcher_task(
@@ -409,7 +412,15 @@ def register_dispatcher_task(
     resolved_identity_persistence = identity_persistence
     resolved_causal_evidence_persistence = causal_evidence_persistence
 
-    @app.task(name="intergrax.execute", bind=True)
+    # Durable wake: the broker message stays unacknowledged until the task end is recorded.
+    ack_after_settlement = document_store_task_queue is not None
+
+    @app.task(
+        name="intergrax.execute",
+        bind=True,
+        acks_late=ack_after_settlement,
+        reject_on_worker_lost=ack_after_settlement,
+    )
     def intergrax_execute(
         self,
         logical_task_name: str,
@@ -558,6 +569,12 @@ def register_dispatcher_task(
                 )
             )
 
+        except _DurableWakeEndNotRecordedError as exc:
+            if self.request.is_eager:
+                raise
+            from celery.exceptions import Reject
+
+            raise Reject(str(exc), requeue=True) from exc
         except (IdempotencyLockConflictError, RetryableHandlerError) as exc:
             if retry_policy is None:
                 raise
