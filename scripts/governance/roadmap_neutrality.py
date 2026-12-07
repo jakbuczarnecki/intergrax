@@ -33,7 +33,9 @@ DELIVERY_TREES = (
 # Coordination files that are EE templates/instructions, not domains.
 _COORD_NON_DOMAIN = r"(?![A-Z_]+\.md)"
 _TEXT_SUFFIXES = {".md", ".mdc", ".json", ".toml", ".yaml", ".yml", ".txt", ".py", ".sh", ".ps1"}
-_ARTIFACT_WORDS = "|".join(("ROADMAP", "MASTER_PLAN", "CLOSURE_MATRIX", "REQUIREMENT_TRACE", "COMPLETION_PLAN"))
+_ARTIFACT_WORDS = "|".join(
+    ("ROADMAP", "MASTER[_-]PLAN", "CLOSURE[_-]MATRIX", "REQUIREMENT[_-]TRACE", "COMPLETION[_-]PLAN")
+)
 # A code line may carry this marker (with a reason) when it names a delivery-layer path as a mechanism.
 _ALLOW = "neutrality-allow:"
 # The gate and its test necessarily contain the detector tokens; excluded by path, never by string splitting.
@@ -47,10 +49,15 @@ _FRONT = re.compile(r"\A---\r?\n(.*?)\r?\n---", re.S)
 _TOOLKIT = re.compile(r"^toolkit:[ \t]*(\S.*)$", re.M)
 _DOMAIN_TABLE = "|".join(("Domain", "Roadmap", "Campaign", "Program"))
 
-_PATH = re.compile(r"(?:" + "|".join(re.escape(t) for t in DELIVERY_TREES) + r")/(?![<{*$])[\w./-]+")
+_PATH = re.compile(r"(?:" + "|".join(re.escape(t) for t in DELIVERY_TREES) + r")/(?![<{*$])[\w./-]*")
+# Relative spellings of the same trees (``../maintainers/plans/...``, ``../../maintainers/qualification/``).
+_REL_PATH = re.compile(
+    r"(?:\.\./)+(?:maintainers/qualification|maintainers/plans|capabilities/plan|tickets/plans|product)/"
+    r"(?![<{*$])[\w./-]*"
+)
 _COORD_PATH = re.compile(r"\bcoordination/" + _COORD_NON_DOMAIN + r"([a-z0-9][a-z0-9-]*)/(?![<{*$])")
 _DETECTORS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("artifact", re.compile(r"\b[A-Z0-9_]*(?:" + _ARTIFACT_WORDS + r")[A-Z0-9_]*(?:\.md)?\b")),
+    ("artifact", re.compile(r"\b[A-Z0-9_-]*(?:" + _ARTIFACT_WORDS + r")[A-Z0-9_-]*(?:\.md)?\b")),
     ("decision", re.compile(r"\bOD-[A-Z0-9]+(?:[- ][A-Z0-9]+)*\b")),
     ("requirement-id", re.compile(r"\b[A-Z]{2,6}-[A-Z]{2,5}-\d{2,}[A-Z]?\b")),
     ("wave-id", re.compile(r"\b[A-Z]{2,5}(?:-V\d+)?-W\d+\b")),
@@ -74,6 +81,16 @@ class Finding:
         return f"roadmap-neutrality: {self.file}:{self.line} {self.detector}: {self.excerpt}"
 
 
+def _pinned(root: Path) -> frozenset[str]:
+    """Files hash-pinned in the Operator-owned trusted policy pin: only the Operator can change them, so an
+    agent-run gate cannot fix findings there and does not scan them (any edit already breaks the pin)."""
+    pin = root / "governance" / "TRUSTED_POLICY_PIN.yaml"
+    if not pin.is_file():
+        return frozenset()
+    text = pin.read_text(encoding="utf-8", errors="replace")
+    return frozenset(re.findall(r"^  ([\w./-]+): [0-9a-f]{64}\s*$", text, re.M))
+
+
 def surfaces(root: Path) -> list[Path]:
     """EE surfaces scanned by the gate (agent instructions, adapters, hooks, EE scripts, devos docs)."""
     out: set[Path] = set()
@@ -93,17 +110,20 @@ def surfaces(root: Path) -> list[Path]:
         "scripts/governance/file_exchange_*.py",
         "scripts/governance/check_file_exchange.py",
         "scripts/governance/sync_agent_env.py",
+        "governance/agent-control-plane/**/*",
+        "scripts/ci/**/*",
     )
     for pattern in globs:
         out.update(root.glob(pattern))
     keep = []
+    pinned = _pinned(root)
     for path in out:
         if not path.is_file() or path.suffix.lower() not in _TEXT_SUFFIXES:
             continue
         rel = path.relative_to(root).as_posix()
         if rel.startswith((".cursor/publication/", ".claude/worktrees/")) or "__pycache__" in rel:
             continue
-        if rel in _SELF_EXCLUDED:
+        if rel in _SELF_EXCLUDED or rel in pinned:
             continue
         if rel.endswith("settings.local.json"):
             continue
@@ -116,6 +136,18 @@ def _domains(root: Path) -> list[str]:
     if not base.is_dir():
         return []
     return sorted(d.name for d in base.iterdir() if d.is_dir() and re.fullmatch(r"[a-z0-9][a-z0-9-]*", d.name))
+
+
+def _domain_regex(slug: str, code: bool) -> re.Pattern[str]:
+    """Code: the slug as a whole string literal. Prose/config: only unmistakable domain mentions, so a
+    one-word slug used as an English word is not a finding (multi-word hyphenated, backticked or path-adjacent)."""
+    s = re.escape(slug)
+    if code:
+        return re.compile(r"""(["'])""" + s + r"\1")
+    parts = ["`" + s + "`", "/" + s + r"(?![\w-])", r"(?<![\w-])" + s + "/"]
+    if "-" in slug:
+        parts.append(r"(?<![\w-])" + s + r"(?!\w)")
+    return re.compile("|".join(parts))
 
 
 def _line(text: str, pos: int) -> int:
@@ -147,7 +179,9 @@ def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[
             problem = _toolkit_problem(rel, front[1])
             if problem:
                 findings.append(Finding(rel, 1, "toolkit-explicit-only", problem))
-    spans: list[tuple[str, re.Pattern[str]]] = [] if toolkit else [("path", _PATH), ("path", _COORD_PATH)]
+    spans: list[tuple[str, re.Pattern[str]]] = (
+        [] if toolkit else [("path", _PATH), ("path", _REL_PATH), ("path", _COORD_PATH)]
+    )
     spans.extend(_DETECTORS)
     seen: set[tuple[int, str]] = set()
     for name, rx in spans:
@@ -156,13 +190,12 @@ def scan_file(root: Path, path: Path, domains: list[str] | None = None) -> list[
             if (line, name) not in seen:
                 seen.add((line, name))
                 findings.append(Finding(rel, line, name, m.group(0).strip()[:80]))
-    if path.suffix == ".py":
-        for slug in domains if domains is not None else _domains(root):
-            for m in re.finditer(r"""(["'])""" + re.escape(slug) + r"\1", text):
-                line = _line(text, m.start())
-                if (line, "domain-literal") not in seen:
-                    seen.add((line, "domain-literal"))
-                    findings.append(Finding(rel, line, "domain-literal", m.group(0)))
+    for slug in domains if domains is not None else _domains(root):
+        for m in _domain_regex(slug, path.suffix == ".py").finditer(text):
+            line = _line(text, m.start())
+            if (line, "domain-literal") not in seen:
+                seen.add((line, "domain-literal"))
+                findings.append(Finding(rel, line, "domain-literal", m.group(0)[:80]))
     if path.suffix == ".py":
         lines = text.splitlines()
         findings = [f for f in findings if f.line > len(lines) or _ALLOW not in lines[f.line - 1]]

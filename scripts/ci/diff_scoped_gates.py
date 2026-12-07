@@ -49,7 +49,7 @@ EXTRA_RULES: tuple[DiffScopedRule, ...] = (
         "application workspace cleanup",
     ),
     DiffScopedRule(
-        ("docs/project/architecture/", "docs/project/maintainers/plans/"),
+        ("docs/project/architecture/", "docs/project/maintainers/plans/"),  # neutrality-allow: docs pair rule
         "scripts/docs/check_docs_domain_pairs.py",
         "docs domain pair integrity",
     ),

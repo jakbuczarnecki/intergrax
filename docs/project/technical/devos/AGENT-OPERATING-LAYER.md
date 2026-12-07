@@ -489,8 +489,7 @@ orchestrator obtain that review without a second human-driven session, with the 
 | `unit-tests.yml` (Regression gate) | PR; push `main`, `development` (the push trigger has a `paths:` filter that excludes `docs/**` and `**/*.md` but keeps ticket and plan files); dispatch | `ci-smoke`; `governance-fast` and `evol-x-b4-preflight` on PRs into `main` and on push; `governance-policy-pin`; dispatch-only qualification and gate jobs |
 | `ticket-governance.yml` | PR | Ticket approvals check and `Ref:` trailer check (`--ci`) |
 | `boundary-gates.yml` | PR; push `main`, `development` | Five tier-boundary scripts |
-| `held-path-freeze.yml` | PR; push | Held-path freeze check |
-| `arch-freeze-manifest-drift.yml` | PR; push | Manifest drift check |
+| roadmap-owned verifier workflows | PR; push | Roadmap-owned verifiers run as their own CI jobs |
 | `enterprise-debt-register.yml` | PR; push | Debt register check (not required) |
 | `enterprise-audit.yml` | PR; push `development`; dispatch | `ent-audit-fast` (PRs into `main` and push), `ent-audit-pr-gate` (PR) |
 | `enterprise-audit-nightly.yml` | schedule 03:00; dispatch | Full enterprise audit |
@@ -509,8 +508,8 @@ orchestrator obtain that review without a second human-driven session, with the 
 
 `governance/merge_policy/protected_paths.yaml` `required_checks` mirrors the `development` list using
 `<workflow name> / <job name>` names. Informational checks (`governance-fast`, `evol-x-b4-preflight`, `ent-audit-fast`)
-never block C3. Other jobs that run on PRs into `development` (`governance-policy-pin`, `held-path-freeze`,
-`arch-freeze-manifest-drift`, `enterprise-debt-register`, `ent-audit-pr-gate`) are not required by the ruleset but block C3
+never block C3. Other jobs that run on PRs into `development` (`governance-policy-pin`,
+`enterprise-debt-register`, `ent-audit-pr-gate`, and roadmap-owned verifiers, which run as their own CI jobs) are not required by the ruleset but block C3
 while red or pending.
 
 ```mermaid

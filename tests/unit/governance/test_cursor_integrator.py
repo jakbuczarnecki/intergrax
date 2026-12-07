@@ -179,6 +179,19 @@ def test_product_and_docs_target_separation(mod) -> None:
     assert not mod.valid_path("docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md", "docs")
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "docs/project/technical/FRZ_ACCEPTANCE_RECORD.md",
+        "docs/project/technical/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md",
+        "docs/project/technical/acceptance_notes.md",
+    ],
+)
+def test_acceptance_documents_stay_protected_outside_qualification_tree(mod, name) -> None:
+    """The generic ACCEPTANCE token blocks a superset of the former FRZ acceptance file names."""
+    assert mod.valid_path(name, "docs") is False
+
+
 def test_review_evidence_tamper_detected(mod, tmp_path: Path) -> None:
     p = packet()
     place = tmp_path / ".tmp/proof/af/review.json"

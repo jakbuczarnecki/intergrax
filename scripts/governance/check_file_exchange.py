@@ -145,7 +145,10 @@ def _check_current(repo: Path, spec: str, report: str, spec_commit: str, report_
 
 
 def check_report(repo: Path, report_path: str, report_commit: str) -> None:
-    require(bool(_REPORT.fullmatch(report_path)), "Invalid coordination report path")
+    require(
+        bool(_REPORT.fullmatch(report_path)) and fxc.artifact_path_valid(report_path, repo),
+        "Invalid coordination report path",
+    )
     report_commit = sha(report_commit)
     spec_path = report_path.removesuffix("REPORT.md") + "SPEC.md"
     history = git(repo, "log", "--format=%H", report_commit, "--", spec_path).splitlines()
@@ -203,7 +206,10 @@ def check_report(repo: Path, report_path: str, report_commit: str) -> None:
 
 def check_spec(repo: Path, spec_path: str, commit: str) -> None:
     """Validate a published SPEC under the contract selected by the trusted activation commit."""
-    require(bool(fxc.SPEC_PATH.fullmatch(spec_path)), "Invalid coordination SPEC path")
+    require(
+        bool(fxc.SPEC_PATH.fullmatch(spec_path)) and fxc.artifact_path_valid(spec_path, repo),
+        "Invalid coordination SPEC path",
+    )
     commit = sha(commit)
     introduced = fxc.introducing_commit(repo, spec_path, commit)
     version = fxc.contract_for(repo, introduced)

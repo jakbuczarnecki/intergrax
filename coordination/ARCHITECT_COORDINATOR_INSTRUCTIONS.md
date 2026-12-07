@@ -24,7 +24,8 @@ Do not invent busywork or re-audit an unchanged blocker to reach TASK_READY.
 Read `coordination/README.md` and both templates on development, the assigned task directories, current remote HEAD, active PRs and the canonical records. Infer no authority from a SPEC or earlier chat. Read only assigned coordination directories.
 
 Universal intake: the assigned task (message, SPEC or ticket), then its mandate `requirements:` at the pinned versions, then the documents the task cites. Only those are sources of requirements and acceptance records.
-- Rules: `AGENTS.md`, `governance/tickets/README.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-package-delivery/SKILL.md`.
+
+Rules: `AGENTS.md`, `governance/tickets/README.md`, `governance/agent-control-plane/role_registry.yaml`, `agent-env/skills/igx-devos-package-delivery/SKILL.md`.
 
 ## Issue the next task
 Pick one coherent, finishable authorized outcome with a demonstrable delta against the assigned task, prioritizing shared dependencies and real functional gaps. Use report-only work only when its evidence unlocks a named next outcome. Inspect the actual code and tests, choose the solution and write set, and verify that every named document, entry point and skill exists.

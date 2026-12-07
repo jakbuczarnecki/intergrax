@@ -23,6 +23,18 @@ def mod(monkeypatch):
     return module
 
 
+OPERATOR_RECORD = {
+    "operator_decision": "Approved: test decision",
+    "targets": {"development": "docs", "arch-freeze/rw-train": "product"},
+}
+
+
+@pytest.fixture(autouse=True)
+def operator_record(mod, monkeypatch):
+    """The trusted Operator record is read from canonical development; tests never hit the network."""
+    monkeypatch.setattr(mod, "load_authorization", lambda: OPERATOR_RECORD)
+
+
 def packet():
     return {
         "schema": 1,
@@ -69,6 +81,42 @@ def test_schema1_docs_authorization_accepts_docs_paths(mod):
     p["kind"] = "docs"
     p["write_set"] = ["docs/project/technical/example.md"]
     mod.validate_authorization(p, p["wave"])
+
+
+def test_schema1_target_must_be_in_operator_record(mod):
+    p = packet()
+    p["target"] = "some/other-branch"
+    with pytest.raises(mod.Blocked, match="target/kind"):
+        mod.validate_authorization(p, p["wave"])
+
+
+@pytest.mark.parametrize(
+    "target,kind,path",
+    [
+        ("development", "product", "intergrax/allowed.py"),
+        ("arch-freeze/rw-train", "docs", "docs/project/technical/example.md"),
+    ],
+)
+def test_schema1_kind_must_match_operator_record(mod, target, kind, path):
+    p = packet()
+    p.update(target=target, kind=kind, write_set=[path])
+    with pytest.raises(mod.Blocked, match="target/kind"):
+        mod.validate_authorization(p, p["wave"])
+
+
+def test_schema1_missing_operator_record_fails_closed(mod, monkeypatch):
+    def missing():
+        raise mod.Blocked("integration authorization record missing at canonical development")
+
+    monkeypatch.setattr(mod, "load_authorization", missing)
+    for target, kind, path in (
+        ("development", "docs", "docs/project/technical/example.md"),
+        ("arch-freeze/rw-train", "product", "intergrax/allowed.py"),
+    ):
+        p = packet()
+        p.update(target=target, kind=kind, write_set=[path])
+        with pytest.raises(mod.Blocked, match="record missing"):
+            mod.validate_authorization(p, p["wave"])
 
 
 @pytest.mark.parametrize(

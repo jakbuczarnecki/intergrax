@@ -163,3 +163,58 @@ def test_protocol_heading_waiver_is_exact_and_coordination_only(tmp_path: Path) 
     _write(root, "coordination/REPORT_TEMPLATE.md", "x\n")
     _write(root, "agent-env/rules/r.md", heading)
     assert "artifact" in _detectors(root)
+
+
+@pytest.mark.parametrize(
+    ("rel", "text", "detector"),
+    [
+        ("agent-env/rules/r.md", "Prose names the alpha-dom domain here.\n", "domain-literal"),
+        ("agent-env/rules/r.md", "Prose names `alpha-dom` here.\n", "domain-literal"),
+        ("agent-env/rules/r.md", "Prose names `solo` here.\n", "domain-literal"),
+        ("agent-env/rules/r.md", "Prose names solo/ here.\n", "domain-literal"),
+        ("governance/agent-control-plane/x.yaml", "jobs: [alpha-dom-verifier]\n", "domain-literal"),
+        (".cursor/rules/a.mdc", "Read docs/project/maintainers/qualification/ first.\n", "path"),
+        ("agent-env/rules/r.md", "See ../../maintainers/qualification/X.md\n", "path"),
+        ("agent-env/rules/r.md", "See ../maintainers/plans/X.md\n", "path"),
+        ("agent-env/rules/r.md", "Open governance/tickets/plans/\n", "path"),
+        ("AGENTS.md", "Read ZED-MASTER-PLAN.md first.\n", "artifact"),
+        ("AGENTS.md", "Read the CLOSURE-MATRIX now.\n", "artifact"),
+        ("AGENTS.md", "Read REQUIREMENT-TRACE here.\n", "artifact"),
+        ("AGENTS.md", "Read COMPLETION-PLAN here.\n", "artifact"),
+        ("governance/agent-control-plane/x.yaml", "note: OD-FOO A\n", "decision"),
+        ("scripts/ci/x.py", "PATH = 'docs/project/maintainers/plans/x.md'\n", "path"),
+    ],
+)
+def test_domain_literals_relative_paths_and_hyphen_artifacts_fire(
+    tmp_path: Path, rel: str, text: str, detector: str
+) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/alpha-dom/0001-a/SPEC.md", "x\n")
+    _write(root, "coordination/solo/0001-a/SPEC.md", "x\n")
+    _write(root, rel, text)
+    assert detector in _detectors(root)
+
+
+def test_one_word_slug_as_english_word_is_not_a_finding(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "coordination/solo/0001-a/SPEC.md", "x\n")
+    _write(root, "agent-env/rules/r.md", "A solo implementer works alone; solo work is allowed.\n")
+    _write(root, "AGENTS.md", "Read the task. The solo-minded reader stays inside the task.\n")
+    assert gate.scan(root) == []
+
+
+def test_pinned_files_are_not_scanned(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "governance/agent-control-plane/p.yaml", "# OD-FOO A\n")
+    assert "decision" in _detectors(root)
+    pin = "pins:\n  governance/agent-control-plane/p.yaml: " + "a" * 64 + "\n"
+    _write(root, "governance/TRUSTED_POLICY_PIN.yaml", pin)
+    assert gate.scan(root) == []
+
+
+def test_scanned_surfaces_include_control_plane_and_ci_scripts(tmp_path: Path) -> None:
+    root = _ee_repo(tmp_path)
+    _write(root, "governance/agent-control-plane/p.yaml", "a: b\n")
+    _write(root, "scripts/ci/c.py", "x = 1\n")
+    scanned = {p.relative_to(root).as_posix() for p in gate.surfaces(root)}
+    assert {"governance/agent-control-plane/p.yaml", "scripts/ci/c.py"} <= scanned

@@ -46,6 +46,12 @@ SPEC_PATH = re.compile(SPEC_PATH_PATTERN)
 REPORT_PATH = re.compile(REPORT_PATH_PATTERN)
 ARTIFACT_PATH = re.compile(ARTIFACT_PATH_PATTERN)
 
+
+def artifact_path_valid(path: str, root: Path) -> bool:
+    """A SPEC/REPORT path is valid only when its domain is an existing ``coordination/<dir>/`` of ``root``."""
+    return bool(ARTIFACT_PATH.fullmatch(path)) and path.split("/")[1] in domains(root)
+
+
 # Reconciled: SPEC_TEMPLATE.md and the checker know three modes; the Codex guard only two.
 PUBLICATION_MODES = frozenset({"REPORT_ONLY", "DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"})
 PRODUCT_WRITING_MODES = PUBLICATION_MODES - {"REPORT_ONLY"}

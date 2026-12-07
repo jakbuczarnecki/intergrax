@@ -147,7 +147,7 @@ def _fast_push_job(include_uv_sync: bool = True) -> Job:
 
 
 def enterprise_extra_steps(*, direct: bool) -> tuple[Step, ...]:
-    """QUAL-X-oriented governance scripts on top of smoke (local / dispatch)."""
+    """Enterprise-quality governance scripts on top of smoke (local / dispatch)."""
     scripts = (
         "check_agents_vendor_imports.py",
         "check_integration_vendor_imports.py",
@@ -296,7 +296,7 @@ def _gate_closeout_job() -> Job:
                 ["uv", "run", "python", "scripts/release/phase_w_ops_evidence.py"],
             ),
             Step(
-                "RAG load/soak nightly report (RAG-MAINT-02)",
+                "RAG load/soak nightly report (RAG-MAINT-02)",  # neutrality-allow: mirrors the workflow step name
                 ["uv", "run", "python", "scripts/release/rag_load_soak_report.py"],
             ),
             Step(

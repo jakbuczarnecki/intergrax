@@ -11,7 +11,7 @@ Load the rule `agent-env/rules/intergrax-scenario-factory.md` first. Its invaria
 
 ## Purpose
 
-Design how the scenario will be proven in a later L2 sandbox: intended behaviour, failure behaviour and deliberate attacks, with the datasets each case needs. Running the plan is not available in v0 (SFX-P9-01, after SFX-P5).
+Design how the scenario will be proven in a later L2 sandbox: intended behaviour, failure behaviour and deliberate attacks, with the datasets each case needs. Running the plan is not available in v0.
 
 ## When to use
 
@@ -57,7 +57,7 @@ Read the schema and check: `required` fields, no extra field in the plan or its 
 
 - Next: `sfx-critic` on the full draft set (separate subagent), then `sfx-present`.
 - Uncovered criteria go back to `sfx-specify` or `sfx-blueprint`.
-- Running the plan needs the SFX-P9 test runner and an L2 sandbox; STOP before it.
+- Running the plan needs a test runner and an L2 sandbox; STOP before it.
 
 ## Must never
 

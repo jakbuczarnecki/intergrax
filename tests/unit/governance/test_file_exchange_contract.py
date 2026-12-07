@@ -150,11 +150,20 @@ def test_activation_constant_matches_w26_baseline():
     assert fxc.CONTRACT_1_5_ACTIVATION == "47c50fc84aa455d6dcacc9576c52e5209dc4de80"
 
 
+def test_artifact_path_requires_an_existing_coordination_domain(tmp_path):
+    (tmp_path / "coordination" / "known").mkdir(parents=True)
+    assert fxc.domains(tmp_path) == ("known",)
+    assert fxc.artifact_path_valid("coordination/known/0001-x/SPEC.md", tmp_path)
+    assert fxc.artifact_path_valid("coordination/known/0001-x/REPORT.md", tmp_path)
+    assert not fxc.artifact_path_valid("coordination/other/0001-x/SPEC.md", tmp_path)
+    assert not fxc.artifact_path_valid("coordination/known/1-x/SPEC.md", tmp_path)
+    assert not fxc.artifact_path_valid("coordination/known/0001-x/SPEC.md", tmp_path / "missing")
+
+
 def test_coordination_paths_and_publication_modes():
     assert fxc.SPEC_PATH.fullmatch(SPEC) and fxc.REPORT_PATH.fullmatch(REPORT)
     assert fxc.ARTIFACT_PATH.fullmatch(SPEC) and fxc.ARTIFACT_PATH.fullmatch(REPORT)
     assert not fxc.SPEC_PATH.fullmatch(REPORT)
-    assert not fxc.ARTIFACT_PATH.fullmatch("other/0001-x/SPEC.md")
     assert not fxc.ARTIFACT_PATH.fullmatch("coordination/arch-freeze/1-x/SPEC.md")
     assert fxc.PUBLICATION_MODES == {"REPORT_ONLY", "DIRECT_DEVELOPMENT", "AUTHORIZED_INTEGRATION"}
     assert "REPORT_ONLY" not in fxc.PRODUCT_WRITING_MODES

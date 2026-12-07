@@ -79,12 +79,12 @@ PROTECTED = (
     "scripts/governance/",
     "governance/TRUSTED_POLICY_PIN.yaml",
     "CLAUDE.md",
-    "docs/project/maintainers/qualification/",
+    "docs/project/maintainers/qualification/",  # neutrality-allow: protected-path denylist (safety mechanism)
 )
 PROTECTED_DOC_NAMES = (
     "ROADMAP",  # neutrality-allow: protected-document denylist (safety mechanism)
     "OPERATOR_DECISION",
-    "FRZ_ACCEPTANCE",
+    "ACCEPTANCE",  # generic, stricter than the former roadmap-specific token
     "IIAC_POLICY_ACTIVATION",
     "FREEZE_CERTIFICATION",
     "SHA_LADDER",

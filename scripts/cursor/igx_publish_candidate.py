@@ -25,6 +25,7 @@ from igx_integrator import (
     command,
     gh_api,
     list_pr_files,
+    load_authorization,
     local_worktree,
     valid_path,
 )
@@ -32,16 +33,14 @@ from igx_integrator import (
 WAVE = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,63}$")
 WORKER = re.compile(r"^(?:ec-v[0-9]+|af2|feat|fix)/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
 INTEGRATE = re.compile(r"^integrate/[A-Za-z0-9][A-Za-z0-9._/-]{0,100}$")
-DEFAULT_TARGET = "development"
-REFUSED_TARGETS = frozenset({"main", "master"})
-_INTEGRATION_TARGET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*){0,3}$")
 
 
-def _target_allowed(target: object) -> bool:
-    """development, or a non-protected integration branch named by the trusted Operator record."""
-    if not isinstance(target, str) or target in REFUSED_TARGETS or not _INTEGRATION_TARGET.fullmatch(target):
+def _target_allowed(target: object, kind: object) -> bool:
+    """Target and kind must match the Operator record on canonical development (fail closed)."""
+    if not isinstance(target, str) or not isinstance(kind, str):
         return False
-    return ".." not in target and not target.endswith((".lock", "/", "."))
+    targets = load_authorization()["targets"]
+    return target in targets and targets[target] == kind
 
 
 PLAN_DIGEST = re.compile(r"^[0-9a-f]{64}$")
@@ -142,10 +141,8 @@ def validate_authorization_schema1(p: dict[str, Any], wave: str) -> None:
         raise Blocked("unknown schema-1 fields")
     if p.get("mode") != "CHATGPT_DIRECT_IMPLEMENTATION":
         raise Blocked("candidate publication not authorized")
-    if not _target_allowed(p.get("target")):
-        raise Blocked("target outside candidate publication scope")
     kind = p.get("kind")
-    if kind not in {"product", "docs"} or (p["target"] != DEFAULT_TARGET and kind != "product"):
+    if kind not in {"product", "docs"} or not _target_allowed(p.get("target"), kind):
         raise Blocked("target/kind outside candidate publication scope")
     branch = p.get("branch")
     if not isinstance(branch, str) or not WORKER.fullmatch(branch):

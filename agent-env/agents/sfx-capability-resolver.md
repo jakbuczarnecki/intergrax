@@ -40,7 +40,7 @@ For every need in the scenario specification, find the existing platform capabil
 4. Assign a UCA gap class to every need, using the `DiscoveryCompletionOutcome` values: `direct_reuse`, `realization_required`, `missing_capability`, `blocked`, `scope_unavailable`, `unavailable`, `conflict`, `incomplete`.
    - Use `missing_capability` only when the inventory is complete for that capability family. Otherwise use `incomplete`; absence is not proven by a failed lookup.
    - Use `conflict` when two rows could serve the need with different semantics, and list both.
-   - Use `blocked` when the row is gated (for example SEF contracts behind GATE-SEF-CONSUME).
+   - Use `blocked` when the row is gated (for example contracts whose inventory row names an unmet gate).
 5. For every non-`direct_reuse` need, propose the disposition: configuration of an existing capability, a governed acquisition through UCA fulfillment (an inventory row), a change request to the platform owner, or a deferral. A `NEW_SCENARIO_FACTORY_COMPONENT` proposal needs a no-duplicate justification naming the rows that were rejected and why.
 6. Compute the proposed reuse ratio (metric G-1, rounded down, formula in the skill) and list the open gaps in `resolution_notes.md` with `IQ-<nn>` ids; each id also becomes a row in `open_questions.md` with `blocking_for` (`build` by default).
 7. Write the resolution report. Cite the inventory file and its revision or digest when the file states one.
