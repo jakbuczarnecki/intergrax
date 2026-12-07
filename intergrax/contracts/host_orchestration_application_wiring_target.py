@@ -63,6 +63,11 @@ class HostOrchestrationApplicationWiringTarget(Protocol):
         self,
     ) -> DeferredPersistedTraceFinalizePort | None: ...
 
+    async def finalize_deferred_persisted_trace(
+        self,
+        deferred: DeferredPersistedTraceFinalizePort,
+    ) -> None: ...
+
     def attach_terminal_diagnostic_trigger(
         self,
         port: TerminalExecutionDiagnosticPort,
