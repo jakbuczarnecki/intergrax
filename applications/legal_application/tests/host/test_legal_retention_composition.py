@@ -85,6 +85,8 @@ def _settings(**overrides: object) -> LegalBackendSettings:
         include_queue_worker=True,
         enable_rag=True,
         enable_websearch=True,
+        include_interaction_routes=False,  # HTTP surfaces unrelated to the queue worker
+        include_mcp=False,
     )
     return replace(base, **overrides)
 
@@ -123,10 +125,11 @@ def _build_host(
     monkeypatch.setattr("legal_application.host.factory.build_legal_manifest", lambda _settings=None: strict_manifest)
 
     # The shipped STRICT Legal host runtime does not start from this repository alone (beta vector store,
-    # no OTLP endpoint, no qualified memory provider). That is unrelated to retention, so only the host
-    # runtime is composed relaxed; the factory, retention inputs and queue worker stay in STRICT posture.
+    # no OTLP endpoint, no host tenant, no qualified memory provider). That is unrelated to retention, so only
+    # the host runtime is composed relaxed; the factory, retention inputs and queue worker stay in STRICT posture.
     def _relaxed_runtime(manifest: Any, _env: Any, **kwargs: Any) -> Any:
         kwargs.pop("registry_projection")  # development assembly builds its own registry
+        kwargs["tenant_id"] = "tenant-a"  # the shipped factory passes no host tenant
         return build_harness_host_runtime(manifest.model_copy(update={"environment": relaxed}), relaxed, **kwargs)
 
     monkeypatch.setattr("legal_application.host.factory.build_harness_host_runtime", _relaxed_runtime)

@@ -17,7 +17,7 @@ Change:
 
 ## Test contract
 
-- `applications/legal_application/tests/host/test_legal_retention_composition.py`: real factory, retention inputs, queue wiring, worker registry and sweep; the sweep deletes an expired artifact and writes an `AUDIT_EVIDENCE` report. Celery is a double, and the host runtime (not the queue worker) is composed in a relaxed posture.
+- `applications/legal_application/tests/host/test_legal_retention_composition.py`: real factory, retention inputs, queue wiring, worker registry and sweep; the sweep deletes an expired artifact and writes an `AUDIT_EVIDENCE` report. Celery is a double, and the host runtime (not the queue worker) is composed in a relaxed posture with a test host tenant; interaction and MCP surfaces are off.
 
 ## Write set
 
