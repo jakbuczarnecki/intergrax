@@ -125,6 +125,59 @@ def engine_error_result(slug: str, exc: BaseException | str) -> GuardrailScanRes
     )
 
 
+_Verdict = tuple[bool, tuple[str, ...]] | None
+"""``(allowed, categories)``; ``None`` when the reply does not have the expected shape."""
+
+
+def _generic_verdict(body: dict[str, Any]) -> _Verdict:
+    allowed = body.get("allowed", body.get("safe"))
+    if not isinstance(allowed, bool):
+        return None
+    return allowed, tuple(str(item) for item in body.get("categories", body.get("blocked_categories", ())))
+
+
+def _azure_content_safety_verdict(body: dict[str, Any]) -> _Verdict:
+    """``text:analyze`` reply. Severity 0 is safe; any higher level or a blocklist match blocks."""
+    analysis = body.get("categoriesAnalysis")
+    blocklist = body.get("blocklistsMatch", [])
+    if not isinstance(analysis, list) or not analysis or not isinstance(blocklist, list):
+        return None
+    categories: list[str] = []
+    for item in analysis:
+        if not isinstance(item, dict) or type(item.get("severity")) is not int or "category" not in item:
+            return None
+        if item["severity"] != 0:
+            categories.append(str(item["category"]))
+    if blocklist:
+        categories.append("blocklist")
+    return not categories, tuple(categories)
+
+
+def _lakera_verdict(body: dict[str, Any]) -> _Verdict:
+    """Lakera Guard reply: top-level ``flagged`` (v2) or ``results[].flagged`` (v1)."""
+    results = body["results"] if "results" in body else [body]
+    if not isinstance(results, list) or not results:
+        return None
+    flagged = False
+    categories: list[str] = []
+    for item in results:
+        if not isinstance(item, dict) or not isinstance(item.get("flagged"), bool):
+            return None
+        if not item["flagged"]:
+            continue
+        flagged = True
+        categories.extend(str(name) for name, hit in (item.get("categories") or {}).items() if hit)
+        categories.extend(str(d.get("detector_type")) for d in item.get("breakdown") or () if d.get("detected"))
+    return not flagged, tuple(categories)
+
+
+# Slugs not listed here use the generic ``allowed``/``safe`` contract.
+_VERDICT_PARSERS = {
+    "azure_content_safety": _azure_content_safety_verdict,
+    "lakera": _lakera_verdict,
+}
+
+
 def http_guardrail_scan(
     *,
     slug: str,
@@ -154,10 +207,10 @@ def http_guardrail_scan(
         body = response.json()
     except Exception as exc:  # noqa: BLE001 — vendor boundary
         return engine_error_result(slug, exc)
-    allowed = body.get("allowed", body.get("safe")) if isinstance(body, dict) else None
-    if not isinstance(allowed, bool):
-        return engine_error_result(slug, "missing_verdict")
-    categories = tuple(str(item) for item in body.get("categories", body.get("blocked_categories", ())))
+    verdict = _VERDICT_PARSERS.get(slug, _generic_verdict)(body) if isinstance(body, dict) else None
+    if verdict is None:
+        return engine_error_result(slug, "unknown_response_shape")
+    allowed, categories = verdict
     return GuardrailScanResult(
         allowed=allowed,
         risk_level=GuardrailRiskLevel.HIGH if not allowed else GuardrailRiskLevel.LOW,

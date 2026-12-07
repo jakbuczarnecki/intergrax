@@ -12,6 +12,9 @@ An independent review failed `T-IGX-043-C`. Three fixes:
 2. Bedrock and NeMo guardrails: an engine error blocks with `engine_degraded=True`, in every posture.
    An HTTP reply without a boolean `allowed`/`safe` verdict is an engine error. Bedrock uses the
    `bedrock-runtime` client.
+   Verdicts are mapped per vendor: Azure `categoriesAnalysis` (any severity above 0 or a blocklist match blocks; no
+   threshold setting exists in the configuration) and Lakera `flagged`. OpenGuardrails and Llama Guard keep the
+   generic `allowed`/`safe` contract (vendor shape not confirmed). Unknown shapes, also from Bedrock, block.
 3. Vision stub: reachable only through `VisionProfile.lab_stub()` (typed `LabSelectorOptIn`); an environment variable
    or a plain profile mapping no longer enables it.
 

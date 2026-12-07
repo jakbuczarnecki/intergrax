@@ -50,7 +50,9 @@ def _bedrock_scan(text: str, *, mode: str, policy_id: str | None) -> GuardrailSc
         response = bedrock_apply_guardrail(text, policy_id=policy_id, mode=mode)
     except Exception as exc:  # noqa: BLE001 — vendor boundary
         return engine_error_result("bedrock_guardrails", exc)
-    action = str(response.get("action", "NONE"))
+    action = str(response.get("action", ""))
+    if action.upper() not in {"NONE", "GUARDRAIL_INTERVENED", "BLOCKED"}:
+        return engine_error_result("bedrock_guardrails", "unknown_response_shape")
     blocked = action.upper() in {"GUARDRAIL_INTERVENED", "BLOCKED"}
     if blocked:
         return GuardrailScanResult(
