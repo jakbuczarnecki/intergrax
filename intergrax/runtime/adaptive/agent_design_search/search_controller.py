@@ -34,6 +34,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     StructuredSearchStopReason,
     compute_evidence_bundle_digest,
+    evidence_bundle_id_for_candidate,
     infer_w1_terminal_evidence_outcome,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
@@ -524,7 +525,7 @@ class AgentDesignSearchController:
                     evaluation_ref=evaluation.baseline_run.result_digest,
                 )
             bundle = AgentCandidateEvidenceBundle(
-                bundle_id=f"bundle_{uuid.uuid4().hex[:24]}",
+                bundle_id=evidence_bundle_id_for_candidate(draft.candidate_id),
                 candidate_id=draft.candidate_id,
                 objective_id=objective.objective_id,
                 search_run_id=search_run_id,

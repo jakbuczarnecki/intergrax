@@ -1,0 +1,161 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Experience-guided deterministic proposals (AHE-W4-04).
+
+Qualified experience only narrows or annotates what the existing rule-based strategies may
+propose; it never adds surfaces, values, candidates or permissions.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateDraft,
+    AgentDesignObjective,
+    BaselineConfigurationRef,
+    W2AgentCandidateDraft,
+    W2AgentDesignObjective,
+)
+from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperienceDelta
+from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
+    AdasExperienceMemory,
+    ExperienceQuery,
+    ExperienceRecall,
+)
+from intergrax.runtime.adaptive.agent_design_search.static_gate import w2_configuration_digest
+from intergrax.runtime.adaptive.agent_design_search.strategies import (
+    RuleBasedVariantStrategy,
+    RuleBasedW2VariantStrategy,
+)
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _recall_for(
+    memory: AdasExperienceMemory,
+    identity: RequestIdentity,
+    objective: AgentDesignObjective | W2AgentDesignObjective,
+    *,
+    reference_time: datetime,
+    max_age: timedelta,
+) -> ExperienceRecall:
+    return memory.recall(
+        identity,
+        ExperienceQuery(
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            task_class=objective.task_class,
+            domain=objective.target_capability,
+            reference_time=reference_time,
+            max_age=max_age,
+        ),
+    )
+
+
+def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](draft: DraftT, recall: ExperienceRecall) -> DraftT:
+    delta = draft.configuration_delta
+    supporting = recall.supporting(
+        ExperienceDelta(
+            surface=delta.admitted_field,
+            prior_value=_plain(delta.prior_value),
+            replacement_value=_plain(delta.replacement_value),
+        )
+    )
+    if not supporting:
+        return draft
+    ids = ",".join(item.reference.experience_id for item in supporting)
+    return draft.model_copy(update={"design_rationale": f"{draft.design_rationale}; experience={ids}"})
+
+
+def _plain(value: object) -> str | int | None:
+    if isinstance(value, MergeStrategy):
+        return value.value
+    return value if isinstance(value, str | int) else None
+
+
+class ExperienceGuidedVariantStrategy:
+    """W1 strategy: do not retry a verified counterexample; cite verified support."""
+
+    def __init__(
+        self,
+        *,
+        memory: AdasExperienceMemory,
+        identity: RequestIdentity,
+        base: RuleBasedVariantStrategy | None = None,
+        max_age: timedelta = timedelta(days=30),
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._memory = memory
+        self._identity = identity
+        self._base = base or RuleBasedVariantStrategy()
+        self._max_age = max_age
+        self._clock = clock
+
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+    ) -> AgentCandidateDraft | None:
+        draft = self._base.propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+        )
+        if draft is None:
+            return None
+        recall = _recall_for(
+            self._memory, self._identity, objective, reference_time=self._clock(), max_age=self._max_age
+        )
+        delta = ExperienceDelta(
+            surface=draft.configuration_delta.admitted_field,
+            prior_value=draft.configuration_delta.prior_value.value,
+            replacement_value=draft.configuration_delta.replacement_value.value,
+        )
+        if delta in recall.blocked_deltas:
+            return None
+        return _annotated(draft, recall)
+
+
+def propose_w2_with_experience(
+    *,
+    memory: AdasExperienceMemory,
+    identity: RequestIdentity,
+    objective: W2AgentDesignObjective,
+    search_run_id: str,
+    baseline_merge_strategy: MergeStrategy,
+    baseline_max_parallel_nodes: int | None,
+    reference_time: datetime,
+    max_age: timedelta = timedelta(days=30),
+    base: RuleBasedW2VariantStrategy | None = None,
+) -> tuple[W2AgentCandidateDraft, ...]:
+    """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
+    recall = _recall_for(memory, identity, objective, reference_time=reference_time, max_age=max_age)
+    blocked: set[str] = set()
+    for delta in recall.blocked_deltas:
+        if delta.surface == "merge_strategy" and delta.prior_value == baseline_merge_strategy.value:
+            replacement = MergeStrategy(str(delta.replacement_value))
+            blocked.add(w2_configuration_digest(replacement, baseline_max_parallel_nodes))
+        elif (
+            delta.surface == "max_parallel_nodes"
+            and delta.prior_value == baseline_max_parallel_nodes
+            and type(delta.replacement_value) is int
+        ):
+            blocked.add(w2_configuration_digest(baseline_merge_strategy, delta.replacement_value))
+    drafts = (base or RuleBasedW2VariantStrategy()).propose(
+        objective=objective,
+        search_run_id=search_run_id,
+        baseline_merge_strategy=baseline_merge_strategy,
+        baseline_max_parallel_nodes=baseline_max_parallel_nodes,
+        known_configuration_digests=frozenset(blocked),
+    )
+    return tuple(_annotated(draft, recall) for draft in drafts)
