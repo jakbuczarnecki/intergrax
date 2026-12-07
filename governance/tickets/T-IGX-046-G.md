@@ -21,7 +21,7 @@ Canonical plan: `governance/tickets/plans/PLAN_T-IGX-046-G.md` (to be added afte
 
 ## Lifecycle state
 
-implementation_complete
+quality_gate
 
 ## Write set
 
