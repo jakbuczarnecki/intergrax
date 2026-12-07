@@ -3,7 +3,6 @@
 Ref: governance/tickets/T-IGX-245-A.md
 Mandate: governance/mandates/M-003.yaml
 Implementer session: local_2f9a9667-c71f-4b3a-8e66-5259632a21cc
-Lifecycle state: quality_gate
 
 ## Scope
 
@@ -33,6 +32,10 @@ Operator decision of 2026-12-07, relayed by the coordinator session
 ## Out of scope
 
 Severity ratings, exception acceptance, impact classes, closure of any row, scripts, schema.
+
+## Lifecycle state
+
+quality_gate
 
 ## Review
 
