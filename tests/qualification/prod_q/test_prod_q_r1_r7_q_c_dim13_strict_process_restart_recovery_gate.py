@@ -18,6 +18,7 @@ Event **C** (fresh adapter / unit table loss) is exercised as a negative DIM13-0
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
@@ -236,6 +237,10 @@ def _build_strict_http_app(
     return app, run_url
 
 
+def _admission_threads() -> set[threading.Thread]:
+    return {t for t in threading.enumerate() if t.name == "dependency-admission-boundary"}
+
+
 def _strict_http_get_ok(
     monkeypatch: pytest.MonkeyPatch,
     app: FastAPI,
@@ -259,8 +264,8 @@ def _strict_http_get_ok(
     async def _stub_execute(*_args, **_kwargs):
         return completed
 
-    with patch(_INNER_DELEGATE, new=AsyncMock(side_effect=_stub_execute)):
-        client = TestClient(app)
+    # The ASGI lifespan owns shutdown of the host runtime (and its admission thread) and the session.
+    with patch(_INNER_DELEGATE, new=AsyncMock(side_effect=_stub_execute)), TestClient(app) as client:
         response = client.post(
             run_url,
             json=_run_request_json(tenant_id),
@@ -334,8 +339,10 @@ def test_c_dim13_01_pre_restart_serving_baseline(
         assert session.serving_runtime_handoff is not None
         assert_identity_continuity(session, revision_id=revision_id)
         _attest_handoff_unit(session, adapter)
+        threads_before_app = _admission_threads()
         app, run_url = _build_strict_http_app(d4, session, tmp_path)
         _strict_http_get_ok(monkeypatch, app, run_url, environment.application_environment_id)
+        assert _admission_threads() == threads_before_app
     finally:
         if not session._closed:
             session.close()
@@ -411,6 +418,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
         resolver = handoff.runtime_agent_factory_resolver
         assert isinstance(resolver, VenvBundleRuntimeAgentFactoryResolver)
         _attest_handoff_unit(session_after, adapter)
+        threads_before_app = _admission_threads()
         app, run_url = _build_strict_http_app(d4, session_after, tmp_path)
         _strict_http_get_ok(
             monkeypatch,
@@ -418,8 +426,10 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
             run_url,
             environment.application_environment_id,
         )
+        assert _admission_threads() == threads_before_app
     finally:
-        session_after.close()
+        if not session_after._closed:
+            session_after.close()
 
 
 def test_c_dim13_04_no_traffic_before_completed_reconciliation(
