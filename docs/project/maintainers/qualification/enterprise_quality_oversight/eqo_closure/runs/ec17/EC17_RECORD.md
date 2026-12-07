@@ -11,15 +11,16 @@ The first branch commit cites T-IGX-297-A; that id was taken by mandate M-008 (#
 - Tested revision: `524afcb3cd2466e3b049bd795ba79fb930f4f53b`, tree `636251629aaba211dae4a42d53773c77f6479baa`, `Windows-AMD64-py3.12.11`.
 - Product code equals `development` `c2830d9dd`; the difference is the W2 manifests, the probe runner, its test and the ticket.
 - Command: `uv run --frozen --no-sync python -m scripts.qualification.ec_evidence_reuse run --out .tmp/proof/ec17/524afcb3c` (exit 1 because four probes are red).
-- All probes matched their preregistered command hash. Full commands, hashes, failures and finding ids: [`RESULTS.json`](RESULTS.json).
+- Every probe except WB05 matched its preregistered command hash; the WB05 manifest has none (`matches_preregistration=false`). Full commands, hashes, failures and finding ids: [`RESULTS.json`](RESULTS.json).
+- Extra run for W2-01: `uv run --frozen --no-sync pytest tests/unit/runtime/nexus/test_od_037_guard_human_decision_persistence.py -q --tb=line` at `f0a3016f9` (documentation-only changes over the tested revision): 4 passed, exit 0.
 
 ## W2 items
 
 | Item | Status | Command hash | Exit | Result | Blocker |
 |---|---|---|---|---|---|
-| W2-01 | EVIDENCED | `71a6e30b7935` | 0 | 14 passed in 14.50s | none for the named change |
+| W2-01 | PARTIAL | `71a6e30b7935` | 0 | 14 passed in 14.50s | `OD-031=A` (explicit fail-closed on the unset UAEP assembly path, `uaep_executor.py`) is listed open and no closing change was identified. `OD-037-GUARD=A` is closed: its 4 negative tests (`8bead01d0`, on `development` via `f52eb70e8`) passed at `f0a3016f9` (see below) |
 | W2-02 | PARTIAL | `746d8f860584` | 0 | 20 passed in 12.43s | `WL-K1-B-04`, `WL-K3-05`/`10` CI wiring: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
-| W2-03 | PARTIAL | `7ca26a0a8761` | 0 | 29 passed in 10.53s | `WL-K1-B-09` two red RW negative tests: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
+| W2-03 | EVIDENCED | `7ca26a0a8761` | 0 | 29 passed in 10.53s | none for the named change; `WL-K1-B-09` (`NT-BND-05-2`, `NT-OWN-05-1`) is closed: both gate files are in this probe and it passed |
 | W2-04 | EVIDENCED | `ff7c88ce94ef` | 0 | 32 passed in 0.65s | none for the named change |
 | W2-05 | EVIDENCED | `1699fd2cb6eb` | 0 | 10 passed in 13.70s | none for the named change |
 | W2-06 | EVIDENCED | `1dc61446d5be` | 0 | 38 passed in 67.40s (0:01:07) | none for the named change |
@@ -41,7 +42,7 @@ Findings are the 51 of `W3_CONSOLIDATED_AUDIT_PACKET.json`. Evidence is at work-
 | WB02 | A4-006, A4-027, A7-009, A7-028, A7-031, A8-006 | `3047a03f34fa` | 0 | 74 passed, 1 skipped in 49.90s | FAIL | independent closure of the findings (B2) |
 | WB03 | A3-027, A4-026, A4-031, A4-037 | `dcab81279fde` | 0 | 39 passed, 1 warning in 70.11s (0:01:10) | FAIL | independent closure of the findings (B2) |
 | WB04 | A2-047, A5-015, A7-013 | `8b732ccd149b` | 0 | 13 passed, 12 warnings in 204.45s (0:03:24) | BLOCKED | independent closure of the findings (B2) |
-| WB05 | A2-009, A3-011, A4-007, A4-020, A7-021 | `174b9735479f` | 0 | 23 passed in 417.60s (0:06:57) | BLOCKED | independent closure of the findings (B2) |
+| WB05 | A2-009, A3-011, A4-007, A4-020, A7-021 | `174b9735479f` | 0 | 23 passed in 417.60s (0:06:57) | BLOCKED | probe not preregistered: its manifest has no `pytest_command_sha256` (`matches_preregistration=false`), so the exit 0 does not count as a preregistered result; independent closure of the findings (B2) |
 | WB06 | A4-025, A4-042, A5-002 | `51d8f0b813cc` | 0 | 32 passed in 544.72s (0:09:04) | FAIL | independent closure of the findings (B2) |
 | WB07 | A2-043, A2-049, A4-034, A4-045 | `cf4a7b80c122` | 1 | 1 failed, 56 passed, 1 skipped in 88.66s (0:01:28) | FAIL | `test_harness_01`: runtime tool invoker reference files not classified (qualification gate) |
 | WB08 | (none) | `536729a678d9` | 0 | 44 passed in 11.00s | BLOCKED | independent closure of the findings (B2) |
@@ -57,7 +58,8 @@ Historical FAIL and BLOCKED verdicts are preserved unchanged.
 - B1: the tested revision is on a package branch, not on `development` (squash merge); rerun on a `development` revision before closure.
 - B2: no independent audit of the findings on this revision.
 - B3: red probes WB07, WB09, WB10, WB11 (table above).
-- B4: partial W2 items 02, 03, 09, 10, 11, 12.
+- B7: WB05 has no preregistered command hash; preregister it and rerun.
+- B4: partial W2 items 01, 02, 09, 10, 11, 12.
 - B5: A4-040 and F-3, held outside EC.
 - B6: negative tests run inside the probes but are not mapped finding by finding.
 
@@ -76,4 +78,5 @@ Owners are vocabulary ids chosen by the area of what is missing; no person is as
 | B4 partial W2 items and W2-02 CI wiring | `ARCH-FREEZE` (owns the `WL-*` batches) |
 | B5 A4-040, F-3 | `ARCH-FREEZE` |
 | B6 finding-level negative test map | `QUAL-X` |
+| B7 WB05 preregistration | `QUAL-X` |
 
