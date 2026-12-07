@@ -7,9 +7,16 @@ never targets ``development`` (``HEAD`` resolved in ``cwd``), never ``--no-verif
 every ``gh api`` write (non-GET method, fields without ``-X GET``, graphql mutation or uninspectable query) are
 denied; any non-``gh`` command naming ``api.github.com`` is denied. ``igx_gov merge`` / ``agent_merge`` and
 ``igx_gov review-record`` / ``review_record`` (T-IGX-178-A; it writes only the ticket review lines) run only
-with ``--session local_<uuid>`` whose single desktop record (``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``)
-has that ``sessionId`` and the payload ``session_id`` as ``cliSessionId`` (a consistency check, not identity proof),
-and when the merge-control files equal ``origin/development`` (self-check). These are local controls.
+with ``--session local_<uuid>`` whose single desktop record has that ``sessionId`` and the payload ``session_id``
+as ``cliSessionId`` (a consistency check, not identity proof). The record is looked up only in the running profile,
+which must be determinable from the payload ``transcript_path`` (an existing file) and host env, else the merge is
+denied (no fallback): a transcript at ``%USERPROFILE%/.claude/projects/<project>/<file>`` selects the default profile
+(``%APPDATA%/Claude/claude-code-sessions/*/*/<id>.json``); one at
+``%LOCALAPPDATA%/ClaudeDesktopProfiles/<p>/code/projects/<project>/<file>`` selects
+``%LOCALAPPDATA%/ClaudeDesktopProfiles/<p>/desktop/claude-code-sessions/*/*/<id>.json`` (other profiles are never
+searched). No symlink or junction may lie below the host base directory on the way to the transcript, the root or the
+record. The merge-control files must also equal
+``origin/development`` (self-check). These are local controls.
 Commands are split on ``;``, ``&&``, ``||``, ``|``, ``&`` and newlines (quote-aware); ``NAME=value``, ``env``,
 ``command``, ``time``, ``exec``, ``nohup``, ``&`` and ``uv run`` prefixes are stripped. Heredoc bodies are data
 unless fed to a shell; ``$(...)``, backticks, ``bash/sh -c``, ``cmd /c``, ``pwsh -Command``, ``wsl``, ``xargs``,
@@ -745,17 +752,110 @@ def _self_check(cwd: str) -> list[str]:
     return differs
 
 
-def _session_reason(tokens: list[str], payload_session: str) -> str:
+_PROFILE_UNKNOWN = "merge --session: cannot determine the Claude Desktop profile"
+
+
+def _norm(parts: tuple[str, ...]) -> list[str]:
+    return [os.path.normcase(p) for p in parts]
+
+
+def _below(base: Path, path: Path) -> tuple[str, ...] | None:
+    """Components of ``path`` below ``base`` (case-insensitive on Windows), or None when it is not below."""
+    bp, pp = base.parts, path.parts
+    if len(pp) < len(bp) or _norm(pp[: len(bp)]) != _norm(bp):
+        return None
+    return pp[len(bp) :]
+
+
+def _unredirected(base: Path, path: Path) -> bool:
+    """True when every component of ``path`` below ``base`` exists and is not a symlink or junction.
+
+    Each prefix must resolve (strictly) inside the resolved ``base`` to the same relative path as its lexical one.
+    """
+    rel = _below(base, path)
+    if rel is None or any(part in {"", ".", ".."} for part in rel):
+        return False
+    base_res = base.resolve(strict=True)
+    for i in range(1, len(rel) + 1):
+        res_rel = _below(base_res, base.joinpath(*rel[:i]).resolve(strict=True))
+        if res_rel is None or _norm(res_rel) != _norm(rel[:i]):
+            return False
+    return True
+
+
+def _env_dir(name: str) -> Path | None:
+    value = os.environ.get(name, "")
+    return Path(os.path.abspath(value)) if value else None
+
+
+def _records_root(transcript: object) -> tuple[Path | None, Path | None, str]:
+    """``(records root, base dir, kind)`` of the running CLI's Claude Desktop profile, else ``(None, None, why)``.
+
+    Only host data is used: the payload ``transcript_path`` and the hook process ``USERPROFILE`` / ``APPDATA`` /
+    ``LOCALAPPDATA``. Default profile: transcript ``<home>/.claude/projects/<project>/<file>`` (``<home>`` =
+    ``USERPROFILE`` else the user home) and ``APPDATA`` set. Named profile: transcript
+    ``<LOCALAPPDATA>/ClaudeDesktopProfiles/<p>/code/projects/<project>/<file>`` with ``<p>`` one plain component.
+    Anything else (missing/odd/``..`` transcript, no file, both or neither layout, missing env, redirected dirs,
+    any error) yields no root: there is no fallback to the default profile.
+    """
+    try:
+        if not isinstance(transcript, str) or not transcript.strip():
+            return None, None, "no transcript_path"
+        raw = Path(transcript)
+        if not raw.is_absolute() or ".." in raw.parts:
+            return None, None, "transcript_path is not a normalised absolute path"
+        lex = Path(os.path.abspath(transcript))
+        home = _env_dir("USERPROFILE") or Path(os.path.abspath(Path.home()))
+        appdata, local = _env_dir("APPDATA"), _env_dir("LOCALAPPDATA")
+        profiles = local / "ClaudeDesktopProfiles" if local else None
+        rel = _below(home, lex)
+        is_default = rel is not None and len(rel) == 4 and _norm(rel[:2]) == _norm((".claude", "projects"))
+        rel = _below(profiles, lex) if profiles else None
+        is_named = (
+            rel is not None
+            and len(rel) == 5
+            and _norm(rel[1:3]) == _norm(("code", "projects"))
+            and rel[0] not in {"", ".", ".."}
+        )
+        if is_default == is_named:
+            return (
+                None,
+                None,
+                "transcript_path matches " + ("both profile layouts" if is_default else "no profile layout"),
+            )
+        if is_default:
+            if appdata is None:
+                return None, None, "APPDATA is not set"
+            tbase, base = home, appdata
+            root, kind = appdata / "Claude" / "claude-code-sessions", "default profile"
+        else:
+            assert rel is not None and profiles is not None  # noqa: S101
+            tbase = base = profiles
+            root, kind = profiles / rel[0] / "desktop" / "claude-code-sessions", f"profile {rel[0]}"
+        if not lex.is_file() or not _unredirected(tbase, lex):
+            return None, None, "transcript_path is not a regular file below its profile directory"
+        return root, base, kind
+    except Exception:  # noqa: BLE001 - fail closed
+        return None, None, "profile lookup failed"
+
+
+def _session_reason(tokens: list[str], payload_session: str, transcript: object = "") -> str:
     session = _flag(tokens, "--session")
     if not _LOCAL_SESSION.match(session):
         return "merge needs --session local_<uuid> of this session; other ids go to the Operator."
-    appdata = os.environ.get("APPDATA", "")
-    matches = sorted(Path(appdata).glob(f"Claude/claude-code-sessions/*/*/{session}.json")) if appdata else []
-    if len(matches) != 1:
-        return f"merge --session: expected one desktop session record, found {len(matches)}."
     try:
+        root, base, kind = _records_root(transcript)
+        if root is None or base is None:
+            return f"{_PROFILE_UNKNOWN} ({kind})."
+        if root.is_dir() and not _unredirected(base, root):
+            return f"merge --session: the desktop session records root is redirected ({kind})."
+        matches = sorted(root.glob(f"*/*/{session}.json")) if root.is_dir() else []
+        if len(matches) != 1:
+            return f"merge --session: expected one desktop session record in {kind}, found {len(matches)}."
+        if not _unredirected(base, matches[0]):
+            return f"merge --session: the desktop session record leaves its root ({kind})."
         record = json.loads(matches[0].read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except Exception:  # noqa: BLE001 - fail closed
         return "merge --session: the desktop session record is unreadable."
     if not isinstance(record, dict) or record.get("sessionId") != session:
         return "merge --session: the record sessionId differs from --session."
@@ -764,13 +864,17 @@ def _session_reason(tokens: list[str], payload_session: str) -> str:
     return ""
 
 
-def publication_reason(command: str, cwd: str, payload_session: str, *, posix: bool = True, _depth: int = 0) -> str:
+def publication_reason(
+    command: str, cwd: str, payload_session: str, *, posix: bool = True, transcript: str = "", _depth: int = 0
+) -> str:
     """Deny reason for pushes to development, GitHub writes and unbound merges, else an empty string."""
     if _depth > _MAX_DEPTH:
         return "command nesting is too deep to inspect; denied."
 
     def nested(text: str, inner_posix: bool) -> str:
-        return publication_reason(text, cwd, payload_session, posix=inner_posix, _depth=_depth + 1)
+        return publication_reason(
+            text, cwd, payload_session, posix=inner_posix, transcript=transcript, _depth=_depth + 1
+        )
 
     original = command
     reason = _env_config_reason(original)
@@ -829,7 +933,7 @@ def publication_reason(command: str, cwd: str, payload_session: str, *, posix: b
         if reason:
             return reason
         if _merge_invocation(tokens):
-            reason = _session_reason(tokens, payload_session)
+            reason = _session_reason(tokens, payload_session, transcript)
             if reason:
                 return reason
             differs = _self_check(cwd)
@@ -847,7 +951,13 @@ def main() -> int:
         command = str((data.get("tool_input") or {}).get("command", ""))
         cwd = str(data.get("cwd", ""))
         posix = tool == "Bash"
-        reason = publication_reason(command, cwd, str(data.get("session_id") or ""), posix=posix)
+        reason = publication_reason(
+            command,
+            cwd,
+            str(data.get("session_id") or ""),
+            posix=posix,
+            transcript=str(data.get("transcript_path") or ""),
+        )
     except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
         print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
         return 2
