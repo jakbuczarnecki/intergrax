@@ -22,7 +22,7 @@ No acceptance or certification is issued.
 
 ## Lifecycle state
 
-in_review
+quality_gate
 
 ## Write set
 
@@ -33,3 +33,6 @@ in_review
 ## Review
 
 pending
+
+Review: PASS @ 7dbefaa4c67f93339d2dedac341a2b2d5f6b40a8
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b
