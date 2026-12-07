@@ -25,6 +25,7 @@ class SeamFindingKind(StrEnum):
     DUPLICATE = "duplicate"
     OWNER_MISMATCH = "owner_mismatch"
     FORBIDDEN_DIRECTION = "forbidden_direction"
+    UNREADABLE = "unreadable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +76,16 @@ def validate_ledger_structure(ledger: Mapping[str, Any], *, repo_root: Path) -> 
             if isinstance(co, str) and co:
                 owners.add(co)
         owners_by_type[name] = owners
+        mechanism = entry.get("validation_mechanism")
+        if not isinstance(mechanism, str) or not (repo_root / mechanism).is_file():
+            findings.append(
+                SeamFinding(
+                    SeamFindingKind.STALE_ENTRY,
+                    f"seam_types.{name}: validation_mechanism {mechanism!r} is not a file",
+                    rule_id=str(name),
+                    path=str(mechanism),
+                ),
+            )
 
     seen_ids: dict[str, str] = {}
     for collection_key in ("import_rules", "external_registries", "symbol_anchors"):
@@ -101,6 +112,14 @@ def validate_ledger_structure(ledger: Mapping[str, Any], *, repo_root: Path) -> 
                 seen_ids[row_id] = collection_key
 
             seam_type = row.get("seam_type")
+            if seam_type not in seam_types:
+                findings.append(
+                    SeamFinding(
+                        SeamFindingKind.STALE_ENTRY,
+                        f"{row_id}: seam_type {seam_type!r} is not declared in seam_types",
+                        rule_id=row_id,
+                    ),
+                )
             row_owner = row.get("owner")
             if isinstance(seam_type, str) and isinstance(row_owner, str):
                 expected = owners_by_type.get(seam_type, set())
@@ -235,12 +254,28 @@ def _iter_source_modules(repo_root: Path, scan_roots: Sequence[str]) -> Iterable
             yield rel, path
 
 
-def _extract_imports(source: str) -> list[tuple[int, str]]:
+def _import_from_base(node: ast.ImportFrom, rel_path: str) -> str | None:
+    """Absolute module named by ``from ... import``; ``None`` when it escapes the repository root."""
+    if node.level == 0:
+        return node.module
+    package = rel_path.split("/")[:-1]
+    keep = len(package) - (node.level - 1)
+    if keep <= 0:
+        return node.module
+    parts = package[:keep]
+    if node.module:
+        parts.append(node.module)
+    return ".".join(parts)
+
+
+def _extract_imports(source: str, rel_path: str) -> list[tuple[int, str]]:
     result: list[tuple[int, str]] = []
     tree = ast.parse(source)
     for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module is not None and node.level == 0:
-            base = node.module
+        if isinstance(node, ast.ImportFrom):
+            base = _import_from_base(node, rel_path)
+            if base is None:
+                continue
             for alias in node.names:
                 if alias.name == "*":
                     result.append((node.lineno, base))
@@ -250,6 +285,18 @@ def _extract_imports(source: str) -> list[tuple[int, str]]:
             for alias in node.names:
                 result.append((node.lineno, alias.name))
     return result
+
+
+def _read_imports(rel_path: str, path: Path) -> list[tuple[int, str]] | SeamFinding:
+    """Imports of one module, or a finding: a module the gate cannot read is never skipped."""
+    try:
+        return _extract_imports(path.read_text(encoding="utf-8-sig"), rel_path)
+    except (OSError, SyntaxError, ValueError) as exc:
+        return SeamFinding(
+            SeamFindingKind.UNREADABLE,
+            f"cannot read or parse {rel_path}: {exc}",
+            path=rel_path,
+        )
 
 
 def _rule_denies_import(module: str, rule: Mapping[str, Any]) -> bool:
@@ -320,17 +367,9 @@ def collect_import_rule_findings(ledger: Mapping[str, Any], *, repo_root: Path) 
         rule_id = str(rule.get("id", ""))
         scan_roots = [str(r) for r in rule.get("scan_roots") or [] if isinstance(r, str)]
         for rel_path, path in _iter_source_modules(repo_root, scan_roots):
-            try:
-                imports = _extract_imports(path.read_text(encoding="utf-8"))
-            except SyntaxError as exc:
-                findings.append(
-                    SeamFinding(
-                        SeamFindingKind.FORBIDDEN_DIRECTION,
-                        f"syntax error in {rel_path}: {exc}",
-                        rule_id=rule_id,
-                        path=rel_path,
-                    ),
-                )
+            imports = _read_imports(rel_path, path)
+            if isinstance(imports, SeamFinding):
+                findings.append(replace(imports, rule_id=rule_id))
                 continue
             for line, module in imports:
                 finding = classify_import_for_rule(module=module, source_path=rel_path, rule=rule)
@@ -349,9 +388,9 @@ def collect_missing_seam_findings(ledger: Mapping[str, Any], *, repo_root: Path)
         return []
     findings: list[SeamFinding] = []
     for rel_path, path in _iter_source_modules(repo_root, _MISSING_SEAM_PRODUCT_ROOTS):
-        try:
-            imports = _extract_imports(path.read_text(encoding="utf-8"))
-        except SyntaxError:
+        imports = _read_imports(rel_path, path)
+        if isinstance(imports, SeamFinding):
+            findings.append(imports)
             continue
         for line, module in imports:
             missing = detect_unregistered_cross_boundary_import(
