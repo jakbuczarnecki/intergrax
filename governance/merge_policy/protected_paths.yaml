@@ -36,6 +36,11 @@ mandate_mergeable:
   - .github/workflows/boundary-gates.yml
   - .github/workflows/rag-guard.yml
   - .github/workflows/llm-adapters-guard.yml
+  # T-IGX-280-A: root surfaces of a package; pytest/ruff/mypy table changes in pyproject.toml stay with the Operator.
+  - README.md
+  - testing_support/
+  - pyproject.toml
+  - uv.lock
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:

@@ -62,7 +62,10 @@ merged as <oid>``) for a PR that was merged before its review was recorded.
 Before evaluating, a self-check compares the working-copy blobs of the merge-control files with ``origin/development``
 (exit 3 on any difference). After the merge the merge commit is verified: merge parents (base, head), squash parent
 base, tree equal to the clean ``git merge-tree --write-tree`` result of base and head (a head behind base is
-allowed); a mismatch is STOP_EXECUTION (exit 3, escalate). These are local controls.
+allowed); a mismatch is STOP_EXECUTION (exit 3, escalate). These are local controls. A newer ``development`` first
+parent descending from the evaluated base is accepted when the tree is its clean merge with head. While every refusal
+is transient (checks pending or not started, mergeability unknown) ``--wait-minutes`` (default 5, never on
+``--dry-run``) re-runs all gates against the same ``--expect-sha``.
 
 The policy is read from the freshly fetched ``origin/development``, never from the working tree. File Exchange PRs
 (one SPEC.md or REPORT.md under ``coordination/``, D-4) skip C1/C4/C5 and need the File Exchange check plus the role
@@ -81,6 +84,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -707,12 +712,28 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
     return problems
 
 
+def _pyproject_weakened(base: str | None, head: str | None) -> bool:
+    """True unless both parse and their pytest, ruff and mypy tables are equal (T-IGX-280-A)."""
+    if base is None or head is None:
+        return True
+    try:
+        tools = [tomllib.loads(text).get("tool", {}) for text in (base, head)]
+        old, new = (_canon({k: t.get(k) for k in ("pytest", "ruff", "mypy")}) for t in tools)
+    except (AttributeError, TypeError, ValueError):  # TOMLDecodeError is a ValueError
+        return True
+    return old != new
+
+
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
     """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
     problems: list[str] = []
     for path in (f for f in files if path_tier(f, policy) == "elevated"):
         old, new = _blob(run, mb, path), _blob(run, head, path)
+        if path.casefold() == "pyproject.toml":
+            if _pyproject_weakened(old, new):
+                problems.append(f"{path}: pytest, ruff or mypy configuration changed or unreadable")
+            continue
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
@@ -1044,9 +1065,12 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not CLI_SESSION_RE.match(session):
         return "reviewer session is not a headless cli_<uuid4> id"
     uuid = session[len("cli_") :]
-    root = (home or Path.home()) / ".claude" / "projects"
+    user = home or Path.home()
     try:
-        files = sorted(root.glob(f"*/{uuid}.jsonl"))
+        # Fixed roots only (T-IGX-280-A): the CLI default and the desktop profiles, never an environment variable.
+        files = sorted(user.glob(f".claude/projects/*/{uuid}.jsonl")) + sorted(
+            user.glob(f"AppData/Local/ClaudeDesktopProfiles/*/code/projects/*/{uuid}.jsonl")
+        )
         if len(files) != 1:
             return f"expected exactly one transcript for {uuid}, found {len(files)}"
         records = [json.loads(line) for line in files[0].read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -1350,6 +1374,20 @@ def merge_command(pr: dict[str, Any], verdict: Verdict, method: str = "squash") 
     ]  # fmt: skip
 
 
+def _ps_quote(value: str) -> str:
+    """One-line PowerShell literal string; every quote character becomes an escaped apostrophe."""
+    flat = re.sub(r"[\"\u2018\u2019\u201a\u201b\u201c\u201d\u201e]", "'", " ".join(value.split()))
+    return "'" + flat.replace("'", "''") + "'"
+
+
+def operator_command(pr: dict[str, Any], verdict: Verdict, method: str) -> str:
+    """The merge command the Operator pastes; the guard only prints it."""
+    cmd = merge_command(pr, verdict, method)
+    subject, body = cmd.index("--subject") + 1, cmd.index("--body") + 1
+    cmd[subject], cmd[body] = _ps_quote(cmd[subject]), _ps_quote(f"Ref: {verdict.ticket}")
+    return " ".join(cmd)
+
+
 def self_check_paths(run: Runner, root: Path = REPO) -> list[str]:
     """SELF_CHECK_FILES plus every ``igx_gov/*.py`` in the working copy or on ``origin/development``."""
     paths: set[str] = set(SELF_CHECK_FILES)
@@ -1371,12 +1409,17 @@ def self_check(run: Runner, root: Path = REPO) -> list[str]:
     return differs
 
 
+def _is_ancestor(run: Runner, old: str, new: str) -> bool:
+    return run(("git", "merge-base", "--is-ancestor", old, new))[0] == 0
+
+
 def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: str) -> list[str]:
     """Post-merge: parents (base, head) for a merge, (base) for a squash; tree equals the clean merge of base and head.
 
     The expected tree is ``git merge-tree --write-tree <base> <head>``, so a head behind base with independent changes
     on base verifies; a conflict or an unparsable merge-tree result is an error. The parents check stays the race
-    protection: if the base moved between fetch and merge, the parents differ.
+    protection: if the base moved between fetch and merge, the first parent differs and is accepted only when it
+    descends from the evaluated base, is on ``development`` and the tree is its clean merge with head (T-IGX-280-A).
     """
     _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}")
     data = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", "mergeCommit") or "{}")
@@ -1384,9 +1427,14 @@ def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: 
     if not SHA_RE.match(target):
         return [f"no merge commit recorded for PR {number}"]
     parents = _call(run, "git", "rev-list", "--parents", "-n", "1", target).split()[1:]
-    expected = [base, head] if method == "merge" else [base]
+    tail = [head] if method == "merge" else []
+    expected = [base, *tail]
     errors = []
-    if parents != expected:
+    first = parents[0] if parents else ""
+    moved = parents != expected and parents == [first, *tail]
+    if moved and _is_ancestor(run, base, first) and _is_ancestor(run, first, BASE_REF):
+        base = first  # another PR merged in between; the tree check below runs against that parent
+    elif parents != expected:
         errors.append(f"merge commit {target} parents {parents} != expected {expected}")
     actual = _call(run, "git", "rev-parse", f"{target}^{{tree}}").strip()
     code, out, err = run(("git", "merge-tree", "--write-tree", base, head))
@@ -1402,6 +1450,22 @@ def verify_merge_commit(run: Runner, number: int, method: str, base: str, head: 
     return errors
 
 
+POLL_SECONDS = 20
+TRANSIENT_RE = re.compile(
+    r"C3: check '.*' is PENDING on the head|C3: required check '.*' has not run on the head"
+    r"|C6: mergeable is 'UNKNOWN'|C6: merge state is 'UNKNOWN', not CLEAN or BEHIND"
+)
+BLOCKED_STATE_ERROR = "C6: merge state is 'BLOCKED', not CLEAN or BEHIND"
+
+
+def only_transient(verdict: Verdict) -> bool:
+    """True when waiting can clear every refusal; BLOCKED counts only next to a pending or missing check."""
+    checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
+    return verdict.code == EXIT_FAIL and all(
+        TRANSIENT_RE.fullmatch(e) or (checks_open and e == BLOCKED_STATE_ERROR) for e in verdict.errors
+    )
+
+
 def run_guard(
     action: str,
     number: int,
@@ -1412,30 +1476,55 @@ def run_guard(
     run: Runner = default_runner,
     policy_text: str | None = None,
     today: date | None = None,
+    wait_minutes: float = 0,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> int:
     try:
-        pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
-        branch = str(pr.get("headRefName") or "")
-        _call(run, "git", "fetch", "--quiet", "origin", f"+refs/heads/{BASE_BRANCH}:{BASE_REF}", f"refs/heads/{branch}")
-        differs = self_check(run)
-        if differs:
-            print(f"[FAIL] self-check: working copy differs from origin/{BASE_BRANCH}: {differs[:8]}", file=sys.stderr)
-            print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (modified merge controls)", file=sys.stderr)
-            return EXIT_HUMAN
-        base_sha = _call(run, "git", "rev-parse", "--verify", BASE_REF).strip()
-        # The policy comes from the fetched base, never from a (possibly edited) working tree.
-        try:
-            policy = load_policy(policy_text if policy_text is not None else _show(run, BASE_REF, POLICY_REL))
-        except (ToolError, ValueError, yaml.YAMLError) as exc:
-            raise HumanRequired(f"merge policy unreadable or invalid: {exc}") from exc
-        if policy.base_branch != BASE_BRANCH:
-            raise HumanRequired(f"merge policy base_branch must be {BASE_BRANCH!r}")
-        verdict = evaluate(
-            run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
-        )
-        method = (
-            merge_method(run, verdict.ticket, verdict.head) if verdict.kind in ("ticket", "review_record") else "squash"
-        )
+        deadline: float | None = None
+        while True:
+            pr = json.loads(_call(run, "gh", "pr", "view", str(number), "--json", PR_FIELDS))
+            branch = str(pr.get("headRefName") or "")
+            _call(
+                run,
+                "git",
+                "fetch",
+                "--quiet",
+                "origin",
+                f"+refs/heads/{BASE_BRANCH}:{BASE_REF}",
+                f"refs/heads/{branch}",
+            )
+            differs = self_check(run)
+            if differs:
+                print(
+                    f"[FAIL] self-check: working copy differs from origin/{BASE_BRANCH}: {differs[:8]}", file=sys.stderr
+                )
+                print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (modified merge controls)", file=sys.stderr)
+                return EXIT_HUMAN
+            base_sha = _call(run, "git", "rev-parse", "--verify", BASE_REF).strip()
+            # The policy comes from the fetched base, never from a (possibly edited) working tree.
+            try:
+                policy = load_policy(policy_text if policy_text is not None else _show(run, BASE_REF, POLICY_REL))
+            except (ToolError, ValueError, yaml.YAMLError) as exc:
+                raise HumanRequired(f"merge policy unreadable or invalid: {exc}") from exc
+            if policy.base_branch != BASE_BRANCH:
+                raise HumanRequired(f"merge policy base_branch must be {BASE_BRANCH!r}")
+            verdict = evaluate(
+                run, policy, pr, expect_sha=expect_sha, session=session, allow_draft=action == "pr-ready", today=today
+            )
+            method = (
+                merge_method(run, verdict.ticket, verdict.head)
+                if verdict.kind in ("ticket", "review_record")
+                else "squash"
+            )
+            if dry_run or wait_minutes <= 0 or not only_transient(verdict):
+                break
+            if deadline is None:
+                deadline = clock() + wait_minutes * 60
+                print(f"[WAIT] PR {number}: checks or mergeability pending, up to {wait_minutes:g} min", flush=True)
+            if clock() >= deadline:
+                break
+            sleep(POLL_SECONDS)
     except HumanRequired as exc:
         print(f"[FAIL] C8: {exc}", file=sys.stderr)
         print(f"[HUMAN_MERGE_REQUIRED] PR {number}: not merged (fail closed)", file=sys.stderr)
@@ -1450,6 +1539,8 @@ def run_guard(
             f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (review recorded, checks green); "
             f"Operator-reserved paths: {verdict.operator_paths[:8]}"
         )
+        if verdict.ticket:
+            print(operator_command(pr, verdict, method))
     if verdict.code != EXIT_OK:
         label = "HUMAN_MERGE_REQUIRED" if verdict.code == EXIT_HUMAN else "BLOCKED"
         print(f"[{label}] PR {number}: not {'merged' if action == 'merge' else 'marked ready'}", file=sys.stderr)
@@ -1484,8 +1575,14 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--expect-sha", required=True, help="the 40-hex SHA you pushed (git rev-parse HEAD)")
     parser.add_argument("--session", required=True, help="host session id of the merging session")
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
+    parser.add_argument(
+        "--wait-minutes", type=float, default=5, help="wait for pending checks or mergeability; 0 disables"
+    )
     args = parser.parse_args(argv)
-    return run_guard(action, args.pr, expect_sha=args.expect_sha, session=args.session, dry_run=args.dry_run)
+    return run_guard(
+        action, args.pr, expect_sha=args.expect_sha, session=args.session, dry_run=args.dry_run,
+        wait_minutes=args.wait_minutes,
+    )  # fmt: skip
 
 
 if __name__ == "__main__":
