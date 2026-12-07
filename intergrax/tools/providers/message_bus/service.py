@@ -54,7 +54,15 @@ def _caller_identity(tenant_id: str) -> TaskExecutionIdentity:
     return TaskExecutionIdentity(principal_id=task.user_id)
 
 
-def message_bus_enqueue(ctx: ToolWiringContext, params: MessageBusEnqueueInput) -> MessageBusEnqueueOutput:
+def message_bus_enqueue(
+    ctx: ToolWiringContext,
+    params: MessageBusEnqueueInput,
+    *,
+    identity: TaskExecutionIdentity | None = None,
+) -> MessageBusEnqueueOutput:
+    """``identity`` is for trusted in-process hosts; tool input cannot set it."""
+    if identity is not None and identity.principal_id is None:
+        raise RuntimeError("producer_identity_required")
     bus = _require_bus(ctx)
     payload = base64.b64decode(params.payload_base64)
     handle = bus.enqueue(
@@ -64,7 +72,7 @@ def message_bus_enqueue(ctx: ToolWiringContext, params: MessageBusEnqueueInput) 
             task_name=params.task_name.strip(),
             payload=payload,
             idempotency_key=params.idempotency_key,
-            identity=_caller_identity(params.tenant_id.strip()),
+            identity=identity or _caller_identity(params.tenant_id.strip()),
         )
     )
     return MessageBusEnqueueOutput(
