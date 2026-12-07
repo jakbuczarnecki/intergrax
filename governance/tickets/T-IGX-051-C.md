@@ -20,80 +20,27 @@ Plan digest: 7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6
 
 Canonical plan: [`governance/tickets/plans/PLAN_T-IGX-051-C.md`](plans/PLAN_T-IGX-051-C.md).
 
-## Operator signing delegation
+Mandate: governance/mandates/M-002.yaml
 
-Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
-local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
-by that session.
+History: preserve
 
-Operator decision (verbatim Polish "delegacja dla 051-C A1 wg rekomendacji"; English rendering "delegation for 051-C A1
-as recommended"). The orchestrator session reports that the recommendation was a per-ticket signing delegation for the
-digest below, modelled on T-IGX-046-H (`5eaaeb28d`).
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 
-Plan digest covered: 0e0caa58f78e608aa43ebda527ddb09e6c5da89fd6e93fd3c94da1854944bf3e
+Previous implementer sessions: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
 
-Review: DELTA_OK for this digest (independent reviewer subagent of the orchestrator session, not an author). The digest
-covers the whole plan file: the base text (digest `af8e2e20ada830732461aea77daf9de6826ac804255cfa3a6a6a6b49012672c3`
-before the fold-in) and amendment A1.
+Migrated to the mandate form for the residual package. The earlier signing-delegation and approval records are historical and remain in git history.
 
-Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
-the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
-branch `af-w1-051c`, for work that targets `development`. The earlier approval in the `Approved` section
-(2026-11-21, OD-AF-AUTO-03) does not cover this digest. It rests on this section, not on record 2. Expires upon recording
-this decision. Assurance: `process_enforced`.
+## Write set
 
-Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
+- `intergrax/context/planner.py`
+- `intergrax/runtime/nexus/prompts/websearch_prompt_builder.py`
+- `tests/unit/context/test_trust_fail_closed.py`
+- `tests/unit/runtime/nexus/prompts/test_websearch_prompt_role.py`
+- `governance/tickets/T-IGX-051-C.md`
 
-## Operator signing delegation (amendment A2)
+## Review
 
-Commission date: 2026-12-04 (Europe/Warsaw), operator chat of the orchestrator session
-local_677dfc06-8ec9-4a71-a17d-f35afc619088. The recording session did not see that chat; the words below are as relayed
-by that session.
-
-Operator decision (verbatim Polish "Tak, deleguję"; English rendering "Yes, I delegate"), in answer to the question
-"Czy udzielasz delegacji na podpis 051-C A2 (digest 7faa2dd3…) według rekomendacji?" (English rendering: "Do you
-delegate the signing of 051-C A2 (digest 7faa2dd3…) as recommended?"). Separate answers to Q-A2-01..04 are not
-recorded here.
-
-Delegated ticket and amendment: T-IGX-051-C, amendment A2.
-
-Plan digest covered: 7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6
-
-Review: review 12 PASS_WITH_FINDINGS, then DELTA_OK for this digest (independent reviewer subagent of the orchestrator
-session, not an author). The digest covers the whole plan file: base text, amendment A1 and amendment A2.
-
-Designated session: a fresh, independent signing session started after the commit that adds this section. Scope: record
-the Operator's approval of the exact plan digest above for T-IGX-051-C only, in the `Approved` section of this ticket, on
-branch `af-w1-051c-a2`, for work that targets `development`. Earlier approvals in the `Approved` section do not cover
-this digest; the signing session keeps them as history notes so that exactly one approval line remains. This approval
-rests on this section only. Expires upon recording this decision. Assurance: `process_enforced`.
-
-Recorded by session: local_7346d2d7-b129-4946-8aed-89d5c6ba2104 (not the designated signing session).
-
-Implementer session: local_404d96d2-73f6-4447-ad49-2110b7c8bb55
-
-## Approved
-
-Approved: operator-delegate @ 2026-12-04T15:26:50+01:00
-Delegation: governance/tickets/T-IGX-051-C.md@b12f67cd2c67183400b79a0718947effa5e65889
-Delegate session: local_ab8c245d-7387-4103-88c0-669202a2601a
-
-R-2 attestation supplied by the designated session (local_ab8c245d-7387-4103-88c0-669202a2601a):
-
-> I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
-
-This approval covers plan digest `7faa2dd3138a973c8cdf2ab2066b08c3f6e2885e09d07e8043a9150dd6e45cf6`.
-
-Clerical correction: commit `ef3c58f6a` carried a mistyped digest value in the sentence above; the commit that adds this note corrects it.
-
-### Approval history (superseded; neither entry covers the current digest)
-
-- Operator approval recorded at 2026-11-21T12:00:00+01:00. Approval source: OD-AF-AUTO-03 (autonomy session 2026-11-21); digest verified against canonical plan file.
-- Operator-delegate approval (amendment A1) recorded at 2026-12-04T13:44:30+01:00. Delegation record: `governance/tickets/T-IGX-051-C.md@5c83e8b9de1782b96fd5ee2beae790497df2a32f`. Delegate session of that approval: `local_4addce18-e6d1-42d5-974d-95eac8ff9afc`. R-2 attestation supplied by the designated session (local_4addce18-e6d1-42d5-974d-95eac8ff9afc):
-
-  > I am a newly started session dedicated only to recording this approval. I continue no prior session, had no prior role in the ticket, did no implementation or audit, and my mandate ends on recording.
-
-
+Pending independent review.
 
 ## Test contract
 
