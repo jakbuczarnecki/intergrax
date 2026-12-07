@@ -16,6 +16,9 @@ Finding data: the W4 accounting and the campaign requirement trace.
 | EQOA-A7-006 | corrected in #1053 |
 | EQOA-A8-019 | gate delivered in #1044 |
 
+Reconciliation to 186: findings not listed here keep an earlier disposition in the requirement trace, including 31 marked
+`MISSING_OWNER_AUTHORIZATION` there that are covered by earlier work (26 `OWNER_PATCH_DELIVERED`, 5 `ALREADY_CORRECTED_VERIFIED`).
+
 ## EC-09: corrections blocked on their owner (22)
 
 Each needs the named owner to make or authorize the change; the campaign may not edit another owner's closed record.
