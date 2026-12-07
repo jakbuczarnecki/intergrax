@@ -34,7 +34,13 @@ in_progress
 
 ## Checkpoint
 
-Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC-06).
-Open: strict GCA host composition (EC-05/07), smoke 3/3.
+Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC-06); opt-in
+`ExecutionPolicyConfig.block_on_breach` (default off, no default thresholds).
+Open: (1) strict GCA host composition (EC-05/07); (3) authenticated STRICT `external_contractor.adapt`,
+smoke 3/3, end-to-end `handle_task` coverage; (4) check whether a BLOCKED result still carries answer text.
+Note: step-based thresholds are rejected by the binding; verify that `fail_on_answer_change` can actually
+breach on the strict path before claiming the thresholds row.
+Pre-existing, not caused here: `test_uaep_agent_decision_deny_blocks_subsequent_protected_step` fails with
+`EvalScenarioStepSignatureError` also with `origin/development` sources.
 
 ## Review
