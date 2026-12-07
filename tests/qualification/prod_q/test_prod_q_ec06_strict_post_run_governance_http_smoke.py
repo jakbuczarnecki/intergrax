@@ -1,0 +1,68 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""EC-06 smoke: authenticated strict HTTP runs pass through post-run governance (T-IGX-184-A)."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Generator
+from pathlib import Path
+
+import pytest
+from intergrax.runtime.replay.sqlite_replay_store import SQLiteRunRecordStore
+from tests.qualification.prod_q._prod_q_strict_http_caller_auth import strict_http_auth_headers
+from tests.qualification.prod_q._prod_q_strict_http_invocation_identity_support import (
+    assert_no_leaked_owned_strict_http_invocation_sessions,
+    build_strict_http_invocation_qual_fixture,
+    close_registered_owned_strict_http_invocation_sessions,
+    run_request_json,
+    strict_http_qualification_asgi_lifespan,
+)
+
+pytestmark = pytest.mark.integration
+
+_AGENT_ID = "external_contractor_adapter"
+
+
+@pytest.fixture(autouse=True)
+def _close_owned_sessions() -> Generator[None, None, None]:
+    assert_no_leaked_owned_strict_http_invocation_sessions()
+    yield
+    close_registered_owned_strict_http_invocation_sessions()
+
+
+def _recorded_run_ids(db_path: Path) -> list[str]:
+    conn = sqlite3.connect(db_path)
+    try:
+        rows = conn.execute("SELECT run_id FROM replay_run_records ORDER BY rowid").fetchall()
+    finally:
+        conn.close()
+    return [str(row[0]) for row in rows]
+
+
+def test_three_consecutive_authenticated_strict_runs_are_recorded(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    fx = build_strict_http_invocation_qual_fixture(
+        monkeypatch, tmp_path, revision_id="rev-ec06-allow", default_agent_id=_AGENT_ID
+    )
+    assert fx.session.environment is not None
+    bodies = []
+    with strict_http_qualification_asgi_lifespan(fx) as client:
+        for index in range(3):
+            response = client.post(
+                fx.run_url,
+                json=run_request_json(fx.tenant_id, idempotency_key=f"idem-ec06-allow-{index}"),
+                headers=strict_http_auth_headers(),
+            )
+            assert response.status_code == 200, response.text
+            bodies.append(response.json())
+
+    store = SQLiteRunRecordStore(str(tmp_path / "post-run-records.db"), tenant_id=fx.tenant_id)
+    run_ids = _recorded_run_ids(tmp_path / "post-run-records.db")
+    assert len(set(run_ids)) == 3, bodies
+    for body, run_id in zip(bodies, run_ids, strict=True):
+        assert body["run_id"] == run_id, body
+        assert store.get(fx.tenant_id, run_id).status == "completed"
+    print(bodies[0])

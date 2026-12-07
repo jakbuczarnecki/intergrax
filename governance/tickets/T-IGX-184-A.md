@@ -48,6 +48,8 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_a_cross_tenant_strict.py`
 - `tests/unit/applications/governed_contractor/test_prod_q_r1_r5_strict_gca_startup.py`
 - `tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py`
+- `applications/governed_contractor_application/host/strict_sanctioned_external_work_registry_projection.py`
+- `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_http_smoke.py`
 
 ## Lifecycle state
 
