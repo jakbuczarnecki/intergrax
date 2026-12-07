@@ -1,6 +1,6 @@
 # T-IGX-210-A | supply chain: retention sweep trigger, audit evidence producer, host helper provenance (T-IGX-051-B delta)
 
-Implementer session: agent-a701634a5ae8e0efc
+Implementer session: local_6d3db48d-bfe6-4d1e-87e9-433b1059ae84
 Mandate: governance/mandates/M-002.yaml
 Base: origin/development 47c421926
 
