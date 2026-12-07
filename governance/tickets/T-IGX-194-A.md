@@ -44,6 +44,7 @@ Change:
 
 ## Out of scope
 
+- This ticket closes nothing in `T-IGX-051-B` and claims no FRZ PASS.
 - Q-AB-02, Q-AB-04, Q-AB-06, Q-AB-07 (Operator).
 - A periodic trigger for the retention sweep and a product caller of `produce_audit_evidence_artifact`.
 - Host `tool_wiring` and `skill_wiring` helpers that bootstrap catalogs without a host environment.
@@ -51,7 +52,7 @@ Change:
 
 ## Lifecycle state
 
-in_progress; closes nothing in `T-IGX-051-B` and claims no FRZ PASS.
+in_progress
 
 ## Review
 
