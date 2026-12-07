@@ -6,12 +6,15 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
+from intergrax.applications._shared.memory_provider_admission import MemoryOrgSessionAdmissionError
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioExecutionRequest,
     ScenarioRuntimeBuildError,
+    ScenarioRuntimeComposition,
     build_scenario_runtime_from_environment,
     execute_scenario_task,
     rewire_scenario_decision_wiring,
@@ -38,6 +41,11 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.validation import ValidationResult
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.vector_store import VectorStore as IntegrationVectorStore
+from intergrax.integrations.registry.catalog_manifests import QDRANT
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.decision_flow import DecisionFlowScope
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
@@ -210,7 +218,7 @@ def test_build_scenario_runtime_production_attached_without_manifest_fails(
         )
 
 
-def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) -> None:
+def _strict_scenario_environment() -> ApplicationEnvironmentProfile:
     lab = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.strict.manifest")
     # Strict mode needs the process-local capacity caps and an explicit dependency concurrency admission.
     environment = lab.model_copy(
@@ -229,8 +237,35 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) ->
         },
     )
     environment.execution_mode = ExecutionMode.STRICT
-    composition = build_scenario_runtime_from_environment(
-        environment=environment,
+    environment.integration_profile = environment.integration_profile.model_copy(
+        update={"vector_store": QDRANT},
+    )
+    # Vector-backed long-term memory needs a live backend; organization and user memory stay on.
+    environment.memory_profile = environment.memory_profile.model_copy(update={"enable_long_term_memory": False})
+    return environment
+
+
+@pytest.fixture
+def _strict_scenario_backends(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Stub the external vector store, embedding stack and cursor secret; memory admission stays real."""
+    monkeypatch.setattr(
+        "intergrax.rag.vectorstore.bootstrap.integration_vectorstore.resolve",
+        lambda *_args, **_kwargs: MagicMock(spec=IntegrationVectorStore),
+    )
+    monkeypatch.setattr(
+        "intergrax.applications._shared.environment_wiring.resolve_rag_stack_for_memory_wiring",
+        lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    monkeypatch.setenv("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", "scenario-strict-cursor-secret-0123456789")
+
+
+def _build_strict_composition(
+    tmp_path: Path,
+    **kwargs: MemoryProviderAdmissionEvidenceContext,
+) -> ScenarioRuntimeComposition:
+    return build_scenario_runtime_from_environment(
+        environment=_strict_scenario_environment(),
         registry=_echo_registry(),
         tenant_id=_TENANT,
         manifest=_scenario_manifest("scenario_strict_manifest"),
@@ -238,8 +273,42 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(tmp_path: Path) ->
         trace_db_path=tmp_path / "trace.db",
         document_store=InMemoryDocumentStore(),
         use_in_memory_trace=True,
+        **kwargs,
     )
+
+
+def test_build_scenario_runtime_strict_without_memory_evidence_fails_closed(
+    tmp_path: Path,
+    _strict_scenario_backends: None,
+) -> None:
+    with pytest.raises(MemoryOrgSessionAdmissionError, match="ORG_STORE_NOT_DURABLE"):
+        _build_strict_composition(tmp_path)
+
+
+def test_build_scenario_runtime_strict_with_explicit_manifest(
+    tmp_path: Path,
+    _strict_scenario_backends: None,
+    _stub_scenario_llm: None,
+) -> None:
+    evidence = package_gate_memory_admission_evidence()
+    composition = _build_strict_composition(tmp_path, memory_admission_evidence=evidence)
     assert composition.orchestration_session.host_execution is not None
+    assert composition.memory_admission_evidence is evidence
+
+
+def test_rebuild_keeps_the_supplied_memory_admission_evidence(tmp_path: Path) -> None:
+    evidence = package_gate_memory_admission_evidence()
+    composition = build_scenario_runtime_from_environment(
+        environment=ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.rebuild.evidence"),
+        registry=_echo_registry(),
+        tenant_id=_TENANT,
+        manifest=_scenario_manifest("scenario_rebuild_evidence"),
+        runtime_events_db_path=tmp_path / "events.db",
+        trace_db_path=tmp_path / "trace.db",
+        memory_admission_evidence=evidence,
+    )
+    rebuilt = rewire_scenario_decision_wiring(composition)
+    assert rebuilt.memory_admission_evidence is evidence
 
 
 def test_build_scenario_runtime_rejects_invalid_security_assembly(tmp_path: Path) -> None:

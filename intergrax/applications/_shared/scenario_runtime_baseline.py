@@ -104,6 +104,9 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.runtime.decision_flow import DecisionFlowGate
 from intergrax.runtime.execution.application_host_orchestration_composition import (
     compose_application_host_orchestration_session,
@@ -194,6 +197,7 @@ class ScenarioRuntimeComposition:
     manifest: ApplicationManifest | None = None
     agent_contract_authority: ContractAuthority | None = None
     application_tool_registry: ToolRegistry | None = None
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
 
     @property
     def terminal_diagnostic_trigger_attached(self) -> bool:
@@ -380,6 +384,7 @@ def rebuild_scenario_runtime_from_composition(
         validation_engine=validation_engine,
         application_tool_registry=composition.application_tool_registry,
         agent_contract_authority=composition.agent_contract_authority,
+        memory_admission_evidence=composition.memory_admission_evidence,
     )
 
 
@@ -401,12 +406,16 @@ def build_scenario_runtime_from_environment(
     validation_engine: NexusValidationEngine | None = None,
     application_tool_registry: ToolRegistry | None = None,
     agent_contract_authority: ContractAuthority | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
 
     Reuses environment, observability, reliability, security, guardrail, and Nexus
     factory wiring without HarnessHostRuntime hosting/control-plane surfaces.
+
+    ``memory_admission_evidence`` is platform-owned; without it STRICT/PRODUCT memory
+    admission fails closed.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
     resolved_manifest = _resolve_scenario_manifest(environment, manifest)
@@ -428,6 +437,7 @@ def build_scenario_runtime_from_environment(
         conformance_check=conformance_check,
         application_tool_registry=application_tool_registry,
         agent_contract_authority=agent_contract_authority,
+        memory_admission_evidence=memory_admission_evidence,
     )
     profile_provenance_reader = PinningStoreExecutionEffectiveProfileProvenanceReader(
         host_profile.persistence.pinning_store,
@@ -585,6 +595,7 @@ def build_scenario_runtime_from_environment(
         runtime_mode=runtime_mode,
         manifest=resolved_manifest,
         agent_contract_authority=agent_contract_authority,
+        memory_admission_evidence=memory_admission_evidence,
         application_tool_registry=application_tool_registry,
     )
 
