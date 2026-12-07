@@ -235,7 +235,10 @@ def _gate_governance_tier_job() -> Job:
     return Job(
         "gate-governance-tier",
         (
-            _uv_sync(),
+            Step(
+                "Install dependencies (CI minimal)",
+                ["uv", "sync", "--extra", "dev-ci", "--extra", "vector-qdrant", "--frozen"],
+            ),
             Step(
                 "Tier boundary and registry audits",
                 command,
