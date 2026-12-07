@@ -1653,3 +1653,14 @@ All 69 master plan packages. A mapped row is an inventory entry, not readiness.
 - No independent reproduction yet.
 - M11 and W4-2 symbols were corrected after review; their test selection is the executed one and was not re-selected.
 - The nested `uv run pytest` side effect (section 3) means the first run was not limited to the main checkout virtual environment.
+
+## Drift check 2026-12-07
+
+Static anchor check of the CSV against `development` @ `33c9ce0760fbd42c36d37df955b9a46ee48f3e6f`; 786 commits since the
+pinned source `3f24b7bdb`; 82 rows. No referenced code or test file is missing. 5 line anchors moved in 2 files:
+
+- `DocumentStoreTaskQueue` 336 -> 305 (M37, W8-1)
+- `QueueWorkerWiring` 47 -> 50 (M37, W8-1)
+- `DocumentStoreWakeClaim` 129 -> 127 (W8-2)
+
+Reachability analysis and recorded test results were NOT re-run. The pinned source identity is unchanged.
