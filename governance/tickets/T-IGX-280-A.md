@@ -20,9 +20,10 @@ Implementer session: local_b11045f4-3ba2-45c2-ab08-6c27e50aa6a6
 - P5: `README.md`, `testing_support/`, `pyproject.toml` and `uv.lock` become mandate-mergeable (this widens agent
   merge rights, bounded by the mandate ticket and its `allowed_paths`). Fail closed: in `pyproject.toml` only
   `project.dependencies`, `project.optional-dependencies`, `project.version`, `project.description` and
-  `dependency-groups` may change, without a new direct-URL (`@`) requirement; a new `source` in `uv.lock`, the pytest
-  plugin files `testing_support/pytest_temp_plugin.py` and `pytest_temp_root.py`, and removed tests, new skips or new
-  pytest hooks in `testing_support/*.py` stay with the Operator.
+  `dependency-groups` may change, without a new direct-URL (`@`) requirement; a new `source` or `url`
+  scheme and host in `uv.lock`, the pytest plugin files `testing_support/pytest_temp_plugin.py` and
+  `pytest_temp_root.py`, and removed tests, new skips or new pytest hooks in `testing_support/*.py` stay with the
+  Operator.
 - P3 also treats `UNSTABLE` as transient while checks are pending and none has failed.
 - P6: `OPERATOR MERGE READY` prints a one-line printable merge command with exactly one `Ref:`, safe on any console
   encoding.

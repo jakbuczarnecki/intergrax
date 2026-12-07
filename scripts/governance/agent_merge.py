@@ -93,6 +93,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -745,21 +746,30 @@ def _pyproject_weakened(base: str | None, head: str | None) -> bool:
     return old != new or any("@" in requirement for requirement in new_reqs - old_reqs)
 
 
-def _lock_sources(value: Any) -> set[str]:
-    """Every ``source`` value of a parsed uv.lock, at any depth."""
+def _lock_values(value: Any, key: str) -> list[Any]:
+    """Every value stored under ``key`` in a parsed uv.lock, at any depth."""
     if isinstance(value, dict):
-        own = {_canon(value["source"])} if "source" in value else set()
-        return own.union(*(_lock_sources(item) for item in value.values()))
-    return set().union(*(_lock_sources(item) for item in value)) if isinstance(value, list) else set()
+        own = [value[key]] if key in value else []
+        return own + [found for item in value.values() for found in _lock_values(item, key)]
+    return [found for item in value for found in _lock_values(item, key)] if isinstance(value, list) else []
+
+
+def _lock_origins(text: str) -> set[tuple[str, str, str]]:
+    """The ``source`` values and the scheme and host of every ``url`` (sdist, wheels) of a uv.lock."""
+    doc = tomllib.loads(text)
+    urls = [urlsplit(url) for url in _lock_values(doc, "url")]
+    return {("source", _canon(v), "") for v in _lock_values(doc, "source")} | {
+        ("url", u.scheme, u.netloc.casefold()) for u in urls
+    }
 
 
 def _lock_weakened(base: str | None, head: str | None) -> bool:
-    """A source that the base lock does not use anywhere, or an unreadable lock."""
+    """A source or download host that the base lock does not use anywhere, or an unreadable lock."""
     if base is None or head is None:
         return True
     try:
-        return bool(_lock_sources(tomllib.loads(head)) - _lock_sources(tomllib.loads(base)))
-    except (TypeError, ValueError):
+        return bool(_lock_origins(head) - _lock_origins(base))
+    except (AttributeError, TypeError, ValueError):
         return True
 
 

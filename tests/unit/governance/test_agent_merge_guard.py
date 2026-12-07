@@ -1911,6 +1911,28 @@ def test_p5_uv_lock_new_source_is_a_weakening(tmp_path: Path, after: str, bad: b
     assert bool(errors) == bad, errors
 
 
+LOCK_WHEELS = LOCK + (
+    'sdist = { url = "https://files.pythonhosted.org/a-1.tar.gz", hash = "sha256:0" }\n'
+    'wheels = [{ url = "https://files.pythonhosted.org/a-1.whl", hash = "sha256:1" }]\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "bad"),
+    [
+        ("a-1.whl", "a-2.whl", False),
+        ("https://files.pythonhosted.org/a-1.whl", "https://example.invalid/a-1.whl", True),
+        ("https://files.pythonhosted.org/a-1.tar.gz", "https://example.invalid/a-1.tar.gz", True),
+        ("https://files.pythonhosted.org/a-1.whl", "http://files.pythonhosted.org/a-1.whl", True),
+        ("https://files.pythonhosted.org/a-1.whl", "https://files.pythonhosted.org@example.invalid/a-1.whl", True),
+        ('url = "https://files.pythonhosted.org/a-1.whl"', "url = 1", True),
+    ],
+)
+def test_p5_uv_lock_new_download_host_is_a_weakening(tmp_path: Path, old: str, new: str, bad: bool) -> None:
+    errors = _weak(tmp_path, "uv.lock", LOCK_WHEELS, LOCK_WHEELS.replace(old, new))
+    assert bool(errors) == bad, errors
+
+
 @pytest.mark.parametrize("name", ["pytest_temp_plugin.py", "pytest_temp_root.py", "PyTest_Temp_Plugin.py"])
 def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
     assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
