@@ -117,6 +117,18 @@ New cross-batch coverage residual found by the authorized SUPPLY regression: `te
 
 **Tier 1 (`regression_nodes_split2.txt`):** 95/98 nodes collectible; 3 legacy `*_exactly_85_checks` ids absent (manifest 91, owner **T-IGX-043-M**). Runnable batch **139 passed, 3 failed** — PDC wave-diff / `fastapi_core` coverage residuals (out of write-set; owner prior SUPPLY note). No Tier 2 run.
 
+## M-002 completion — Part C verification and PDC wave-diff coverage
+
+Base `8cde53913`, branch `igx/t-igx-043-i-part-c`.
+
+- Part C (FRZ family attribution): ALREADY_PRESENT, not re-implemented. Ported to `development` by `1eeb79164` (original `9e00819f6`, parts C and D); the ENT unit suite covering it is green.
+- Historical "115 collected, 2 failed": the two stale 85-check manifest guards were corrected under `T-IGX-043-M` (91 checks). The later `uv` PATH node is environment-only (recorded AF-W3-BATCH-12-14) and passes in this run.
+- xd_12 residual: `fastapi_core/app_factory.py` is mapped. Five newer modules were unmapped (product coverage defect, 3 red nodes: xd_12, p6 coverage, p6 tier-3): `intergrax/llm/messages.py`, `runtime/governance/{governance_policy_decision_evidence_recording,production_governance_composition,sqlite_execution_metrics_store}.py`, `runtime/policy/runtime_policy_engine.py`. Fixed by exact-file FULL entries (slice 8) and a regenerated impact map.
+- Red: scope run **3 failed, 381 passed** (log sha256 `71c1cae2ea7a848bee86fc9c40e4aa021e704d44149c97b573a5eb81413eb0f9`); witness test red on the new samples.
+- Green: **384 passed**, exit 0 (log sha256 `a1cdc5d00aaeb18068278282b384ae07dd4d501964f2e4e2b72a5997d6a9a202`); ruff check and format clean.
+- Scope: `tests/qualification/ent_audit_x/unit`, `pdc_x/xd/test_xd_12_evol_ent_audit.py`, the two `pdc_x/p6_impact` files, `pdc_x/p8_repair/test_r4_impact_map_classification.py`.
+- Not claimed: independent audit PASS, FRZ promotion, certification, the historical 98-node Tier-1 inventory, IIAC re-pin (the product paths are ACT-N11 sensitive).
+
 ## Write set
 
 - `governance/tickets/T-IGX-043-I.md`
