@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
 
@@ -19,6 +19,11 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ResourceAccountingEvidence,
     StructuredSearchStopReason,
 )
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasBudgetRefusal,
+    AdasExperimentBudgetGuard,
+    AdasExperimentScope,
+)
 from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
 
 
@@ -30,12 +35,22 @@ class SearchAdmissionOutcome(str, Enum):  # noqa: UP042
     REJECTED_UNKNOWN_ACCOUNTING = "rejected_unknown_accounting"
 
 
+_GUARD_ADMISSION = {
+    AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE: SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING,
+    AdasBudgetRefusal.ACCOUNTING_UNKNOWN: SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING,
+    AdasBudgetRefusal.ACCOUNTING_STALE: SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING,
+    AdasBudgetRefusal.SCOPE_MISMATCH: SearchAdmissionOutcome.REJECTED_UNKNOWN_ACCOUNTING,
+    AdasBudgetRefusal.DEADLINE_EXCEEDED: SearchAdmissionOutcome.REJECTED_DEADLINE,
+}
+
+
 @dataclass
 class AgentDesignSearchPolicy:
     """Coordinate aggregate search envelope against canonical per-run ledger."""
 
     objective: AgentDesignObjective
     ledger: ExecutionBudgetLedgerPort
+    aggregate_guard: AdasExperimentBudgetGuard | None = None
     cancelled: bool = False
     _root_executions: int = 0
     _tokens: float | None = None
@@ -139,8 +154,30 @@ class AgentDesignSearchPolicy:
                 tenant_id=scope.tenant_id,
                 workspace_id=scope.workspace_id,
             )
+        token_room = token_cap - consumed_tokens
+        wall_seconds: float | None = None
+        if self.aggregate_guard is not None:
+            verdict = self.aggregate_guard.check(
+                requested=AdasExperimentScope.from_envelope(scope.envelope),
+                now=instant,
+                local_executions=self._root_executions,
+                local_tokens=consumed_tokens,
+                local_monetary=consumed_monetary,
+            )
+            if verdict.remaining is None:
+                refusal = verdict.refusal or AdasBudgetRefusal.ACCOUNTING_UNKNOWN
+                return _GUARD_ADMISSION.get(refusal, SearchAdmissionOutcome.REJECTED_BUDGET), _stop(
+                    kind=AdasW1LabStopKind.POST_GATE_ADMISSION_REJECTION,
+                    detail=refusal.value,
+                    search_run_id=search_run_id,
+                    candidate_id=candidate_id,
+                    tenant_id=scope.tenant_id,
+                    workspace_id=scope.workspace_id,
+                )
+            token_room = min(token_room, verdict.remaining.tokens)
+            wall_seconds = min(verdict.remaining.seconds, (deadline - instant).total_seconds())
         remaining = RunBudget(
-            max_total_tokens=max(0, int(token_cap - consumed_tokens)),
+            max_total_tokens=max(0, int(token_room)),
         )
         try:
             available = self.ledger.snapshot_root_available()
@@ -163,6 +200,8 @@ class AgentDesignSearchPolicy:
                 tenant_id=scope.tenant_id,
                 workspace_id=scope.workspace_id,
             )
+        if wall_seconds is not None:
+            admitted = replace(admitted, max_wall_time_seconds=wall_seconds)
         self._last_admitted_run_budget = admitted
         return SearchAdmissionOutcome.ADMITTED, None
 

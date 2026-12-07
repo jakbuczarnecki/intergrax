@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasContinuationGate
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchive,
     freeze_candidate_record,
@@ -40,6 +41,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
@@ -83,6 +85,7 @@ class AgentDesignSearchController:
         task_input: str,
         baseline_merge_strategy: MergeStrategy,
         admission_context: AdasAdmissionContext,
+        continuation_gate: AdasContinuationGate | None = None,
     ) -> None:
         self._archive = archive
         self._static_gate = static_gate
@@ -93,6 +96,7 @@ class AgentDesignSearchController:
         self._task_input = task_input
         self._baseline_merge = baseline_merge_strategy
         self._admission_context = admission_context
+        self._continuation_gate = continuation_gate
 
     async def run(self, objective: AgentDesignObjective) -> AgentDesignSearchRun:
         started = datetime.now(UTC)
@@ -338,6 +342,21 @@ class AgentDesignSearchController:
             search_run_id=search_run_id,
             candidate_id=draft.candidate_id,
         )
+        # A refused admission keeps its own terminal outcome; the value stop only applies to an admissible trial.
+        if admission is SearchAdmissionOutcome.ADMITTED and self._continuation_gate is not None:
+            continuation = self._continuation_gate.decide(AdasExperimentScope.from_envelope(objective.envelope))
+            if continuation.stop_reason is not None:
+                return self._completed_run(
+                    objective,
+                    search_run_id,
+                    started,
+                    SearchSelectionOutcome.ABSTAIN,
+                    accounting,
+                    baseline_exec.execution_id,
+                    None,
+                    generated=(draft.candidate_id,),
+                    stop_reason=f"early_stop_{continuation.stop_reason.value}",
+                )
         if admission is not SearchAdmissionOutcome.ADMITTED:
             detail = stop.detail if stop and stop.detail else str(admission.value)
             return self._admission_stopped_run(
