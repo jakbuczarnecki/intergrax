@@ -7,7 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests.qualification.state_x._state_x_final_support import PRIMARY_FRZ_CRITERION_EVIDENCE
+from tests.qualification.state_x._state_x_final_support import (
+    PRIMARY_FRZ_CRITERION_EVIDENCE,
+    TENANT_ISOLATION_AUDIT_FINAL,
+)
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 
@@ -43,3 +46,9 @@ def test_a_diverging_checklist_status_is_reported() -> None:
     accepted = _accepted_statuses(_CHECKLIST.read_text(encoding="utf-8"))
     accepted["FRZ-STA-01"] = "OPEN"
     assert _disagreements(accepted) == ["FRZ-STA-01"]
+
+
+def test_tenant_audit_cites_existing_tests() -> None:
+    source = "".join(path.read_text(encoding="utf-8") for path in Path(__file__).parent.glob("*.py"))
+    missing = [name for name in TENANT_ISOLATION_AUDIT_FINAL.adversarial_evidence if f"def {name}(" not in source]
+    assert missing == []
