@@ -306,7 +306,7 @@ def test_cli_session_is_refused_without_a_valid_transcript(
 ) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: home)
     sha = _head(repo)
     run = Fake(repo, sha)
     assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == am.EXIT_FAIL and run.pushed == []

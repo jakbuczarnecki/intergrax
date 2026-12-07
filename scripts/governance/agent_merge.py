@@ -98,16 +98,19 @@ from urllib.parse import urlsplit
 import yaml
 
 from scripts.governance import mandate as mandate_mod
+from scripts.governance import ticket_approval as ticket_approval_mod
 from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
     POST_PLAN_STATES,
+    ToolError,
     all_implementer_sessions,
     handover_error,
     implementer_session,
     parse_approval_block,
     parse_state,
     record_names_ticket,
+    same_session,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -191,10 +194,6 @@ PR_FIELDS = (
 )
 
 Runner = Callable[[Sequence[str]], "tuple[int, str, str]"]
-
-
-class ToolError(RuntimeError):
-    """A git or gh call failed; the guard cannot decide."""
 
 
 class HumanRequired(RuntimeError):
@@ -1132,7 +1131,7 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not CLI_SESSION_RE.match(session):
         return "reviewer session is not a headless cli_<uuid4> id"
     uuid = session[len("cli_") :]
-    user = home or Path.home()
+    user = home or ticket_approval_mod.account_home()
     try:
         # Fixed roots only (T-IGX-285-A): the CLI default and the desktop profiles, never an environment variable.
         files = sorted(user.glob(f".claude/projects/*/{uuid}.jsonl")) + sorted(
@@ -1173,62 +1172,6 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not lines or lines[-1] != f"VERDICT: PASS {sha}":
         return f"final verdict line is not 'VERDICT: PASS {sha[:12]}'"
     return None
-
-
-DESKTOP_RECORD_GLOBS = (
-    "AppData/Roaming/Claude/claude-code-sessions/*/*/local_*.json",
-    "AppData/Local/ClaudeDesktopProfiles/*/desktop/claude-code-sessions/*/*/local_*.json",
-)
-
-
-def _desktop_records(home: Path | None) -> tuple[list[set[str]], set[str]]:
-    """Alias groups of the desktop session records and the file stems of the unreadable ones.
-
-    Fixed roots only, never an environment variable.
-    """
-    user = home or Path.home()
-    groups: list[set[str]] = []
-    unreadable: set[str] = set()
-    for pattern in DESKTOP_RECORD_GLOBS:
-        for path in user.glob(pattern):
-            try:
-                record = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(record, dict):
-                    raise ValueError("not a JSON object")
-            except (OSError, ValueError, RecursionError) as exc:
-                print(f"[WARN] unreadable session record {ascii(str(path))}: {type(exc).__name__}", file=sys.stderr)
-                unreadable.add(path.stem)
-                continue
-            host, cli, prior = record.get("sessionId"), record.get("cliSessionId"), record.get("priorCliSessionIds")
-            if not isinstance(host, str) or not host:
-                continue
-            transcripts = [cli, *(prior if isinstance(prior, list) else [])]
-            group = {f"{prefix}_{t}" for t in transcripts if isinstance(t, str) and t for prefix in ("local", "cli")}
-            groups.append({host, *group})
-    return groups, unreadable
-
-
-def _expand(session: str, groups: Sequence[set[str]]) -> set[str]:
-    aliases = {session}
-    while True:
-        grown = aliases.union(*(g for g in groups if g & aliases))
-        if grown == aliases:
-            return aliases
-        aliases = grown
-
-
-def same_session(left: set[str], right: set[str], home: Path | None = None) -> bool:
-    """True when some id of ``left`` names the same session as some id of ``right`` (T-IGX-321-A).
-
-    The desktop host id ``sessionId`` and the transcript ids ``cliSessionId``/``priorCliSessionIds`` (as ``local_``/
-    ``cli_``) are one session; without a record the ids are compared as strings. An unreadable record named after a
-    compared id (or an alias of one) raises ``ToolError``: the check fails instead of falling back.
-    """
-    groups, unreadable = _desktop_records(home)
-    expanded = {i: _expand(i, groups) for i in left | right}
-    if broken := sorted(unreadable & set().union(*expanded.values())):
-        raise ToolError(f"unreadable desktop session record of a compared session: {broken}")
-    return any(expanded[i] & right for i in left)
 
 
 def check_review(
@@ -1598,14 +1541,24 @@ BLOCKED_STATE_ERROR = "C6: merge state is 'BLOCKED', not CLEAN or BEHIND"
 UNSTABLE_STATE_ERROR = "C6: merge state is 'UNSTABLE', not CLEAN or BEHIND"
 
 
-def only_transient(verdict: Verdict, rollup: Sequence[dict[str, Any]]) -> bool:
+def only_transient(
+    verdict: Verdict,
+    rollup: Sequence[dict[str, Any]],
+    required: Sequence[str] = (),
+    informational: Sequence[str] = (),
+) -> bool:
     """True when waiting can clear every refusal.
 
     BLOCKED counts only next to a pending or missing required check. UNSTABLE counts only while some check (also an
-    informational one) is pending or missing and none has failed.
+    informational one) is pending or missing and none has failed; a finished ``informational`` check that is not
+    ``required`` cannot block, so its failure does not end the wait (T-IGX-322-A).
     """
     checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
-    states = {check_state(entry) for entry in rollup}
+    states = {
+        check_state(entry)
+        for entry in rollup
+        if check_state(entry) == "PENDING" or check_name(entry) not in informational or check_name(entry) in required
+    }
     unstable_open = (checks_open or "PENDING" in states) and states <= GREEN | {"PENDING"}
     return verdict.code == EXIT_FAIL and all(
         TRANSIENT_RE.fullmatch(e)
@@ -1666,7 +1619,13 @@ def run_guard(
                 if verdict.kind in ("ticket", "review_record")
                 else "squash"
             )
-            if dry_run or wait_minutes <= 0 or not only_transient(verdict, pr.get("statusCheckRollup") or []):
+            # File Exchange has no informational checks, as in C6.
+            informational = () if verdict.kind == "file_exchange" else policy.informational_checks
+            if (
+                dry_run
+                or wait_minutes <= 0
+                or not only_transient(verdict, pr.get("statusCheckRollup") or [], policy.required_checks, informational)
+            ):
                 break
             if deadline is None:
                 deadline = clock() + wait_minutes * 60
