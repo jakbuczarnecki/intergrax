@@ -23,11 +23,11 @@ Operator decision of 2026-12-07, relayed by the coordinator session
 
 ## Write set
 
-- docs/project/maintainers/qualification/enterprise_debt_register/README.md
-- docs/project/maintainers/qualification/enterprise_debt_register/SEVERITY_RATING_RUBRIC.md
-- docs/project/maintainers/qualification/enterprise_debt_register/reconciliation.json
-- docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl
-- governance/tickets/T-IGX-245-A.md
+- `docs/project/maintainers/qualification/enterprise_debt_register/README.md`
+- `docs/project/maintainers/qualification/enterprise_debt_register/SEVERITY_RATING_RUBRIC.md`
+- `docs/project/maintainers/qualification/enterprise_debt_register/reconciliation.json`
+- `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl`
+- `governance/tickets/T-IGX-245-A.md`
 
 ## Out of scope
 
