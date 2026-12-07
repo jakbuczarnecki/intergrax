@@ -72,5 +72,7 @@ def test_reexecution_is_reported_with_its_exit_code() -> None:
 def test_results_of_another_revision_are_not_carried_over() -> None:
     results = {"revision": "b" * 40, "probes": [{"probe_id": "WB01", "exit_code": 0}]}
     rows = reuse.classify_all(reuse.ROOT, reuse._git(reuse.ROOT, "rev-parse", "HEAD").stdout.strip(), results)
-    assert len(rows) == 12
+    workstreams = {f"WB{number:02d}" for number in range(1, 13)}
+    w2_items = {f"W2-{number:02d}" for number in range(1, 14)}
+    assert sorted(row["probe_id"] for row in rows) == sorted(workstreams | w2_items)
     assert all(row["disposition"] != "REEXECUTED" for row in rows)

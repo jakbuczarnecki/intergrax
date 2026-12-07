@@ -1,7 +1,7 @@
 """EC-15 / EC-17: classify reused campaign evidence and re-execute the preregistered probes.
 
-Evidence items are the preregistered workstream probes (``runs/wb*/RUN_MANIFEST.json``). Each gets
-exactly one disposition for the target revision:
+Evidence items are the preregistered workstream probes (``runs/wb*/RUN_MANIFEST.json``) and W2 item
+probes (``runs/w2-*/RUN_MANIFEST.json``). Each gets exactly one disposition for the target revision:
 
 ``REEXECUTED``             the probe ran to an exit code at the target revision.
 ``INVALIDATED``            an input of the probe changed since the recorded revision.
@@ -11,7 +11,7 @@ exactly one disposition for the target revision:
 
 Usage::
 
-    python scripts/qualification/ec_evidence_reuse.py run --out <dir>
+    python scripts/qualification/ec_evidence_reuse.py run --out <dir> [--only <probe-id prefix>]
     python scripts/qualification/ec_evidence_reuse.py classify [--results <dir>/results.json]
 """
 
@@ -30,6 +30,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = Path("docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs")
+
+PROBE_DIRS = ("wb*", "w2-*")
 
 # A probe imports arbitrary product code, so any change under these roots counts as an input change.
 INPUT_ROOTS = ("intergrax", "agents", "applications", "tests", "scripts", "pyproject.toml", "uv.lock", "pytest.ini")
@@ -51,7 +53,8 @@ def command_sha256(command: str) -> str:
 
 def load_probes(root: Path = ROOT) -> list[Probe]:
     probes = []
-    for path in sorted((root / RUNS).glob("wb*/RUN_MANIFEST.json")):
+    paths = [path for pattern in PROBE_DIRS for path in sorted((root / RUNS).glob(f"{pattern}/RUN_MANIFEST.json"))]
+    for path in paths:
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         probes.append(
             Probe(
@@ -137,13 +140,16 @@ def classify_all(root: Path, target: str, results: dict[str, object] | None = No
     return rows
 
 
-def run_probes(root: Path, out: Path, timeout: int = 1200) -> dict[str, object]:
-    """Execute every probe's preregistered command at HEAD and write ``results.json``."""
+def run_probes(root: Path, out: Path, timeout: int = 1200, only: str = "") -> dict[str, object]:
+    """Execute the preregistered command of each selected probe at HEAD and write ``results.json``."""
+    probes = [probe for probe in load_probes(root) if probe.probe_id.startswith(only.upper())]
+    if not probes:
+        raise RuntimeError(f"no probe id starts with {only!r}")
     out.mkdir(parents=True, exist_ok=True)
     if _git(root, "status", "--porcelain").stdout.strip():
         raise RuntimeError("working tree differs from HEAD; evidence would not name a revision")
     results: list[dict[str, object]] = []
-    for probe in load_probes(root):
+    for probe in probes:
         args = shlex.split(probe.command)
         args = [*args[:2], "--frozen", "--no-sync", *args[2:]]
         log = out / f"{probe.probe_id.lower()}.log"
@@ -181,14 +187,16 @@ def run_probes(root: Path, out: Path, timeout: int = 1200) -> dict[str, object]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("run").add_argument("--out", type=Path, required=True)
+    run_parser = commands.add_parser("run")
+    run_parser.add_argument("--out", type=Path, required=True)
+    run_parser.add_argument("--only", default="", help="probe-id prefix, e.g. W2 or WB07")
     classify_parser = commands.add_parser("classify")
     classify_parser.add_argument("--results", type=Path)
     classify_parser.add_argument("--target", default="HEAD")
     args = parser.parse_args(argv)
 
     if args.command == "run":
-        record = run_probes(ROOT, args.out)
+        record = run_probes(ROOT, args.out, only=args.only)
         return 0 if all(item["exit_code"] == 0 for item in record["probes"]) else 1  # type: ignore[union-attr]
     target = _git(ROOT, "rev-parse", args.target).stdout.strip()
     results = json.loads(args.results.read_text(encoding="utf-8")) if args.results else None

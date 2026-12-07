@@ -1,0 +1,9 @@
+{
+  "item": "EQO-W2-02",
+  "source": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_W2_TRAIN_VERIFICATION.md",
+  "evidence_pin": "784eaef8d87da576dcc98eeb52d999ac18050c32",
+  "environment_fingerprint": "Windows-AMD64-py3.12.11",
+  "pytest_command": "uv run pytest tests/unit/runtime/architecture/test_faudit_remediation.py tests/unit/runtime/architecture/test_wa_boundary_inversion_gate.py tests/unit/agents/test_wa_agent_import_rule.py -q --tb=line",
+  "pytest_command_sha256": "746d8f860584112330c87489f325a020fc7eba07d19490c8f39918ed206e3318",
+  "finding_ids": []
+}
