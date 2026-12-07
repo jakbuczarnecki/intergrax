@@ -53,12 +53,17 @@ in_progress
 - No operator release of a stuck pending operation.
 - Existing on `development`, outside this ticket: the STATE-X closed-world gate reports
   `agent_design_search/sqlite_experience_store.py` as an unclassified durable mechanism.
+- EBH-5 SQLite accountability (`test_ebh_5_proof_integrity_gates.py`,
+  `test_ebh_5_l2_integrity_gates.py`) already fails for five files not in this change;
+  `promotion_approvals.py` and `promotion_registration.py` add two entries. The annex registry is
+  in `tests/qualification/ebh_5/`, outside the mandate paths.
 
 ## Verification
 
 - `uv run pytest tests/unit/runtime/adaptive tests/integration/runtime/adaptive
   tests/acceptance/adaptive` with the adaptive application, debug router and two architecture
-  tests: 911 passed.
+  tests: 911 passed; after merging `development`, unit and integration adaptive: 804 passed.
+- EBH-5 gates above: 22 passed, 2 failed (listed under residuals).
 - `uv run ruff check` and `ruff format` on the write set: clean.
 
 ## Review
