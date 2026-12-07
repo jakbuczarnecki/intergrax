@@ -1,4 +1,4 @@
-"""T-IGX-043-J plugin contract gates (NT-PLG-02-2, NT-PLG-07-1).
+"""T-IGX-043-J plugin contract gates (NT-PLG-02-2, NT-PLG-06-1, NT-PLG-07-1).
 
 NT-PLG-01-1 and NT-PLG-02-1 are covered by existing tests (see the ticket).
 """
@@ -10,8 +10,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from intergrax.integrations.providers.layout import provider_category_keys
+from intergrax.skills.registry import catalog as skill_catalog
+from intergrax.skills.registry.bootstrap import register_default_skills
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import catalog
+from intergrax.tools.registry.bootstrap import register_default_tools
 from intergrax.tools.registry.factory import (
     ToolBundleManifestViolation,
     build_registry_from_profile,
@@ -139,3 +143,69 @@ def test_nt_plg_07_1_replacing_another_bundles_tool_is_refused(
             _bundle("a_owner", ("owned.tool",), ("owned.tool",)),
             _bundle("b_thief", ("mine.tool",), ("mine.tool", "owned.tool")),
         )
+
+
+# NT-PLG-06-1: the inventory is the tool and skill bundle catalogs plus the
+# integration ``layout`` map. No separate MCP package tree exists.
+_TOOL_DIR_BUNDLE_IDS = {"context_tool": "context", "skill_tool": "skill"}
+# Not in ``layout``; named here so that no further package can go unlisted.
+_INTEGRATION_OUTSIDE_LAYOUT = frozenset(
+    {
+        "delegated_execution/subprocess",
+        "document_store/postgresql",
+        "graph_store/arangodb",
+        "graph_store/neptune",
+        "graph_store/orientdb",
+        "http_client/allowlist",
+        "llm_guardrail/bundles",  # shared helpers, not a provider
+    }
+)
+
+
+def _package_dirs(root: Path, depth: int) -> set[str]:
+    return {
+        "/".join(file.relative_to(root).parts[:depth])
+        for file in root.rglob("*.py")
+        if len(file.relative_to(root).parts) > depth
+    }
+
+
+def _package_inventory() -> dict[str, set[str]]:
+    register_default_tools()
+    register_default_skills()
+    integrations = {f"{category}/{slug}" for slug, category in provider_category_keys()}
+    return {
+        "tools/providers": {entry.bundle_id for entry in catalog.iter_bundles()},
+        "skills/providers": {entry.bundle_id for entry in skill_catalog.iter_bundles()},
+        "integrations/providers": integrations | _INTEGRATION_OUTSIDE_LAYOUT,
+    }
+
+
+def _missing_from_inventory(root: Path, inventory: dict[str, set[str]]) -> list[str]:
+    missing: list[str] = []
+    for tree, known in inventory.items():
+        depth = 2 if tree.startswith("integrations") else 1
+        for package in _package_dirs(root / tree, depth):
+            if _TOOL_DIR_BUNDLE_IDS.get(package, package) not in known:
+                missing.append(f"{tree}/{package}")
+    return sorted(missing)
+
+
+def test_nt_plg_06_1_every_package_is_in_the_inventory() -> None:
+    assert _missing_from_inventory(_REPO / "intergrax", _package_inventory()) == []
+
+
+def test_nt_plg_06_1_gate_detects_unlisted_package(tmp_path: Path) -> None:
+    for package in (
+        "tools/providers/seeded_tool",
+        "skills/providers/seeded_skill",
+        "integrations/providers/crm/seeded",
+    ):
+        folder = tmp_path / package
+        folder.mkdir(parents=True)
+        (folder / "bundle.py").write_text("", encoding="utf-8")
+    assert _missing_from_inventory(tmp_path, _package_inventory()) == [
+        "integrations/providers/crm/seeded",
+        "skills/providers/seeded_skill",
+        "tools/providers/seeded_tool",
+    ]
