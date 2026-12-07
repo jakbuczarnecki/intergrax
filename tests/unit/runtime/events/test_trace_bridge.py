@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -13,16 +12,15 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.runtime.events.phase_coverage import phase_for_event
-from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.payload_registry import assert_canonical_production_runtime_event_payload
 from intergrax.runtime.events.payloads import GraphNodePayloadV1, TraceBridgePayloadV1
+from intergrax.runtime.events.phase_coverage import phase_for_event
+from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.events.schema_guard import assert_runtime_event_schema
 from intergrax.runtime.events.trace_bridge import (
     trace_bridge_subject_from_tags,
     trace_event_to_runtime_event,
 )
-from intergrax.runtime.nexus.tracing.steps.step_finished import RuntimeStepFinishedDiagV1
-from intergrax.runtime.nexus.tracing.steps.step_started import RuntimeStepStartedDiagV1
 from intergrax.runtime.nexus.tracing.adapters.core_llm_call_recorded import CoreLLMCallRecordedDiagV1
 from intergrax.runtime.nexus.tracing.adapters.llm_routing_attempt import (
     LLMRoutingAttemptDiagV1,
@@ -31,6 +29,8 @@ from intergrax.runtime.nexus.tracing.adapters.llm_routing_attempt import (
 from intergrax.runtime.nexus.tracing.adapters.model_catalog_miss import (
     ModelCatalogMissTraceDiagV1,
 )
+from intergrax.runtime.nexus.tracing.steps.step_finished import RuntimeStepFinishedDiagV1
+from intergrax.runtime.nexus.tracing.steps.step_started import RuntimeStepStartedDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 from intergrax.runtime.task.task import Task, TaskState
 
@@ -178,8 +178,10 @@ def test_trace_bridge_maps_llm_routing_attempt_schema() -> None:
         payload_schema_id=LLMRoutingAttemptDiagV1.schema_id(),
         payload_dict=payload,
     )
-    assert event.event_type == RuntimeEventType.LLM_CALL
-    assert event.payload["model"] == "gpt-4o"
+    assert event.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert event.event_kind == "platform.diagnostic.trace"
+    assert_runtime_event_schema(event)
+    assert event.payload["trace_payload"]["model"] == "gpt-4o"
 
 
 def test_trace_bridge_maps_llm_routing_rule_schema() -> None:
@@ -212,8 +214,10 @@ def test_trace_bridge_maps_llm_routing_rule_schema() -> None:
         payload_schema_id=LLMRoutingRuleDiagV1.schema_id(),
         payload_dict=payload,
     )
-    assert event.event_type == RuntimeEventType.LLM_CALL
-    assert event.payload["model"] == "meta-llama/Llama-3.1-8B"
+    assert event.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert event.event_kind == "platform.diagnostic.trace"
+    assert_runtime_event_schema(event)
+    assert event.payload["trace_payload"]["model"] == "meta-llama/Llama-3.1-8B"
 
 
 def test_trace_bridge_maps_llm_catalog_miss_schema() -> None:
@@ -245,9 +249,11 @@ def test_trace_bridge_maps_llm_catalog_miss_schema() -> None:
         payload_schema_id=ModelCatalogMissTraceDiagV1.schema_id(),
         payload_dict=payload,
     )
-    assert event.event_type == RuntimeEventType.LLM_CALL
-    assert event.payload["model"] == "vendor/unknown"
-    assert event.payload["resolution_tier"] == "fallback_default"
+    assert event.event_type == RuntimeEventType.DOMAIN_SIGNAL
+    assert event.event_kind == "platform.diagnostic.trace"
+    assert_runtime_event_schema(event)
+    assert event.payload["trace_payload"]["model_id"] == "vendor/unknown"
+    assert event.payload["trace_payload"]["resolution_tier"] == "fallback_default"
 
 
 def test_trace_bridge_ignores_noncanonical_task_id_tag() -> None:
@@ -297,14 +303,7 @@ def test_trace_bridge_rejects_malformed_supplied_run_id() -> None:
 
 
 def test_trace_bridge_does_not_mint_task_id_from_malformed_tag() -> None:
-    task_id, run_id, attempt_id, execution_id = _trace_identity()
-    task = Task(
-        task_id=task_id,
-        tenant_id="tenant",
-        user_id="user",
-        agent_id="agent",
-        message="q",
-    )
+    _, run_id, attempt_id, execution_id = _trace_identity()
     trace = TraceEvent(
         event_id="malformed-task",
         run_id=run_id,

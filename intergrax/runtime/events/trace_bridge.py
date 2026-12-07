@@ -31,7 +31,6 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.structured_json_value import JsonObject
 from intergrax.contracts.tracing import TraceEvent, TraceLevel
-from intergrax.llm_adapters.registry.catalog_miss_diag import ModelCatalogMissDiagV1
 from intergrax.runtime.events.payload_registry import merge_payload_envelope
 from intergrax.runtime.events.payloads import (
     GraphNodePayloadV1,
@@ -55,8 +54,6 @@ _DIAG_RUNTIME_STEP_FINISHED = "intergrax.diag.runtime.step_finished"
 _DIAG_RUNTIME_STEP_FAILED = "intergrax.diag.runtime.step_failed"
 _CORE_LLM_CALL_SCHEMA = "intergrax.diag.engine.core_llm.call_recorded"
 _CORE_LLM_RETURNED_SCHEMA = "intergrax.diag.engine.core_llm.adapter_returned"
-_CORE_LLM_ROUTING_ATTEMPT_SCHEMA = "intergrax.diag.engine.core_llm.routing_attempt"
-_CORE_LLM_ROUTING_RULE_SCHEMA = "intergrax.diag.engine.core_llm.routing_rule"
 
 TraceBridgeSubject = Union[Task, "TraceBridgeSubjectView"]
 
@@ -93,8 +90,6 @@ def _trace_tag_agent_id(trace: TraceEvent, subject: TraceBridgeSubject) -> str |
     return None
 
 
-_CORE_LLM_CATALOG_MISS_SCHEMA = ModelCatalogMissDiagV1.schema_id
-
 _TOOL_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
     "tool_invocation_start": RuntimeEventType.TOOL_REQUESTED,
     "tool_invocation_end": RuntimeEventType.TOOL_COMPLETED,
@@ -108,7 +103,6 @@ _DIAGNOSTIC_TRACE_EVENT_KIND = "platform.diagnostic.trace"
 
 _CRITIC_STEP_TO_EVENT: dict[str, RuntimeEventType] = {
     "critic.l0_failed": RuntimeEventType.VALIDATION_FAILED,
-    "critic.l1_judge": RuntimeEventType.LLM_CALL,
     "critic.trajectory": RuntimeEventType.STEP_COMPLETED,
     _CRITIC_STEP_EVALUATOR_LOOP: RuntimeEventType.STEP_COMPLETED,
     "critic.final_verdict": RuntimeEventType.VALIDATION_STARTED,
@@ -267,13 +261,8 @@ def _resolve_event_type_from_trace(
         event_type = _GRAPH_STEP_TO_EVENT[trace.step]
     elif schema_id == _DIAG_GRAPH_NODE_V1 and trace.step in _GRAPH_STEP_TO_EVENT:
         event_type = _GRAPH_STEP_TO_EVENT[trace.step]
-    elif schema_id in {
-        _CORE_LLM_CALL_SCHEMA,
-        _CORE_LLM_RETURNED_SCHEMA,
-        _CORE_LLM_ROUTING_ATTEMPT_SCHEMA,
-        _CORE_LLM_ROUTING_RULE_SCHEMA,
-        _CORE_LLM_CATALOG_MISS_SCHEMA,
-    }:
+    # LLM_CALL means a model was invoked; routing, catalog and judge diagnostics stay signals.
+    elif schema_id in {_CORE_LLM_CALL_SCHEMA, _CORE_LLM_RETURNED_SCHEMA}:
         event_type = RuntimeEventType.LLM_CALL
     elif trace.step == "core_llm" and "finish_reason" in payload:
         event_type = RuntimeEventType.LLM_CALL
@@ -407,12 +396,6 @@ def _attach_typed_bridge_payload(
             "total_tokens": typed.total_tokens,
             "finish_reason": typed.finish_reason,
         }
-        resolution_tier = extra_payload.get("resolution_tier")
-        if resolution_tier:
-            promote_fields["resolution_tier"] = str(resolution_tier)
-        resolved_tokens = extra_payload.get("resolved_tokens")
-        if resolved_tokens is not None:
-            promote_fields["resolved_tokens"] = int(resolved_tokens)
         return merge_payload_envelope(
             base,
             typed,
