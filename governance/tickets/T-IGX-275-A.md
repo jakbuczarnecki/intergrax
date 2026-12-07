@@ -1,7 +1,10 @@
-# T-IGX-236-A | AHE W1 and W2-B01 decision package and register status
+# T-IGX-275-A | AHE W1 and W2-B01 decision package and register status
 
 Mandate: governance/mandates/M-004.yaml
 Implementer session: local_2d444bf3-5ad6-47ba-a147-d4f175d43f80
+
+Renumbered from T-IGX-236-A, which PR 1091 also uses. Merge commit `ca9452863` (PR 1096) keeps the old `Ref:` trailer;
+that reference means this ticket.
 
 ## Scope
 
@@ -15,14 +18,17 @@ review, no merge, no acceptance, certification or disposition.
 
 ## Lifecycle state
 
-in_review
+quality_gate
 
 ## Write set
 
-- `governance/tickets/T-IGX-236-A.md`
+- `governance/tickets/T-IGX-275-A.md`
 - `docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md`
 - `docs/project/maintainers/qualification/ahe_w1/W1_W2B01_DECISION_PACKAGE.md`
 
 ## Review
 
 pending
+
+Review: PASS @ ed1fb43c0364a72ef0f2c49873fb0ead9aa0709b
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b

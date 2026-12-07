@@ -60,7 +60,7 @@ Process record:
 | Commit `96079e5459e19fe7160735f1ceae82c579372bb3` | Carries a prohibited `Co-authored-by` AI-tool trailer; HISTORICAL_METADATA_NONCOMPLIANCE / DISPOSITION_PENDING; not covered by the F-AHE-01 waiver | Accept or reject as historical noncompliance (history is not rewritten) |
 | PR 865, PR 879 | Merged before required replay (FAIL stands) | Disposition (AUD-12) |
 | Commits entered through `d20a3eac1` | Gate-coverage accounting open | Disposition |
-| PRs 1064, 1065, 1069 | Merged before a review was recorded. T-IGX-231-A and T-IGX-233-A hold a PASS; T-IGX-230-A (the W1 gap closure) and T-IGX-232-A are still pending at `42eb59147` | Require the T-IGX-230-A review record before a W1 decision |
+| PRs 1064, 1065, 1069 | Merged before a review was recorded. T-IGX-230-A, 231-A, 232-A and 233-A now each hold an independent review PASS (the 230-A and 232-A records came with PRs 1093 and 1094) | None for the review records |
 
 ## 5. Test and CI results
 
