@@ -52,6 +52,8 @@ plan_approved
 
 ## Checkpoint
 
+**II-W0-C-M005-BINDING-PROPOSAL-01 (2026-12-07):** Proposed reading of the S2 / gate block of this ticket (U-01) and of the FOUNDATION-ACCEPTED record location (U-10): decisions D5 and D7 of [INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md](../../docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md). In force only after the Operator merges the publication of M-005. This note records no approval and changes no digest, approval, write set or lifecycle state.
+
 **II-W0-C-OWNER-ACCEPTANCES-01 (2026-12-04):** Affected-owner acceptances of proposal §9.5 rows 4-11 and Operator digest approval recorded. **Operator chat statements (exact, 2026-12-04):** earlier „Ja pełnię wszystkie role, przygotuj briefy”; then, at 2026-12-04T09:43:08+01:00, „Akceptuję automatycznie wszystkie rekomendowane opcje. Możesz to oznaczyć jako moją akceptację wszystkich wymaganych zgód.” **Interpretation:** the Operator, declaring that they hold all domain roles named in R0, adopted the proposed statements R0 and R4-R11 verbatim as their owner acceptances; each acceptance carries the scope limits stated in its brief ("not accepted" parts). Source of the statements: owner acceptance briefs (session artifact `.tmp/session/II-ORCH-20261204/079F/OWNER_ACCEPTANCE_BRIEFS.md`, not a tracked record). Accepted statements (verbatim, Polish):
 
 - R0 (role declaration): „Oświadczam, że pełnię role: EQO owner, ARCH-FREEZE/AF owner, governance, Roadmap authority, SFX owner i SEF owner dla akceptacji §9.5 wierszy 4–11 propozycji II-W0-06; nie dotyczy wierszy 1–3 (W0-B).”

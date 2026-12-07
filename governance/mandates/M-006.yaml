@@ -1,0 +1,33 @@
+schema: intergrax.mandate.v1
+id: M-006
+requirements:
+  - path: governance/tickets/plans/PLAN_T-IGX-150-A.md
+    version: "78e10d66a3645d158d1c7062e3b0ac2923056b3c"
+product_scope: >-
+  T-IGX-150-A only: exactly the changes of PLAN_T-IGX-150-A (digest
+  467c8093e4521bfd57af93bb4e42f480b8d838e942d0ef9573db7962a161e846): the p03 git reader enables core.longpaths; the
+  gate-governance-tier job and its local mirror sync the existing vector-qdrant extra; the tests of the plan. Every
+  RED/GREEN and acceptance criterion of the plan (including a green full workflow_dispatch run before closed) and the
+  independent review stay. Not covered: any other job, pyproject.toml or uv.lock, any predicate or baseline change, the
+  II-W0-05 candidate freeze, G6. The merge of its pull request is the Operator's.
+allowed_paths:
+  - "testing_support/change_safety/evidence/p0[3].py"  # glob form of one exact file
+  - "tests/qualification/evol_x/gates/test_evol_x_p03_integrit[y].py"  # glob form of one exact file
+  - ".github/workflows/unit-tests.ym[l]"  # glob form of one exact file
+  - "tests/unit/runtime/architecture/test_unit_certification_environment_contrac[t].py"  # glob form of one exact file
+  - "scripts/ci/run_regression_gate_c[i].py"  # glob form of one exact file
+  - "governance/tickets/T-IGX-150-[A].md"  # glob form of one exact file
+excluded_paths:
+  - governance/tickets/plans/PLAN_T-IGX-150-A.md
+operations: [implement, test, push, open_pr]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    Existing plan, environment, test and concurrency limits. No paid overage, new vendor or extra service without a
+    separate Operator decision. Process limit only.
+valid_from: "2026-12-07"
+valid_until: "2027-06-30"
+authorization:
+  by: Operator
+  decided_at: "2026-12-07T15:56:08+01:00"
+  statement: "On 2026-12-07 15:56:08 +01:00 the Operator authorized in chat the scope of T-IGX-150-A (decision D11 of docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md). This mandate is effective only by the Operator's own merge of the pull request that publishes it; before that it authorizes nothing. Publication starts no work. No agent may extend or amend it."
