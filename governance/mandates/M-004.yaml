@@ -71,6 +71,17 @@ excluded_paths:
   - docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md
   - docs/project/capabilities/architecture/INTEGRAX_INTELLIGENCE.md
   - governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md
+  - tests/unit/governance/  # elevated gate tests; no INTELLIGENCE-X result needs them
+  # Roadmaps of other programs outside the II-W0-05 and II-W0-06 write sets
+  - docs/project/maintainers/plans/DEVELOPER_EXPERIENCE_AND_ADOPTION_ROADMAP.md
+  - docs/project/maintainers/plans/PLATFORM_PLUGIN_ENTERPRISE_ROADMAP.md
+  - docs/project/maintainers/plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md
+  - docs/project/overview/*ROADMAP*.md
+  - docs/project/maintainers/qualification/scenario_factory_x/r2/SFX_R2_COMMERCIALIZATION_ROADMAP.md
+  - docs/project/maintainers/qualification/platform_domain_completeness/PDC_ROADMAP_CLOSURE_TEXT.md
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_A_REM_REMAINING_EXECUTION_ROADMAP.md
+  - docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/orchestration/EQO_ROADMAP_REMAINING.md
+  - governance/tickets/plans/AHE_ROADMAP_EXECUTION_PLAN.md
   # Requirement documents of the other published mandates
   - docs/*ARCH_FREEZE*
   - docs/*arch_freeze_program/*

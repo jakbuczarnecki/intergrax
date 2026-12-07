@@ -3,7 +3,7 @@
 **Status: PROPOSED.** The decisions below are accepted only by the Operator's personal merge of the pull request that
 publishes this record together with [`governance/mandates/M-004.yaml`](../../../../../governance/mandates/M-004.yaml).
 Before that merge nothing here is decided and nothing is authorized. Publication does not start the campaign: starting
-execution is a separate Operator instruction to a separate session.
+execution is a separate Operator instruction.
 
 The Operator ordered the preparation of this package in chat on 2026-12-07 15:17:41 +01:00. That order is not an
 acceptance of D1-D10.
@@ -93,3 +93,13 @@ changes of requirements or of the mandate. Routine technical decisions inside th
    `.github/` and `scripts/ci/`, which M-004 does not cover. It needs its own Operator authorization.
 2. II-W0-06 depends on II-W0-05.
 3. Executable W1 additionally needs formal ARCH-FREEZE closure and `GATE-II-ENTRY`.
+4. Mandate coverage does not make a path agent-mergeable. `README.md`, `testing_support/`, `pyproject.toml`,
+   `uv.lock` and `governance/tickets/plans/SFX-MASTER-PLAN.md` / `ASF-SEF-MASTER-PLAN.md` (II-W0-06 rows 3-4) stay
+   default-deny in `governance/merge_policy/protected_paths.yaml`: a pull request touching them needs an Operator merge.
+
+## What can start after activation
+
+- Migration of `T-IGX-079-E` and `T-IGX-079-F` to the mandate (`Mandate:`, `Implementer session:`, `## Write set`,
+  `## Review`; history stays recorded), and independent documentation preparation (MP section 4.2).
+- The read-only II-W1-01 baseline candidate (DEC-21, `T-IGX-079-G`); its recorded authority state (U-04) is still to
+  be reconciled.
