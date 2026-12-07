@@ -106,8 +106,48 @@ def compose_strict_post_run_governance_binding(
     )
 
 
+def compose_strict_post_run_governance_from_settings(
+    settings: GovernedContractorBackendSettings,
+    *,
+    tenant_id: str,
+    trace_db_path: Path | None,
+) -> tuple[PostRunGovernanceBinding, Path]:
+    """Binding plus the trace database the host loop must write; anything missing raises."""
+    configured_trace = settings.post_run_governance_trace_db_path
+    if trace_db_path is not None and configured_trace is not None and trace_db_path != configured_trace:
+        raise ValueError("strict post-run governance rejects two different trace_db_path values")
+    resolved_trace = trace_db_path or configured_trace
+    run_record_db_path = settings.post_run_governance_run_record_db_path
+    metrics_db_path = settings.post_run_governance_metrics_db_path
+    replay_policy_config = settings.post_run_replay_policy_config
+    history_policy_config = settings.post_run_history_policy_config
+    if resolved_trace is None:
+        raise ValueError("strict post-run governance requires trace_db_path")
+    if run_record_db_path is None:
+        raise ValueError("strict post-run governance requires settings.post_run_governance_run_record_db_path")
+    if metrics_db_path is None:
+        raise ValueError("strict post-run governance requires settings.post_run_governance_metrics_db_path")
+    if replay_policy_config is None:
+        raise ValueError("strict post-run governance requires settings.post_run_replay_policy_config")
+    if history_policy_config is None:
+        raise ValueError("strict post-run governance requires settings.post_run_history_policy_config")
+    binding = compose_strict_post_run_governance_binding(
+        settings,
+        tenant_id=tenant_id,
+        paths=StrictPostRunGovernancePaths(
+            trace_db_path=resolved_trace,
+            run_record_db_path=run_record_db_path,
+            metrics_db_path=metrics_db_path,
+        ),
+        replay_policy_config=replay_policy_config,
+        history_policy_config=history_policy_config,
+    )
+    return binding, resolved_trace
+
+
 __all__ = [
     "STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW",
     "StrictPostRunGovernancePaths",
     "compose_strict_post_run_governance_binding",
+    "compose_strict_post_run_governance_from_settings",
 ]

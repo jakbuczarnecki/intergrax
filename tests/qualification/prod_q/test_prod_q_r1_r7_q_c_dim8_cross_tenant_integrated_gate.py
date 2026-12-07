@@ -4,19 +4,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from starlette.testclient import TestClient
-
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.host.strict_production_serving import (
-    create_governed_contractor_strict_production_asgi_app,
-)
 from intergrax.agent_distribution.control_plane_governance import (
     StaticApplicationEnvironmentTenantResolver,
     authorize_scoped_control_plane_mutation,
@@ -47,23 +40,25 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
-from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from starlette.testclient import TestClient
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
-)
-from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
-    with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     assert_identity_continuity,
     load_d4_launcher_module,
     repo_root,
+)
+from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
+    with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
     _QUAL_USER,
@@ -79,6 +74,11 @@ from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _ENV,
     _ac3_revision_bound_strict_external_work_host_manifest,
     _activation_request,
+)
+
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.host.strict_production_serving import (
+    create_governed_contractor_strict_production_asgi_app,
 )
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
@@ -182,18 +182,10 @@ def _serving_snapshot(
 ) -> CrossTenantServingSnapshot:
     serving = stores.serving_store.get_serving_record(_APP, _ENV)
     revisions = stores.revision_store.list_revisions_for_environment(_APP, _ENV)
-    active_ids = tuple(
-        r.runtime_revision_id
-        for r in revisions
-        if r.revision_state is RuntimeRevisionState.ACTIVE
-    )
+    active_ids = tuple(r.runtime_revision_id for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE)
     return CrossTenantServingSnapshot(
-        traffic_revision_id=(
-            serving.traffic_serving_revision_id if serving is not None else None
-        ),
-        serving_pointer_revision=(
-            serving.serving_pointer_revision if serving is not None else 0
-        ),
+        traffic_revision_id=(serving.traffic_serving_revision_id if serving is not None else None),
+        serving_pointer_revision=(serving.serving_pointer_revision if serving is not None else 0),
         active_revision_ids=active_ids,
         physical_unit_count=_physical_unit_count(adapter),
         handoff_present=handoff_present,
@@ -284,9 +276,7 @@ def _open_tenant_b_serving_session(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=d4._composition_builder(tmp_path),
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -345,7 +335,7 @@ def test_c_dim8_01_valid_tenant_b_activation_serving_and_http_execution(
         assert snap.active_revision_ids == (revision_id,)
         assert snap.physical_unit_count >= 1
 
-        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (  # noqa: E501
             _test_policy_bundle,
         )
 
@@ -360,6 +350,7 @@ def test_c_dim8_01_valid_tenant_b_activation_serving_and_http_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_execution_tenant,
                 wrong_tenant_id=_TENANT_A,
@@ -417,9 +408,7 @@ def test_c_dim8_02_tenant_a_cannot_activate_tenant_b_environment(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle, locator, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -502,9 +491,7 @@ def test_c_dim8_03_serving_environment_scope_mismatch_rejected(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (bundle_env.application_id, bundle_env.application_environment_id),
-        ),
+        serving_reconciliation_targets=((bundle_env.application_id, bundle_env.application_environment_id),),
     ) as lifecycle:
         stores = lifecycle.composition.agent_platform_runtime.stores
         before_ac3 = _serving_snapshot(stores, adapter, handoff_present=False)
@@ -564,7 +551,7 @@ def test_c_dim8_04_cross_tenant_http_denied_before_inner_execution(
     inner_mock = AsyncMock(return_value=_completed_task_result())
     colocated_mock = AsyncMock()
     try:
-        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (
+        from applications.governed_contractor_application.tests.host.test_gr6_wire_production_decision_governance import (  # noqa: E501
             _test_policy_bundle,
         )
 
@@ -579,6 +566,7 @@ def test_c_dim8_04_cross_tenant_http_denied_before_inner_execution(
                     include_task_control=False,
                     default_agent_id="search",
                     runtime_policy_bundle=_test_policy_bundle(),
+                    **strict_post_run_governance_settings_fields(tmp_path),
                 ),
                 execution_tenant_id=authoritative_execution_tenant,
                 wrong_tenant_id=_TENANT_A,
@@ -646,9 +634,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
         missing_file_policy="empty",
         provider_invocation_db=storage.provider_invocation_db,
         composition_builder=composition_builder,
-        serving_reconciliation_targets=(
-            (environment.application_id, environment.application_environment_id),
-        ),
+        serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
     ) as lifecycle:
         bundle_baseline, locator_baseline, *_rest = d4._qualified_canonical_bundle(
             tmp_path,
@@ -720,6 +706,7 @@ def test_c_dim8_05_isolation_after_denial_preserves_legitimate_serving(
                 include_task_control=False,
                 default_agent_id="search",
                 runtime_policy_bundle=_test_policy_bundle(),
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=authoritative_execution_tenant,
             wrong_tenant_id=_TENANT_A,

@@ -113,6 +113,9 @@ from governed_contractor_application.host.strict_external_work_host_wiring impor
     attach_sanctioned_external_work_to_host_runtime,
     build_strict_external_work_host_session_resources,
 )
+from governed_contractor_application.host.strict_post_run_governance_composition import (
+    compose_strict_post_run_governance_from_settings,
+)
 from governed_contractor_application.host.strict_sanctioned_external_work_registry_projection import (
     reproject_registry_with_strict_sanctioned_external_work,
 )
@@ -345,6 +348,16 @@ def create_governed_contractor_backend_app(
         env,
         integration_profile=env.integration_profile,
     )
+    post_run_governance = None
+    if external_work_session_resources is not None and strict_serving_tenant_binding is not None:
+        try:
+            post_run_governance, trace_db_path = compose_strict_post_run_governance_from_settings(
+                settings,
+                tenant_id=strict_serving_tenant_binding.authoritative_execution_tenant_id,
+                trace_db_path=trace_db_path,
+            )
+        except ValueError as exc:
+            raise HarnessHostOrchestrationTopologyReliabilityCompositionError(str(exc)) from exc
     runtime = build_harness_host_runtime(
         manifest_for_runtime,
         env,
@@ -378,6 +391,7 @@ def create_governed_contractor_backend_app(
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        post_run_governance=post_run_governance,
     )
     host_execution = runtime.execution
     if process_composition is not None and process_composition.serving_runtime_handoff is not None:

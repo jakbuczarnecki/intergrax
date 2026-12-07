@@ -14,6 +14,7 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `uv run pytest tests/unit/runtime/governance/test_post_run_governance_binding.py`
 - `uv run pytest tests/unit/runtime/replay/test_execution_policy_block.py`
 - `uv run pytest tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
+- `uv run pytest applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py`
 
 ## Write set
 
@@ -34,6 +35,19 @@ SQLite `RunRecordStore` and `ReplayArtifactStore` with STATE-X classification.
 - `intergrax/runtime/execution/environment_orchestration_materialization.py`
 - `intergrax/applications/_shared/harness_host_runtime.py`
 - `tests/unit/runtime/execution/test_post_run_governance_host_passthrough.py`
+- `applications/governed_contractor_application/host/factory.py`
+- `applications/governed_contractor_application/host/settings.py`
+- `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py`
+- `tests/qualification/prod_q/_prod_q_strict_external_work_provider_qualification_config.py`
+- `tests/qualification/prod_q/_prod_q_strict_http_invocation_identity_support.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim10_asgi_runtime_identity_continuity_gate.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim13_strict_process_restart_recovery_gate.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim14_stale_physical_unit_fail_closed_gate.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py`
+- `tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_a_cross_tenant_strict.py`
+- `tests/unit/applications/governed_contractor/test_prod_q_r1_r5_strict_gca_startup.py`
+- `tests/unit/applications/governed_contractor/test_prod_q_r1_r6_strict_gca_lifecycle.py`
 
 ## Lifecycle state
 
@@ -43,8 +57,12 @@ in_progress
 
 Done: fail-closed `PostRunGovernanceBinding` in the Nexus loop and UAEP path (EC-06); opt-in
 `ExecutionPolicyConfig.block_on_breach` (default off, no default thresholds).
-Open: (1) strict GCA host composition (EC-05/07); (3) authenticated STRICT `external_contractor.adapt`,
-smoke 3/3, end-to-end `handle_task` coverage; (4) check whether a BLOCKED result still carries answer text.
+Done: strict serving GCA with sanctioned external work composes the binding from explicit settings and
+hands it to the host loop (EC-05/07 wiring); other hosts are unchanged.
+Open: (3) authenticated STRICT `external_contractor.adapt` fails before post-run governance: the strict
+agent injection never receives a `GovernanceService` (`strict_sanctioned_external_work_registry_projection.py`),
+so `RuntimeContext.build` raises and the request returns `CriticalEventDeliveryError`; smoke 3/3,
+end-to-end `handle_task` coverage; (4) check whether a BLOCKED result still carries answer text.
 Note: step-based thresholds are rejected by the binding; verify that `fail_on_answer_change` can actually
 breach on the strict path before claiming the thresholds row.
 Pre-existing, not caused here: `test_uaep_agent_decision_deny_blocks_subsequent_protected_step` fails with

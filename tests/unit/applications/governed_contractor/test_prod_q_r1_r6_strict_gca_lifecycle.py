@@ -41,6 +41,7 @@ from testing_support.host_fixture_wiring import (
     install_host_llm_stub,
 )
 from tests.qualification.prod_q._prod_q_strict_external_work_provider_qualification_config import (
+    strict_post_run_governance_settings_fields,
     with_qualified_strict_external_work_provider_pin,
 )
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import (
@@ -178,6 +179,7 @@ def _qualification_governed_contractor_settings(
                 include_interaction_routes=False,
                 include_task_control=False,
                 runtime_policy_bundle=_test_policy_bundle(),  # type: ignore[arg-type]
+                **strict_post_run_governance_settings_fields(tmp_path),
             ),
             execution_tenant_id=_GCA_ENV,
         ),

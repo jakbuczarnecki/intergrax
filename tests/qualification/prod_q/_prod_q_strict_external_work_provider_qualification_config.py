@@ -8,7 +8,12 @@ Must match ``DeterministicExternalWorkFake.discover()`` — not production defau
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from typing import Final
+
+from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from intergrax.runtime.governance.history_policy_config import HistoryPolicyConfig
+from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
 
 from external_contractor_adapter.tests.fakes.deterministic_external_work import (
     DeterministicExternalWorkFake,
@@ -18,12 +23,20 @@ from governed_contractor_application.host.resolve_strict_external_work_provider_
     resolve_strict_external_work_provider_capabilities,
 )
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
 
 QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_ID: Final = "gec3_deterministic_fake"
-QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_DESCRIPTOR_DIGEST: Final = (
-    "sha256:" + ("cd" * 32)
-)
+QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_DESCRIPTOR_DIGEST: Final = "sha256:" + ("cd" * 32)
+
+
+def strict_post_run_governance_settings_fields(root: Path) -> dict[str, object]:
+    """Explicit on-disk post-run governance inputs for a strict external-work host (no thresholds)."""
+    return {
+        "post_run_governance_trace_db_path": root / "post-run-trace.db",
+        "post_run_governance_run_record_db_path": root / "post-run-records.db",
+        "post_run_governance_metrics_db_path": root / "post-run-metrics.db",
+        "post_run_replay_policy_config": ExecutionPolicyConfig(),
+        "post_run_history_policy_config": HistoryPolicyConfig(),
+    }
 
 
 def with_qualified_strict_external_work_provider_pin(
@@ -33,9 +46,7 @@ def with_qualified_strict_external_work_provider_pin(
     return replace(
         settings,
         strict_external_work_provider_id=QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_ID,
-        strict_external_work_provider_descriptor_digest=(
-            QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_DESCRIPTOR_DIGEST
-        ),
+        strict_external_work_provider_descriptor_digest=(QUALIFIED_STRICT_EXTERNAL_WORK_PROVIDER_DESCRIPTOR_DIGEST),
     )
 
 
@@ -67,8 +78,7 @@ def assert_unpinned_strict_external_work_settings_fail_closed(
     except StrictExternalWorkProviderResolutionError:
         return
     raise AssertionError(
-        "unpinned strict external-work settings must fail closed; "
-        "do not add implicit provider defaults",
+        "unpinned strict external-work settings must fail closed; do not add implicit provider defaults",
     )
 
 

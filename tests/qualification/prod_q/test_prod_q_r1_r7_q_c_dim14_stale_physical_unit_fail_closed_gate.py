@@ -18,8 +18,6 @@ from typing import Final
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from starlette.testclient import TestClient
-
 from intergrax.agent_distribution.deployment import (
     ServingUnitAttestationError,
     ServingUnitAttestationRequest,
@@ -38,6 +36,7 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
     StrictProductionServingSession,
     open_strict_production_serving_session,
 )
+from starlette.testclient import TestClient
 from tests.qualification.prod_q._prod_q_r1_r7_q_p2_strict_integrated_e2e import (
     assert_identity_continuity,
     load_d4_launcher_module,
@@ -131,7 +130,6 @@ def _install_strict_http_wiring(monkeypatch: pytest.MonkeyPatch, d4) -> None:
         install_diagnostic_cursor_secret,
         install_host_llm_stub,
     )
-
     from tests.qualification.prod_q.test_prod_q_r1_r7_q_p2_c_http_execution_admission import (
         _patch_gca_strict_http_wiring,
     )
@@ -158,9 +156,7 @@ def test_c_dim14_01_valid_physical_baseline(
         revision_id=revision_id,
         marker="dim14-baseline",
     )
-    before = _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    )
+    before = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
     assert before.traffic_revision_id == revision_id
     assert revision_id in before.active_revision_ids
     assert before.physical_unit_count >= 1
@@ -176,7 +172,7 @@ def test_c_dim14_01_valid_physical_baseline(
         assert session.readiness.ready_for_traffic is True
         assert_identity_continuity(session, revision_id=revision_id)
         _attest_handoff_unit(session, adapter)
-        app, run_url = _build_strict_http_app(d4, session)
+        app, run_url = _build_strict_http_app(d4, session, tmp_path)
         _strict_http_get_ok(
             monkeypatch,
             app,
@@ -203,9 +199,7 @@ def test_c_dim14_02_physical_unit_stopped_durable_serving_unchanged(
         revision_id=revision_id,
         marker="dim14-stopped",
     )
-    pointer_before = _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    )
+    pointer_before = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
 
     session = _open_strict_session(
         storage=storage,
@@ -216,14 +210,9 @@ def test_c_dim14_02_physical_unit_stopped_durable_serving_unchanged(
     )
     try:
         unit_ref = _stop_colocated_physical_unit(session, adapter)
-        snapshot_after_loss = _authority_snapshot(
-            stores, adapter, environment=environment, revision_id=revision_id
-        )
+        snapshot_after_loss = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
         assert snapshot_after_loss.traffic_revision_id == pointer_before.traffic_revision_id
-        assert (
-            snapshot_after_loss.serving_pointer_revision
-            == pointer_before.serving_pointer_revision
-        )
+        assert snapshot_after_loss.serving_pointer_revision == pointer_before.serving_pointer_revision
         assert revision_id in snapshot_after_loss.active_revision_ids
         assert _physical_unit_count(adapter) == pointer_before.physical_unit_count
 
@@ -271,8 +260,7 @@ def test_c_dim14_03_strict_startup_fails_after_physical_loss(
     _simulate_process_runtime_restart(session)
 
     with patch(
-        "intergrax.applications._shared.production_lifecycle.ProductionLifecycleLauncher."
-        "deploy_and_activate",
+        "intergrax.applications._shared.production_lifecycle.ProductionLifecycleLauncher.deploy_and_activate",
         side_effect=AssertionError("unauthorized activation after physical unit loss"),
     ):
         with pytest.raises(StrictProductionServingLauncherError, match="attestation"):
@@ -286,9 +274,7 @@ def test_c_dim14_03_strict_startup_fails_after_physical_loss(
             )
 
     _assert_production_slot_released()
-    after = _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    )
+    after = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
     assert after.traffic_revision_id == revision_id
     assert after.serving_pointer_revision == pointer_before
     assert after.active_revision_ids == active_before
@@ -319,7 +305,7 @@ def test_c_dim14_04_stale_asgi_cannot_admit_new_execution(
         adapter=adapter,
         composition_builder=composition_builder,
     )
-    app, run_url = _build_strict_http_app(d4, session)
+    app, run_url = _build_strict_http_app(d4, session, tmp_path)
     unit_ref = _stop_colocated_physical_unit(session, adapter)
     inner_mock = AsyncMock()
 
@@ -335,9 +321,10 @@ def test_c_dim14_04_stale_asgi_cannot_admit_new_execution(
         assert response.json()["detail"].startswith("run_error:")
         inner_mock.assert_not_called()
         assert _physical_in_flight(adapter, unit_ref) == 0
-        assert _authority_snapshot(
-            stores, adapter, environment=environment, revision_id=revision_id
-        ).traffic_revision_id == revision_id
+        assert (
+            _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id).traffic_revision_id
+            == revision_id
+        )
     finally:
         if not session._closed:
             session.close()
@@ -387,9 +374,7 @@ def test_c_dim14_05_repeated_restart_attempts_remain_fail_closed(
             _assert_production_slot_released()
 
     assert prepare_spy.call_count == 0
-    after = _authority_snapshot(
-        stores, adapter, environment=environment, revision_id=revision_id
-    )
+    after = _authority_snapshot(stores, adapter, environment=environment, revision_id=revision_id)
     assert after.serving_pointer_revision == pointer_before
     assert _physical_unit_count(adapter) == units_before
 
@@ -420,9 +405,7 @@ def test_c_dim14_06_fresh_adapter_cannot_attest_durable_active(
         environment.application_id,
         environment.application_environment_id,
     )
-    active_count = sum(
-        1 for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE
-    )
+    active_count = sum(1 for r in revisions if r.revision_state is RuntimeRevisionState.ACTIVE)
     assert active_count == 1
 
     fresh_adapter = VenvBundleColocatedRuntimeDeploymentAdapter(
@@ -451,9 +434,7 @@ def test_c_dim14_06_fresh_adapter_cannot_attest_durable_active(
             missing_file_policy="empty",
             provider_invocation_db=storage.provider_invocation_db,
             composition_builder=composition_builder,
-            serving_reconciliation_targets=(
-                (environment.application_id, environment.application_environment_id),
-            ),
+            serving_reconciliation_targets=((environment.application_id, environment.application_environment_id),),
         )
 
     serving_after = stores.serving_store.get_serving_record(
