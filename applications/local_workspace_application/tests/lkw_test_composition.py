@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from secrets import token_bytes
 from typing import Any
 from uuid import uuid4
 
@@ -102,7 +103,8 @@ def _use_durable_skill_pinning(monkeypatch: pytest.MonkeyPatch) -> None:
     resolve = skill_pinning.resolve_skill_execution_pinning_wiring
     root = _LKW_TEST_PINNING_ROOT.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    store = DocumentStoreSkillExecutionPinningStore(SqliteFileDocumentStore(root / f"{uuid4().hex}.sqlite"))
+    backing = SqliteFileDocumentStore(root / f"{uuid4().hex}.sqlite", cursor_secret=token_bytes(32))
+    store = DocumentStoreSkillExecutionPinningStore(backing)
 
     def _resolve(**kwargs: Any) -> Any:
         if kwargs.get("kv_store") is None and kwargs.get("pinning_store") is None:
