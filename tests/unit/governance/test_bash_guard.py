@@ -144,6 +144,20 @@ def _clean_checkout(root: Path) -> Path:
     return repo
 
 
+def _default_transcript(root: Path) -> tuple[Path, str]:
+    """A fake USERPROFILE with a valid default-layout transcript file: ``(home, transcript_path)``."""
+    home = root / "home"
+    transcript = home / ".claude" / "projects" / "proj" / f"{CLI}.jsonl"
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text("", encoding="utf-8")
+    return home, str(transcript)
+
+
+def _pub_default(command: str, repo: Path, root: Path, appdata: Path, **kw: str) -> dict:
+    home, transcript = _default_transcript(root)
+    return _pub(command, repo, transcript=transcript, APPDATA=str(appdata), USERPROFILE=str(home), **kw)
+
+
 def _record(appdata: Path, name: str, data: dict, folder: str = "a/b") -> None:
     path = appdata / "Claude" / "claude-code-sessions" / folder / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -153,21 +167,21 @@ def _record(appdata: Path, name: str, data: dict, folder: str = "a/b") -> None:
 def test_at_a10_merge_allowed_with_one_matching_record_and_clean_checkout(tmp_path: Path) -> None:
     repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
     _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
-    assert not _denied(_pub(MERGE_CMD, repo, APPDATA=str(appdata)))
-    assert not _denied(_pub(MERGE_CMD, repo, tool="PowerShell", APPDATA=str(appdata)))
+    assert not _denied(_pub_default(MERGE_CMD, repo, tmp_path, appdata))
+    assert not _denied(_pub_default(MERGE_CMD, repo, tmp_path, appdata, tool="PowerShell"))
 
 
 def test_at_a10_merge_denied_when_self_check_fails(tmp_path: Path) -> None:
     repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
     _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
     (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
-    assert _denied(_pub(MERGE_CMD, repo, APPDATA=str(appdata)))
+    assert _denied(_pub_default(MERGE_CMD, repo, tmp_path, appdata))
 
 
 def _deny_case(case: str, tmp_path: Path) -> dict:
     repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
     good = {"sessionId": SESSION, "cliSessionId": CLI}
-    command, tool, env = MERGE_CMD, "Bash", {"APPDATA": str(appdata)}
+    command, tool, env = MERGE_CMD, "Bash", {}
     if case == "cli_mismatch":
         _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": "other"})
     elif case == "session_mismatch":
@@ -189,7 +203,7 @@ def _deny_case(case: str, tmp_path: Path) -> dict:
         tool = "PowerShell"
     elif case == "agent_merge_module":
         command = f"python -m scripts.governance.agent_merge --pr 1 --expect-sha {'a' * 40}"
-    return _pub(command, repo, tool=tool, **env)
+    return _pub_default(command, repo, tmp_path, appdata, tool=tool, **env)
 
 
 @pytest.mark.parametrize(
@@ -243,12 +257,12 @@ REVIEW_CMD = (
 def test_t_igx_178_a_review_record_is_bound_like_merge(tmp_path: Path) -> None:
     repo, appdata = _clean_checkout(tmp_path), tmp_path / "appdata"
     _record(appdata, SESSION, {"sessionId": SESSION, "cliSessionId": CLI})
-    assert not _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
-    assert _denied(_pub(REVIEW_CMD, repo, session="other-cli", APPDATA=str(appdata)))
-    assert _denied(_pub(REVIEW_CMD.replace(f" --session {SESSION}", ""), repo, APPDATA=str(appdata)))
-    assert _denied(_pub("python -m scripts.governance.igx_gov.review_record --pr 1", repo, APPDATA=str(appdata)))
+    assert not _denied(_pub_default(REVIEW_CMD, repo, tmp_path, appdata))
+    assert _denied(_pub_default(REVIEW_CMD, repo, tmp_path, appdata, session="other-cli"))
+    assert _denied(_pub_default(REVIEW_CMD.replace(f" --session {SESSION}", ""), repo, tmp_path, appdata))
+    assert _denied(_pub_default("python -m scripts.governance.igx_gov.review_record --pr 1", repo, tmp_path, appdata))
     (repo / "scripts" / "governance" / "agent_merge.py").write_bytes(b"changed\n")
-    assert _denied(_pub(REVIEW_CMD, repo, APPDATA=str(appdata)))
+    assert _denied(_pub_default(REVIEW_CMD, repo, tmp_path, appdata))
 
 
 class _Host:
@@ -274,10 +288,15 @@ class _Host:
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
-    def transcript(self, profile: str | None) -> str:
+    def transcript(self, profile: str | None, *, create: bool = True) -> str:
         if profile is None:
-            return str(self.home / ".claude" / "projects" / "proj" / f"{CLI}.jsonl")
-        return str(self.local / "ClaudeDesktopProfiles" / profile / "code" / "projects" / "proj" / f"{CLI}.jsonl")
+            path = self.home / ".claude" / "projects" / "proj" / f"{CLI}.jsonl"
+        else:
+            path = self.local / "ClaudeDesktopProfiles" / profile / "code" / "projects" / "proj" / f"{CLI}.jsonl"
+        if create:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
+        return str(path)
 
     def run(self, command: str, transcript: str | None, **kw: str) -> dict:
         return _pub(command, self.repo, transcript=transcript, **self.env, **kw)
@@ -302,7 +321,7 @@ def test_profile_isolation_between_default_and_named(tmp_path: Path) -> None:
     other = _Host(tmp_path / "rev")
     other.record("work", GOOD)
     assert _denied(other.run(MERGE_CMD, other.transcript(None)))
-    assert _denied(other.run(MERGE_CMD, None))  # no transcript: default profile only
+    assert _denied(other.run(MERGE_CMD, None))  # no transcript: no profile, no fallback
 
 
 def test_same_session_id_in_two_profiles_running_profile_decides(tmp_path: Path) -> None:
@@ -346,23 +365,182 @@ def test_named_profile_non_local_id_denied(tmp_path: Path) -> None:
     assert _denied(host.run(MERGE_CMD.replace(SESSION, cloud), host.transcript("work")))
 
 
-@pytest.mark.parametrize("odd", ["ClaudeDesktopProfiles/../x/{cli}.jsonl", "ClaudeDesktopProfiles/{cli}.jsonl"])
-def test_odd_transcript_paths_fall_back_to_default_profile(tmp_path: Path, odd: str) -> None:
-    host = _Host(tmp_path)
-    transcript = str(host.local / odd.format(cli=CLI))
-    host.record("x", GOOD)  # a record of a profile the odd path must not select
-    assert _denied(host.run(MERGE_CMD, transcript))
-    host.record(None, GOOD)
-    assert not _denied(host.run(MERGE_CMD, transcript))
-
-
-def test_nested_profile_path_selects_only_first_component(tmp_path: Path) -> None:
+def test_nested_profile_path_is_not_a_profile_layout(tmp_path: Path) -> None:
     host = _Host(tmp_path)
     host.record("a", GOOD)
-    nested = str(host.local / "ClaudeDesktopProfiles" / "a" / "b" / "c" / f"{CLI}.jsonl")
-    assert not _denied(host.run(MERGE_CMD, nested))
-    nested_b = str(host.local / "ClaudeDesktopProfiles" / "b" / "a" / f"{CLI}.jsonl")
-    assert _denied(host.run(MERGE_CMD, nested_b))
+    host.record("b", GOOD)
+    nested = host.local / "ClaudeDesktopProfiles" / "a" / "b" / "c" / f"{CLI}.jsonl"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("", encoding="utf-8")
+    assert _denied(host.run(MERGE_CMD, str(nested)))
+    assert not _denied(host.run(MERGE_CMD, host.transcript("a")))
+
+
+def _profile_cases(host: _Host) -> dict[str, tuple[str | None, dict[str, str]]]:
+    """Transcript inputs from which the profile cannot be determined: ``name -> (transcript, env overrides)``."""
+    host.record(None, GOOD)
+    host.record("work", GOOD)
+    profiles = host.local / "ClaudeDesktopProfiles"
+    outside = host.home.parent / "elsewhere" / f"{CLI}.jsonl"
+    flat = profiles / "work" / f"{CLI}.jsonl"
+    for f in (outside, flat):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("", encoding="utf-8")
+    valid_default = Path(host.transcript(None))
+    trav = os.sep.join([str(profiles), "..", "..", *valid_default.relative_to(host.home.parent).parts])
+    return {
+        "none": (None, {}),
+        "empty": ("", {}),
+        "blank": ("   ", {}),
+        "relative": (f"home/.claude/projects/proj/{CLI}.jsonl", {}),
+        "missing_file": (host.transcript(None, create=False).replace(".jsonl", "-x.jsonl"), {}),
+        "outside_layouts": (str(outside), {}),
+        "profile_not_code_projects": (str(flat), {}),
+        "profiles_traversal": (trav, {}),
+        "named_without_localappdata": (host.transcript("work"), {"LOCALAPPDATA": ""}),
+        "default_without_appdata": (host.transcript(None), {"APPDATA": ""}),
+    }
+
+
+@pytest.mark.parametrize("command", [MERGE_CMD, REVIEW_CMD])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "none",
+        "empty",
+        "blank",
+        "relative",
+        "missing_file",
+        "outside_layouts",
+        "profile_not_code_projects",
+        "profiles_traversal",
+        "named_without_localappdata",
+        "default_without_appdata",
+    ],  # fmt: skip
+)
+def test_unknown_profile_fails_closed(tmp_path: Path, command: str, case: str) -> None:
+    host = _Host(tmp_path)
+    transcript, env = _profile_cases(host)[case]
+    assert _denied(_pub(command, host.repo, transcript=transcript, **{**host.env, **env}))
+
+
+def test_unknown_profile_transcript_not_a_string_denied() -> None:
+    guard = _load_guard()
+    for value in (None, 5, ["x"], {"a": 1}):
+        assert guard._records_root(value)[0] is None  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("command", [MERGE_CMD, REVIEW_CMD])
+def test_valid_profiles_allowed_including_nested_shell(tmp_path: Path, command: str) -> None:
+    host = _Host(tmp_path)
+    host.record(None, GOOD)
+    host.record("work", GOOD)
+    for profile in (None, "work"):
+        assert not _denied(host.run(command, host.transcript(profile)))
+        assert not _denied(host.run(f'bash -c "{command}"', host.transcript(profile)))
+
+
+def _link(link: Path, target: Path) -> None:
+    """Redirect ``link`` to ``target`` (directory or file) with a symlink, else a junction; skip when impossible."""
+    link.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+        return
+    except OSError:
+        if os.name != "nt" or not target.is_dir():
+            pytest.skip("symlinks cannot be created on this platform")
+    try:
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))  # type: ignore[attr-defined]
+    except (ImportError, OSError):
+        done = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True, check=False)  # noqa: S603, S607
+        if done.returncode != 0:
+            pytest.skip("symlinks and junctions cannot be created on this platform")
+
+
+def _redirected_host(tmp_path: Path, case: str) -> tuple[_Host, str]:
+    """A host whose genuine record is reachable only through a redirected directory/file of ``case``."""
+    host = _Host(tmp_path)
+    cdp = host.local / "ClaudeDesktopProfiles"
+    host.record("other", GOOD)
+    work = cdp / "work"
+    away = tmp_path / "away"
+    if case == "named_records_root":
+        transcript = host.transcript("work")
+        _link(host.profile_root("work"), host.profile_root("other"))
+    elif case == "named_profile_dir":
+        host.transcript("other")
+        _link(work, cdp / "other")
+        transcript = host.transcript("work", create=False)
+    elif case == "named_desktop_dir":
+        transcript = host.transcript("work")
+        _link(work / "desktop", cdp / "other" / "desktop")
+    elif case == "named_record_subdir":
+        transcript = host.transcript("work")
+        (away / "b").mkdir(parents=True)
+        (away / "b" / f"{SESSION}.json").write_text(json.dumps(GOOD), encoding="utf-8")
+        _link(host.profile_root("work") / "a", away)
+    elif case == "named_project_dir":
+        host.record("work", GOOD)
+        away.mkdir()
+        (away / f"{CLI}.jsonl").write_text("", encoding="utf-8")
+        _link(work / "code" / "projects" / "proj", away)
+        transcript = host.transcript("work", create=False)
+    elif case == "named_transcript_file":
+        host.record("work", GOOD)
+        away.mkdir()
+        (away / "t.jsonl").write_text("", encoding="utf-8")
+        transcript = host.transcript("work", create=False)
+        _link(Path(transcript), away / "t.jsonl")
+    elif case == "default_records_root":
+        transcript = host.transcript(None)
+        (away / "a" / "b").mkdir(parents=True)
+        (away / "a" / "b" / f"{SESSION}.json").write_text(json.dumps(GOOD), encoding="utf-8")
+        _link(host.appdata / "Claude" / "claude-code-sessions", away)
+    elif case == "default_claude_dir":
+        host.record(None, GOOD)
+        (away / "projects" / "proj").mkdir(parents=True)
+        (away / "projects" / "proj" / f"{CLI}.jsonl").write_text("", encoding="utf-8")
+        _link(host.home / ".claude", away)
+        transcript = host.transcript(None, create=False)
+    elif case == "default_projects_dir":
+        host.record(None, GOOD)
+        (away / "proj").mkdir(parents=True)
+        (away / "proj" / f"{CLI}.jsonl").write_text("", encoding="utf-8")
+        _link(host.home / ".claude" / "projects", away)
+        transcript = host.transcript(None, create=False)
+    elif case == "default_project_dir":
+        host.record(None, GOOD)
+        away.mkdir()
+        (away / f"{CLI}.jsonl").write_text("", encoding="utf-8")
+        _link(host.home / ".claude" / "projects" / "proj", away)
+        transcript = host.transcript(None, create=False)
+    else:
+        raise AssertionError(case)
+    assert Path(transcript).is_file()
+    return host, transcript
+
+
+REDIRECT_CASES = [
+    "named_records_root",
+    "named_profile_dir",
+    "named_desktop_dir",
+    "named_record_subdir",
+    "named_project_dir",
+    "named_transcript_file",
+    "default_records_root",
+    "default_claude_dir",
+    "default_projects_dir",
+    "default_project_dir",
+]
+
+
+@pytest.mark.parametrize("command", [MERGE_CMD, REVIEW_CMD])
+@pytest.mark.parametrize("case", REDIRECT_CASES)
+def test_redirected_directories_denied(tmp_path: Path, command: str, case: str) -> None:
+    host, transcript = _redirected_host(tmp_path, case)
+    assert _denied(host.run(command, transcript))
 
 
 def test_record_symlink_or_junction_leaving_root_denied(tmp_path: Path) -> None:
