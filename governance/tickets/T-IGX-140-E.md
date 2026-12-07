@@ -1,5 +1,8 @@
 # T-IGX-140-E | II-W1-05 reference workload suite
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 INTELLIGENCE-X master plan package II-W1-05 (`governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md:642`). Design and seal families REF-II-01..06 (MP:3375, MP:3226-3231) with independent oracles, failure taxonomy, datasets, repeated-trial method and workload profiles, and the four populations and custody contract of MP section 9 (MP:3364). Traceability II-OPR-03, II-OPR-04, II-AC-11, II-OPR-07.
@@ -23,9 +26,9 @@ Runnable deliverable: runnable reference task sets, oracle, contamination check 
 Plan digest: 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3
 Plan: governance/tickets/plans/PLAN_T-IGX-140-E.md
 
-## Approved
+## Approval history
 
-Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3; scope: plan approval only; does not open GATE-II-ENTRY)
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9b4b95ff7234f8eae291f0665b2c96f87ade65acb6d055faaf1d7f6dadbc0ed3; scope: plan approval only; does not open GATE-II-ENTRY)"
 
 ## Status
 
@@ -49,6 +52,23 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
+## Write set
+
+Taken from PLAN_T-IGX-140-E "Write set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-05_PROTOCOL.md`
+- `testing_support/intelligence_x/__init__.py`
+- `testing_support/intelligence_x/workloads/`
+- `tests/qualification/intelligence_x/workloads/`
+- `governance/tickets/T-IGX-140-E.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-E.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable: W1 execution needs `GATE-II-ENTRY`, which is not open. Mandate M-005 opens no gate.

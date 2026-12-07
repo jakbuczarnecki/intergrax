@@ -1,5 +1,8 @@
 # T-IGX-140-F | II-W1-06 measure existing harness
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 INTELLIGENCE-X master plan package II-W1-06 (`governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md:684`). Execute the baseline through the existing admitted runtime on the approved reference workloads and report outcome, cost, latency, interventions and uncertainty. Traceability II-OPR-03, II-OPR-04, II-AC-11.
@@ -24,9 +27,9 @@ Runnable deliverable: runnable baseline runner in `testing_support/intelligence_
 Plan digest: 1429f824c0e1fb7874601780a05619bba6945cf9af01359a42ca8b004a008e8a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-F.md
 
-## Approved
+## Approval history
 
-Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 1429f824c0e1fb7874601780a05619bba6945cf9af01359a42ca8b004a008e8a; scope: plan approval only; does not open GATE-II-ENTRY; live trials still need the separate Operator approval step)
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 1429f824c0e1fb7874601780a05619bba6945cf9af01359a42ca8b004a008e8a; scope: plan approval only; does not open GATE-II-ENTRY; live trials still need the separate Operator approval step)"
 
 ## Status
 
@@ -50,6 +53,24 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
+## Write set
+
+Taken from PLAN_T-IGX-140-F "Write set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_BASELINE_REPORT.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_TRIAL_INDEX.csv`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_CUSTODY_LOG.md`
+- `testing_support/intelligence_x/baseline/`
+- `tests/qualification/intelligence_x/baseline/`
+- `governance/tickets/T-IGX-140-F.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-F.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable: W1 execution needs `GATE-II-ENTRY`, which is not open. Mandate M-005 opens no gate.

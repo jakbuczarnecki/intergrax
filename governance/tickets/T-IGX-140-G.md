@@ -1,5 +1,8 @@
 # T-IGX-140-G | II-W1-07 classify gaps and execution packages
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 INTELLIGENCE-X master plan package II-W1-07 (`governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md:726`). Dispose all 69 master plan packages using source evidence (MP:730); bind execution scopes, prerequisites, tests, thresholds, rollback and authority; lock the benchmark and environment trial protocol (MP:742). Traceability II-OPR-01, II-OPR-03, II-OPR-04, II-OPR-07.
@@ -25,9 +28,9 @@ Runnable deliverable: runnable dependency-graph and disposition checker in `test
 Plan digest: 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790
 Plan: governance/tickets/plans/PLAN_T-IGX-140-G.md
 
-## Approved
+## Approval history
 
-Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790; scope: plan approval only; does not open GATE-II-ENTRY)
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 9f9b911c12ffb2404126bfc1676a145a301b7d4846bb7b4f89e32432f5f96790; scope: plan approval only; does not open GATE-II-ENTRY)"
 
 ## Status
 
@@ -52,6 +55,25 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
+## Write set
+
+Taken from PLAN_T-IGX-140-G "Write set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DISPOSITIONS.csv`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_REFINEMENT_RECORDS.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_PROTOCOL_LOCK.md`
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_DEPENDENCY_EDGES.csv`
+- `testing_support/intelligence_x/gap/`
+- `tests/qualification/intelligence_x/gap/`
+- `governance/tickets/T-IGX-140-G.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-G.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable: W1 execution needs `GATE-II-ENTRY`, which is not open. Mandate M-005 opens no gate.

@@ -1,5 +1,8 @@
 # T-IGX-140-C | II-W1-03 runtime connectivity audit
 
+Mandate: governance/mandates/M-005.yaml
+Implementer session: local_0708ea8e-38f1-40a6-b710-4c22011bacb4
+
 ## Scope
 
 INTELLIGENCE-X master plan package II-W1-03 (`governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md:558`). Trace a representative accepted goal through host composition, Execution, Nexus/UAEP, tools, evidence and verification, from admission to outcome. Requirements II-03, II-OPR-01.
@@ -21,9 +24,9 @@ Runnable deliverable: runnable goal-to-verdict connectivity probe `tests/qualifi
 Plan digest: 60ec95ad2958b3af91d125bd135168d0a0ae5e49936efaeac816a3485f880a1a
 Plan: governance/tickets/plans/PLAN_T-IGX-140-C.md
 
-## Approved
+## Approval history
 
-Approved: operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 60ec95ad2958b3af91d125bd135168d0a0ae5e49936efaeac816a3485f880a1a; scope: plan approval only; does not open GATE-II-ENTRY)
+Historical record, superseded by mandate M-005: "Approved - operator @ 2026-12-05T06:06:40Z (Operator chat reply "Zatwierdzam B..G" of 2026-12-05 in the orchestrator session, verified in its transcript by the W1 session and recorded at this time; Plan digest 60ec95ad2958b3af91d125bd135168d0a0ae5e49936efaeac816a3485f880a1a; scope: plan approval only; does not open GATE-II-ENTRY)"
 
 ## Status
 
@@ -46,6 +49,21 @@ See the plan sections "Reproduction commands", "Test contract", "Validator comma
 
 Product code, existing tests, dependencies, environment, gate records, register rows, other W1 package outputs.
 
+## Write set
+
+Taken from PLAN_T-IGX-140-C "Write set".
+
+- `docs/project/maintainers/qualification/intelligence_x/w1/II-W1-03_CONNECTIVITY_MAP.md`
+- `tests/qualification/intelligence_x/connectivity/test_goal_to_verdict_probe.py`
+- `governance/tickets/T-IGX-140-C.md`
+- `governance/tickets/plans/PLAN_T-IGX-140-C.md`
+
+## Review
+
+Pending.
+
 ## Lifecycle state
 
 plan_approved
+
+Not executable: W1 execution needs `GATE-II-ENTRY`, which is not open. Mandate M-005 opens no gate.
