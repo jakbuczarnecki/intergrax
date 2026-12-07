@@ -61,7 +61,6 @@ _UNPARSEABLE_CENSUS: frozenset[str] = frozenset(
     {
         "scripts/docs/sync_pext_plan_status.py",
         "scripts/docs/validate_langchain_inventory.py",
-        "scripts/maintenance/check_harness_reliability_wiring.py",
     },
 )
 
