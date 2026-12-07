@@ -11,6 +11,8 @@ Operator's own merge of the publishing pull request. No roadmap package is execu
 ## Write set
 
 - `governance/mandates/M-005.yaml`
+- `governance/mandates/M-006.yaml` (narrow mandate for `T-IGX-150-A`, record decision D11)
+- `governance/tickets/T-IGX-079-E.md` (one D12 checkpoint)
 - `docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md`
 - `governance/tickets/T-IGX-079-F.md` (one proposal checkpoint)
 - `governance/tickets/T-IGX-217-A.md`

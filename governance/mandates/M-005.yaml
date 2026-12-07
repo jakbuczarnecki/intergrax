@@ -24,22 +24,26 @@ product_scope: >-
   cross-program dependency overlays after the owner acceptances that plan requires. Adaptive Harness Evolution is owned
   by mandate M-004. The one II-W0-05 write-set file docs/project/architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md is a
   pinned requirement document of M-004 and is excluded here. M-005 does not authorize changing it, also not in the
-  candidate commits R and C of PLAN_T-IGX-079-E A1.3: before the candidate is frozen the Operator gives a separate
-  authorization for that file in R and C, recorded in T-IGX-079-E, or makes those commits personally (it can be given
-  together with the T-IGX-150-A authorization). The plan's write set W and digest stay unchanged (Q01 still compares W
+  candidate commits R and C of PLAN_T-IGX-079-E A1.3. The separate authorization for that file in R and C is decision
+  D12 of the authorization record, outside M-005 and within its conditions; if any control rejects R or C, work stops
+  and returns to the Operator. The plan's write set W and digest stay unchanged (Q01 still compares W
   over R..C); the migrated ticket's "## Write set" omits this one file and cites the plan. Any merged change to the file
   needs the Operator. In intergrax/runtime/adaptive/ only integration points that an INTELLIGENCE-X result needs are
   covered; AHE work stays with M-004. Existing functionality of
   ARCH-FREEZE, Enterprise Campaign, Adaptive Harness and other domains is used according to semantic ownership, not
-  reimplemented. Decision text and sources: INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md (D1-D10).
+  reimplemented. Decision text and sources: INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md (D1-D10; D11 and D12
+  are separate limited authorizations that do not extend M-005). Publication does not resolve the open items U-02..U-09;
+  this does not exclude routine work within the covered paths needed for their technical settlement, and authorizes no
+  decision reserved to the Operator or another owner (U-09 work stays outside M-005, under M-006).
   Not covered (stay with the Operator or the named independent role): opening any GATE-II-* gate; the
   GATE-INTELLIGENCE-CONSUME decision (Operator or authorized certifier); independent qualification and formal G6;
   required owner acceptances; approval of FOUNDATION-ACCEPTED; acceptance of ENV-QUALIFIED; changes of frozen
   contracts; new providers, dependencies or environments; live provider admission and PROD-Q; any change of the
   requirement documents or of this mandate; changes of protected documents of ARCH-FREEZE, Enterprise Campaign, SFX,
   SEF, Adaptive Harness or the global roadmap beyond the II-W0-05 and II-W0-06 write sets; any change of the
-  M-004-pinned file named above, also in R and C, although it is in the II-W0-05 write set; the missing CI dependency
-  of ENT-A-PRD-01 (part of T-IGX-150-A, a precondition of the new II-W0-05 candidate); the open items U-02..U-09, which this mandate does not resolve.
+  M-004-pinned file named above, also in R and C, although it is in the II-W0-05 write set; T-IGX-150-A, including the
+  missing CI dependency of ENT-A-PRD-01 (a precondition of the new II-W0-05 candidate, authorized separately by M-006,
+  decision D11); decisions on the open items U-02..U-09 reserved to the Operator or another owner.
 allowed_paths:
   - intergrax/
   - agents/
@@ -130,5 +134,5 @@ valid_from: "2026-12-07"
 valid_until: "2027-06-30"
 authorization:
   by: Operator
-  decided_at: "2026-12-07T15:17:41+01:00"
-  statement: "On 2026-12-07 15:17:41 +01:00 the Operator ordered in chat the preparation and publication proposal of one execution mandate for the whole canonical INTELLIGENCE-X roadmap; decided_at is the time of that order, which is not itself an acceptance of this text. Decisions D1-D10 recorded in docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md are proposed. The Operator's acceptance of this file and of D1-D10 is the Operator's own merge of the pull request that publishes them; before that merge the file is not on origin/development and authorizes nothing. Publication does not start the campaign. No agent may extend or amend this mandate."
+  decided_at: "2026-12-07T15:56:08+01:00"
+  statement: "On 2026-12-07 15:17:41 +01:00 the Operator ordered in chat the preparation and publication proposal of one execution mandate for the whole canonical INTELLIGENCE-X roadmap. On 2026-12-07 15:56:08 +01:00 the Operator approved in chat the substance of decisions D1-D10 recorded in docs/project/maintainers/qualification/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md; decided_at is that time. This mandate and those decisions are effective only by the Operator's own merge of the pull request that publishes them; before that merge the file is not on origin/development and authorizes nothing. Publication does not start the campaign. No agent may extend or amend this mandate."
