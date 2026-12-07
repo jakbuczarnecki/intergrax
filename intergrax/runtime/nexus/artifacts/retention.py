@@ -29,7 +29,11 @@ from intergrax.contracts.agent_runtime_governance import ToolAuthorizationDecisi
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
 from intergrax.contracts.task_artifacts import ArtifactRetentionPolicy
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
-from intergrax.queueing.worker.registry import BackgroundTaskHandler, TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    BackgroundTaskHandler,
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.nexus.artifacts.governed_access import (
     CAPABILITY_DELETE,
@@ -267,7 +271,7 @@ def make_retention_sweep_handler(sweeper: ArtifactRetentionSweeper) -> Backgroun
             )
         )
 
-    return handler
+    return mark_background_task_without_external_side_effects(handler)
 
 
 def register_retention_sweep(registry: TaskExecutionRegistry, sweeper: ArtifactRetentionSweeper) -> None:

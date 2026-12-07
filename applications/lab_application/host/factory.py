@@ -234,6 +234,9 @@ def create_lab_application(
             integration_profile=integrations.profile,
             harness=settings.harness,
         )
+        from intergrax.applications._shared.identity_wiring import (
+            resolve_mcp_composition_harness_auth,
+        )
         from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         mcp = build_lab_mcp_server(
@@ -242,6 +245,10 @@ def create_lab_application(
             route_prefix=settings.route_prefix,
             tool_registry=tool_wiring.registry,
             fails_closed=wiring_fails_closed(lab_env),
+            harness_auth=resolve_mcp_composition_harness_auth(
+                lab_env.identity_profile,
+                integration_profile=integrations.profile,
+            ),
         )
         extra_lifespans = build_factory_lifespans(runtime, schedulers=factory_schedulers)
         app = couple_harness_host_fastapi_with_mcp(

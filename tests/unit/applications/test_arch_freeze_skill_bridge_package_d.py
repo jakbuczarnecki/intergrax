@@ -11,6 +11,7 @@ import pytest
 from intergrax.applications._shared.skill_bridge_wiring import (
     SkillBridgeCompositionError,
     merge_skill_policy_fragments,
+    skill_prompt_metadata,
 )
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.core.plugins.admission import DomainPluginLoadReport
@@ -110,6 +111,32 @@ def test_unknown_prompt_aborts_bind(tmp_path: Path) -> None:
             prompt_registry=YamlPromptRegistry(catalog_dir=tmp_path),
             host_policy_bundle=host_bundle,
         )
+
+
+def test_versioned_prompt_ref_binds_and_pins_that_version(tmp_path: Path) -> None:
+    registry = SkillRegistry()
+    registry.register(
+        SkillManifest(skill_id="skill.plain", description="a", prompt_instruction_ids=("demo.prompt",)),
+    )
+    registry.register(
+        SkillManifest(skill_id="skill.versioned", description="b", prompt_instruction_ids=("demo.prompt@2",)),
+    )
+    prompts = _prompt_catalog(tmp_path, prompt_id="demo.prompt", version=2, body="two")
+
+    binding = bind_resolved_skill_pack(
+        tenant_id="t1",
+        execution_id=mint_execution_id(),
+        skill_profile=SkillProfile(enabled=["skill.plain", "skill.versioned"]),
+        skill_registry=registry,
+        pinning_store=InMemorySkillExecutionPinningStore(),
+        prompt_registry=prompts,
+    )
+
+    assert [(pin.prompt_id, pin.version) for pin in binding.pinned_prompt_instructions] == [("demo.prompt", 2)]
+    resolved = resolve_pinned_prompt_instructions(binding.pinned_prompt_instructions, prompts)
+    metadata = skill_prompt_metadata(binding.resolved_pack, resolved_prompts=resolved)
+    assert metadata["skill_prompt_instruction_ids"] == ["demo.prompt"]
+    assert metadata["skill_prompt_instruction_bodies"] == ["two"]
 
 
 def test_conflicting_prompt_versions_abort_composition() -> None:

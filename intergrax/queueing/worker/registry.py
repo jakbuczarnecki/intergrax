@@ -19,24 +19,35 @@ BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER = (
 )
 
 
-def mark_background_task_declares_external_side_effects(handler: object) -> object:
+def mark_background_task_declares_external_side_effects[HandlerT](handler: HandlerT) -> HandlerT:
+    """The handler mutates systems outside the platform's own state."""
     setattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, True)
     return handler
 
 
-def mark_background_task_external_effects_via_runtime_tool_invoker(handler: object) -> object:
+def mark_background_task_without_external_side_effects[HandlerT](handler: HandlerT) -> HandlerT:
+    """The handler mutates only the platform's own state; running it again repeats no external effect."""
+    setattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, False)
+    return handler
+
+
+def mark_background_task_external_effects_via_runtime_tool_invoker[HandlerT](handler: HandlerT) -> HandlerT:
     setattr(handler, BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER, True)
     return handler
 
 
 def background_task_handler_declares_external_side_effects(handler: object) -> bool:
-    return bool(getattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, False))
+    """True unless the handler explicitly declared that it causes no external effect."""
+    return getattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, None) is not False
 
 
 def assert_background_task_external_effects_use_runtime_tool_invoker(handler: object) -> None:
-    if not background_task_handler_declares_external_side_effects(handler):
-        return
-    if not getattr(handler, BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER, False):
+    declared = getattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, None)
+    if declared is None:
+        raise ValueError(
+            "Background logical task handlers must declare whether they cause external side effects.",
+        )
+    if declared and not getattr(handler, BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER, False):
         raise ValueError(
             "Background logical tasks that declare external side effects must route "
             "provider mutations through RuntimeToolInvoker.",

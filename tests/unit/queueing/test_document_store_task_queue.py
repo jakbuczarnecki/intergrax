@@ -21,7 +21,10 @@ from intergrax.integrations._shared.in_memory_document_store import InMemoryDocu
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.queueing.providers.document_store.colocated_worker import DocumentStoreTaskWorker
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.result_codec import decode_host_task_result_payload
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
@@ -111,6 +114,7 @@ def test_worker_executes_registered_handler() -> None:
     queue = DocumentStoreTaskQueue(store)
     registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -158,6 +162,7 @@ def test_document_worker_persists_canonical_host_result(tmp_path: Path) -> None:
     registry = TaskExecutionRegistry()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -212,6 +217,7 @@ def test_document_worker_failed_result_remains_failed(tmp_path: Path) -> None:
     registry = TaskExecutionRegistry()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -290,6 +296,7 @@ def test_document_worker_preserves_carried_canonical_identity(tmp_path: Path) ->
     carried = _af0006_doc_carried_identity()
     recorder: dict = {}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -344,6 +351,7 @@ def test_document_worker_refuses_conflicting_carried_identity(
     preexisting = replace(carried, **{conflict_field: getattr(alternate, conflict_field)})
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -394,6 +402,7 @@ def test_document_worker_refuses_claimed_identity_mismatch(tmp_path: Path, tampe
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -440,6 +449,7 @@ def test_document_worker_refuses_claimed_identity_mismatch_matching_control(tmp_
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -464,6 +474,7 @@ def test_document_worker_uses_active_attempt_for_carried_identity(tmp_path: Path
     carried = _af0006_doc_carried_identity()
     recorder: dict = {}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -568,6 +579,7 @@ def test_document_worker_refuses_non_authoritative_claim(tmp_path: Path, tamper:
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -627,6 +639,7 @@ def test_document_worker_reconciles_unsuccessful_terminal(tmp_path: Path, outcom
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -684,6 +697,7 @@ def test_document_worker_terminal_reentry_identity_mismatch(tmp_path: Path) -> N
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())
@@ -749,6 +763,7 @@ def test_document_worker_refuses_unresolved_terminal(tmp_path: Path) -> None:
     carried = _af0006_doc_carried_identity()
     calls = {"n": 0}
 
+    @mark_background_task_without_external_side_effects
     def handler(**_kwargs):
         calls["n"] += 1
         return ToolExecutionResult.ok(_Out())

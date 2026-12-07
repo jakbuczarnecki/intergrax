@@ -12,8 +12,8 @@ from intergrax.applications._shared.harness_auth import HarnessAuthState, apply_
 from intergrax.applications.contracts.environment_profile import IdentityProfile
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.identity_provider import IdentityProviderBackend
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 
 def resolve_identity_provider_backend(
@@ -33,6 +33,39 @@ def resolve_identity_provider_backend(
     return None
 
 
+def resolve_mcp_composition_harness_auth(
+    profile: IdentityProfile,
+    *,
+    integration_profile: IntegrationProfile | None = None,
+) -> HarnessAuthState | None:
+    """Harness auth the host MCP server is composed with: the same state HTTP identity wiring applies.
+
+    ``None`` when the profile configures no way to verify a caller, so a fail-closed host refuses
+    MCP composition.
+    """
+    state = _application_harness_auth_state(profile, integration_profile=integration_profile)
+    if state.identity_provider is None and state.resolved_api_key is None:
+        return None
+    return state
+
+
+def _application_harness_auth_state(
+    profile: IdentityProfile,
+    *,
+    integration_profile: IntegrationProfile | None,
+) -> HarnessAuthState:
+    api_key_service_id = profile.service_identities.get("harness") or "harness-api-key"
+    api_key_tenant_id = (os.environ.get("INTERGRAX_HARNESS_TENANT_ID") or "").strip() or None
+    return HarnessAuthState(
+        identity_provider=resolve_identity_provider_backend(integration_profile),
+        require_api_key=profile.require_api_key,
+        resolved_api_key=(os.environ.get(profile.api_key_env) or "").strip() or None,
+        tenant_required=profile.tenant_required,
+        api_key_principal_tenant_id=api_key_tenant_id,
+        api_key_principal_service_id=api_key_service_id,
+    )
+
+
 def wire_application_identity(
     app: FastAPI,
     profile: IdentityProfile,
@@ -45,24 +78,13 @@ def wire_application_identity(
     When ``require_api_key`` is true and no key is configured, startup should fail
     in the host factory (same guard as lab strict harness).
     """
-    resolved_api_key = (os.environ.get(profile.api_key_env) or "").strip() or None
-    identity_provider = resolve_identity_provider_backend(integration_profile)
+    state = _application_harness_auth_state(profile, integration_profile=integration_profile)
     if profile.require_api_key:
-        if not resolved_api_key and identity_provider is None:
+        if not state.resolved_api_key and state.identity_provider is None:
             raise ValueError(
                 f"{profile.api_key_env} is required when identity_profile.require_api_key=true "
                 "and no identity_provider integration is configured"
             )
-    api_key_service_id = profile.service_identities.get("harness") or "harness-api-key"
-    api_key_tenant_id = (os.environ.get("INTERGRAX_HARNESS_TENANT_ID") or "").strip() or None
-    state = HarnessAuthState(
-        identity_provider=identity_provider,
-        require_api_key=profile.require_api_key,
-        resolved_api_key=resolved_api_key,
-        tenant_required=profile.tenant_required,
-        api_key_principal_tenant_id=api_key_tenant_id,
-        api_key_principal_service_id=api_key_service_id,
-    )
     app.state.harness_auth = state
     apply_harness_auth_middleware(app, require_auth=profile.require_api_key)
     return state

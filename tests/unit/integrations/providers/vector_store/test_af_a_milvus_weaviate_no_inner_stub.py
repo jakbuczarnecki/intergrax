@@ -15,6 +15,7 @@ from intergrax.integrations.providers.vector_store.milvus.opens import (
     open_milvus_vector_store,
 )
 from intergrax.integrations.providers.vector_store.milvus.rag_store import MilvusConfig, MilvusVectorStore
+from intergrax.integrations.providers.vector_store.weaviate.opens import open_weaviate_vector_store
 from intergrax.integrations.providers.vector_store.weaviate.rag_store import (
     WeaviateConfig,
     WeaviateVectorStore,
@@ -70,6 +71,19 @@ def test_milvus_client_open_never_yields_injected_store(injected: str, opened: s
     }
     with pytest.raises(IntegrationConfigurationError, match="injected vector store"):
         open_milvus_vector_store(HttpIntegrationConfig(collection="c", tenant_id="tenant-a"), **kwargs)
+
+
+@pytest.mark.parametrize("injected", ["implementation", "store", "store_factory"])
+@pytest.mark.parametrize("opened", ["client", "client_factory"])
+def test_weaviate_client_open_never_yields_injected_store(injected: str, opened: str) -> None:
+    double = MagicMock()
+    client = MagicMock()
+    kwargs = {
+        injected: (lambda: double) if injected == "store_factory" else double,
+        opened: (lambda: client) if opened == "client_factory" else client,
+    }
+    with pytest.raises(IntegrationConfigurationError, match="injected vector store"):
+        open_weaviate_vector_store(HttpIntegrationConfig(collection="c", tenant_id="tenant-a"), **kwargs)
 
 
 class _WeaviateData:

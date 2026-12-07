@@ -5,24 +5,26 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.events import TaskEvent, TaskEventName
 from intergrax.background_tasks.registry import TaskRegistry, UnknownTaskError
 from intergrax.background_tasks.worker_runtime import WorkerRuntime
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
+from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
     admission_kwargs,
     make_kv_admission_dependencies,
 )
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
-from intergrax.tools.execution_models import ToolExecutionResult
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -70,6 +72,7 @@ class _Collector:
         self.events.append(event)
 
 
+@mark_background_task_without_external_side_effects
 def _handler(
     *,
     tenant_id: str,

@@ -15,6 +15,7 @@ from typing import Any
 from fastmcp import FastMCP
 
 from intergrax.agents.tool_enablement import ToolEnablementProfile
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_catalog_invocation_bridge import (
     McpCatalogInvocationComposition,
 )
@@ -83,6 +84,8 @@ class McpServerCompositionDeps:
     identity_mode: McpIdentityMode = McpIdentityMode.HARNESS_BOUND
     fails_closed: bool = False
     """Host wiring posture (``wiring_fails_closed``); governs composition and run-time identity resolution."""
+    harness_auth: HarnessAuthState | None = None
+    """Host harness auth; required to compose when ``fails_closed`` and used to verify every caller."""
     max_call_seconds: float | None = None
     public_custom_tool_names: frozenset[str] = frozenset()
     """Custom host tool names exempt from the principal gate (explicit opt-out; default: every custom tool is gated)."""
@@ -219,7 +222,7 @@ def compose_mcp_server_from_definition(
     identity_mode = coerce_mcp_identity_mode(deps.identity_mode)
     assert_mcp_identity_composition(
         identity_mode=identity_mode,
-        harness_auth=None,
+        harness_auth=deps.harness_auth,
         fails_closed=deps.fails_closed,
     )
 
@@ -246,7 +249,7 @@ def compose_mcp_server_from_definition(
         async def list_agents() -> list[dict[str, Any]]:
             """List registered agents and capabilities (same roster as the HTTP agents endpoint)."""
             async with optional_mcp_call_admission(call_admission), sanitized_tool_errors("list_agents"):
-                require_mcp_caller_principal(identity_mode=identity_mode)
+                require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=deps.harness_auth)
                 agents: list[dict[str, Any]] = []
                 for agent_id in deps.registry.list_agent_ids():
                     contract = deps.registry.get(agent_id).get_contract()
@@ -291,6 +294,7 @@ def compose_mcp_server_from_definition(
                     default_user_id=default_user_id,
                     identity_mode=identity_mode,
                     fails_closed=deps.fails_closed,
+                    harness_auth=deps.harness_auth,
                     session_id=session_id,
                     intent=intent,
                     task_control_mutation_boundary=task_control_mutation_boundary,
@@ -330,6 +334,7 @@ def compose_mcp_server_from_definition(
                 default_user_id=definition.default_user_id,
                 identity_mode=identity_mode,
                 fails_closed=deps.fails_closed,
+                harness_auth=deps.harness_auth,
                 invoke_timeout_s=deps.max_call_seconds,
             )
         mount_catalog_tools_on_mcp(
@@ -339,6 +344,7 @@ def compose_mcp_server_from_definition(
             identity_mode=identity_mode,
             call_admission=call_admission,
             fails_closed=deps.fails_closed,
+            harness_auth=deps.harness_auth,
         )
 
     if custom_bindings:
@@ -356,7 +362,7 @@ def compose_mcp_server_from_definition(
             custom_gate = (
                 None
                 if binding.tool_name in deps.public_custom_tool_names
-                else lambda: require_mcp_caller_principal(identity_mode=identity_mode)
+                else lambda: require_mcp_caller_principal(identity_mode=identity_mode, harness_auth=deps.harness_auth)
             )
             registered = _bind_custom_host_tool_for_fastmcp(handler, call_admission=call_admission, gate=custom_gate)
             mcp.tool(name=binding.tool_name)(registered)

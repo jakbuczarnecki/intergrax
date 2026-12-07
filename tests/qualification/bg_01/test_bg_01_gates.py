@@ -34,7 +34,10 @@ from intergrax.queueing.contracts.task_queue import (
     TaskResult as QueueTaskResult,
 )
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.result_codec import encode_logical_task_result
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.background_execution.reentry_admission import (
@@ -355,6 +358,7 @@ def test_bg_q5_idempotent_logical_task_single_handler_invoke() -> None:
     class _Out(BaseModel):
         value: str = "ok"
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,

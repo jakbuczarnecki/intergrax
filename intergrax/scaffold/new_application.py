@@ -571,6 +571,9 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 from intergrax.applications._shared.mcp_import_guard import load_mcp_coupling
 
                 couple_fastapi_with_mcp = load_mcp_coupling()
+                from intergrax.applications._shared.identity_wiring import (
+                    resolve_mcp_composition_harness_auth,
+                )
                 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
                 from {pkg}.mcp.server import build_{short}_mcp_server
 
@@ -581,6 +584,10 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                     route_prefix=settings.route_prefix,
                     tool_registry=tool_registry,
                     fails_closed=wiring_fails_closed(env),
+                    harness_auth=resolve_mcp_composition_harness_auth(
+                        env.identity_profile,
+                        integration_profile=env.integration_profile,
+                    ),
                 )
                 extra_lifespans = build_factory_lifespans(
                     runtime,

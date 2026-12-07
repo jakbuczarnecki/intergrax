@@ -4,14 +4,11 @@
 
 from __future__ import annotations
 
-import json
 import base64
-from typing import Optional
+import json
 from unittest.mock import patch
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
 from intergrax.background_tasks.state_store import TaskResultStore, TaskStateStore
@@ -22,16 +19,18 @@ from intergrax.contracts.execution_identity import (
     RunId,
     TaskId,
     mint_attempt_id,
-    mint_event_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
     peek_active_execution_identity,
 )
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
+from intergrax.queueing.contracts.task_queue import TaskRequest
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import (
     BackgroundExecutionIdentity,
     BackgroundExecutionTenantMismatchError,
@@ -39,26 +38,26 @@ from intergrax.runtime.background_execution.bootstrap import (
 )
 from intergrax.runtime.background_execution.identity_persistence import (
     KvBackgroundExecutionIdentityPersistence,
-    wire_background_execution_identity_persistence,
-)
-from intergrax.runtime.background_execution.transport_ref import (
-    BackgroundTransportExecutionRef,
 )
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentry,
     BackgroundExecutionReentryDisposition,
 )
+from intergrax.runtime.background_execution.transport_ref import (
+    BackgroundTransportExecutionRef,
+)
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
+)
+from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
+from testing_support.reference_root_execution_authority_admission import (
+    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
 )
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
     admission_kwargs,
     make_kv_admission_dependencies,
 )
-from testing_support.reference_root_execution_authority_admission import (
-    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
-)
-from intergrax.tools.execution_models import ToolExecutionResult
 
 pytestmark = pytest.mark.unit
 
@@ -179,6 +178,7 @@ def test_broker_worker_path_uses_central_bootstrap() -> None:
     registry = TaskExecutionRegistry()
     captured: list[BackgroundExecutionIdentity] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -233,6 +233,7 @@ def test_worker_runtime_path_uses_central_bootstrap() -> None:
     execution_registry = TaskExecutionRegistry()
     captured: list[BackgroundExecutionIdentity] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -298,6 +299,7 @@ def test_identity_propagated_without_re_minting_at_handler() -> None:
     registry = TaskExecutionRegistry()
     seen: dict[str, object] = {}
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -343,16 +345,17 @@ def test_identity_propagated_without_re_minting_at_handler() -> None:
 
 
 def test_nexus_worker_preserves_bootstrap_identity_end_to_end() -> None:
-    from echo.echo_agent import EchoAgent
     from intergrax.fastapi_core.execution.models import ExecutionRequest
     from intergrax.runtime.registry.agent_registry import AgentRegistry
     from intergrax.runtime.task.nexus_worker_execution import NexusWorkerRuntime
-    from testing_support.admitted_root_governance_identity import (
-        lab_admitted_root_governance_identity_for_task,
-    )
     from intergrax.runtime.task.task import Task, TaskContext
     from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
     from intergrax.runtime.task.worker_payload import encode_execution_request
+    from testing_support.admitted_root_governance_identity import (
+        lab_admitted_root_governance_identity_for_task,
+    )
+
+    from echo.echo_agent import EchoAgent
 
     agent_registry = AgentRegistry()
     agent_registry.register(EchoAgent())

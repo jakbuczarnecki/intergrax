@@ -21,7 +21,10 @@ from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskQueue,
     DocumentStoreTaskWorker,
 )
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.bootstrap import bootstrap_background_execution
 from intergrax.runtime.background_execution.identity_persistence import (
     KvBackgroundExecutionIdentityPersistence,
@@ -466,6 +469,7 @@ def test_registry_and_worker_schedules_continuation() -> None:
 def test_sync_handler_registry_requires_exact_dimensions_and_executable_handler() -> None:
     registry = VendorKnowledgeSyncHandlerRegistry()
 
+    @mark_background_task_without_external_side_effects
     def handler() -> None:
         return None
 
@@ -581,6 +585,7 @@ def test_canonical_registration_rolls_back_executable_when_metadata_publish_fail
 def test_canonical_registration_does_not_publish_metadata_when_executable_fails() -> None:
     task_registry = TaskExecutionRegistry()
 
+    @mark_background_task_without_external_side_effects
     def existing_handler(*_args: object, **_kwargs: object) -> None:
         return None
 

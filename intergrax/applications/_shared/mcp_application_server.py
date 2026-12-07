@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from fastmcp import FastMCP
 
 from intergrax.agents.tool_enablement import ToolEnablementProfile
+from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.mcp_harness_principal import assert_mcp_identity_composition
 from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode, coerce_mcp_identity_mode
 from intergrax.applications._shared.mcp_nexus_server import (
@@ -67,12 +68,13 @@ def compose_application_mcp_server(
     identity_mode: McpIdentityMode | str | None = None,
     max_call_seconds: float | None = None,
     fails_closed: bool = False,
+    harness_auth: HarnessAuthState | None = None,
 ) -> FastMCP:
     """Compose FastMCP from ``McpServerDefinition`` — preferred Tier-3 entry over ad-hoc decorators."""
     coerced_mode = coerce_mcp_identity_mode(identity_mode)
     assert_mcp_identity_composition(
         identity_mode=coerced_mode,
-        harness_auth=None,
+        harness_auth=harness_auth,
         fails_closed=fails_closed,
     )
     catalog_tool_ids: list[str] = []
@@ -118,6 +120,7 @@ def compose_application_mcp_server(
         custom_host_tools=custom_host_tools,
         identity_mode=coerced_mode,
         fails_closed=fails_closed,
+        harness_auth=harness_auth,
         max_call_seconds=max_call_seconds,
     )
     return compose_mcp_server_from_definition(definition, deps)

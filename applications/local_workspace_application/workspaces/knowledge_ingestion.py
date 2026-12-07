@@ -7,14 +7,18 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Callable, Literal, Mapping, Optional, Protocol
+from typing import Literal, Protocol
 
-from pydantic import BaseModel, Field
-
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.tools.execution_models import ToolExecutionResult
 from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueInput
+from pydantic import BaseModel, Field
+
 from local_workspace_application.workspaces.models import (
     KnowledgeInput,
     KnowledgeInputKind,
@@ -144,9 +148,7 @@ class KnowledgeIngestionProcessorRouter:
     ) -> KnowledgeIngestionResult:
         processor = self._processors.get(knowledge_input.input_kind)
         if processor is None:
-            raise KnowledgeIngestionProcessorError(
-                "knowledge_ingestion_processor_unavailable"
-            )
+            raise KnowledgeIngestionProcessorError("knowledge_ingestion_processor_unavailable")
         return await processor.process(
             knowledge_input=knowledge_input,
             source=source,
@@ -231,9 +233,7 @@ class KnowledgeIngestionService:
         )
         self._repository.put_operation(operation)
         self._ensure_active_locator(operation)
-        self._repository.put_source(
-            source.model_copy(update={"status": WorkspaceSourceStatus.PROCESSING})
-        )
+        self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.PROCESSING}))
 
         try:
             result = await self._processor.process(
@@ -328,9 +328,7 @@ class KnowledgeIngestionService:
         )
         self._repository.put_operation(failed)
         if source is not None:
-            self._repository.put_source(
-                source.model_copy(update={"status": WorkspaceSourceStatus.ERROR})
-            )
+            self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.ERROR}))
         self._clear_active_locator(failed.operation_id)
         return failed
 
@@ -345,7 +343,7 @@ def make_knowledge_ingestion_worker_handler(
         tenant_id: str,
         run_id: str,
         payload: bytes,
-        idempotency_key: Optional[str] = None,
+        idempotency_key: str | None = None,
     ) -> ToolExecutionResult[KnowledgeIngestionWorkerOutput]:
         _ = idempotency_key
         try:
@@ -395,7 +393,7 @@ def make_knowledge_ingestion_worker_handler(
         except Exception as exc:  # noqa: BLE001 - worker plane normalizes failures
             return ToolExecutionResult.fail(type(exc).__name__, str(exc))
 
-    return handler
+    return mark_background_task_without_external_side_effects(handler)
 
 
 def register_knowledge_ingestion_worker_handler(

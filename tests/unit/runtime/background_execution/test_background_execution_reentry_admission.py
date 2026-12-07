@@ -8,24 +8,23 @@ import threading
 from unittest.mock import patch
 
 import pytest
-
-from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError, AttemptTransitionReason
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id
+from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
+from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
+from intergrax.queueing.worker.registry import (
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.runtime.background_execution.reentry_admission import (
     BackgroundExecutionReentryAdmissionError,
     BackgroundExecutionReentryDisposition,
     admit_background_execution_reentry,
 )
 from intergrax.runtime.background_execution.transport_ref import BackgroundTransportExecutionRef
-from intergrax.runtime.execution.attempt_lifecycle import AttemptLifecycleService
-from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
 from tests.unit.runtime.background_execution.reentry_admission_doubles import (
     InMemoryKVStore,
     make_inmemory_admission_dependencies,
     make_kv_admission_dependencies,
 )
-
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -302,6 +301,7 @@ def test_broker_worker_admission_before_started_and_terminal_skip() -> None:
     registry = TaskExecutionRegistry()
     handler_called: list[bool] = []
 
+    @mark_background_task_without_external_side_effects
     def handler(
         *,
         tenant_id: str,
@@ -335,9 +335,7 @@ def test_broker_worker_admission_before_started_and_terminal_skip() -> None:
 
     with patch.object(worker, "_emit_event", wraps=worker._emit_event) as emit_mock:
         worker.process_message(raw_payload=message)
-    started_before_handler = any(
-        call.args[0] is TaskEventName.STARTED for call in emit_mock.call_args_list
-    )
+    started_before_handler = any(call.args[0] is TaskEventName.STARTED for call in emit_mock.call_args_list)
     assert started_before_handler
     assert handler_called == [True]
 
