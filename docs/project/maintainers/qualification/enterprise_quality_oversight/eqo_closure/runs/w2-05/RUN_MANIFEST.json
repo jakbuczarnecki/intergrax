@@ -1,9 +1,9 @@
 {
   "item": "EQO-W2-05",
   "source": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_W2_TRAIN_VERIFICATION.md",
-  "evidence_pin": "784eaef8d87da576dcc98eeb52d999ac18050c32",
+  "evidence_pin": "deeb11cc89a509f993fd15d719d2b2ac4ab81a39",
   "environment_fingerprint": "Windows-AMD64-py3.12.11",
-  "pytest_command": "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py -q --tb=line",
-  "pytest_command_sha256": "1699fd2cb6ebe7eced0b9aac6e203a978cbbde31b01cb33018f16112503db87d",
+  "pytest_command": "uv run pytest tests/qualification/ent_audit_x/unit/test_wd_fast_promotion_disclosure.py tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py tests/qualification/ent_audit_x/unit/test_wd_evol_x_tree_mapping.py tests/qualification/ent_audit_x/unit/test_wd_frz_family_attribution.py -q --tb=line",
+  "pytest_command_sha256": "31c071a632798146478bef5bace91a64ae843b2fa30579094f2dd861548b94be",
   "finding_ids": []
 }
