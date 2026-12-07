@@ -25,6 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     AgentDesignObjective,
     SearchSelectionOutcome,
+    W2AgentDesignObjective,
     adas_eval_comparison_id,
     adas_eval_profile_ref,
     derive_adas_evaluation,
@@ -93,7 +94,7 @@ class AgentCandidateEvaluator:
         self._code_sha = code_sha
         self._seed = seed
 
-    def matches_objective(self, objective: AgentDesignObjective) -> bool:
+    def matches_objective(self, objective: AgentDesignObjective | W2AgentDesignObjective) -> bool:
         return (
             objective.dataset_id == self._dataset.dataset_id
             and f"sha256:{objective.dataset_content_digest}" == self._dataset.content_digest
@@ -214,7 +215,7 @@ class AgentCandidateEvaluator:
     def select(
         self,
         *,
-        objective: AgentDesignObjective,
+        objective: AgentDesignObjective | W2AgentDesignObjective,
         evaluation: ComparativeEvaluation,
     ) -> ComparativeSelection:
         baseline = evaluation.baseline_result
