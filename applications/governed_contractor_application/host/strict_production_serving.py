@@ -11,6 +11,7 @@ from intergrax.applications._shared.process_lifecycle_resource_cleanup import (
     cleanup_errors_from_close_failure,
     raise_primary_with_cleanup_errors,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.strict_production_asgi_lifespan import (
     attach_strict_production_serving_lifespan,
 )
@@ -45,6 +46,7 @@ def _close_launcher_session_after_strict_production_asgi_startup_failure(
         )
 
 
+@releases_resources_on_startup_failure
 def create_governed_contractor_strict_production_asgi_app(
     session: StrictProductionServingSession,
     *,

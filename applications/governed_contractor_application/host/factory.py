@@ -52,6 +52,7 @@ from intergrax.applications._shared.registry_projection import MaterializedRegis
 from intergrax.applications._shared.serving_runtime_handoff import (
     validate_serving_runtime_handoff_against_projection_evidence,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
     resolve_strict_production_serving_execution_tenant_binding,
 )
@@ -127,6 +128,7 @@ from governed_contractor_application.manifest import build_governed_contractor_m
 from governed_contractor_application.serving.fastapi_router import mount_governed_contractor_routes
 
 
+@releases_resources_on_startup_failure
 def create_governed_contractor_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,

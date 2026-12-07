@@ -527,6 +527,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
         from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
         from intergrax.fastapi_core.config import ApiConfig
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+        from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
         from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
         from intergrax.runtime.interactions.router import create_interaction_intake_router
@@ -548,6 +549,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
         from {pkg}.serving.fastapi_router import mount_{short}_routes
 
 
+        @releases_resources_on_startup_failure
         def create_{short}_backend_app(
             *,
             registry_projection: MaterializedRegistryProjection,

@@ -3,7 +3,6 @@
 """Shadow/sandbox lifespan cleanup and env-state isolation refs (APP-CON-8 · APP-PROD-8)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -23,6 +22,7 @@ from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.sandbox_runtime import SANDBOX_SESSION_ID_KEY
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
@@ -138,16 +138,18 @@ def build_factory_lifespans(
     schedulers: Sequence[Any] | None = None,
 ) -> list[LifespanFn]:
     """Standard Tier-3 factory lifespans: workspace cleanup + optional schedulers."""
+    # The runtime lifespan is entered first so a failing later startup step still closes the runtime,
+    # and it exits last, after the schedulers and workspace cleanup that use the runtime have stopped.
     lifespans: list[LifespanFn] = [
+        make_harness_host_runtime_shutdown_lifespan(runtime),
         make_workspace_cleanup_lifespan(
             runtime.env_wiring.shadow_manager,
             runtime.env_wiring.sandbox_manager,
-        )
+        ),
     ]
     for scheduler in schedulers or ():
         if scheduler is not None:
             lifespans.append(make_scheduler_lifespan(scheduler))
-    lifespans.append(make_harness_host_runtime_shutdown_lifespan(runtime))
     return lifespans
 
 

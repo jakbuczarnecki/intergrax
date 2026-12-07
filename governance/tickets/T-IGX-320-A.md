@@ -1,0 +1,44 @@
+# T-IGX-320-A | release the dependency admission thread when host construction or startup fails
+
+Implementer session: local_1ac2a085-5ad7-4c62-b11b-024c2818fd0c
+Mandate: governance/mandates/M-003.yaml
+Base: origin/development c2830d9dd
+
+## Scope
+
+T-IGX-262-A (PR #1115) closed the declarative invoker in the owners that exist after a successful start. A failure after the non-daemon `dependency-admission-boundary` thread was created still left it running, so the process never exited (`test_launcher_owned_lifespan_attachment_failure_releases_writer_lease` passed and then hung). The thread stays non-daemon and no exit is forced.
+
+- Host factories, the strict Governed Contractor ASGI entry, `ApplicationHost.build_fastapi`, the Legal worker entry, the Local Workspace proof composition, the scenario runtime composition and both application scaffolds now open a startup scope. `build_harness_host_runtime` registers the runtime with it, and a raising factory closes it.
+- The harness runtime shutdown lifespan is entered first, so a failing later startup step still closes the runtime; it now closes after schedulers stop.
+- Plugin shutdown runs every callback and raises the collected errors afterwards.
+- The execution-bound catalog composition closes its invoker on any later refusal.
+
+## Write set
+
+- `governance/tickets/T-IGX-320-A.md`
+- `applications/*/host/factory.py`
+- `applications/governed_contractor_application/host/strict_production_serving.py`
+- `applications/legal_application/host/main.py`
+- `applications/local_workspace_application/model_runtime_proof/runtime.py`
+- `intergrax/applications/_shared/startup_resource_release.py`
+- `intergrax/applications/_shared/harness_host_runtime.py`
+- `intergrax/applications/_shared/plugin_bootstrap.py`
+- `intergrax/applications/_shared/scenario_runtime_baseline.py`
+- `intergrax/applications/_shared/workspace_cleanup_wiring.py`
+- `intergrax/harness/app.py`
+- `intergrax/runtime/execution/execution_bound_catalog_tool_composition.py`
+- `intergrax/scaffold/new_application.py`
+- `intergrax/scaffold/new_application_product.py`
+- `tests/unit/applications/_shared/test_startup_failure_releases_admission_thread.py`
+
+## Out of scope
+
+Successful compositions without a close owner (`ScenarioRuntimeComposition`, `ExecutionBoundCatalogToolComposition`, the Local Workspace proof session) are unchanged: this ticket covers failures only.
+
+## Lifecycle state
+
+quality_gate
+
+## Review
+
+Independent review pending.

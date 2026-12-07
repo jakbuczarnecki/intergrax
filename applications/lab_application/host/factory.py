@@ -29,6 +29,7 @@ from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdo
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
 from intergrax.applications._shared.replay_routes import create_replay_router
 from intergrax.applications._shared.scaling_wiring import wire_application_scaling
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_defaults import make_lab_harness_task_enricher
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
@@ -65,6 +66,7 @@ def _lab_adaptive_store_paths(integrations: LabIntegrationWiring) -> tuple[Path,
     return base / "signals.db", base / "proposals.db"
 
 
+@releases_resources_on_startup_failure
 def create_lab_application(
     *,
     settings: LabApplicationSettings | None = None,
