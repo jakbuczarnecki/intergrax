@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from secrets import token_bytes, token_hex
 from typing import Any
@@ -173,11 +174,25 @@ def use_lkw_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def lkw_strict_host(monkeypatch: pytest.MonkeyPatch) -> str:
-    """Explicit host tenant authority plus admissible strict composition."""
+def lkw_strict_host(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Explicit host tenant authority plus admissible strict composition.
+
+    Closes every composed harness runtime: its admission thread would keep pytest from exiting.
+    """
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", LKW_TEST_HOST_TENANT_ID)
     use_lkw_strict_composition(monkeypatch)
-    return LKW_TEST_HOST_TENANT_ID
+    build = host_runtime_composition.build_harness_host_runtime
+    built: list[HarnessHostRuntime] = []
+
+    def _build(*args: Any, **kwargs: Any) -> HarnessHostRuntime:
+        runtime = build(*args, **kwargs)
+        built.append(runtime)
+        return runtime
+
+    monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build)
+    yield LKW_TEST_HOST_TENANT_ID
+    for runtime in built:
+        runtime.close()
 
 
 class ResolvedMaterialTestFactory:
