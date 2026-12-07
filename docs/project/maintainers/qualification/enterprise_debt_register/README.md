@@ -136,3 +136,16 @@ On 2026-11-17 the Operator's chat decision on DP-47, option a (recorded as adden
 - Not changed: the row-level `owner_status` (no row is `CONFIRMED` at row level), `accountable_person` (empty on every row; no Operator assignment of a person is published), the lifecycle state (every row is `INGESTED`), severities, dispositions and impact classes. No row is closed, accepted as an exception or independently verified.
 - Findings `EQOA-A7-023` and `EQOA-A7-033` (rows without a named owner) are not handled by this change: they need per-row owner assignments that follow the DP-34 classification (DP-48) and, for the 14 `OWNER_MISSING` entries, assignments by the Operator.
 - The sentence in section 4 that the vocabulary file and the owner-naming rows are not part of this change describes the earlier, structure-only change.
+
+## 11. Operator decision EC-14 (2026-12-07)
+
+Operator's words, in Polish, in the chat of the campaign coordinator session `local_1ac2a085-5ad7-4c62-b11b-024c2818fd0c`: "Zatwierdzam D1–D4 zgodnie z rekomendacjami." ("I approve D1-D4 as recommended."). The quote was relayed to the implementing session by that coordinator session; it is a transcription, not an Operator signature.
+
+| Id | Approved wording (translated from the decision note) | Applied |
+|---|---|---|
+| D1 | Confirm `OPERATOR` as owner of all 132 `OPERATOR_ONLY` rows. This closes no debt and changes no impact. | `owner_status=CONFIRMED` on the 132 rows (T-IGX-245-A). The triage gate then moves 28 of them, which had no other blocker, to `TRIAGED` (195 `TRIAGED`, 878 `INGESTED`). `accountable_person` stays empty. |
+| D2 | Delegate row-by-row severity rating under DP-02 to a separate session that does not implement fixes, by a written rubric, with recorded justification and a reviewer sample; rows that look `HIGH` or `BLOCKER` return to the Operator in one list. | Rubric: [`SEVERITY_RATING_RUBRIC.md`](SEVERITY_RATING_RUBRIC.md). No row is rated by this change. |
+| D3 | No bulk acceptance of exceptions now. After D2 one list of `INFO`/`LOW` candidates with impact `NONE` and a reopen condition goes to the Operator for one collective acceptance; the rest one by one. | No change. |
+| D4 | Change nothing; `BLOCKS` stays `BLOCKS`. | No change. |
+
+Section 10 describes the state on 2026-11-17 and is not rewritten.
