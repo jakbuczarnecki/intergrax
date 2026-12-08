@@ -54,7 +54,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional) review: merger wording names the mandate exception, 8c0ee6eb -> ae11f478.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, ae11f478 -> c2437a9a.
     # EE final simplification (intentional): implementer ordinary path, may_merge guarded, c2437a9a -> 864403b8.
-    "governance/agent-control-plane": "864403b8208443142bca91cb78e15999ba54c4d4",
+    # T-IGX-415-A (intentional): igx-implementer max_parallel 2 -> 6, 864403b8 -> 94e5d96a.
+    "governance/agent-control-plane": "94e5d96af455fdfb79a02fbe2c2926a8973f451e",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
