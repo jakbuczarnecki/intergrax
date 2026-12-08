@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.applications._shared.task_control_governance import (
     TaskControlGovernanceBlockedError,
@@ -56,6 +56,11 @@ from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, Activ
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+
+
+@runtime_checkable
+class _LatestCheckpointReader(Protocol):
+    def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None: ...
 
 
 class HitlResumeValidationError(ValueError):
@@ -424,6 +429,8 @@ def _optional_latest_checkpoint(
     task_id: str,
     tenant_id: str,
 ) -> TaskCheckpoint | None:
+    if not isinstance(checkpoint_store, _LatestCheckpointReader):
+        return None
     return checkpoint_store.get_latest(task_id, tenant_id)
 
 

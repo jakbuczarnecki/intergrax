@@ -20,7 +20,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from typing import Protocol, cast
 
 from intergrax.contracts.external_operation_termination import (
     ExternalOperationCapabilities,
@@ -124,54 +123,26 @@ class LLMDeclaredCapabilities:
         return tuple(feature for feature in features if not self.supports(feature))
 
 
-class _CapabilityDeclaring(Protocol):
-    """Probe surface an adapter may declare; every member is optional at runtime."""
-
-    def supports_streaming(self) -> bool: ...
-
-    def supports_tools(self) -> bool: ...
-
-    def supports_tool_streaming(self) -> bool: ...
-
-    def supports_structured_output(self) -> bool: ...
-
-    def supports_vision(self) -> bool: ...
-
-    def supports_audio_input(self) -> bool: ...
-
-    def supports_audio_output(self) -> bool: ...
-
-    def supports_strict_tool_argument_conformance(self) -> bool: ...
-
-
-class _IdentityDeclaring(Protocol):
-    provider: object
-    model: object
-
-
 def _declared_probe(adapter: object, feature: LLMFeature) -> object:
     """The adapter's ``supports_*`` attribute for ``feature``, or ``None`` when it declares none."""
-    declared = cast(_CapabilityDeclaring, adapter)
-    try:
-        match feature:
-            case LLMFeature.STREAMING:
-                return declared.supports_streaming
-            case LLMFeature.TOOLS:
-                return declared.supports_tools
-            case LLMFeature.TOOL_STREAMING:
-                return declared.supports_tool_streaming
-            case LLMFeature.STRUCTURED_OUTPUT:
-                return declared.supports_structured_output
-            case LLMFeature.VISION:
-                return declared.supports_vision
-            case LLMFeature.AUDIO_INPUT:
-                return declared.supports_audio_input
-            case LLMFeature.AUDIO_OUTPUT:
-                return declared.supports_audio_output
-            case LLMFeature.STRICT_TOOL_ARGUMENTS:
-                return declared.supports_strict_tool_argument_conformance
-    except AttributeError:
-        return None
+    match feature, adapter:
+        case LLMFeature.STREAMING, object(supports_streaming=probe):
+            return probe
+        case LLMFeature.TOOLS, object(supports_tools=probe):
+            return probe
+        case LLMFeature.TOOL_STREAMING, object(supports_tool_streaming=probe):
+            return probe
+        case LLMFeature.STRUCTURED_OUTPUT, object(supports_structured_output=probe):
+            return probe
+        case LLMFeature.VISION, object(supports_vision=probe):
+            return probe
+        case LLMFeature.AUDIO_INPUT, object(supports_audio_input=probe):
+            return probe
+        case LLMFeature.AUDIO_OUTPUT, object(supports_audio_output=probe):
+            return probe
+        case LLMFeature.STRICT_TOOL_ARGUMENTS, object(supports_strict_tool_argument_conformance=probe):
+            return probe
+    return None
 
 
 def read_feature_flag(adapter: object, feature: LLMFeature) -> bool:
@@ -243,15 +214,14 @@ def cancel_outcome_of(result: TerminationResult) -> CancelCapability:
 
 
 def _identity(adapter: object) -> tuple[str, str]:
-    declared = cast(_IdentityDeclaring, adapter)
-    try:
-        provider = declared.provider
-    except AttributeError:
-        provider = ""
-    try:
-        model = declared.model
-    except AttributeError:
-        model = ""
+    provider: object = ""
+    model: object = ""
+    match adapter:
+        case object(provider=declared_provider):
+            provider = declared_provider
+    match adapter:
+        case object(model=declared_model):
+            model = declared_model
     provider_text = provider.value if isinstance(provider, Enum) else provider
     return str(provider_text or ""), str(model or "")
 
