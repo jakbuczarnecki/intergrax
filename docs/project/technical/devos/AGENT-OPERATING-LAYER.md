@@ -225,8 +225,9 @@ five escalation types keep an autonomous session working until the plan is done 
 
 `.claude/settings.json` (shared) sets `plansDirectory: agent-env/plans`, empty AI attribution for commits and PRs, and
 context limits. The `allow` / `ask` / `deny` lists in that file are the only list of command permissions: routine
-delivery commands (including `git -C` forms for another worktree) are allowed, destructive or forced forms ask, and
-publication bypasses are denied. Merge and review-record are reachable only through the Bash tool and its guard.
+delivery commands (including `git -C` forms for another worktree) are allowed, `reset --hard`, forced `clean`,
+`worktree add --force` and plan takeover ask, and publication bypasses are denied. `worktree`, `branch`, `restore`,
+`checkout` and `switch` are decided by resource ownership in `scripts/hooks/igx_git_scope.py`. Merge and review-record are reachable only through the Bash tool and its guard.
 A session loads the settings of the checkout it was started in.
 
 ### 6.2 Claude Code hooks
