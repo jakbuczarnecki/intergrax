@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
@@ -279,6 +280,9 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     assert runtime.registry.list_agent_ids() == ["research", "research-summary"]
     assert app is not None
     assert launcher.process_composition is composition
+    with TestClient(app):
+        pass
+    runtime.close()
 
 
 def test_strict_research_host_refuses_roster_missing_a_manifest_agent(
