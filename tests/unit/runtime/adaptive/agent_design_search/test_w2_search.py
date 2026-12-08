@@ -317,13 +317,16 @@ def test_every_arm_is_debited_on_the_canonical_ledger(tmp_path: Path) -> None:
 
 def test_task_cancellation_keeps_finished_arm_accounting(tmp_path: Path) -> None:
     hanging_started: list[AdasRootExecutionRequest] = []
+    returned: list[AdasRootExecutionRequest] = []
 
     class _Hanging(_Port):
         async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
             if request.max_parallel_nodes is not None:
                 hanging_started.append(request)
                 await asyncio.Event().wait()
-            return await super().execute_root(request)
+            outcome = await super().execute_root(request)
+            returned.append(request)
+            return outcome
 
     ledger = _DebitLedger()
     store = InMemoryW2Store()
@@ -334,13 +337,13 @@ def test_task_cancellation_keeps_finished_arm_accounting(tmp_path: Path) -> None
     async def scenario() -> None:
         task = asyncio.ensure_future(lab.controller.run(lab.objective))
 
-        async def both_arms_in_flight_state() -> None:
-            # Baseline and finished candidate arm are settled, the other arm hangs.
-            while len(ledger.debits) < 2 or not hanging_started:
+        async def one_arm_finished_and_one_hanging() -> None:
+            # Baseline and one candidate arm have returned, the other arm hangs.
+            while len(returned) < 2 or not hanging_started:
                 assert not task.done()
                 await asyncio.sleep(0)
 
-        await asyncio.wait_for(both_arms_in_flight_state(), timeout=30)
+        await asyncio.wait_for(one_arm_finished_and_one_hanging(), timeout=30)
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task

@@ -74,6 +74,7 @@ from intergrax.agent_distribution.trust import (
 )
 from intergrax.applications._shared.harness_host_runtime import (
     build_harness_host_runtime,
+    close_harness_host_runtime,
 )
 from intergrax.applications._shared.harness_registry_authority import (
     RegistryAssemblyMode,
@@ -1149,7 +1150,10 @@ class CanonicalAgentLifecycleProofStack:
             agent_id=self.config.logical_agent_id,
             context=TaskContext(capability=self.config.capability),
         )
-        result = await host_runtime.execution.execute(task)
+        try:
+            result = await host_runtime.execution.execute(task)
+        finally:
+            close_harness_host_runtime(host_runtime)
         assert result.agent_id == self.config.logical_agent_id
         assert result.answer == self.config.expected_output
         assert result.agent_id is not None

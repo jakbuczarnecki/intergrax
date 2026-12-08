@@ -9,7 +9,10 @@ from pathlib import Path
 from intergrax.applications._shared.application_owned_tool_conformance import (
     application_owned_tool_declarations,
 )
-from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.harness_host_runtime import (
+    build_harness_host_runtime,
+    close_harness_host_runtime,
+)
 from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.collaborative_work.persistence import (
@@ -42,6 +45,9 @@ from testing_support.canonical_me16_mixed_agent import (
     ME16_MIXED_TENANT,
 )
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
 
 
 def me16_mixed_execution_manifest(
@@ -81,6 +87,13 @@ def me16_mixed_execution_environment(
         update={
             "tool_profile": ToolProfile(enabled=[tool_logical_id]),
             "skill_profile": skill_profile,
+            "reliability_profile": env.reliability_profile.model_copy(
+                update={
+                    "dependency_concurrency_admission": (
+                        tool_dependency_concurrency_admission_configuration(tool_logical_id)
+                    ),
+                },
+            ),
         },
     )
 
@@ -152,7 +165,11 @@ async def run_me16_mixed_host_execution(
         agent_id=ME16_MIXED_CONTRACT_ID,
         context=TaskContext(capability=ME16_MIXED_CAPABILITY),
     )
-    return await host_runtime.execution.execute(task)
+    try:
+        return await host_runtime.execution.execute(task)
+    finally:
+        # Open hosts keep exporter threads alive and stall interpreter exit.
+        close_harness_host_runtime(host_runtime)
 
 
 async def execute_me16_mixed_via_host_execution_engine(
