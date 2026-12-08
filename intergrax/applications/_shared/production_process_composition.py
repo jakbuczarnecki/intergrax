@@ -36,6 +36,9 @@ if TYPE_CHECKING:
         ExecutionContinuationStateStore,
     )
     from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
+    from intergrax.memory.contracts.provider_admission_evidence import (
+        MemoryProviderAdmissionEvidenceContext,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +51,8 @@ class ProductionProcessComposition:
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None
     governed_external_work_host_store_bundle: GovernedExternalWorkHostStoreBundlePort | None = None
     serving_runtime_handoff: ServingRuntimeHandoff | None = None
+    # Platform-owned admission evidence; None keeps STRICT/PRODUCT admission fail-closed.
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
 
 
 def assemble_durable_production_process_composition(
@@ -56,6 +61,7 @@ def assemble_durable_production_process_composition(
     application_composition: AgentCapabilityApplicationComposition | None = None,
     provider_invocation_store: ProviderInvocationStore | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     durable_store_bundle: SqliteAgentDistributionStoreBundle | None = None,
 ) -> ProductionProcessComposition:
     """Bind durable platform runtime and optional capability wiring (production opener only)."""
@@ -75,6 +81,7 @@ def assemble_durable_production_process_composition(
         agent_capability_runtime=capability_runtime,
         provider_invocation_store=provider_invocation_store,
         execution_continuation_state_store=execution_continuation_state_store,
+        memory_admission_evidence=memory_admission_evidence,
     )
 
 
@@ -83,6 +90,7 @@ def create_reference_production_process_composition(
     application_composition: AgentCapabilityApplicationComposition | None = None,
     provider_invocation_store: ProviderInvocationStore | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> ProductionProcessComposition:
     """Create one reference production process composition with fresh process-local stores."""
     agent_platform_runtime = build_production_agent_platform_runtime()
@@ -101,6 +109,7 @@ def create_reference_production_process_composition(
         agent_capability_runtime=capability_runtime,
         provider_invocation_store=provider_invocation_store,
         execution_continuation_state_store=execution_continuation_state_store,
+        memory_admission_evidence=memory_admission_evidence,
     )
 
 

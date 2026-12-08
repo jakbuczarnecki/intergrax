@@ -29,6 +29,11 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
     extra_enabled_tool_ids: tuple[str, ...] = ()
     llm_provider: str | None = None
     llm_model: str | None = None
+    host_tenant_id: str = ""
+    vector_store: str = "inmemory"
+    continuation_state_file: str = ""
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -59,4 +64,9 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
             "extra_enabled_tool_ids": extra_tools,
             "llm_provider": env.optional_str("LLM_PROVIDER"),
             "llm_model": env.optional_str("LLM_MODEL"),
+            "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
+            "vector_store": (env.optional_str("VECTOR_STORE") or "inmemory").strip().lower(),
+            "continuation_state_file": (env.optional_str("CONTINUATION_STATE_FILE") or "").strip(),
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }

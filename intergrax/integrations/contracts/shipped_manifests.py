@@ -61,7 +61,7 @@ QDRANT = IntegrationManifest(
 INMEMORY = IntegrationManifest(
     slug="inmemory",
     categories=(IntegrationCategory.VECTOR_STORE,),
-    status=IntegrationStatus.STABLE,
+    status=IntegrationStatus.BETA,
 )
 
 GOOGLE_CSE = IntegrationManifest(
