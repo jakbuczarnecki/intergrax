@@ -352,6 +352,16 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/policy/pre_output_policy_bridge.py",
     "intergrax/runtime/prediction/context/predictive_context_aggregator.py",
     "intergrax/utils/attribute_access.py",
+    # Slice 11 (mandate M-003, EC-17): getattr/setattr removal wave (M-002 C-04) - exact files only, FULL impact.
+    "agents/intergrax_assistant/tests/test_intergrax_assistant_agent.py",
+    "agents/legal/tests/test_legal_agent.py",
+    "agents/local_indexer/tests/test_local_indexer_agent.py",
+    "agents/local_synthesizer/tests/test_local_synthesizer_agent.py",
+    "agents/problem_radar/tests/test_problem_radar_agent.py",
+    "agents/signoff_probe/tests/test_signoff_probe_agent.py",
+    "agents/vendor_discovery/tests/test_vendor_discovery_agent.py",
+    "intergrax/runtime/cancellation/coordinator.py",
+    "intergrax/utils/cooperative_cancellation.py",
 )
 
 

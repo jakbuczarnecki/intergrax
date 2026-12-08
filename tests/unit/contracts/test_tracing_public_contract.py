@@ -8,7 +8,6 @@ import typing
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.contracts.tracing import (
     DiagnosticPayload,
     ToolCallTrace,
@@ -23,10 +22,17 @@ from intergrax.contracts.tracing import (
 from intergrax.contracts.tracing import events as tracing_events_module
 from intergrax.runtime.nexus.tracing.trace_models import (
     ArtifactRef,
+)
+from intergrax.runtime.nexus.tracing.trace_models import (
     DiagnosticPayload as RuntimeDiagnosticPayload,
+)
+from intergrax.runtime.nexus.tracing.trace_models import (
     ToolCallTrace as RuntimeToolCallTrace,
+)
+from intergrax.runtime.nexus.tracing.trace_models import (
     TraceEvent as RuntimeTraceEvent,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -34,7 +40,7 @@ pytestmark = pytest.mark.unit
 def _public_field_annotations(module: object, type_names: tuple[str, ...]) -> dict[str, object]:
     hints: dict[str, object] = {}
     for name in type_names:
-        cls = getattr(module, name)
+        cls = optional(module, name)
         for field in dataclasses.fields(cls):
             hints[f"{name}.{field.name}"] = field.type
     return hints
@@ -182,8 +188,8 @@ def test_erl_qual_004_tracing_imports_public_contract_only() -> None:
 
 
 def test_only_one_trace_event_and_diagnostic_payload_definition() -> None:
-    import intergrax.contracts.tracing.events as contract_events
     import intergrax.contracts.tracing.diagnostics as contract_diagnostics
+    import intergrax.contracts.tracing.events as contract_events
 
     assert contract_events.TraceEvent.__module__ == "intergrax.contracts.tracing.events"
     assert contract_diagnostics.DiagnosticPayload.__module__ == "intergrax.contracts.tracing.diagnostics"

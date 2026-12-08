@@ -29,9 +29,6 @@ from typing import Any
 
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.llm.messages import AttachmentRef
-from intergrax.rag.document_loaders.compat.legacy_runtime_document import (
-    to_legacy_rag_document,
-)
 from intergrax.rag.document_loaders.contracts.base_document_loader import BaseDocumentsLoader
 from intergrax.rag.document_splitters.contracts.base_documents_splitter import BaseDocumentsSplitter
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
@@ -40,6 +37,7 @@ from intergrax.rag.ingest.native_document_metadata import (
     filter_native_metadata,
 )
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter, VectorStoreHit
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.ingestion_events import record_ingestion_failed
@@ -251,12 +249,13 @@ class AttachmentIngestionService:
             "session_id": session_id,
             "user_id": user_id,
         }
-        if tenant_id is not None:
-            where["tenant_id"] = tenant_id
-        if workspace_id is not None:
-            where["workspace_id"] = workspace_id
+        # Tenant and workspace are document scope, not metadata; ingestion stores
+        # the workspace as the scope namespace.
+        scope = VectorStoreScope(tenant_id=tenant_id, namespace=workspace_id) if tenant_id is not None else None
+        if scope is None and workspace_id is not None:
+            raise ValueError("workspace_id requires tenant_id")
 
-        metadata_filter = MetadataFilter(conditions=where) if where else None
+        metadata_filter = MetadataFilter(conditions=where)
 
         # 1) Embed the query using ingestion embedder.
         # Expected EmbeddingManager API in Intergrax: embed_one / embed_query / embed
@@ -268,6 +267,7 @@ class AttachmentIngestionService:
         # 2) Vector search in ingestion vectorstore with strict session filters.
         raw = self._vectorstore_manager.query(
             query_embedding=query_emb,
+            scope=scope,
             top_k=int(top_k),
             metadata_filter=metadata_filter,
             include_embeddings=False,
@@ -443,26 +443,15 @@ class AttachmentIngestionService:
         else:
             embeddings = embed_result
 
-        aligned_docs = [to_legacy_rag_document(chunk) for chunk in native_chunks]
-
         # 5b) Generate stable IDs for each stored chunk
         ids = [f"{attachment.id}-{i}" for i in range(len(native_chunks))]
 
-        # 5c) Store in vectorstore using the current IntergraxVectorstoreManager API.
-        #
-        # We assume a signature similar to:
-        #   add_documents(
-        #       documents: Sequence[object],
-        #       embeddings: Optional[Any] = None,
-        #       ids: Optional[Sequence[str]] = None,
-        #       base_metadata: Optional[Dict[str, Any]] = None,
-        #       ...
-        #   )
+        # 5c) Store native chunks. Metadata is already merged into each chunk and
+        # tenant/namespace travel in the document scope.
         add_result = self._vectorstore_manager.add_documents(
-            documents=aligned_docs,
+            documents=native_chunks,
             embeddings=embeddings,
             ids=ids,
-            base_metadata=base_metadata,
         )
 
         if inspect.iscoroutine(add_result):
@@ -478,8 +467,8 @@ class AttachmentIngestionService:
 
         parser_trace: dict[str, Any] = {}
         parser_id: str | None = None
-        if aligned_docs:
-            first_meta = aligned_docs[0].metadata or {}
+        if native_chunks:
+            first_meta = native_chunks[0].metadata or {}
             from intergrax.rag.document_loaders.pipeline.parser_pipeline import TRACE_METADATA_KEY
 
             if TRACE_METADATA_KEY in first_meta:

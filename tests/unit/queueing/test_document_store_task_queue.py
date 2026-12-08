@@ -38,6 +38,7 @@ from intergrax.runtime.observability.document_store_causal_evidence_persistence 
 from intergrax.runtime.task.nexus_worker_execution import NexusTaskWorkerOutput
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
+from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
@@ -348,7 +349,7 @@ def test_document_worker_refuses_conflicting_carried_identity(
     store, queue, admission, worker = _af0006_doc_worker(tmp_path, secret)
     carried = _af0006_doc_carried_identity()
     alternate = _af0006_doc_alternate_identity()
-    preexisting = replace(carried, **{conflict_field: getattr(alternate, conflict_field)})
+    preexisting = replace(carried, **{conflict_field: optional(alternate, conflict_field)})
     calls = {"n": 0}
 
     @mark_background_task_without_external_side_effects
@@ -431,7 +432,7 @@ def test_document_worker_refuses_claimed_identity_mismatch(tmp_path: Path, tampe
                 request = replace(request, identity=None)
             else:
                 alt = _af0006_doc_alternate_identity()
-                request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+                request = replace(request, identity=replace(carried, **{tamper: optional(alt, tamper)}))
             out.append((h, request))
         return out
 
@@ -621,7 +622,7 @@ def test_document_worker_refuses_non_authoritative_claim(tmp_path: Path, tamper:
                 if tamper in ("principal_id", "trace_id"):
                     request = replace(request, identity=replace(carried, **{tamper: f"tamper-{tamper}"}))
                 else:
-                    request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+                    request = replace(request, identity=replace(carried, **{tamper: optional(alt, tamper)}))
             out.append((h, request))
         return out
 

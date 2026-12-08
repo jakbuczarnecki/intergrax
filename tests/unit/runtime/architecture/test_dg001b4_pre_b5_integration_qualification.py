@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.hosting import (
     BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE,
     BootstrapReadinessLevel,
@@ -21,15 +20,6 @@ from intergrax.hosting import (
 )
 from intergrax.hosting.bootstrap_failure import BOOTSTRAP_FAILURE_RECORD_SCHEMA_ID
 from intergrax.runtime.diagnostics.in_memory_problem_persistence import InMemoryProblemPersistence
-from local_workspace_application.host.background_worker_factory import (
-    LocalWorkspaceBackgroundWorkerWiring,
-)
-from local_workspace_application.host.background_worker_main import (
-    _run_guarded_worker_bootstrap,
-    build_local_workspace_worker_bootstrap_diagnostics,
-    main as worker_main,
-)
-from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from scripts.proof.dg001b4_pre_b5_qualification_contracts import (
     controlled_failing_worker_bootstrap_diagnostics_segment,
     qualification_secret_sentinel,
@@ -39,17 +29,31 @@ from scripts.proof.dg001b4_pre_b5_qualification_support import (
     build_production_equivalent_bootstrap_failure_producer,
     run_canonical_worker_pre_b5_guarded_bootstrap,
 )
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    query_all_problems_for_tenant,
+)
 from tests.unit.applications.local_workspace_application.test_lkw_background_worker_bootstrap_conformance import (
     _activated_projection,
     _build_worker_bootstrap_diagnostic_harness,
     _canonical_document_store,
     _failure_events,
 )
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    query_all_problems_for_tenant,
-)
 
-pytestmark = [pytest.mark.unit, pytest.mark.gate]
+from local_workspace_application.host.artifact_retention import ArtifactRetentionSweepSchedule
+from local_workspace_application.host.background_worker_factory import (
+    LocalWorkspaceBackgroundWorkerWiring,
+)
+from local_workspace_application.host.background_worker_main import (
+    _run_guarded_worker_bootstrap,
+    build_local_workspace_worker_bootstrap_diagnostics,
+)
+from local_workspace_application.host.background_worker_main import (
+    main as worker_main,
+)
+from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
+from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+
+pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.usefixtures("lkw_strict_host")]
 
 _PROCESS_ROLE = "background_worker"
 
@@ -111,9 +115,7 @@ def test_scenario_a_pre_b5_failure_emits_record_and_preserves_primary_exception(
     assert record.failure_facts.reason_code == BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE
     assert type(exc_info.value).__name__ == record.failure_facts.exception_type
     assert qualification_secret_sentinel() in str(exc_info.value)
-    assert (
-        len(query_all_problems_for_tenant(persistence, tenant_id="local_workspace.product")) == 0
-    )
+    assert len(query_all_problems_for_tenant(persistence, tenant_id="local_workspace.product")) == 0
 
 
 def test_scenario_b_pre_b5_identity_boundary_has_attempt_id_without_fabricated_identity(
@@ -237,6 +239,7 @@ def test_pre_b5_success_path_reaches_post_b5_guard_without_bootstrap_failure_rec
         process_role=_PROCESS_ROLE,
     )
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock()
 
     with patch(
@@ -248,6 +251,7 @@ def test_pre_b5_success_path_reaches_post_b5_guard_without_bootstrap_failure_rec
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         import asyncio
@@ -264,3 +268,5 @@ def test_pre_b5_success_path_reaches_post_b5_guard_without_bootstrap_failure_rec
 
     assert reporter.records == []
     worker.start.assert_called_once()
+    retention_schedule.start.assert_called_once_with()
+    retention_schedule.close.assert_called_once_with()

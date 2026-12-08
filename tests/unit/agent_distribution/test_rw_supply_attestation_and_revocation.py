@@ -84,6 +84,7 @@ from intergrax.runtime.security.security_audit_trail import (
     SecurityAuditSink,
     SecurityAuditTrail,
 )
+from intergrax.utils.attribute_access import optional
 from testing_support import canonical_agent_lifecycle_composition as canonical_module
 from testing_support.agent_package_attestation import sign_package_attestation_statement
 from testing_support.agent_platform_admin_harness import (
@@ -477,7 +478,7 @@ class _LauncherScenario:
             (services.projection_input_store, "register"),
             (services.activation_service, "prepare_candidate"),
         ):
-            monkeypatch.setattr(owner, name, self._recording(name, getattr(owner, name)))
+            monkeypatch.setattr(owner, name, self._recording(name, optional(owner, name)))
 
     def _compose_revocation_source(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from intergrax.applications._shared.production_agent_capability_runtime import (

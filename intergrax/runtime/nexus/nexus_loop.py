@@ -57,6 +57,7 @@ from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.adaptive.signal_emission import record_task_outcome_signal
@@ -200,6 +201,7 @@ from intergrax.runtime.nexus.tracing.persistence_models import (
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
+from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
@@ -258,6 +260,7 @@ class NexusLoop:
         event_bus: RuntimeEventBus | None = None,
         retry_policy: RetryPolicy | None = None,
         policy_engine: PolicyEngine | None = None,
+        runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
         interrupt_handler: ExecutionInterruptHandler | None = None,
         shadow_manager: ShadowWorkspaceManager | None = None,
         sandbox_manager: SandboxSessionManager | None = None,
@@ -331,7 +334,13 @@ class NexusLoop:
             )
         self._human_hooks = HumanApprovalHookCoordinator(self._middleware)
         self._lifecycle_hooks = NexusLifecycleHookCoordinator(self._middleware)
-        self._policy_engine = coerce_policy_engine(policy_engine)
+        if policy_engine is not None and runtime_policy_bundle is not None:
+            raise ValueError("configure policy_engine or runtime_policy_bundle, not both")
+        self._policy_engine = coerce_policy_engine(
+            policy_engine
+            if runtime_policy_bundle is None
+            else RuntimePolicyEngine(admitted_policy_bundle=runtime_policy_bundle),
+        )
         if governance_service is not None and post_run_governance is not None:
             raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
