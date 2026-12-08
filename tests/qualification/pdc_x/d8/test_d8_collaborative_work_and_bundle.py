@@ -21,6 +21,7 @@ from intergrax.contracts.artifact_ref import (
     compute_artifact_digest,
     reconstruct_artifact_lineage,
 )
+from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.task_artifacts import ApplicationArtifactRef, RunArtifactBundle
 from intergrax.runtime.nexus.artifacts.governed_access import (
     ArtifactAccessDenied,
@@ -33,6 +34,7 @@ from intergrax.runtime.nexus.artifacts.sources import (
 )
 
 from ._d8_support import (
+    DEFAULT_D8_RUN_ID,
     TENANT_A,
     TENANT_B,
     FakeObjectStorage,
@@ -58,7 +60,7 @@ def _business_port():
         content_ref=content_ref,
         version=3,
         producer=ArtifactProvenance(created_by_agent_id="principal-1"),
-        lineage=ArtifactLineage(run_id="work-item-1", task_id="task-1"),
+        lineage=ArtifactLineage(run_id=str(DEFAULT_D8_RUN_ID), task_id="task-1"),
     )
 
     def resolve(tenant_id: str, workspace_id: str, artifact_id: str, version):
@@ -94,6 +96,19 @@ def test_business_artifacts_are_read_through_the_same_governed_port() -> None:
     assert result.ref.content_digest == compute_artifact_digest(BODY)
     assert result.ref.version == 3
     assert harness.sink.events
+
+
+def test_business_artifact_of_another_run_is_neither_readable_nor_downloadable() -> None:
+    port, _, objects = _business_port()
+    other_run = make_context(run_id=mint_run_id())
+    for operation in (
+        lambda: port.read(other_run, _req()),
+        lambda: port.issue_download_url(other_run, _req(), ttl_seconds=120),
+    ):
+        with pytest.raises(ArtifactAccessDenied) as exc:
+            operation()
+        assert exc.value.reason_code == "run_mismatch"
+    assert objects.presign_calls == []
 
 
 def test_business_artifact_cross_tenant_read_is_denied() -> None:

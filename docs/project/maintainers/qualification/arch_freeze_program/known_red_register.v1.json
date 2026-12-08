@@ -242,14 +242,16 @@
       "name": "TRACE-X `test_txp6_q02_restart_resume_closed_world_parity`",
       "disposition": "FIX",
       "source": "S1 PT-V04",
-      "evidence": "G-class entry `intergrax/platform/enterprise_audit/impact_map.py` has no explicit classification (S1 RESULT.md section 3.3); 5 of 6 STATE-X/TRACE-X nodes passed. Test-side classification gap; a restart/resume defect is not shown.",
+      "evidence": "**Resolved by `3f2c0757d` (PR #1225):** the remaining unclassified restart/resume paths (four LKW host and worker composition files) are classified. Re-run green at `46e0d3762`: `test_trace_x_p6_closed_world_gates.py`, 17 passed. Originally: G-class entry `intergrax/platform/enterprise_audit/impact_map.py` has no explicit classification (S1 RESULT.md section 3.3); 5 of 6 STATE-X/TRACE-X nodes passed. Test-side classification gap; a restart/resume defect is not shown.",
       "owner_node": "PT-Q06",
       "how_to_prove_env": "not ENV",
       "env_proof": "n/a",
-      "nodes": null,
-      "nodes_enumerated": false,
-      "note": "",
-      "nodes_kind": "none",
+      "nodes": [
+        "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity"
+      ],
+      "nodes_enumerated": true,
+      "note": "Resolved. The schema has no resolved state; disposition stays FIX and the nodes are expected green.",
+      "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/trace_x/test_txp6_q02_restart_resume_closed_world_parity.py",
         "intergrax/platform/enterprise_audit/impact_map.py"

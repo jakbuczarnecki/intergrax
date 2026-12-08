@@ -102,9 +102,21 @@ class _FakeRunner:
         )
 
 
+class _ReportSink:
+    def __init__(self) -> None:
+        self.reports: list[tuple[str, str, bytes]] = []
+
+    def require_retention(self, tenant_id: str) -> None:
+        return None
+
+    def write_ingest_report(self, *, identity, workspace_id: str, agent_id: str, report: bytes) -> None:
+        self.reports.append((identity.tenant_id, workspace_id, report))
+
+
 def test_worker_handler_registers_and_returns_tool_execution_result() -> None:
     registry = TaskExecutionRegistry()
-    register_background_ingest_worker_handler(registry, _FakeRunner())
+    sink = _ReportSink()
+    register_background_ingest_worker_handler(registry, _FakeRunner(), sink)
     job = _sample_job()
     handler = registry.get_handler(LKW_BACKGROUND_INGEST_TASK_NAME)
 
@@ -123,11 +135,12 @@ def test_worker_handler_registers_and_returns_tool_execution_result() -> None:
     assert result.output is not None
     assert result.output.answer == "indexed"
     assert result.output.schema_version == "lkw.background_ingest_worker.v1"
+    assert [(tenant, workspace) for tenant, workspace, _ in sink.reports] == [(job.tenant_id, job.workspace_id)]
 
 
 def test_worker_handler_returns_failure_for_invalid_payload() -> None:
     registry = TaskExecutionRegistry()
-    register_background_ingest_worker_handler(registry, _FakeRunner())
+    register_background_ingest_worker_handler(registry, _FakeRunner(), _ReportSink())
     handler = registry.get_handler(LKW_BACKGROUND_INGEST_TASK_NAME)
 
     result = handler(

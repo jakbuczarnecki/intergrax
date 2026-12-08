@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 from tests.qualification.pdc_x.d7_repair._support import (
     T0,
     RecordingExecutor,
@@ -31,6 +32,7 @@ def _build(tmp_path, executor: RecordingExecutor):
         schedule_store=store,
         ledger=store,  # type: ignore[arg-type]
         owner_id="sched-s1",
+        notification_adapter=RecordingNotificationAdapter(),
     )
     return scheduler, store
 

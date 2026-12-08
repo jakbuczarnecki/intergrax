@@ -5,11 +5,47 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
+from intergrax.contracts.execution_evidence.receipt import (
+    ProofReceiptV2,
+    parse_execution_evidence_proof_receipt_json,
+)
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    reset_active_execution_identity,
+    validate_task_id,
+)
+from intergrax.contracts.external_work import QuoteAcceptanceEvidence
+from intergrax.contracts.external_work_provider_capabilities import (
+    quote_first_partner_capability_fixture,
+)
+from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.runtime_policy_bundle import (
+    PolicyBundleRule,
+    build_immutable_runtime_policy_bundle,
+)
+from intergrax.runtime.attestation.canonical_json import stable_payload_hash
+from intergrax.runtime.execution_evidence.attestor import build_deterministic_test_attestor
+from intergrax.runtime.execution_evidence.verify import (
+    StaticKeyResolver,
+    verify_proof_receipt,
+)
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
+from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
+    RuntimePolicyBundleEvaluator,
+)
 
 from external_contractor_adapter.external_work_adapter import (
     META_CORRELATION_ID,
@@ -17,11 +53,9 @@ from external_contractor_adapter.external_work_adapter import (
     META_PROVIDER_ID,
     META_SCOPE_DESCRIPTION,
     META_SCOPE_DIGEST,
-    ExternalWorkAdapter,
 )
 from external_contractor_adapter.side_effect_actions import (
     ACTION_ACCEPT_QUOTE,
-    ACTION_CANCEL_EXTERNAL_WORK,
     ACTION_CREATE_EXTERNAL_WORK,
 )
 from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
@@ -53,42 +87,11 @@ from governed_contractor_application.host.stores import (
     InMemoryProofReceiptStore,
     InMemoryProviderInvocationStore,
 )
-from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
-from intergrax.contracts.execution_evidence.receipt import (
-    ProofReceiptV2,
-    parse_execution_evidence_proof_receipt_json,
-)
-from intergrax.contracts.external_work import QuoteAcceptanceEvidence
-from intergrax.contracts.external_work_provider_capabilities import (
-    quote_first_partner_capability_fixture,
-)
-from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.runtime_policy import PolicyAction
-from intergrax.contracts.runtime_policy_bundle import (
-    PolicyBundleRule,
-    build_immutable_runtime_policy_bundle,
-)
-from intergrax.runtime.attestation.canonical_json import stable_payload_hash
-from intergrax.runtime.execution_evidence.attestor import build_deterministic_test_attestor
-from intergrax.runtime.execution_evidence.verify import (
-    StaticKeyResolver,
-    verify_proof_receipt,
-)
-from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
-    RuntimePolicyBundleEvaluator,
-)
-from intergrax.contracts.execution_identity import (
-    bind_active_execution_identity,
-    mint_attempt_id,
-    mint_execution_id,
-    reset_active_execution_identity,
-    validate_task_id,
-)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _DIGEST = "sha256:" + ("ab" * 32)
-_T0 = datetime(2026, 7, 21, 11, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 7, 21, 11, 0, 0, tzinfo=UTC)
 _PROVIDER = "gec3_deterministic_fake"
 _PC_TASK = str(EXTERNAL_WORK_TEST_TASK_ID)
 _PC_RUN = str(EXTERNAL_WORK_TEST_RUN_ID)
@@ -103,9 +106,17 @@ def _active_pc_execution():
         execution_id=exec_id,
         task_id=validate_task_id(_PC_TASK),
     )
+    governance_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id="pc-tenant",
+            workspace_id="workspace-pc",
+            principal_id="pc-user",
+        ),
+    )
     try:
         yield exec_id
     finally:
+        reset_active_execution_governance_identity(governance_token)
         reset_active_execution_identity(token)
 
 
@@ -116,9 +127,7 @@ def _meta(idem: str = "idem-pc") -> dict[str, object]:
         META_SCOPE_DIGEST: _DIGEST,
         META_IDEMPOTENCY_KEY: idem,
         META_CORRELATION_ID: "corr-pc",
-        "external_work.budget_limit": MoneyAmount(
-            amount=Decimal("10.00"), currency="USD"
-        ),
+        "external_work.budget_limit": MoneyAmount(amount=Decimal("10.00"), currency="USD"),
         "external_work.principal_id": "pc-user",
         "external_work.tenant_id": "pc-tenant",
         "external_work.workspace_ref": "workspace-pc",
@@ -206,7 +215,8 @@ def test_create_accept_cancel_distinct_invocation_ids() -> None:
     assert created.governed_result is not None
     assert created.receipt is not None
     create_inv = created.governed_result.provider_invocation.invocation_id
-    assert create_inv.startswith("inv-")
+    # Create effects use the stable derived identity; other effects mint "inv-".
+    assert create_inv.startswith("gca-pinv:")
 
     orch.surface_continuation(
         execution_id=create_exec,
@@ -371,9 +381,7 @@ def test_bundle_artifact_verification_and_tamper() -> None:
     assert created.receipt is not None
     assert created.receipt.policy_bundle_artifact is not None
     resolver = StaticKeyResolver({attestor.key_id: attestor.public_key_bytes})
-    assert verify_proof_receipt(
-        created.receipt, key_resolver=resolver, require_policy_bundle_artifact=True
-    ).valid
+    assert verify_proof_receipt(created.receipt, key_resolver=resolver, require_policy_bundle_artifact=True).valid
 
     # Tamper embedded bundle body.
     tampered_bundle = build_immutable_runtime_policy_bundle(
@@ -388,12 +396,8 @@ def test_bundle_artifact_verification_and_tamper() -> None:
         ),
         issued_at=_T0,
     )
-    bad = created.receipt.model_copy(
-        update={"policy_bundle_artifact": tampered_bundle}
-    )
-    vr = verify_proof_receipt(
-        bad, key_resolver=resolver, require_policy_bundle_artifact=True
-    )
+    bad = created.receipt.model_copy(update={"policy_bundle_artifact": tampered_bundle})
+    vr = verify_proof_receipt(bad, key_resolver=resolver, require_policy_bundle_artifact=True)
     assert vr.valid is False
     assert "policy_bundle_digest_mismatch" in vr.errors
 
@@ -405,12 +409,8 @@ def test_bundle_artifact_verification_and_tamper() -> None:
         issued_at=_T0,
     )
     # Force same digest claim by copying digest field — verifier recomputes.
-    missing = created.receipt.model_copy(
-        update={"policy_bundle_artifact": empty_rules}
-    )
-    vr2 = verify_proof_receipt(
-        missing, key_resolver=resolver, require_policy_bundle_artifact=True
-    )
+    missing = created.receipt.model_copy(update={"policy_bundle_artifact": empty_rules})
+    vr2 = verify_proof_receipt(missing, key_resolver=resolver, require_policy_bundle_artifact=True)
     assert vr2.valid is False
 
 
@@ -441,9 +441,7 @@ def test_attestation_recovery_no_provider_repeat(tmp_path: Path) -> None:
             metadata=_meta("idem-rec"),
             execution_id=rec_exec,
         )
-    assert created.state is (
-        GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTATION_FAILED
-    )
+    assert created.state is (GovernedExternalWorkHostState.EXECUTION_SUCCEEDED_ATTESTATION_FAILED)
     assert created.governed_result is not None
     create_calls = fake.create_calls
     assert store.get_result(str(rec_exec)) is not None
@@ -473,9 +471,7 @@ def test_attestation_recovery_no_provider_repeat(tmp_path: Path) -> None:
     assert fake.create_calls == create_calls
 
     resolver = StaticKeyResolver({good.key_id: good.public_key_bytes})
-    assert verify_proof_receipt(
-        retried.receipt, key_resolver=resolver, require_policy_bundle_artifact=True
-    ).valid
+    assert verify_proof_receipt(retried.receipt, key_resolver=resolver, require_policy_bundle_artifact=True).valid
 
 
 def test_cannot_attest_failed_execution() -> None:
@@ -518,17 +514,13 @@ def test_offline_demo_and_json_roundtrip(tmp_path: Path) -> None:
     assert report.create_invocation_id != report.accept_invocation_id
     receipt_file = Path(report.receipt_absolute_path or report.receipt_path)
     assert receipt_file.is_file()
-    receipt = parse_execution_evidence_proof_receipt_json(
-        receipt_file.read_text(encoding="utf-8")
-    )
+    receipt = parse_execution_evidence_proof_receipt_json(receipt_file.read_text(encoding="utf-8"))
     assert isinstance(receipt, ProofReceiptV2)
     attestor = build_deterministic_test_attestor(
         key_id=report.key_id,
     )
     resolver = StaticKeyResolver({attestor.key_id: attestor.public_key_bytes})
-    assert verify_proof_receipt(
-        receipt, key_resolver=resolver, require_policy_bundle_artifact=True
-    ).valid
+    assert verify_proof_receipt(receipt, key_resolver=resolver, require_policy_bundle_artifact=True).valid
     # Mutation of signed event invalidates.
     event = receipt.execution_boundary_event.model_copy(update={"actor": "mutated-demo"})
     mutated = receipt.model_copy(update={"execution_boundary_event": event})
@@ -665,11 +657,7 @@ def test_json_roundtrip_preserves_verification() -> None:
         parse_execution_evidence_proof_receipt_json,
     )
 
-    restored = parse_execution_evidence_proof_receipt_json(
-        created.receipt.model_dump_json()
-    )
+    restored = parse_execution_evidence_proof_receipt_json(created.receipt.model_dump_json())
     resolver = StaticKeyResolver({attestor.key_id: attestor.public_key_bytes})
-    assert verify_proof_receipt(
-        restored, key_resolver=resolver, require_policy_bundle_artifact=True
-    ).valid
+    assert verify_proof_receipt(restored, key_resolver=resolver, require_policy_bundle_artifact=True).valid
     _ = stable_payload_hash

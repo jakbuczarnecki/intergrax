@@ -8,8 +8,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from pydantic import BaseModel
-
+from intergrax.applications._shared.agent_runtime_governance_wiring import (
+    capability_grants_from_application_manifest,
+)
 from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composition import (
     bootstrap_uca6c_code_exec_catalog_tools,
 )
@@ -21,6 +22,7 @@ from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id im
     ExecutionTerminalOutcomeByExecutionIdDisposition,
     ExecutionTerminalOutcomeByExecutionIdStore,
 )
+from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.integrations._shared.in_memory_document_store import (
     InMemoryDocumentStore,
 )
@@ -31,10 +33,6 @@ from intergrax.runtime.codecraft.qualified_capability_execution_wiring import (
 from intergrax.runtime.execution.continuation.composition import (
     ExecutionEngineContinuationDependencies,
 )
-from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
-from testing_support.uca6c_r6_r5_9_r1_true_restart_durable_backends import (
-    Uca6cTrueRestartDurableBackends,
-)
 from intergrax.runtime.execution.execution_bound_catalog_tool_composition import (
     ExecutionBoundCatalogToolComposition,
     build_execution_bound_catalog_tool_composition,
@@ -42,6 +40,7 @@ from intergrax.runtime.execution.execution_bound_catalog_tool_composition import
 from intergrax.runtime.execution.suspended_operation.document_store_suspended_operation_store import (
     reconnect_document_store_suspended_operation_store,
 )
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration import (
     InternalOrchestrationContinuation,
 )
@@ -52,13 +51,14 @@ from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
 )
-from intergrax.applications._shared.agent_runtime_governance_wiring import (
-    capability_grants_from_application_manifest,
-)
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from intergrax.tools.tool_executor import ToolExecutor
-from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.utils.attribute_access import optional
+from pydantic import BaseModel
+from testing_support.uca6c_r6_r5_9_r1_true_restart_durable_backends import (
+    Uca6cTrueRestartDurableBackends,
+)
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
     _TENANT,
 )
@@ -73,6 +73,10 @@ from tests.unit.autonomous_work.uca6c_r5_r2_strict_fixtures import (
     uca6c_strict_worker_manifest,
     uca6c_strict_worker_registry,
 )
+from tests.unit.runtime.execution.suspended_operation.test_uca6c_r6_r5_9_r2_multi_host_fencing import (
+    OWNER_HOST_A,
+    OWNER_HOST_B,
+)
 from tests.unit.runtime.execution.suspended_operation.test_uca6c_r6_r5_9_r2_r1_canonical_reentry_fencing import (
     DualHostReentryFixture,
     ReentryFenceCounters,
@@ -80,10 +84,6 @@ from tests.unit.runtime.execution.suspended_operation.test_uca6c_r6_r5_9_r2_r1_c
     _declarative_policy_bundle,
     _DeclarativeRequireHitlOnceHandler,
     _MseRequireHumanOncePort,
-)
-from tests.unit.runtime.execution.suspended_operation.test_uca6c_r6_r5_9_r2_multi_host_fencing import (
-    OWNER_HOST_A,
-    OWNER_HOST_B,
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
@@ -161,9 +161,7 @@ def build_crash_dual_host_fixture(
     terminal_backend = InMemoryDocumentStore()
     terminal_store = _counting_terminal_store(terminal_backend, fence_counters)
     idempotency = (
-        shared_idempotency
-        if isinstance(shared_idempotency, InMemoryIdempotencyStore)
-        else InMemoryIdempotencyStore()
+        shared_idempotency if isinstance(shared_idempotency, InMemoryIdempotencyStore) else InMemoryIdempotencyStore()
     )
     if shared_idempotency is None:
         shared_idempotency = idempotency
@@ -197,9 +195,7 @@ def build_crash_dual_host_fixture(
             registry=tool_wiring.registry,
             policy_bundle=policy,
             caller_agent_id="worker-uca6c-qualified",
-            sandbox_availability=sandbox_availability_provider(
-                tool_wiring.wiring_context
-            ),
+            sandbox_availability=sandbox_availability_provider(tool_wiring.wiring_context),
             production_mode=True,
             dependency_concurrency_admission=uca6c_strict_tool_dependency_admission_config(),
             scope_policy=StaticToolScopePolicy(allowed_tools={CODE_EXEC_TOOL_ID}),
@@ -343,9 +339,7 @@ def build_r59_r4_durable_dual_host_fixture(
             registry=tool_wiring.registry,
             policy_bundle=policy,
             caller_agent_id="worker-uca6c-qualified",
-            sandbox_availability=sandbox_availability_provider(
-                tool_wiring.wiring_context
-            ),
+            sandbox_availability=sandbox_availability_provider(tool_wiring.wiring_context),
             production_mode=True,
             dependency_concurrency_admission=uca6c_strict_tool_dependency_admission_config(),
             scope_policy=StaticToolScopePolicy(allowed_tools={CODE_EXEC_TOOL_ID}),
@@ -455,7 +449,7 @@ def seal_host_a_and_rebuild_host_b_process_equivalent(
         host_a_store = fixture.document_store
         document_store_a = kit.fresh_document_store()
         document_store_b = kit.fresh_document_store()
-        close_host_a = getattr(host_a_store, "close", None)
+        close_host_a = optional(host_a_store, "close", None)
         if callable(close_host_a):
             close_host_a()
         terminal_store_b = _counting_terminal_store(
@@ -521,12 +515,8 @@ def sync_hosts_after_restart(
     document_store_a: ConditionalDocumentStore | None = None,
     document_store_b: ConditionalDocumentStore | None = None,
 ) -> None:
-    backing_a = (
-        document_store_a if document_store_a is not None else fixture.document_store
-    )
-    backing_b = (
-        document_store_b if document_store_b is not None else fixture.document_store
-    )
+    backing_a = document_store_a if document_store_a is not None else fixture.document_store
+    backing_b = document_store_b if document_store_b is not None else fixture.document_store
     store_a = reconnect_document_store_suspended_operation_store(backing_a)
     store_b = reconnect_document_store_suspended_operation_store(backing_b)
     co_a = fixture.composition_a.suspended_work_reentry_coordinator

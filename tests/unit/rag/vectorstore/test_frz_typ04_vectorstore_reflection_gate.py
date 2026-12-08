@@ -197,21 +197,37 @@ def test_lexical_hybrid_support_fuses_hits_without_payloads_attribute() -> None:
     assert results[0].vector_id == "doc-1"
 
 
-def test_run_beta_adapter_soak_falls_back_to_harness_store_on_non_vectorstore_factory() -> None:
-    """run_beta_adapter_soak falls back cleanly when factory returns an object without add_records."""
+def _non_store_factory(**_kwargs: Any) -> object:
+    return object()
 
-    def _non_store_factory(**_kwargs: Any) -> object:
-        return object()
 
+def _raising_factory(**_kwargs: Any) -> object:
+    raise ValueError("missing adapter configuration")
+
+
+def _passthrough_factory(**kwargs: Any) -> object:
+    return kwargs["store"]
+
+
+@pytest.mark.parametrize(
+    ("factory", "reason_prefix"),
+    [
+        (_non_store_factory, "not_run:not_a_vector_store:object"),
+        (_raising_factory, "not_run:factory_failed:ValueError"),
+        (_passthrough_factory, "not_run:factory_returned_harness_store"),
+    ],
+)
+def test_run_beta_adapter_soak_fails_closed_when_adapter_is_not_run(factory: object, reason_prefix: str) -> None:
+    """The harness store is never soaked in place of an adapter that was not built."""
     result = run_beta_adapter_soak(
-        _non_store_factory,
+        factory,
         slug="pinecone",
         config=SoakConfig(document_count=4, query_rounds=1, top_k=2, embedding_dim=4),
     )
-    assert result.passed is True
-    assert result.slug == "pinecone"
-    assert result.documents_indexed == 4
-    assert result.queries_executed == 1
+    assert result.passed is False
+    assert result.reason.startswith(reason_prefix), result.reason
+    assert result.documents_indexed == 0
+    assert result.queries_executed == 0
 
 
 class _RetainingHybridStore(LexicalHybridSupport):
