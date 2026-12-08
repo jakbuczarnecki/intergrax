@@ -16,6 +16,7 @@ from intergrax.applications._shared.harness_auth import HarnessAuthState
 from intergrax.applications._shared.harness_task_routes import mount_canonical_harness_task_routes
 from intergrax.applications._shared.sqlite_async_task_index import SqliteAsyncTaskIndex
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.utils.attribute_access import optional
 from tests.unit.scaffold.test_npsc2_canonical_scaffold_execution import _prepare_package
 
 from attestation_demo.serving.fastapi_router import mount_attestation_demo_routes
@@ -82,7 +83,7 @@ def scaffold_host(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: p
     )
     monkeypatch.syspath_prepend(str(target.parent))
     importlib.invalidate_caches()
-    mount = getattr(importlib.import_module(f"{pkg}.serving.fastapi_router"), f"mount_{short}_routes")
+    mount = optional(importlib.import_module(f"{pkg}.serving.fastapi_router"), f"mount_{short}_routes")
 
     def build(*, require_authenticated_principal: bool) -> tuple[FastAPI, MagicMock, str]:
         app = FastAPI()

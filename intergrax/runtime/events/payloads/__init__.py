@@ -4,6 +4,30 @@
 """Typed RuntimeEvent payload models (OBS-BUS-1)."""
 
 from intergrax.runtime.events.payloads.base import RuntimeEventPayload
+from intergrax.runtime.events.payloads.canonical import (
+    AgentSelectionPayloadV1,
+    ContextAssemblyPayloadV1,
+    ContextAssemblyPayloadV2,
+    ContextAssemblyPayloadV3,
+    ContextAssemblyPayloadV4,
+    ContextCandidatePayloadV1,
+    DecisionPayloadV1,
+    DelegationGrantedPayloadV1,
+    ExecutionFailurePayloadV1,
+    ExternalOperationFailurePayloadV1,
+    GraphNodePayloadV1,
+    HandoffPayloadV1,
+    HumanPayloadV1,
+    InterruptPayloadV1,
+    LlmCallPayloadV1,
+    LlmCallPayloadV2,
+    LlmCallPayloadV3,
+    SkillResolvedPayloadV1,
+    TaskLifecyclePayloadV1,
+    ToolPayloadV1,
+    TraceBridgePayloadV1,
+    ValidationPayloadV1,
+)
 from intergrax.runtime.events.payloads.platform_families import (
     DiagnosticSubsystemFailurePayloadV1,
     PlatformHookViolationPayloadV1,
@@ -20,33 +44,10 @@ from intergrax.runtime.events.payloads.spine_families import (
     PauseLifecyclePayloadV1,
     PlanLifecyclePayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     RetryLifecyclePayloadV1,
     TaskProgressPayloadV1,
     TracePersistedPayloadV1,
-)
-from intergrax.runtime.events.payloads.canonical import (
-    AgentSelectionPayloadV1,
-    ContextAssemblyPayloadV1,
-    ContextAssemblyPayloadV2,
-    ContextAssemblyPayloadV3,
-    ContextAssemblyPayloadV4,
-    ContextCandidatePayloadV1,
-    DecisionPayloadV1,
-    GraphNodePayloadV1,
-    DelegationGrantedPayloadV1,
-    HandoffPayloadV1,
-    HumanPayloadV1,
-    InterruptPayloadV1,
-    LlmCallPayloadV1,
-    LlmCallPayloadV2,
-    LlmCallPayloadV3,
-    SkillResolvedPayloadV1,
-    ExecutionFailurePayloadV1,
-    ExternalOperationFailurePayloadV1,
-    TaskLifecyclePayloadV1,
-    ToolPayloadV1,
-    TraceBridgePayloadV1,
-    ValidationPayloadV1,
 )
 
 CANONICAL_PAYLOAD_TYPES: tuple[type[RuntimeEventPayload], ...] = (
@@ -82,6 +83,7 @@ CANONICAL_PAYLOAD_TYPES: tuple[type[RuntimeEventPayload], ...] = (
     OperationalAlertPayloadV1,
     HumanTimeoutPayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     BudgetSignalPayloadV1,
     IntegrationConfigurationProvenanceRequirementPayloadV1,
     GraphBackpressurePayloadV1,

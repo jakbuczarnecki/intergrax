@@ -10,11 +10,9 @@ from dataclasses import fields, is_dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent
 from intergrax.agents.reference_harness import LabHarnessContext
 from intergrax.applications._shared.application_composition_context import (
-    ApplicationCompositionContext,
     composition_for_factory_context,
     project_application_build_context,
 )
@@ -22,6 +20,8 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.applications.contracts.factory import CanonicalAgentFactory
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
+from intergrax.utils.attribute_access import optional
+
 from research.research_agent import ResearchAgent
 from research_application.host.agent_builders import build_research_agent_builders
 
@@ -29,14 +29,9 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _BUILD_CONTEXT_PATH = _REPO_ROOT / "intergrax/applications/contracts/build_context.py"
-_COMPOSITION_CONTEXT_PATH = (
-    _REPO_ROOT / "intergrax/applications/_shared/application_composition_context.py"
-)
+_COMPOSITION_CONTEXT_PATH = _REPO_ROOT / "intergrax/applications/_shared/application_composition_context.py"
 _TOOL_ENABLEMENT_PATH = _REPO_ROOT / "intergrax/agents/tool_enablement.py"
-_INCIDENT_FACTORY_PATH = (
-    _REPO_ROOT
-    / "platform_proofs/scenarios/ai_incident_investigation/integration/agent_factory.py"
-)
+_INCIDENT_FACTORY_PATH = _REPO_ROOT / "platform_proofs/scenarios/ai_incident_investigation/integration/agent_factory.py"
 
 _FORBIDDEN_IMPORT_PREFIXES = (
     "intergrax.runtime.",
@@ -175,10 +170,7 @@ def test_build_context_module_has_no_runtime_or_registry_imports() -> None:
     violations = [
         name
         for name in imports
-        if any(
-            name == prefix.rstrip(".") or name.startswith(prefix)
-            for prefix in _FORBIDDEN_IMPORT_PREFIXES
-        )
+        if any(name == prefix.rstrip(".") or name.startswith(prefix) for prefix in _FORBIDDEN_IMPORT_PREFIXES)
     ]
     assert not violations, f"forbidden imports in build_context: {violations}"
 
@@ -194,8 +186,7 @@ def test_public_build_context_is_frozen_dataclass_without_runtime_fields() -> No
         else:
             rendered = str(annotation)
         assert not any(
-            rendered.startswith(prefix) or f".{prefix}" in rendered
-            for prefix in _FORBIDDEN_FIELD_MODULES
+            rendered.startswith(prefix) or f".{prefix}" in rendered for prefix in _FORBIDDEN_FIELD_MODULES
         ), f"field {field.name} references forbidden namespace: {rendered}"
 
 
@@ -251,13 +242,10 @@ def test_composition_context_module_has_no_ambient_factory_locator() -> None:
     source = _COMPOSITION_CONTEXT_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
     defined = {
-        node.name
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
     }
     assert not (_AMBIENT_COMPOSITION_NAMES & defined), (
-        f"ambient factory composition locator still defined: "
-        f"{sorted(_AMBIENT_COMPOSITION_NAMES & defined)}"
+        f"ambient factory composition locator still defined: {sorted(_AMBIENT_COMPOSITION_NAMES & defined)}"
     )
     assert "ContextVar" not in source
 
@@ -289,9 +277,7 @@ def test_factory_builder_api_rejects_broad_service_bags(
     for arg in list(func.args.args) + list(func.args.kwonlyargs):
         annotated |= _annotation_names(arg.annotation)
     forbidden = annotated & _FORBIDDEN_BUILDER_PARAM_TYPES
-    assert not forbidden, (
-        f"{relative_path}::{func_name} exposes broad service-bag params: {sorted(forbidden)}"
-    )
+    assert not forbidden, f"{relative_path}::{func_name} exposes broad service-bag params: {sorted(forbidden)}"
     source = path.read_text(encoding="utf-8")
     assert "isinstance(tool_wiring_context, ToolWiringContext)" not in source
     assert "ToolWiringContextLike" not in source
@@ -301,22 +287,14 @@ def test_tool_wiring_context_like_is_removed() -> None:
     source = _TOOL_ENABLEMENT_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
     defined = {
-        node.name
-        for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
     }
     assert "ToolWiringContextLike" not in defined
     assert "ToolEnablementProfile" in defined
     profile = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.ClassDef) and node.name == "ToolEnablementProfile"
+        node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ToolEnablementProfile"
     )
-    methods = {
-        node.name
-        for node in profile.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    methods = {node.name for node in profile.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     assert "is_tool_enabled" in methods
 
 
@@ -458,17 +436,13 @@ def test_production_host_explicitly_binds_factory_dependencies(relative_path: st
         assert "tool_wiring_context" not in kw_names, (
             f"{relative_path} still passes tool_wiring_context into factory builders"
         )
-        assert "policy_bundle" not in kw_names, (
-            f"{relative_path} still passes policy_bundle into factory builders"
-        )
-        assert "lab_harness" in kw_names, (
-            f"{relative_path} must bind prepared lab_harness into factory builders"
-        )
+        assert "policy_bundle" not in kw_names, f"{relative_path} still passes policy_bundle into factory builders"
+        assert "lab_harness" in kw_names, f"{relative_path} must bind prepared lab_harness into factory builders"
 
 
 def test_lab_configured_factory_receives_prepared_harness() -> None:
-    from lab_application.host.agent_builders import build_lab_agent_builders
     from echo.echo_agent import EchoAgent
+    from lab_application.host.agent_builders import build_lab_agent_builders
 
     harness = LabHarnessContext(policy_bundle=RuntimePolicyBundle())
     builders = build_lab_agent_builders(lab_harness=harness)
@@ -476,13 +450,14 @@ def test_lab_configured_factory_receives_prepared_harness() -> None:
     ctx = ApplicationBuildContext.for_manifest(manifest)
     binding = manifest.enabled_agents()[0]
     agent = builders[EchoAgent](ctx, binding)
-    assert getattr(agent, "_harness", None) is harness
+    assert optional(agent, "_harness", None) is harness
 
 
 def test_attestation_configured_factory_receives_prepared_buffer() -> None:
+    from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+
     from attestation_demo.host.agent_builders import build_attestation_demo_agent_builders
     from boundary_demo.boundary_demo_agent import BoundaryDemoAgent
-    from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 
     harness = LabHarnessContext(policy_bundle=RuntimePolicyBundle())
     buffer = BoundaryEventBuffer()
@@ -512,15 +487,15 @@ def test_attestation_configured_factory_receives_prepared_buffer() -> None:
     binding = manifest.enabled_agents()[0]
     agent = factory(ctx, binding)
     assert isinstance(agent, BoundaryDemoAgent)
-    assert getattr(agent, "_harness", None) is harness
-    assert getattr(agent, "_boundary_event_buffer", None) is buffer
+    assert optional(agent, "_harness", None) is harness
+    assert optional(agent, "_boundary_event_buffer", None) is buffer
 
 
 def test_assistant_configured_factory_receives_prepared_harness() -> None:
+    from echo.echo_agent import EchoAgent
     from intergrax_assistant_application.host.agent_builders import (
         build_intergrax_assistant_agent_builders,
     )
-    from echo.echo_agent import EchoAgent
 
     harness = LabHarnessContext(policy_bundle=RuntimePolicyBundle())
     builders = build_intergrax_assistant_agent_builders(lab_harness=harness)
@@ -534,7 +509,7 @@ def test_assistant_configured_factory_receives_prepared_harness() -> None:
     ctx = ApplicationBuildContext.for_manifest(manifest)
     binding = manifest.enabled_agents()[0]
     agent = builders[EchoAgent](ctx, binding)
-    assert getattr(agent, "_harness", None) is harness
+    assert optional(agent, "_harness", None) is harness
 
 
 def test_external_plugin_structural_harness_port() -> None:

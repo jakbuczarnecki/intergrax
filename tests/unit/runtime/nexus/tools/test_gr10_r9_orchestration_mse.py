@@ -8,17 +8,15 @@ import ast
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_from_tool_wiring,
 )
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
-from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.collaborative_work import CollaborativeWorkEnforcementRequest
 from intergrax.contracts.execution_identity import (
@@ -27,6 +25,10 @@ from intergrax.contracts.execution_identity import (
     mint_execution_id,
     reset_active_execution_identity,
     validate_run_id,
+)
+from intergrax.contracts.meaningful_side_effect_authorization import (
+    MeaningfulSideEffectAuthorizationPort,
+    MeaningfulSideEffectAuthorizationResult,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.agent_governance.audit import (
@@ -58,10 +60,6 @@ from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.contracts.meaningful_side_effect_authorization import (
-    MeaningfulSideEffectAuthorizationPort,
-    MeaningfulSideEffectAuthorizationResult,
-)
 from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
     ProductionRuntimeToolInvokerCompositionError,
     build_production_runtime_tool_invoker,
@@ -75,6 +73,7 @@ from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolProfile
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_state_for_tests,
@@ -83,14 +82,13 @@ from testing_support.builder import (
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
-    _invoke_with_identity,
 )
 
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _INVOKER = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
-_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "config.py"
+_CONFIG = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_runtime_config.py"
 
 
 class _In(BaseModel):
@@ -421,7 +419,6 @@ def test_gr10_r9_runtime_config_exposes_mse_port() -> None:
     source = _CONFIG.read_text(encoding="utf-8-sig")
     assert "meaningful_side_effect_authorization" in source
     tree = ast.parse(source, filename=str(_CONFIG))
-    rel = _CONFIG.relative_to(_REPO_ROOT).as_posix()
     forbidden = [
         v
         for v in ast.walk(tree)

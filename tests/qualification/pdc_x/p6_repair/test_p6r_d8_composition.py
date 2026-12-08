@@ -15,6 +15,7 @@ from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifa
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_runtime_persistence
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._sqlite_touchpoint_registry import (
     SqliteTouchpointClassification,
     sqlite_touchpoint_by_path,
@@ -46,7 +47,7 @@ def test_open_artifact_store_at_creates_the_parent_and_a_durable_store(tmp_path:
 
 def test_the_sqlite_persistence_bundle_composes_an_artifact_store(tmp_path: Path) -> None:
     bundle = create_sqlite_runtime_persistence(data_dir=tmp_path / "sqlite")
-    stores = [f.name for f in fields(bundle) if isinstance(getattr(bundle, f.name), ArtifactStore)]
+    stores = [f.name for f in fields(bundle) if isinstance(optional(bundle, f.name), ArtifactStore)]
     assert stores == ["artifact_store"]
     assert (tmp_path / "sqlite" / "artifacts.sqlite3").exists()
 

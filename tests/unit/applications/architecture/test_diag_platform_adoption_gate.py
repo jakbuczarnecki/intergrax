@@ -64,7 +64,8 @@ def _product_manifest(profile_id: str = "diag.platform.product") -> ApplicationM
     environment = ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id)
     environment.execution_mode = ExecutionMode.BALANCED
     environment.observability_profile = environment.observability_profile.model_copy(
-        update={"otel_enabled": False},
+        # Product delivery is fail-closed: the composition must name an OTLP endpoint.
+        update={"otel_enabled": False, "otlp_export_endpoint": "http://127.0.0.1:0/v1/logs"},
     )
     return ApplicationManifest.lab(
         app_id="diag_platform_product",
@@ -180,8 +181,10 @@ def test_all_initialized_scenarios_pass_architecture_conformance() -> None:
 
 def test_product_host_runtime_attaches_required_diagnostics(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     _stub_llm: None,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     manifest = _product_manifest("diag.platform.attach")
     env = manifest.environment
     assert env is not None
@@ -193,6 +196,7 @@ def test_product_host_runtime_attaches_required_diagnostics(
         document_store=InMemoryDocumentStore(),
         trace_db_path=tmp_path / "trace.db",
         runtime_events_db_path=tmp_path / "events.db",
+        tenant_id=_TENANT,
     )
     assert runtime.diagnostic_wiring.required is True
     assert runtime.diagnostic_wiring.attached is True
@@ -278,8 +282,10 @@ def test_destructive_case_c_manual_nexus_bypass_detected_by_production_gate(
 
 def test_destructive_product_without_runtime_events_fails_closed(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     _stub_llm: None,
 ) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     manifest = _product_manifest("diag.platform.no.events")
     env = manifest.environment
     assert env is not None
@@ -295,6 +301,7 @@ def test_destructive_product_without_runtime_events_fails_closed(
             document_store=InMemoryDocumentStore(),
             use_in_memory_trace=True,
             runtime_events_db_path=None,
+            tenant_id=_TENANT,
         )
 
 

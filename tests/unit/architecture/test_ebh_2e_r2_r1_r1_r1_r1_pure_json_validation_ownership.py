@@ -11,7 +11,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.structured_json_value import (
     JsonValue,
     validate_json_value_structure,
@@ -24,6 +23,7 @@ from intergrax.runtime.nexus.tools.canonical_tool_dispatch import (
 )
 from intergrax.tools.exporters.schema import pydantic_parameters_schema
 from intergrax.tools.providers.identity.contracts import IdentityVerifyTokenInput
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -108,9 +108,7 @@ def test_ebh_2e_r2_r1_r1_r1_r1_knowledge_still_enforces_secret_policy() -> None:
 def test_ebh_2e_r2_r1_r1_r1_r1_tool_schema_security_field_names_pass(
     field_name: str,
 ) -> None:
-    (definition,) = materialize_canonical_tool_definitions_for_llm_dispatch(
-        [_wire_tool_with_property(field_name)]
-    )
+    (definition,) = materialize_canonical_tool_definitions_for_llm_dispatch([_wire_tool_with_property(field_name)])
     assert isinstance(definition, CanonicalFunctionToolDefinition)
     params = definition.wire_schema["function"]["parameters"]
     assert isinstance(params, dict)
@@ -179,7 +177,7 @@ def test_ebh_2e_r2_r1_r1_r1_r1_knowledge_validation_ast_still_has_policy() -> No
 
 def _ast_defines_json_value_alias(module: ast.Module) -> bool:
     for node in module.body:
-        if isinstance(node, ast.TypeAlias) and getattr(node, "name", None) == "JsonValue":
+        if isinstance(node, ast.TypeAlias) and optional(node, "name", None) == "JsonValue":
             return True
     return False
 
