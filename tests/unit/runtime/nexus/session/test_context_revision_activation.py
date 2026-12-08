@@ -11,17 +11,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.context_lifecycle import (
     InMemoryOptimizationArtifactRepository,
     SQLiteOptimizationArtifactRepository,
+    UclArtifactOwnershipScope,
 )
 from intergrax.runtime.nexus.session.context_revision import (
-    SQLiteSessionContextRevisionStore,
     SessionContextRevisionActivationError,
     SessionContextRevisionActivationRequest,
     SessionContextRevisionActivationService,
     SessionContextRevisionActivationStatus,
+    SQLiteSessionContextRevisionStore,
     _text,
 )
 from tests.unit.runtime.token_optimization import test_durable_compaction_candidate as candidate_helpers
@@ -53,6 +53,7 @@ def _prepared(tmp_path: Path):
     repository = SQLiteOptimizationArtifactRepository(db_path, clock=lambda: _NOW)
     reservation = repository.try_acquire_creation_reservation(
         compaction_request.snapshot.source_identity.artifact_lookup_key,
+        ownership=UclArtifactOwnershipScope(tenant_id="tenant-1", workspace_id="workspace-1"),
         owner_operation_id="operation-1",
         lease_seconds=60,
     )
@@ -126,9 +127,7 @@ def _build_secondary_outcome(
         wait_timeout_seconds=0.0,
     )
     result = builder.build(request)
-    outcome = _compiler(source_repository).compile(
-        _validation_request(request, result)
-    )
+    outcome = _compiler(source_repository).compile(_validation_request(request, result))
     stored = source_repository.resolve(outcome.candidate.artifact_reference)
     assert stored is not None
     source_repository.close()
@@ -145,6 +144,7 @@ def _persist_artifact(
     repository = SQLiteOptimizationArtifactRepository(db_path, clock=lambda: _NOW)
     reservation = repository.try_acquire_creation_reservation(
         request.snapshot.source_identity.artifact_lookup_key,
+        ownership=UclArtifactOwnershipScope(tenant_id="tenant-1", workspace_id="workspace-1"),
         owner_operation_id=owner_operation_id,
         lease_seconds=60,
     )
@@ -276,11 +276,14 @@ def test_stale_expected_revision_does_not_create_manifest_or_retry(tmp_path: Pat
     result = service.activate(stale)
     assert result.status is SessionContextRevisionActivationStatus.STALE_CONTEXT_REVISION
     assert result.active_revision == 5
-    assert store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=6,
-    ) is None
+    assert (
+        store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=6,
+        )
+        is None
+    )
     repository.close()
     store.close()
 
@@ -325,11 +328,14 @@ def test_manifest_insert_failure_rolls_back_pointer(tmp_path: Path, monkeypatch:
         ).active_revision
         == 4
     )
-    assert store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ) is None
+    assert (
+        store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        )
+        is None
+    )
     repository.close()
     store.close()
 
@@ -352,11 +358,14 @@ def test_cas_failure_after_manifest_insert_rolls_back(
         ).active_revision
         == 4
     )
-    assert store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ) is None
+    assert (
+        store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        )
+        is None
+    )
     repository.close()
     store.close()
 
@@ -379,11 +388,14 @@ def test_rowcount_cas_conflict_returns_typed_stale_result(
         ).active_revision
         == 4
     )
-    assert store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ) is None
+    assert (
+        store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        )
+        is None
+    )
     repository.close()
     store.close()
 
@@ -415,11 +427,14 @@ def test_commit_failure_rolls_back_and_allows_reopen_retry(tmp_path: Path) -> No
         ).active_revision
         == 4
     )
-    assert reopened_store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ) is None
+    assert (
+        reopened_store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        )
+        is None
+    )
     result = reopened_service.activate(request)
 
     assert result.status is SessionContextRevisionActivationStatus.ACTIVATED
@@ -430,11 +445,14 @@ def test_commit_failure_rolls_back_and_allows_reopen_retry(tmp_path: Path) -> No
         ).active_revision
         == 5
     )
-    assert reopened_store.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ) is not None
+    assert (
+        reopened_store.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        )
+        is not None
+    )
     reopened_repository.close()
     reopened_store.close()
 
@@ -505,33 +523,33 @@ def test_same_context_concurrent_activations_have_one_winner(
 
     assert all(not thread.is_alive() for thread in threads)
     assert errors == []
-    assert [result.status for result in results].count(
-        SessionContextRevisionActivationStatus.ACTIVATED
-    ) == 1
+    assert [result.status for result in results].count(SessionContextRevisionActivationStatus.ACTIVATED) == 1
     assert [result.status for result in results].count(
         SessionContextRevisionActivationStatus.STALE_CONTEXT_REVISION
     ) == 1
-    winner = next(
-        result
-        for result in results
-        if result.status is SessionContextRevisionActivationStatus.ACTIVATED
-    )
+    winner = next(result for result in results if result.status is SessionContextRevisionActivationStatus.ACTIVATED)
     pointer = store_one.get_active_pointer(
         tenant_id="tenant-1",
         context_scope_id="context-1",
     )
     assert pointer.active_revision == 5
     assert pointer.active_artifact_id == winner.artifact_id
-    assert store_one.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ).artifact_id == winner.artifact_id
-    assert store_one.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=6,
-    ) is None
+    assert (
+        store_one.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        ).artifact_id
+        == winner.artifact_id
+    )
+    assert (
+        store_one.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=6,
+        )
+        is None
+    )
     repository_one.close()
     repository_two.close()
     store_one.close()
@@ -594,16 +612,22 @@ def test_different_context_activations_are_isolated(tmp_path: Path) -> None:
     assert first_pointer.active_artifact_id == first_result.artifact_id
     assert second_pointer.active_artifact_id == second_result.artifact_id
     assert first_pointer.active_artifact_id != second_pointer.active_artifact_id
-    assert store_one.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-1",
-        revision=5,
-    ).artifact_id == first_result.artifact_id
-    assert store_two.get_revision(
-        tenant_id="tenant-1",
-        context_scope_id="context-2",
-        revision=5,
-    ).artifact_id == second_result.artifact_id
+    assert (
+        store_one.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-1",
+            revision=5,
+        ).artifact_id
+        == first_result.artifact_id
+    )
+    assert (
+        store_two.get_revision(
+            tenant_id="tenant-1",
+            context_scope_id="context-2",
+            revision=5,
+        ).artifact_id
+        == second_result.artifact_id
+    )
     repository_one.close()
     repository_two.close()
     store_one.close()
@@ -637,8 +661,6 @@ def test_invalid_outcome_and_tenant_scope_fail_closed(tmp_path: Path) -> None:
 
 
 def test_activation_ownership_has_no_executor_or_model_dependency() -> None:
-    source = Path(
-        "intergrax/runtime/nexus/session/context_revision.py"
-    ).read_text(encoding="utf-8")
+    source = Path("intergrax/runtime/nexus/session/context_revision.py").read_text(encoding="utf-8")
     assert "MessageSequenceArtifactExecutor" not in source
     assert "LLMAdapter" not in source
