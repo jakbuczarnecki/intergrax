@@ -20,6 +20,10 @@ pytestmark = pytest.mark.unit
         "intergrax.llm_adapters",
         "intergrax.agent_distribution.admin_models",
         "intergrax.runtime.task.task",
+        "intergrax.runtime.hooks",
+        "intergrax.runtime.kernel",
+        "intergrax.runtime.events",
+        "intergrax.agents.authoring.patterns",
     ],
 )
 def test_module_imports_in_clean_interpreter(module: str) -> None:
