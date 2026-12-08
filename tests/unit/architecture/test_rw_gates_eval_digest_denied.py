@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -12,7 +13,7 @@ pytestmark = pytest.mark.unit
 def test_nt_debt_04_enforce_eval_run_digest_guard() -> None:
     """NT-DEBT-04 red-first: eval-run digest enforcement must exist in frozen scope."""
     mod = importlib.import_module("intergrax.contracts.evaluation_contracts")
-    fn = getattr(mod, "enforce_eval_run_digests", None)
+    fn = optional(mod, "enforce_eval_run_digests", None)
     assert callable(fn)
 
 

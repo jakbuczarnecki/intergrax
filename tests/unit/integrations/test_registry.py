@@ -3,12 +3,10 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Iterator
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.base import (
     IntegrationCategory,
     IntegrationCategoryMismatchError,
@@ -17,6 +15,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationStatus,
     UnknownIntegrationError,
 )
+from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.registry.catalog import (
     clear_catalog,
     get_entry,
@@ -29,7 +28,6 @@ from intergrax.integrations.registry.factory import (
     resolve,
     resolve_slug,
 )
-from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.registry.profile import IntegrationProfile, default_lab_profile
 from intergrax.runtime.integrations.categories import (
     KeyValueCacheIntegrationContract,
@@ -98,7 +96,9 @@ def _register_fake(
 ) -> None:
     primary = categories[0]
 
-    def _factory(**kwargs: Any) -> KeyValueCacheIntegrationContract | RelationalStoreIntegrationContract | MessageBusIntegrationContract:
+    def _factory(
+        **kwargs: Any,
+    ) -> KeyValueCacheIntegrationContract | RelationalStoreIntegrationContract | MessageBusIntegrationContract:
         category = kwargs.pop("integration_category", primary)
         return _materialize_fake(slug, payload, category, **kwargs)
 
@@ -126,7 +126,7 @@ def test_resolve_with_explicit_slug() -> None:
     instance = resolve(IntegrationCategory.KEY_VALUE_CACHE, slug="redis")
 
     assert instance.provider_id == "redis"
-    assert getattr(instance, "test_payload") == "kv"
+    assert instance.test_payload == "kv"
 
 
 def test_resolve_from_profile() -> None:
@@ -136,7 +136,7 @@ def test_resolve_from_profile() -> None:
     instance = resolve(IntegrationCategory.RELATIONAL_STORE, profile=profile)
 
     assert instance.provider_id == "sqlite"
-    assert getattr(instance, "test_payload") == "sql"
+    assert instance.test_payload == "sql"
 
 
 def test_resolve_with_typed_slug() -> None:
