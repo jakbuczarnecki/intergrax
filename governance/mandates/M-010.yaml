@@ -1,0 +1,43 @@
+schema: intergrax.mandate.v1
+id: M-010
+requirements:
+  - path: agent-env/rules/intergrax-core.md
+    version: "1ca20aa8d9da48556d32e9731c764027d55e64c6"
+product_scope: >-
+  T-IGX-396-A (push-mode commit Ref gate exempts only history confirmed on the real remote; session env isolation in
+  one test helper; finite pytest admission wait) and T-IGX-397-A (merge guard treats three programme-qualification
+  checks as informational and the docs and protection script match the Operator's removal of required checks on
+  development). Roadmap-neutral. Not covered: other mandates, main protection, GitHub settings, hooks, CI workflows,
+  required_checks. The merge of both pull requests is the Operator's.
+allowed_paths:
+  - "scripts/governance/verify_commit_ticket_refs.p[y]"
+  - "testing_support/pytest_admission.p[y]"
+  - "tests/unit/governance/test_ticket_ref_ci_mode.p[y]"
+  - "tests/unit/governance/test_cursor_stop_guard.p[y]"
+  - "tests/unit/testing_support/test_pytest_admission.p[y]"
+  - "governance/tickets/T-IGX-396-[A].md"
+  - "governance/merge_policy/protected_paths.yam[l]"
+  - "tests/unit/governance/test_agent_merge_guard.p[y]"
+  - "scripts/dev/apply_github_branch_protection.ps[1]"
+  - "scripts/governance/agent_merge.p[y]"
+  - "governance/rollout/BRANCH-PROTECTION-CHECKLIST.m[d]"
+  - "docs/project/technical/devos/AGENT-OPERATING-LAYER.m[d]"
+  - "docs/project/technical/devos/ARCHITECTURE.m[d]"
+  - "docs/project/technical/devos/CI-TIER-MAP.m[d]"
+  - "docs/project/technical/devos/DEVELOPER-QUALITY-PROCESS.m[d]"
+  - "docs/project/technical/devos/EVIDENCE-AND-CERTIFICATION.m[d]"
+  - "docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.m[d]"
+  - "docs/project/technical/guides/LOCAL_PUSH_GATE.m[d]"
+  - "governance/tickets/T-IGX-397-[A].md"
+excluded_paths: []
+operations: [implement, test, push, open_pr]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    One pytest run per step, started only at >= 3 GB free RAM, no xdist; no new dependency or paid service.
+valid_from: "2026-12-08"
+valid_until: "2026-12-31"
+authorization:
+  by: Operator
+  decided_at: "2026-12-08T07:32:44+01:00"
+  statement: "In the chat order 'EXECUTION ENVIRONMENT - FINAL REMEDIATION & OPERATIONAL QUALIFICATION' the Operator approved the limited remediation iteration and asked to register its authorization by the existing mechanism while keeping all gates and reserved Operator rights. An agent drafted this mandate; the Operator did not dictate its text. It is effective only by the Operator's own merge of the pull request that publishes it; before that it authorizes nothing. Publication starts no work. No agent may extend or amend it."
