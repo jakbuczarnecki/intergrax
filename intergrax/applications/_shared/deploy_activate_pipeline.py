@@ -231,6 +231,13 @@ def run_deploy_and_activate(
     assert_composed_revision_trust_admission(ctx, trust_admission_state)
     if trust_admission is not None:
         trust_admission(candidate)
+    # prepare_candidate requires the canonical record, so refuse here, before any store write.
+    materialization_store = ctx.composition.agent_platform_runtime.stores.materialization_store
+    materialization = materialization_store.get_by_revision(runtime_revision_id)
+    if materialization is None:
+        raise ReferenceProductionLifecycleError(
+            f"missing canonical materialization record for {runtime_revision_id!r}",
+        )
     revision_service.persist_candidate_revision(candidate)
     validated = candidate.model_copy(
         update={"revision_state": RuntimeRevisionState.VALIDATED},
@@ -260,12 +267,6 @@ def run_deploy_and_activate(
         current_serving_pointer_revision=current_pointer_revision,
         target_runtime_revision_id=runtime_revision_id,
     )
-    materialization_store = ctx.composition.agent_platform_runtime.stores.materialization_store
-    materialization = materialization_store.get_by_revision(runtime_revision_id)
-    if materialization is None:
-        raise ReferenceProductionLifecycleError(
-            f"missing canonical materialization record for {runtime_revision_id!r}",
-        )
     topology = revision.materialization_topology
     if topology is None:
         raise ReferenceProductionLifecycleError(
