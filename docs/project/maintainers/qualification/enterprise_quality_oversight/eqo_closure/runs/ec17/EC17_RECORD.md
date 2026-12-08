@@ -18,6 +18,8 @@ All revisions are commits of the package branch, not of `development`.
 
 No probe was run on a `development` revision or on the merge result of this branch.
 
+`development` was merged into this branch afterwards (up to `47952a9ef`), including #1151 (`453e317af`, T-IGX-351-A, Package B exit code) and #1153 (`b44adc3b5`, red tests of the W3 closure). Red results below may no longer reproduce; they were not rerun, so none is reclassified.
+
 Review of `deeb11cc8` found two gaps in the original W2 probes: W2-07 ran no 043-B fc2 test and W2-05 ran 1 of 4 WD test files. Both probes were widened and passed at `533f4873c`.
 
 The widened W2-08 and W2-10 preregistrations were withdrawn because they were never run, so their manifests hold the original commands. Contract tests never run by any probe: W2-08 `test_e05_role_separation_identity.py`, `test_iiac_g0_inventory.py`; W2-10 `test_ac3_phase5_production_lifecycle_e2e.py`, `test_production_registry_startup_ac3_final.py`.
