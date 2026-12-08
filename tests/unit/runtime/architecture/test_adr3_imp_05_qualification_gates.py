@@ -7,12 +7,12 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-import pytest
 
-from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
+import pytest
 from intergrax.agents.persistence.tool_invoker_wiring import (
     resolve_declarative_tool_invoker_from_metadata,
 )
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -151,15 +151,11 @@ def test_adr3_imp_05_declarative_run_binding_extends_canonical_without_invoke() 
         if not isinstance(node, ast.ClassDef) or node.name != "DeclarativeToolInvokerWithRunBinding":
             continue
         base_names = [
-            base.id if isinstance(base, ast.Name) else getattr(base, "attr", "")
+            base.id if isinstance(base, ast.Name) else (base.attr if isinstance(base, ast.Attribute) else "")
             for base in node.bases
         ]
         assert "ExecutionBoundDeclarativeToolInvoker" in base_names
-        method_names = {
-            child.name
-            for child in node.body
-            if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))
-        }
+        method_names = {child.name for child in node.body if isinstance(child, (ast.AsyncFunctionDef, ast.FunctionDef))}
         assert "invoke" not in method_names
         assert "bind_run" in method_names
         return

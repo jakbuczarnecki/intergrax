@@ -199,6 +199,9 @@ def test_xd01_required_model_capabilities_are_checked_at_composition_time() -> N
             if "require_capabilities" not in text:
                 continue
             for node in ast.walk(ast.parse(text)):
-                if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "require_capabilities":
+                if (
+                    isinstance(node, ast.Call)
+                    and (node.func.attr if isinstance(node.func, ast.Attribute) else "") == "require_capabilities"
+                ):
                     callers.append(path.relative_to(REPO_ROOT).as_posix())
     assert callers, "no production module calls LLMAdapterRegistry.require_capabilities"

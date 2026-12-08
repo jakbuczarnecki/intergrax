@@ -3,7 +3,6 @@
 from dataclasses import FrozenInstanceError, dataclass
 
 import pytest
-
 from intergrax.contracts.decision_checkpoint import (
     DecisionCheckpointState,
     decision_checkpoint_state,
@@ -27,9 +26,6 @@ from intergrax.contracts.decision_identity import (
     mint_decision_id,
     next_decision_version,
 )
-from intergrax.contracts.decision_revision import (
-    decision_revision_checkpoint_state,
-)
 from intergrax.contracts.decision_lifecycle import (
     DecisionLifecycleStage,
     DecisionLifecycleState,
@@ -49,6 +45,9 @@ from intergrax.contracts.decision_record import (
 from intergrax.contracts.decision_resolution import (
     AuthoritativeResolutionRecord,
     DecisionResolution,
+)
+from intergrax.contracts.decision_revision import (
+    decision_revision_checkpoint_state,
 )
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -199,11 +198,7 @@ def _path_to_stage(stage: DecisionLifecycleStage) -> tuple[DecisionLifecycleStag
 def _guard_for_identity(
     identity: DecisionIdentity,
     *,
-    outcome: (
-        AuthoritativeAcceptedDecision[IncidentDecisionPayload]
-        | AuthoritativeResolutionRecord
-        | None
-    ) = None,
+    outcome: (AuthoritativeAcceptedDecision[IncidentDecisionPayload] | AuthoritativeResolutionRecord | None) = None,
 ) -> DecisionFinalizeGuardState[IncidentDecisionPayload]:
     guard = initial_decision_finalize_guard(decision_finalization_key(identity))
     if outcome is None:
@@ -568,7 +563,7 @@ def test_checkpoint_state_is_immutable() -> None:
     )
 
     with pytest.raises(FrozenInstanceError):
-        setattr(checkpoint, "lifecycle", checkpoint.lifecycle)
+        checkpoint.lifecycle = checkpoint.lifecycle
 
 
 @pytest.mark.unit

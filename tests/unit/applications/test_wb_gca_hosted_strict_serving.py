@@ -101,8 +101,8 @@ def test_nt_wb_26_package_b_serves_through_hosted_runner(monkeypatch: pytest.Mon
 
     pb_cmd.run_package_b_strict_production_serving_command()
     assert len(captured_profiles) == 1
-    factory = getattr(captured_profiles[0], "application_factory")
-    assert getattr(factory, "bind_host") == "127.0.0.1"
+    factory = captured_profiles[0].application_factory
+    assert factory.bind_host == "127.0.0.1"
 
 
 def test_nt_wb_26_command_has_no_direct_uvicorn_run() -> None:
@@ -125,4 +125,4 @@ def test_nt_wb_26_explicit_all_interfaces_bind_honoured(monkeypatch: pytest.Monk
     settings = SimpleNamespace(backend_port=8000)
     session = _ready_session()
     profile = build_governed_contractor_hosted_profile(session=session, settings=settings)  # type: ignore[arg-type]
-    assert getattr(profile.application_factory, "bind_host") == "0.0.0.0"
+    assert profile.application_factory.bind_host == "0.0.0.0"

@@ -136,7 +136,7 @@ def test_nt_wb_14_lkw_reference_production_hosted_loopback(monkeypatch: pytest.M
         process_composition=hosted_calls[0].process_composition,
         settings=hosted_calls[0].settings,
     )
-    assert getattr(profile.application_factory, "bind_host") == "127.0.0.1"
+    assert profile.application_factory.bind_host == "127.0.0.1"
 
 
 def test_nt_wb_15_lkw_reference_production_has_no_uvicorn_run() -> None:
@@ -160,7 +160,7 @@ def test_nt_wb_17_explicit_all_interfaces_honoured(monkeypatch: pytest.MonkeyPat
         process_composition=hosted_calls[0].process_composition,
         settings=hosted_calls[0].settings,
     )
-    assert getattr(profile.application_factory, "bind_host") == "0.0.0.0"
+    assert profile.application_factory.bind_host == "0.0.0.0"
 
 
 def test_nt_wb_25_uvicorn_run_site_count_record() -> None:
