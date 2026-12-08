@@ -1,6 +1,6 @@
 # EC-01, EC-20, EC-24 evidence receipt (mandate M-003)
 
-Fix revision: `8e618fdb02a3edbb8ee2406857fe7572495889d0` (on `development` `b670d3c2f`). Local runs: Windows, `uv run pytest <paths> -q --tb=short`, natural process exit.
+Fix revision: `8e618fdb02a3edbb8ee2406857fe7572495889d0` (on `development` `b670d3c2f`). Final rebased fix commit: `16eab18786f293636ef104475eba8d1c03a0b9c9` (on `development` `f7cd7d0f8`); all EC paths below rerun there: exit 1, 220 passed, 1 failed (the Nexus gate, see EC-01). Local runs: Windows, `uv run pytest <paths> -q --tb=short`, natural process exit.
 
 ## EC-20: accepted
 
@@ -11,11 +11,13 @@ Fix revision: `8e618fdb02a3edbb8ee2406857fe7572495889d0` (on `development` `b670
 
 The two `test_reference_harness_strict.py` cases were verified only. ARCH-FREEZE record: KR-03 in `arch_freeze_program/KNOWN_RED_REGISTER.md`, repaired by T-IGX-192-A (PR #1031).
 
-## EC-01: accepted
+## EC-01: not accepted
+
+- Open on `16eab1878`: Nexus gate 7 of 8. `test_ebh_4_r1_production_nexus_imports_outside_ee_are_zero` fails because `applications/local_workspace_application/host/artifact_retention.py:27` imports `intergrax.runtime.nexus.artifacts.retention` (added by M-002 PR #1206). The file belongs to the concurrent ARCH-FREEZE work and was not edited here. The other EC-01 checks pass.
 
 - The four rejected mechanisms: 0 hits in `*.py` (grep, excluding `.venv`).
 - `MaterializedRegistryProjection` has one constructor call, inside `build_registry_projection`.
-- On the fix revision, exit 0, 110 passed: `test_ebh_4_r1_nexus_encapsulation_gate.py` (8 of 8; also run alone on `20702f534`), `test_ebh_4_r1_r3_b6_r3_plugin_abi_gate.py`, `test_prod_q_r1_r7_d4_strict_production_gca_launcher.py`, `tests/qualification/pdc_x/d4`, `tests/qualification/pdc_x/d4_repair`, `test_agent_registry_projection_enforcement.py`.
+- On the fix revision, exit 0, 110 passed: `test_ebh_4_r1_nexus_encapsulation_gate.py` (8 of 8 at that revision; also run alone on `20702f534`), `test_ebh_4_r1_r3_b6_r3_plugin_abi_gate.py`, `test_prod_q_r1_r7_d4_strict_production_gca_launcher.py`, `tests/qualification/pdc_x/d4`, `tests/qualification/pdc_x/d4_repair`, `test_agent_registry_projection_enforcement.py`.
 - Defect found on `20702f534` (exit 1, 4 failed): `run_hosted_application` gained two optional arguments (T-IGX-051-E) without a version decision. Fixed by recording hosting public API `1.1.0`.
 
 ## EC-24: not accepted
