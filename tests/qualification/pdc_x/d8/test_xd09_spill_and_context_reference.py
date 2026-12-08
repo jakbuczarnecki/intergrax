@@ -31,6 +31,7 @@ from intergrax.runtime.nexus.artifacts.spill import ToolOutputSpiller
 from tests.qualification.pdc_x.d8_repair._support import make_clocked_port as make_port
 
 from ._d8_support import (
+    DEFAULT_D8_RUN_ID,
     T0,
     TENANT_A,
     TENANT_B,
@@ -59,7 +60,7 @@ def _spiller(store, clock) -> ToolOutputSpiller:
 def _spill(spiller: ToolOutputSpiller, content: bytes | str = BIG, **kw):
     return spiller.spill_if_large(
         tenant_id=TENANT_A,
-        run_id="run-1",
+        run_id=str(DEFAULT_D8_RUN_ID),
         task_id="task-1",
         tool_id="sql.query",
         agent_id="agent-1",
@@ -75,7 +76,7 @@ def test_small_tool_output_stays_inline(tmp_path: Path) -> None:
     store = sqlite_store(tmp_path)
     result = _spill(_spiller(store, MutableClock()), content="tiny output")
     assert result.inline == "tiny output" and result.reference is None
-    assert list(store.list_for_run(TENANT_A, "run-1")) == []
+    assert list(store.list_for_run(TENANT_A, str(DEFAULT_D8_RUN_ID))) == []
 
 
 def test_large_tool_output_spills_to_an_artifact_reference_and_round_trips(tmp_path: Path) -> None:
@@ -92,7 +93,7 @@ def test_large_tool_output_spills_to_an_artifact_reference_and_round_trips(tmp_p
     assert stored.retention_class is ArtifactRetentionClass.EPHEMERAL
     assert stored.expires_at_utc is not None and stored.expires_at_utc > T0
     assert stored.producer is not None and stored.producer.created_by_tool_id == "sql.query"
-    assert stored.lineage is not None and stored.lineage.run_id == "run-1"
+    assert stored.lineage is not None and stored.lineage.run_id == str(DEFAULT_D8_RUN_ID)
 
     port, _ = make_port(store, clock=clock)
     assert ArtifactReferenceResolver(port).resolve(make_context(), token) == BIG  # round trip
