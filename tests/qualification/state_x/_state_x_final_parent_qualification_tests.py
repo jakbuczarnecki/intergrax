@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 from tests.qualification.state_x._r6_recovery_branching_support import (
     STATE_X_R6_PRE_AUDIT_HEAD,
     assert_frz_rec_05_r6_completeness,
@@ -50,7 +51,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 def _import_test(module_path: str, test_name: str) -> None:
     mod = importlib.import_module(module_path)
-    fn = getattr(mod, test_name, None)
+    fn = optional(mod, test_name, None)
     assert callable(fn), f"missing evidence {module_path}.{test_name}"
 
 

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,6 +21,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from intergrax.applications._shared.fastapi_lifespan import combine_lifespans
 from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
@@ -936,7 +939,6 @@ def mount_managed_workspace_routes(
 
     if owns_runtime:
 
-        @app.on_event("startup")
         async def _start_managed_workspace_sync_runtime() -> None:
             import asyncio
 
@@ -967,7 +969,6 @@ def mount_managed_workspace_routes(
                     detail="running",
                 )
 
-        @app.on_event("shutdown")
         async def _stop_managed_workspace_sync_runtime() -> None:
             try:
                 sync_runtime.stop()
@@ -980,6 +981,17 @@ def mount_managed_workspace_routes(
                     )
                 if owns_repository:
                     repository.document_store.close()
+
+        @asynccontextmanager
+        async def _sync_runtime_lifespan(_app: FastAPI) -> AsyncIterator[None]:
+            await _start_managed_workspace_sync_runtime()
+            try:
+                yield
+            finally:
+                await _stop_managed_workspace_sync_runtime()
+
+        # Not ``on_event``: an app built with ``lifespan=`` never runs event handlers.
+        app.router.lifespan_context = combine_lifespans(app.router.lifespan_context, _sync_runtime_lifespan)
 
     if ask_service is None:
         ask_service = WorkspaceAskService(

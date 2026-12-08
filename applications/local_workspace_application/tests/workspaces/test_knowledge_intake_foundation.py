@@ -615,6 +615,7 @@ def test_reconcile_workspace_requeues_accepted_operation() -> None:
         operation_type=WorkspaceOperationType.KNOWLEDGE_INGESTION,
         status=WorkspaceOperationStatus.ACCEPTED,
         input_id=input_id,
+        originating_principal_id="user-test",
         created_at=_now(),
     )
     repo.put_knowledge_input(knowledge_input)

@@ -15,6 +15,7 @@ import types
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -37,7 +38,7 @@ def _lab_app(*, include_mcp: bool):
 
 
 def _route_paths(app) -> set[str]:  # type: ignore[no-untyped-def]
-    return {path for route in app.routes if isinstance(path := getattr(route, "path", None), str)}
+    return {path for route in app.routes if isinstance(path := optional(route, "path", None), str)}
 
 
 def test_mcp_enabled_factory_mounts_mcp_route_when_available() -> None:

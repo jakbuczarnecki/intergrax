@@ -11,19 +11,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.enterprise_reliability.diagnostics import (
+    MAX_RELIABILITY_DIAGNOSTIC_TRACE_REFS,
+    SCHEMA_EXTERNAL_EFFECT_RELIABILITY_OBSERVATION_V1,
     AutomationSafetyHint,
     ExternalEffectReliabilityDiagnosticEmitter,
     ExternalEffectReliabilityObservation,
     ExternalEffectReliabilityObservationValidationError,
     ExternalEffectReliabilitySignalKind,
-    MAX_RELIABILITY_DIAGNOSTIC_TRACE_REFS,
     NullExternalEffectReliabilityDiagnosticEmitter,
     ReliabilityDiagnosticArtifactRefs,
     ReliabilityDiagnosticCorrelation,
-    SCHEMA_EXTERNAL_EFFECT_RELIABILITY_OBSERVATION_V1,
+)
+from intergrax.contracts.enterprise_reliability.diagnostics import (
     __all__ as diagnostics_public_exports,
 )
 from intergrax.contracts.execution_identity import (
@@ -32,6 +32,8 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
     validate_task_id,
 )
+from intergrax.utils.attribute_access import optional
+from pydantic import ValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -58,9 +60,7 @@ def _observation(
     *,
     observation_id: str = "obs-1",
     tenant_id: str = "tenant-a",
-    signal_kind: ExternalEffectReliabilitySignalKind = (
-        ExternalEffectReliabilitySignalKind.UNCERTAINTY_ADMITTED
-    ),
+    signal_kind: ExternalEffectReliabilitySignalKind = (ExternalEffectReliabilitySignalKind.UNCERTAINTY_ADMITTED),
     reliability_case_id: str = "case-1",
     correlation: ReliabilityDiagnosticCorrelation | None = None,
     artifact_refs: ReliabilityDiagnosticArtifactRefs | None = None,
@@ -288,12 +288,11 @@ def test_diagnostics_package_no_forbidden_dynamic_patterns() -> None:
 
 
 def test_public_models_do_not_use_any() -> None:
+    from intergrax.contracts.enterprise_reliability import diagnostics as pkg
     from pydantic import BaseModel
 
-    from intergrax.contracts.enterprise_reliability import diagnostics as pkg
-
     for name in diagnostics_public_exports:
-        obj = getattr(pkg, name)
+        obj = optional(pkg, name)
         if not (inspect.isclass(obj) and issubclass(obj, BaseModel)):
             continue
         model_cls: type[BaseModel] = obj

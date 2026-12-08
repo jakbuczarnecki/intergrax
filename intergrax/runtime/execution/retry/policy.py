@@ -15,7 +15,6 @@ from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
 from intergrax.contracts.resilience_policy import FailureClass, FailureResponse
 from intergrax.runtime.resilience.policy_resolver import resolve_failure_action
 
-
 _RETRYABLE_KINDS = frozenset(
     {
         ExecutionFailureKind.RETRYABLE_TRANSIENT,
@@ -74,16 +73,14 @@ def evaluate_execution_retry_eligibility(
     if (
         request.deadline_at_utc is not None
         and request.now_utc is not None
-        and request.now_utc.timestamp() + request.proposed_backoff_seconds
-        >= request.deadline_at_utc.timestamp()
+        and request.now_utc.timestamp() + request.proposed_backoff_seconds >= request.deadline_at_utc.timestamp()
     ):
         return _result(ExecutionRetryAction.FAIL, "global_deadline_exceeded")
 
     if (
         request.global_deadline_monotonic is not None
         and request.now_monotonic is not None
-        and request.now_monotonic + request.proposed_backoff_seconds
-        >= request.global_deadline_monotonic
+        and request.now_monotonic + request.proposed_backoff_seconds >= request.global_deadline_monotonic
     ):
         return _result(ExecutionRetryAction.FAIL, "global_deadline_exceeded")
 

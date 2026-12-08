@@ -324,8 +324,13 @@ class _FakeAdapter:
         )
 
 
-def test_orchestration_with_fake_providers(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def test_orchestration_with_fake_providers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, otlp_loopback_endpoint: str
+) -> None:
     use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # The proof client is unauthenticated: intake needs the operator-declared principal.
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-proof-operator")
     config = ModelRuntimeProofConfig(
         ollama_model="fake",
         vllm_model="fake",

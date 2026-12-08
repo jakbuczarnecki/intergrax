@@ -31,6 +31,7 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.utils import attribute_access
+from intergrax.utils.attribute_access import optional
 
 _TEST_DIGEST = "sha256:" + ("a" * 64)
 _TEST_ROSTER_DIGEST = "sha256:" + ("e" * 64)
@@ -217,13 +218,13 @@ def build_test_registry_projection(
 
 
 def _ac3_test_tenant_id(settings: object) -> str:
-    host_tenant_id = getattr(settings, "host_tenant_id", None)
+    host_tenant_id = optional(settings, "host_tenant_id", None)
     if isinstance(host_tenant_id, str) and host_tenant_id.strip():
         return host_tenant_id.strip()
-    api_keys_map = getattr(settings, "api_keys_map", None)
+    api_keys_map = optional(settings, "api_keys_map", None)
     if isinstance(api_keys_map, dict) and api_keys_map:
         identity = next(iter(api_keys_map.values()))
-        tenant_id = getattr(identity, "tenant_id", None)
+        tenant_id = optional(identity, "tenant_id", None)
         if isinstance(tenant_id, str) and tenant_id.strip():
             return tenant_id.strip()
     return "ac3-projection-test-tenant"
