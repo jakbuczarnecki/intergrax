@@ -746,6 +746,8 @@ If the hosting Execution uses ORCHESTRATION, Nexus may participate in orchestrat
 
 Proof gates: DS-REC-01 (`tests/unit/runtime/execution/test_decision_finalization_persistence.py`) · DS-REC-02/03 (`tests/unit/runtime/execution/test_decision_durable_recovery.py`) · wire codec (`tests/unit/runtime/execution/test_decision_durable_wire_codec.py`).
 
+**Strict host binding:** STRICT harness and worker composition bind a durable finalization store (`require_strict_decision_finalization_persistence`): by default SQLite `decision_finalizations.db` next to task checkpoints; an injected `InMemoryDecisionFinalizationPersistence` is refused; non-strict composition passes the injected value through. The default store registers no payload codecs, so committing an artifact fails closed until a domain injects its own store. This is binding only (single-host durability), not an end-to-end finalization claim. Proof gate: `tests/unit/runtime/execution/test_wf_decision_finalization_strict.py`.
+
 ---
 
 ## Retry boundaries

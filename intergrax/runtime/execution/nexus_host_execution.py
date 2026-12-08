@@ -18,6 +18,9 @@ from intergrax.contracts.root_execution_child_work_ingress import (
 from intergrax.contracts.runtime_execution_admission import RootExecutionAuthorityAdmissionPort
 from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
 from intergrax.runtime.execution.deadline_authority import ExecutionDeadlineAuthorityResolver
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.effective_profile_revision_admission import (
     EffectiveProfileRevisionAdmissionPort,
 )
@@ -46,6 +49,7 @@ def build_host_task_execution(
     deadline_authority_resolver: ExecutionDeadlineAuthorityResolver | None = None,
     continuation_state_store: ExecutionContinuationStateStore | None = None,
     root_child_work_ingress: RootExecutionChildWorkIngressPort | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
 ) -> HostTaskExecution:
     """Internal composition builder: extract canonical execution dependencies from Nexus."""
     resolved_continuation_store = continuation_state_store
@@ -76,6 +80,7 @@ def build_host_task_execution(
         _post_run_governance=nexus_loop.post_run_governance,
         _governance_evidence_recorder=nexus_loop.governance_evidence_recorder,
         _trace_store=nexus_loop.trace_store,
+        _decision_finalization_persistence=decision_finalization_persistence,
     )
 
 
