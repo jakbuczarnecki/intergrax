@@ -228,4 +228,6 @@ The product integration profile binds `vector_store=qdrant`. The application dep
 - `INTERGRAX_SANDBOX_ROOT` must name the guarded sandbox root; there is no default.
 - `INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL` must name a notification channel from the integration catalog; the product binds none by itself.
 - `LEGAL_HOST_TENANT_ID` must name the tenant that owns the host's memory; the strict host refuses to compose without it.
+- The strict host composes only on an activated process composition. The reference runner (`LEGAL_REFERENCE_PRODUCTION=true`) deploys, activates and serves in one process and needs `LEGAL_CONTINUATION_STATE_FILE`.
+- The queue worker (`LEGAL_INCLUDE_QUEUE_WORKER=true`) takes no process-local storage from the composition; it composes only with explicitly supplied platform storage and otherwise fails closed.
 - The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.

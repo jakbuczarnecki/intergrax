@@ -10,8 +10,9 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.fastapi_core.config import ApiEnvironment
 
 from legal_application.host.settings import LegalBackendSettings
-from legal_application.host.wiring import build_legal_manifest, build_legal_registry
+from legal_application.host.wiring import build_legal_manifest
 from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
+from legal_application.tests.legal_reference_lifecycle import activated_legal_composition
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -70,8 +71,9 @@ def test_build_legal_registry_materializes_default_agent(
     monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", "log")
-    registry = build_legal_registry(_dev_settings())
-    assert registry.has("legal-default") or registry.has("legal")
+    settings = _dev_settings(legal_default_agent_id="legal", enable_rag=True, enable_websearch=True)
+    with activated_legal_composition(settings, tmp_path) as (_, projection):
+        assert projection.agent_registry.has("legal")
 
 
 @pytest.mark.no_ci

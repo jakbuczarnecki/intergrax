@@ -91,6 +91,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     llm_guardrail_semantic: str = "presidio"
     observability_otlp_endpoint: str = ""
     host_tenant_id: str = ""
+    continuation_state_file: str = ""
     observability_otlp_timeout_seconds: float = 30.0
 
     @property
@@ -213,6 +214,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
             "llm_guardrail_primary": guardrail_primary,
             "llm_guardrail_semantic": guardrail_semantic,
             "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
+            "continuation_state_file": (env.optional_str("CONTINUATION_STATE_FILE") or "").strip(),
             "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
             "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }

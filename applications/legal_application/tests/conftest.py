@@ -22,3 +22,6 @@ def _legal_product_vector_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     monkeypatch.setenv("LEGAL_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4317")
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", "log")
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-test-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")

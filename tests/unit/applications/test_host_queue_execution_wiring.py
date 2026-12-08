@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import pytest
-
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.host_queue_execution_wiring import (
     apply_queue_worker_integration_profile,
@@ -17,10 +16,11 @@ from intergrax.distributed.contracts.kv_store import (
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
+from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
+
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
 from legal_application.tests.legal_ac3_projection import build_legal_test_registry_projection
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 pytestmark = pytest.mark.unit
 
@@ -70,7 +70,7 @@ def test_apply_queue_worker_integration_profile_adds_platform_bindings() -> None
 
 
 def test_resolve_host_queue_execution_dependencies_requires_platform_storage() -> None:
-    settings = LegalBackendSettings.from_env()
+    settings = replace(LegalBackendSettings.from_env(), enable_websearch=True)
     manifest = build_legal_manifest(settings)
     env = build_legal_environment_profile(settings)
     runtime = build_harness_host_runtime(
@@ -86,7 +86,7 @@ def test_resolve_host_queue_execution_dependencies_requires_platform_storage() -
 def _build_runtime_with_key_value_cache(
     key_value_cache: object,
 ):
-    settings = LegalBackendSettings.from_env()
+    settings = replace(LegalBackendSettings.from_env(), enable_websearch=True)
     manifest = build_legal_manifest(settings)
     env = build_legal_environment_profile(settings)
     return build_harness_host_runtime(
@@ -144,7 +144,7 @@ def test_distributed_kv_store_provider_structural_typing_accepts_kv_store_surfac
 
 
 def test_resolve_host_queue_execution_dependencies_wires_platform_storage() -> None:
-    settings = LegalBackendSettings.from_env()
+    settings = replace(LegalBackendSettings.from_env(), enable_websearch=True)
     manifest = build_legal_manifest(settings)
     env = build_legal_environment_profile(settings)
     runtime = build_harness_host_runtime(
