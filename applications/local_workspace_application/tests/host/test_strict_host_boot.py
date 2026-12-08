@@ -221,6 +221,7 @@ def test_failed_worker_start_leaves_no_thread_and_frees_the_continuation_file(
         ),
     )
     monkeypatch.setattr(background_worker_constructor, "create_kafka_worker", lambda *a, **k: worker)
+    monkeypatch.setattr(background_worker_factory, "create_local_workspace_kafka_message_bus", lambda **k: MagicMock())
     before = _admission_threads()
 
     for _attempt in range(2):
