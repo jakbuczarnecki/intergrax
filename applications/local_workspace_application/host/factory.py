@@ -39,7 +39,6 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
     build_factory_lifespans,
 )
 from intergrax.contracts.execution_mode import ExecutionMode
-from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
@@ -167,7 +166,7 @@ def create_local_workspace_backend_app(
         )
         platform.shutdown_callbacks.extend(lkw_plugin_bootstrap.shutdown_callbacks)
 
-    checkpoint_store = open_default_task_checkpoint_persistence()
+    checkpoint_store = harness_host_runtime.task_checkpoint_store
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
@@ -281,6 +280,8 @@ def create_local_workspace_backend_app(
         runtime_event_persistence=runtime.observability.runtime_event_store,
         prefix=resolved_settings.route_prefix,
         default_agent_id=resolved_settings.default_agent_id,
+        host_bound_tenant_id=host_tenant_id if env.execution_mode is ExecutionMode.STRICT else None,
+        require_authenticated_principal=env.execution_mode is ExecutionMode.STRICT and api_key_config is not None,
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)
