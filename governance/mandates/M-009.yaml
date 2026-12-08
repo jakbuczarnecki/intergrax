@@ -1,0 +1,29 @@
+schema: intergrax.mandate.v1
+id: M-009
+requirements:
+  - path: agent-env/rules/intergrax-core.md
+    version: "23a714bacacda459f527972c53c9bc91a8c0db25"
+product_scope: >-
+  T-IGX-381-A only: minimal technical admission control for new pytest runs that enforces the existing Test budget
+  rule (at most 10 concurrent independent pytest runs machine-wide, start only at >= 3 GB free RAM), called once from
+  the root conftest.py pytest_configure through the existing launch path. Robust to concurrent start, crashed
+  processes and stale reservations; bounded wait, no infinite loop; never touches running tests or other projects.
+  Universal and roadmap-neutral. Not covered: changing the limit 10 or the 3 GB threshold, any scheduler, queue or
+  governance layer, CI workflows, hooks, rules. The merge of its pull request is the Operator's.
+allowed_paths:
+  - "conftest.p[y]"
+  - "testing_support/pytest_admission.p[y]"
+  - "tests/unit/testing_support/test_pytest_admission.p[y]"
+  - "governance/tickets/T-IGX-381-[A].md"
+excluded_paths: []
+operations: [implement, test, push, open_pr]
+budget:
+  policy: agent-env/rules/intergrax-core.md
+  limits: >-
+    One pytest run at a time, started only at >= 3 GB free RAM, no xdist; no new dependency.
+valid_from: "2026-12-08"
+valid_until: "2026-12-31"
+authorization:
+  by: Operator
+  decided_at: "2026-12-08T06:46:54+01:00"
+  statement: "On 2026-12-08 the Operator chose in chat the option 'A: mandat M-009': an individual mandate for the pytest admission control package T-IGX-381-A (PR #1166), after ordering 'Wykonaj wszystkie cztery zadania samego konca.' This mandate is effective only by the Operator's own merge of the pull request that publishes it; before that it authorizes nothing. Publication starts no work. No agent may extend or amend it."

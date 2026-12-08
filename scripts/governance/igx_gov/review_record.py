@@ -60,10 +60,11 @@ def default_runner(cmd: Sequence[str], env: Mapping[str, str] | None = None) -> 
         capture_output=True,
         text=True,
         encoding="utf-8",
+        errors="replace",
         check=False,
         env={**os.environ, **env} if env else None,
     )
-    return done.returncode, done.stdout, done.stderr
+    return done.returncode, done.stdout or "", done.stderr or ""
 
 
 def _call(run: EnvRunner, *cmd: str, env: Mapping[str, str] | None = None) -> str:

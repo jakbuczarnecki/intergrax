@@ -426,6 +426,20 @@ def test_pb_s15_failure_text_hides_dsn_and_inline_passwords(message: str) -> Non
 @pytest.mark.parametrize(
     "message",
     [
+        "token: Bearer FAKE-BEARER-SECRET-VALUE-000",
+        "credential=Bearer FAKE-BEARER-SECRET-VALUE-000",
+        "secret: -----BEGIN RSA PRIVATE KEY----- FAKE-BEARER-SECRET-VALUE-000",
+    ],
+)
+def test_pb_s18_failure_text_hides_credential_formats_behind_a_name(message: str) -> None:
+    described = pb_serve_cmd._describe_failure(StrictProductionServingLauncherError(message))
+    assert "FAKE-BEARER-SECRET-VALUE-000" not in described
+    assert described.startswith("StrictProductionServingLauncherError: ")
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
         "bind failed for https://host.invalid:8443/health",
         "https://host.invalid did not answer [attempt 1",
     ],
