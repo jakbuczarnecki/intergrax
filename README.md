@@ -54,7 +54,9 @@ self-organizing organizations.
 <a id="the-problem"></a>
 ## Business problems Intergrax is working on
 
-When an AI system acts inside an organization, mistakes stop being only text.
+When an AI system acts inside an organization, its mistakes can change records,
+trigger work, and affect people directly - on top of the harm a wrong answer can
+already cause.
 These are concrete problems Intergrax is working on. The scenarios are synthetic
 test designs, not customer deployments, and their status differs.
 
@@ -539,7 +541,10 @@ validation incomplete): [LKW Platform Proof](applications/local_workspace_applic
 
 ## Try LKW
 
-The Product Quick Start documents one verified local run on Windows, Linux, or macOS - historical evidence, not a qualified Intergrax Quick Start. The expected
+The Product Quick Start documents one verified local run on a single developer
+machine - historical evidence, not a qualified Intergrax Quick Start. Launcher
+scripts exist for Windows, Linux, and macOS; their existence does not qualify
+or certify any operating system. The expected
 answer marker is `AURORA-17`. Prerequisites, commands, and troubleshooting live
 in the [LKW Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md).
 

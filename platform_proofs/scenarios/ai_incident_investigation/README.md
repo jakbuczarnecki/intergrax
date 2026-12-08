@@ -6,6 +6,8 @@ A fictional industrial manufacturer needs a defensible root-cause diagnosis when
 
 > [!NOTE]
 > **Scenario status:** SCENARIO-1 FULL-1 and FULL-2 - RESOLVED and UNRESOLVED paths implemented (H1/H2/H3); public Scenario Proof not yet accepted; evidence/report not yet accepted for publication.
+>
+> **Model and last execution:** the canonical proof path (`run_proof.py`) uses a scripted test model (`FixtureDrivenIncidentInvestigationLLM`), not a real AI model. The last documented execution of the canonical command (proof suite, profile `quick`, commit `56108c26f`, 2026-12-08, Windows) **failed**: exit code 1, required evidence `evidence-resolved.json` missing. The files under `output/` are earlier development outputs, not evidence of a passing current run.
 
 > **Synthetic scenario provenance:** This is a fully fictional operational scenario. The organization, facility, incident, datasets, telemetry, staffing records, equipment behavior, and numerical values are synthetic and are not derived from any employer, customer, production environment, confidential source, or proprietary system.
 
