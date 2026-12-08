@@ -79,6 +79,9 @@ from intergrax.applications._shared.harness_registry_authority import (
     RegistryAssemblyMode,
     resolve_harness_host_registry,
 )
+from intergrax.applications._shared.package_wiring import (
+    PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT,
+)
 from intergrax.applications._shared.production_agent_capability_runtime import (
     AgentCapabilityApplicationComposition,
     ProductionAgentPlatformAdminConfig,
@@ -122,9 +125,7 @@ from intergrax.collaborative_work.persistence import (
     open_sqlite_collaborative_work_repositories,
 )
 from intergrax.core.qualification import QualificationStatus
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.registry.presets import OTEL
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
@@ -134,6 +135,7 @@ from intergrax.runtime.execution.continuation.persistence import (
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     lab_orchestration_decision_requirement_policy,
 )
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
 
@@ -164,6 +166,7 @@ from testing_support.dependency_concurrency_admission_config import (
 )
 
 _DEFAULT_DIGEST = "sha256:" + ("a" * 64)
+_STAGE15_SANDBOX_ROOT = Path(".tmp/proof/stage15-lifecycle/sandbox")
 
 
 def _stage15_proof_environment(profile_id: str) -> ApplicationEnvironmentProfile:
@@ -181,6 +184,17 @@ def _stage15_proof_environment(profile_id: str) -> ApplicationEnvironmentProfile
                 },
             ),
         },
+    )
+    env = env.model_copy(
+        update={
+            "observability_profile": env.observability_profile.model_copy(
+                update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
+            ),
+        },
+    )
+    assert env.sandbox is not None
+    env = env.model_copy(
+        update={"sandbox": env.sandbox.model_copy(update={"root": _STAGE15_SANDBOX_ROOT})},
     )
     reliability = env.reliability_profile
     if reliability.dependency_concurrency_admission is None:
@@ -1119,7 +1133,10 @@ class CanonicalAgentLifecycleProofStack:
             execution_continuation_state_store=continuation_store,
             trace_db_path=self.runtime_root / "trace.db",
             runtime_events_db_path=self.runtime_root / "runtime_events.db",
-            document_store=InMemoryDocumentStore(),
+            human_decision_store=SQLiteHumanDecisionStore(db_path=self.runtime_root / "human-decisions.sqlite"),
+            key_value_cache=SqliteDistributedKVStore(
+                str(self.runtime_root / "skill-pinning-kv.sqlite"),
+            ),
             revision_store=profile_stores.revision_store,
             pinning_store=profile_stores.pinning_store,
             active_store=profile_stores.active_store,
