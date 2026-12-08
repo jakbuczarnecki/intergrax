@@ -55,7 +55,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): publication/review/decision autonomy, ae11f478 -> c2437a9a.
     # EE final simplification (intentional): implementer ordinary path, may_merge guarded, c2437a9a -> 864403b8.
     # T-IGX-415-A (intentional): igx-implementer max_parallel 2 -> 6, 864403b8 -> 94e5d96a.
-    "governance/agent-control-plane": "94e5d96af455fdfb79a02fbe2c2926a8973f451e",
+    "governance/agent-control-plane": "365a2b084045b596d85ab331f79424482c100bac",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -80,7 +80,7 @@ CLAUDE_SURFACE_PINS = {
     # 730a3c09 -> e34dcfd3.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, e34dcfd3 -> 9effcb98.  # noqa: E501
     # T-IGX-012-A (intentional): Stop-hook paragraph for the new WAITING/escalation rules, 9effcb98 -> 03396047.  # noqa: E501
-    "agent-env/skills/igx-run-plan": "033960479555201fd1ab01b3b7b473d4c32728e6",
+    "agent-env/skills/igx-run-plan": "c69a7860a113d8a07fd139b7ca8840f736191d5e",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -112,7 +112,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): routine technical work and WAITING rule, L0 budget kept, d1573a95 -> d743e166.  # noqa: E501
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, d743e166 -> 9c21a11a.
     # EE final simplification (intentional): canonical Delivery section, L0 within budget, 9c21a11a -> c89ae14e.
-    "agent-env/rules/intergrax-core.md": "c89ae14eade1a199b097b2559a13d8506bdd23c7",
+    "agent-env/rules/intergrax-core.md": "f523604ebc8172fdca8e8f20ace9d56af3973f76",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -120,7 +120,7 @@ CLAUDE_SURFACE_PINS = {
     # Operator decision 2026-12-06 (intentional): researcher and reviewer maxTurns 60, 5a2c1bcb -> c2e63eb7.
     # Roadmap neutrality (intentional): sfx-* agent texts made roadmap-neutral, c2e63eb7 -> 88674fd9.
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 88674fd9 -> 158e1990.
-    "agent-env/agents": "d22b88592e5f5e1eec6ec07546cb21ab80fda352",
+    "agent-env/agents": "42b7c88e29323c2e9d976ae12b1e6798f6a54f0f",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
@@ -129,7 +129,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional) review: review-record in missing-guard runner + PS denies, 07885552 -> b3941bc3.
     # Activation fix (intentional): PostToolUse Write|Edit|MultiEdit runs autostart, b3941bc3 -> dcf96503.
     # Operator decision (intentional): routine git/gh/test allows, new denies and asks, dcf96503 -> 20f030a1.
-    ".claude/settings.json": "20f030a12de78defdd379528744d17d165712ec3",
+    ".claude/settings.json": "5838697d57734e35579352a35f6e33926e103e60",
 }
 
 
