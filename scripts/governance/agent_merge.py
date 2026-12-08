@@ -289,12 +289,31 @@ def in_write_set(path: str, items: Sequence[str]) -> bool:
     return is_protected(path, items)
 
 
+def _readable(text: str) -> str:
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def decoded(cmd: Sequence[str], code: int, out: str | None, err: str | None) -> tuple[int, str, str]:
+    """Runner result from ``surrogateescape`` text (T-IGX-380-A): lossless stdout, readable stderr.
+
+    Stdout carries the diffs and files that identity checks compare, where two invalid bytes must never become the
+    same text, so non-UTF-8 stdout is a ``ToolError``. Stderr and ``git push`` output are only hook messages.
+    """
+    out = out or ""
+    try:
+        out.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        if list(cmd[:2]) != ["git", "push"]:
+            raise ToolError(f"{' '.join(cmd[:4])} ... output is not UTF-8") from exc
+        out = _readable(out)
+    return code, out, _readable(err or "")
+
+
 def default_runner(cmd: Sequence[str]) -> tuple[int, str, str]:
-    # errors="replace" (T-IGX-380-A): hook output on Windows is not always UTF-8; a strict decode loses the stream.
     done = subprocess.run(  # noqa: S603
-        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="surrogateescape", check=False
     )
-    return done.returncode, done.stdout or "", done.stderr or ""
+    return decoded(cmd, done.returncode, done.stdout, done.stderr)
 
 
 def _call(run: Runner, *cmd: str) -> str:

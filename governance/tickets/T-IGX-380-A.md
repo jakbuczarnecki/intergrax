@@ -17,8 +17,9 @@ Implementer session: local_27495716-bf89-419e-a9ac-c4022f132e5e
 - A failed informational check no longer ends `--wait-minutes` while another check is pending.
 - Tests for `same_session` and the `--wait-minutes` bounds.
 - Independent review of #1145: tests for the delegate-versus-implementer alias check.
-- The guard and review subprocess runners decode with `errors="replace"` and always return text, so non-UTF-8 hook
-  output no longer crashes `review-run` at the record push.
+- The guard and review subprocess runners always return text, so non-UTF-8 hook output (stderr, `git push`) no longer
+  crashes `review-run` at the record push. Any other non-UTF-8 stdout is a tool failure, so identity comparisons
+  (patch ids, ticket sections) never work on lossy text.
 
 ## Write set
 
