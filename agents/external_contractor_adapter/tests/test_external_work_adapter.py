@@ -22,6 +22,7 @@ from intergrax.contracts.external_work import (
     QuoteAcceptanceEvidence,
 )
 from intergrax.contracts.money import MoneyAmount
+from intergrax.contracts.provider_invocation_store import ProviderInvocationPersistenceError
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.dev_support.execution_identity_scope import canonical_agent_run_smoke_scope
 from intergrax.integrations.contracts.external_work import (
@@ -223,9 +224,65 @@ def test_structured_error_propagation() -> None:
     )
     result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
     assert result.used is False
-    assert result.reason == "side_effect_authorization_failed"
+    assert result.reason == "external_work_error"
+    assert result.provider_mutation_dispatched is True
+    assert result.error_code == ExternalWorkErrorCode.OPERATION_NOT_SUPPORTED
     assert result.error_message is not None
     assert "create_work" in result.error_message.lower() or "not supported" in result.error_message.lower()
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+@pytest.mark.parametrize(
+    "fault",
+    [RuntimeError("connection reset"), ProviderInvocationPersistenceError("outcome write failed")],
+)
+def test_unstructured_fault_after_dispatch_records_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+    fault: Exception,
+) -> None:
+    fake = DeterministicExternalWorkFake()
+
+    def _raise(*_args: object, **_kwargs: object) -> None:
+        raise fault
+
+    monkeypatch.setattr(fake, "create_work", _raise)
+    adapter = _adapter(fake)
+    request = adapter.build_create_request(
+        task_id=_TASK,
+        run_id=_RUN,
+        metadata=_meta(**{META_IDEMPOTENCY_KEY: "idem-post-dispatch"}),
+    )
+    result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
+    assert result.used is False
+    assert result.provider_mutation_dispatched is True
+    assert result.reason == "external_work_error"
+    assert result.error_code == ExternalWorkErrorCode.PROVIDER_OUTCOME_UNCERTAIN
+    assert result.error_retryable is False
+    assert result.error_message is not None
+    assert str(fault) in result.error_message
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+def test_fault_before_dispatch_is_authorization_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = DeterministicExternalWorkFake()
+    adapter = _adapter(fake)
+
+    def _raise(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("policy backend down")
+
+    monkeypatch.setattr(adapter.authorization_boundary, "authorize_and_execute", _raise)
+    request = adapter.build_create_request(
+        task_id=_TASK,
+        run_id=_RUN,
+        metadata=_meta(**{META_IDEMPOTENCY_KEY: "idem-pre-dispatch"}),
+    )
+    result = adapter.create_and_map(request, principal_id="u1", tenant_id="tenant-a")
+    assert result.used is False
+    assert result.reason == "side_effect_authorization_failed"
+    assert result.provider_mutation_dispatched is False
+    assert fake.create_calls == 0
 
 
 @pytest.mark.unit
