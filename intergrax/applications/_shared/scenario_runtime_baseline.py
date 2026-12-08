@@ -110,6 +110,7 @@ from intergrax.collaborative_work.persistence import (
 )
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.memory.contracts.provider_admission_evidence import (
@@ -207,6 +208,7 @@ class ScenarioRuntimeComposition:
     application_tool_registry: ToolRegistry | None = None
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
     document_store: Any | None = None
+    verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = ()
     _owned_declarative_tool_invoker: CatalogDeclarativeToolInvoker | None = None
 
     def close(self) -> None:
@@ -400,6 +402,7 @@ def rebuild_scenario_runtime_from_composition(
         agent_contract_authority=composition.agent_contract_authority,
         memory_admission_evidence=composition.memory_admission_evidence,
         document_store=composition.document_store,
+        verification_stages=composition.verification_stages,
     )
 
 
@@ -423,6 +426,7 @@ def build_scenario_runtime_from_environment(
     application_tool_registry: ToolRegistry | None = None,
     agent_contract_authority: ContractAuthority | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
 ) -> ScenarioRuntimeComposition:
     """
     Compose a lighter Nexus-backed scenario runtime from platform primitives.
@@ -432,6 +436,8 @@ def build_scenario_runtime_from_environment(
 
     ``memory_admission_evidence`` is platform-owned; without it STRICT/PRODUCT memory
     admission fails closed.
+
+    ``verification_stages`` are host-owned Decision stages added to the GRAPH_FINAL pipeline.
     """
     resolved_tenant_id = validate_scenario_tenant_id(tenant_id)
     resolved_manifest = _resolve_scenario_manifest(environment, manifest)
@@ -502,6 +508,7 @@ def build_scenario_runtime_from_environment(
         agent_id=resolve_application_decision_agent_id(registry, effective_environment),
         spec=decision_spec,
         environment=effective_environment,
+        verification_stages=verification_stages,
     )
     task_memory = wire_task_memory_from_profile(effective_environment)
     scenario_collaborative_work = _scenario_collaborative_work_repositories(
@@ -618,6 +625,7 @@ def build_scenario_runtime_from_environment(
         memory_admission_evidence=memory_admission_evidence,
         document_store=document_store,
         application_tool_registry=application_tool_registry,
+        verification_stages=verification_stages,
         _owned_declarative_tool_invoker=declarative_tool_invoker,
     )
 

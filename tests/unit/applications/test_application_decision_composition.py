@@ -8,8 +8,6 @@ from dataclasses import dataclass
 from unittest.mock import patch
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionCompositionError,
     compose_application_decision,
@@ -22,9 +20,9 @@ from intergrax.applications.contracts.environment_profile import (
     DecisionProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.decision_record import CandidateDecision, candidate_decision_ref
 from intergrax.contracts.decision_strategy import (
     DecisionStrategyKind,
-    DecisionStrategyRegistration,
     validate_decision_strategy_kind,
 )
 from intergrax.contracts.decision_verification import (
@@ -33,10 +31,10 @@ from intergrax.contracts.decision_verification import (
     verification_stage_record,
 )
 from intergrax.contracts.decision_verification_stage import (
+    VerificationStageAlreadyRegisteredError,
     VerificationStageExecutionClass,
     VerificationStageRegistration,
 )
-from intergrax.contracts.decision_record import CandidateDecision, candidate_decision_ref
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import (
     EP_DECISION_STRATEGIES,
@@ -45,6 +43,8 @@ from intergrax.core.plugins.discovery import (
 )
 from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = pytest.mark.unit
 
@@ -141,8 +141,8 @@ def test_selected_plugin_stage_merges_into_pipeline(monkeypatch: pytest.MonkeyPa
 
     def _fake_load(registry_in, *, policy=None, discover_entry_points=False):
         from intergrax.contracts.decision_verification_stage import register_verification_stage
-        from intergrax.runtime.decision_plugin_composition import VerificationStagePluginLoadOutcome
         from intergrax.core.plugins.admission import DomainPluginLoadReport
+        from intergrax.runtime.decision_plugin_composition import VerificationStagePluginLoadOutcome
 
         updated = register_verification_stage(registry_in, registration)
         return VerificationStagePluginLoadOutcome(
@@ -191,8 +191,8 @@ def test_deterministic_ordering_independent_of_discovery_order(
 
     def _fake_load(registry_in, *, policy=None, discover_entry_points=False):
         from intergrax.contracts.decision_verification_stage import register_verification_stage
-        from intergrax.runtime.decision_plugin_composition import VerificationStagePluginLoadOutcome
         from intergrax.core.plugins.admission import DomainPluginLoadReport
+        from intergrax.runtime.decision_plugin_composition import VerificationStagePluginLoadOutcome
 
         updated = register_verification_stage(
             registry_in,
@@ -323,17 +323,17 @@ async def test_semantic_stage_reads_artifact_content() -> None:
         initial_decision_version,
         mint_decision_id,
     )
+    from intergrax.contracts.decision_record import (
+        candidate_decision,
+        validate_decision_artifact_kind,
+    )
+    from intergrax.contracts.decision_verification import VerificationStageOutcome
     from intergrax.contracts.execution_identity import (
         mint_attempt_id,
         mint_execution_id,
         mint_run_id,
         mint_task_id,
     )
-    from intergrax.contracts.decision_record import (
-        candidate_decision,
-        validate_decision_artifact_kind,
-    )
-    from intergrax.contracts.decision_verification import VerificationStageOutcome
     from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
 
     @dataclass(frozen=True, slots=True)
@@ -383,11 +383,7 @@ async def test_semantic_stage_reads_artifact_content() -> None:
         ),
     )
     result = await composition.verification_pipeline.verify(candidate)
-    semantic_records = [
-        record
-        for record in result.stage_records
-        if str(record.stage) == "semantic"
-    ]
+    semantic_records = [record for record in result.stage_records if str(record.stage) == "semantic"]
     assert semantic_records
     assert semantic_records[0].outcome is VerificationStageOutcome.PASSED
     assert judge.seen_text == ["typed summary content"]
@@ -403,17 +399,17 @@ async def test_trajectory_stage_reads_artifact_content_agent_id() -> None:
         initial_decision_version,
         mint_decision_id,
     )
+    from intergrax.contracts.decision_record import (
+        candidate_decision,
+        validate_decision_artifact_kind,
+    )
+    from intergrax.contracts.decision_verification import VerificationStageOutcome
     from intergrax.contracts.execution_identity import (
         mint_attempt_id,
         mint_execution_id,
         mint_run_id,
         mint_task_id,
     )
-    from intergrax.contracts.decision_record import (
-        candidate_decision,
-        validate_decision_artifact_kind,
-    )
-    from intergrax.contracts.decision_verification import VerificationStageOutcome
     from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput, EvalTrajectoryOutput
 
     @dataclass(frozen=True, slots=True)
@@ -467,11 +463,7 @@ async def test_trajectory_stage_reads_artifact_content_agent_id() -> None:
         ),
     )
     result = await composition.verification_pipeline.verify(candidate)
-    trajectory_records = [
-        record
-        for record in result.stage_records
-        if str(record.stage) == "trajectory"
-    ]
+    trajectory_records = [record for record in result.stage_records if str(record.stage) == "trajectory"]
     assert trajectory_records
     assert trajectory_records[0].outcome is VerificationStageOutcome.PASSED
     assert evaluator.seen_agent_ids == ["trajectory-agent"]
@@ -480,8 +472,7 @@ async def test_trajectory_stage_reads_artifact_content_agent_id() -> None:
 def test_strict_mode_requires_manifest_binding_without_profile_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from intergrax.core.plugins.admission import DomainPluginLoadReport, PluginAdmissionRejection
-    from intergrax.core.plugins.discovery import EntryPointSpec
+    from intergrax.core.plugins.admission import DomainPluginLoadReport
     from intergrax.runtime.decision_plugin_composition import DecisionStrategyPluginLoadOutcome
 
     env = ApplicationEnvironmentProfile.strict_multi_agent_defaults()
@@ -540,3 +531,37 @@ def test_max_revision_profile_reaches_gate() -> None:
         spec=application_decision_wiring_spec(max_revisions=4),
     )
     assert composition.gate.capabilities.revision_policy.max_revisions == 4
+
+
+def _host_stage_registration() -> VerificationStageRegistration[object]:
+    return VerificationStageRegistration(
+        kind=validate_verification_stage_kind("plugin.stage_beta"),
+        stage=_StageB(),
+        required=True,
+    )
+
+
+def test_injected_host_verification_stage_joins_pipeline_with_revision_budget() -> None:
+    contract = _registry().get_contract("echo")
+
+    composition = compose_application_decision(
+        environment=_env_with_plugins(),
+        contract=contract,
+        spec=application_decision_wiring_spec(max_revisions=2),
+        verification_stages=(_host_stage_registration(),),
+    )
+
+    assert verification_stage_kinds_present(composition, ("structural", "plugin.stage_beta"))
+    assert composition.gate.capabilities.revision_policy.max_revisions == 2
+
+
+def test_duplicate_injected_verification_stage_kind_is_rejected() -> None:
+    contract = _registry().get_contract("echo")
+
+    with pytest.raises(VerificationStageAlreadyRegisteredError):
+        compose_application_decision(
+            environment=_env_with_plugins(),
+            contract=contract,
+            spec=application_decision_wiring_spec(),
+            verification_stages=(_host_stage_registration(), _host_stage_registration()),
+        )

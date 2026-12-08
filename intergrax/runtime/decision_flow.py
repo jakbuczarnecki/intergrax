@@ -10,19 +10,19 @@ human review, governance, and finalization — not a second runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from intergrax.contracts.decision_authorization import (
     DecisionExecutionAuthorization,
-    DecisionGovernanceDecision,
     DecisionGovernanceDisposition,
     DecisionGovernanceEvaluationInput,
     authoritative_decision_ref,
     evaluate_decision_governance_with,
 )
 from intergrax.contracts.decision_finalization import (
-    DecisionFinalizeGuardResult,
     DecisionFinalizationKey,
+    DecisionFinalizeGuardResult,
+    DecisionFinalizeGuardState,
     guard_decision_finalization,
     initial_decision_finalize_guard,
 )
@@ -30,12 +30,15 @@ from intergrax.contracts.decision_flow_gate import (
     DecisionCriticAuthorityConflictError,
     DecisionFlowGate,
     DecisionFlowGateCapabilities,
-    DecisionFlowGovernanceSpec,
     DecisionFlowHostAction,
     DecisionFlowIdentitySeed,
     DecisionFlowRequest,
     DecisionFlowResult,
+    DecisionFlowRevisionInput,
     DecisionFlowScope,
+)
+from intergrax.contracts.decision_flow_gate import (
+    DecisionFlowGovernanceSpec as DecisionFlowGovernanceSpec,
 )
 from intergrax.contracts.decision_human_review import (
     DecisionHumanReviewDecision,
@@ -65,24 +68,31 @@ from intergrax.contracts.decision_resolution import (
     DecisionResolution,
 )
 from intergrax.contracts.decision_revision import (
-    DecisionRevisionDecision,
     DecisionRevisionDisposition,
+    DecisionRevisionPolicy,
+    decision_revision_checkpoint_state,
     evaluate_decision_revision,
     initial_decision_revision_state,
+    validate_resume_revision_policy,
 )
-from intergrax.contracts.decision_verification import VerificationDisposition
+from intergrax.contracts.decision_verification import (
+    VerificationDisposition,
+    VerificationResult,
+)
 from intergrax.runtime.decision_authorization import mint_validated_execution_authorization
 from intergrax.runtime.decision_human_review import (
     request_decision_human_review,
     transition_lifecycle_for_human_review_request,
     validate_consumed_human_review_decision,
 )
+from intergrax.runtime.decision_revision import (
+    mint_revised_candidate_decision,
+    transition_lifecycle_for_revision,
+)
 from intergrax.runtime.execution.active_decision_lifecycle_host import (
     require_active_decision_lifecycle_host,
 )
 from intergrax.runtime.execution.decision_lifecycle_host import DecisionLifecycleHost
-from intergrax.runtime.decision_revision import transition_lifecycle_for_revision
-from intergrax.runtime.decision_verification import VerificationPipeline
 
 T = TypeVar("T")
 
@@ -111,7 +121,7 @@ def critic_hooks_have_authority(
     return verify_node_partial or verify_graph_final or verify_uaep_step
 
 
-def validate_decision_critic_authority_config(
+def validate_decision_critic_authority_config[T](
     *,
     decision_gate: DecisionFlowGate[T] | None,
     verify_node_partial: bool = False,
@@ -146,7 +156,7 @@ def _transition_lifecycle_to_terminal_resolution(
     )
 
 
-def _accepted_proposal_ref(
+def _accepted_proposal_ref[T](
     accepted: AuthoritativeAcceptedDecision[T],
 ) -> DecisionProposalRef:
     return DecisionProposalRef(
@@ -155,8 +165,37 @@ def _accepted_proposal_ref(
     )
 
 
+def _validate_revision_input[T](
+    request: DecisionFlowRequest[T],
+    revision: DecisionFlowRevisionInput[T],
+    policy: DecisionRevisionPolicy,
+) -> None:
+    """Fail closed when a revision request disagrees with gate or challenged candidate."""
+    if type(revision) is not DecisionFlowRevisionInput:
+        raise TypeError("revision must be DecisionFlowRevisionInput")
+    validate_resume_revision_policy(
+        checkpoint_revision=decision_revision_checkpoint_state(
+            proposal_ref=revision.revision_state.proposal_ref,
+            revision_count=revision.revision_state.revision_count,
+            max_revisions=revision.authorization.policy.max_revisions,
+        ),
+        runtime_policy=policy,
+    )
+    seed = request.identity_seed
+    identity = revision.challenged.identity
+    if (
+        identity.tenant_id != seed.tenant_id
+        or identity.scope != seed.scope
+        or (seed.decision_id is not None and identity.decision_id != seed.decision_id)
+    ):
+        raise ValueError("revision challenged candidate does not match the identity seed")
+    lifecycle = revision.challenged_lifecycle
+    if lifecycle.stage is not DecisionLifecycleStage.REVISION or lifecycle.identity != identity:
+        raise ValueError("revision requires the REVISION state of the challenged candidate")
+
+
 @dataclass(frozen=True, slots=True)
-class CanonicalDecisionFlowGate(Generic[T]):
+class CanonicalDecisionFlowGate[T]:
     """Stateless gate delegating to canonical Decision runtime components."""
 
     capabilities: DecisionFlowGateCapabilities[T]
@@ -181,14 +220,34 @@ class CanonicalDecisionFlowGate(Generic[T]):
                 f"decision flow scope {request.flow_scope.value!r} is not configured",
             )
         lifecycle_host = require_active_decision_lifecycle_host()
-        identity = decision_identity_from_seed(request.identity_seed)
-        candidate = candidate_decision(
-            identity=identity,
-            artifact_kind=request.artifact_kind,
-            payload=request.payload,
-        )
+        revision = request.revision
+        if revision is None:
+            identity = decision_identity_from_seed(request.identity_seed)
+            candidate = candidate_decision(
+                identity=identity,
+                artifact_kind=request.artifact_kind,
+                payload=request.payload,
+            )
+            revision_state = initial_decision_revision_state(
+                candidate_decision_ref(candidate),
+            )
+            lifecycle_state = lifecycle_host.start(identity)
+        else:
+            _validate_revision_input(request, revision, self.capabilities.revision_policy)
+            candidate, revision_state = mint_revised_candidate_decision(
+                challenged=revision.challenged,
+                authorization=revision.authorization,
+                artifact_kind=request.artifact_kind,
+                revised_payload=request.payload,
+                revision_state=revision.revision_state,
+            )
+            identity = candidate.identity
+            lifecycle_state = DecisionLifecycleState(
+                identity=identity,
+                stage=DecisionLifecycleStage.REVISION,
+                transition_index=revision.challenged_lifecycle.transition_index,
+            )
         proposal_ref = candidate_decision_ref(candidate)
-        lifecycle_state = lifecycle_host.start(identity)
         lifecycle_state = lifecycle_host.transition(
             lifecycle_state,
             DecisionLifecycleStage.VERIFICATION,
@@ -196,7 +255,6 @@ class CanonicalDecisionFlowGate(Generic[T]):
         verification_result = await self.capabilities.verification_pipeline.verify(
             candidate,
         )
-        revision_state = initial_decision_revision_state(proposal_ref)
         finalize_key = DecisionFinalizationKey(
             decision_id=identity.decision_id,
             scope=identity.scope,
@@ -417,7 +475,7 @@ class CanonicalDecisionFlowGate(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowHumanReviewResumeResult(Generic[T]):
+class DecisionFlowHumanReviewResumeResult[T]:
     """Typed resume outcome after one consumed human review decision."""
 
     result: DecisionFlowResult[T]
@@ -443,7 +501,7 @@ def _transition_observed(
     return next_state, _append_lifecycle_stage(observed, next_state)
 
 
-def resume_decision_flow_after_human_review(
+def resume_decision_flow_after_human_review[T](
     *,
     gate: CanonicalDecisionFlowGate[T],
     pending_result: DecisionFlowResult[T],
@@ -532,16 +590,12 @@ def resume_decision_flow_after_human_review(
             elif governance_decision.disposition is DecisionGovernanceDisposition.DENY:
                 host_action = DecisionFlowHostAction.BLOCK
                 authority_reason = "decision_governance_denied"
-            elif (
-                governance_decision.disposition
-                is DecisionGovernanceDisposition.REQUIRE_HUMAN
-            ):
+            elif governance_decision.disposition is DecisionGovernanceDisposition.REQUIRE_HUMAN:
                 host_action = DecisionFlowHostAction.BLOCK
                 authority_reason = "decision_governance_human_review_required_again"
             else:
                 raise ValueError(
-                    "unsupported governance disposition after human review: "
-                    f"{governance_decision.disposition.value!r}",
+                    f"unsupported governance disposition after human review: {governance_decision.disposition.value!r}",
                 )
         return DecisionFlowHumanReviewResumeResult(
             result=DecisionFlowResult(

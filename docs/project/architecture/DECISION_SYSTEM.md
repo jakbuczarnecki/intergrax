@@ -813,6 +813,13 @@ canonical Execution host (Decision lifecycle + strategy routing; ORCHESTRATION m
 - **Observability:** ``ApplicationDecisionComposition`` exposes activated kinds and per-domain
   ``DomainPluginLoadReport`` snapshots.
 
+### Bounded revision at GRAPH_FINAL
+
+With ``DecisionProfile.flow.max_revisions > 0`` the graph host re-runs the single producer node
+while the gate authorizes a revision, and submits each result as the next Decision Version for
+full verification. Default ``0`` keeps the challenged run blocked. Contract, fail-closed cases
+and evidence: [`ADR-DECISION-002`](../technical/adr/entries/2026-12-08/ADR-DECISION-002.md).
+
 ### Integration boundary (operational)
 
 Reference enterprise decision lifecycle records (DS-E2E L7 matrix) map to platform

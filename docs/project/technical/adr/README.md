@@ -141,6 +141,7 @@ Examples: `ADR-FLOW-001`, `ADR-LLM-001`, `ADR-ADAPT-001`.
 | [ADR-SFX-004](entries/2026-11-12/ADR-SFX-004.md) | IDE toolkit, CLI and MCP surface; Studio/CLI/MCP parity contract | **Proposed** (acceptance: OD-SFX-06) |
 | [ADR-SFX-005](entries/2026-11-12/ADR-SFX-005.md) | Scenario catalog sidecar (ApplicationManifest unchanged) | **Proposed** (acceptance: OD-SFX-06) |
 | [ADR-SFX-006](entries/2026-11-12/ADR-SFX-006.md) | Authority levels, engineering modes and admission separation | **Proposed** (acceptance: OD-SFX-06) |
+| [ADR-DECISION-002](entries/2026-12-08/ADR-DECISION-002.md) | Host-executed bounded revision at GRAPH_FINAL | Accepted (Operator, 2026-12-08) |
 
 **Consolidation:** platform ownership, lifecycle, and invariants for GEC-0â€¦GEC-6 - [`docs/project/technical/platform/governed_external_execution.md`](../platform/governed_external_execution.md).
 

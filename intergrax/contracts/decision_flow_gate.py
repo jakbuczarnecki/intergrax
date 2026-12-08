@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
-from typing import Generic, Protocol, TypeVar, runtime_checkable
+from enum import StrEnum
+from typing import Protocol, TypeVar, runtime_checkable
 
 from intergrax.contracts.decision_authorization import (
     DecisionAuthorizationEvaluator,
@@ -36,22 +36,24 @@ from intergrax.contracts.decision_record import (
 )
 from intergrax.contracts.decision_resolution import AuthoritativeResolutionRecord
 from intergrax.contracts.decision_revision import (
+    DecisionRevisionAuthorization,
     DecisionRevisionDecision,
     DecisionRevisionPolicy,
+    DecisionRevisionState,
 )
 from intergrax.contracts.decision_verification import VerificationResult
 
 T = TypeVar("T")
 
 
-class DecisionFlowScope(str, Enum):
+class DecisionFlowScope(StrEnum):
     """Host invocation scopes supported by one configured gate."""
 
     GRAPH_FINAL = "graph_final"
     UAEP_STEP = "uaep_step"
 
 
-class DecisionFlowHostAction(str, Enum):
+class DecisionFlowHostAction(StrEnum):
     """Execution-facing instruction for the hosting Graph or UAEP surface."""
 
     CONTINUE = "continue"
@@ -81,7 +83,7 @@ class DecisionFlowIdentitySeed:
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowGovernanceSpec(Generic[T]):
+class DecisionFlowGovernanceSpec[T]:
     """Optional governance evaluation for one governed execution action."""
 
     action: DecisionExecutionAction
@@ -90,7 +92,7 @@ class DecisionFlowGovernanceSpec(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowGateCapabilities(Generic[T]):
+class DecisionFlowGateCapabilities[T]:
     """Immutable capability bundle composed by the hosting application."""
 
     verification_pipeline: DecisionVerificationPipelinePort[T]
@@ -102,7 +104,20 @@ class DecisionFlowGateCapabilities(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowRequest(Generic[T]):
+class DecisionFlowRevisionInput[T]:
+    """Host proof that a request carries the revision of one challenged candidate.
+
+    ``challenged_lifecycle`` is the REVISION state returned with the challenge.
+    """
+
+    challenged: CandidateDecision[T]
+    challenged_lifecycle: DecisionLifecycleState
+    revision_state: DecisionRevisionState
+    authorization: DecisionRevisionAuthorization
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionFlowRequest[T]:
     """One immutable decision-flow evaluation request."""
 
     identity_seed: DecisionFlowIdentitySeed
@@ -110,10 +125,11 @@ class DecisionFlowRequest(Generic[T]):
     payload: T
     flow_scope: DecisionFlowScope
     finalize_guard_state: DecisionFinalizeGuardState[T] | None = None
+    revision: DecisionFlowRevisionInput[T] | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionFlowResult(Generic[T]):
+class DecisionFlowResult[T]:
     """Typed semantic outcome for one decision-flow evaluation."""
 
     host_action: DecisionFlowHostAction
@@ -159,6 +175,7 @@ __all__ = [
     "DecisionFlowIdentitySeed",
     "DecisionFlowRequest",
     "DecisionFlowResult",
+    "DecisionFlowRevisionInput",
     "DecisionFlowScope",
     "DecisionVerificationPipelinePort",
 ]

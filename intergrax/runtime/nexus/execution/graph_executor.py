@@ -27,6 +27,7 @@ from intergrax.contracts.agent_handoff import AgentHandoff, resolve_handoff_from
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.decision_revision import DECISION_REVISION_BRIEF_METADATA_KEY
 from intergrax.contracts.delegation_authority import (
     EFFECTIVE_DELEGATION_AUTHORITY_NODE_KEY,
     EFFECTIVE_PERMISSION_SCOPES_METADATA_KEY,
@@ -274,6 +275,7 @@ class GraphExecutor:
             child_context_inheritance=child_context_inheritance,
         )
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
+        self._pending_revision: tuple[str, dict[str, object]] | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
             agent_executor=AgentExecutor(self._engine),
@@ -288,6 +290,54 @@ class GraphExecutor:
     def execution_attempt_id(self) -> AttemptId | None:
         bound = peek_active_execution_identity()
         return bound[1] if bound is not None else None
+
+    def prepare_pending_revision(self, *, node_id: str, brief: dict[str, object]) -> None:
+        """Mark one node to run as a Decision revision in the next ``execute`` (resume)."""
+        self._pending_revision = (node_id, brief)
+
+    async def execute_revision_node(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        node: ExecutionNode,
+        *,
+        brief: dict[str, object],
+        plan_criteria: list[str] | None = None,
+        on_retry: RetryCallback | None = None,
+        on_node_start: Callable[[ExecutionNode], None] | None = None,
+        on_node_complete: Callable[[ExecutionNode], None] | None = None,
+        runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None,
+    ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
+        """Really re-run one completed producer node of the graph just executed.
+
+        No checkpoint is passed to the node, so neither completed-node skipping
+        nor step cursors of the challenged execution can replay its output.
+        """
+        prior_outputs = {
+            graph_node.node_id: graph_node.execution_result
+            for graph_node in graph.nodes
+            if graph_node.execution_result is not None
+        }
+        previous_port = self._runtime_diagnostic_trace_port
+        self._runtime_diagnostic_trace_port = runtime_diagnostic_trace_port
+        node.metadata[DECISION_REVISION_BRIEF_METADATA_KEY] = brief
+        node.status = ExecutionNodeStatus.PENDING
+        try:
+            return await self._execute_node(
+                graph,
+                task,
+                node,
+                prior_outputs,
+                runtime_ckpt=None,
+                plan_criteria=plan_criteria,
+                on_retry=on_retry,
+                on_node_start=on_node_start,
+                on_node_complete=on_node_complete,
+                root_execution_authority=require_active_execution_authority(),
+            )
+        finally:
+            node.metadata.pop(DECISION_REVISION_BRIEF_METADATA_KEY, None)
+            self._runtime_diagnostic_trace_port = previous_port
 
     def sync_execution_tree_into_task(self, task: Task) -> None:
         if self._execution_tree_recorder is not None:
@@ -379,6 +429,9 @@ class GraphExecutor:
             )
         finally:
             self._runtime_diagnostic_trace_port = previous_port
+            self._pending_revision = None
+            for node in graph.nodes:
+                node.metadata.pop(DECISION_REVISION_BRIEF_METADATA_KEY, None)
 
     async def _execute_graph(
         self,
@@ -412,6 +465,14 @@ class GraphExecutor:
                         graph_node.execution_result = None
                         prior_outputs.pop(graph_node.node_id, None)
             self._execution_tree_recorder = ExecutionTreeRecorder.from_snapshot(runtime_ckpt.execution_tree)
+            if self._pending_revision is not None:
+                revision_node_id, brief = self._pending_revision
+                for graph_node in graph.nodes:
+                    if graph_node.node_id == revision_node_id:
+                        graph_node.metadata[DECISION_REVISION_BRIEF_METADATA_KEY] = brief
+                        graph_node.status = ExecutionNodeStatus.PENDING
+                        graph_node.execution_result = None
+                        prior_outputs.pop(graph_node.node_id, None)
         else:
             self._execution_tree_recorder = ExecutionTreeRecorder.start_root(
                 task_id=validate_task_id(task.task_id),
@@ -658,7 +719,7 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
-        if should_skip_graph_node(
+        if DECISION_REVISION_BRIEF_METADATA_KEY not in node.metadata and should_skip_graph_node(
             node,
             checkpoint=runtime_ckpt,
             prior_outputs=prior_outputs,
@@ -847,6 +908,12 @@ class GraphExecutor:
             node.node_id,
             runtime_ckpt,
         )
+        revising = DECISION_REVISION_BRIEF_METADATA_KEY in node.metadata
+        fresh_revision = revising and runtime_ckpt is None
+        if fresh_revision or (
+            revising and historical_entry is not None and historical_entry.status is ExecutionCheckpointStatus.COMPLETED
+        ):
+            historical_entry = None
         if parent_execution_id is not None and self._execution_tree_recorder is not None and historical_entry is None:
             self._execution_tree_recorder.record_child_started(
                 execution_id=child_execution_id,
@@ -902,7 +969,14 @@ class GraphExecutor:
                 DeclarativeHitlGrantCoordinator,
             )
 
-            request = DeclarativeHitlGrantCoordinator.transfer_persisted_grant_for_resume(task, request)
+            if not fresh_revision:
+                # An approval bound to the challenged version never carries over.
+                request = DeclarativeHitlGrantCoordinator.transfer_persisted_grant_for_resume(task, request)
+            request.metadata.pop(DECISION_REVISION_BRIEF_METADATA_KEY, None)
+            if revising:
+                request.metadata[DECISION_REVISION_BRIEF_METADATA_KEY] = node.metadata[
+                    DECISION_REVISION_BRIEF_METADATA_KEY
+                ]
             inject_acp_checkpoint_metadata(
                 request.metadata,
                 store=self._agent_checkpoint_store,

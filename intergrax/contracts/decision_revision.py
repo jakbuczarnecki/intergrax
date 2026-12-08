@@ -9,8 +9,9 @@ Revision authorization is distinct from verification, execution retry, and HITL.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.decision_record import (
@@ -23,7 +24,7 @@ from intergrax.contracts.decision_verification import (
 )
 
 
-class DecisionRevisionDisposition(str, Enum):
+class DecisionRevisionDisposition(StrEnum):
     """Semantic revision eligibility for one challenged proposal."""
 
     ALLOWED = "allowed"
@@ -425,4 +426,127 @@ def decision_revision_authorization(
         proposal_ref=revision_decision.proposal_ref,
         policy=revision_decision.policy,
         revision_number=revision_decision.revision_number,
+    )
+
+
+DECISION_REVISION_BRIEF_METADATA_KEY = "decision_revision.v1"
+"""Runtime request metadata key carrying the brief to a revising producer."""
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionRevisionChallengeBrief:
+    """One verification challenge the revised Decision Version must answer."""
+
+    stage: str
+    requirement_code: str
+    finding_code: str
+    message: str
+
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("stage", self.stage),
+            ("requirement_code", self.requirement_code),
+            ("finding_code", self.finding_code),
+            ("message", self.message),
+        ):
+            if type(value) is not str:
+                raise TypeError(f"DecisionRevisionChallengeBrief.{name} must be str")
+
+    def to_metadata(self) -> dict[str, str]:
+        return {
+            "stage": self.stage,
+            "requirement_code": self.requirement_code,
+            "finding_code": self.finding_code,
+            "message": self.message,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionRevisionBrief:
+    """What a producer is told when the host re-runs it for a revision."""
+
+    decision_id: str
+    challenged_version: int
+    branch_id: str
+    revision_number: int
+    challenges: tuple[DecisionRevisionChallengeBrief, ...]
+
+    def __post_init__(self) -> None:
+        if type(self.decision_id) is not str or not self.decision_id:
+            raise ValueError("DecisionRevisionBrief.decision_id must be a non-empty str")
+        if type(self.branch_id) is not str or not self.branch_id:
+            raise ValueError("DecisionRevisionBrief.branch_id must be a non-empty str")
+        if type(self.challenged_version) is not int or self.challenged_version < 1:
+            raise ValueError("DecisionRevisionBrief.challenged_version must be int >= 1")
+        if type(self.revision_number) is not int or self.revision_number < 1:
+            raise ValueError("DecisionRevisionBrief.revision_number must be int >= 1")
+        if type(self.challenges) is not tuple or not all(
+            type(item) is DecisionRevisionChallengeBrief for item in self.challenges
+        ):
+            raise TypeError("DecisionRevisionBrief.challenges must be a tuple of challenge briefs")
+
+    def to_metadata(self) -> dict[str, object]:
+        """JSON-safe form placed under DECISION_REVISION_BRIEF_METADATA_KEY."""
+        return {
+            "decision_id": self.decision_id,
+            "challenged_version": self.challenged_version,
+            "branch_id": self.branch_id,
+            "revision_number": self.revision_number,
+            "challenges": [item.to_metadata() for item in self.challenges],
+        }
+
+
+def decision_revision_brief_from_metadata(
+    metadata: Mapping[str, object],
+) -> DecisionRevisionBrief | None:
+    """Read the revision brief from request metadata; None outside a revision."""
+    raw = metadata.get(DECISION_REVISION_BRIEF_METADATA_KEY)
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise TypeError("decision revision brief metadata must be a mapping")
+    challenges = raw["challenges"]
+    if not isinstance(challenges, list | tuple):
+        raise TypeError("decision revision brief challenges must be a list")
+    return DecisionRevisionBrief(
+        decision_id=raw["decision_id"],
+        challenged_version=raw["challenged_version"],
+        branch_id=raw["branch_id"],
+        revision_number=raw["revision_number"],
+        challenges=tuple(
+            DecisionRevisionChallengeBrief(
+                stage=item["stage"],
+                requirement_code=item["requirement_code"],
+                finding_code=item["finding_code"],
+                message=item["message"],
+            )
+            for item in challenges
+        ),
+    )
+
+
+def decision_revision_brief(
+    *,
+    decision_id: str,
+    challenged_version: int,
+    branch_id: str,
+    authorization: DecisionRevisionAuthorization,
+    verification_result: VerificationResult,
+) -> DecisionRevisionBrief:
+    """Build the brief from the challenges of one verification result."""
+    return DecisionRevisionBrief(
+        decision_id=decision_id,
+        challenged_version=challenged_version,
+        branch_id=branch_id,
+        revision_number=authorization.revision_number,
+        challenges=tuple(
+            DecisionRevisionChallengeBrief(
+                stage=str(record.challenge.stage),
+                requirement_code=str(record.challenge.requirement_code),
+                finding_code=str(record.challenge.finding.code),
+                message=record.challenge.finding.message,
+            )
+            for record in verification_result.stage_records
+            if record.challenge is not None
+        ),
     )

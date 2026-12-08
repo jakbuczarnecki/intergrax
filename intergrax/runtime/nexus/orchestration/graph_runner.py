@@ -63,6 +63,11 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionNodeStatus,
 )
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
+from intergrax.runtime.nexus.orchestration.graph_decision_revision import (
+    GraphDecisionExit,
+    GraphDecisionRevisionHost,
+    load_pending_graph_revision,
+)
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
 )
@@ -353,11 +358,22 @@ class NexusGraphRunner:
                 task=task,
             )
 
+        pending_revision = load_pending_graph_revision(
+            task,
+            graph=graph,
+            gate=self.decision_flow_gate,
+        )
+
         run_attempt = 0
         executions: list[AgentExecutionResult] = []
         retry_records: list[RetryRecord] = []
         graph_cancelled = False
         while True:
+            if pending_revision is not None and pending_revision.revised_output is None:
+                self.graph_executor.prepare_pending_revision(
+                    node_id=pending_revision.graph_node_id,
+                    brief=pending_revision.brief,
+                )
             (
                 executions,
                 attempt_retries,
@@ -454,43 +470,94 @@ class NexusGraphRunner:
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
 
-        lifecycle.transition(task, TaskState.VALIDATING)
         final_validation = ValidationResult(valid=True)
+        flow_result = None
+        identity_seed = None
+        if (
+            executions
+            and self.decision_flow_gate is not None
+            and self.decision_flow_gate.supports_scope(DecisionFlowScope.GRAPH_FINAL)
+        ):
+            from intergrax.runtime.decision_flow_host import (
+                agent_execution_decision_context,
+                agent_execution_identity_seed,
+            )
+
+            active_run_id, active_attempt_id = require_active_execution_identity()
+            decision_context = agent_execution_decision_context(
+                task_id=task.task_id,
+                run_id=active_run_id,
+                attempt_id=active_attempt_id,
+                tenant_id=task.tenant_id,
+            )
+            identity_seed = agent_execution_identity_seed(
+                context=decision_context,
+                namespace="graph.final",
+                subject=graph.graph_id,
+            )
+            revision_host = GraphDecisionRevisionHost(
+                gate=self.decision_flow_gate,
+                graph_executor=self.graph_executor,
+                events=self.events,
+                identity_seed=identity_seed,
+                plan_criteria=plan.validation_criteria,
+                on_retry=on_retry,
+                on_node_start=callbacks.on_node_start,
+                on_node_complete=callbacks.on_node_complete,
+                runtime_diagnostic_trace_port=runtime_diagnostic_port,
+            )
+            decision = await revision_host.run(
+                task,
+                graph,
+                executions=executions,
+                retry_records=retry_records,
+                pending=pending_revision,
+            )
+            if decision.exit is GraphDecisionExit.CANCELLED:
+                return await self._handle_cancellation(
+                    task,
+                    plan=plan,
+                    graph=graph,
+                    executions=executions,
+                    retry_records=retry_records,
+                    lifecycle=lifecycle,
+                    trace_emitter=trace_emitter,
+                    runtime_event_metric_scope=runtime_event_metric_scope,
+                )
+            if decision.exit is GraphDecisionExit.NEEDS_INPUT:
+                return await self._handle_needs_input(
+                    task,
+                    plan=plan,
+                    graph=graph,
+                    executions=executions,
+                    retry_records=retry_records,
+                    lifecycle=lifecycle,
+                    trace_emitter=trace_emitter,
+                    runtime_event_metric_scope=runtime_event_metric_scope,
+                )
+            if decision.exit is GraphDecisionExit.NODE_FAILED:
+                return await self._handle_graph_failure(
+                    task,
+                    plan=plan,
+                    graph=graph,
+                    executions=executions,
+                    retry_records=retry_records,
+                    failed_nodes=[decision.failed_node_id],
+                    lifecycle=lifecycle,
+                    trace_emitter=trace_emitter,
+                    runtime_event_metric_scope=runtime_event_metric_scope,
+                )
+            flow_result = decision.flow_result
+
+        lifecycle.transition(task, TaskState.VALIDATING)
         if executions:
             final_agent = self.registry.get(executions[-1].agent_id)
             final_contract = final_agent.get_contract()
-            active_run_id, active_attempt_id = require_active_execution_identity()
-            if self.decision_flow_gate is not None and self.decision_flow_gate.supports_scope(
-                DecisionFlowScope.GRAPH_FINAL
-            ):
+            if flow_result is not None:
                 from intergrax.runtime.decision_flow_host import (
-                    agent_execution_decision_context,
-                    agent_execution_identity_seed,
-                    build_agent_execution_flow_request,
                     decision_flow_result_to_validation_result,
-                    evaluate_agent_execution_flow,
                 )
 
-                decision_context = agent_execution_decision_context(
-                    task_id=task.task_id,
-                    run_id=active_run_id,
-                    attempt_id=active_attempt_id,
-                    tenant_id=task.tenant_id,
-                )
-                identity_seed = agent_execution_identity_seed(
-                    context=decision_context,
-                    namespace="graph.final",
-                    subject=graph.graph_id,
-                )
-                flow_request = build_agent_execution_flow_request(
-                    execution=executions[-1],
-                    identity_seed=identity_seed,
-                    flow_scope=DecisionFlowScope.GRAPH_FINAL,
-                )
-                flow_result = await evaluate_agent_execution_flow(
-                    self.decision_flow_gate,
-                    flow_request,
-                )
                 if self.decision_exposure_session is not None:
                     from intergrax.runtime.nexus.orchestration.nexus_decision_exposure import (
                         NexusDecisionExposureRunSession,
