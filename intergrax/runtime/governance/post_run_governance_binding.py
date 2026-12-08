@@ -13,11 +13,17 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.agent_run_enums import AgentRunStatus
+from intergrax.contracts.application_run_summary import (
+    AgentInvocationSummary,
+    ApplicationRunSummary,
+)
 from intergrax.contracts.executed_step_collector import active_run_is_resumed
 from intergrax.contracts.sanctioned_external_work_operation import (
     META_SANCTIONED_MUTATION_OPERATION,
     SanctionedExternalWorkMutationOperation,
 )
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.logging import IntergraxLogging
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
@@ -230,6 +236,38 @@ def refused_follow_on_task_result(task: Task, *, run_id: str, refusal: PostRunFo
     return refused
 
 
+def _withheld_run_summary(result: TaskResult) -> dict[str, object] | None:
+    """Rebuild the run summary of a refused result from identity and accounting fields only.
+
+    Allow-list on purpose: ``terminal_reason`` and ``metadata`` (artifact bundle) can carry
+    agent output, so neither survives.
+    """
+    raw = result.metadata.get(TaskResultMetadataKey.APPLICATION_RUN_SUMMARY)
+    if raw is None:
+        return None
+    original = ApplicationRunSummary.model_validate(raw)
+    return ApplicationRunSummary(
+        task_id=original.task_id,
+        graph_id=original.graph_id,
+        terminal_status=AgentRunStatus.FAILED,
+        agent_invocations=[
+            AgentInvocationSummary(
+                agent_id=invocation.agent_id,
+                run_id=invocation.run_id,
+                status=AgentRunStatus.FAILED,
+                step_count=invocation.step_count,
+                total_llm_tokens=invocation.total_llm_tokens,
+                total_tool_calls=invocation.total_tool_calls,
+            )
+            for invocation in original.agent_invocations
+        ],
+        total_agents=original.total_agents,
+        total_steps=original.total_steps,
+        total_llm_tokens=original.total_llm_tokens,
+        completed_at=original.completed_at,
+    ).model_dump(mode="json")
+
+
 def withhold_task_result_output(result: TaskResult, failure: str) -> TaskResult:
     """Rebuild a refused result from identity and accounting fields only.
 
@@ -260,4 +298,7 @@ def withhold_task_result_output(result: TaskResult, failure: str) -> TaskResult:
         authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
     )
     withheld.sync_metadata()
+    run_summary = _withheld_run_summary(result)
+    if run_summary is not None:
+        withheld.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = run_summary
     return withheld
