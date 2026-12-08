@@ -634,6 +634,7 @@ def build_harness_host_runtime(
         orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
             resolved_registry,
             env=effective_environment,
+            tenant_id=resolved_tenant_id or None,
             governance_evidence_recorder=orchestration_governance_evidence_recorder,
             runtime_policy_bundle=runtime_policy_bundle,
             child_context_inheritance=profile_child_context_inheritance,
