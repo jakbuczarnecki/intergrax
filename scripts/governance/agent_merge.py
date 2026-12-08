@@ -1551,7 +1551,7 @@ def only_transient(
 
     BLOCKED counts only next to a pending or missing required check. UNSTABLE counts only while some check (also an
     informational one) is pending or missing and none has failed; a finished ``informational`` check that is not
-    ``required`` cannot block, so its failure does not end the wait (T-IGX-322-A).
+    ``required`` cannot block, so its failure does not end the wait (T-IGX-380-A).
     """
     checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
     states = {

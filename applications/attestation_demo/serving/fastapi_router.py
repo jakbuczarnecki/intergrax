@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from intergrax.applications._shared.harness_auth import require_harness_api_key
+from intergrax.applications._shared.run_route_identity import resolve_verified_run_tenant
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -98,6 +99,7 @@ def mount_attestation_demo_routes(
     registry: AgentRegistryRead,
     boundary_event_buffer: BoundaryEventBuffer,
     prefix: str = "/v1/attestation_demo",
+    require_authenticated_principal: bool = False,
 ) -> AttestationPocRunService:
     service = AttestationPocRunService(
         host_execution=host_execution,
@@ -110,7 +112,9 @@ def mount_attestation_demo_routes(
         response_model=AttestationPocRunResponseV1,
         dependencies=[Depends(require_harness_api_key)],
     )
-    async def poc_run(body: AttestationPocRunRequestV1) -> AttestationPocRunResponseV1:
+    async def poc_run(request: Request, body: AttestationPocRunRequestV1) -> AttestationPocRunResponseV1:
+        if require_authenticated_principal:
+            resolve_verified_run_tenant(request, asserted_tenant_id=body.tenant_id)
         try:
             return await service.run_task(body)
         except Exception as exc:

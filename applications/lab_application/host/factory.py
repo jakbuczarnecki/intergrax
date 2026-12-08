@@ -21,7 +21,7 @@ from intergrax.applications._shared.harness_host_composition import (
     resolve_harness_host_event_bus,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.mvp_evolution_routes import create_mvp_evolution_router
@@ -29,6 +29,7 @@ from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdo
 from intergrax.applications._shared.reliability_wiring import apply_reliability_task_defaults
 from intergrax.applications._shared.replay_routes import create_replay_router
 from intergrax.applications._shared.scaling_wiring import wire_application_scaling
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_defaults import make_lab_harness_task_enricher
 from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
@@ -65,6 +66,7 @@ def _lab_adaptive_store_paths(integrations: LabIntegrationWiring) -> tuple[Path,
     return base / "signals.db", base / "proposals.db"
 
 
+@releases_resources_on_startup_failure
 def create_lab_application(
     *,
     settings: LabApplicationSettings | None = None,
@@ -196,6 +198,7 @@ def create_lab_application(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         task_enricher=task_enricher,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, lab_env),
     )
     wire_harness_host_task_control(
         app,

@@ -49,9 +49,11 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.serving_runtime_handoff import (
     validate_serving_runtime_handoff_against_projection_evidence,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
     resolve_strict_production_serving_execution_tenant_binding,
 )
@@ -127,6 +129,7 @@ from governed_contractor_application.manifest import build_governed_contractor_m
 from governed_contractor_application.serving.fastapi_router import mount_governed_contractor_routes
 
 
+@releases_resources_on_startup_failure
 def create_governed_contractor_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -480,7 +483,7 @@ def create_governed_contractor_backend_app(
         registry=runtime.registry,
         prefix=settings.route_prefix,
         default_agent_id=settings.default_agent_id,
-        identity_source=settings.identity_source,
+        identity_source=fail_closed_identity_source(env, settings.identity_source),
         strict_serving_tenant_binding=strict_serving_tenant_binding,
     )
 

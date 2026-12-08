@@ -2006,7 +2006,7 @@ def test_p6_operator_merge_ready_prints_one_paste_ready_command(
     assert not merged(runner)
 
 
-# T-IGX-322-A
+# T-IGX-380-A
 
 HOST = "local_11111111-1111-1111-1111-111111111111"
 OTHER_HOST = "local_22222222-2222-2222-2222-222222222222"

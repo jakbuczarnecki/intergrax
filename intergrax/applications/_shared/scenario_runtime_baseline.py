@@ -25,6 +25,7 @@ from intergrax.applications._shared.decision_wiring import (
 )
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_for_application_host,
+    close_declarative_catalog_tool_invoker,
 )
 from intergrax.applications._shared.diagnostic_assembly_resolver import (
     DiagnosticAssemblyError,
@@ -90,6 +91,10 @@ from intergrax.applications._shared.security_assembly_resolver import (
 from intergrax.applications._shared.security_wiring import (
     ApplicationSecurityWiring,
     wire_application_security,
+)
+from intergrax.applications._shared.startup_resource_release import (
+    register_startup_failure_release,
+    releases_resources_on_startup_failure,
 )
 from intergrax.applications._shared.task_memory_wiring import wire_task_memory_from_profile
 from intergrax.applications.contracts.application_host import ApplicationProfile
@@ -390,6 +395,7 @@ def rebuild_scenario_runtime_from_composition(
     )
 
 
+@releases_resources_on_startup_failure
 def build_scenario_runtime_from_environment(
     *,
     environment: ApplicationEnvironmentProfile,
@@ -509,6 +515,10 @@ def build_scenario_runtime_from_environment(
         idempotency_store=reliability_wiring.idempotency_store,
         meaningful_side_effect_authorization=(meaningful_side_effect_wiring.authorization_port),
     )
+    if declarative_tool_invoker is not None:
+        # The composition has no close; a build that fails past this point releases the invoker thread.
+        _invoker = declarative_tool_invoker
+        register_startup_failure_release(lambda: close_declarative_catalog_tool_invoker(_invoker))
 
     application_wiring = build_application_host_orchestration_wiring(
         effective_environment,

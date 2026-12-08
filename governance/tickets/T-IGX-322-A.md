@@ -1,31 +1,29 @@
-# T-IGX-322-A | merge guard: post-merge review follow-ups of T-IGX-321-A
+# T-IGX-322-A | AHE execution register sync after the W2 and W4-W7 merges
 
-## Authorization
-
-Delegated task of 2026-12-07: fix the non-blocking findings of the post-merge review of PR #1135. The change touches
-protected paths and carries no `Mandate:` line, so the Operator merges it.
-
-Implementer session: local_27495716-bf89-419e-a9ac-c4022f132e5e
+Mandate: governance/mandates/M-004.yaml
+Implementer session: local_2d444bf3-5ad6-47ba-a147-d4f175d43f80
 
 ## Scope
 
-- The home directory of the desktop-record and headless-transcript lookups comes from the OS account, never from an
-  environment variable.
-- An unreadable desktop record, or one without `sessionId`, is reported and fails every comparison it could decide.
-- The delegate-versus-implementer check of the strict approval grammar uses the desktop id aliases. The session
-  identity code moves to `ticket_approval.py`, which is already a self-checked merge control.
-- A failed informational check no longer ends `--wait-minutes` while another check is pending.
-- Tests for `same_session` and the `--wait-minutes` bounds.
+Set the AHE execution register to the state merged on `development` at `f0395e69b`. Documentation only; no
+acceptance, certification or disposition; no tests rerun.
 
-## Write set
+## Test contract
 
-- `scripts/governance/agent_merge.py`
-- `scripts/governance/ticket_approval.py`
-- `tests/unit/governance/test_agent_merge_guard.py`
-- `tests/unit/governance/test_review_record.py`
-- `tests/unit/governance/test_review_run.py`
-- `governance/tickets/T-IGX-322-A.md`
+- `uv run python -m scripts.governance.igx_gov ticket`
 
 ## Lifecycle state
 
-draft
+quality_gate
+
+## Write set
+
+- `governance/tickets/T-IGX-322-A.md`
+- `docs/project/maintainers/plans/satellites/AHE_EXECUTION_REGISTER.md`
+
+## Review
+
+pending
+
+Review: PASS @ 0ccb06654e5e6d06affc178cfa5da116771f6857
+Reviewer session: local_7b63f63b-4cba-4b14-bf4b-1daa43dc128b

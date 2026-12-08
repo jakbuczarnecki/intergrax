@@ -26,6 +26,7 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
     wire_harness_product_observability_dashboard,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -85,6 +86,7 @@ from local_workspace_application.workspaces.repository import ManagedWorkspaceRe
 from local_workspace_application.workspaces.request_principal import build_request_principal_binding
 
 
+@releases_resources_on_startup_failure
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,

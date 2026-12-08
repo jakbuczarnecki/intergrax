@@ -43,6 +43,7 @@ class SqliteAsyncTaskIndex:
             "task_id": handle.task_id,
             "status": handle.status,
             "error": handle.error,
+            "tenant_id": handle.tenant_id,
             "state": handle.result.state.value if handle.result else None,
         }
         with self._connect() as conn:
@@ -71,15 +72,16 @@ class SqliteAsyncTaskIndex:
             task_id=task_id,
             status=status,
             error=payload.get("error"),
+            tenant_id=payload.get("tenant_id"),
         )
 
     async def enqueue(self, runner: UnifiedTaskRunner, task: Task) -> AsyncTaskHandle:
         task_id = task.task_id
-        handle = AsyncTaskHandle(task_id=task_id, status="pending")
+        handle = AsyncTaskHandle(task_id=task_id, status="pending", tenant_id=task.tenant_id)
         self._persist(handle)
 
         async def _run() -> TaskResult:
-            running = AsyncTaskHandle(task_id=task_id, status="running")
+            running = AsyncTaskHandle(task_id=task_id, status="running", tenant_id=task.tenant_id)
             self._persist(running)
             try:
                 result = await runner.run_task(task)
@@ -88,6 +90,7 @@ class SqliteAsyncTaskIndex:
                     task_id=task_id,
                     status="failed",
                     error=f"{exc.__class__.__name__}: {exc}",
+                    tenant_id=task.tenant_id,
                 )
                 self._persist(failed)
                 raise
@@ -95,6 +98,7 @@ class SqliteAsyncTaskIndex:
                 task_id=task_id,
                 status=result.state.value,
                 result=result,
+                tenant_id=task.tenant_id,
             )
             self._persist(completed)
             return result

@@ -15,6 +15,7 @@ from intergrax.applications._shared.production_host_composition import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 
 from legal_application.host.factory import create_legal_backend_app
 from legal_application.host.settings import LegalBackendSettings
@@ -49,6 +50,7 @@ def create_legal_process_app(
     )
 
 
+@releases_resources_on_startup_failure
 def create_legal_worker_celery_app(
     *,
     process_composition: ProductionProcessComposition,

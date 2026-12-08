@@ -162,7 +162,7 @@ def same_session(left: set[str], right: set[str], home: Path | None = None) -> b
 
     The desktop host id ``sessionId`` and the transcript ids ``cliSessionId``/``priorCliSessionIds`` (as ``local_``/
     ``cli_``) are one session; without a record the ids are compared as strings. ``ToolError`` instead of "different"
-    (T-IGX-322-A) when an unreadable record (a record without ``sessionId`` counts) is named after a compared id or an
+    (T-IGX-380-A) when an unreadable record (a record without ``sessionId`` counts) is named after a compared id or an
     alias of one, or when both sides hold a ``local_``/``cli_`` id that no readable record names: the unreadable
     record may name both.
     """
