@@ -38,6 +38,21 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     compute_evidence_bundle_digest,
     verify_evidence_bundle_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.events import (
+    AgentDesignEvent,
+    AgentDesignEventType,
+)
+from intergrax.runtime.adaptive.agent_design_search.hooks import (
+    AgentDesignContext,
+    AgentDesignDraftOutcome,
+    AgentDesignHook,
+    AgentDesignHookDispatcher,
+    AgentDesignHookFailure,
+    AgentDesignHookOutcome,
+    AgentDesignHookPoint,
+    AgentDesignHookRejection,
+    AgentDesignHookVerdict,
+)
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 
 __all__ = [
@@ -57,6 +72,17 @@ __all__ = [
     "AgentDesignArchive",
     "AgentDesignArchiveError",
     "AgentDesignArchiveScopeError",
+    "AgentDesignContext",
+    "AgentDesignDraftOutcome",
+    "AgentDesignEvent",
+    "AgentDesignEventType",
+    "AgentDesignHook",
+    "AgentDesignHookDispatcher",
+    "AgentDesignHookFailure",
+    "AgentDesignHookOutcome",
+    "AgentDesignHookPoint",
+    "AgentDesignHookRejection",
+    "AgentDesignHookVerdict",
     "AgentDesignObjective",
     "AgentDesignSearchRun",
     "AggregateResourceLimits",
