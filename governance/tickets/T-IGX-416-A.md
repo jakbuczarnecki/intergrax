@@ -1,8 +1,11 @@
 # T-IGX-416-A | Precise protected-path classification for environment templates and local fixtures
 
-Mandate: governance/mandates/M-000.yaml
-
 Implementer session: local_ad858da3-878b-453c-91c5-ae68c80a4512
+
+## Authorization
+
+No mandate: the write set is outside `M-000` (merge policy and guard tests are protected paths). The ticket is a
+plain record that authorizes nothing; the change takes effect only by the Operator's own merge of the pull request.
 
 ## Scope
 
@@ -27,4 +30,4 @@ Operator order "EXECUTION ENVIRONMENT - PROTECTED PATHS PRECISION": ordinary pro
 
 ## Lifecycle state
 
-quality_gate
+draft
