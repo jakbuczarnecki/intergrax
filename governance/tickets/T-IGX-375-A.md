@@ -1,6 +1,7 @@
 # T-IGX-375-A | publish the final state of the Enterprise Campaign run plan
 
 Implementer session: local_1ac2a085-5ad7-4c62-b11b-024c2818fd0c
+Mandate: governance/mandates/M-000.yaml
 Base: origin/development 47952a9ef
 
 ## Scope
