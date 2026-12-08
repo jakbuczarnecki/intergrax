@@ -24,7 +24,7 @@ def build_research_reference_lifecycle_input(
     settings: ResearchBackendSettings | None = None,
     *,
     runtime_revision_id: str = "research-reference-runtime-revision",
-    enabled_contract_ids: tuple[str, ...] | None = ("research",),
+    enabled_contract_ids: tuple[str, ...] | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> tuple[RegistryProjectionInputBundle, ActivateRuntimeRevisionRequest]:
     """Explicit deploy input for reference Research production (not host startup)."""

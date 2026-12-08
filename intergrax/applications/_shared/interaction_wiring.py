@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 from fastapi import HTTPException, Request, status
 
@@ -61,6 +62,11 @@ def _fail_closed_intake_tenant(request: Request) -> str:
     )
 
 
+def intake_tenant_authority(env: ApplicationEnvironmentProfile) -> Callable[[object], str] | None:
+    """Request-to-tenant binding of an intake service; fail-closed hosts never take the client's value."""
+    return _fail_closed_intake_tenant if wiring_fails_closed(env) else None
+
+
 def wire_interaction_intake_service(
     *,
     env: ApplicationEnvironmentProfile,
@@ -104,11 +110,12 @@ def wire_interaction_intake_service(
         adapter=adapter,
         verifier=verifier,
         task_enricher=task_enricher,
-        tenant_authority=_fail_closed_intake_tenant if wiring_fails_closed(env) else None,
+        tenant_authority=intake_tenant_authority(env),
     )
 
 
 __all__ = [
     "ENV_INBOUND_VERIFIER",
+    "intake_tenant_authority",
     "wire_interaction_intake_service",
 ]

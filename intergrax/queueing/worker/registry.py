@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, cast
 
 from pydantic import BaseModel
 
@@ -19,35 +19,56 @@ BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER = (
 )
 
 
+class _EffectMarkedHandler(Protocol):
+    """Declaration markers carried by a handler; attribute names equal the constants above."""
+
+    __intergrax_background_declares_external_side_effects__: bool
+    __intergrax_background_external_effects_via_runtime_tool_invoker__: bool
+
+
+def _declared_external_side_effects(handler: object) -> bool | None:
+    try:
+        return cast(_EffectMarkedHandler, handler).__intergrax_background_declares_external_side_effects__
+    except AttributeError:
+        return None
+
+
+def _routes_effects_via_runtime_tool_invoker(handler: object) -> bool:
+    try:
+        return cast(_EffectMarkedHandler, handler).__intergrax_background_external_effects_via_runtime_tool_invoker__
+    except AttributeError:
+        return False
+
+
 def mark_background_task_declares_external_side_effects[HandlerT](handler: HandlerT) -> HandlerT:
     """The handler mutates systems outside the platform's own state."""
-    setattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, True)
+    cast(_EffectMarkedHandler, handler).__intergrax_background_declares_external_side_effects__ = True
     return handler
 
 
 def mark_background_task_without_external_side_effects[HandlerT](handler: HandlerT) -> HandlerT:
     """The handler mutates only the platform's own state; running it again repeats no external effect."""
-    setattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, False)
+    cast(_EffectMarkedHandler, handler).__intergrax_background_declares_external_side_effects__ = False
     return handler
 
 
 def mark_background_task_external_effects_via_runtime_tool_invoker[HandlerT](handler: HandlerT) -> HandlerT:
-    setattr(handler, BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER, True)
+    cast(_EffectMarkedHandler, handler).__intergrax_background_external_effects_via_runtime_tool_invoker__ = True
     return handler
 
 
 def background_task_handler_declares_external_side_effects(handler: object) -> bool:
     """True unless the handler explicitly declared that it causes no external effect."""
-    return getattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, None) is not False
+    return _declared_external_side_effects(handler) is not False
 
 
 def assert_background_task_external_effects_use_runtime_tool_invoker(handler: object) -> None:
-    declared = getattr(handler, BACKGROUND_TASK_DECLARES_EXTERNAL_SIDE_EFFECTS, None)
+    declared = _declared_external_side_effects(handler)
     if declared is None:
         raise ValueError(
             "Background logical task handlers must declare whether they cause external side effects.",
         )
-    if declared and not getattr(handler, BACKGROUND_TASK_EXTERNAL_EFFECTS_VIA_RUNTIME_TOOL_INVOKER, False):
+    if declared and not _routes_effects_via_runtime_tool_invoker(handler):
         raise ValueError(
             "Background logical tasks that declare external side effects must route "
             "provider mutations through RuntimeToolInvoker.",

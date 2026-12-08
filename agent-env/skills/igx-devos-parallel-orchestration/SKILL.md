@@ -20,5 +20,5 @@ See `docs/project/technical/devos/PARALLEL-EXECUTION.md`.
 ## Limits
 
 - One `uv run pytest` (or `igx_gov doctor`) per verification step; do not parallelize edits to the same manifest or registry file.
-- `igx-implementer` and `best-of-n-runner` stay at `max_parallel: 2` until a resource benchmark is recorded.
+- `max_parallel` in `governance/agent-control-plane/role_registry.yaml` is the upper bound per orchestrator, not a target. Choose the number of implementers from the independent product packages, host resources and real benefit; parallel packages keep their own worktrees and disjoint write sets.
 - No subagent declares PASS or flips certification flags.

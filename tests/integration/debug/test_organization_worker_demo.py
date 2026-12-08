@@ -2,7 +2,6 @@
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.lab.organization_worker import (
     ORG_WORKER_CAPABILITY,
     create_organization_worker_lab_app,
@@ -116,7 +115,7 @@ def test_organization_worker_demo_teams_intake_hitl_resume(tmp_path):
     with TestClient(app) as client:
         paused = client.post(
             "/debug/interactions/intake",
-            params={"execute": "true"},
+            params={"tenant": "T_ORG_TEAMS", "execute": "true"},
             json=_teams_intake_payload(text=f"{ORG_WORKER_CAPABILITY} Contoso Q2"),
         )
         assert paused.status_code == 200

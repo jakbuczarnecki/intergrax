@@ -11,6 +11,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.agent_distribution.agent_contract_authority import (
+    AgentPackageContractAuthorityService,
+    PackageAgentContractAuthorityRecord,
+)
 from intergrax.agent_distribution.dependency import (
     LockPackageRole,
     MaterializedAgentClosureEntry,
@@ -40,6 +44,10 @@ from intergrax.agent_distribution.runtime_materialization_record import (
 from intergrax.agent_distribution.runtime_revision import MaterializationTopology, RuntimeRevision
 from intergrax.applications._shared.production_agent_platform_runtime import AgentPlatformRuntimeStores
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    materialize_manifest_contract_authority_lab_compat,
+)
+from intergrax.applications._shared.wiring import _index_manifest_bindings, binding_from_roster_entry
 from intergrax.applications.contracts.manifest import ApplicationManifest
 
 REFERENCE_RESOLVER_ALGORITHM_ID = "intergrax.reference-process-local"
@@ -213,8 +221,7 @@ def prepare_reference_runtime_materialization(
     if not normalized_locator:
         raise MaterializationInputConflict("reference materialization requires artifact_locator")
 
-    # Same canonical snapshot the admin build path persists; STRICT hosts bind contracts to it.
-    stores.effective_roster_snapshot_store.persist(projection_input.effective_roster)
+    _persist_reference_roster_authority(stores, projection_input, artifact_locator=normalized_locator)
 
     existing = stores.materialization_store.get_by_revision(runtime_revision_id)
     if existing is not None:
@@ -240,6 +247,34 @@ def prepare_reference_runtime_materialization(
     )
     validate_runtime_materialization_record_matches_revision(revision, record)
     return stores.materialization_store.persist(record)
+
+
+def _persist_reference_roster_authority(
+    stores: AgentPlatformRuntimeStores,
+    projection_input: RegistryProjectionInputBundle,
+    *,
+    artifact_locator: str,
+) -> None:
+    """Record the deployed roster snapshot and its package contracts for revision-bound authority."""
+    manifest = projection_input.manifest
+    roster = projection_input.effective_roster
+    stores.effective_roster_snapshot_store.persist(roster)
+    contracts = materialize_manifest_contract_authority_lab_compat(manifest)
+    manifest_bindings = _index_manifest_bindings(manifest)
+    service = AgentPackageContractAuthorityService(stores.artifact_metadata_store)
+    for entry in roster.entries:
+        if not entry.effective_enablement:
+            continue
+        contract = contracts.contract_for_binding(binding_from_roster_entry(entry, manifest_bindings))
+        service.persist_authority_record(
+            PackageAgentContractAuthorityRecord.from_validated_contract(
+                package_digest=entry.package_digest,
+                distribution_package_id=entry.distribution_package_id,
+                artifact_store_ref=artifact_locator,
+                agent_project_metadata_ref=f"{artifact_locator}/agents/{entry.logical_agent_id}",
+                contract=contract,
+            )
+        )
 
 
 def _default_reference_artifact_locator(runtime_revision_id: str) -> str:

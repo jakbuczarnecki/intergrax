@@ -66,7 +66,7 @@ def test_debug_interaction_intake_teams_activity_json():
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",
-            params={"tenant": "fallback", "execute": "false"},
+            params={"tenant": "tenant-abc", "execute": "false"},
             json=payload,
         )
     assert response.status_code == 200
@@ -88,7 +88,7 @@ def test_debug_interaction_intake_teams_execute():
     with TestClient(app) as client:
         response = client.post(
             "/debug/interactions/intake",
-            params={"execute": "true"},
+            params={"tenant": "tenant-abc", "execute": "true"},
             json=payload,
         )
     assert response.status_code == 200

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from intergrax.applications._shared.harness_auth import (
     require_harness_authenticated_principal,
@@ -49,3 +49,18 @@ def resolve_verified_run_tenant(request: Request, *, asserted_tenant_id: str | N
         asserted_user_id=None,
     )
     return principal.tenant_id
+
+
+def resolve_run_route_tenant(
+    request: Request,
+    *,
+    asserted_tenant_id: str | None,
+    require_authenticated_principal: bool,
+) -> str:
+    """Tenant of a run route: the verified principal, or on a laboratory host the named one. No default."""
+    if require_authenticated_principal:
+        return resolve_verified_run_tenant(request, asserted_tenant_id=asserted_tenant_id)
+    tenant_id = (asserted_tenant_id or "").strip()
+    if not tenant_id:
+        raise HTTPException(status_code=422, detail="tenant_id_required")
+    return tenant_id

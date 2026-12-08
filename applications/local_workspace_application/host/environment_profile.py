@@ -7,6 +7,10 @@ from __future__ import annotations
 import os
 
 from intergrax.applications._shared.skill_wiring import local_workspace_product_skill_profile
+from intergrax.applications._shared.strict_host_dependency_concurrency_admission import (
+    REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+    build_reference_host_tool_dependency_concurrency_admission,
+)
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ContextProfile,
@@ -156,6 +160,14 @@ def build_local_workspace_environment_profile(
             }
         )
         .with_harness_memory()
+    )
+    profile.reliability_profile = profile.reliability_profile.model_copy(
+        update={
+            "dependency_concurrency_admission": build_reference_host_tool_dependency_concurrency_admission(
+                profile.tool_profile,
+                max_concurrent_calls=REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
+            )
+        }
     )
     profile.observability_profile.otel_enabled = True
     profile.observability_profile.debug_surface_override = True

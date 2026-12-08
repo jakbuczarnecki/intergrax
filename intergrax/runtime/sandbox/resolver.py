@@ -27,7 +27,6 @@ from intergrax.runtime.sandbox.execution_environment import (
     SandboxProviderCapabilities,
 )
 
-
 _FILESYSTEM_ORDER: tuple[FilesystemAccess, ...] = (
     FilesystemAccess.NONE,
     FilesystemAccess.READ_ONLY,
@@ -56,9 +55,7 @@ def _at_most_as_permissive[T](order: tuple[T, ...], ceiling: T, value: T) -> T:
     return order[min(_index(order, ceiling), _index(order, value))]
 
 
-def _meets_minimum(
-    order: tuple[object, ...], effective: object, required: object
-) -> bool:
+def _meets_minimum(order: tuple[object, ...], effective: object, required: object) -> bool:
     return _index(order, effective) >= _index(order, required)
 
 
@@ -92,14 +89,12 @@ def validate_child_requirement_not_widening(
             message="child sandbox requirement exceeds parent authority",
             reason_codes=("child.widens.sandbox",),
         )
-    for order, field in (
-        (_FILESYSTEM_ORDER, "filesystem_access"),
-        (_NETWORK_ORDER, "network_access"),
-        (_PROCESS_ORDER, "process_execution"),
-        (_PRIVILEGE_ORDER, "privilege_mode"),
+    for order, field, parent_value, child_value in (
+        (_FILESYSTEM_ORDER, "filesystem_access", parent.filesystem_access, child.filesystem_access),
+        (_NETWORK_ORDER, "network_access", parent.network_access, child.network_access),
+        (_PROCESS_ORDER, "process_execution", parent.process_execution, child.process_execution),
+        (_PRIVILEGE_ORDER, "privilege_mode", parent.privilege_mode, child.privilege_mode),
     ):
-        parent_value = getattr(parent, field)
-        child_value = getattr(child, field)
         if _index(order, child_value) > _index(order, parent_value):
             return ExecutionEnvironmentResolutionFailure(
                 reason=ExecutionEnvironmentResolutionFailureReason.AUTHORITY_VIOLATION,
@@ -128,32 +123,17 @@ def _provider_satisfies(
     provider: SandboxProviderCapabilities,
     requirement: ExecutionEnvironmentRequirement,
 ) -> bool:
-    if (
-        requirement.sandbox_required
-        and provider.provider_ref.provider_kind is ExecutionEnvironmentProviderKind.NONE
-    ):
+    if requirement.sandbox_required and provider.provider_ref.provider_kind is ExecutionEnvironmentProviderKind.NONE:
         return False
-    if (
-        requirement.process_execution is ProcessExecution.SANDBOXED
-        and not provider.supports_sandboxed_exec
-    ):
+    if requirement.process_execution is ProcessExecution.SANDBOXED and not provider.supports_sandboxed_exec:
         return False
-    if (
-        requirement.filesystem_access is FilesystemAccess.WORKSPACE_WRITE
-        and not provider.supports_workspace_write
-    ):
+    if requirement.filesystem_access is FilesystemAccess.WORKSPACE_WRITE and not provider.supports_workspace_write:
         return False
-    if not _meets_minimum(
-        _FILESYSTEM_ORDER, provider.filesystem_access, requirement.filesystem_access
-    ):
+    if not _meets_minimum(_FILESYSTEM_ORDER, provider.filesystem_access, requirement.filesystem_access):
         return False
-    if not _meets_minimum(
-        _NETWORK_ORDER, provider.network_access, requirement.network_access
-    ):
+    if not _meets_minimum(_NETWORK_ORDER, provider.network_access, requirement.network_access):
         return False
-    if not _meets_minimum(
-        _PROCESS_ORDER, provider.process_execution, requirement.process_execution
-    ):
+    if not _meets_minimum(_PROCESS_ORDER, provider.process_execution, requirement.process_execution):
         return False
     return True
 
@@ -176,18 +156,14 @@ def resolve_effective_execution_environment(
             requirement=requirement,
         )
 
-    for order, field in (
-        (_FILESYSTEM_ORDER, "filesystem_access"),
-        (_NETWORK_ORDER, "network_access"),
-        (_PROCESS_ORDER, "process_execution"),
-        (_PRIVILEGE_ORDER, "privilege_mode"),
+    for order, field, required, allowed in (
+        (_FILESYSTEM_ORDER, "filesystem_access", requirement.filesystem_access, profile_authority.filesystem_access),
+        (_NETWORK_ORDER, "network_access", requirement.network_access, profile_authority.network_access),
+        (_PROCESS_ORDER, "process_execution", requirement.process_execution, profile_authority.process_execution),
+        (_PRIVILEGE_ORDER, "privilege_mode", requirement.privilege_mode, profile_authority.privilege_mode),
     ):
-        required = getattr(requirement, field)
-        allowed = getattr(profile_authority, field)
         if _index(order, required) > _index(order, allowed):
-            return _authority_violation(
-                field=field, profile=profile_authority, requirement=requirement
-            )
+            return _authority_violation(field=field, profile=profile_authority, requirement=requirement)
 
     if requirement.sandbox_required and provider_capabilities is None:
         return ExecutionEnvironmentResolutionResult(

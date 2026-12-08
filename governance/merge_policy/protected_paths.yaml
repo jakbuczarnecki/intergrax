@@ -9,7 +9,7 @@
 # ticket whose mandate covers the path, all of C1-C7 green and the non-weakening check passing), `product`.
 # Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
 # mandate_mergeable > any other protected_paths entry (directory prefix or glob) > mandate_mergeable (directory or
-# file; but a never_agent_mergeable file/glob entry such as **/conftest.py beats a mandate_mergeable DIRECTORY entry)
+# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats a mandate_mergeable DIRECTORY entry)
 # > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
 # path (mandates, control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
 # policy invalid (exit 3). A new tier-3 hit never short-circuits C1-C7: they still run and are all reported.
@@ -62,12 +62,43 @@ never_agent_mergeable:
   - "[!d]*_auth.py"
   - "[!d]*_auth_*"
   - "[!d]*/deploy/*"
-  - "[!d]*.env*"
+  # T-IGX-416-A: every name containing ".env" outside docs/ stays Operator-merged, except one ending exactly in
+  # ".env.example" (a committed template without values). Secret and deploy entries still apply to templates.
+  - "[!d]*.env"
+  - "[!d]*.env[!.]*"
+  - "[!d]*.env."
+  - "[!d]*.env.[!e]*"
+  - "[!d]*.env.e"
+  - "[!d]*.env.e[!x]*"
+  - "[!d]*.env.ex"
+  - "[!d]*.env.ex[!a]*"
+  - "[!d]*.env.exa"
+  - "[!d]*.env.exa[!m]*"
+  - "[!d]*.env.exam"
+  - "[!d]*.env.exam[!p]*"
+  - "[!d]*.env.examp"
+  - "[!d]*.env.examp[!l]*"
+  - "[!d]*.env.exampl"
+  - "[!d]*.env.exampl[!e]*"
+  - "[!d]*.env.example?*"
   - "[!d]*dockerfile*"
   - "[!d]*docker-compose*"
   - tests/unit/governance/
-  - "**/conftest.py"
+  # T-IGX-416-A: global and suite-wide fixtures, qualification and governance fixtures. Component and
+  # application conftest.py files are ordinary product test code.
   - conftest.py
+  - tests/conftest.py
+  - tests/acceptance/conftest.py
+  - tests/conformance/conftest.py
+  - tests/contract/conftest.py
+  - tests/e2e/conftest.py
+  - tests/integration/conftest.py
+  - tests/qualification/conftest.py
+  - tests/system/conftest.py
+  - tests/unit/conftest.py
+  - "tests/*qualification*conftest.py"
+  - "tests/unit/governance/*conftest.py"
+  - "scripts/*conftest.py"
   # T-IGX-285-A: these two steer every pytest run (collection, temp roots). T-IGX-321-A: the rest of testing_support/
   # holds qualification verifiers and is Operator-tier by default deny.
   - testing_support/pytest_temp_plugin.py

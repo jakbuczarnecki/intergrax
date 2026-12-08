@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.production_execution_continuation_store import (
     open_production_execution_continuation_state_store,
@@ -41,6 +42,9 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_registry_projection_input_bundle,
     reference_admission_mutation_id,
 )
+from intergrax.applications._shared.roster_agent_contract_authority import (
+    StrictAgentContractAuthorityError,
+)
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.memory.contracts.provider_admission import MemoryProviderAdmissionError
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
@@ -51,6 +55,9 @@ from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.environment_profile import ResearchHostConfigurationError
 from research_application.host.factory import create_research_backend_app
 from research_application.host.main import create_research_process_app
+from research_application.host.orchestration_decision_requirement_policy import (
+    resolve_research_harness_orchestration_decision_requirement_policy,
+)
 from research_application.host.reference_lifecycle_input import build_research_reference_lifecycle_input
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
@@ -65,6 +72,9 @@ _STATE_STORES: list[SerializedSealExecutionContinuationStateStore] = []
 @pytest.fixture(autouse=True)
 def _research_host_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     monkeypatch.setenv("RESEARCH_HOST_TENANT_ID", "tenant-lifecycle")
+    monkeypatch.setenv("INTERGRAX_INBOUND_VERIFIER", "slack")
+    monkeypatch.setenv("INTERGRAX_SLACK_SIGNING_SECRET", "synthetic-lifecycle-launcher-secret")
+    monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
     monkeypatch.setenv("RESEARCH_VECTOR_STORE", "chroma")
     monkeypatch.setenv("INTERGRAX_CHROMA_MODE", "embedded")
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
@@ -210,6 +220,8 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
         runtime_revision_id="rev-lifecycle-e2e",
         memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
+    digests = projection_input.runtime_revision.installed_agent_package_digests
+    assert len(set(digests)) == 2
     launcher, governance = _governed_launcher(composition, settings=settings)
     result = _deploy_launcher(
         launcher,
@@ -219,7 +231,7 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     )
 
     manifest = RESEARCH_APPLICATION_MANIFEST
-    env = manifest.environment or build_research_environment_profile(settings)
+    env = build_research_environment_profile(settings)
     resolved = bootstrap_production_registry_projection(
         application_id=manifest.app_id,
         application_environment_id=env.profile_id,
@@ -227,24 +239,65 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     )
     assert result.runtime_revision_id == "rev-lifecycle-e2e"
     assert resolved.evidence.runtime_revision_id == "rev-lifecycle-e2e"
-    assert resolved.agent_registry.list_agent_ids() == ["research"]
+    assert resolved.agent_registry.list_agent_ids() == ["research", "research-summary"]
 
     app = create_research_process_app(process_composition=composition)
     strict_env = resolve_reference_production_strict_host_environment(env)
+    projection_authority = composition.agent_platform_runtime.registry_projection_authority
+    persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
+        production_mode=strict_env.execution_mode.value == "strict",
+        composition=composition,
+    )
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": strict_env}),
         strict_env,
         settings=settings,
         registry_projection=resolved,
-        **resolve_harness_host_profile_persistence_kwargs_from_composition(
-            production_mode=strict_env.execution_mode.value == "strict",
-            composition=composition,
+        document_store=persistence.document_store,
+        key_value_cache=persistence.key_value_cache,
+        tenant_id=settings.host_tenant_id,
+        agent_contract_authority=projection_authority.roster_contract_authority_for(
+            resolved=projection_authority.require_for_revision(
+                application_id=manifest.app_id,
+                application_environment_id=env.profile_id,
+                runtime_revision_id="rev-lifecycle-e2e",
+            ),
+            manifest=manifest,
+        ),
+        execution_continuation_state_store=composition.execution_continuation_state_store,
+        memory_admission_evidence=composition.memory_admission_evidence,
+        notification_adapter=resolve_host_notification_adapter(
+            strict_env,
+            integration_profile=strict_env.integration_profile,
+        ),
+        disable_human_decision_persistence=True,
+        orchestration_decision_requirement_policy=resolve_research_harness_orchestration_decision_requirement_policy(
+            None
         ),
     )
     assert runtime.registry_projection_evidence.runtime_revision_id == "rev-lifecycle-e2e"
-    assert runtime.registry.list_agent_ids() == ["research"]
+    assert runtime.registry.list_agent_ids() == ["research", "research-summary"]
     assert app is not None
     assert launcher.process_composition is composition
+
+
+def test_strict_research_host_refuses_roster_missing_a_manifest_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lifecycle-launcher-key")
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
+    projection_input, activation_request = build_research_reference_lifecycle_input(
+        settings,
+        runtime_revision_id="rev-lifecycle-partial",
+        enabled_contract_ids=("research",),
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
+    )
+    launcher, governance = _governed_launcher(composition, settings=settings)
+    _deploy_launcher(launcher, projection_input, activation_request, principal=governance.principal)
+
+    with pytest.raises(StrictAgentContractAuthorityError, match="research-summary"):
+        create_research_process_app(process_composition=composition)
 
 
 def test_fresh_composition_serve_without_activation_fails() -> None:

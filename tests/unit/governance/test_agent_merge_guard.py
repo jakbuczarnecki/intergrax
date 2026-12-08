@@ -398,7 +398,6 @@ def test_ticket_checks_must_be_required_checks() -> None:
         ("intergrax/runtime/sandbox/host.py", "operator"),
         ("tests/unit/security/test_guard.py", "operator"),
         ("applications/demo/deploy/compose.yaml", "operator"),
-        ("applications/demo/.env.example", "operator"),
     ],
 )
 def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier: str) -> None:
@@ -877,7 +876,7 @@ def test_at_a06_unnamed_ticket_or_conflicted_merger_or_draft_refused(
         f"{Q}/arch_freeze_program/AF_EXECUTION_AUTHORIZATION_RECORD.md",
         "docs/project/maintainers/operator_decisions/DELEGATION-T-IGX-071-A-INT.md",
         "tests/conftest.py",
-        "tests/unit/x/conftest.py",
+        "tests/unit/conftest.py",
         "docs/project/technical/devos/PARALLEL-EXECUTION.md",
         "docs/project/technical/devos/INDEPENDENT-REVIEW-HANDOFF.md",
         "docs/project/technical/devos/README.md",
@@ -2278,3 +2277,48 @@ def test_wait_minutes_accepts_the_bounds(value: str, minutes: float) -> None:
 def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
     with pytest.raises(argparse.ArgumentTypeError):
         am.wait_minutes_arg(value)
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        # Templates, and application or component fixtures: ordinary product changes.
+        (".env.example", "operator"),  # root: not agent_mergeable
+        ("applications/demo/.env.example", "product"),
+        ("applications/demo/config/postgres.env.example", "product"),
+        ("applications/demo/tests/conftest.py", "product"),
+        ("agents/demo/tests/conftest.py", "product"),
+        ("platform_proofs/scenarios/demo/tests/conftest.py", "product"),
+        ("tests/unit/runtime/nexus/conftest.py", "product"),
+        ("tests/integration/runtime/conftest.py", "product"),
+        # Real environment files and production configuration.
+        ("applications/demo/.env", "operator"),
+        ("applications/demo/.ENV", "operator"),
+        ("applications/demo/prod.env", "operator"),
+        ("applications/demo/.envrc", "operator"),
+        ("applications/demo/.env.local", "operator"),
+        ("applications/demo/.env.production", "operator"),
+        ("applications/demo/.env.e2e", "operator"),
+        ("applications/demo/.env.exam", "operator"),
+        ("applications/demo/.env.examples", "operator"),
+        ("applications/demo/.env.example.local", "operator"),
+        ("applications/demo/.env.local.env.example.bak", "operator"),
+        ("applications/demo/deploy/prod.env.example", "operator"),
+        ("applications/demo/secrets/.env.example", "operator"),
+        # Global, suite-wide, qualification and governance fixtures.
+        ("conftest.py", "operator"),
+        ("tests/conftest.py", "operator"),
+        ("tests/unit/conftest.py", "operator"),
+        ("tests/integration/conftest.py", "operator"),
+        ("tests/qualification/conftest.py", "operator"),
+        ("tests/qualification/pdc_x/d3/conftest.py", "operator"),
+        ("tests/unit/qualification/conftest.py", "operator"),
+        ("tests/unit/testing_support/execution_qualification/conftest.py", "operator"),
+        ("tests/unit/governance/conftest.py", "operator"),
+        ("scripts/qualification/conftest.py", "operator"),
+        ("testing_support/conftest.py", "operator"),
+    ],
+)
+def test_repository_policy_separates_templates_and_local_fixtures(path: str, tier: str) -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert am.path_tier(path, repo_policy) == tier

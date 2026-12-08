@@ -15,9 +15,6 @@ if TYPE_CHECKING:
     )
     from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
     from intergrax.harness.application_host import ApplicationHost
-    from intergrax.memory.contracts.provider_admission_evidence import (
-        MemoryProviderAdmissionEvidenceContext,
-    )
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
@@ -200,6 +197,7 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
@@ -342,7 +340,6 @@ def build_harness_host_runtime(
     collaborative_work_repositories: CollaborativeWorkMaterializedRepositories | None = None,
     collaborative_work_integration_profile: IntegrationProfile | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
-    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None,
     provider_invocation_store: ProviderInvocationStore | None = None,
     require_strict_orchestration_topology_reliability: bool = False,
@@ -357,6 +354,7 @@ def build_harness_host_runtime(
     runtime_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
     post_run_governance: PostRunGovernanceBinding | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -420,8 +418,8 @@ def build_harness_host_runtime(
         application_tool_registry=application_tool_registry,
         application_skill_registry=application_skill_registry,
         agent_contract_authority=resolved_agent_contract_authority,
-        human_decision_store=human_decision_store,
         memory_admission_evidence=memory_admission_evidence,
+        human_decision_store=human_decision_store,
         plugin_provenance=plugin_provenance,
     )
     from intergrax.skills.skill_execution_pinning_wiring import (

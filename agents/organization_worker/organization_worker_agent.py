@@ -43,6 +43,7 @@ class _StubLLMAdapter(BaseLLMAdapter):
     model = "stub"
 
     def __init__(self, fixed_text: str) -> None:
+        super().__init__()
         self._text = fixed_text
 
     @property

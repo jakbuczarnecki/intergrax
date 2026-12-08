@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -108,6 +108,16 @@ FinalizeFn = Callable[..., Awaitable[None]]
 CheckpointFn = Callable[..., Awaitable[None]]
 
 NODE_VALIDATION_ERRORS_METADATA_KEY = "node_validation_errors"
+
+
+@runtime_checkable
+class _NodePartialVerifying(Protocol):
+    verify_node_partial: bool
+
+
+@runtime_checkable
+class _GraphFinalVerifying(Protocol):
+    verify_graph_final: bool
 
 
 def graph_failure_validation_errors(
@@ -779,8 +789,8 @@ def _build_critic_trace_emitter(
     """Build verification trace emitter from hook flags and active run identity."""
     if hooks is None:
         return None
-    verify_node_partial = bool(getattr(hooks, "verify_node_partial", False))
-    verify_graph_final = bool(getattr(hooks, "verify_graph_final", False))
+    verify_node_partial = isinstance(hooks, _NodePartialVerifying) and bool(hooks.verify_node_partial)
+    verify_graph_final = isinstance(hooks, _GraphFinalVerifying) and bool(hooks.verify_graph_final)
     if not verify_node_partial and not verify_graph_final:
         return None
     active_run_id, _ = require_active_execution_identity()
