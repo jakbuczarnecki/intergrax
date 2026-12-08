@@ -1,7 +1,7 @@
 # T-IGX-381-A | PERF-OPT 4: pytest admission control for the machine-wide run limit
 
-Mandate: governance/mandates/M-000.yaml
-Implementer session: agent-ad2b43467c591c8d9
+Mandate: governance/mandates/M-009.yaml
+Implementer session: local_37068987-f554-470f-bc0f-2423dc741e04
 
 ## Scope
 
@@ -53,6 +53,9 @@ Operator merge required (conftest.py protected).
   (module present, conftest not wired: the real-pytest refusal test fails); review fixes: `run3/red.log` (2 failed,
   24 passed: reclaim-lock and not-writable tests), `run3/green.log` (33 passed: 26 in `test_pytest_admission.py`
   plus 7 in `test_pytest_temp_root.py`).
+- After the ticket id move (T-IGX-374-A collided with #1163): `run4/green.log` (33 passed) and
+  `run4/igx_gov_ticket.log` (OK); mandate switch to M-009: `run5/igx_gov_ticket.log`,
+  `run5/verify_ticket_approvals.log`.
 
 ## Pre-existing failures (not caused by this change)
 
