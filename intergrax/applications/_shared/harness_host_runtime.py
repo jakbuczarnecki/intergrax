@@ -202,6 +202,12 @@ from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
 )
+from intergrax.runtime.execution.decision_finalization_composition import (
+    require_strict_decision_finalization_persistence,
+)
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.environment_host_task_execution import (
     build_environment_host_task_execution,
 )
@@ -355,6 +361,7 @@ def build_harness_host_runtime(
     plugin_provenance: PluginProvenanceAdmission | None = None,
     post_run_governance: PostRunGovernanceBinding | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -669,6 +676,11 @@ def build_harness_host_runtime(
             resolved_registry,
             orchestration_spec,
         )
+        resolved_decision_finalization_persistence = require_strict_decision_finalization_persistence(
+            explicit=decision_finalization_persistence,
+            production_mode=production_mode,
+            checkpoints_db_path=checkpoints_db_path,
+        )
         orchestration_host = orchestration_application_wiring_target_from_materialization(
             orchestration,
         )
@@ -774,6 +786,7 @@ def build_harness_host_runtime(
             skill_host_wiring=build_host_skill_catalog_wiring_from_environment(env_wiring),
             root_authority_admission=harness_execution_governance.root_authority_admission,
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
+            decision_finalization_persistence=resolved_decision_finalization_persistence,
         )
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:

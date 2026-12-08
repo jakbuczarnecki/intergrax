@@ -26,6 +26,12 @@ from intergrax.runtime.execution.budget.persistence import (
     create_durable_run_budget_ledger_factory,
 )
 from intergrax.runtime.execution.deadline_authority import ExecutionDeadlineAuthorityResolver
+from intergrax.runtime.execution.decision_finalization_composition import (
+    require_strict_decision_finalization_persistence,
+)
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.environment_orchestration_materialization import (
     materialize_host_orchestration_backend,
 )
@@ -70,6 +76,7 @@ def build_worker_host_task_execution_from_registry(
     admit_root_governance_identity: Callable[[Task], AdmittedRootGovernanceIdentity],
     root_authority_admission: RootExecutionAuthorityAdmissionPort,
     retry_policy: HostOrchestrationRunRetrySpec | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
 ) -> HostTaskExecutionPort:
     """Materialize governed worker host execution without exposing Nexus to runtime/task."""
     resolved_factory = execution_budget_ledger_factory
@@ -107,6 +114,10 @@ def build_worker_host_task_execution_from_registry(
         admit_root_governance_identity=admit_root_governance_identity,
         run_budget_persistence=run_budget_persistence,
         deadline_authority_resolver=deadline_authority_resolver,
+        decision_finalization_persistence=require_strict_decision_finalization_persistence(
+            explicit=decision_finalization_persistence,
+            production_mode=production_mode,
+        ),
     )
 
 
