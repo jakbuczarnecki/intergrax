@@ -9,6 +9,15 @@ Usage: `/igx-run-plan <plan.md>` to start, `/igx-run-plan stop` to end.
 
 The plan is a markdown file with `- [ ]` / `- [x]` step lines. Tick a step (`- [x]`) as soon as it is done and verified. Mark a step you cannot finish `- [!] <step> - <reason>` (blocked: skipped for continuation, not done) and continue with the next independent step.
 
+## One orchestrator, one worktree
+
+The active plan, its owner and the stopped list are files under `.tmp/session/autonomy/` of one checkout, so two orchestrators never share a checkout.
+
+1. Launch each orchestrator session with its working directory in its own worktree (`/igx-worktree`, or the app's worktree option). A `cd` inside a command does not move the session, and the Stop hook reads the checkout of the session directory.
+2. Activate the plan from that directory with `start` (below); `status` there shows the plan and its owner.
+3. End with `PLAN COMPLETE`, or on an Operator order with `stop`.
+4. Orphaned plan (its owner session is gone): never taken over automatically and never inferred from age or silence. Only after the Operator confirms that the owner session is ended: `start <plan.md> --takeover` to continue it, or `stop --takeover` to record it as stopped.
+
 ## Start
 
 1. Run `python scripts/hooks/igx_stop_guard.py start <plan.md>`. It writes `.tmp/session/autonomy/active-plan`; on an error (no file, no open step) stop and report it. Exit 3 means another session's plan in this checkout still has open steps: do not pass `--takeover` unless the Operator says so; report `ESCALATION:` or work in your own worktree. In Claude Code, accepting a multi-step checkbox plan in plan mode (`ExitPlanMode`) starts the guard automatically, bound to your session, when no other plan is open (PostToolUse hook `igx_stop_guard.py autostart`; Cursor has no such hook). Writing a plan never starts it: the hook only prints `prepared, NOT started`. The CLI `start` binds `CLAUDE_CODE_SESSION_ID` (or `--session <id>`), validates the plan's `Mandate: governance/mandates/M-NNN.yaml` line (refused on error; never guess another mandate) and refuses a plan the Operator stopped unless `--resume` (exit 4).

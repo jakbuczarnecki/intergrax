@@ -52,6 +52,7 @@ from intergrax.runtime.diagnostics.problem_persistence import (
     ProblemPersistence,
     ProblemPersistenceConflictError,
 )
+from intergrax.tools.registry.wiring import document_store_surface
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     document_store_problem_persistence_for_tests,
 )
@@ -104,7 +105,7 @@ def _resolve_platform_document_store() -> ConditionalDocumentStore:
         IntegrationCategory.DOCUMENT_STORE,
         profile=integration_profile,
     )
-    return assert_conditional_document_store(store)
+    return assert_conditional_document_store(document_store_surface(store))
 
 
 def _document_partition(tenant_id: str) -> str:

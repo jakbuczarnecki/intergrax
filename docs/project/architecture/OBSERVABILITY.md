@@ -2273,7 +2273,7 @@ Meaningful runtime events **SHOULD** preserve all correlation identifiers availa
 
 | Rule | Detail |
 |------|--------|
-| Spine rarity | New high-level lifecycle `RuntimeEventType` members **SHOULD** be rare - publication budget 59 (§4.4.13). |
+| Spine rarity | New high-level lifecycle `RuntimeEventType` members **SHOULD** be rare - publication budget 60 (§4.4.13). |
 | Domain detail | Prefer namespaced `event_kind` or typed payload schemas (`emit_domain_signal`) for domain-specific detail. |
 | Platform changes | Adding a new platform-level spine `event_type` requires updating this document (§4.4), `EventCatalogEntry`, relevant ADR, and observability checks if they exist (`check_event_catalog.py`, `check_observability_gates.py`). |
 | No product-only categories | Do **not** create new event categories only to support one product-specific use case. |
@@ -2325,7 +2325,7 @@ Intergrax observability deliberately separates three planes (pattern: event sour
 
 **Code:** `intergrax/runtime/events/runtime_event.py`, `phase_coverage.py`, `event_bus.py`
 
-**Catalog:** **59** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
+**Catalog:** **60** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
 
 ### 4.4 Layered event identity (P1-ARCH-02 · OBS-EVOL-9)
 
@@ -2477,7 +2477,7 @@ Optional `traceparent` / `tracestate` on `RuntimeEvent` for external APM correla
 
 #### 4.4.13 Spine consolidation shim (OBS-EVOL-9.7)
 
-Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 59; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
+Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
 
 ### 4.2 Plane B - Diagnostic trace (`TraceEvent` + `DiagnosticPayload`)
 
