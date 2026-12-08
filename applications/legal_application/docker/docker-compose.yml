@@ -25,15 +25,3 @@ services:
       LEGAL_BACKEND_HOST: "0.0.0.0"
       LEGAL_BACKEND_PORT: "8000"
       LEGAL_INCLUDE_MCP: "false"
-      INTERGRAX_QDRANT_URL: http://qdrant:6333
-      INTERGRAX_QDRANT_TENANT_ID: ${INTERGRAX_QDRANT_TENANT_ID:?set the tenant that owns the vector data}
-    depends_on:
-      - qdrant
-
-  qdrant:
-    image: qdrant/qdrant:latest
-    volumes:
-      - qdrant_data:/qdrant/storage
-
-volumes:
-  qdrant_data:
