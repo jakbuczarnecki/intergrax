@@ -221,7 +221,11 @@ Compose uses docker/runtime-context/ produced by the same builder (--context-dir
 The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[vector-qdrant]` and `docker/docker-compose.yml` runs a local `qdrant` service.
 
 - `INTERGRAX_QDRANT_TENANT_ID` is required when the host does not pass a tenant; composition is refused without it. Each tenant has its own collection (`<collection>__tenant__<tenant>`).
+- Where compose declares `${INTERGRAX_QDRANT_TENANT_ID}`, it is interpolated from the shell or `--env-file`, not from the service `env_file: ../.env`. Export it first, or run `docker compose --env-file applications/legal_application/.env -f applications/legal_application/docker/docker-compose.yml up --build`.
 - `INTERGRAX_QDRANT_URL` (or `INTERGRAX_QDRANT_HOST` / `INTERGRAX_QDRANT_PORT`) selects the server; the default is `localhost:6333`.
 - `INTERGRAX_EMBEDDING_PROVIDER` must name the embedding provider; there is no implicit default.
 - `LEGAL_OBSERVABILITY_OTLP_ENDPOINT` must name an OTLP collector for the strict host.
+- `INTERGRAX_SANDBOX_ROOT` must name the guarded sandbox root; there is no default.
+- `INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL` must name a notification channel from the integration catalog; the product binds none by itself.
+- `LEGAL_HOST_TENANT_ID` must name the tenant that owns the host's memory; the strict host refuses to compose without it.
 - The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.

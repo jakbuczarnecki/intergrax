@@ -6,18 +6,21 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-
 from intergrax.fastapi_core.config import ApiEnvironment
-from legal_application.host.factory import create_legal_backend_app
-from legal_application.tests.legal_ac3_projection import (
-    build_legal_host_test_manifest,
-    build_legal_test_registry_projection,
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
 )
-from legal_application.host.settings import LegalBackendSettings
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
     reference_host_document_store,
+)
+
+from legal_application.host.factory import create_legal_backend_app
+from legal_application.host.settings import LegalBackendSettings
+from legal_application.tests.legal_ac3_projection import (
+    build_legal_host_test_manifest,
+    build_legal_test_registry_projection,
 )
 
 pytestmark = pytest.mark.unit
@@ -35,6 +38,8 @@ def test_settings_prod_requires_api_keys(monkeypatch: pytest.MonkeyPatch) -> Non
 @pytest.fixture
 def dev_settings() -> LegalBackendSettings:
     return LegalBackendSettings(
+        observability_otlp_endpoint="http://127.0.0.1:4317",
+        host_tenant_id="legal-test-tenant",
         environment=ApiEnvironment.DEV,
         legal_product_profile="strict_legal",
         legal_llm_provider="ollama",
@@ -106,6 +111,7 @@ def test_legal_backend_chat_with_host_execution(
     )
     client = TestClient(app, headers=harness_auth_headers)
     task_result = TaskResult(
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
         task_id="run-nexus-host",
         run_id="run-nexus-host",
         state=TaskState.COMPLETED,

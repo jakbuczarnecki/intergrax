@@ -1,5 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
+from pathlib import Path
+
 import pytest
 from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
@@ -15,6 +17,7 @@ from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.utils import attribute_access
 from testing_support.builder import build_runtime_state_for_tests
 from testing_support.graph_execution_context import bound_graph_execution_context
+from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret, install_host_llm_stub
 
 from echo.echo_agent import EchoAgent
 
@@ -88,7 +91,20 @@ async def test_graph_executor_agent_selection_hook_blocks() -> None:
 
 @pytest.mark.unit
 @pytest.mark.gate
-def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_legal_factory_exposes_interaction_intake_route(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Operator-required settings of the strict legal host, with explicit test values.
+    install_host_llm_stub(monkeypatch)
+    install_diagnostic_cursor_secret(monkeypatch)
+    for name, value in (
+        ("INTERGRAX_EMBEDDING_PROVIDER", "ollama"),
+        ("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox")),
+        ("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", "log"),
+        ("LEGAL_HOST_TENANT_ID", "legal-test-tenant"),
+        ("LEGAL_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4317"),
+        ("LEGAL_ENABLE_RAG", "true"),
+        ("LEGAL_ENABLE_WEBSEARCH", "true"),
+    ):
+        monkeypatch.setenv(name, value)
     monkeypatch.setenv("LEGAL_INCLUDE_MCP", "false")
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "gate-test-harness-key")
     from legal_application.host.factory import create_legal_backend_app

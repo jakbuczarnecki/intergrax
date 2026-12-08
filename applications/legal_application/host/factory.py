@@ -61,7 +61,11 @@ from legal_application.host.retention_wiring import (
     resolve_legal_retention_wiring,
 )
 from legal_application.host.settings import LegalBackendSettings
-from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
+from legal_application.host.wiring import (
+    apply_operator_notification_channel,
+    build_legal_environment_profile,
+    build_legal_manifest,
+)
 from legal_application.serving.fastapi_router import mount_legal_agent_routes
 
 
@@ -92,6 +96,7 @@ def create_legal_backend_app(
 
     manifest = build_legal_manifest(settings)
     env = manifest.environment or build_legal_environment_profile(settings)
+    env = apply_operator_notification_channel(env)
     if settings.include_queue_worker and document_store is None and key_value_cache is None:
         env = apply_queue_worker_environment_profile(env)
     host_notification_adapter = resolve_host_notification_adapter(
@@ -113,6 +118,7 @@ def create_legal_backend_app(
             )
         ),
         notification_adapter=host_notification_adapter,
+        tenant_id=settings.host_tenant_id.strip() or None,
         disable_human_decision_persistence=True,
     )
     host_execution = runtime.execution
