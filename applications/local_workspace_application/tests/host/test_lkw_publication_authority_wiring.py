@@ -30,6 +30,9 @@ from intergrax.tools.providers.rag.source_operation_wiring import (
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
+from local_workspace_application.host.orchestration_decision_requirement_policy import (
+    resolve_local_workspace_harness_orchestration_decision_requirement_policy,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
@@ -62,6 +65,9 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
     )
 
 
@@ -171,6 +177,9 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
     )
 
     assert repository.document_store is document_store
@@ -189,6 +198,9 @@ def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() ->
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=None,
+        orchestration_decision_requirement_policy=(
+            resolve_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
         revision_store=wire_effective_profile_revision_store(document_store=profile_store),
         pinning_store=wire_effective_profile_execution_pinning_store(document_store=profile_store),
         active_store=InMemoryActiveEffectiveProfileRevisionStore(),

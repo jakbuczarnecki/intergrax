@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from fastapi import FastAPI
 from intergrax.applications._shared import harness_host_runtime
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from intergrax.applications._shared.production_execution_continuation_store import (
@@ -45,6 +46,10 @@ from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
 
 from local_workspace_application.host import continuation_state, host_runtime_composition
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.serving.tenant_authority import (
+    LkwTenantAuthority,
+    bind_lkw_tenant_authority,
+)
 
 LKW_TEST_HOST_TENANT_ID = "lkw-test-tenant"
 _LKW_TEST_SANDBOX_ROOT = Path(".tmp/session/lkw-tests/sandbox")
@@ -213,3 +218,12 @@ class ResolvedMaterialTestFactory:
 
     def create_late_bound_integration(self, **kwargs: object) -> object:
         raise AssertionError("late-bound construction is not expected from a resolved-material factory")
+
+
+def allow_client_named_tenants(app: FastAPI) -> None:
+    """Let one test client act as several tenants.
+
+    For service-level tenant isolation tests only. Strict host tenant binding is
+    covered by ``tests/host/test_strict_tenant_routes.py``.
+    """
+    bind_lkw_tenant_authority(app, LkwTenantAuthority(host_bound_tenant_id=None, require_authenticated_principal=False))
