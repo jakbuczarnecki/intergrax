@@ -53,8 +53,11 @@ class StrictPostRunGovernancePaths:
     metrics_db_path: Path
 
     def __post_init__(self) -> None:
-        for name in ("trace_db_path", "run_record_db_path", "metrics_db_path"):
-            value = getattr(self, name)
+        for name, value in (
+            ("trace_db_path", self.trace_db_path),
+            ("run_record_db_path", self.run_record_db_path),
+            ("metrics_db_path", self.metrics_db_path),
+        ):
             if not isinstance(value, Path):
                 raise ValueError(f"strict post-run governance requires {name} as a Path")
             text = str(value).strip()
