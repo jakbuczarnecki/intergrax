@@ -127,8 +127,8 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
+        lambda *args, **kwargs: store,
     )
 
     llm = RecordingFakeLLM(

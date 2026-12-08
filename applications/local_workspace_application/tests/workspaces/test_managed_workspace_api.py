@@ -42,6 +42,7 @@ def workspace_root(tmp_path: Path) -> Path:
 def api_client(
     workspace_root: Path,
     monkeypatch: pytest.MonkeyPatch,
+    otlp_loopback_endpoint: str,
 ):
     store = InMemoryDocumentStore()
     data_home = workspace_root.parent / "lkw-data"
@@ -50,6 +51,9 @@ def api_client(
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
     use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG", "true")
     monkeypatch.setenv("LOCAL_WORKSPACE_ENABLE_RAG_INGEST", "true")
@@ -60,8 +64,8 @@ def api_client(
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
+        lambda *args, **kwargs: store,
     )
     settings = LocalWorkspaceBackendSettings.from_env()
     app = create_local_workspace_backend_app(
