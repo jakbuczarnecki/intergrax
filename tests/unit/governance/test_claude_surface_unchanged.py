@@ -128,7 +128,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional): PostToolUse ExitPlanMode runs igx_stop_guard.py autostart, c9bab51b -> 07885552.
     # T-IGX-178-A (intentional) review: review-record in missing-guard runner + PS denies, 07885552 -> b3941bc3.
     # Activation fix (intentional): PostToolUse Write|Edit|MultiEdit runs autostart, b3941bc3 -> dcf96503.
-    ".claude/settings.json": "dcf9650320afefb2d95f7be1d939331b98db953f",
+    # Operator decision (intentional): routine git/gh/test allows, new denies and asks, dcf96503 -> 20f030a1.
+    ".claude/settings.json": "20f030a12de78defdd379528744d17d165712ec3",
 }
 
 
