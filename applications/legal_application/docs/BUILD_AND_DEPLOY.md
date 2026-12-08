@@ -215,3 +215,12 @@ uv run python scripts/build/build_application_image.py --application legal_appli
 ```
 
 Compose uses docker/runtime-context/ produced by the same builder (--context-dir ... --keep-context). Do not build with repository-root context.
+
+## Vector store (self-hosted Qdrant, default)
+
+The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[vector-qdrant]` and `docker/docker-compose.yml` runs a local `qdrant` service.
+
+- `INTERGRAX_QDRANT_TENANT_ID` is required when the host does not pass a tenant; composition is refused without it. Each tenant has its own collection (`<collection>__tenant__<tenant>`).
+- `INTERGRAX_QDRANT_URL` (or `INTERGRAX_QDRANT_HOST` / `INTERGRAX_QDRANT_PORT`) selects the server; the default is `localhost:6333`.
+- `INTERGRAX_EMBEDDING_PROVIDER` must name the embedding provider; there is no implicit default.
+- The server is not probed at startup. When it is unreachable, vector operations raise; nothing falls back to an in-memory store.
