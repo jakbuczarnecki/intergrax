@@ -8,35 +8,23 @@ import json
 import shutil
 import sys
 import time
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, Mapping
+from typing import Any
 
 import pytest
 
 pytestmark = [pytest.mark.unit]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SCRIPT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/run-lkw-core-platform-proof.py"
-)
+_SCRIPT = _REPO_ROOT / "applications/local_workspace_application/scripts/run-lkw-core-platform-proof.py"
 _WINDOWS_BAT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-core-platform-proof-windows.bat"
+    _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-core-platform-proof-windows.bat"
 )
-_LINUX_SH = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-core-platform-proof-linux.sh"
-)
-_MACOS_SH = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-core-platform-proof-macos.sh"
-)
+_LINUX_SH = _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-core-platform-proof-linux.sh"
+_MACOS_SH = _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-core-platform-proof-macos.sh"
 
 
 def _load_module() -> ModuleType:
@@ -178,9 +166,7 @@ def _all_ok_runners(core: ModuleType) -> dict[str, Callable[[Any], Any]]:
     }
 
 
-def test_stop_on_first_failure(
-    core: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_stop_on_first_failure(core: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         core,
         "validate_os_wrapper_pair",
@@ -342,10 +328,7 @@ def test_wrapper_thinness(
 ) -> None:
     text = path.read_text(encoding="utf-8")
     assert "run-lkw-core-platform-proof.py" in text
-    assert (
-        f"--os-family {os_family}" in text
-        or f"--os-family {os_family}" in text.replace("\\\n", " ")
-    )
+    assert f"--os-family {os_family}" in text or f"--os-family {os_family}" in text.replace("\\\n", " ")
     # Normalize line continuations for POSIX wrappers.
     compact = " ".join(line.strip() for line in text.splitlines())
     assert f"--os-family {os_family}" in compact
@@ -405,31 +388,14 @@ def test_canonical_compose_input_set_is_deterministic_and_valid(
     assert rendered.returncode == 0, rendered.stderr
     services = json.loads(rendered.stdout)["services"]
     local_workspace = services["local_workspace"]
-    assert (
-        local_workspace["environment"]["INTERGRAX_ALLOWED_READ_ROOTS"]
-        == "/data/user_docs"
-    )
-    assert (
-        local_workspace["environment"]["INTERGRAX_RAG_CHUNKING_STRATEGY"]
-        == "recursive"
-    )
-    assert (
-        services["lkw-background-worker"]["environment"][
-            "INTERGRAX_RAG_CHUNKING_STRATEGY"
-        ]
-        == "recursive"
-    )
-    assert any(
-        volume["target"] == "/data/user_docs"
-        for volume in local_workspace["volumes"]
-    )
+    assert local_workspace["environment"]["INTERGRAX_ALLOWED_READ_ROOTS"] == "/data/user_docs"
+    assert local_workspace["environment"]["INTERGRAX_RAG_CHUNKING_STRATEGY"] == "recursive"
+    assert services["lkw-background-worker"]["environment"]["INTERGRAX_RAG_CHUNKING_STRATEGY"] == "recursive"
+    assert any(volume["target"] == "/data/user_docs" for volume in local_workspace["volumes"])
 
 
 def test_watcher_uses_materialized_runtime_context(core: ModuleType) -> None:
-    watcher = (
-        _REPO_ROOT
-        / "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml"
-    )
+    watcher = _REPO_ROOT / "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml"
     text = watcher.read_text(encoding="utf-8")
     assert "context: ./runtime-context" in text
     assert "context: ../../.." not in text
@@ -581,12 +547,7 @@ def _search_response(
 
 
 def test_positive_search_requires_retrieve_complete_reason(core: ModuleType) -> None:
-    assert (
-        core.require_positive_search(
-            _search_response(evidence_count=3, include_num_results=False)
-        )
-        == 3
-    )
+    assert core.require_positive_search(_search_response(evidence_count=3, include_num_results=False)) == 3
     assert (
         core.require_positive_search(
             _search_response(
@@ -614,9 +575,7 @@ def test_positive_search_requires_retrieve_complete_reason(core: ModuleType) -> 
         pytest.param("retrieve_complete_extra", id="extra_suffix"),
     ],
 )
-def test_positive_search_rejects_missing_or_malformed_reason(
-    core: ModuleType, reason: Any
-) -> None:
+def test_positive_search_rejects_missing_or_malformed_reason(core: ModuleType, reason: Any) -> None:
     response = _search_response(reason=reason, evidence_count=3)
     with pytest.raises(core.CoreProofError) as exc:
         core.require_positive_search(response)
@@ -640,9 +599,7 @@ def test_positive_search_rejects_absent_reason_key(core: ModuleType) -> None:
         pytest.param(True, "true", id="string_true"),
     ],
 )
-def test_positive_search_rejects_nonexact_used(
-    core: ModuleType, include_used: bool, used: Any
-) -> None:
+def test_positive_search_rejects_nonexact_used(core: ModuleType, include_used: bool, used: Any) -> None:
     response = _search_response(
         include_used=include_used,
         used=used,
@@ -694,9 +651,7 @@ def test_positive_search_rejects_nonexact_used(
         ),
     ],
 )
-def test_positive_search_rejects_nonpositive_result_count(
-    core: ModuleType, summary_overrides: dict[str, Any]
-) -> None:
+def test_positive_search_rejects_nonpositive_result_count(core: ModuleType, summary_overrides: dict[str, Any]) -> None:
     response = _search_response(
         used=True,
         reason="retrieve_complete",
@@ -733,9 +688,7 @@ def test_persistence_fails_closed_when_search_missing_reason(
     index_bodies: list[Mapping[str, Any]] = []
     restarted = {"value": False}
 
-    def fake_http_post_json(
-        _url: str, body: Mapping[str, Any], **_kwargs: Any
-    ) -> dict[str, Any]:
+    def fake_http_post_json(_url: str, body: Mapping[str, Any], **_kwargs: Any) -> dict[str, Any]:
         capability = body.get("capability")
         if capability == "local.workspace.index":
             index_bodies.append(body)
@@ -917,9 +870,7 @@ def test_background_task_child_diagnostics_do_not_leak_arbitrary_output(
         "error_message=connect failed password=leak\n"
         "search_reason=bad reason\n"
     )
-    details = core.extract_background_task_child_diagnostics(
-        core.parse_kv_output(child_output)
-    )
+    details = core.extract_background_task_child_diagnostics(core.parse_kv_output(child_output))
     assert "arbitrary_stdout" not in details
     assert "receipt_message" not in details
     assert "error_message" not in details
@@ -935,9 +886,7 @@ def test_background_task_child_diagnostics_allowlist_only(core: ModuleType) -> N
         "kafka_topic_messages=0\n"
         "receipt_error=ProofReceiptVerificationError\n"
     )
-    details = core.extract_background_task_child_diagnostics(
-        core.parse_kv_output(child_output)
-    )
+    details = core.extract_background_task_child_diagnostics(core.parse_kv_output(child_output))
     assert details == {
         "kafka_topic": "intergrax.tasks",
         "kafka_topic_messages": "0",
@@ -1014,9 +963,7 @@ def test_background_task_child_failure_emits_parent_kv(
     def fake_run_python_child(*_a: Any, **_k: Any) -> tuple[int, str]:
         return (
             1,
-            "proof_result=FAIL\n"
-            "failure_reason=search_results_missing\n"
-            "search_num_results=0\n",
+            "proof_result=FAIL\nfailure_reason=search_results_missing\nsearch_num_results=0\n",
         )
 
     monkeypatch.setattr(core, "run_python_child", fake_run_python_child)
@@ -1105,9 +1052,7 @@ def test_extract_search_diagnostics_reads_typed_summary(core: ModuleType) -> Non
         include_num_results=True,
         source_refs=["/data/user_docs/a.txt", "/data/user_docs/b.txt"],
     )
-    summary = response["metadata"]["lkw_evidence.v1"]["diagnostics"][
-        "lkw.search_summary.v1"
-    ]
+    summary = response["metadata"]["lkw_evidence.v1"]["diagnostics"]["lkw.search_summary.v1"]
     summary["raw_tool_reason"] = "retrieve_complete"
     diagnostics = core.extract_search_diagnostics(response)
     assert diagnostics is not None
@@ -1132,9 +1077,7 @@ def test_persistence_search_requires_exact_source_ref(core: ModuleType) -> None:
         used=True,
         reason="retrieve_complete",
     )
-    assert core.persistence_search_succeeded(
-        diagnostics, expected_source_ref=expected
-    )
+    assert core.persistence_search_succeeded(diagnostics, expected_source_ref=expected)
     assert not core.persistence_search_succeeded(
         diagnostics,
         expected_source_ref="/data/user_docs/other.txt",
@@ -1148,9 +1091,7 @@ def test_poll_persistence_search_stops_when_source_ref_found(
     expected = "/data/user_docs/proof.txt"
     calls = {"n": 0}
 
-    def fake_http_post_json(
-        _url: str, _body: Mapping[str, Any], **_kwargs: Any
-    ) -> dict[str, Any]:
+    def fake_http_post_json(_url: str, _body: Mapping[str, Any], **_kwargs: Any) -> dict[str, Any]:
         calls["n"] += 1
         if calls["n"] == 1:
             return _search_response(evidence_count=1, source_refs=["/data/other.txt"])
@@ -1218,9 +1159,7 @@ def test_persistence_phase_polls_until_exact_source_ref(
         }
     }
 
-    def fake_http_post_json(
-        _url: str, body: Mapping[str, Any], **_kwargs: Any
-    ) -> dict[str, Any]:
+    def fake_http_post_json(_url: str, body: Mapping[str, Any], **_kwargs: Any) -> dict[str, Any]:
         capability = body.get("capability")
         if capability == "local.workspace.index":
             return index_response
@@ -1229,9 +1168,7 @@ def test_persistence_phase_polls_until_exact_source_ref(
             proof_files = sorted(tmp_path.glob("lkw_persistence_proof_*.txt"))
             expected = f"/data/user_docs/{proof_files[0].name}"
             if not restarted["value"] and search_calls["n"] == 1:
-                return _search_response(
-                    evidence_count=1, source_refs=["/data/other.txt"]
-                )
+                return _search_response(evidence_count=1, source_refs=["/data/other.txt"])
             return _search_response(evidence_count=1, source_refs=[expected])
         raise AssertionError(f"unexpected capability: {capability!r}")
 
@@ -1342,9 +1279,7 @@ def test_child_output_validators_fail_closed(
 
 
 _BOOTSTRAP_SCRIPT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "lkw_ollama_embedding_bootstrap.py"
+    _REPO_ROOT / "applications/local_workspace_application/scripts/" / "lkw_ollama_embedding_bootstrap.py"
 )
 
 
@@ -1364,17 +1299,13 @@ def bootstrap() -> ModuleType:
     return _load_bootstrap_module()
 
 
-def test_prepare_ollama_embedding_model_resolves_and_pulls(
-    core: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_prepare_ollama_embedding_model_resolves_and_pulls(core: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []
 
     def fake_run_command(args: list[str], **_kwargs: Any) -> Any:
         calls.append(list(args))
         if "local_workspace" in args:
-            return type(
-                "CP", (), {"returncode": 0, "stdout": "nomic-embed-text\n", "stderr": ""}
-            )()
+            return type("CP", (), {"returncode": 0, "stdout": "ollama\nnomic-embed-text\n", "stderr": ""})()
         return type("CP", (), {"returncode": 0, "stdout": "", "stderr": ""})()
 
     monkeypatch.setattr(core, "run_command", fake_run_command)
@@ -1393,13 +1324,12 @@ def test_prepare_ollama_embedding_model_resolves_and_pulls(
 def test_prepare_ollama_embedding_model_rejects_invalid_resolution(
     core: ModuleType, monkeypatch: pytest.MonkeyPatch, output: str
 ) -> None:
-    monkeypatch.setattr(
-        core,
-        "run_command",
-        lambda *_a, **_k: type(
-            "CP", (), {"returncode": 0, "stdout": output, "stderr": ""}
-        )(),
-    )
+    def fake_run_command(args: list[str], **_kwargs: Any) -> Any:
+        # No configured model: the profile prints a blank model line, then the provider default is read.
+        stdout = "ollama\n\n" if "embedding_profile_from_env" in args[-1] else output
+        return type("CP", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr(core, "run_command", fake_run_command)
     with pytest.raises(core.CoreProofError) as exc:
         core.prepare_ollama_embedding_model(
             [],
@@ -1409,14 +1339,29 @@ def test_prepare_ollama_embedding_model_rejects_invalid_resolution(
     assert exc.value.reason == "embedding_model_resolution_failed"
 
 
+def test_prepare_ollama_embedding_model_uses_provider_default_when_model_unset(
+    core: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_run_command(args: list[str], **_kwargs: Any) -> Any:
+        if "embedding_profile_from_env" in args[-1]:
+            stdout = "ollama\n\n"
+        elif "OllamaEmbeddingProvider" in args[-1]:
+            stdout = "default-embed\n"
+        else:
+            stdout = ""
+        return type("CP", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr(core, "run_command", fake_run_command)
+    model_name = core.prepare_ollama_embedding_model([], cwd=core._REPO_ROOT, timeout_seconds=10)
+    assert model_name == "default-embed"
+
+
 def test_prepare_ollama_embedding_model_pull_failure_fails_closed(
     core: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def fake_run_command(args: list[str], **_kwargs: Any) -> Any:
         if "local_workspace" in args:
-            return type(
-                "CP", (), {"returncode": 0, "stdout": "nomic-embed-text\n", "stderr": ""}
-            )()
+            return type("CP", (), {"returncode": 0, "stdout": "ollama\nnomic-embed-text\n", "stderr": ""})()
         return type("CP", (), {"returncode": 1, "stdout": "", "stderr": ""})()
 
     monkeypatch.setattr(core, "run_command", fake_run_command)
@@ -1449,9 +1394,7 @@ def test_persistence_phase_waits_for_embedding_model_before_index(
         order.append("embedding_ready")
         return "nomic-embed-text"
 
-    def fake_http_post_json(
-        _url: str, body: Mapping[str, Any], **_kwargs: Any
-    ) -> dict[str, Any]:
+    def fake_http_post_json(_url: str, body: Mapping[str, Any], **_kwargs: Any) -> dict[str, Any]:
         capability = body.get("capability")
         if capability == "local.workspace.index":
             order.append("index")
@@ -1532,9 +1475,7 @@ def test_product_quickstart_port_collision_has_safe_diagnostic(
         core,
         "canonical_compose_owned_host_ports",
         lambda *, compose_exec_args, **_k: (
-            frozenset({8020})
-            if "intergrax_lkw" in compose_exec_args("ps")
-            else frozenset()
+            frozenset({8020}) if "intergrax_lkw" in compose_exec_args("ps") else frozenset()
         ),
     )
     monkeypatch.setattr(core, "is_loopback_tcp_port_reachable", lambda _port: True)
@@ -1546,9 +1487,7 @@ def test_product_quickstart_port_collision_has_safe_diagnostic(
     assert exc.value.child_details is not None
     assert exc.value.child_details["occupied_port"] == "8020"
     assert exc.value.child_details["occupied_by"] == "lkw_product_quickstart"
-    assert "Stop the LKW Product Quick Start stack" in exc.value.child_details[
-        "recommended_action"
-    ]
+    assert "Stop the LKW Product Quick Start stack" in exc.value.child_details["recommended_action"]
 
 
 def test_proof_owned_ports_are_not_rejected(
@@ -1986,9 +1925,7 @@ def test_pre_validation_failure_skips_teardown(
     monkeypatch.setattr(
         core,
         "validate_os_wrapper_pair",
-        lambda *_a, **_k: (_ for _ in ()).throw(
-            core.CoreProofError("operating_system_mismatch")
-        ),
+        lambda *_a, **_k: (_ for _ in ()).throw(core.CoreProofError("operating_system_mismatch")),
     )
     buffer = io.StringIO()
     with redirect_stdout(buffer):
