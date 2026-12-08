@@ -89,6 +89,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     enable_llm_guardrails: bool = False
     llm_guardrail_primary: str = "llm_guard"
     llm_guardrail_semantic: str = "presidio"
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -209,4 +211,6 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
             "enable_llm_guardrails": enable_llm_guardrails,
             "llm_guardrail_primary": guardrail_primary,
             "llm_guardrail_semantic": guardrail_semantic,
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }
