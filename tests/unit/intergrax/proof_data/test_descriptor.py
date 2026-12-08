@@ -6,11 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-
 from intergrax.proof_data import (
     DataPackageDescriptorError,
     DataPackageFileDescriptor,
-    ProofDataPackageDescriptor,
     PublicationStatus,
     load_proof_data_package_descriptor,
     normalize_sha256_hex,
@@ -80,3 +78,11 @@ def test_descriptor_extra_fields_forbidden(tmp_path: Path) -> None:
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(DataPackageDescriptorError):
         load_proof_data_package_descriptor(path)
+
+
+def test_descriptor_non_utf8_file_raises_descriptor_error(tmp_path: Path) -> None:
+    path = tmp_path / "package.json"
+    path.write_bytes('{"description": "zażółć"}'.encode("cp1250"))
+    with pytest.raises(DataPackageDescriptorError, match="failed to read package descriptor") as info:
+        load_proof_data_package_descriptor(path)
+    assert isinstance(info.value.__cause__, UnicodeDecodeError)
