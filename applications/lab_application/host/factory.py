@@ -22,6 +22,7 @@ from intergrax.applications._shared.harness_host_composition import (
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
+from intergrax.applications._shared.interaction_wiring import intake_tenant_authority
 from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.mvp_evolution_routes import create_mvp_evolution_router
@@ -162,6 +163,7 @@ def create_lab_application(
         adapter=integrations.interaction_adapter,
         verifier=create_inbound_verifier(lab_opt_in=_LAB_APPLICATION_INBOUND_VERIFIER_OPT_IN),
         task_enricher=task_enricher,
+        tenant_authority=intake_tenant_authority(lab_env),
     )
     hitl_service = DebugHitlResumeService(
         host_execution=host_execution,

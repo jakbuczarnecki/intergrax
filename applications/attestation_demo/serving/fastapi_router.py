@@ -127,8 +127,11 @@ def mount_attestation_demo_routes(
         "/poc/runs/{run_id}/boundary-events",
         dependencies=[Depends(require_harness_api_key)],
     )
-    async def list_boundary_events(run_id: str) -> dict[str, object]:
+    async def list_boundary_events(request: Request, run_id: str) -> dict[str, object]:
         events = boundary_event_buffer.snapshot_for_run(run_id)
+        if require_authenticated_principal:
+            tenant_id = resolve_verified_run_tenant(request, asserted_tenant_id=None)
+            events = [event for event in events if event.get("tenant_id") == tenant_id]
         return {"run_id": run_id, "boundary_events": events, "count": len(events)}
 
     @router.get("/agents")
