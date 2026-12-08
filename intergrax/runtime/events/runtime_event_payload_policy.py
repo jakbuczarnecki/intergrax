@@ -14,7 +14,6 @@ from intergrax.runtime.events.payloads.canonical import (
     AgentSelectionPayloadV1,
     ContextAssemblyPayloadV1,
     ContextAssemblyPayloadV2,
-    ContextAssemblyPayloadV3,
     ContextAssemblyPayloadV4,
     ContextCandidatePayloadV1,
     DecisionPayloadV1,
@@ -25,8 +24,6 @@ from intergrax.runtime.events.payloads.canonical import (
     HandoffPayloadV1,
     HumanPayloadV1,
     InterruptPayloadV1,
-    LlmCallPayloadV1,
-    LlmCallPayloadV2,
     LlmCallPayloadV3,
     SkillResolvedPayloadV1,
     TaskLifecyclePayloadV1,
@@ -39,19 +36,20 @@ from intergrax.runtime.events.payloads.spine_families import (
     GraphBackpressurePayloadV1,
     GuardrailBlockedPayloadV1,
     HumanTimeoutPayloadV1,
+    IntegrationConfigurationProvenanceRequirementPayloadV1,
     MemoryAccessPayloadV1,
     OperationalAlertPayloadV1,
     PauseLifecyclePayloadV1,
     PlanLifecyclePayloadV1,
-    IntegrationConfigurationProvenanceRequirementPayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     RetryLifecyclePayloadV1,
     TaskProgressPayloadV1,
     TracePersistedPayloadV1,
 )
 
 
-class RuntimeEventTypeClassification(str, Enum):
+class RuntimeEventTypeClassification(str, Enum):  # noqa: UP042
     CANONICAL_PRODUCTION = "A"
     EXTENSION_CUSTOM = "B"
     HISTORICAL_LEGACY = "C"
@@ -59,7 +57,7 @@ class RuntimeEventTypeClassification(str, Enum):
     DEPRECATED = "E"
 
 
-class PayloadWriteMode(str, Enum):
+class PayloadWriteMode(str, Enum):  # noqa: UP042
     STRICT_SPINE_SCHEMA = "strict_spine_schema"
     EXTENSION_EVENT_KIND = "extension_event_kind"
 
@@ -132,6 +130,7 @@ _RUNTIME_EVENT_PAYLOAD_POLICY: dict[RuntimeEventType, RuntimeEventPayloadPolicyE
     RuntimeEventType.RUNTIME_HANDLER_FAILED: _strict(OperationalAlertPayloadV1.schema_id),
     RuntimeEventType.LLM_CALL: _strict(LlmCallPayloadV3.schema_id),
     RuntimeEventType.POLICY_DECISION: _strict(PolicyDecisionSpinePayloadV1.schema_id),
+    RuntimeEventType.POLICY_ENFORCEMENT_AUDIT: _strict(PolicyEnforcementAuditPayloadV1.schema_id),
     RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: _strict(
         IntegrationConfigurationProvenanceRequirementPayloadV1.schema_id,
     ),
@@ -150,10 +149,7 @@ _RUNTIME_EVENT_PAYLOAD_POLICY: dict[RuntimeEventType, RuntimeEventPayloadPolicyE
 def _validate_policy_completeness() -> None:
     missing = [member for member in RuntimeEventType if member not in _RUNTIME_EVENT_PAYLOAD_POLICY]
     if missing:
-        raise RuntimeError(
-            "incomplete runtime event payload policy: "
-            + ", ".join(member.value for member in missing)
-        )
+        raise RuntimeError("incomplete runtime event payload policy: " + ", ".join(member.value for member in missing))
 
 
 _validate_policy_completeness()

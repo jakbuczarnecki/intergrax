@@ -11,11 +11,11 @@ from typing import Any
 from intergrax.contracts.application_observability_attributes import (
     coerce_observability_attribute_mapping,
 )
-from intergrax.runtime.events.payload_registry import merge_payload_envelope, runtime_event_with_payload
-from intergrax.runtime.events.payloads import RuntimeEventPayload
 from intergrax.contracts.execution_failure_evidence import ExecutionFailureKind
 from intergrax.contracts.execution_identity import validate_execution_id
 from intergrax.contracts.external_operations.failure import ExternalOperationFailureKind
+from intergrax.runtime.events.payload_registry import merge_payload_envelope, runtime_event_with_payload
+from intergrax.runtime.events.payloads import RuntimeEventPayload
 from intergrax.runtime.events.payloads.canonical import (
     AgentSelectionPayloadV1,
     ContextAssemblyPayloadV1,
@@ -32,7 +32,6 @@ from intergrax.runtime.events.payloads.canonical import (
     HumanPayloadV1,
     InterruptPayloadV1,
     LlmCallPayloadV1,
-    LlmCallPayloadV2,
     LlmCallPayloadV3,
     SkillResolvedPayloadV1,
     TaskLifecyclePayloadV1,
@@ -44,13 +43,14 @@ from intergrax.runtime.events.payloads.spine_families import (
     CancellationLifecyclePayloadV1,
     GraphBackpressurePayloadV1,
     GuardrailBlockedPayloadV1,
-    IntegrationConfigurationProvenanceRequirementPayloadV1,
     HumanTimeoutPayloadV1,
+    IntegrationConfigurationProvenanceRequirementPayloadV1,
     MemoryAccessPayloadV1,
     OperationalAlertPayloadV1,
     PauseLifecyclePayloadV1,
     PlanLifecyclePayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     RetryLifecyclePayloadV1,
     TaskProgressPayloadV1,
     TracePersistedPayloadV1,
@@ -262,11 +262,7 @@ def legacy_spine_payload_to_typed(
             capability=_str_field(raw, "capability"),
             source=_str_field(raw, "source", "task_lifecycle"),
         )
-        promote = {
-            k: raw[k]
-            for k in ("task_state", "message", "capability", "source")
-            if k in raw
-        }
+        promote = {k: raw[k] for k in ("task_state", "message", "capability", "source") if k in raw}
         return typed, promote or None
 
     if event_type in {RuntimeEventType.PLAN_CREATED, RuntimeEventType.PLAN_UPDATED, RuntimeEventType.PLAN_FAILED}:
@@ -410,6 +406,15 @@ def legacy_spine_payload_to_typed(
             request_id=_str_field(raw, "request_id"),
             timeout_reason=_str_field(raw, "timeout_reason", _str_field(raw, "reason")),
             elapsed_ms=_int_field(raw, "elapsed_ms"),
+        )
+        return typed, dict(raw) if raw else None
+
+    if event_type == RuntimeEventType.POLICY_ENFORCEMENT_AUDIT:
+        typed = PolicyEnforcementAuditPayloadV1(
+            phase=_str_field(raw, "phase"),
+            action=_str_field(raw, "action"),
+            reason=_str_field(raw, "reason"),
+            policy_rule_id=_str_field(raw, "policy_rule_id"),
         )
         return typed, dict(raw) if raw else None
 
@@ -587,9 +592,7 @@ def legacy_spine_payload_to_typed(
 
     if event_type == RuntimeEventType.INTERRUPT_REQUESTED or event_type == RuntimeEventType.INTERRUPT_HANDLED:
         metadata_raw = raw.get("metadata")
-        metadata = coerce_observability_attribute_mapping(
-            metadata_raw if isinstance(metadata_raw, dict) else {}
-        )
+        metadata = coerce_observability_attribute_mapping(metadata_raw if isinstance(metadata_raw, dict) else {})
         typed = InterruptPayloadV1(
             interrupt_type=_str_field(raw, "interrupt_type"),
             blocking=bool(raw.get("blocking", False)),
@@ -615,11 +618,7 @@ def legacy_spine_payload_to_typed(
             selection_reason=_str_field(raw, "selection_reason"),
             fallback_used=bool(raw.get("fallback_used", False)),
         )
-        promote = {
-            k: raw[k]
-            for k in ("selected_agent_id", "selection_reason")
-            if k in raw
-        }
+        promote = {k: raw[k] for k in ("selected_agent_id", "selection_reason") if k in raw}
         return typed, promote or None
 
     if event_type == RuntimeEventType.CONTEXT_BUILT:
