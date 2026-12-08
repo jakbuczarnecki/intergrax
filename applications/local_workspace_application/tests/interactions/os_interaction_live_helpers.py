@@ -19,6 +19,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from local_workspace_application.tests.otlp_loopback_receiver import serve_otlp_loopback
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _SCRIPTS_DIR = _REPO_ROOT / "applications" / "local_workspace_application" / "scripts"
 _STARTUP_DEADLINE_SECONDS = 90.0
@@ -141,12 +143,12 @@ def build_process_env(tmp_path: Path, port: int) -> dict[str, str]:
     env["USERPROFILE"] = str(home)
     env["DATA_HOME"] = str(data_home)
     env["LKW_DATA_HOME"] = str(data_home)
+    env["LOCAL_WORKSPACE_HOST_TENANT_ID"] = OS_CONTRACTS[detect_runtime_os_family()]["tenant_id"]
     env["INTERGRAX_SQLITE_DATA_DIR"] = str(sqlite)
     env["INTERGRAX_SHADOW_ROOT"] = str(shadow)
     env["INTERGRAX_ALLOWED_READ_ROOTS"] = str(workspace)
     env["LOCAL_WORKSPACE_BACKEND_HOST"] = "127.0.0.1"
     env["LOCAL_WORKSPACE_BACKEND_PORT"] = str(port)
-    env["LOCAL_WORKSPACE_VECTOR_STORE"] = "inmemory"
     env["LOCAL_WORKSPACE_ENABLE_RAG"] = "true"
     env["LOCAL_WORKSPACE_ENABLE_RAG_INGEST"] = "true"
     env["LOCAL_WORKSPACE_INCLUDE_MCP"] = "false"
@@ -168,9 +170,7 @@ def subprocess_group_kwargs() -> dict[str, Any]:
 def send_graceful_stop_signal(process: subprocess.Popen[str]) -> str:
     if os.name == "nt":
         sigbreak = getattr(signal, "SIGBREAK", None)
-        previous = (
-            signal.signal(sigbreak, signal.SIG_IGN) if sigbreak is not None else None
-        )
+        previous = signal.signal(sigbreak, signal.SIG_IGN) if sigbreak is not None else None
         try:
             process.send_signal(signal.CTRL_BREAK_EVENT)
         finally:
@@ -181,9 +181,7 @@ def send_graceful_stop_signal(process: subprocess.Popen[str]) -> str:
     return "signal.sigterm"
 
 
-def http_json(
-    method: str, url: str, payload: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+def http_json(method: str, url: str, payload: dict[str, Any] | None = None) -> tuple[int, Any]:
     data = None
     headers = {"Accept": "application/json"}
     if payload is not None:
@@ -332,9 +330,7 @@ def _build_adapter_command(
 
         powershell = shutil.which("powershell.exe")
         if not powershell:
-            raise AssertionError(
-                "powershell.exe is required for Windows interaction proof"
-            )
+            raise AssertionError("powershell.exe is required for Windows interaction proof")
         return [
             powershell,
             "-NoProfile",
@@ -407,9 +403,7 @@ def invoke_os_interaction_adapter(
         shell=False,
     )
     assert completed.returncode == 0, (
-        f"adapter exit={completed.returncode}\n"
-        f"stdout:\n{completed.stdout}\n"
-        f"stderr:\n{completed.stderr}"
+        f"adapter exit={completed.returncode}\nstdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
     )
     payload = last_json_line(completed.stdout)
     assert payload.get("schema_version") == _ADAPTER_SCHEMA
@@ -473,6 +467,22 @@ def run_os_interaction_live_proof(
     record_property: Callable[[str, object], None],
 ) -> None:
     """Execute the shared hosted index/search interaction proof for one OS family."""
+    with serve_otlp_loopback() as otlp_endpoint:
+        _run_os_interaction_live_proof(
+            os_family=os_family,
+            tmp_path=tmp_path,
+            record_property=record_property,
+            otlp_endpoint=otlp_endpoint,
+        )
+
+
+def _run_os_interaction_live_proof(
+    *,
+    os_family: str,
+    tmp_path: Path,
+    record_property: Callable[[str, object], None],
+    otlp_endpoint: str,
+) -> None:
     install_windows_console_ctrl_shield()
     actual = detect_runtime_os_family()
     assert actual == os_family, f"runtime_os_mismatch:{actual}!={os_family}"
@@ -483,6 +493,7 @@ def run_os_interaction_live_proof(
 
     port = reserve_free_port()
     env = build_process_env(tmp_path, port)
+    env["LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT"] = otlp_endpoint
     workspace = Path(env["INTERGRAX_ALLOWED_READ_ROOTS"])
     marker_suffix = uuid.uuid4().hex[:12]
     marker = f"{contract['marker_prefix']}_{marker_suffix}"
@@ -494,7 +505,9 @@ def run_os_interaction_live_proof(
 
     stdout_path = tmp_path / "hosted-stdout.log"
     stderr_path = tmp_path / "hosted-stderr.log"
-    command = [sys.executable, "-m", "local_workspace_application.hosting"]
+    # The product CLI requires an activated process composition; the test launcher supplies one.
+    launcher = Path(__file__).resolve().parents[1] / "hosting" / "hosted_process_launcher.py"
+    command = [sys.executable, str(launcher)]
     stdout_handle = stdout_path.open("w", encoding="utf-8")
     stderr_handle = stderr_path.open("w", encoding="utf-8")
     process: subprocess.Popen[str] | None = None
@@ -577,10 +590,7 @@ def run_os_interaction_live_proof(
         )
         stdout_handle.flush()
         stderr_handle.flush()
-        assert exit_code == 0, (
-            f"stdout:\n{bounded_text(stdout_path)}\n"
-            f"stderr:\n{bounded_text(stderr_path)}"
-        )
+        assert exit_code == 0, f"stdout:\n{bounded_text(stdout_path)}\nstderr:\n{bounded_text(stderr_path)}"
         stop_payload = last_json_line(bounded_text(stdout_path))
         assert_clean_stop_payload(stop_payload, expected_reason=expected_reason)
 

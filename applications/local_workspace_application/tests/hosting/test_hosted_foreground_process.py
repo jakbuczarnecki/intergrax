@@ -93,12 +93,12 @@ def _build_process_env(tmp_path: Path, port: int) -> dict[str, str]:
     env["USERPROFILE"] = str(home)
     env["DATA_HOME"] = str(data_home)
     env["LKW_DATA_HOME"] = str(data_home)
+    env["LOCAL_WORKSPACE_HOST_TENANT_ID"] = "tenant-hosting-proof"
     env["INTERGRAX_SQLITE_DATA_DIR"] = str(sqlite)
     env["INTERGRAX_SHADOW_ROOT"] = str(shadow)
     env["INTERGRAX_ALLOWED_READ_ROOTS"] = str(workspace)
     env["LOCAL_WORKSPACE_BACKEND_HOST"] = "127.0.0.1"
     env["LOCAL_WORKSPACE_BACKEND_PORT"] = str(port)
-    env["LOCAL_WORKSPACE_VECTOR_STORE"] = "inmemory"
     env["LOCAL_WORKSPACE_ENABLE_RAG"] = "true"
     env["LOCAL_WORKSPACE_ENABLE_RAG_INGEST"] = "true"
     env["LOCAL_WORKSPACE_INCLUDE_MCP"] = "false"
@@ -123,9 +123,7 @@ def _send_graceful_stop_signal(
         # Ignore SIGBREAK in the test process so GenerateConsoleCtrlEvent does
         # not terminate the pytest parent while targeting the child process group.
         sigbreak = getattr(signal, "SIGBREAK", None)
-        previous = (
-            signal.signal(sigbreak, signal.SIG_IGN) if sigbreak is not None else None
-        )
+        previous = signal.signal(sigbreak, signal.SIG_IGN) if sigbreak is not None else None
         try:
             process.send_signal(signal.CTRL_BREAK_EVENT)
         finally:
@@ -136,9 +134,7 @@ def _send_graceful_stop_signal(
     return "signal.sigterm"
 
 
-def _http_json(
-    method: str, url: str, payload: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+def _http_json(method: str, url: str, payload: dict[str, Any] | None = None) -> tuple[int, Any]:
     data = None
     headers = {"Accept": "application/json"}
     if payload is not None:
@@ -280,9 +276,11 @@ def _assert_clean_stop_payload(
 def test_hosted_foreground_process_ready_index_and_instance_conflict(
     tmp_path: Path,
     record_property: Callable[[str, object], None],
+    otlp_loopback_endpoint: str,
 ) -> None:
     port = _reserve_free_port()
     env = _build_process_env(tmp_path, port)
+    env["LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT"] = otlp_loopback_endpoint
     workspace = Path(env["INTERGRAX_ALLOWED_READ_ROOTS"])
     fixture_path = workspace / "hosted-proof-fixture.txt"
     fixture_path.write_text(
@@ -348,9 +346,7 @@ def test_hosted_foreground_process_ready_index_and_instance_conflict(
             timeout=30,
             check=False,
         )
-        assert second.returncode == 2, (
-            f"stdout:\n{second.stdout}\nstderr:\n{second.stderr}"
-        )
+        assert second.returncode == 2, f"stdout:\n{second.stdout}\nstderr:\n{second.stderr}"
         payload = _last_json_line(second.stdout)
         assert payload["schema_version"] == "local_workspace.hosted_process_result.v1"
         assert payload["application_id"] == "local_workspace"
@@ -443,10 +439,7 @@ def test_hosted_foreground_process_graceful_stop_releases_instance_lock(
         )
         first_out.flush()
         first_err.flush()
-        assert exit_code == 0, (
-            f"stdout:\n{_bounded_text(first_stdout)}\n"
-            f"stderr:\n{_bounded_text(first_stderr)}"
-        )
+        assert exit_code == 0, f"stdout:\n{_bounded_text(first_stdout)}\nstderr:\n{_bounded_text(first_stderr)}"
         first_payload = _last_json_line(_bounded_text(first_stdout))
         _assert_clean_stop_payload(first_payload, expected_reason=expected_reason)
 
@@ -478,10 +471,7 @@ def test_hosted_foreground_process_graceful_stop_releases_instance_lock(
         )
         second_out.flush()
         second_err.flush()
-        assert second_exit == 0, (
-            f"stdout:\n{_bounded_text(second_stdout)}\n"
-            f"stderr:\n{_bounded_text(second_stderr)}"
-        )
+        assert second_exit == 0, f"stdout:\n{_bounded_text(second_stdout)}\nstderr:\n{_bounded_text(second_stderr)}"
         second_payload = _last_json_line(_bounded_text(second_stdout))
         assert second_payload["final_exit"]["exit_kind"] == "clean_stop"
         assert second_payload["final_exit"]["reason_code"] == second_reason
