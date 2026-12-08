@@ -12,13 +12,8 @@ import pytest
 pytestmark = [pytest.mark.unit]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_PREFLIGHT_SCRIPT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/lkw_host_port_preflight.py"
-)
-_DOCKER_DIR = (
-    _REPO_ROOT / "applications/local_workspace_application/docker"
-)
+_PREFLIGHT_SCRIPT = _REPO_ROOT / "applications/local_workspace_application/scripts/lkw_host_port_preflight.py"
+_DOCKER_DIR = _REPO_ROOT / "applications/local_workspace_application/docker"
 
 
 def _load_preflight() -> ModuleType:
@@ -46,6 +41,10 @@ def test_known_stack_definitions_include_product_and_proof_stacks(
         "lkw-product-quickstart",
         "lkw-core-platform-proof",
         "lkw-trusted-ask-workspace-proof",
+        "lkw-os-interaction-proof",
+        "lkw-background-task-proof",
+        "lkw-hosting-proof",
+        "lkw-file-watcher-e2e-proof",
     }
     product = next(stack for stack in stacks if stack.is_product_stack)
     assert product.compose_project == "intergrax_lkw"

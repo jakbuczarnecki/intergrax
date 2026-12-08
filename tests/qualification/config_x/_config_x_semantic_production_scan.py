@@ -15,6 +15,7 @@ from enum import Enum, StrEnum
 from functools import lru_cache
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.config_x._config_x_concern_inventory import (
     CONFIG_X_CONCERN_INVENTORY,
 )
@@ -976,7 +977,7 @@ def _fc3_imports_at(node: ast.AST, ctx: _Fc3ScanContext) -> dict[str, str]:
                 and isinstance(item.ctx, (ast.Store, ast.Del))
             )
         for item in ctx.scope_events[scope]:
-            if getattr(item, "lineno", 0) >= getattr(node, "lineno", 0):
+            if optional(item, "lineno", 0) >= optional(node, "lineno", 0):
                 continue
             if isinstance(item, ast.Import):
                 for alias in item.names:
@@ -1080,7 +1081,7 @@ def _approved_guard_test(test: ast.expr) -> bool:
 
 
 def _fc3_reassigned_before(func: ast.AST, name: str, node: ast.AST) -> bool:
-    limit = (getattr(node, "lineno", 0), getattr(node, "col_offset", 0))
+    limit = (optional(node, "lineno", 0), optional(node, "col_offset", 0))
     return any(
         isinstance(n, ast.Name)
         and n.id == name
@@ -1238,7 +1239,7 @@ def _fc3_exception_class(
             declarations = [
                 n
                 for n in _fc3_scope_walk(scope)
-                if getattr(n, "lineno", 0) < node.lineno
+                if optional(n, "lineno", 0) < node.lineno
                 and (
                     isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
                     and n.name == node.id
@@ -1248,7 +1249,7 @@ def _fc3_exception_class(
                 )
             ]
             if declarations:
-                declaration = max(declarations, key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)))
+                declaration = max(declarations, key=lambda n: (optional(n, "lineno", 0), optional(n, "col_offset", 0)))
                 return isinstance(declaration, ast.ClassDef) and any(
                     _fc3_exception_class(base, ctx, seen | {node.id}) for base in declaration.bases
                 )
@@ -1515,7 +1516,7 @@ def _scan_cross_module_lab_imports(
         findings.append(
             _Fc3RawFinding(
                 repo_path=rel,
-                line=getattr(node, "lineno", 0),
+                line=optional(node, "lineno", 0),
                 enclosing_symbol=_fc3_enclosing(node, ctx),
                 semantic_field=name,
                 expression=expression,

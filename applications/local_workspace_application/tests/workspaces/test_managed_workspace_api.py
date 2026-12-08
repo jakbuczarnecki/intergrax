@@ -4,11 +4,8 @@
 
 from __future__ import annotations
 
-import threading
 import time
 import uuid
-from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -41,35 +38,11 @@ def workspace_root(tmp_path: Path) -> Path:
     return root
 
 
-class _AcceptingOtlpHandler(BaseHTTPRequestHandler):
-    def do_POST(self) -> None:  # noqa: N802 - http.server API
-        self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        self.send_response(200)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
-
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
-        return None
-
-
-@pytest.fixture
-def otlp_collector() -> Iterator[str]:
-    """Loopback collector: a strict host fails an execution whose critical events cannot be exported."""
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _AcceptingOtlpHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}/v1/logs"
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
 @pytest.fixture
 def api_client(
     workspace_root: Path,
     monkeypatch: pytest.MonkeyPatch,
-    otlp_collector: str,
+    otlp_loopback_endpoint: str,
 ):
     store = InMemoryDocumentStore()
     data_home = workspace_root.parent / "lkw-data"
@@ -78,7 +51,7 @@ def api_client(
     for path in (data_home, sqlite_dir, shadow_dir):
         path.mkdir(parents=True, exist_ok=True)
     use_lkw_strict_composition(monkeypatch)
-    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_collector)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     # No HTTP auth on this host: sync enqueue requires an explicitly configured originating principal.
     monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
     monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(workspace_root.resolve()))

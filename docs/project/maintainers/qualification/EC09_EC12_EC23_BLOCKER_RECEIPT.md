@@ -32,7 +32,15 @@ Reconciliation to 186: findings not listed here keep an earlier disposition in t
 | A5-008 | code part verified: the BND-03 gate scans dynamic imports in all of `intergrax/`; independent audit still open |
 | A6-005 | mapping delivered (see EC-12) |
 
-Remaining blockers (15 of the 22, counting the open audit of A5-008):
+A5-008 scope of the boundary claims: the EBH-5, EBH-6 and EBH-7 boundary claims predate the removal of the Tier-0 to
+Tier-3 import and hold only from `8bfee643f` (T-IGX-033-A); they do not hold at the earlier certified pins.
+
+A5-008 freeze selection: `tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py` carries the `gate` marker, so
+the manual full unit gate (`unit-tests.yml`, `-m "gate and not no_ci"`) selects it. The enterprise audit check manifest
+does not list it in its `FREEZE` mode (`ENT-A-BND-03` runs `check_agents_no_tier3_imports.py`). Adding it changes the
+manifest digest and belongs to the reserved IIAC re-promotion (see EC-12).
+
+Remaining blockers (15 of the 22, counting A5-008):
 
 | Finding (`EQOA-`) | Missing | Owner |
 |---|---|---|
@@ -45,7 +53,7 @@ Remaining blockers (15 of the 22, counting the open audit of A5-008):
 | A3-001 | FRZ checklist hygiene | Operator |
 | A3-002 | FRZ acceptance matrix refresh (excluded file) | ARCH-FREEZE |
 | A5-005 | ADR3 ledger SHAs; they live only in the excluded completion roadmap | Roadmap owner (Operator) |
-| A5-008 | independent audit | independent auditor |
+| A5-008 | independent audit; BND-03 gate entry in the audit manifest `FREEZE` selection | independent auditor; IIAC (Operator) |
 | A7-002 | closed-world gap register currency (excluded file) | ARCH-FREEZE |
 | A7-020 | two TRACE-X roadmap rows (excluded file) | Roadmap owner (Operator) |
 | A7-033, A7-034, A7-035 | register owners, severities and stale currency (EC-14 triage, not changed here) | EC-14 / Operator |

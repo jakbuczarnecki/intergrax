@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read import (
@@ -43,6 +42,7 @@ from intergrax.runtime.vendor_knowledge.live.bootstrap import (
 )
 from intergrax.runtime.vendor_knowledge.models import KnowledgeSourceRef, KnowledgeSourceScope
 from intergrax.runtime.vendor_knowledge.registry import KnowledgeAdapterRegistry
+
 from local_workspace_application.workspaces.connected_source_discovery_atlassian import (
     ConfluenceKnownSpaceCatalog,
     JiraKnownProjectCatalog,
@@ -61,10 +61,10 @@ from local_workspace_application.workspaces.connected_source_models import (
     RemoteResourceTypeV1,
 )
 from local_workspace_application.workspaces.connected_source_opaque_ref_codec import (
+    _VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA,
     RemoteResourceOpaqueRefCodec,
     RemoteResourceOpaqueRefCodecError,
     VendorKnowledgeScopedSourceCandidatePayload,
-    _VENDOR_KNOWLEDGE_SCOPED_SOURCE_CANDIDATE_PAYLOAD_SCHEMA,
 )
 from local_workspace_application.workspaces.connected_source_tenant_binding import (
     ProviderNeutralConnectedSourceCandidateAdapter,
@@ -83,10 +83,7 @@ pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _ACME_REFERENCE_VK_PLUGIN_PKG = (
-    _REPO_ROOT
-    / "examples"
-    / "platform_plugins"
-    / "intergrax_reference_vendor_knowledge_plugin"
+    _REPO_ROOT / "examples" / "platform_plugins" / "intergrax_reference_vendor_knowledge_plugin"
 )
 
 
@@ -98,6 +95,7 @@ def _install_acme_reference_vk_plugin_package() -> None:
             cwd=str(_REPO_ROOT),
         )
     importlib.import_module(module_name)
+
 
 _TENANT = "tenant-scoped-src"
 _WORKSPACE = "workspace-scoped-src"
@@ -276,9 +274,7 @@ def test_scoped_source_opaque_ref_tampering_rejected(
     codec: RemoteResourceOpaqueRefCodec,
     second_reference_candidate_ref: str,
 ) -> None:
-    tampered = second_reference_candidate_ref[:-1] + (
-        "A" if second_reference_candidate_ref[-1] != "A" else "B"
-    )
+    tampered = second_reference_candidate_ref[:-1] + ("A" if second_reference_candidate_ref[-1] != "A" else "B")
     with pytest.raises(ConnectedSourceDiscoveryError):
         codec.decode_vendor_knowledge_scoped_source_candidate(tampered)
 
@@ -530,15 +526,17 @@ def test_builtin_parity_with_external_discovery_disabled() -> None:
         discover_entry_points=False,
     )
     assert len(build_vendor_knowledge_adapter_registry(disabled_catalog).registered_keys()) == 12
-    assert len(build_vendor_knowledge_source_plugin_registry(disabled_catalog).list_plugins()) == 12
-    assert sum(len(item.connection_factories) for item in disabled_catalog.list_contributions()) == 7
+    # Project, security, change and approval status providers are live-only: a plugin without an adapter.
+    assert len(build_vendor_knowledge_source_plugin_registry(disabled_catalog).list_plugins()) == 16
+    assert sum(len(item.connection_factories) for item in disabled_catalog.list_contributions()) == 10
     discovery_count, materializer_count = _count_application_hooks(discover_entry_points=False)
     assert discovery_count == 10
     assert materializer_count == 10
     assert materializer_count == len(
         default_connected_source_materializer_registry(discover_entry_points=False)._by_runtime_ref
     )
-    assert len(build_vendor_knowledge_live_registration_registry(discover_entry_points=False).list_registrations()) == 9
+    live_registry = build_vendor_knowledge_live_registration_registry(discover_entry_points=False)
+    assert len(live_registry.list_registrations()) == 12
 
 
 def test_external_discovery_enabled_adds_reference_hooks() -> None:
@@ -547,8 +545,8 @@ def test_external_discovery_enabled_adds_reference_hooks() -> None:
         discover_entry_points=True,
     )
     assert len(build_vendor_knowledge_adapter_registry(enabled_catalog).registered_keys()) == 13
-    assert len(build_vendor_knowledge_source_plugin_registry(enabled_catalog).list_plugins()) == 13
-    assert sum(len(item.connection_factories) for item in enabled_catalog.list_contributions()) == 7
+    assert len(build_vendor_knowledge_source_plugin_registry(enabled_catalog).list_plugins()) == 17
+    assert sum(len(item.connection_factories) for item in enabled_catalog.list_contributions()) == 11
     discovery_count, materializer_count = _count_application_hooks(discover_entry_points=True)
     assert discovery_count == 11
     assert materializer_count == 11
@@ -610,11 +608,7 @@ def test_materializer_registry_runtime_ref_resolution_enforced() -> None:
 def test_materializer_registry_duplicate_runtime_ref_conflicts_fail_closed() -> None:
     registry = default_connected_source_materializer_registry(discover_entry_points=False)
     first = next(iter(registry._by_runtime_ref.values()))
-    second = next(
-        item
-        for item in registry._by_runtime_ref.values()
-        if item.runtime_ref != first.runtime_ref
-    )
+    second = next(item for item in registry._by_runtime_ref.values() if item.runtime_ref != first.runtime_ref)
 
     class _AliasMaterializer:
         identity = second.identity

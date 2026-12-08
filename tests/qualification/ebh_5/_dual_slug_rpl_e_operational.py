@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from intergrax.integrations.contracts.base import HealthStatus
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import IntegrationDualSlugCatalogEntry
 
 _LIFECYCLE_METHODS: tuple[str, ...] = ("connect", "close")
@@ -56,11 +57,11 @@ def _public_callable_names(obj: object) -> frozenset[str]:
 
 def _assert_platform_contract_metadata(inst_a: object, inst_b: object, entry: IntegrationDualSlugCatalogEntry) -> None:
     for attr in ("schema_id", "integration_kind"):
-        va = getattr(inst_a, attr, None)
-        vb = getattr(inst_b, attr, None)
+        va = optional(inst_a, attr, None)
+        vb = optional(inst_b, attr, None)
         assert va and va == vb, f"{entry.concern_id}: {attr} mismatch or empty ({va!r} vs {vb!r})"
-    ca = getattr(inst_a, "capabilities", None)
-    cb = getattr(inst_b, "capabilities", None)
+    ca = optional(inst_a, "capabilities", None)
+    cb = optional(inst_b, "capabilities", None)
     assert ca is not None and ca == cb, f"{entry.concern_id}: capabilities must match on both backends"
 
 
@@ -93,11 +94,11 @@ def assert_strict_qualification_probe(
     concern_id: str,
 ) -> None:
     """Invoke one sanctioned probe — any exception or unhealthy HealthStatus is FAIL."""
-    fn = getattr(type(inst), method_name, None)
-    if fn is None or not callable(getattr(inst, method_name, None)):
+    fn = optional(type(inst), method_name, None)
+    if fn is None or not callable(optional(inst, method_name, None)):
         msg = f"{concern_id}: operational probe {method_name}() required but not available"
         raise AssertionError(msg)
-    result = getattr(inst, method_name)()
+    result = optional(inst, method_name)()
     if isinstance(result, HealthStatus):
         assert result.healthy, f"{concern_id}: {method_name}() reported unhealthy: {result.detail!r}"
 

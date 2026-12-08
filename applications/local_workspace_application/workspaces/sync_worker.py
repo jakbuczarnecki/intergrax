@@ -52,7 +52,7 @@ def make_managed_workspace_sync_worker_handler(
         _ = idempotency_key
         try:
             job = decode_managed_workspace_sync_job(payload)
-            if job.tenant_id != tenant_id or execution_identity.tenant_id != tenant_id:
+            if execution_identity.tenant_id != tenant_id or job.tenant_id != tenant_id:
                 return ToolExecutionResult.fail(
                     "managed_workspace_sync_tenant_mismatch",
                     "managed_workspace_sync_tenant_mismatch",

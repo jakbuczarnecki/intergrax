@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -84,19 +85,15 @@ def test_npsc5c_no_forbidden_runtime_imports() -> None:
         for module in sorted(modules):
             if any(module.startswith(prefix) for prefix in _FORBIDDEN_IMPORT_PREFIXES):
                 violations.append(f"{path.name}: {module}")
-    assert violations == [], (
-        "NPSC-5C modules must not import Nexus or legacy supervisor:\n"
-        + "\n".join(violations)
-    )
+    assert violations == [], "NPSC-5C modules must not import Nexus or legacy supervisor:\n" + "\n".join(violations)
 
 
 @pytest.mark.gate
 def test_npsc5c_no_direct_runtime_execution_dependencies() -> None:
     executor_path = _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
     violations = _source_calls(executor_path, _FORBIDDEN_RUNTIME_CALLS)
-    assert violations == [], (
-        "CoordinationIntentExecutor must not call forbidden runtime owners:\n"
-        + "\n".join(violations)
+    assert violations == [], "CoordinationIntentExecutor must not call forbidden runtime owners:\n" + "\n".join(
+        violations
     )
 
 
@@ -120,9 +117,7 @@ def test_npsc5c_coordination_contribution_has_no_physical_agent_fields() -> None
         "lease_id",
     )
     for field in forbidden_fields:
-        assert f"{field}:" not in source, (
-            f"coordination intent contract must not expose physical agent field {field}"
-        )
+        assert f"{field}:" not in source, f"coordination intent contract must not expose physical agent field {field}"
 
 
 @pytest.mark.gate
@@ -136,10 +131,7 @@ def test_npsc5c_no_prohibited_patterns() -> None:
                 violations.append(
                     f"{path.relative_to(_REPO_ROOT).as_posix()}:{line}:{match.group()}",
                 )
-    assert violations == [], (
-        "NPSC-5C production modules contain prohibited patterns:\n"
-        + "\n".join(violations)
-    )
+    assert violations == [], "NPSC-5C production modules contain prohibited patterns:\n" + "\n".join(violations)
 
 
 def _dataclass_field_names(path: Path, class_name: str) -> set[str]:
@@ -160,20 +152,10 @@ def _zip_pairs_contributions_with_bindings(path: Path) -> list[str]:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
-        if not (
-            isinstance(node.func, ast.Name)
-            and node.func.id == "zip"
-        ):
+        if not (isinstance(node.func, ast.Name) and node.func.id == "zip"):
             continue
-        arg_names = {
-            expr.id
-            for expr in node.args
-            if isinstance(expr, ast.Attribute)
-        }
-        if (
-            "contributions" in arg_names
-            and "contribution_bindings" in arg_names
-        ):
+        arg_names = {expr.id for expr in node.args if isinstance(expr, ast.Attribute)}
+        if "contributions" in arg_names and "contribution_bindings" in arg_names:
             violations.append(
                 f"{path.relative_to(_REPO_ROOT).as_posix()}:{node.lineno}",
             )
@@ -182,13 +164,9 @@ def _zip_pairs_contributions_with_bindings(path: Path) -> list[str]:
 
 @pytest.mark.gate
 def test_npsc5c_contribution_binding_requires_contribution_id() -> None:
-    executor_path = (
-        _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
-    )
+    executor_path = _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
     fields = _dataclass_field_names(executor_path, "CoordinationContributionBinding")
-    assert "contribution_id" in fields, (
-        "CoordinationContributionBinding must declare contribution_id"
-    )
+    assert "contribution_id" in fields, "CoordinationContributionBinding must declare contribution_id"
 
 
 def _task_kind_fake_capability_mapping_calls(path: Path) -> list[str]:
@@ -197,10 +175,7 @@ def _task_kind_fake_capability_mapping_calls(path: Path) -> list[str]:
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
-        if not (
-            isinstance(node.func, ast.Name)
-            and node.func.id == "TaskKind"
-        ):
+        if not (isinstance(node.func, ast.Name) and node.func.id == "TaskKind"):
             continue
         if not node.args:
             continue
@@ -208,7 +183,7 @@ def _task_kind_fake_capability_mapping_calls(path: Path) -> list[str]:
         if not isinstance(argument, ast.Name):
             continue
         if argument.id in {"capability_id", "decision_capability_id"}:
-            lineno = getattr(node, "lineno", 0)
+            lineno = optional(node, "lineno", 0)
             violations.append(
                 f"{path.relative_to(_REPO_ROOT).as_posix()}:{lineno}",
             )
@@ -218,27 +193,19 @@ def _task_kind_fake_capability_mapping_calls(path: Path) -> list[str]:
 @pytest.mark.gate
 def test_npsc5c_no_fake_task_kind_capability_mapping() -> None:
     intent_path = _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent.py"
-    executor_path = (
-        _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
-    )
+    executor_path = _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
     violations = [
         *(_task_kind_fake_capability_mapping_calls(intent_path)),
         *(_task_kind_fake_capability_mapping_calls(executor_path)),
     ]
-    assert violations == [], (
-        "NPSC-5C modules must not map capability_id to TaskKind:\n"
-        + "\n".join(violations)
-    )
+    assert violations == [], "NPSC-5C modules must not map capability_id to TaskKind:\n" + "\n".join(violations)
 
 
 @pytest.mark.gate
 def test_npsc5c_executor_does_not_zip_bindings_by_position() -> None:
-    executor_path = (
-        _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
-    )
+    executor_path = _REPO_ROOT / "intergrax" / "agent_distribution" / "coordination_intent_executor.py"
     violations = _zip_pairs_contributions_with_bindings(executor_path)
     assert violations == [], (
         "CoordinationIntentExecutor must not zip intent.contributions with "
-        "binding.contribution_bindings for semantic association:\n"
-        + "\n".join(violations)
+        "binding.contribution_bindings for semantic association:\n" + "\n".join(violations)
     )
