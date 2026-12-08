@@ -341,6 +341,9 @@ class Policy:
     informational_checks: tuple[str, ...] = ()
     elevated: tuple[str, ...] = ()
     ticket_checks: tuple[str, ...] = ()
+    test_roots: tuple[str, ...] = ()
+    test_excluded: tuple[str, ...] = ()
+    test_exempt: tuple[str, ...] = ()
 
 
 # Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
@@ -382,6 +385,10 @@ def load_policy(text: str) -> Policy:
         for auth in AUTHORITY_PATHS:
             if is_protected(entry, [auth]) or (low.endswith("/") and auth.casefold().startswith(low)):
                 raise ValueError(f"merge policy mandate_mergeable entry {entry!r} matches authority path {auth!r}")
+    tests = data.get("product_test_modules") or {}
+    test_exempt = tuple(str(p) for p in tests.get("exempt_name_patterns") or ())
+    if unknown := [p for p in test_exempt if p not in never or "*" not in p]:
+        raise ValueError(f"merge policy exempt_name_patterns must be never_agent_mergeable globs: {unknown}")
     return Policy(
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
@@ -394,6 +401,9 @@ def load_policy(text: str) -> Policy:
         informational_checks=informational,
         elevated=elevated,
         ticket_checks=tuple(ticket_raw),
+        test_roots=tuple(str(p) for p in tests.get("roots") or ()),
+        test_excluded=tuple(str(p) for p in tests.get("excluded") or ()),
+        test_exempt=test_exempt,
     )
 
 
@@ -438,6 +448,14 @@ def _explicit(patterns: Sequence[str]) -> list[str]:
     return [p for p in patterns if not p.endswith("/") and "*" not in p and "?" not in p]
 
 
+def _is_product_test_module(path: str, policy: Policy) -> bool:
+    """A ``test_*.py`` under a product test root and outside the excluded gate and guard suites."""
+    name = path.replace("\\", "/").casefold().rsplit("/", 1)[-1]
+    if not (name.startswith("test_") and name.endswith(".py")):
+        return False
+    return is_protected(path, policy.test_roots) and not is_protected(path, policy.test_excluded)
+
+
 def path_tier(path: str, policy: Policy) -> str:
     """``product`` | ``elevated`` | ``operator``; precedence documented in the policy header."""
     if is_protected(path, policy.protected):
@@ -448,7 +466,10 @@ def path_tier(path: str, policy: Policy) -> str:
         # A never entry that is a file or glob (e.g. conftest.py) beats a directory entry of mandate_mergeable.
         never_files = [n for n in policy.never if not n.endswith("/")]
         return "operator" if is_protected(path, never_files) else "elevated"
-    if is_protected(path, policy.never):
+    never = policy.never
+    if _is_product_test_module(path, policy):
+        never = tuple(p for p in never if p not in policy.test_exempt)
+    if is_protected(path, never):
         return "operator"
     return "product" if is_protected(path, policy.mergeable) else "operator"
 
