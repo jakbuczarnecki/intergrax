@@ -17,6 +17,7 @@ probes at a named revision, and record the outcome of each item as evidence or a
 - `governance/tickets/T-IGX-372-A.md`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/EC17_RECORD.md`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/RESULTS.json`
+- `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/RESULTS_WIDENED.json`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/wb05/RUN_MANIFEST.json`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/EC16_EC25_EC18_BLOCKED.md`
 - `scripts/qualification/ec_evidence_reuse.py`

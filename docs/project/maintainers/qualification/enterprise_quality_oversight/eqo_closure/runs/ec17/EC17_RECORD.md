@@ -4,37 +4,53 @@ Ref: governance/tickets/T-IGX-372-A.md
 
 The first branch commit cites T-IGX-297-A; that id was taken by mandate M-008 (#1121), so the package continues as T-IGX-372-A.
 
-**Verdict: PARTIAL. EC-17 is not closed.** Every item below has evidence or a named blocker.
+**Verdict: PARTIAL. EC-17 is NOT accepted and not closed.** The Operator ended roadmap execution before a complete rerun; this is a record of what was and was not run.
 
-## Run
+## What was and was not run
+
+All revisions are commits of the package branch, not of `development`.
+
+| Revision | Run | Not run |
+|---|---|---|
+| `524afcb3c` | all 25 probes (WB01-WB12, W2-01..13) with the original commands | W2 commands widened later |
+| `533f4873c` | widened probes W2-01, 03, 04, 05, 07 ([`RESULTS_WIDENED.json`](RESULTS_WIDENED.json)) | widened W2-08 and W2-10; every other probe |
+| `9f371a0e1` | WB01-WB06, then stopped by the Operator (logs only, no results file): WB01 37 passed 1 skipped; WB02 74 passed 1 skipped; WB03 39 passed; WB04 13 passed; WB05 23 passed (hash preregistered); WB06 32 passed | WB07 interrupted; WB08-WB12 and all W2 |
+
+No probe was run on a `development` revision or on the merge result of this branch.
+
+Review of `deeb11cc8` found two gaps in the original W2 probes: W2-07 ran no 043-B fc2 test and W2-05 ran 1 of 4 WD test files. Both probes were widened and passed at `533f4873c`.
+
+The widened W2-08 and W2-10 preregistrations were withdrawn because they were never run, so their manifests hold the original commands. Contract tests never run by any probe: W2-08 `test_e05_role_separation_identity.py`, `test_iiac_g0_inventory.py`; W2-10 `test_ac3_phase5_production_lifecycle_e2e.py`, `test_production_registry_startup_ac3_final.py`.
+
+## Original run
 
 - Tested revision: `524afcb3cd2466e3b049bd795ba79fb930f4f53b`, tree `636251629aaba211dae4a42d53773c77f6479baa`, `Windows-AMD64-py3.12.11`.
 - Product code equals `development` `c2830d9dd`; the difference is the W2 manifests, the probe runner, its test and the ticket.
 - Command: `uv run --frozen --no-sync python -m scripts.qualification.ec_evidence_reuse run --out .tmp/proof/ec17/524afcb3c` (exit 1 because four probes are red).
-- Every probe except WB05 matched its preregistered command hash; the WB05 manifest has none (`matches_preregistration=false`). Full commands, hashes, failures and finding ids: [`RESULTS.json`](RESULTS.json).
+- Every probe except WB05 matched its preregistered command hash; the WB05 manifest had none at that revision (`matches_preregistration=false`). Full commands, hashes, failures and finding ids: [`RESULTS.json`](RESULTS.json).
 - Extra run for W2-01: `uv run --frozen --no-sync pytest tests/unit/runtime/nexus/test_od_037_guard_human_decision_persistence.py -q --tb=line` at `f0a3016f9` (documentation-only changes over the tested revision): 4 passed, exit 0.
 
 ## W2 items
 
 | Item | Status | Command hash | Exit | Result | Blocker |
 |---|---|---|---|---|---|
-| W2-01 | PARTIAL | `71a6e30b7935` | 0 | 14 passed in 14.50s | `OD-031=A` (explicit fail-closed on the unset UAEP assembly path, `uaep_executor.py`) is listed open and no closing change was identified. `OD-037-GUARD=A` is closed: its 4 negative tests (`8bead01d0`, on `development` via `f52eb70e8`) passed at `f0a3016f9` (see below) |
+| W2-01 | PARTIAL | `90ae69323cd0` | 1 | 3 failed, 163 passed in 176.28s (0:02:56) (widened, `533f4873c`) | Widened probe is red: `test_npsc42_harness_host_platform_bootstrap_has_no_trace_type_suppression`, `test_product_host_runtime_attaches_required_diagnostics`, `test_destructive_product_without_runtime_events_fails_closed`. `OD-031=A` (explicit fail-closed on the unset UAEP assembly path, `uaep_executor.py`) is listed open and no closing change was identified. `OD-037-GUARD=A` is closed: its 4 negative tests (`8bead01d0`, on `development` via `f52eb70e8`) passed at `f0a3016f9` (see below) |
 | W2-02 | PARTIAL | `746d8f860584` | 0 | 20 passed in 12.43s | `WL-K1-B-04`, `WL-K3-05`/`10` CI wiring: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
-| W2-03 | EVIDENCED | `7ca26a0a8761` | 0 | 29 passed in 10.53s | none for the named change; `WL-K1-B-09` (`NT-BND-05-2`, `NT-OWN-05-1`) is closed: both gate files are in this probe and it passed |
-| W2-04 | EVIDENCED | `ff7c88ce94ef` | 0 | 32 passed in 0.65s | none for the named change |
-| W2-05 | EVIDENCED | `1699fd2cb6eb` | 0 | 10 passed in 13.70s | none for the named change |
+| W2-03 | PARTIAL | `c26e7b27e4ec` | 1 | 1 failed, 86 passed, 1 warning in 26.70s (widened, `533f4873c`) | `test_pb_s13_uvicorn_normal_return_surfaces_close_failure` is red (product defect, T-IGX-351-A) |
+| W2-04 | PARTIAL | `5237da2d30d7` | 1 | 1 failed, 195 passed, 1 warning in 49.56s (widened, `533f4873c`) | `test_me15_bound_skill_composition_uses_canonical_execution_binding` is red |
+| W2-05 | EVIDENCED | `31c071a63279` | 0 | 54 passed in 20.51s (widened, `533f4873c`) | none for the named change |
 | W2-06 | EVIDENCED | `1dc61446d5be` | 0 | 38 passed in 67.40s (0:01:07) | none for the named change |
-| W2-07 | EVIDENCED | `f3597c1f8dc0` | 0 | 11 passed in 1.82s | none for the named change |
-| W2-08 | EVIDENCED | `de89cb83d8e1` | 0 | 131 passed, 1 skipped in 1019.77s (0:16:59) | none for the named change (1 test skipped) |
+| W2-07 | EVIDENCED | `66492c3938ac` | 0 | 39 passed in 7.21s (widened, `533f4873c`) | none for the named change |
+| W2-08 | PARTIAL | `de89cb83d8e1` | 0 | 131 passed, 1 skipped in 1019.77s (0:16:59) | two contract tests never run (see above); the exit 0 covers the original command only (1 test skipped) |
 | W2-09 | PARTIAL | `37e42cee8090` | 0 | 18 passed in 5.93s | `WL-K1-A-05..07` F-1 recovery residuals: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
-| W2-10 | PARTIAL | `20a7de00f2bf` | 0 | 21 passed in 2.51s | `WL-K1-C-09` (A4-007 callers): open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
+| W2-10 | PARTIAL | `20a7de00f2bf` | 0 | 21 passed in 2.51s | `WL-K1-C-09` (A4-007 callers): open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here; two contract tests never run (see above) |
 | W2-11 | PARTIAL | `53dad3b83c61` | 0 | 16 passed in 6.95s | `WL-K1-C-03..04` strict-root supply residuals: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here; later merges #1028, #1050, #1056 touch this area |
 | W2-12 | PARTIAL | `a73db374d5de` | 0 | 10 passed in 60.32s (0:01:00) | F-1 / F-5 residua: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here; probe covers strict persistence wiring only |
 | W2-13 | BLOCKED | `1723bd56bb28` | 0 | 3 passed in 3.00s | A4-040 (held by ARCH-FREEZE, external) and F-3 held; probe covers GCA hosted strict serving only |
 
 ## Work areas and findings
 
-Findings are the 51 of `W3_CONSOLIDATED_AUDIT_PACKET.json`. Evidence is at work-area level; no finding is closed here.
+The table shows the original run at `524afcb3c`. Findings are the 51 of `W3_CONSOLIDATED_AUDIT_PACKET.json`; the finding ids come from that packet, not from `RESULTS.json` (its WB01 `finding_ids` is empty). Evidence is at work-area level; no finding is closed here.
 
 | Area | Findings | Command hash | Exit | Result | Historical audit | Blocker |
 |---|---|---|---|---|---|---|
@@ -42,7 +58,7 @@ Findings are the 51 of `W3_CONSOLIDATED_AUDIT_PACKET.json`. Evidence is at work-
 | WB02 | A4-006, A4-027, A7-009, A7-028, A7-031, A8-006 | `3047a03f34fa` | 0 | 74 passed, 1 skipped in 49.90s | FAIL | independent closure of the findings (B2) |
 | WB03 | A3-027, A4-026, A4-031, A4-037 | `dcab81279fde` | 0 | 39 passed, 1 warning in 70.11s (0:01:10) | FAIL | independent closure of the findings (B2) |
 | WB04 | A2-047, A5-015, A7-013 | `8b732ccd149b` | 0 | 13 passed, 12 warnings in 204.45s (0:03:24) | BLOCKED | independent closure of the findings (B2) |
-| WB05 | A2-009, A3-011, A4-007, A4-020, A7-021 | `174b9735479f` | 0 | 23 passed in 417.60s (0:06:57) | BLOCKED | probe not preregistered: its manifest has no `pytest_command_sha256` (`matches_preregistration=false`), so the exit 0 does not count as a preregistered result; independent closure of the findings (B2) |
+| WB05 | A2-009, A3-011, A4-007, A4-020, A7-021 | `174b9735479f` | 0 | 23 passed in 417.60s (0:06:57) | BLOCKED | not preregistered in this run; preregistered afterwards and 23 passed at `9f371a0e1` (log only); independent closure of the findings (B2) |
 | WB06 | A4-025, A4-042, A5-002 | `51d8f0b813cc` | 0 | 32 passed in 544.72s (0:09:04) | FAIL | independent closure of the findings (B2) |
 | WB07 | A2-043, A2-049, A4-034, A4-045 | `cf4a7b80c122` | 1 | 1 failed, 56 passed, 1 skipped in 88.66s (0:01:28) | FAIL | `test_harness_01`: runtime tool invoker reference files not classified (qualification gate) |
 | WB08 | (none) | `536729a678d9` | 0 | 44 passed in 11.00s | BLOCKED | independent closure of the findings (B2) |
@@ -53,13 +69,15 @@ Findings are the 51 of `W3_CONSOLIDATED_AUDIT_PACKET.json`. Evidence is at work-
 
 Historical FAIL and BLOCKED verdicts are preserved unchanged.
 
+After the run, #1149 (`b4dff076c`) classified `post_run_governance_binding.py`. The coordinating session reported 71 passed for the P6 and STATE-X gates on `68c858946`; this session did not rerun them, so the WB10 result stands.
+
 ## Blockers for closing EC-17
 
 - B1: the tested revision is on a package branch, not on `development` (squash merge); rerun on a `development` revision before closure.
 - B2: no independent audit of the findings on this revision.
-- B3: red probes WB07, WB09, WB10, WB11 (table above).
-- B7: WB05 has no preregistered command hash; preregister it and rerun.
-- B4: partial W2 items 01, 02, 09, 10, 11, 12.
+- B3: red probes WB07, WB09, WB10, WB11, W2-01, W2-03, W2-04 (tables above).
+- B7: WB05 passed with a preregistered hash only in the stopped run (no results file); W2-08 and W2-10 need widened probes preregistered and run.
+- B4: partial W2 items 01, 02, 03, 04, 08, 09, 10, 11, 12; W2-13 blocked.
 - B5: A4-040 and F-3, held outside EC.
 - B6: negative tests run inside the probes but are not mapped finding by finding.
 
@@ -75,8 +93,10 @@ Owners are vocabulary ids chosen by the area of what is missing; no person is as
 | B3 WB09 | `ARCH-FREEZE` (holds the serving command) |
 | B3 WB10 | `TRACE-X` (restart/resume), `ROADMAP-REPLAY-X` (replay counters) |
 | B3 WB11 | `PDC-X` |
+| B3 W2-01, W2-04 | `QUAL-X` (triage; cause not determined here) |
+| B3 W2-03 | `ARCH-FREEZE` (T-IGX-351-A) |
 | B4 partial W2 items and W2-02 CI wiring | `ARCH-FREEZE` (owns the `WL-*` batches) |
 | B5 A4-040, F-3 | `ARCH-FREEZE` |
 | B6 finding-level negative test map | `QUAL-X` |
-| B7 WB05 preregistration | `QUAL-X` |
+| B7 WB05, W2-08, W2-10 reruns | `QUAL-X` |
 
