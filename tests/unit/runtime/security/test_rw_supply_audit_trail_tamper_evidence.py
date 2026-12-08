@@ -78,8 +78,8 @@ def test_sup_07a_modified_entry_detected(tmp_path: Path) -> None:
     entries = memory._entries
     entries[1] = dataclasses.replace(entries[1], metadata={"index": 99})
     report = _report(memory)
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
+    assert report.intact is False
+    assert report.first_broken_index == 1
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -91,9 +91,9 @@ def test_sup_07a_modified_entry_detected(tmp_path: Path) -> None:
         conn.execute("UPDATE runtime_events SET event_json = ? WHERE id = ?", (json.dumps(data), row_id))
     conn.close()
     report = _report(_evidence_trail(db_path))
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
-    assert getattr(report, "reason") == "entry_digest_mismatch"
+    assert report.intact is False
+    assert report.first_broken_index == 1
+    assert report.reason == "entry_digest_mismatch"
 
 
 def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
@@ -101,8 +101,8 @@ def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
     _append_three(memory)
     del memory._entries[1]
     report = _report(memory)
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
+    assert report.intact is False
+    assert report.first_broken_index == 1
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -112,16 +112,16 @@ def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
         conn.execute("DELETE FROM runtime_events WHERE id = ?", (row_id,))
     conn.close()
     report = _report(_evidence_trail(db_path))
-    assert getattr(report, "intact") is False
-    assert getattr(report, "reason") == "prev_digest_mismatch"
+    assert report.intact is False
+    assert report.reason == "prev_digest_mismatch"
 
 
 def test_sup_07c_clean_chain_verifies(tmp_path: Path) -> None:
     memory = SecurityAuditTrail()
     _append_three(memory)
     report = _report(memory)
-    assert getattr(report, "intact") is True
-    assert getattr(report, "verified_count") == 3
+    assert report.intact is True
+    assert report.verified_count == 3
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -129,15 +129,15 @@ def test_sup_07c_clean_chain_verifies(tmp_path: Path) -> None:
     first = _report(durable)
     restarted = _evidence_trail(db_path)
     second = _report(restarted)
-    assert getattr(first, "intact") is True and getattr(second, "intact") is True
-    assert getattr(first, "verified_count") == 3
-    assert getattr(first, "head_digest") == getattr(second, "head_digest") == restarted.head_digest(_TENANT)
+    assert first.intact is True and second.intact is True
+    assert first.verified_count == 3
+    assert first.head_digest == second.head_digest == restarted.head_digest(_TENANT)
     entries = restarted.list_entries(tenant_id=_TENANT)
     assert entries[0].prev_digest == trail_module.SECURITY_AUDIT_CHAIN_GENESIS
     assert [e.prev_digest for e in entries[1:]] == [e.entry_digest for e in entries[:-1]]
     # A restarted trail continues the stored chain.
     restarted.append(tenant_id=_TENANT, action="action-3", actor_id="operator-1", resource="resource-3")
-    assert getattr(_report(_evidence_trail(db_path)), "verified_count") == 4
+    assert _report(_evidence_trail(db_path)).verified_count == 4
 
 
 # --------------------------------------------------------------------- NT-RW-SUP-17 (F-D6-03)
@@ -190,8 +190,8 @@ def test_sup_07e_stripped_digests_are_not_fully_chained() -> None:
     for index, entry in enumerate(entries):
         entries[index] = dataclasses.replace(entry, prev_digest="", entry_digest="")
     report = _report(memory)
-    assert getattr(report, "verified_count") == 0
-    assert getattr(report, "unchained_count") == 3
+    assert report.verified_count == 0
+    assert report.unchained_count == 3
     assert getattr(report, "fully_chained", True) is False
     assert getattr(_report(_clean_trail()), "fully_chained", False) is True
 

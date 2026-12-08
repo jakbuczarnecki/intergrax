@@ -713,7 +713,7 @@ def test_c02_mutable_json_wrapper_backing_blocked() -> None:
     with pytest.raises(TypeError):
         wrapper["marker"] = {"k": "z"}  # type: ignore[index]
     with pytest.raises(TypeError):
-        setattr(wrapper, "marker", {})
+        wrapper.marker = {}
 
 
 def test_c02_invalid_bundle_digest_rejected_at_construction() -> None:

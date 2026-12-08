@@ -227,13 +227,13 @@ def _enclosing_qualname(tree: ast.Module, lineno: int) -> str:
     best: tuple[int, str] | None = None
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            if node.lineno <= lineno <= getattr(node, "end_lineno", node.lineno):
+            if node.lineno <= lineno <= (node.end_lineno or node.lineno):
                 if best is None or node.lineno >= best[0]:
                     best = (node.lineno, node.name)
         if isinstance(node, ast.ClassDef):
             for item in node.body:
                 if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                    if item.lineno <= lineno <= getattr(item, "end_lineno", item.lineno):
+                    if item.lineno <= lineno <= (item.end_lineno or item.lineno):
                         qual = f"{node.name}.{item.name}"
                         if best is None or item.lineno >= best[0]:
                             best = (item.lineno, qual)
