@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
 from intergrax.applications._shared.wiring import build_application_registry
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.fastapi_core.config import ApiEnvironment
+
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_manifest, build_legal_registry
 from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
@@ -26,6 +28,8 @@ def _dev_settings(**overrides: object) -> LegalBackendSettings:
         allowed_hosts=frozenset(),
         openapi_enabled_override=None,
         session_sqlite_path=None,
+        host_tenant_id="legal-test-tenant",
+        observability_otlp_endpoint="http://127.0.0.1:4317",
     )
     base.update(overrides)
     return LegalBackendSettings(**base)  # type: ignore[arg-type]
@@ -48,6 +52,7 @@ def test_legal_environment_observability_assembly_valid() -> None:
         assert_observability_assembly_valid,
     )
     from intergrax.applications._shared.observability_wiring import wire_application_observability
+
     from legal_application.host.wiring import build_legal_environment_profile
 
     env = build_legal_environment_profile(_dev_settings())
@@ -57,14 +62,22 @@ def test_legal_environment_observability_assembly_valid() -> None:
 
 
 @pytest.mark.no_ci
-def test_build_legal_registry_materializes_default_agent() -> None:
+def test_build_legal_registry_materializes_default_agent(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # Operator-required settings of the strict legal host, with explicit test values.
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    monkeypatch.setenv("INTERGRAX_INTEGRATION_NOTIFICATION_CHANNEL", "log")
     registry = build_legal_registry(_dev_settings())
     assert registry.has("legal-default") or registry.has("legal")
 
 
 @pytest.mark.no_ci
 def test_build_legal_registry_passes_tool_context() -> None:
-    settings = _dev_settings(enable_rag=True, enable_websearch=False)
+    # The legal.contract_review skill needs rag.retrieve and websearch.query; the host enables both explicitly.
+    settings = _dev_settings(enable_rag=True, enable_websearch=True)
     manifest = build_legal_manifest(settings)
     from legal_application.host.tool_wiring import wire_legal_tools
 
@@ -78,6 +91,7 @@ def test_build_legal_registry_passes_tool_context() -> None:
         ctx,
         tool_profile=tool_wiring.profile,
         tool_wiring_context=tool_wiring.wiring_context,
+        skill_profile=manifest.environment.skill_profile,
     )
     registry = build_application_registry(manifest, ctx, composition=composition)
     assert registry.list_agent_ids()

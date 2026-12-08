@@ -17,6 +17,7 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 
 from legal.legal_agent import LegalAgent
+from legal_application.host.host_runtime_composition import resolve_legal_memory_admission_evidence
 from legal_application.host.settings import LegalBackendSettings
 
 
@@ -107,7 +108,13 @@ def build_legal_registry(settings: LegalBackendSettings) -> AgentRegistry:
     env = manifest.environment or build_legal_environment_profile(settings)
     if manifest.environment is None:
         manifest = manifest.model_copy(update={"environment": env})
-    env_wiring = wire_application_environment(manifest, env, settings=settings)
+    env_wiring = wire_application_environment(
+        manifest,
+        env,
+        settings=settings,
+        tenant_id=settings.host_tenant_id.strip() or None,
+        memory_admission_evidence=resolve_legal_memory_admission_evidence(),
+    )
     return build_manifest_development_registry(manifest, env_wiring.build_context)
 
 
