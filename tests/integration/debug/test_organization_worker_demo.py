@@ -87,6 +87,7 @@ def test_organization_worker_demo_slack_intake_hitl_resume(tmp_path):
         assert paused_body["interaction_channel"] == "slack"
         assert paused_body["state"] == TaskState.WAITING_FOR_HUMAN.value
         assert paused_body["resume_token"]
+        assert "POLICY_BLOCKED" not in (paused_body["answer"] or "")
 
         notification = _RecordingNotificationAdapter.messages[-1]
         assert notification.metadata.get("template") == HITL_PAUSE_TEMPLATE_ID
