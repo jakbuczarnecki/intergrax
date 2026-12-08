@@ -1,7 +1,10 @@
 # T-IGX-967-A - Closed-world strict certify: move two shifted disposition keys, retire one by a static import
 
 Mandate: governance/mandates/M-002.yaml
-Implementer session: fc442a9f-cb27-4828-b652-548d0dc7f572
+Implementer session: local_280e3460-8d7c-427e-9028-f6c72195cdba
+
+The work ran as a subagent of that host session (transcript `fc442a9f-cb27-4828-b652-548d0dc7f572`, agent
+`a12d221d3ccc0a140`).
 
 ## Scope
 
@@ -11,6 +14,7 @@ Implementer session: fc442a9f-cb27-4828-b652-548d0dc7f572
   keys move, the verdict `EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1` is unchanged.
 - The seam qualification test imported a fixed module name through a variable: it becomes a static import after the
   install step, and its disposition key is removed. No disposition or disposition kind is added.
+- The test's install step works in a uv environment without `pip` (`uv pip install`, `pip` as fallback).
 
 ## Test contract
 

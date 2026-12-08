@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -89,10 +90,17 @@ _ACME_REFERENCE_VK_PLUGIN_PKG = (
 def _install_acme_reference_vk_plugin_package() -> None:
     module_name = "acme_reference_vk_plugin"
     if importlib.util.find_spec(module_name) is None:
+        uv = shutil.which("uv")  # uv-created environments have no pip
+        installer = (
+            [uv, "pip", "install", "--python", sys.executable]
+            if uv is not None
+            else [sys.executable, "-m", "pip", "install"]
+        )
         subprocess.check_call(
-            [sys.executable, "-m", "pip", "install", str(_ACME_REFERENCE_VK_PLUGIN_PKG), "-q"],
+            [*installer, "--no-deps", str(_ACME_REFERENCE_VK_PLUGIN_PKG)],
             cwd=str(_REPO_ROOT),
         )
+        importlib.invalidate_caches()
     import acme_reference_vk_plugin  # noqa: F401
 
 
@@ -558,6 +566,7 @@ def test_external_discovery_enabled_adds_reference_hooks() -> None:
 
 
 def test_discovery_registry_respects_entry_point_flag() -> None:
+    _install_acme_reference_vk_plugin_package()
     codec = RemoteResourceOpaqueRefCodec.from_signing_key_material(_SIGNING_KEY)
     registry = KnowledgeConnectionRegistry()
     disabled = build_default_remote_resource_discovery_registry(
