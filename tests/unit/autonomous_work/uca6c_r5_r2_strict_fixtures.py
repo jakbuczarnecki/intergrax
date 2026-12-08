@@ -15,17 +15,18 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
-from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.environment_profile.bundles import IsolationBundle
 from intergrax.applications.contracts.environment_profile.sub_profiles import (
     PolicyRulesProfile,
     SandboxProfile,
 )
-from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
+from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.skills.registry import SkillProfile
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,
@@ -77,9 +78,7 @@ def uca6c_strict_tool_dependency_admission_config():
 
 
 def uca6c_strict_sandbox_env_profile() -> ApplicationEnvironmentProfile:
-    profile = ApplicationEnvironmentProfile.lab_defaults(
-        profile_id="uca6c-r5-r2-strict"
-    )
+    profile = ApplicationEnvironmentProfile.lab_defaults(profile_id="uca6c-r5-r2-strict")
     profile = profile.model_copy(update={"execution_mode": ExecutionMode.STRICT})
     reliability = profile.reliability_profile.model_copy(
         update={
@@ -132,11 +131,17 @@ def uca6c_strict_echo_only_worker_manifest() -> ApplicationManifest:
     )
 
 
-def uca6c_strict_worker_registry(manifest: ApplicationManifest) -> AgentRegistryRead:
+def uca6c_strict_worker_registry(
+    manifest: ApplicationManifest,
+    *,
+    skill_profile: SkillProfile | None = None,
+) -> AgentRegistryRead:
+    """Callers passing a skill profile build strict invokers and must close them."""
     ctx = ApplicationBuildContext.for_manifest(manifest, strict_harness=True)
     composition = composition_for_factory_context(
         ctx,
         policy_bundle=RuntimePolicyBundle(),
+        skill_profile=skill_profile,
     )
     return build_application_registry(manifest, ctx, composition=composition)
 
@@ -220,12 +225,11 @@ def uca6c_strict_r6_durable_wiring(
         as_durable_wiring_binding_resolver,
     )
     from intergrax.runtime.sandbox.manager import SandboxSessionManager
-    from testing_support.uca6c_process_restart_durable_document_store import (
-        ProcessRestartQualificationDocumentStore,
-    )
-
     from testing_support.uca6c_memory_task_checkpoint_store import (
         Uca6cMemoryTaskCheckpointStore,
+    )
+    from testing_support.uca6c_process_restart_durable_document_store import (
+        ProcessRestartQualificationDocumentStore,
     )
 
     document_store = ProcessRestartQualificationDocumentStore()
