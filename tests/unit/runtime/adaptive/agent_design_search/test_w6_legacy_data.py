@@ -44,10 +44,10 @@ def _run_as_before(world: _World, patch: pytest.MonkeyPatch, stages: int) -> lis
     def tenant_apply(*, workspace_id: str, **arguments: object) -> object:
         return mutations.commit_apply(**arguments)
 
-    with patch.context() as legacy:
-        legacy.setattr(mutations, "commit_workspace_apply", tenant_apply)
-        legacy.setattr(world.bridge.archive, "append_deployment_state", lambda state: state)
-        legacy.setattr(world.bridge.registrations, "record", lambda entry: None)
+    with patch.context() as legacy_mp:
+        legacy_mp.setattr(mutations, "commit_workspace_apply", tenant_apply)
+        legacy_mp.setattr(world.bridge.archive, "append_deployment_state", lambda state: state)
+        legacy_mp.setattr(world.bridge.registrations, "record", lambda entry: None)
         return [world.promote(stage) for stage in _STAGES[:stages]]
 
 
@@ -142,8 +142,8 @@ async def test_superseded_pending_rollback_is_reconciled(
     activation = _activate(world)
     objective_id = activation.request.objective_id
     record: Callable[[AgentActiveRegistration], None] = world.bridge.registrations.record
-    with monkeypatch.context() as crash:
-        crash.setattr(world.bridge.registrations, "record", _fail)
+    with monkeypatch.context() as crash_mp:
+        crash_mp.setattr(world.bridge.registrations, "record", _fail)
         with pytest.raises(OSError):
             world.rollback(activation)
     assert world.active() == "baseline-v1"
@@ -200,8 +200,8 @@ def _journal_state(world: _World, activation: PromotionOperation) -> PromotionOp
 
 
 def _begin_rollback_without_effect(world: _World, activation: PromotionOperation, patch: pytest.MonkeyPatch) -> None:
-    with patch.context() as crash:
-        crash.setattr(world.bridge.mutation_store, "commit_workspace_rollback", _fail_effect)
+    with patch.context() as crash_mp:
+        crash_mp.setattr(world.bridge.mutation_store, "commit_workspace_rollback", _fail_effect)
         with pytest.raises(OSError):
             world.rollback(activation)
     assert _journal_state(world, activation) is PromotionOperationState.PENDING

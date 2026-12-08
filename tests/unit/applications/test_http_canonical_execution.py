@@ -75,7 +75,7 @@ def _build_research_service(nexus_loop: NexusLoop) -> ResearchRunService:
 async def _invoke_research(service: object) -> object:
     assert isinstance(service, ResearchRunService)
     return await service.run_pipeline(
-        ResearchRunRequestV1(message="http proof"),
+        ResearchRunRequestV1(tenant_id="tenant-1", user_id="user-1", message="http proof"),
         authenticated_principal=None,
     )
 
@@ -109,10 +109,12 @@ async def test_http_root_uses_canonical_execution_facade(case: _HttpExecutionCas
     facade_calls = 0
     original_execute = ExecutionFacade.execute
 
-    async def _spy_execute(self, request, *, options):
+    async def _spy_execute(self, request, *, options, held_root_capacity_permit=None):
         nonlocal facade_calls
         facade_calls += 1
-        return await original_execute(self, request, options=options)
+        return await original_execute(
+            self, request, options=options, held_root_capacity_permit=held_root_capacity_permit
+        )
 
     with patch.object(ExecutionFacade, "execute", _spy_execute):
         with patch(
@@ -152,10 +154,12 @@ async def test_http_request_produces_single_root_execution_invocation(case: _Htt
     facade_calls = 0
     original_facade_execute = ExecutionFacade.execute
 
-    async def _count_facade_execute(self, request, *, options):
+    async def _count_facade_execute(self, request, *, options, held_root_capacity_permit=None):
         nonlocal facade_calls
         facade_calls += 1
-        return await original_facade_execute(self, request, options=options)
+        return await original_facade_execute(
+            self, request, options=options, held_root_capacity_permit=held_root_capacity_permit
+        )
 
     async def _count_router_execute(
         self: StrategyExecutionRouter[TaskExecutionInput, TaskResult, TaskResult],

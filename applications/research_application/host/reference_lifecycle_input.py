@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
+from intergrax.applications._shared.reference_package_release import build_reference_host_packages
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
 from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_activation_request,
@@ -18,6 +21,8 @@ from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def build_research_reference_lifecycle_input(
@@ -36,6 +41,7 @@ def build_research_reference_lifecycle_input(
         env,
         builders=RESEARCH_AGENT_BUILDERS,
         runtime_revision_id=runtime_revision_id,
+        reference_packages=build_reference_host_packages("research", _REPO_ROOT),
         enabled_contract_stems=frozenset(enabled_contract_ids) if enabled_contract_ids else None,
         settings=resolved_settings,
         tenant_id=resolved_settings.host_tenant_id.strip() or None,

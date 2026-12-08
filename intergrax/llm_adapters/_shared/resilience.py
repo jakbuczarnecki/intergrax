@@ -8,9 +8,9 @@ from __future__ import annotations
 import threading
 import time
 from collections import defaultdict
-from dataclasses import dataclass
 from collections.abc import Callable
-from typing import DefaultDict, Optional, TypeVar
+from dataclasses import dataclass
+from typing import TypeVar
 
 from intergrax.contracts.provider_rate_limit import (
     ProviderRateLimitExceededError,
@@ -41,7 +41,7 @@ from intergrax.llm_adapters._shared.retry import (
     compute_provider_retry_delay,
     is_retriable_provider_error,
 )
-from intergrax.runtime.cancellation.coordinator import (
+from intergrax.utils.cooperative_cancellation import (
     CooperativeCancellationAbort,
     cooperative_delay_seconds,
 )
@@ -64,7 +64,7 @@ class _ProviderCircuitState:
 
 
 _lock = threading.Lock()
-_circuit_states: DefaultDict[str, _ProviderCircuitState] = defaultdict(_ProviderCircuitState)
+_circuit_states: defaultdict[str, _ProviderCircuitState] = defaultdict(_ProviderCircuitState)
 _distributed_limiter: object | None = None
 
 
@@ -140,9 +140,7 @@ def _check_circuit(provider: str, config: LLMCallConfig) -> None:
     with _lock:
         st = _circuit_states[key]
         if st.circuit_open_until > now:
-            raise LLMCircuitOpenError(
-                f"LLM circuit open for provider='{provider}' until cooldown elapses."
-            )
+            raise LLMCircuitOpenError(f"LLM circuit open for provider='{provider}' until cooldown elapses.")
 
 
 def _record_success(provider: str) -> None:
@@ -182,9 +180,7 @@ def _should_record_circuit_failure(exc: BaseException) -> bool:
 
 def reset_provider_resilience(provider: str | None = None) -> None:
     """Test helper — clear rate-limit and circuit state."""
-    get_default_local_provider_rate_limit().reset(
-        None if provider is None else _rate_limit_identity(provider)
-    )
+    get_default_local_provider_rate_limit().reset(None if provider is None else _rate_limit_identity(provider))
     with _lock:
         if provider is None:
             _circuit_states.clear()
@@ -196,7 +192,7 @@ def _check_distributed_rate_limit(
     provider: str,
     config: LLMCallConfig,
     *,
-    tenant_id: Optional[str],
+    tenant_id: str | None,
 ) -> None:
     if not config.use_distributed_rate_limit or _distributed_limiter is None:
         return
@@ -216,9 +212,7 @@ def _check_distributed_rate_limit(
         refill_rate_per_second=refill,
     )
     if not result.allowed:
-        raise LLMRateLimitError(
-            f"Distributed LLM rate limit exceeded for tenant='{tenant}' provider='{provider}'."
-        )
+        raise LLMRateLimitError(f"Distributed LLM rate limit exceeded for tenant='{tenant}' provider='{provider}'.")
 
 
 def _acquire_local_rate_limit(provider: str, config: LLMCallConfig) -> None:
@@ -234,13 +228,13 @@ def _acquire_local_rate_limit(provider: str, config: LLMCallConfig) -> None:
         raise LLMRateLimitError(str(exc)) from exc
 
 
-def execute_with_resilience(
+def execute_with_resilience[T](
     fn: Callable[[], T],
     *,
     provider: str,
     config: LLMCallConfig,
     retry_fn: Callable[[Callable[[], T]], T],
-    tenant_id: Optional[str] = None,
+    tenant_id: str | None = None,
     should_abort: Callable[[], bool] | None = None,
 ) -> T:
     """Retry loop with per-attempt budget, rate limit, and circuit breaker."""

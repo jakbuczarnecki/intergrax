@@ -36,7 +36,23 @@ _EXPECTED_ACTION_TYPES = frozenset(
         "source_candidate.attach",
         "knowledge.add_attachments",
         "knowledge.add_sources",
+        "knowledge.connections.list",
+        "knowledge.resources.list",
+        "knowledge.connection.attach",
+        "knowledge.indexed_source.create",
+        "knowledge.capabilities.list",
+        "knowledge.inventory.list",
+        "knowledge.operation.execute",
         "workspace.ask",
+        "citation.inspect",
+        "destructive.confirm",
+        "tenant_connection.providers.list",
+        "tenant_connection.connections.list",
+        "tenant_connection.connection.inspect",
+        "tenant_connection.authorization.begin",
+        "tenant_connection.authorization.complete_manual",
+        "tenant_connection.connection.reconnect",
+        "tenant_connection.connection.revoke",
     }
 )
 
@@ -128,9 +144,7 @@ def _collect_schema_property_names(node: object) -> set[str]:
 @pytest.mark.unit
 def test_draft_models_forbid_extra_fields() -> None:
     with pytest.raises(ValidationError):
-        ConversationInteractionDraft.model_validate(
-            {"actions": [], "clarifications": [], "unexpected": True}
-        )
+        ConversationInteractionDraft.model_validate({"actions": [], "clarifications": [], "unexpected": True})
 
 
 @pytest.mark.unit
@@ -160,9 +174,7 @@ def test_every_canonical_action_has_draft_variant() -> None:
 
 @pytest.mark.unit
 def test_action_discriminators_use_action_type_literals() -> None:
-    draft_action_types = _collect_action_type_literals(
-        ConversationInteractionDraft.model_json_schema()
-    )
+    draft_action_types = _collect_action_type_literals(ConversationInteractionDraft.model_json_schema())
     assert draft_action_types == _EXPECTED_ACTION_TYPES
 
 
@@ -234,9 +246,7 @@ def test_valid_draft_with_sources() -> None:
             KnowledgeAddSourcesDraftAction(
                 action_type="knowledge.add_sources",
                 workspace=NameDraftWorkspaceReference(kind=WorkspaceReferenceKind.name, value="projekty"),
-                sources=(
-                    DraftWebUrlSource(object_type="web_url", value="https://portal.vendor.io"),
-                ),
+                sources=(DraftWebUrlSource(object_type="web_url", value="https://portal.vendor.io"),),
             ),
         ),
     )

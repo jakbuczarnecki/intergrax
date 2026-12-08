@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-import socket
 import threading
 import time
 from dataclasses import dataclass, field
@@ -14,7 +13,6 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications._shared.tool_life_execution_recovery_wiring import (
     wire_tool_life_durable_single_host_execution_recovery,
@@ -33,15 +31,16 @@ from intergrax.tools.providers.http.qualification_composition import (
 )
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils.attribute_access import optional
 from testing_support.builder import build_runtime_state_for_tests, canonical_governed_execution_scope
-from tests.unit.runtime.external_operations.tool_life_x_r4_class_b_http_provider_oracle import (
-    ClassBHttpProviderOracle,
-    class_b_http_handler_for_oracle,
-)
 from tests.qualification.dist_scale_x.p3_strict_host_invoker import (
     _RecordingMseBoundary,
     build_p3_strict_production_invoker_bundle,
     strict_durable_application_environment,
+)
+from tests.unit.runtime.external_operations.tool_life_x_r4_class_b_http_provider_oracle import (
+    ClassBHttpProviderOracle,
+    class_b_http_handler_for_oracle,
 )
 from tests.unit.tools.providers.test_tool_life_x_batch_e_real_infrastructure_adversarial import (
     _allowlist_client,
@@ -74,7 +73,7 @@ class P3StrictHttpStack:
         self.thread.join(timeout=5.0)
         self.invoker.close()
         if self._client is not None:
-            closer = getattr(self._client, "close", None)
+            closer = optional(self._client, "close", None)
             if callable(closer):
                 closer()
 

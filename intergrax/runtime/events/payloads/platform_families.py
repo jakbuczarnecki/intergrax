@@ -8,12 +8,12 @@ from __future__ import annotations
 from enum import Enum
 
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.middleware_hook_action import HookAction
 from intergrax.contracts.middleware_hook_point import HookPoint
 from intergrax.runtime.events.payloads.base import RuntimeEventPayload
-from intergrax.runtime.hooks.hook_context import HookAction
 
 
-class PlatformHookViolationKind(str, Enum):
+class PlatformHookViolationKind(str, Enum):  # noqa: UP042 - keep str() output unchanged
     """How the hook runtime guard classified the violation."""
 
     TIMEOUT = "timeout"
