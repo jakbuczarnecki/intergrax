@@ -21,6 +21,7 @@ from intergrax.applications.contracts.graph_spec import (
     GraphEdge,
     GraphNode,
 )
+from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
 from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.notification_channel.log.manifest import (
@@ -166,7 +167,9 @@ def build_local_workspace_environment_profile(
             "dependency_concurrency_admission": build_reference_host_tool_dependency_concurrency_admission(
                 profile.tool_profile,
                 max_concurrent_calls=REFERENCE_STRICT_PRODUCT_TOOL_MAX_CONCURRENT_CALLS,
-            )
+            ),
+            # The host also composes a task checkpoint store; terminal authority stays on the document store.
+            "execution_terminal_persistence_provider": ExecutionTerminalPersistenceProvider.DOCUMENT_STORE,
         }
     )
     profile.observability_profile.otel_enabled = True

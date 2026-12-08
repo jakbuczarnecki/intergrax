@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import fields, is_dataclass
 from datetime import UTC, datetime, timedelta
-from typing import get_args, get_origin
+from typing import get_origin
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_run_id, mint_task_id
+from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
     STRATEGY_ID,
     DeterministicProblemGroupingStrategy,
@@ -19,27 +19,21 @@ from intergrax.runtime.diagnostics.diagnostic_assessment import (
     DiagnosticAssessmentIntegrityError,
 )
 from intergrax.runtime.diagnostics.diagnostic_orchestration_models import (
+    MAX_DIAGNOSTIC_ORCHESTRATION_EXECUTIONS,
     DiagnosticExecutionScope,
     DiagnosticOrchestrationIntegrityError,
     DiagnosticOrchestrationRequest,
     DiagnosticOrchestrationResult,
-    MAX_DIAGNOSTIC_ORCHESTRATION_EXECUTIONS,
 )
 from intergrax.runtime.diagnostics.diagnostic_orchestrator import DiagnosticOrchestrator
 from intergrax.runtime.diagnostics.diagnostic_problem_grouping_feature_projector import (
     DiagnosticProblemGroupingFeatureProjector,
 )
-from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
-from intergrax.runtime.observability.reconstruction import (
-    ExecutionReconstructionIntegrityError,
-    ExecutionReconstructor,
-    RuntimeHistoryCompleteness,
-)
 from intergrax.runtime.diagnostics.in_memory_problem_persistence import (
     InMemoryProblemPersistence,
 )
-from intergrax.runtime.diagnostics.persistence_conformance import query_all_problems_for_tenant
 from intergrax.runtime.diagnostics.lifecycle_analysis import LifecycleAnomalyAnalyzer
+from intergrax.runtime.diagnostics.persistence_conformance import query_all_problems_for_tenant
 from intergrax.runtime.diagnostics.problem_grouping import (
     ProblemGroupingEngine,
     ProblemGroupingIntegrityError,
@@ -55,16 +49,22 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
-from testing_support.runtime.diagnostics.problem_persistence_test_support import (
-    document_store_occurrence_persistence_for_tests,
-    in_memory_document_store_for_problem_tests,
-    lifecycle_engine_for_tests,
-)
 from intergrax.runtime.observability.problem_signal import (
     PROBLEM_KIND_PLATFORM_TOOL_FAILURE,
     PROBLEM_SEVERITY_ERROR,
     PROBLEM_SOURCE_LAYER_TOOL,
     PlatformProblemSignal,
+)
+from intergrax.runtime.observability.reconstruction import (
+    ExecutionReconstructionIntegrityError,
+    ExecutionReconstructor,
+    RuntimeHistoryCompleteness,
+)
+from intergrax.utils.attribute_access import optional
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_occurrence_persistence_for_tests,
+    in_memory_document_store_for_problem_tests,
+    lifecycle_engine_for_tests,
 )
 
 pytestmark = pytest.mark.unit
@@ -202,7 +202,7 @@ def _collect_forbidden_field_names(value: object, *, seen: set[int]) -> set[str]
         for field in fields(value):
             if field.name in _FORBIDDEN_FIELD_NAMES:
                 found.add(field.name)
-            found.update(_collect_forbidden_field_names(getattr(value, field.name), seen=seen))
+            found.update(_collect_forbidden_field_names(optional(value, field.name), seen=seen))
         return found
 
     origin = get_origin(value)
@@ -351,9 +351,7 @@ def test_execution_results_preserve_request_order() -> None:
         ),
     )
 
-    returned_pairs = [
-        (analysis.task_id, analysis.run_id) for analysis in result.execution_results
-    ]
+    returned_pairs = [(analysis.task_id, analysis.run_id) for analysis in result.execution_results]
     assert returned_pairs == [
         (task_c, run_c),
         (task_a, run_a),
@@ -522,10 +520,7 @@ def test_incomplete_history_orchestration_still_succeeds() -> None:
 
     result = orchestrator.run(_request(_scope(task_id, run_id)))
 
-    assert (
-        result.execution_results[0].runtime_history_completeness
-        is RuntimeHistoryCompleteness.TRUNCATED
-    )
+    assert result.execution_results[0].runtime_history_completeness is RuntimeHistoryCompleteness.TRUNCATED
     assert result.execution_results[0].assessment.has_limitations
 
 
@@ -591,7 +586,7 @@ def test_production_grouping_strategy_count_remains_one() -> None:
 
 
 def test_reconstruction_structural_failure_fails_orchestration() -> None:
-    runtime_store = InMemoryRuntimeEventStore()
+    runtime_store = InMemoryRuntimeEventStore()  # noqa: F841
     reconstructor = MagicMock(spec=ExecutionReconstructionReader)
     reconstructor.reconstruct_execution.side_effect = ExecutionReconstructionIntegrityError(
         "forced reconstruction failure",
@@ -614,10 +609,7 @@ def test_reconstruction_structural_failure_fails_orchestration() -> None:
 
 def test_max_execution_scope_validation() -> None:
     orchestrator, _, _, _ = _build_orchestrator()
-    scopes = tuple(
-        _scope(mint_task_id(), mint_run_id())
-        for _ in range(MAX_DIAGNOSTIC_ORCHESTRATION_EXECUTIONS + 1)
-    )
+    scopes = tuple(_scope(mint_task_id(), mint_run_id()) for _ in range(MAX_DIAGNOSTIC_ORCHESTRATION_EXECUTIONS + 1))
 
     with pytest.raises(DiagnosticOrchestrationIntegrityError):
         orchestrator.run(_request(*scopes))

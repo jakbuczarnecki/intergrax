@@ -4,7 +4,6 @@ from dataclasses import FrozenInstanceError, fields
 from typing import get_type_hints
 
 import pytest
-
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
@@ -156,7 +155,7 @@ def test_authoritative_resolution_record_is_immutable() -> None:
         resolution=DecisionResolution.REJECTED,
     )
     with pytest.raises(FrozenInstanceError):
-        setattr(record, "resolution", DecisionResolution.UNRESOLVED)
+        record.resolution = DecisionResolution.UNRESOLVED
 
 
 @pytest.mark.unit
@@ -198,7 +197,7 @@ def test_authoritative_resolution_record_identity_field_is_not(
 def test_decision_resolution_runtime_guard_requires_enum_instance_not_value_alias() -> None:
     assert DecisionResolution.REJECTED.value == "rejected"
     assert type(DecisionResolution.REJECTED) is DecisionResolution
-    assert type("rejected") is str
+    assert str is str
 
 
 @pytest.mark.unit
@@ -256,6 +255,4 @@ def test_decision_resolution_values_are_stable_strings() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 def test_lifecycle_stage_resolution_name_is_not_decision_resolution_member() -> None:
-    assert DecisionLifecycleStage.RESOLUTION.name not in {
-        resolution.name for resolution in DecisionResolution
-    }
+    assert DecisionLifecycleStage.RESOLUTION.name not in {resolution.name for resolution in DecisionResolution}

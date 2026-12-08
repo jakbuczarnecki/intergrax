@@ -77,6 +77,7 @@ from intergrax.runtime.events.stores.validating_runtime_event_store import (
     ValidatingRuntimeEventPersistence,
 )
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY, validate_schema_version
+from intergrax.utils.attribute_access import optional
 
 _QUALIFICATION_PREFIX: Final = "tests/qualification/compat_x/"
 _COMPAT_X_ARCH_POLICY: Final = "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
@@ -486,13 +487,13 @@ def _enclosing_qualname(tree: ast.Module, lineno: int) -> str:
     best: tuple[int, str] | None = None
     for node in ast.walk(tree):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            if node.lineno <= lineno <= getattr(node, "end_lineno", node.lineno):
+            if node.lineno <= lineno <= (node.end_lineno or node.lineno):
                 if best is None or node.lineno >= best[0]:
                     best = (node.lineno, node.name)
         if isinstance(node, ast.ClassDef):
             for item in node.body:
                 if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef):
-                    if item.lineno <= lineno <= getattr(item, "end_lineno", item.lineno):
+                    if item.lineno <= lineno <= (item.end_lineno or item.lineno):
                         qual = f"{node.name}.{item.name}"
                         if best is None or item.lineno >= best[0]:
                             best = (item.lineno, qual)
@@ -824,7 +825,7 @@ def detect_raw_runtime_event_persistence_without_validator(
         return ()
     if isinstance(persistence, ValidatingRuntimeEventPersistence):
         return ()
-    append = getattr(persistence, "append", None)
+    append = optional(persistence, "append", None)
     if callable(append):
         return ("raw RuntimeEventPersistence without ValidatingRuntimeEventPersistence",)
     return ()
@@ -905,9 +906,9 @@ def validate_payload_version_inventory_consistency(
     for family in inv.payload_families:
         for version in family.versions:
             payload_type = version.payload_type
-            if not getattr(payload_type, "schema_id", None):
+            if not optional(payload_type, "schema_id", None):
                 violations.append(f"missing schema_id on {payload_type.__name__}")
-            class_version = getattr(payload_type, "schema_version", None)
+            class_version = optional(payload_type, "schema_version", None)
             if type(class_version) is not int:
                 violations.append(f"missing or non-int schema_version on {payload_type.__name__}")
             elif version.payload_schema_version != class_version:

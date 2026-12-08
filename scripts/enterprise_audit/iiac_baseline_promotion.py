@@ -104,8 +104,10 @@ def git_blob_reader(repo_root: Path) -> BlobReader:
     root = repo_root.resolve()
 
     def _read(sha: str, rel: str) -> str | None:
+        # ``cat-file``, not ``show``: ``show`` first stats the argument as a file name, which fails on Windows when
+        # ``<root>/<sha>:<path>`` exceeds MAX_PATH and made a published record look absent.
         completed = subprocess.run(
-            ["git", "-C", str(root), "show", f"{sha}:{rel}"],
+            ["git", "-C", str(root), "cat-file", "blob", f"{sha}:{rel}"],
             capture_output=True,
             check=False,
         )

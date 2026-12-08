@@ -32,7 +32,8 @@ def assert_revision_packages_trust_admissible(
 ) -> None:
     """Fail closed when an enabled package of ``revision`` is no longer admissible.
 
-    An enabled entry without an installation or without a trust record is a denial.
+    An enabled entry without an installation or without a trust record is a denial, and so is
+    an installation whose package digest is missing or differs from the roster entry's digest.
     """
     roster = roster_authority.require_for_revision(revision)
     for entry in roster.entries:
@@ -47,6 +48,17 @@ def assert_revision_packages_trust_admissible(
             raise AgentPackageTrustError(
                 "enabled roster entry lacks an installation trust record",
                 reason_code=AgentPackageTrustReasonCode.MISSING_REQUIRED_EVIDENCE.value,
+            )
+        installed_digest = installation.package_identity.package_digest
+        if not entry.package_digest or not installed_digest:
+            raise AgentPackageTrustError(
+                "enabled roster entry or its installation record lacks a package digest",
+                reason_code=AgentPackageTrustReasonCode.MISSING_PACKAGE_DIGEST_EVIDENCE.value,
+            )
+        if entry.package_digest != installed_digest:
+            raise AgentPackageTrustError(
+                "enabled roster entry package digest does not match the installation record",
+                reason_code=AgentPackageTrustReasonCode.PACKAGE_DIGEST_MISMATCH.value,
             )
         coordinator.assert_install_admission(
             trust_record=installation.trust_record,

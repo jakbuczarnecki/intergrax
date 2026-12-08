@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.governance.strategy.catalog import (
     GR10_ORCHESTRATION_CAPABILITY_SEMANTICS,
     GR10_ORCHESTRATION_GOVERNANCE_EVIDENCE_INVENTORY,
@@ -21,35 +20,17 @@ from tests.qualification.governance.strategy.catalog import (
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_MSE_AUTH = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "policy"
-    / "meaningful_side_effect_authorization.py"
-)
+_MSE_AUTH = _REPO_ROOT / "intergrax" / "runtime" / "policy" / "meaningful_side_effect_authorization.py"
 _ORCH_EVIDENCE_COMPOSITION = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "governance"
-    / "orchestration_governance_evidence_composition.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "governance" / "orchestration_governance_evidence_composition.py"
 )
 _PRODUCTION_MSE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "governance"
-    / "orchestration_decision_bound_effect_composition.py"
+    _REPO_ROOT / "intergrax" / "runtime" / "governance" / "orchestration_decision_bound_effect_composition.py"
 )
 
 
 def test_gr10_r14_orchestration_governance_evidence_qualified() -> None:
-    row = next(
-        row
-        for row in GR10_ORCHESTRATION_CAPABILITY_SEMANTICS
-        if row.capability == "Governance Evidence"
-    )
+    row = next(row for row in GR10_ORCHESTRATION_CAPABILITY_SEMANTICS if row.capability == "Governance Evidence")
     assert row.coverage is Gr10CoverageStatus.QUALIFIED
     assert gr10_matrix_orchestration_status("Governance Evidence") is Gr10CoverageStatus.QUALIFIED
 
@@ -76,7 +57,7 @@ def test_gr10_r14_mse_records_via_canonical_builder_ast() -> None:
     tree = ast.parse(source, filename=str(_MSE_AUTH))
     assert not any(
         isinstance(node, ast.Call)
-        and isinstance(getattr(node.func, "id", None), str)
+        and isinstance((node.func.id if isinstance(node.func, ast.Name) else None), str)
         and node.func.id == "dict"
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)

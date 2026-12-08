@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.fastapi_core.context import get_request_context
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.interactions.errors import HostNotAcceptingWorkError
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -25,9 +26,9 @@ class LocalWorkspaceRunService:
     runtime_event_persistence: RuntimeEventPersistence | None = None
 
     async def run_task(self, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
+        """Run ``body``; its identity fields are trusted, so HTTP callers bind them first."""
         metadata = dict(body.metadata)
-        if "tenant_id" not in metadata:
-            metadata["tenant_id"] = body.tenant_id
+        metadata["tenant_id"] = body.tenant_id
         task = Task(
             tenant_id=body.tenant_id,
             user_id=body.user_id,
@@ -70,6 +71,39 @@ class LocalWorkspaceRunService:
         )
 
 
+def bind_run_request_identity(
+    request: Request,
+    body: LocalWorkspaceRunRequestV1,
+    *,
+    host_bound_tenant_id: str | None,
+    require_authenticated_principal: bool,
+) -> LocalWorkspaceRunRequestV1:
+    """Bind the run to the authenticated tenant, else to the strict host tenant (W-19).
+
+    The body may only agree with that authority. A laboratory host without either keeps
+    the tenant the body names.
+    """
+    try:
+        context = get_request_context(request)
+    except (AttributeError, RuntimeError):
+        context = None  # no request context middleware, so no verified principal
+    verified_tenant = ((context.tenant_id if context else None) or "").strip()
+    if require_authenticated_principal and not verified_tenant:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authenticated_principal_required",
+        )
+    tenant_id = verified_tenant or host_bound_tenant_id or body.tenant_id
+    for asserted in (body.tenant_id, body.metadata.get("tenant_id", tenant_id)):
+        if asserted != tenant_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="tenant_id_conflicts_with_authority",
+            )
+    verified_user = ((context.user_id if context else None) or "").strip()
+    return body.model_copy(update={"user_id": verified_user or body.user_id})
+
+
 def mount_local_workspace_routes(
     app: FastAPI,
     *,
@@ -78,6 +112,8 @@ def mount_local_workspace_routes(
     runtime_event_persistence: RuntimeEventPersistence | None = None,
     prefix: str = "/v1/local_workspace",
     default_agent_id: str = "local_search",
+    host_bound_tenant_id: str | None = None,
+    require_authenticated_principal: bool = False,
 ) -> LocalWorkspaceRunService:
     service = LocalWorkspaceRunService(
         task_executor=task_executor,
@@ -87,8 +123,15 @@ def mount_local_workspace_routes(
     router = APIRouter(prefix=prefix, tags=["local_workspace"])
 
     @router.post("/run", response_model=LocalWorkspaceRunResponseV1)
-    async def run_agent(body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
-        return await service.run_task(body)
+    async def run_agent(request: Request, body: LocalWorkspaceRunRequestV1) -> LocalWorkspaceRunResponseV1:
+        return await service.run_task(
+            bind_run_request_identity(
+                request,
+                body,
+                host_bound_tenant_id=host_bound_tenant_id,
+                require_authenticated_principal=require_authenticated_principal,
+            )
+        )
 
     @router.get("/agents")
     async def list_agents() -> dict[str, list[dict[str, object]]]:

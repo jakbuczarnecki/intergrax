@@ -238,11 +238,20 @@ async def _run_guarded_worker_bootstrap(
     worker = wiring.worker
     if not isinstance(worker, BlockingBackgroundWorker):
         raise TypeError("background worker wiring returned an invalid worker type")
+
+    def _start_worker() -> None:
+        # worker.start() blocks while the worker consumes; retention is scheduled for that lifetime.
+        try:
+            wiring.retention_schedule.start()
+            worker.start()
+        finally:
+            wiring.retention_schedule.close()
+
     await run_guarded_hosted_process_bootstrap(
         context=bootstrap_context,
         phase=HostedProcessBootstrapPhase.STARTUP,
         event_publisher=event_publisher,
-        bootstrap=worker.start,
+        bootstrap=_start_worker,
     )
     return wiring
 

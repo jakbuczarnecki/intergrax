@@ -32,6 +32,7 @@ from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.llm_adapters.registry.profile import LLMProfile
 from intergrax.llm_adapters.registry.registration_contract import LLMProviderNotConfiguredError
 from intergrax.runtime.wiring.llm_resolver import resolve_llm_adapter
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d1 import _d1_harness as h
 from tests.qualification.pdc_x.xd._support import REPO_ROOT, build_sqlite_agent_stack
 
@@ -176,7 +177,7 @@ def test_xd01_capability_mismatch_fails_closed_before_any_provider_call() -> Non
     # Even without a preflight the provider call itself is refused, never silently downgraded.
     with pytest.raises(LLMCapabilityMismatchError):
         list(plain.stream_with_tools(USER, _TOOLS))
-    assert getattr(plain, "calls", []) == [], "no provider method was invoked"
+    assert optional(plain, "calls", []) == [], "no provider method was invoked"
     assert [e.is_final for e in rich.stream_with_tools(USER, _TOOLS)] == [True]
 
 
@@ -199,6 +200,9 @@ def test_xd01_required_model_capabilities_are_checked_at_composition_time() -> N
             if "require_capabilities" not in text:
                 continue
             for node in ast.walk(ast.parse(text)):
-                if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "require_capabilities":
+                if (
+                    isinstance(node, ast.Call)
+                    and (node.func.attr if isinstance(node.func, ast.Attribute) else "") == "require_capabilities"
+                ):
                     callers.append(path.relative_to(REPO_ROOT).as_posix())
     assert callers, "no production module calls LLMAdapterRegistry.require_capabilities"

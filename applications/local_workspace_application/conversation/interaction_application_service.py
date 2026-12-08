@@ -10,20 +10,31 @@ import hashlib
 import inspect
 import logging
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from collections.abc import Callable, Sequence
 from typing import Any, Protocol, cast
-
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from intergrax.integrations.contracts.conversation_channel import (
     ConversationAttachmentReference,
 )
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from local_workspace_application.conversation.conversation_ingress_bootstrap import (
+    ConversationIngressBootstrapService,
+    pre_workspace_placeholder_id,
+)
+from local_workspace_application.conversation.conversation_setup_onboarding import (
+    ConversationSetupOnboardingPresenter,
+)
+from local_workspace_application.conversation.conversation_thread_memory_service import (
+    ConversationThreadMemoryService,
+    ConversationThreadMemoryServiceError,
+)
 from local_workspace_application.conversation.interaction_event_receipt import (
+    ConversationEventMemoryStatus,
     ConversationEventReceipt,
     ConversationEventReceiptError,
-    ConversationEventMemoryStatus,
     ConversationEventReceiptStatus,
     ConversationInteractionEventReceiptRepository,
 )
@@ -37,6 +48,11 @@ from local_workspace_application.conversation.interaction_execution_models impor
 from local_workspace_application.conversation.interaction_executor import (
     ConversationInteractionExecutor,
 )
+from local_workspace_application.conversation.interaction_memory_policy import (
+    ConversationDurableMemoryPolicyV1,
+    resolve_durable_thread_memory_user_text,
+    resolve_interaction_durable_memory_policy,
+)
 from local_workspace_application.conversation.interaction_models import (
     ConversationInteractionPlan,
     ConversationPlanningAttachment,
@@ -47,28 +63,19 @@ from local_workspace_application.conversation.interaction_models import (
     KnowledgeAddAttachmentsPlannedAction,
     WorkspaceAskPlannedAction,
 )
-from local_workspace_application.conversation.interaction_memory_policy import (
-    ConversationDurableMemoryPolicyV1,
-    resolve_durable_thread_memory_user_text,
-    resolve_interaction_durable_memory_policy,
-)
 from local_workspace_application.conversation.interaction_planner import (
     ConversationInteractionPlanner,
     ConversationPlanningError,
 )
-from local_workspace_application.conversation.conversation_ingress_bootstrap import (
-    ConversationIngressBootstrapService,
-    pre_workspace_placeholder_id,
-)
-from local_workspace_application.conversation.conversation_setup_onboarding import (
-    ConversationSetupOnboardingPresenter,
-)
 from local_workspace_application.conversation.interaction_response_renderer import (
     ConversationInteractionResponseRenderer,
 )
-from local_workspace_application.conversation.conversation_thread_memory_service import (
-    ConversationThreadMemoryService,
-    ConversationThreadMemoryServiceError,
+from local_workspace_application.workspaces.conversation_citation_context_service import (
+    ConversationCitationContextError,
+    ConversationCitationContextService,
+)
+from local_workspace_application.workspaces.conversation_connection_auth_context_service import (
+    ConversationConnectionAuthContextService,
 )
 from local_workspace_application.workspaces.conversation_context_execution import (
     ConversationExecutionContextError,
@@ -82,23 +89,16 @@ from local_workspace_application.workspaces.conversation_context_models import (
     ConversationProductCapability,
     ResolvedConversationWorkspaceContextV1,
 )
-from local_workspace_application.workspaces.workspace_setup_snapshot_service import (
-    WorkspaceSetupSnapshotService,
-    WorkspaceSetupSnapshotV1,
-)
-from local_workspace_application.workspaces.conversation_citation_context_service import (
-    ConversationCitationContextError,
-    ConversationCitationContextService,
-)
-from local_workspace_application.workspaces.conversation_connection_auth_context_service import (
-    ConversationConnectionAuthContextService,
+from local_workspace_application.workspaces.conversation_context_resolution import (
+    ConversationContextResolutionError,
+    ConversationContextResolver,
 )
 from local_workspace_application.workspaces.knowledge_plugin_configuration_service import (
     KnowledgePluginConfigurationService,
 )
-from local_workspace_application.workspaces.conversation_context_resolution import (
-    ConversationContextResolutionError,
-    ConversationContextResolver,
+from local_workspace_application.workspaces.workspace_setup_snapshot_service import (
+    WorkspaceSetupSnapshotService,
+    WorkspaceSetupSnapshotV1,
 )
 
 logger = logging.getLogger(__name__)
@@ -199,15 +199,13 @@ class ConversationInteractionApplicationService:
         self._ingress_bootstrap = ingress_bootstrap_service
         self._setup_snapshot = setup_snapshot_service
         self._setup_onboarding = setup_onboarding_presenter or (
-            ConversationSetupOnboardingPresenter()
-            if setup_snapshot_service is not None
-            else None
+            ConversationSetupOnboardingPresenter() if setup_snapshot_service is not None else None
         )
         self._citation_context = citation_context_service
         self._clock = clock or (lambda: datetime.now(UTC))
         self._configured_personal_capabilities = personal_allowed_capabilities
-        self._attachment_registry: contextvars.ContextVar[dict[str, object]] = (
-            contextvars.ContextVar("lkw_conversation_attachment_registry", default={})
+        self._attachment_registry: contextvars.ContextVar[dict[str, object]] = contextvars.ContextVar(
+            "lkw_conversation_attachment_registry", default={}
         )
 
     async def handle(
@@ -317,17 +315,11 @@ class ConversationInteractionApplicationService:
             )
 
         try:
-            plan = await _maybe_await(
-                self._planner.plan(planning_request, run_id=execution_id)
-            )
+            plan = await _maybe_await(self._planner.plan(planning_request, run_id=execution_id))
             if not isinstance(plan, ConversationInteractionPlan):
                 raise TypeError("invalid conversation plan")
         except ConversationPlanningError as exc:
-            code = (
-                "conversation_plan_invalid"
-                if "invalid_output" in exc.code.value
-                else "conversation_planning_failed"
-            )
+            code = "conversation_plan_invalid" if "invalid_output" in exc.code.value else "conversation_planning_failed"
             return self._finish_failure(
                 command=command,
                 receipt=receipt,
@@ -355,12 +347,9 @@ class ConversationInteractionApplicationService:
             if any(isinstance(action, WorkspaceAskPlannedAction) for action in plan.actions)
             else None
         )
-        if (
-            setup_snapshot is not None
-            and self._should_gate_planned_ask(
-                plan=plan,
-                snapshot=setup_snapshot,
-            )
+        if setup_snapshot is not None and self._should_gate_planned_ask(
+            plan=plan,
+            snapshot=setup_snapshot,
         ):
             return self._finish_text_response(
                 command=command,
@@ -369,6 +358,7 @@ class ConversationInteractionApplicationService:
                 response_text=self._setup_onboarding.render_ask_blocked(setup_snapshot),
                 execution_context=execution_context,
                 memory_policy=memory_policy,
+                setup_snapshot=setup_snapshot,
             )
 
         registry = {}
@@ -432,16 +422,12 @@ class ConversationInteractionApplicationService:
         receipt: ConversationEventReceipt,
         execution_id: str,
     ) -> ConversationInteractionApplicationResult:
-        workspaces = await _maybe_await(
-            self._workspace_service.list_workspaces(tenant_id=command.tenant_id)
-        )
+        workspaces = await _maybe_await(self._workspace_service.list_workspaces(tenant_id=command.tenant_id))
         workspaces = cast(Sequence[Any], workspaces)
 
         if command.attachments:
             welcome = self._render_welcome(workspaces)
-            response = (
-                f"{welcome}\n\nSelect or create a workspace before sending file attachments."
-            )
+            response = f"{welcome}\n\nSelect or create a workspace before sending file attachments."
             return self._finish_text_response(
                 command=command,
                 receipt=receipt,
@@ -496,9 +482,7 @@ class ConversationInteractionApplicationService:
             )
 
         try:
-            plan = await _maybe_await(
-                self._planner.plan(planning_request, run_id=execution_id)
-            )
+            plan = await _maybe_await(self._planner.plan(planning_request, run_id=execution_id))
             if not isinstance(plan, ConversationInteractionPlan):
                 raise TypeError("invalid conversation plan")
         except Exception:  # noqa: BLE001
@@ -594,9 +578,7 @@ class ConversationInteractionApplicationService:
     def _render_welcome(self, workspaces: Sequence[Any]) -> str:
         if self._setup_onboarding is not None:
             return self._setup_onboarding.render_welcome(workspaces)
-        return (
-            "Welcome to LKW. Create or select a workspace to start adding knowledge."
-        )
+        return "Welcome to LKW. Create or select a workspace to start adding knowledge."
 
     def _should_gate_planned_ask(
         self,
@@ -690,9 +672,7 @@ class ConversationInteractionApplicationService:
     ) -> None:
         if self._citation_context is None:
             return
-        workspace_id = (
-            execution_result.active_workspace_id or execution_context.workspace_id
-        ).strip()
+        workspace_id = (execution_result.active_workspace_id or execution_context.workspace_id).strip()
         if not workspace_id:
             return
         for item in execution_result.action_results:
@@ -751,6 +731,7 @@ class ConversationInteractionApplicationService:
         response_text: str,
         execution_context: ConversationExecutionContextV1 | None = None,
         memory_policy: ConversationDurableMemoryPolicyV1 | None = None,
+        setup_snapshot: WorkspaceSetupSnapshotV1 | None = None,
     ) -> ConversationInteractionApplicationResult:
         result = _failure_result(
             execution_id=execution_id,
@@ -763,6 +744,7 @@ class ConversationInteractionApplicationService:
             receipt=receipt,
             execution_result=result,
             response_text=response_text,
+            setup_snapshot=setup_snapshot,
             memory_policy=memory_policy,
         )
 
@@ -789,17 +771,13 @@ class ConversationInteractionApplicationService:
         command: ConversationInteractionApplicationCommand,
     ) -> ConversationExecutionContextV1:
         if command.ingress.observed_audience is not ConversationObservedAudience.PERSONAL:
-            raise ConversationContextResolutionError(
-                "AUDIENCE_NOT_SUPPORTED"
-            )
+            raise ConversationContextResolutionError("AUDIENCE_NOT_SUPPORTED")
         resolved = self._context_resolver.resolve(
             tenant_id=command.tenant_id,
             ingress=command.ingress,
         )
         if resolved.audience_mode.value != ConversationObservedAudience.PERSONAL.value:
-            raise ConversationContextResolutionError(
-                "AUDIENCE_NOT_SUPPORTED"
-            )
+            raise ConversationContextResolutionError("AUDIENCE_NOT_SUPPORTED")
         return build_conversation_execution_context(
             resolved=resolved,
             personal_allowed_capabilities=self._personal_allowed_capabilities,
@@ -819,9 +797,7 @@ class ConversationInteractionApplicationService:
         execution_context: ConversationExecutionContextV1,
         recent_turns: tuple[ConversationPlanningTurn, ...] = (),
     ) -> ConversationPlanningRequest:
-        raw_workspaces = self._workspace_service.list_workspaces(
-            tenant_id=command.tenant_id
-        )
+        raw_workspaces = self._workspace_service.list_workspaces(tenant_id=command.tenant_id)
         workspaces = cast(Sequence[Any], await _maybe_await(raw_workspaces))
         planning_workspaces = tuple(
             ConversationPlanningWorkspace(
@@ -857,11 +833,9 @@ class ConversationInteractionApplicationService:
 
         knowledge_plugin_configuration = None
         if self._knowledge_plugin_configuration is not None:
-            knowledge_plugin_configuration = (
-                await self._knowledge_plugin_configuration.get_configuration_snapshot(
-                    tenant_id=command.tenant_id,
-                    execution_context=execution_context,
-                )
+            knowledge_plugin_configuration = await self._knowledge_plugin_configuration.get_configuration_snapshot(
+                tenant_id=command.tenant_id,
+                execution_context=execution_context,
             )
 
         tenant_connection_inventory = None
@@ -904,11 +878,7 @@ class ConversationInteractionApplicationService:
             if isinstance(action, KnowledgeAddAttachmentsPlannedAction)
             for attachment_id in action.attachment_ids
         }
-        references = {
-            item.attachment_id: item
-            for item in command.attachments
-            if item.attachment_id in requested_ids
-        }
+        references = {item.attachment_id: item for item in command.attachments if item.attachment_id in requested_ids}
         for attachment_id in sorted(requested_ids):
             reference = references.get(attachment_id)
             if reference is None:
@@ -941,11 +911,7 @@ class ConversationInteractionApplicationService:
             except Exception:  # noqa: BLE001 - safe response boundary
                 logger.warning("conversation response renderer failed")
                 response_text = "I could not prepare a safe response. Please try again."
-        if (
-            command is not None
-            and execution_context is not None
-            and self._setup_onboarding is not None
-        ):
+        if command is not None and execution_context is not None and self._setup_onboarding is not None:
             response_text = self._append_setup_guidance(
                 response_text=response_text,
                 tenant_id=command.tenant_id,
@@ -957,11 +923,7 @@ class ConversationInteractionApplicationService:
                 execution_context=execution_context,
                 execution_result=execution_result,
             )
-        memory_required = (
-            self._thread_memory is not None
-            and command is not None
-            and execution_context is not None
-        )
+        memory_required = self._thread_memory is not None and command is not None and execution_context is not None
         durable_user_memory_text: str | None = None
         if memory_required and command is not None:
             durable_user_memory_text = resolve_durable_thread_memory_user_text(
@@ -1039,21 +1001,15 @@ class ConversationInteractionApplicationService:
             }
             and safe_response
         ):
-            if (
-                self._thread_memory is not None
-                and receipt.memory_status
-                in {
-                    ConversationEventMemoryStatus.PENDING,
-                    ConversationEventMemoryStatus.FAILED,
-                }
-            ):
+            if self._thread_memory is not None and receipt.memory_status in {
+                ConversationEventMemoryStatus.PENDING,
+                ConversationEventMemoryStatus.FAILED,
+            }:
                 try:
                     execution_context = self._resolve_context(command)
                     safe_memory = receipt.safe_user_memory_text
                     if safe_memory is None or not safe_memory.strip():
-                        raise ConversationThreadMemoryServiceError(
-                            "conversation_thread_memory_text_missing"
-                        )
+                        raise ConversationThreadMemoryServiceError("conversation_thread_memory_text_missing")
                     user_created_at = self._clock()
                     assistant_created_at = max(self._clock(), user_created_at)
                     appended = self._thread_memory.append_exchange(

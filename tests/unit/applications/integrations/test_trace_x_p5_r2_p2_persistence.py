@@ -351,7 +351,7 @@ def _pin_configured(
     subject: IntegrationConfigurationSubject,
     provenance: ExecutionIntegrationConfigurationProvenance,
 ) -> None:
-    pin = getattr(store, "pin")
+    pin = store.pin
     pin(
         subject=subject,
         provenance=provenance,

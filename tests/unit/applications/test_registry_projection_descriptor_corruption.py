@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.registry_projection import (
     InMemoryRuntimeRegistryProjectionStore,
 )
@@ -32,7 +31,7 @@ def _corrupt_descriptor_json(
     runtime_revision_id: str,
     payload: dict[str, object],
 ) -> None:
-    connection_factory = getattr(database, "_connect")
+    connection_factory = database._connect
     with connection_factory() as conn:
         conn.execute(
             "UPDATE projection_descriptors SET payload_json = ? WHERE runtime_revision_id = ?",
@@ -127,7 +126,7 @@ def test_descriptor_corruption_fail_closed(tmp_path: Path) -> None:
             application_environment_id=config.environment_id,
         )
 
-    connection_factory = getattr(database, "_connect")
+    connection_factory = database._connect
     with connection_factory() as conn:
         conn.execute(
             "DELETE FROM projection_descriptors WHERE runtime_revision_id = ?",

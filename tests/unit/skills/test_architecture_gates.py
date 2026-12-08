@@ -49,4 +49,4 @@ def test_agent_registry_retains_resolved_skill_pack() -> None:
 def test_resolved_skill_pack_is_frozen() -> None:
     from intergrax.skills.resolver import ResolvedSkillPack
 
-    assert getattr(ResolvedSkillPack, "__dataclass_params__").frozen is True
+    assert ResolvedSkillPack.__dataclass_params__.frozen is True

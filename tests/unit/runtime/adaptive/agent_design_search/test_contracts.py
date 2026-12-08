@@ -44,6 +44,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_strategy_configuration_digest
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
+from intergrax.utils.attribute_access import optional
 from pydantic import ValidationError
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import LAB_DATASET, LAB_DATASET_DIGEST, lab_evaluator
 
@@ -713,7 +714,7 @@ def test_c02_mutable_json_wrapper_backing_blocked() -> None:
     with pytest.raises(TypeError):
         wrapper["marker"] = {"k": "z"}  # type: ignore[index]
     with pytest.raises(TypeError):
-        setattr(wrapper, "marker", {})
+        wrapper.marker = {}
 
 
 def test_c02_invalid_bundle_digest_rejected_at_construction() -> None:
@@ -1628,7 +1629,7 @@ def test_w1_profile_records_validate_unchanged() -> None:
 
 
 def _w2(module: ModuleType, name: str) -> Any:
-    symbol = getattr(module, name, None)
+    symbol = optional(module, name, None)
     assert symbol is not None, f"W2 interface missing: {module.__name__}.{name}"
     return symbol
 

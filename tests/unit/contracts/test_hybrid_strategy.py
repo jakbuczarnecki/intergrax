@@ -3,7 +3,6 @@
 from dataclasses import FrozenInstanceError, dataclass, fields
 
 import pytest
-
 from intergrax.contracts.decision_strategy import (
     DecisionStrategy,
     DecisionStrategyAlreadyRegisteredError,
@@ -35,11 +34,11 @@ from intergrax.contracts.rule_based_strategy import (
     rule_based_strategy_registration,
 )
 from intergrax.contracts.single_model_strategy import (
+    SingleModelInferenceConfiguration,
     single_model_strategy_kind,
     single_model_strategy_registration,
 )
 from intergrax.runtime.execution.inference_profile import validate_inference_profile_id
-from intergrax.contracts.single_model_strategy import SingleModelInferenceConfiguration
 
 _START_HEAD = "a3034995234a63997da3e11b5b3cabe061bbfd2f"
 
@@ -262,9 +261,7 @@ def test_self_hybrid_reference_rejected_factory() -> None:
 @pytest.mark.gate
 def test_unknown_strategy_kind_rejected_at_registry_validation() -> None:
     strategy = hybrid_strategy(
-        phases=(
-            hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),
-        ),
+        phases=(hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),),
     )
     registry = _component_registry()
     with pytest.raises(DecisionStrategyNotRegisteredError):
@@ -283,9 +280,7 @@ def test_custom_registered_strategy_accepted() -> None:
             ),
         ),
     )
-    phases = (
-        hybrid_phase(phase_id="review", strategy_kind="domain_custom"),
-    )
+    phases = (hybrid_phase(phase_id="review", strategy_kind="domain_custom"),)
     strategy = hybrid_strategy(phases=phases)
     validate_hybrid_strategy_registry_bindings(strategy=strategy, registry=registry)
     updated = register_hybrid_strategy(registry, phases=phases)
@@ -339,9 +334,7 @@ def test_duplicate_hybrid_registration_uses_canonical_duplicate_error() -> None:
 @pytest.mark.gate
 def test_register_rejects_unknown_strategy_without_shortcut() -> None:
     registry = _component_registry()
-    phases = (
-        hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),
-    )
+    phases = (hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),)
     with pytest.raises(DecisionStrategyNotRegisteredError):
         register_hybrid_strategy(registry, phases=phases)
 
@@ -351,9 +344,7 @@ def test_register_rejects_unknown_strategy_without_shortcut() -> None:
 def test_generic_registration_rejects_invalid_hybrid_bypass() -> None:
     registry = _component_registry()
     invalid_hybrid = hybrid_strategy(
-        phases=(
-            hybrid_phase(phase_id="proposal", strategy_kind="missing_strategy"),
-        ),
+        phases=(hybrid_phase(phase_id="proposal", strategy_kind="missing_strategy"),),
     )
     registration = DecisionStrategyRegistration(
         kind=hybrid_strategy_kind(),
@@ -476,9 +467,9 @@ def test_direct_constructor_invalid_strategy_kind_rejected() -> None:
 def test_hybrid_and_phase_immutability() -> None:
     strategy = hybrid_strategy(phases=_two_phase_hybrid())
     with pytest.raises((AttributeError, FrozenInstanceError)):
-        setattr(strategy, "kind", hybrid_strategy_kind())
+        strategy.kind = hybrid_strategy_kind()
     with pytest.raises((AttributeError, FrozenInstanceError)):
-        setattr(strategy.phases[0], "phase_id", validate_hybrid_phase_id("other"))
+        strategy.phases[0].phase_id = validate_hybrid_phase_id("other")
 
 
 @pytest.mark.unit
@@ -538,9 +529,7 @@ def test_no_global_hybrid_state() -> None:
 @pytest.mark.gate
 def test_registration_requires_registry_validation() -> None:
     registry = _component_registry()
-    phases = (
-        hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),
-    )
+    phases = (hybrid_phase(phase_id="phase", strategy_kind="missing_strategy"),)
     with pytest.raises(DecisionStrategyNotRegisteredError):
         hybrid_strategy_registration(phases=phases, registry=registry)
 

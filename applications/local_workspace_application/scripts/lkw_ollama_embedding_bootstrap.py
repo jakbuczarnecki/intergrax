@@ -76,11 +76,12 @@ def resolve_embedding_profile_from_container(
     )
     if completed.returncode != 0:
         raise OllamaEmbeddingBootstrapError("embedding_profile_resolution_failed")
-    lines = [line.strip() for line in completed.stdout.splitlines() if line.strip()]
-    if len(lines) != 2:
+    # Two positional lines: the model line stays blank when no model is configured.
+    lines = [line.strip() for line in completed.stdout.splitlines()]
+    if len(lines) != 2 or not lines[0]:
         raise OllamaEmbeddingBootstrapError("embedding_profile_resolution_failed")
-    provider = lines[0].strip().lower()
-    model = lines[1].strip()
+    provider = lines[0].lower()
+    model = lines[1]
     return provider, model
 
 
