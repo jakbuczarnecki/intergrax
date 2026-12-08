@@ -145,7 +145,8 @@ def bootstrap_context_catalog(
     discovery without a policy raises :class:`SecurityConfigurationError`.
     """
     global _context_shipped_done
-    if register_shipped and not _context_shipped_done:
+    # The catalog can be cleared on its own, so the flag alone does not prove the builtin is there.
+    if register_shipped and (not _context_shipped_done or _SHIPPED_BUILTIN_PLUGIN_ID not in list_context_plugin_ids()):
         from intergrax.context.providers.builtin import BuiltinContextPlugin
 
         register_context_plugin(BuiltinContextPlugin, override=True)
