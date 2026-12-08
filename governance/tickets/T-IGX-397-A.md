@@ -12,19 +12,19 @@ informational. The Operator's merge of this PR is the decision on the policy cha
 
 ## Write set
 
-- governance/merge_policy/protected_paths.yaml
-- tests/unit/governance/test_agent_merge_guard.py
-- scripts/dev/apply_github_branch_protection.ps1
-- scripts/governance/agent_merge.py (module docstring only)
-- governance/rollout/BRANCH-PROTECTION-CHECKLIST.md
-- docs/project/technical/devos/AGENT-OPERATING-LAYER.md
-- docs/project/technical/devos/ARCHITECTURE.md
-- docs/project/technical/devos/CI-TIER-MAP.md
-- docs/project/technical/devos/DEVELOPER-QUALITY-PROCESS.md
-- docs/project/technical/devos/EVIDENCE-AND-CERTIFICATION.md
-- docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md
-- docs/project/technical/guides/LOCAL_PUSH_GATE.md
-- governance/tickets/T-IGX-397-A.md
+- `governance/merge_policy/protected_paths.yaml`
+- `tests/unit/governance/test_agent_merge_guard.py`
+- `scripts/dev/apply_github_branch_protection.ps1`
+- `scripts/governance/agent_merge.py` (module docstring only)
+- `governance/rollout/BRANCH-PROTECTION-CHECKLIST.md`
+- `docs/project/technical/devos/AGENT-OPERATING-LAYER.md`
+- `docs/project/technical/devos/ARCHITECTURE.md`
+- `docs/project/technical/devos/CI-TIER-MAP.md`
+- `docs/project/technical/devos/DEVELOPER-QUALITY-PROCESS.md`
+- `docs/project/technical/devos/EVIDENCE-AND-CERTIFICATION.md`
+- `docs/project/technical/guides/ENTERPRISE_QUALITY_WORKFLOW.md`
+- `docs/project/technical/guides/LOCAL_PUSH_GATE.md`
+- `governance/tickets/T-IGX-397-A.md`
 
 ## Test contract
 

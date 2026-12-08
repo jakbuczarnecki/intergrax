@@ -12,6 +12,7 @@ from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
 )
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel, Field
 
@@ -46,12 +47,13 @@ def make_managed_workspace_sync_worker_handler(
         run_id: str,
         payload: bytes,
         idempotency_key: str | None = None,
+        execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[ManagedWorkspaceSyncWorkerOutput]:
         _ = run_id
         _ = idempotency_key
         try:
             job = decode_managed_workspace_sync_job(payload)
-            if job.tenant_id != tenant_id:
+            if execution_identity.tenant_id != tenant_id or job.tenant_id != tenant_id:
                 return ToolExecutionResult.fail(
                     "managed_workspace_sync_tenant_mismatch",
                     "managed_workspace_sync_tenant_mismatch",

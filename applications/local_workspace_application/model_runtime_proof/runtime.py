@@ -5,15 +5,13 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.applications._shared.harness_host_runtime import (
-    build_harness_host_runtime,
-)
 from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
@@ -31,7 +29,10 @@ from intergrax.applications._shared.registry_projection import MaterializedRegis
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
-from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
+from intergrax.applications._shared.startup_resource_release import (
+    register_startup_failure_release,
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.registry.reference_document_store import (
@@ -39,8 +40,10 @@ from intergrax.integrations.registry.reference_document_store import (
 )
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
-from local_workspace_application.host.environment_profile import (
-    build_local_workspace_environment_profile,
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostTenantBinding,
+    build_local_workspace_harness_host_runtime,
+    build_local_workspace_host_environment,
 )
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.lkw_task_enricher import (
@@ -85,13 +88,18 @@ class ProofRuntimeSession:
     wiring_context: Any
     embedding_manager: Any
     previous_env: dict[str, str | None]
+    release_host: Callable[[], None] | None = None
 
     def close(self) -> None:
         try:
             self.client.close()
         finally:
             try:
-                self.harness_runtime.close()
+                # The composed host also releases its single-writer continuation file.
+                if self.release_host is not None:
+                    self.release_host()
+                else:
+                    self.harness_runtime.close()
             finally:
                 _restore_env(self.previous_env)
 
@@ -211,20 +219,20 @@ def _compose_proof_runtime_session(
 
     store = document_store or create_reference_in_memory_document_store()
     settings = cast(LocalWorkspaceBackendSettings, LocalWorkspaceBackendSettings.from_env())
-    environment_profile = build_local_workspace_environment_profile(settings)
+    environment_profile = build_local_workspace_host_environment(settings)
     llm_adapter: LLMAdapter | None = None
     if provider is not None:
         llm_adapter = resolve_llm_adapter(environment_profile)
 
-    harness_runtime = build_harness_host_runtime(
-        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
-        environment_profile,
+    host = build_local_workspace_harness_host_runtime(
         settings=settings,
-        tenant_id=config.tenant_id,
+        environment=environment_profile,
+        tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=config.tenant_id),
         document_store=store,
         registry_projection=_activate_reference_registry_projection(settings, environment_profile),
-        disable_human_decision_persistence=True,
     )
+    register_startup_failure_release(host.close)
+    harness_runtime = host.runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
@@ -276,4 +284,5 @@ def _compose_proof_runtime_session(
         wiring_context=wiring_context,
         embedding_manager=embedding_manager,
         previous_env=previous_env,
+        release_host=host.close,
     )

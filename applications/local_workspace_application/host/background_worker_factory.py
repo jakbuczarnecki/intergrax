@@ -132,9 +132,16 @@ def build_local_workspace_background_worker_wiring(
         _task_enricher=task_enricher,
     )
 
+    retention = resolve_local_workspace_artifact_retention(
+        resolved_settings,
+        host_tenant_id=host_runtime.tenant_binding.tenant_id,
+        environment=environment,
+        document_store=host_runtime.document_store,
+    )
+
     registry = TaskExecutionRegistry()
     task_registry = TaskRegistry()
-    handler = make_background_ingest_worker_handler(runner)
+    handler = make_background_ingest_worker_handler(runner, retention)
     task_registry.register(
         TaskDefinition(
             task_name=LKW_BACKGROUND_INGEST_TASK_NAME,
@@ -145,12 +152,6 @@ def build_local_workspace_background_worker_wiring(
     )
     task_registry.bind_execution_registry(registry)
 
-    retention = resolve_local_workspace_artifact_retention(
-        resolved_settings,
-        host_tenant_id=host_runtime.tenant_binding.tenant_id,
-        environment=environment,
-        document_store=host_runtime.document_store,
-    )
     compose_worker_artifact_services(registry, artifact_store=retention.artifact_store, audit=retention.audit)
     require_worker_retention_composition(
         registry,

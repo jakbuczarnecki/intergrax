@@ -667,7 +667,8 @@ def test_files_discovered_persisted_and_in_worker_metadata(tmp_path: Path) -> No
     assert task_result is not None
     assert task_result.output is not None
     payload = json.loads(task_result.output.decode("utf-8"))
-    metadata = payload.get("metadata") if isinstance(payload, dict) else None
+    assert payload["success"] is True
+    metadata = payload["output"]["metadata"]
     assert isinstance(metadata, dict)
     assert metadata["files_discovered"] == 2
     assert metadata["files_processed"] == 2
