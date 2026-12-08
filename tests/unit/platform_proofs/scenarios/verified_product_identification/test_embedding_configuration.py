@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
-
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
     VPI_REFERENCE_EMBEDDING_DIMENSION,
@@ -107,6 +108,26 @@ def test_invalid_dimension_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValueError, match="VPI_EMBEDDING_DIMENSION"):
         load_vpi_embedding_configuration()
+
+
+def test_loads_in_a_process_with_an_empty_integrations_catalog() -> None:
+    code = (
+        "from platform_proofs.scenarios.verified_product_identification.application.config."
+        "embedding_configuration import load_vpi_embedding_configuration;"
+        "load_vpi_embedding_configuration()"
+    )
+    env = {key: value for key, value in os.environ.items() if not key.startswith("VPI_EMBEDDING_")}
+
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).resolve().parents[5],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_config_module_has_no_vendor_imports() -> None:
