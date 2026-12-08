@@ -10,13 +10,14 @@ import textwrap
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.dependency import (
     MaterializedAgentClosureEntry,
     MaterializedLockPackage,
     MaterializedRuntimeLock,
+)
+from intergrax.agent_distribution.effective_roster_authority import (
+    EffectiveRosterAuthorityService,
 )
 from intergrax.agent_distribution.in_memory_stores import (
     InMemoryMaterializedRuntimeLockStore,
@@ -40,12 +41,6 @@ from intergrax.applications._shared.production_agent_platform_runtime import (
     AgentPlatformRuntimeStores,
     build_production_agent_platform_runtime,
 )
-from intergrax.applications._shared.registry_projection_authority_resolver import (
-    RegistryProjectionAuthorityResolver,
-)
-from intergrax.agent_distribution.effective_roster_authority import (
-    EffectiveRosterAuthorityService,
-)
 from intergrax.applications._shared.production_registry_projection_input_bundle import (
     ProductionRegistryProjectionInputError,
     build_production_registry_projection_for_revision,
@@ -55,8 +50,16 @@ from intergrax.applications._shared.production_registry_projection_input_bundle 
 from intergrax.applications._shared.registry_projection import (
     InMemoryRuntimeRegistryProjectionStore,
 )
+from intergrax.applications._shared.registry_projection_authority_resolver import (
+    RegistryProjectionAuthorityResolver,
+)
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from testing_support.agent_distribution.install_contract_authority_fixtures import (
+    reference_install_contract_authority_records,
+)
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -247,6 +250,16 @@ def _seed_canonical_authority(
     artifact_root: Path,
     digest: str,
 ) -> RuntimeMaterializationRecord:
+    # STRICT projection resolves AgentContract authority by roster package digest.
+    for entry in roster.entries:
+        for contract_record in reference_install_contract_authority_records(
+            _manifest(),
+            package_digest=entry.package_digest,
+            distribution_package_id=entry.distribution_package_id,
+            artifact_store_ref=f"store://artifacts/{entry.installation_slot_id}",
+            agent_project_metadata_ref=f"meta://{entry.logical_agent_id}",
+        ):
+            stores.artifact_metadata_store.persist_package_contract_authority(contract_record)
     stores.effective_roster_snapshot_store.persist(roster)
     record = _materialization_record(revision, lock, artifact_root, digest)
     stores.lock_store.persist_lock(lock)
@@ -335,21 +348,15 @@ def test_canonical_projection_uses_store_revision_not_caller_object(
 ) -> None:
     fixture = _canonical_fixture(tmp_path)
     bundle = _build_bundle(fixture)
-    assert (
-        bundle.runtime_revision.runtime_revision_id
-        == fixture["revision"].runtime_revision_id
-    )
+    assert bundle.runtime_revision.runtime_revision_id == fixture["revision"].runtime_revision_id
     assert bundle.runtime_revision is fixture["revision"] or (
-        bundle.runtime_revision.runtime_revision_id
-        == fixture["revision"].runtime_revision_id
+        bundle.runtime_revision.runtime_revision_id == fixture["revision"].runtime_revision_id
     )
 
 
 def test_wrong_application_scope_fails_closed(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path)
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="application_id mismatch"
-    ):
+    with pytest.raises(ProductionRegistryProjectionInputError, match="application_id mismatch"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id="app-b",
             application_environment_id=_ENV,
@@ -362,9 +369,7 @@ def test_wrong_application_scope_fails_closed(tmp_path: Path) -> None:
 
 def test_wrong_environment_scope_fails_closed(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path)
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="environment_id mismatch"
-    ):
+    with pytest.raises(ProductionRegistryProjectionInputError, match="environment_id mismatch"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id=_APP,
             application_environment_id="env-staging",
@@ -377,9 +382,7 @@ def test_wrong_environment_scope_fails_closed(tmp_path: Path) -> None:
 
 def test_missing_revision_fails_closed(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path)
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="runtime revision not found"
-    ):
+    with pytest.raises(ProductionRegistryProjectionInputError, match="runtime revision not found"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -393,9 +396,7 @@ def test_missing_revision_fails_closed(tmp_path: Path) -> None:
 def test_missing_materialization_record_fails_closed(tmp_path: Path) -> None:
     runtime = build_production_agent_platform_runtime()
     stores = runtime.stores
-    artifact_root, digest, lock = _build_echo_artifact(
-        tmp_path, marker="rev-no-materialization"
-    )
+    artifact_root, digest, lock = _build_echo_artifact(tmp_path, marker="rev-no-materialization")
     manifest = _manifest()
     roster = _roster()
     revision = _revision(
@@ -505,12 +506,8 @@ def test_missing_lock_fails_closed(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_echo_artifact(tmp_path, marker="rev-no-lock")
     manifest = _manifest()
     roster = _roster()
-    revision = _revision(
-        "rev-no-lock", roster=roster, artifact_digest=digest, lock=lock
-    )
-    stores.materialization_store.persist(
-        _materialization_record(revision, lock, artifact_root, digest)
-    )
+    revision = _revision("rev-no-lock", roster=roster, artifact_digest=digest, lock=lock)
+    stores.materialization_store.persist(_materialization_record(revision, lock, artifact_root, digest))
     stores.revision_store.persist_candidate_revision(revision)
     stores.effective_roster_snapshot_store.persist(roster)
     authority = _authority(stores)
@@ -531,9 +528,7 @@ def test_missing_lock_fails_closed(tmp_path: Path) -> None:
 def test_lock_digest_mismatch_fails_closed(tmp_path: Path) -> None:
     runtime = build_production_agent_platform_runtime()
     stores = runtime.stores
-    artifact_root, digest, lock = _build_echo_artifact(
-        tmp_path, marker="rev-lock-digest"
-    )
+    artifact_root, digest, lock = _build_echo_artifact(tmp_path, marker="rev-lock-digest")
     manifest = _manifest()
     roster = _roster()
     wrong_digest = "sha256:" + ("9" * 64)
@@ -552,9 +547,7 @@ def test_lock_digest_mismatch_fails_closed(tmp_path: Path) -> None:
     stores.revision_store.persist_candidate_revision(revision)
     stores.effective_roster_snapshot_store.persist(roster)
     authority = _authority(stores)
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="lock digest mismatch"
-    ):
+    with pytest.raises(ProductionRegistryProjectionInputError, match="lock digest mismatch"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id=_APP,
             application_environment_id=_ENV,
@@ -582,9 +575,7 @@ def test_locator_from_materialization_store_resolves_real_venv(tmp_path: Path) -
 
 def test_artifact_digest_from_canonical_state_fails_on_tamper(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path, revision_id="rev-digest-tamper")
-    tampered = (
-        fixture["artifact_root"] / "site-packages" / "example_agent" / "factory.py"
-    )
+    tampered = fixture["artifact_root"] / "site-packages" / "example_agent" / "factory.py"
     tampered.write_text("MARKER = 'tampered'\n", encoding="utf-8")
     with pytest.raises(ProductionRegistryProjectionInputError, match="digest mismatch"):
         build_production_registry_projection_for_revision(
@@ -600,10 +591,7 @@ def test_artifact_digest_from_canonical_state_fails_on_tamper(tmp_path: Path) ->
 def test_matching_roster_revision_allowed(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path, revision_id="rev-roster-ok")
     bundle = _build_bundle(fixture)
-    assert (
-        bundle.effective_roster.effective_roster_revision_id
-        == fixture["revision"].effective_roster_revision_id
-    )
+    assert bundle.effective_roster.effective_roster_revision_id == fixture["revision"].effective_roster_revision_id
 
 
 def test_missing_roster_snapshot_fails_closed(tmp_path: Path) -> None:
@@ -612,13 +600,9 @@ def test_missing_roster_snapshot_fails_closed(tmp_path: Path) -> None:
     artifact_root, digest, lock = _build_echo_artifact(tmp_path, marker="rev-no-roster")
     manifest = _manifest()
     roster = _roster()
-    revision = _revision(
-        "rev-no-roster", roster=roster, artifact_digest=digest, lock=lock
-    )
+    revision = _revision("rev-no-roster", roster=roster, artifact_digest=digest, lock=lock)
     stores.lock_store.persist_lock(lock)
-    stores.materialization_store.persist(
-        _materialization_record(revision, lock, artifact_root, digest)
-    )
+    stores.materialization_store.persist(_materialization_record(revision, lock, artifact_root, digest))
     stores.revision_store.persist_candidate_revision(revision)
     authority = _authority(stores)
     with pytest.raises(
@@ -638,12 +622,8 @@ def test_missing_roster_snapshot_fails_closed(tmp_path: Path) -> None:
 def test_projection_store_not_used_as_revision_authority(tmp_path: Path) -> None:
     fixture = _canonical_fixture(tmp_path, revision_id="rev-store-boundary")
     stores = fixture["stores"]
-    assert isinstance(
-        stores.registry_projection_store, InMemoryRuntimeRegistryProjectionStore
-    )
-    with pytest.raises(
-        ProductionRegistryProjectionInputError, match="runtime revision not found"
-    ):
+    assert isinstance(stores.registry_projection_store, InMemoryRuntimeRegistryProjectionStore)
+    with pytest.raises(ProductionRegistryProjectionInputError, match="runtime revision not found"):
         build_production_registry_projection_input_bundle_for_revision(
             application_id=_APP,
             application_environment_id=_ENV,
