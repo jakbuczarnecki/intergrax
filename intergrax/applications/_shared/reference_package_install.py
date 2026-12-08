@@ -20,7 +20,14 @@ from pathlib import Path
 
 from intergrax.agent_distribution.admin_models import InstallAgentRequest, InstallationMutationResult
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
-from intergrax.agent_distribution.agent_project_metadata import AgentProjectMetadata
+from intergrax.agent_distribution.agent_contract_authority import (
+    PackageAgentContractAuthorityError,
+    PackageAgentContractAuthorityRecord,
+)
+from intergrax.agent_distribution.agent_project_metadata import (
+    AgentPackageContractDeclaration,
+    AgentProjectMetadata,
+)
 from intergrax.agent_distribution.catalog import CatalogSourceIdentity
 from intergrax.agent_distribution.errors import AgentPackageTrustError
 from intergrax.agent_distribution.identity import AgentPackageIdentity
@@ -45,6 +52,7 @@ from intergrax.applications._shared.reference_package_release import (
     ReferencePackageReleaseError,
     reference_installation_id,
 )
+from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import RequestIdentity
 
 
@@ -89,14 +97,39 @@ def _metadata_ref(identity: AgentPackageIdentity) -> str:
     return f"reference-package:{identity.distribution_package_id}:{identity.package_version}"
 
 
+def _agent_contract(item: SignedReferencePackage, contracts: Mapping[str, AgentContract]) -> AgentContract:
+    """The roster agent's own contract; ``contracts`` is keyed by logical agent id."""
+    logical_id = item.package.logical_agent_id
+    contract = contracts.get(logical_id)
+    if contract is None or contract.id != logical_id:
+        raise PackageAgentContractAuthorityError(f"no agent contract supplied for reference agent {logical_id!r}")
+    return contract
+
+
+def _declaration(contract: AgentContract) -> AgentPackageContractDeclaration:
+    return AgentPackageContractDeclaration(
+        contract_id=contract.id,
+        contract_version=contract.version,
+        capabilities=tuple(contract.capabilities),
+        skill_ids=tuple(skill.skill_id for skill in contract.skills),
+        tool_ids=tuple(tool.tool_id for tool in contract.extra_tools),
+    )
+
+
 class ReferencePackageMetadataProvider:
     """Project metadata of the released packages, for composing the installing admin service."""
 
-    def __init__(self, packages: Sequence[SignedReferencePackage]) -> None:
+    def __init__(
+        self,
+        packages: Sequence[SignedReferencePackage],
+        *,
+        contracts: Mapping[str, AgentContract],
+    ) -> None:
         self._metadata = {
             _metadata_ref(item.package.identity): AgentProjectMetadata(
                 distribution_package_id=item.package.identity.distribution_package_id,
                 package_version=item.package.identity.package_version,
+                declared_contracts=(_declaration(_agent_contract(item, contracts)),),
             )
             for item in packages
         }
@@ -166,13 +199,15 @@ def install_reference_packages(
     principal: RequestIdentity,
     packages: Sequence[SignedReferencePackage],
     qualifications: Mapping[str, ReferencePackageQualification],
+    contracts: Mapping[str, AgentContract],
     catalog_source: CatalogSourceIdentity,
     delivery_source: AgentDeliverySource,
     artifact_store_ref: str,
 ) -> tuple[InstallationMutationResult, ...]:
     """Install every package into its roster slot; all trust decisions precede the first write.
 
-    ``admin`` must be composed from the same ``trust`` and with ``ReferencePackageMetadataProvider``.
+    ``admin`` must be composed from the same ``trust`` and with ``ReferencePackageMetadataProvider``
+    over the same ``contracts`` (real agent contracts keyed by logical agent id).
     """
     requests: list[InstallAgentRequest] = []
     for item in packages:
@@ -185,13 +220,22 @@ def install_reference_packages(
                 reason_code=AgentPackageTrustReasonCode.MISSING_REQUIRED_EVIDENCE.value,
             )
         installation_id = reference_installation_id(application_environment_id, identity)
+        package_store_ref = f"{artifact_store_ref}/{identity.distribution_package_id}"
+        authority = PackageAgentContractAuthorityRecord.from_validated_contract(
+            package_digest=identity.package_digest,
+            distribution_package_id=identity.distribution_package_id,
+            artifact_store_ref=package_store_ref,
+            agent_project_metadata_ref=_metadata_ref(identity),
+            contract=_agent_contract(item, contracts),
+        )
         requests.append(
             InstallAgentRequest(
                 mutation_id=f"reference-install:{installation_id}",
                 installation_id=installation_id,
                 installation_slot_id=f"slot-{logical_id}",
                 package_identity=identity,
-                artifact_store_ref=f"{artifact_store_ref}/{identity.distribution_package_id}",
+                artifact_store_ref=package_store_ref,
+                package_contract_authority=(authority,),
                 trust_record=_admitted_trust_record(
                     item,
                     qualification,

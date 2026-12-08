@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import base64
 import json
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -41,6 +43,15 @@ def _write_keys(directory: Path) -> tuple[Path, Path]:
         encoding="ascii",
     )
     return private_file, public_file
+
+
+@pytest.fixture
+def key_dir() -> Iterator[Path]:
+    """Key files live in the system temp dir (``tmp_path`` is inside the repo) and are removed."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory)
+        assert not path.resolve().is_relative_to(_REPO_ROOT)
+        yield path
 
 
 def _release(tmp_path: Path, private_file: Path, public_file: Path) -> Path:
@@ -83,8 +94,8 @@ def test_build_is_reproducible_across_line_endings(tmp_path: Path) -> None:
     assert changed.identity.package_digest != digests[0]
 
 
-def test_release_writes_signed_manifest_without_key_material(tmp_path: Path) -> None:
-    private_file, public_file = _write_keys(tmp_path)
+def test_release_writes_signed_manifest_without_key_material(tmp_path: Path, key_dir: Path) -> None:
+    private_file, public_file = _write_keys(key_dir)
 
     manifest = _release(tmp_path, private_file, public_file)
 
@@ -97,9 +108,9 @@ def test_release_writes_signed_manifest_without_key_material(tmp_path: Path) -> 
         assert entry["attestation"]["publisher_id"] == "test-publisher"
 
 
-def test_release_refuses_a_mismatched_public_key(tmp_path: Path) -> None:
-    first = tmp_path / "first"
-    second = tmp_path / "second"
+def test_release_refuses_a_mismatched_public_key(tmp_path: Path, key_dir: Path) -> None:
+    first = key_dir / "first"
+    second = key_dir / "second"
     first.mkdir()
     second.mkdir()
     private_file, _ = _write_keys(first)
@@ -109,9 +120,10 @@ def test_release_refuses_a_mismatched_public_key(tmp_path: Path) -> None:
         _release(tmp_path, private_file, other_public)
 
 
-def test_release_refuses_a_key_inside_the_repository(tmp_path: Path) -> None:
-    (tmp_path / "repo").mkdir()
-    private_file, public_file = _write_keys(tmp_path / "repo")
+def test_release_refuses_a_key_inside_the_repository(key_dir: Path) -> None:
+    # The "repository" is a directory of the system temp dir, so no key lands in the real one.
+    (key_dir / "repo").mkdir()
+    private_file, public_file = _write_keys(key_dir / "repo")
 
     with pytest.raises(ReferencePackageReleaseError, match="outside the repository"):
-        _release(tmp_path, private_file, public_file)
+        _release(key_dir, private_file, public_file)
