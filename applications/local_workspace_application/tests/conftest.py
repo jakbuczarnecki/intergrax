@@ -1,10 +1,20 @@
+from collections.abc import Iterator
+
 import pytest
+
+from local_workspace_application.tests.lkw_test_composition import close_lkw_test_host_runtimes
 
 # © Artur Czarnecki. All rights reserved.
 
 """Pytest registration for local-workspace application test support."""
 
 pytest_plugins = ("applications.local_workspace_application.tests._vendor_knowledge_e2e_plugin",)
+
+
+@pytest.fixture(autouse=True)
+def _close_test_host_runtimes() -> Iterator[None]:
+    yield
+    close_lkw_test_host_runtimes()
 
 
 # Suites whose operations are accepted on behalf of an authenticated caller (T-IGX-203-A).

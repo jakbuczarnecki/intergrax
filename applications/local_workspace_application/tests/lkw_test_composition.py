@@ -4,13 +4,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from secrets import token_bytes
+from secrets import token_bytes, token_hex
 from typing import Any
 from uuid import uuid4
 
 import pytest
 from intergrax.applications._shared import harness_host_runtime
+from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
+from intergrax.applications._shared.production_execution_continuation_store import (
+    initialize_production_execution_continuation_state_file,
+)
 from intergrax.applications._shared.roster_agent_contract_authority import (
     materialize_manifest_contract_authority_lab_compat,
 )
@@ -38,11 +43,13 @@ from testing_support.mcp_ac3_strict_product_memory_test_wiring import (
     apply_strict_product_memory_test_patches,
 )
 
+from local_workspace_application.host import continuation_state, host_runtime_composition
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 LKW_TEST_HOST_TENANT_ID = "lkw-test-tenant"
 _LKW_TEST_SANDBOX_ROOT = Path(".tmp/session/lkw-tests/sandbox")
 _LKW_TEST_PINNING_ROOT = Path(".tmp/session/lkw-tests/skill-pins")
+_LKW_TEST_CONTINUATION_ROOT = Path(".tmp/session/lkw-tests/continuation")
 _LKW_TEST_OTLP_ENDPOINT = "http://127.0.0.1:0/v1/logs"
 
 
@@ -114,6 +121,38 @@ def _use_durable_skill_pinning(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(skill_pinning, "resolve_skill_execution_pinning_wiring", _resolve)
 
 
+_BUILT_HOST_RUNTIMES: list[HarnessHostRuntime] = []
+
+
+def close_lkw_test_host_runtimes() -> None:
+    """Stop the non-daemon admission threads of hosts a test built without running their lifespan."""
+    while _BUILT_HOST_RUNTIMES:
+        _BUILT_HOST_RUNTIMES.pop().close()
+
+
+def _track_host_runtimes(monkeypatch: pytest.MonkeyPatch) -> None:
+    build = host_runtime_composition.build_harness_host_runtime
+
+    def _build(*args: Any, **kwargs: Any) -> HarnessHostRuntime:
+        runtime = build(*args, **kwargs)
+        _BUILT_HOST_RUNTIMES.append(runtime)
+        return runtime
+
+    monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build)
+
+
+def _use_per_host_continuation_state(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give every composed test host its own initialized durable continuation file."""
+    root = _LKW_TEST_CONTINUATION_ROOT.resolve()
+
+    def _resolve(settings: object, role: object) -> Path:
+        path = root / f"{uuid4().hex}.json"
+        initialize_production_execution_continuation_state_file(path)
+        return path
+
+    monkeypatch.setattr(continuation_state, "resolve_local_workspace_continuation_state_file", _resolve)
+
+
 def use_lkw_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
     """Admissible settings for the strict LKW product profile in unit tests.
 
@@ -122,20 +161,38 @@ def use_lkw_strict_composition(monkeypatch: pytest.MonkeyPatch) -> None:
     on qualification-runner evidence. Roster contract authority comes from the manifest.
     """
     monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "qdrant")
+    monkeypatch.setenv("INTERGRAX_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET", token_hex(32))
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(_LKW_TEST_SANDBOX_ROOT.resolve()))
     monkeypatch.setattr(qdrant_opens, "_open_rag_store", _open_in_process_rag_store)
     apply_strict_product_memory_test_patches(monkeypatch)
     _use_manifest_contract_authority(monkeypatch)
     _use_durable_skill_pinning(monkeypatch)
+    _use_per_host_continuation_state(monkeypatch)
+    _track_host_runtimes(monkeypatch)
     monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", _LKW_TEST_OTLP_ENDPOINT)
 
 
 @pytest.fixture
-def lkw_strict_host(monkeypatch: pytest.MonkeyPatch) -> str:
-    """Explicit host tenant authority plus admissible strict composition."""
+def lkw_strict_host(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Explicit host tenant authority plus admissible strict composition.
+
+    Closes every composed harness runtime: its admission thread would keep pytest from exiting.
+    """
     monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", LKW_TEST_HOST_TENANT_ID)
     use_lkw_strict_composition(monkeypatch)
-    return LKW_TEST_HOST_TENANT_ID
+    build = host_runtime_composition.build_harness_host_runtime
+    built: list[HarnessHostRuntime] = []
+
+    def _build(*args: Any, **kwargs: Any) -> HarnessHostRuntime:
+        runtime = build(*args, **kwargs)
+        built.append(runtime)
+        return runtime
+
+    monkeypatch.setattr(host_runtime_composition, "build_harness_host_runtime", _build)
+    yield LKW_TEST_HOST_TENANT_ID
+    for runtime in built:
+        runtime.close()
 
 
 class ResolvedMaterialTestFactory:

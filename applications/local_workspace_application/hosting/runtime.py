@@ -12,7 +12,6 @@ from typing import Protocol, runtime_checkable
 
 import uvicorn
 from fastapi import FastAPI
-
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
 )
@@ -21,10 +20,14 @@ from intergrax.applications._shared.production_process_composition import (
 )
 from intergrax.hosting.contracts.context import HostedApplicationContext
 from intergrax.hosting.errors import HostedApplicationRuntimeError
+
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
 from local_workspace_application.host.factory import create_local_workspace_backend_app
+from local_workspace_application.host.host_runtime_composition import (
+    resolve_local_workspace_agent_contract_authority,
+)
 from local_workspace_application.host.readiness import LocalWorkspaceReadinessProvider
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.hosting.readiness import _HostedLocalWorkspaceReadiness
@@ -59,9 +62,7 @@ async def _serve_hosted_server(server: _HostedServer) -> None:
     try:
         await server.serve()
     except SystemExit as exc:
-        raise _HostedServerProcessExit(
-            "local workspace hosted server requested process exit"
-        ) from exc
+        raise _HostedServerProcessExit("local workspace hosted server requested process exit") from exc
 
 
 class _HostedUvicornServer(uvicorn.Server):
@@ -79,11 +80,17 @@ def _default_application_factory(
     process_composition: ProductionProcessComposition,
 ) -> FastAPI:
     env = build_local_workspace_environment_profile(settings)
+    registry_projection = bootstrap_production_registry_projection(
+        application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
+        application_environment_id=env.profile_id,
+        stores=process_composition.agent_platform_runtime.stores,
+    )
     return create_local_workspace_backend_app(
-        registry_projection=bootstrap_production_registry_projection(
-            application_id=LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id,
-            application_environment_id=env.profile_id,
-            stores=process_composition.agent_platform_runtime.stores,
+        registry_projection=registry_projection,
+        agent_contract_authority=resolve_local_workspace_agent_contract_authority(
+            process_composition=process_composition,
+            registry_projection=registry_projection,
+            environment=env,
         ),
         settings=settings,
         host_readiness=host_readiness,
@@ -139,9 +146,7 @@ class _LocalWorkspaceHostedRuntime:
 
     async def start(self, context: HostedApplicationContext) -> None:
         if self._start_called:
-            raise HostedApplicationRuntimeError(
-                "local workspace hosted runtime already started"
-            )
+            raise HostedApplicationRuntimeError("local workspace hosted runtime already started")
         self._start_called = True
 
         host_readiness = _HostedLocalWorkspaceReadiness(self._hosted_context)
@@ -173,9 +178,7 @@ class _LocalWorkspaceHostedRuntime:
                 serve_task.cancel()
             await asyncio.gather(serve_task, return_exceptions=True)
             self._clear_references()
-            raise HostedApplicationRuntimeError(
-                "local workspace hosted server startup timed out"
-            ) from exc
+            raise HostedApplicationRuntimeError("local workspace hosted server startup timed out") from exc
 
         self._started = True
 
@@ -184,20 +187,14 @@ class _LocalWorkspaceHostedRuntime:
             exception = serve_task.exception()
         except asyncio.CancelledError as exc:
             self._clear_references()
-            raise HostedApplicationRuntimeError(
-                "local workspace hosted server failed before startup"
-            ) from exc
+            raise HostedApplicationRuntimeError("local workspace hosted server failed before startup") from exc
         self._clear_references()
         if exception is not None:
             cause: BaseException = exception
             if isinstance(exception, _HostedServerProcessExit) and exception.__cause__ is not None:
                 cause = exception.__cause__
-            raise HostedApplicationRuntimeError(
-                "local workspace hosted server failed before startup"
-            ) from cause
-        raise HostedApplicationRuntimeError(
-            "local workspace hosted server exited before startup"
-        )
+            raise HostedApplicationRuntimeError("local workspace hosted server failed before startup") from cause
+        raise HostedApplicationRuntimeError("local workspace hosted server exited before startup")
 
     async def ready(self, context: HostedApplicationContext) -> bool:
         del context  # platform READY is owned by HostedApplicationReadinessService
