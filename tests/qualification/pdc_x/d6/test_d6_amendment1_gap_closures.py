@@ -76,7 +76,7 @@ def test_d6_r027_seed_is_not_a_module_global_but_stays_available_to_lab_paths() 
     seed = getattr(host_attestation, _SEED_CONSTANT)
     assert isinstance(seed, bytes) and len(seed) == 32
     with pytest.raises(AttributeError):
-        getattr(host_attestation, "NOT_A_REAL_ATTRIBUTE")
+        host_attestation.NOT_A_REAL_ATTRIBUTE
 
 
 def test_d6_r027_resolver_has_no_implicit_demo_seed_fallback() -> None:

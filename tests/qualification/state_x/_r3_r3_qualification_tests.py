@@ -9,15 +9,14 @@ import inspect
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftSessionOwnership,
     codecraft_exec_hitl_notes,
     resolve_codecraft_exec_authorization,
 )
-from intergrax.runtime.human.models import HumanDecisionRecord, HumanResponseVerdict, build_human_decision_record
+from intergrax.runtime.human.models import HumanResponseVerdict, build_human_decision_record
 from intergrax.runtime.human.persistence_contract import (
     HumanDecisionPersistence,
     InMemoryHumanDecisionPersistence,
@@ -26,10 +25,10 @@ from intergrax.runtime.human.persistence_errors import (
     HumanDecisionApproverProvenanceError,
     HumanDecisionPersistenceConflictError,
 )
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import ValidationError
 from tests.qualification.state_x._r3_r3_support import (
     DECISION_ID,
     SHARED_TASK,
@@ -53,9 +52,7 @@ def test_r3_r3_q01_closed_world_owner_provider_inventory() -> None:
     assert "class InMemoryHumanDecisionPersistence" in contract_text
     store_text = (_REPO_ROOT / "intergrax/runtime/human/store.py").read_text(encoding="utf-8")
     assert "class SQLiteHumanDecisionStore" in store_text
-    composition = (_REPO_ROOT / "intergrax/runtime/persistence/sqlite_composition.py").read_text(
-        encoding="utf-8"
-    )
+    composition = (_REPO_ROOT / "intergrax/runtime/persistence/sqlite_composition.py").read_text(encoding="utf-8")
     assert "create_sqlite_human_decision_store" in composition
 
 
@@ -333,20 +330,13 @@ def test_r3_r3_q15_human_persistence_cannot_mint_continuation_authority() -> Non
 
 def test_r3_r3_q16_canonical_resolution_precedes_evidence_persistence() -> None:
     tree = ast.parse(_HUMAN_RESPONSE.read_text(encoding="utf-8"))
-    fn = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "persist_human_decision"
-    )
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "persist_human_decision")
     assert any(
-        isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_approver_from_resolution"
+        isinstance(n, ast.Call) and (n.func.id if isinstance(n.func, ast.Name) else "") == "_approver_from_resolution"
         for n in ast.walk(fn)
     )
     assert any(
-        isinstance(n, ast.Call)
-        and isinstance(n.func, ast.Attribute)
-        and n.func.attr == "record"
-        for n in ast.walk(fn)
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "record" for n in ast.walk(fn)
     )
 
 
