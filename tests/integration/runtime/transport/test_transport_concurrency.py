@@ -15,6 +15,10 @@ from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
 )
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
+from intergrax.runtime.observability.memory_causal_evidence_persistence import (
+    InMemoryCausalEvidencePersistence,
+)
 from intergrax.runtime.transport.bootstrap import build_transport
 from intergrax.runtime.transport.config import (
     KafkaTransportConfig,
@@ -105,6 +109,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
         run_id: str,
         payload: bytes,
         idempotency_key,
+        execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[DummyOutput]:
         with counter_lock:
             execution_counter["count"] += 1
@@ -118,6 +123,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
     registry.register("dummy", handler)
 
     kv = InMemoryKVStore()
+    causal_evidence = InMemoryCausalEvidencePersistence()
 
     # Build two independent transport bundles (two workers)
     bundle1 = build_transport(
@@ -126,6 +132,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
         kv_store=kv,
         idempotency_store=None,
         queue_name=queue_name,
+        causal_evidence_persistence=causal_evidence,
         consumer_group=consumer_group_1,
     )
 
@@ -135,6 +142,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
         kv_store=kv,
         idempotency_store=None,
         queue_name=queue_name,
+        causal_evidence_persistence=causal_evidence,
         consumer_group=consumer_group_2,
     )
 
