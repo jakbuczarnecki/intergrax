@@ -61,6 +61,7 @@ from intergrax.runtime.events.payloads.spine_families import (
     PauseLifecyclePayloadV1,
     PlanLifecyclePayloadV1,
     PolicyDecisionSpinePayloadV1,
+    PolicyEnforcementAuditPayloadV1,
     RetryLifecyclePayloadV1,
     TaskProgressPayloadV1,
     TracePersistedPayloadV1,
@@ -76,6 +77,7 @@ from intergrax.runtime.events.stores.validating_runtime_event_store import (
     ValidatingRuntimeEventPersistence,
 )
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY, validate_schema_version
+from intergrax.utils.attribute_access import optional
 
 _QUALIFICATION_PREFIX: Final = "tests/qualification/compat_x/"
 _COMPAT_X_ARCH_POLICY: Final = "docs/project/capabilities/architecture/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION.md"
@@ -317,6 +319,7 @@ _PAYLOAD_CLASS_TO_FAMILY: dict[type[RuntimeEventPayload], str] = {
     OperationalAlertPayloadV1: "operational_alert",
     HumanTimeoutPayloadV1: "human_timeout",
     PolicyDecisionSpinePayloadV1: "policy_decision_spine",
+    PolicyEnforcementAuditPayloadV1: "policy_enforcement_audit",
     BudgetSignalPayloadV1: "budget_signal",
     IntegrationConfigurationProvenanceRequirementPayloadV1: ("integration_configuration_provenance_requirement"),
     GraphBackpressurePayloadV1: "graph_backpressure",
@@ -822,7 +825,7 @@ def detect_raw_runtime_event_persistence_without_validator(
         return ()
     if isinstance(persistence, ValidatingRuntimeEventPersistence):
         return ()
-    append = getattr(persistence, "append", None)
+    append = optional(persistence, "append", None)
     if callable(append):
         return ("raw RuntimeEventPersistence without ValidatingRuntimeEventPersistence",)
     return ()
@@ -903,9 +906,9 @@ def validate_payload_version_inventory_consistency(
     for family in inv.payload_families:
         for version in family.versions:
             payload_type = version.payload_type
-            if not getattr(payload_type, "schema_id", None):
+            if not optional(payload_type, "schema_id", None):
                 violations.append(f"missing schema_id on {payload_type.__name__}")
-            class_version = getattr(payload_type, "schema_version", None)
+            class_version = optional(payload_type, "schema_version", None)
             if type(class_version) is not int:
                 violations.append(f"missing or non-int schema_version on {payload_type.__name__}")
             elif version.payload_schema_version != class_version:

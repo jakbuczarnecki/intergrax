@@ -5,26 +5,12 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
 from intergrax.queueing.task_index import list_tasks_from_index
+from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 pytestmark = pytest.mark.unit
-
-
-class MemoryKV:
-    def __init__(self) -> None:
-        self._data: dict[tuple[str, str], bytes] = {}
-
-    def get(self, *, tenant_id: str, key: str) -> bytes | None:
-        return self._data.get((tenant_id, key))
-
-    def set(self, *, tenant_id: str, key: str, value: bytes) -> None:
-        self._data[(tenant_id, key)] = value
-
-    def delete(self, *, tenant_id: str, key: str) -> None:
-        self._data.pop((tenant_id, key), None)
 
 
 def test_celery_purge_completed_uses_task_index() -> None:
@@ -34,7 +20,7 @@ def test_celery_purge_completed_uses_task_index() -> None:
     result.id = "celery-task-1"
     app.tasks["intergrax.execute"].apply_async.return_value = result
 
-    kv = MemoryKV()
+    kv = DispatcherTestKVStore()
     queue = CeleryTaskQueue(app, kv_store=kv)
     handle = queue.enqueue(
         TaskRequest(

@@ -25,6 +25,7 @@ from intergrax.applications._shared.production_registry_projection_input_bundle 
 )
 from intergrax.applications._shared.registry_projection_input_bundle import reference_admission_mutation_id
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.utils.attribute_access import optional
 from testing_support.canonical_agent_lifecycle_composition import default_stage15_proof_config
 from testing_support.enterprise_agent_lifecycle_composition import EnterpriseAgentLifecycleProofStack
 
@@ -89,7 +90,7 @@ class _Scenario:
             (services.projection_input_store, "register"),
             (services.activation_service, "prepare_candidate"),
         ):
-            monkeypatch.setattr(owner, name, self._recording(name, getattr(owner, name)))
+            monkeypatch.setattr(owner, name, self._recording(name, optional(owner, name)))
 
     def _recording(self, name: str, original: Callable[..., Any]) -> Callable[..., Any]:
         def _call(*args: Any, **kwargs: Any) -> Any:
@@ -162,7 +163,7 @@ def test_sup_05d_no_runtime_pass_through_is_explicit(tmp_path: Path, monkeypatch
     composition = dataclasses.replace(scenario.stack.launcher.process_composition, agent_capability_runtime=None)
     result = scenario.run(scenario.context(composition=composition))
     assert result.runtime_revision_id == scenario.revision_id
-    assert getattr(result, "trust_admission_state", None) == "trust_admission_not_composed"
+    assert optional(result, "trust_admission_state", None) == "trust_admission_not_composed"
     assert scenario.traffic_revision() == scenario.revision_id
 
 

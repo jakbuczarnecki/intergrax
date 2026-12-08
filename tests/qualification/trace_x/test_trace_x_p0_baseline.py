@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.utils.attribute_access import optional
 from tests.qualification.trace_x import _trace_x_p0_qualification_tests as _gates
 
 pytestmark = [pytest.mark.qualification, pytest.mark.gate]
@@ -13,4 +13,4 @@ pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 # Re-export gate module tests for single entrypoint discovery.
 for _name in dir(_gates):
     if _name.startswith("test_"):
-        globals()[_name] = getattr(_gates, _name)
+        globals()[_name] = optional(_gates, _name)

@@ -26,6 +26,7 @@ from unittest.mock import MagicMock
 import pytest
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.utils.attribute_access import optional
 
 try:
     from intergrax.llm_adapters.contracts.capabilities import LLMCapabilityMismatchError
@@ -235,7 +236,7 @@ _ADAPTERS: dict[str, Callable[[], Any]] = {
 
 
 def _implements(adapter: Any, method: str) -> bool:
-    return getattr(type(adapter), method) is not getattr(BaseLLMAdapter, method)
+    return optional(type(adapter), method) is not optional(BaseLLMAdapter, method)
 
 
 def _fails_closed(call: Callable[[], Any]) -> bool:

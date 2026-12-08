@@ -78,6 +78,9 @@ def _research_host_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Itera
     monkeypatch.setenv("INTERGRAX_SLACK_VERIFY_SIGNATURE", "true")
     monkeypatch.setenv("RESEARCH_VECTOR_STORE", "chroma")
     monkeypatch.setenv("INTERGRAX_CHROMA_MODE", "embedded")
+    monkeypatch.setenv("INTERGRAX_EMBEDDING_PROVIDER", "ollama")
+    monkeypatch.setenv("RESEARCH_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("RESEARCH_LLM_MODEL", "llama3.1")
     monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
     monkeypatch.setenv("RESEARCH_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4318")
     monkeypatch.setenv("INTERGRAX_CHROMA_PERSIST_DIRECTORY", str(tmp_path / "chroma"))
@@ -243,13 +246,27 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     assert resolved.agent_registry.list_agent_ids() == ["research", "research-summary"]
 
     app = create_research_process_app(process_composition=composition)
+    runtime = _strict_research_runtime(composition, settings, resolved)
+    assert runtime.registry_projection_evidence.runtime_revision_id == "rev-lifecycle-e2e"
+    assert runtime.registry.list_agent_ids() == ["research", "research-summary"]
+    assert app is not None
+    assert launcher.process_composition is composition
+    with TestClient(app):
+        pass
+    runtime.close()
+
+
+def _strict_research_runtime(composition, settings: ResearchBackendSettings, resolved: MaterializedRegistryProjection):
+    """Strict Research harness runtime bound to one activated revision."""
+    manifest = RESEARCH_APPLICATION_MANIFEST
+    env = build_research_environment_profile(settings)
     strict_env = resolve_reference_production_strict_host_environment(env)
     projection_authority = composition.agent_platform_runtime.registry_projection_authority
     persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
         production_mode=strict_env.execution_mode.value == "strict",
         composition=composition,
     )
-    runtime = build_harness_host_runtime(
+    return build_harness_host_runtime(
         manifest.model_copy(update={"environment": strict_env}),
         strict_env,
         settings=settings,
@@ -261,7 +278,7 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
             resolved=projection_authority.require_for_revision(
                 application_id=manifest.app_id,
                 application_environment_id=env.profile_id,
-                runtime_revision_id="rev-lifecycle-e2e",
+                runtime_revision_id=resolved.evidence.runtime_revision_id,
             ),
             manifest=manifest,
         ),
@@ -276,13 +293,6 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
             None
         ),
     )
-    assert runtime.registry_projection_evidence.runtime_revision_id == "rev-lifecycle-e2e"
-    assert runtime.registry.list_agent_ids() == ["research", "research-summary"]
-    assert app is not None
-    assert launcher.process_composition is composition
-    with TestClient(app):
-        pass
-    runtime.close()
 
 
 def test_strict_research_host_refuses_roster_missing_a_manifest_agent(

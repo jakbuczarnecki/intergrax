@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import errno
 import importlib.util
 import io
 import subprocess
@@ -18,33 +17,14 @@ import pytest
 pytestmark = [pytest.mark.unit]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_SCRIPT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/run-lkw-product-quickstart.py"
-)
+_SCRIPT = _REPO_ROOT / "applications/local_workspace_application/scripts/run-lkw-product-quickstart.py"
 _WINDOWS_BAT = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-product-quickstart-windows.bat"
+    _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-product-quickstart-windows.bat"
 )
-_LINUX_SH = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-product-quickstart-linux.sh"
-)
-_MACOS_SH = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-product-quickstart-macos.sh"
-)
-_WINDOWS_BOOTSTRAP = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/build-local-docker.bat"
-)
-_SHELL_BOOTSTRAP = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/build-local-docker.sh"
-)
+_LINUX_SH = _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-product-quickstart-linux.sh"
+_MACOS_SH = _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-product-quickstart-macos.sh"
+_WINDOWS_BOOTSTRAP = _REPO_ROOT / "applications/local_workspace_application/scripts/build-local-docker.bat"
+_SHELL_BOOTSTRAP = _REPO_ROOT / "applications/local_workspace_application/scripts/build-local-docker.sh"
 
 
 def _load_module() -> ModuleType:
@@ -95,9 +75,7 @@ def quick() -> ModuleType:
 
 
 @pytest.fixture(autouse=True)
-def _stub_product_preflight(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _stub_product_preflight(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     preflight = _preflight_module()
     monkeypatch.setattr(
         quick,
@@ -177,9 +155,7 @@ def test_invalid_os_wrapper_pair_rejected(quick: ModuleType) -> None:
     assert exc.value.reason == "invalid_os_wrapper_pair"
 
 
-def test_operating_system_mismatch_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_operating_system_mismatch_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(quick, "detect_os_family", lambda: quick.OsFamily.LINUX)
     with pytest.raises(quick.QuickstartError) as exc:
         quick.validate_os_wrapper_pair(
@@ -202,8 +178,7 @@ def test_env_example_copied_only_when_absent(
     app_dir.mkdir()
     example = app_dir / ".env.example"
     example.write_text(
-        "SAFE_KEY=safe\nINTERGRAX_EMBEDDING_PROVIDER=ollama\n"
-        "INTERGRAX_EMBEDDING_MODEL=nomic-embed-text\n",
+        "SAFE_KEY=safe\nINTERGRAX_EMBEDDING_PROVIDER=ollama\nINTERGRAX_EMBEDDING_MODEL=nomic-embed-text\n",
         encoding="utf-8",
     )
     env_file = app_dir / ".env"
@@ -219,9 +194,7 @@ def test_env_example_copied_only_when_absent(
     assert "INTERGRAX_DEFAULT_OLLAMA_EMBED_MODEL" not in text
 
 
-def test_existing_env_never_overwritten(
-    quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_existing_env_never_overwritten(quick: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     app_dir = tmp_path / "app"
     app_dir.mkdir()
     example = app_dir / ".env.example"
@@ -257,18 +230,14 @@ def _prepare_preflight_files(
     monkeypatch.setattr(quick, "_SAMPLE_FILE", sample)
 
 
-def test_docker_cli_missing_has_safe_preflight_reason(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_docker_cli_missing_has_safe_preflight_reason(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(quick.shutil, "which", lambda _name: None)
     with pytest.raises(quick.QuickstartError) as exc:
         quick._check_docker_capabilities()
     assert (exc.value.stage, exc.value.reason) == ("preflight", "docker_cli_missing")
 
 
-def test_daemon_unavailable_has_safe_preflight_reason(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_daemon_unavailable_has_safe_preflight_reason(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(quick.shutil, "which", lambda _name: "docker")
     monkeypatch.setattr(
         quick,
@@ -280,9 +249,7 @@ def test_daemon_unavailable_has_safe_preflight_reason(
     assert exc.value.reason == "docker_daemon_unavailable"
 
 
-def test_compose_unavailable_has_safe_preflight_reason(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_compose_unavailable_has_safe_preflight_reason(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(quick.shutil, "which", lambda _name: "docker")
     results = iter(
         [
@@ -296,9 +263,7 @@ def test_compose_unavailable_has_safe_preflight_reason(
     assert exc.value.reason == "compose_unavailable"
 
 
-def test_occupied_required_port_has_safe_preflight_reason(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_occupied_required_port_has_safe_preflight_reason(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     preflight = _preflight_module()
     monkeypatch.setattr(preflight, "probe_host_port_available", lambda port: False)
     monkeypatch.setattr(quick, "probe_host_port_available", lambda port: False)
@@ -329,9 +294,7 @@ def test_ipv4_wildcard_conflict_is_rejected_and_socket_is_closed(
     assert exc.value.conflicting_port == 27018
 
 
-def test_ipv6_wildcard_conflict_is_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ipv6_wildcard_conflict_is_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(quick, "probe_host_port_available", lambda _port: False)
     with pytest.raises(quick.QuickstartError) as exc:
         quick._probe_host_port(27018)
@@ -346,9 +309,7 @@ def test_free_port_is_accepted_and_all_probe_sockets_are_closed(
     quick._probe_host_port(27018)
 
 
-def test_unsupported_ipv6_does_not_reject_free_ipv4_port(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_unsupported_ipv6_does_not_reject_free_ipv4_port(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     quick._probe_host_port(27018)
 
 
@@ -443,9 +404,7 @@ def _canonical_service(
     }
 
 
-def test_canonical_running_local_workspace_owns_8020(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_canonical_running_local_workspace_owns_8020(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "_collect_stack_owned_ports_map",
@@ -454,9 +413,7 @@ def test_canonical_running_local_workspace_owns_8020(
     quick.prepare_product_quickstart_port_preflight(27018)
 
 
-def test_canonical_restarting_local_workspace_owns_8020(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_canonical_restarting_local_workspace_owns_8020(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "_collect_stack_owned_ports_map",
@@ -465,9 +422,7 @@ def test_canonical_restarting_local_workspace_owns_8020(
     quick.prepare_product_quickstart_port_preflight(27018)
 
 
-def test_canonical_partial_stack_mongo_owns_configured_port(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_canonical_partial_stack_mongo_owns_configured_port(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "_collect_stack_owned_ports_map",
@@ -476,9 +431,7 @@ def test_canonical_partial_stack_mongo_owns_configured_port(
     quick.prepare_product_quickstart_port_preflight(27019)
 
 
-def test_canonical_otel_owns_4318(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_canonical_otel_owns_4318(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "_collect_stack_owned_ports_map",
@@ -487,9 +440,7 @@ def test_canonical_otel_owns_4318(
     quick.prepare_product_quickstart_port_preflight(27018)
 
 
-def test_foreign_compose_project_ownership_is_not_canonical(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_foreign_compose_project_ownership_is_not_canonical(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     preflight = _preflight_module()
     monkeypatch.setattr(
         quick,
@@ -521,9 +472,7 @@ def test_loopback_reachable_port_is_rejected_when_bind_probe_passes(
     assert exc.value.conflicting_port == 27018
 
 
-def test_exited_mongodb_maps_to_mongodb_not_ready(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_exited_mongodb_maps_to_mongodb_not_ready(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "run_command",
@@ -541,9 +490,7 @@ def test_exited_mongodb_maps_to_mongodb_not_ready(
     assert quick._stack_failure_reason() == "mongodb_not_ready"
 
 
-def test_port_not_in_canonical_publishers_still_probes(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_port_not_in_canonical_publishers_still_probes(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     preflight = _preflight_module()
     monkeypatch.setattr(
         quick,
@@ -618,9 +565,7 @@ def test_compose_ndjson_ps_output_is_parsed_for_canonical_ownership(
     quick.prepare_product_quickstart_port_preflight(27018)
 
 
-def test_running_product_stack_allows_safe_port_reuse(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_running_product_stack_allows_safe_port_reuse(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "_collect_stack_owned_ports_map",
@@ -680,10 +625,7 @@ def test_classify_created_not_ready_first_start(quick: ModuleType) -> None:
         ollama=("running", "starting"),
         local_workspace=("created", ""),
     )
-    assert (
-        quick.classify_product_stack_startup(services)
-        is quick.StackStartupState.CREATED_NOT_READY
-    )
+    assert quick.classify_product_stack_startup(services) is quick.StackStartupState.CREATED_NOT_READY
 
 
 def test_classify_starting_transition(quick: ModuleType) -> None:
@@ -693,10 +635,7 @@ def test_classify_starting_transition(quick: ModuleType) -> None:
         ollama=("running", "healthy"),
         local_workspace=("running", "starting"),
     )
-    assert (
-        quick.classify_product_stack_startup(services)
-        is quick.StackStartupState.PARTIAL
-    )
+    assert quick.classify_product_stack_startup(services) is quick.StackStartupState.PARTIAL
     assert (
         quick.classify_product_stack_startup(
             _required_stack(
@@ -711,18 +650,12 @@ def test_classify_starting_transition(quick: ModuleType) -> None:
 
 
 def test_classify_healthy_stack_ignores_oneshot_init(quick: ModuleType) -> None:
-    assert (
-        quick.classify_product_stack_startup(_required_stack())
-        is quick.StackStartupState.HEALTHY
-    )
+    assert quick.classify_product_stack_startup(_required_stack()) is quick.StackStartupState.HEALTHY
 
 
 def test_classify_restarting_is_recoverable(quick: ModuleType) -> None:
     services = _required_stack(local_workspace=("restarting", ""))
-    assert (
-        quick.classify_product_stack_startup(services)
-        is quick.StackStartupState.RESTARTING
-    )
+    assert quick.classify_product_stack_startup(services) is quick.StackStartupState.RESTARTING
     assert quick.StackStartupState.RESTARTING in quick._RECOVERABLE_STACK_STATES
 
 
@@ -737,9 +670,7 @@ def test_starting_state_is_recoverable(quick: ModuleType) -> None:
     assert quick.classify_product_stack_startup(services) in quick._RECOVERABLE_STACK_STATES
 
 
-def test_wait_recovers_starting_to_healthy(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_wait_recovers_starting_to_healthy(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     snapshots = [
         _compose_ps_stdout(*_required_stack(local_workspace=("running", "starting"))),
         _compose_ps_stdout(*_required_stack()),
@@ -765,9 +696,7 @@ def test_wait_recovers_starting_to_healthy(
     assert all("down" not in cmd and "prune" not in cmd and "-v" not in cmd for cmd in calls)
 
 
-def test_wait_fails_immediately_on_genuine_service_failure(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_wait_fails_immediately_on_genuine_service_failure(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "run_command",
@@ -786,9 +715,7 @@ def test_wait_fails_immediately_on_genuine_service_failure(
     assert exc.value.reason == "mongodb_not_ready"
 
 
-def test_wait_exhausts_bounded_starting_recovery(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_wait_exhausts_bounded_starting_recovery(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "run_command",
@@ -797,9 +724,7 @@ def test_wait_exhausts_bounded_starting_recovery(
             (),
             {
                 "returncode": 0,
-                "stdout": _compose_ps_stdout(
-                    *_required_stack(local_workspace=("running", "starting"))
-                ),
+                "stdout": _compose_ps_stdout(*_required_stack(local_workspace=("running", "starting"))),
                 "stderr": "",
             },
         )(),
@@ -963,14 +888,11 @@ def test_bootstrap_compose_and_generation_model_contracts(quick: ModuleType) -> 
     ]
 
     assert 'set "COMPOSE_PROJECT_NAME=intergrax_lkw"' in windows_source
-    assert 'docker compose -p "%COMPOSE_PROJECT_NAME%" -f "%COMPOSE_FILE%"' in (
-        windows_source
-    )
+    assert 'docker compose -p "%COMPOSE_PROJECT_NAME%" -f "%COMPOSE_FILE%"' in (windows_source)
     assert 'COMPOSE_PROJECT_NAME="intergrax_lkw"' in shell_source
     assert (
         'docker compose -p "$COMPOSE_PROJECT_NAME" -f "$COMPOSE_FILE" '
-        "up --build -d --wait --wait-timeout 240"
-        in shell_source
+        "up --build -d --wait --wait-timeout 240" in shell_source
     )
     assert "--wait --wait-timeout 240" in windows_source
     assert f"--wait-timeout {quick._STACK_START_WAIT_SECONDS}" in windows_source
@@ -979,7 +901,7 @@ def test_bootstrap_compose_and_generation_model_contracts(quick: ModuleType) -> 
     assert "down -v" not in shell_source
     assert "prune" not in windows_source.lower()
     assert "prune" not in shell_source.lower()
-    assert "docker compose -f \"$COMPOSE_FILE\"" not in shell_source
+    assert 'docker compose -f "$COMPOSE_FILE"' not in shell_source
     assert "INTERGRAX_LLM_MODEL" in windows_source
     assert "INTERGRAX_LLM_MODEL" in shell_source
     assert "ollama pull" in windows_source
@@ -1024,9 +946,7 @@ def test_stack_bootstrap_invokes_embedding_pull(
     assert any("build-local-docker" in " ".join(call) for call in calls)
 
 
-def test_skip_stack_start_skips_bootstrap(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_skip_stack_start_skips_bootstrap(quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     sample = tmp_path / "lkw_product_quickstart.txt"
     sample.write_text("AURORA-17", encoding="utf-8")
     monkeypatch.setattr(quick, "_SAMPLE_FILE", sample)
@@ -1113,12 +1033,12 @@ def _patch_success_flow(
     return {"workspace_calls": workspace_calls, "upload_calls": upload_calls}
 
 
-def test_workspace_creation_request(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_workspace_creation_request(quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls: list[tuple[str, dict[str, Any], dict[str, str]]] = []
 
-    def _post_json(url: str, body: dict[str, Any], headers: dict[str, str], **kwargs: Any) -> tuple[int, dict[str, Any]]:
+    def _post_json(
+        url: str, body: dict[str, Any], headers: dict[str, str], **kwargs: Any
+    ) -> tuple[int, dict[str, Any]]:
         calls.append((url, body, headers))
         return 201, {"workspace_id": "ws-created"}
 
@@ -1132,9 +1052,7 @@ def test_workspace_creation_request(
     assert headers["X-Tenant-Id"] == quick._TENANT_ID
 
 
-def test_managed_upload_includes_sample(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_managed_upload_includes_sample(quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     sample = tmp_path / "lkw_product_quickstart.txt"
     sample.write_text("AURORA-17", encoding="utf-8")
     monkeypatch.setattr(quick, "_SAMPLE_FILE", sample)
@@ -1164,10 +1082,9 @@ def test_managed_upload_includes_sample(
     assert captured["headers"]["X-Tenant-Id"] == quick._TENANT_ID
 
 
-def test_operation_polling_completed(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_operation_polling_completed(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     statuses = ["queued", "processing", "completed"]
+
     def _get(url: str, headers: dict[str, str], **kwargs: Any) -> dict[str, Any]:
         status = statuses.pop(0)
         return {
@@ -1314,9 +1231,7 @@ def test_run_command_fast_completion_does_not_flood_heartbeats(
     assert output == ["[1/1] Starting local LKW stack..."]
 
 
-def test_health_waiting_emits_bounded_heartbeat(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_health_waiting_emits_bounded_heartbeat(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     now = 0.0
     output: list[str] = []
 
@@ -1349,9 +1264,7 @@ def test_health_waiting_emits_bounded_heartbeat(
     assert output.count("Still waiting for LKW services... 4s") == 1
 
 
-def test_indexing_waiting_emits_bounded_heartbeat(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_indexing_waiting_emits_bounded_heartbeat(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     now = 0.0
     output: list[str] = []
 
@@ -1390,9 +1303,7 @@ def test_indexing_waiting_emits_bounded_heartbeat(
     assert output.count("Still indexing sample knowledge... 4s") == 1
 
 
-def test_ask_passes_progress_to_blocking_request_helper(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ask_passes_progress_to_blocking_request_helper(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, Any] = {}
     progress = quick.ProgressReporter(total_stages=1, output=lambda _text: None)
 
@@ -1414,9 +1325,7 @@ def test_ask_passes_progress_to_blocking_request_helper(
     assert captured["progress"] is progress
 
 
-def test_ask_completed_with_marker_and_citation(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ask_completed_with_marker_and_citation(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "http_post_json",
@@ -1434,9 +1343,7 @@ def test_ask_completed_with_marker_and_citation(
     assert "AURORA-17" in payload["answer"]
 
 
-def test_ask_completed_happy_path_via_http_mock(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ask_completed_happy_path_via_http_mock(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     def _post(url: str, body: dict[str, Any], headers: dict[str, str], **kwargs: Any) -> tuple[int, dict[str, Any]]:
         return 200, {
             "status": "completed",
@@ -1450,9 +1357,7 @@ def test_ask_completed_happy_path_via_http_mock(
     assert payload["run_id"] == "run-1"
 
 
-def test_ask_insufficient_evidence_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_ask_insufficient_evidence_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "http_post_json",
@@ -1463,9 +1368,7 @@ def test_ask_insufficient_evidence_rejected(
     assert exc.value.reason == "insufficient_evidence"
 
 
-def test_answer_missing_marker_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_answer_missing_marker_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "http_post_json",
@@ -1484,9 +1387,7 @@ def test_answer_missing_marker_rejected(
     assert exc.value.reason == "answer_marker_missing"
 
 
-def test_citation_wrong_file_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_citation_wrong_file_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "http_post_json",
@@ -1505,9 +1406,7 @@ def test_citation_wrong_file_rejected(
     assert exc.value.reason == "citation_file_missing"
 
 
-def test_persisted_read_mismatch_rejected(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_persisted_read_mismatch_rejected(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick,
         "http_get_json",
@@ -1524,9 +1423,7 @@ def test_persisted_read_mismatch_rejected(
     assert exc.value.reason == "persisted_run_id_mismatch"
 
 
-def test_success_output_summary(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_success_output_summary(quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _patch_success_flow(quick, monkeypatch, tmp_path)
     buffer = io.StringIO()
     with redirect_stdout(buffer):
@@ -1553,9 +1450,7 @@ def test_secrets_and_raw_responses_not_printed(
         assert forbidden not in text
 
 
-def test_failure_output_contract(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_failure_output_contract(quick: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     sample = tmp_path / "lkw_product_quickstart.txt"
     sample.write_text("AURORA-17", encoding="utf-8")
     monkeypatch.setattr(quick, "_SAMPLE_FILE", sample)
@@ -1572,9 +1467,7 @@ def test_failure_output_contract(
     monkeypatch.setattr(
         quick,
         "ask_workspace",
-        lambda *_a, **_k: (_ for _ in ()).throw(
-            quick.QuickstartError("answer_marker_missing", stage="ask")
-        ),
+        lambda *_a, **_k: (_ for _ in ()).throw(quick.QuickstartError("answer_marker_missing", stage="ask")),
     )
     buffer = io.StringIO()
     with redirect_stdout(buffer):
@@ -1586,9 +1479,7 @@ def test_failure_output_contract(
     assert "failure_reason=answer_marker_missing" in text
 
 
-def test_workspace_urlerror_has_safe_failure_contract(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_workspace_urlerror_has_safe_failure_contract(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     def _urlopen(*_args: Any, **_kwargs: Any) -> Any:
         raise urllib.error.URLError("raw transport secret")
 
@@ -1610,9 +1501,7 @@ def test_workspace_urlerror_has_safe_failure_contract(
     assert "Traceback" not in text
 
 
-def test_http_timeout_has_safe_reason(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_http_timeout_has_safe_reason(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick.urllib.request,
         "urlopen",
@@ -1661,14 +1550,18 @@ def test_malformed_numeric_fields_have_invalid_shape_reason(
 ) -> None:
     if stage == "ingestion":
         monkeypatch.setattr(quick, "http_get_json", lambda *_a, **_k: payload)
-        call = lambda: quick.wait_for_operation(
-            "http://127.0.0.1:8020", "op-1", {}, timeout_seconds=1
-        )
+
+        def call() -> object:
+            return quick.wait_for_operation("http://127.0.0.1:8020", "op-1", {}, timeout_seconds=1)
+
     else:
         sample = Path(quick._SAMPLE_FILE)
         monkeypatch.setattr(quick, "_SAMPLE_FILE", sample)
         monkeypatch.setattr(quick, "http_post_bytes", lambda *_a, **_k: (202, payload))
-        call = lambda: quick.upload_sample_file("http://127.0.0.1:8020", "ws-1")
+
+        def call() -> object:
+            return quick.upload_sample_file("http://127.0.0.1:8020", "ws-1")
+
     with pytest.raises(quick.QuickstartError) as exc:
         call()
     assert exc.value.reason == "invalid_response_shape"
@@ -1710,16 +1603,12 @@ def test_bootstrap_timeout_has_command_timeout_contract(
     )
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        code = quick.run_quickstart(
-            _config(quick, skip_stack_start=False, timeout_seconds=1)
-        )
+        code = quick.run_quickstart(_config(quick, skip_stack_start=False, timeout_seconds=1))
     assert code == 1
     assert "failure_reason=command_timeout" in buffer.getvalue()
 
 
-def test_subprocess_launch_failure_has_safe_contract(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_subprocess_launch_failure_has_safe_contract(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         quick.subprocess,
         "Popen",
@@ -1741,11 +1630,13 @@ def test_subprocess_output_is_not_printed_on_failure(
         quick,
         "run_command",
         lambda *_a, **_k: type(
-            "CP", (), {
+            "CP",
+            (),
+            {
                 "returncode": 1,
                 "stdout": "stdout FAKE_SECRET",
                 "stderr": "stderr FAKE_SECRET",
-            }
+            },
         )(),
     )
     buffer = io.StringIO()
@@ -1776,9 +1667,7 @@ def test_unexpected_exception_has_safe_failure_contract(
     assert "Traceback" not in text
 
 
-def test_model_resolution_reads_container_configured_value(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_model_resolution_reads_container_configured_value(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []
 
     def _run(args: list[str], **_kwargs: Any) -> Any:
@@ -1798,17 +1687,14 @@ def test_model_resolution_reads_container_configured_value(
 
 
 def test_embedding_profile_resolution_code_uses_canonical_contract() -> None:
-    text = (
-        Path("applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py")
-        .read_text(encoding="utf-8")
+    text = Path("applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py").read_text(
+        encoding="utf-8"
     )
     assert "embedding_profile_from_env" in text
     assert "INTERGRAX_DEFAULT_OLLAMA_EMBED_MODEL" not in text
 
 
-def test_resolved_model_is_passed_to_ollama_pull(
-    quick: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_resolved_model_is_passed_to_ollama_pull(quick: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []
 
     def _run(args: list[str], **_kwargs: Any) -> Any:
@@ -1827,9 +1713,7 @@ def test_malformed_embedding_model_output_is_rejected(
     monkeypatch.setattr(
         quick,
         "run_command",
-        lambda *_a, **_k: type(
-            "CP", (), {"returncode": 0, "stdout": output, "stderr": ""}
-        )(),
+        lambda *_a, **_k: type("CP", (), {"returncode": 0, "stdout": output, "stderr": ""})(),
     )
     with pytest.raises(quick.QuickstartError) as exc:
         quick.resolve_ollama_embedding_model(timeout_seconds=10)
@@ -1869,9 +1753,7 @@ def test_no_shell_true_in_runner_source() -> None:
         (_MACOS_SH, "macos", "macos_sh"),
     ],
 )
-def test_wrapper_references_runner(
-    path: Path, os_family: str, wrapper_id: str
-) -> None:
+def test_wrapper_references_runner(path: Path, os_family: str, wrapper_id: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert "run-lkw-product-quickstart.py" in text
     assert os_family in text
@@ -2083,20 +1965,16 @@ def test_record_skill_resolved_requires_active_execution_identity() -> None:
 
 
 def test_docker_compose_pins_data_home_to_persistent_volume() -> None:
-    compose = (
-        _REPO_ROOT
-        / "applications/local_workspace_application/docker/docker-compose.yml"
-    )
+    compose = _REPO_ROOT / "applications/local_workspace_application/docker/docker-compose.yml"
     text = compose.read_text(encoding="utf-8")
     assert "LOCAL_WORKSPACE_DATA_HOME: /var/lib/intergrax/lkw" in text
     assert "lkw_application_data:/var/lib/intergrax/lkw" in text
 
 
 def test_managed_index_task_uses_canonical_task_id() -> None:
-    source = (
-        _REPO_ROOT
-        / "applications/local_workspace_application/workspaces/document_indexing.py"
-    ).read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "applications/local_workspace_application/workspaces/document_indexing.py").read_text(
+        encoding="utf-8"
+    )
     assert "task_id=mint_task_id()" in source
     assert "task_id=document_id" not in source
 
@@ -2107,9 +1985,7 @@ def test_nexus_loop_wires_shared_context_manager_execution_identity() -> None:
 
 
 def test_graph_assembly_request_uses_active_run_id() -> None:
-    source = (_REPO_ROOT / "intergrax/runtime/nexus/context/graph_assembly.py").read_text(
-        encoding="utf-8"
-    )
+    source = (_REPO_ROOT / "intergrax/runtime/nexus/context/graph_assembly.py").read_text(encoding="utf-8")
     assert "require_active_execution_identity()" in source
     assert "run_id=active_run_id" in source
 
@@ -2128,6 +2004,7 @@ def test_uaep_task_stub_prefers_runtime_request_task_id() -> None:
         message="index",
         task_id=task_id,
         run_id=run_id,
+        tenant_id="t1",
         metadata={"tenant_id": "t1"},
     )
     task = _task_stub_from_request(request)
@@ -2135,9 +2012,9 @@ def test_uaep_task_stub_prefers_runtime_request_task_id() -> None:
 
 
 def test_ask_search_task_uses_canonical_task_id() -> None:
-    source = (
-        _REPO_ROOT / "applications/local_workspace_application/workspaces/ask_service.py"
-    ).read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "applications/local_workspace_application/workspaces/ask_service.py").read_text(
+        encoding="utf-8"
+    )
     assert "task_id=mint_task_id()" in source
     assert "task_id=new_run_id()" not in source
 

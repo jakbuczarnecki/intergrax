@@ -6,20 +6,19 @@ from __future__ import annotations
 
 import ast
 import asyncio
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.delegated_execution_continuation import (
+    DelegatedExecutionContinuationOutcomeCategory,
+)
 from intergrax.contracts.delegated_execution_control import (
     DelegatedExecutionControlOperation,
     DelegatedExecutionControlOutcomeCategory,
     DelegatedExecutionControlRequest,
     DelegatedExecutionDurableControlOutcomeCategory,
-)
-from intergrax.contracts.delegated_execution_continuation import (
-    DelegatedExecutionContinuationOutcomeCategory,
 )
 from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionCapabilities,
@@ -28,7 +27,6 @@ from intergrax.contracts.delegated_execution_provider import (
     DelegatedExecutionOutcomeCategory,
     DelegatedExecutionProvider,
     DelegatedExecutionRequest,
-    delegated_failure_outcome,
 )
 from intergrax.contracts.delegated_execution_provider_resolver import (
     DelegatedExecutionProviderResolver,
@@ -42,7 +40,6 @@ from intergrax.contracts.delegated_invocation_correlation import (
 )
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
-    ExecutionId,
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
@@ -53,15 +50,29 @@ from intergrax.integrations.providers.delegated_execution.subprocess.bundle impo
     SUBPROCESS_DELEGATED_EXECUTION_PROVIDER_ID,
     create_subprocess_delegated_execution_provider,
 )
-from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
-    DocumentStoreDelegatedInvocationCorrelationStore,
-    InMemoryDelegatedInvocationCorrelationStore,
+from intergrax.integrations.providers.delegated_execution.subprocess.config import (
+    SubprocessDelegatedExecutionProviderConfig,
 )
+from intergrax.integrations.providers.delegated_execution.subprocess.provider import (
+    SUBPROCESS_DELEGATED_EXECUTION_PROVIDER_VERSION,
+    SubprocessDelegatedExecutionProvider,
+    SubprocessEchoPayload,
+    SubprocessEchoResult,
+)
+from intergrax.integrations.providers.delegated_execution.subprocess.transport import (
+    FailingConnectTransport,
+)
+from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
+from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.delegated_execution.continuation_service import (
     DelegatedExecutionContinuationService,
 )
 from intergrax.runtime.execution.delegated_execution.control_service import (
     DelegatedExecutionControlService,
+)
+from intergrax.runtime.execution.delegated_execution.correlation_persistence import (
+    DocumentStoreDelegatedInvocationCorrelationStore,
+    InMemoryDelegatedInvocationCorrelationStore,
 )
 from intergrax.runtime.execution.delegated_execution.correlation_service import (
     DelegatedInvocationCorrelationService,
@@ -79,37 +90,16 @@ from intergrax.runtime.execution.delegated_execution.service import (
 from intergrax.runtime.execution.delegated_execution.status_service import (
     DelegatedExecutionStatusReadService,
 )
-from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
-from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
-from intergrax.integrations.providers.delegated_execution.subprocess.config import (
-    SubprocessDelegatedExecutionProviderConfig,
-)
-from intergrax.integrations.providers.delegated_execution.subprocess.provider import (
-    SUBPROCESS_DELEGATED_EXECUTION_PROVIDER_VERSION,
-    SubprocessDelegatedExecutionProvider,
-    SubprocessEchoPayload,
-    SubprocessEchoResult,
-)
-from intergrax.integrations.providers.delegated_execution.subprocess.transport import (
-    FailingConnectTransport,
-)
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _PROVIDER_MODULE = (
-    _REPO_ROOT
-    / "intergrax"
-    / "integrations"
-    / "providers"
-    / "delegated_execution"
-    / "subprocess"
-    / "provider.py"
+    _REPO_ROOT / "intergrax" / "integrations" / "providers" / "delegated_execution" / "subprocess" / "provider.py"
 )
-_SERVICE_MODULE = (
-    _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
-)
+_SERVICE_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "delegated_execution" / "service.py"
 _CHILD_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "child.py"
 _BOUNDARY_MODULE = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "boundary.py"
 _UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
@@ -117,14 +107,7 @@ _SECRET = "s2d-test-auth-token-do-not-log"
 _POLICY_REQUIRED = DelegatedInvocationCorrelationDurabilityPolicy(
     mode=DelegatedInvocationCorrelationDurabilityMode.REQUIRED,
 )
-_SUBPROCESS_DIR = (
-    _REPO_ROOT
-    / "intergrax"
-    / "integrations"
-    / "providers"
-    / "delegated_execution"
-    / "subprocess"
-)
+_SUBPROCESS_DIR = _REPO_ROOT / "intergrax" / "integrations" / "providers" / "delegated_execution" / "subprocess"
 
 
 @dataclass(frozen=True)
@@ -310,6 +293,7 @@ async def _provider_execute_outcome(
         operation=_operation(),
     )
     return await provider.execute(request)
+
 
 @pytest.mark.asyncio
 async def test_s2d_t1_real_external_success(subprocess_provider: SubprocessDelegatedExecutionProvider) -> None:
@@ -718,10 +702,7 @@ async def test_c1_t11_operation_not_found_on_stale_worker_state() -> None:
         try:
             continuation = _fresh_continuation_service(store, revived)
             reattach = await continuation.reattach_by_execution_id(execution_id)
-            assert (
-                reattach.category
-                is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
-            )
+            assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
             assert reattach.failure_code == "PROVIDER_OPERATION_NOT_FOUND"
         finally:
             revived.close()
@@ -745,7 +726,7 @@ async def test_c1_t12_spoofed_provider_id_fail_closed(
         provider_id = "spoof-provider"
 
         def __getattr__(self, name: str) -> object:
-            return getattr(subprocess_provider, name)
+            return optional(subprocess_provider, name)
 
     status = DelegatedExecutionStatusReadService(
         DelegatedInvocationCorrelationService(store),
@@ -784,10 +765,7 @@ async def test_c1_t16_status_spoof_fail_closed(
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
     read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
-    assert (
-        read.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -997,10 +975,7 @@ async def test_c2_t4_reattach_not_found_via_service(
         reattach = await continuation.reattach_by_execution_id(
             outcome.invocation_binding.execution_id,
         )
-        assert (
-            reattach.category
-            is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
-        )
+        assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.PROVIDER_OPERATION_NOT_FOUND
     finally:
         provider.close()
 
@@ -1047,10 +1022,7 @@ async def test_c2_t6_t8_status_missing_correlation_mismatch(
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
     read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
-    assert (
-        read.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -1073,10 +1045,7 @@ async def test_c2_t9_t11_status_spoof_fail_closed(
     assert outcome.invocation_binding is not None
     status = _fresh_status_service(store, subprocess_provider)
     read = await status.read_status_by_execution_id(outcome.invocation_binding.execution_id)
-    assert (
-        read.category
-        is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert read.category is DelegatedExecutionStatusOutcomeCategory.STATUS_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -1101,10 +1070,7 @@ async def test_c2_t12_t14_reattach_missing_correlation_mismatch(
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
     )
-    assert (
-        reattach.category
-        is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
 
 
 @pytest.mark.asyncio
@@ -1129,10 +1095,7 @@ async def test_c2_t15_t17_reattach_spoof_fail_closed(
     reattach = await continuation.reattach_by_execution_id(
         outcome.invocation_binding.execution_id,
     )
-    assert (
-        reattach.category
-        is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
-    )
+    assert reattach.category is DelegatedExecutionContinuationOutcomeCategory.CONTINUATION_OUTCOME_CONTRACT_MISMATCH
 
 
 def test_c2_no_observation_correlation_fallback_in_provider_module() -> None:

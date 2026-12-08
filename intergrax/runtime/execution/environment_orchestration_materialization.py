@@ -21,8 +21,6 @@ from intergrax.runtime.execution.host_orchestration_loop_init_spec import (
     HostOrchestrationLoopInitSpec,
 )
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.policy.policy_engine import PolicyEngine
-from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 
@@ -67,16 +65,9 @@ def materialize_host_orchestration_backend(
         from intergrax.contracts.orchestration_enums import MergeStrategy
 
         merge_strategy = MergeStrategy.CONCAT
-    policy_engine = (
-        None
-        if spec.runtime_policy_bundle is None
-        else PolicyEngine(
-            runtime=RuntimePolicyEngine(admitted_policy_bundle=spec.runtime_policy_bundle),
-        )
-    )
     backend = NexusLoop(
         registry,
-        policy_engine=policy_engine,
+        runtime_policy_bundle=spec.runtime_policy_bundle,
         classifier=spec.classifier,
         planner=spec.planner,
         max_parallel_nodes=spec.max_parallel_nodes,
