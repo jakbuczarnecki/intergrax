@@ -77,12 +77,19 @@ if TYPE_CHECKING:
         ToolRuntimeEffectCrashInjectionPort,
     )
     from intergrax.contracts.idempotency_store import IdempotencyStore
+    from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 
 
 @dataclass(frozen=True, slots=True)
 class ExecutionBoundCatalogToolComposition:
     invoker: ExecutionBoundCatalogToolInvoker
     suspended_work_reentry_coordinator: ExecutionSuspendedWorkReentryCoordinator | None
+    _owned_tool_invoker: RuntimeToolInvoker | None = None
+
+    def close(self) -> None:
+        """Stop tool admission owned by this composition; safe to call more than once."""
+        if self._owned_tool_invoker is not None:
+            self._owned_tool_invoker.close()
 
 
 def build_execution_bound_catalog_tool_composition(
@@ -219,6 +226,7 @@ def build_execution_bound_catalog_tool_composition(
         return ExecutionBoundCatalogToolComposition(
             invoker=bound,
             suspended_work_reentry_coordinator=reentry_coordinator,
+            _owned_tool_invoker=tool_invoker,
         )
     except BaseException:
         tool_invoker.close()

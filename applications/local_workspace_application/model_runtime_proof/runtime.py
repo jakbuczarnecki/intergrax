@@ -87,8 +87,13 @@ class ProofRuntimeSession:
     previous_env: dict[str, str | None]
 
     def close(self) -> None:
-        self.client.close()
-        _restore_env(self.previous_env)
+        try:
+            self.client.close()
+        finally:
+            try:
+                self.harness_runtime.close()
+            finally:
+                _restore_env(self.previous_env)
 
 
 def _restore_env(previous_env: dict[str, str | None]) -> None:
