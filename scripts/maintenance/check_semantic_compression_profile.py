@@ -10,6 +10,10 @@ import sys
 from intergrax.applications._shared.context_runtime_bridge import apply_context_profiles_from_environment
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.wiring.context_runtime_bridge import (
+    MESSAGE_SEQUENCE_SUMMARIZATION_STRATEGY_ID,
+    optimization_policy_from_runtime_config,
+)
 from testing_support.builder import FakeLLMAdapter
 
 
@@ -25,9 +29,14 @@ def main() -> int:
 
     config = RuntimeConfig(llm_adapter=FakeLLMAdapter(), enable_rag=False, enable_websearch=False)
     apply_context_profiles_from_environment(config, env)
-    compression = config.metadata.get("semantic_compression.v1")
-    if not isinstance(compression, dict) or not compression.get("enabled"):
-        print("runtime config missing semantic_compression metadata", file=sys.stderr)
+    policy = optimization_policy_from_runtime_config(config)
+    if (
+        policy is None
+        or not policy.enabled
+        or not policy.allow_llm_summarization
+        or MESSAGE_SEQUENCE_SUMMARIZATION_STRATEGY_ID not in policy.allowed_strategy_ids
+    ):
+        print("runtime config missing summarization optimization policy", file=sys.stderr)
         return 1
 
     print("OK: semantic compression profile")
