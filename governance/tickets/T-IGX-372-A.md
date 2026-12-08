@@ -15,6 +15,7 @@ probes at a named revision, and record the outcome of each item as evidence or a
 ## Write set
 
 - `governance/tickets/T-IGX-372-A.md`
+- `governance/tickets/T-IGX-297-A.md`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/EC17_RECORD.md`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/RESULTS.json`
 - `docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec17/RESULTS_WIDENED.json`
