@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
-class HarnessSloDomain(str, Enum):
+class HarnessSloDomain(str, Enum):  # noqa: UP042
     RUNTIME = "runtime"
     QUALITY = "quality"
     GOVERNANCE = "governance"
@@ -53,7 +53,7 @@ HARNESS_SLO_CATALOG: tuple[HarnessSloDefinition, ...] = (
         domain=HarnessSloDomain.GOVERNANCE,
         description="Policy blocks with typed rationale",
         target="100% traced",
-        measurement="POLICY_DECISION events with payload",
+        measurement="POLICY_DECISION and POLICY_ENFORCEMENT_AUDIT events with payload",
     ),
     HarnessSloDefinition(
         slo_id="harness.cost.budget_breach",

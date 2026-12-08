@@ -8,17 +8,14 @@ from dataclasses import dataclass
 from typing import Final, get_args, get_origin, get_type_hints
 
 import pytest
-
-import external_contractor_adapter.side_effect_actions as side_effect_actions
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CANCEL_EXTERNAL_WORK,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
+from intergrax.contracts.canonical_inner_governance import CanonicalInnerGovernanceViolation
 from intergrax.contracts.decision_authorization import (
     DecisionExecutionActionKind,
     decision_execution_action,
     validate_decision_execution_action_kind,
+)
+from intergrax.contracts.decision_governance_material import (
+    decision_governance_material_ref_from_accepted,
 )
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
@@ -34,16 +31,13 @@ from intergrax.contracts.decision_record import (
     decision_version_lineage,
     validate_decision_artifact_kind,
 )
+from intergrax.contracts.decision_requirement_policy import DecisionRequirementContext
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
 )
-from intergrax.contracts.decision_governance_material import (
-    decision_governance_material_ref_from_accepted,
-)
-from intergrax.contracts.decision_requirement_policy import DecisionRequirementContext
 from intergrax.contracts.meaningful_side_effect import (
     MeaningfulSideEffectKind,
     MeaningfulSideEffectRequest,
@@ -52,12 +46,17 @@ from intergrax.runtime.decision_governance_material import (
     assert_decision_governance_material_bound,
 )
 from intergrax.runtime.governance.decision_requirement_policy import (
+    classify_decision_requirement,
     decision_governed_side_effect_requirement_policy,
 )
-from intergrax.runtime.governance.decision_requirement_policy import (
-    classify_decision_requirement,
+from intergrax.utils.attribute_access import optional
+
+import external_contractor_adapter.side_effect_actions as side_effect_actions
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CANCEL_EXTERNAL_WORK,
+    ACTION_CREATE_EXTERNAL_WORK,
 )
-from intergrax.contracts.canonical_inner_governance import CanonicalInnerGovernanceViolation
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -133,7 +132,7 @@ def test_external_work_action_constants_are_decision_execution_action_kind_typed
             assert get_args(annotated) == (DecisionExecutionActionKind,)
         else:
             assert annotated is DecisionExecutionActionKind
-        value = getattr(side_effect_actions, name)
+        value = optional(side_effect_actions, name)
         assert validate_decision_execution_action_kind(value) == value
         assert value == validate_decision_execution_action_kind(str(value))
 

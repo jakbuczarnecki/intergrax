@@ -373,6 +373,8 @@ def _exclusion_for_candidate(
         ),
         ("intergrax/applications/_shared/docker_templates.py", DurableExclusionReason.CACHE_NON_DURABLE),
         ("intergrax/applications/_shared/integrations/persistence.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),
+        # Release CLI: signed zip + manifest hand-off to reference_package_install, not runtime state.
+        ("intergrax/applications/_shared/reference_package_release.py", DurableExclusionReason.TRANSPORT_ONLY_ENCODING),
         (
             "intergrax/applications/_shared/profile_resolution/persistence.py",
             DurableExclusionReason.TRANSPORT_ONLY_ENCODING,

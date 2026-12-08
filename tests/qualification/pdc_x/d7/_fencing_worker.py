@@ -42,7 +42,7 @@ def main() -> int:
     from intergrax.runtime.long_running.recurrence import RecurrenceMaterializer
     from intergrax.runtime.long_running.scheduler import LongRunningScheduler
     from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
-    from tests.qualification.pdc_x.d7._support import ok_task_result
+    from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter, ok_task_result
 
     now = datetime.fromisoformat(args.now)
     sync_dir = Path(args.sync_dir)
@@ -82,6 +82,7 @@ def main() -> int:
         schedule_store=store,
         ledger=store,
         owner_id=args.owner,
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=RecurrenceMaterializer(store),
     )
 

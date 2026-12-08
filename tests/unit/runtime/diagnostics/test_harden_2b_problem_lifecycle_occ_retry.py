@@ -9,7 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.document_store import DocumentRecord
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import (
     STRATEGY_ID,
     STRATEGY_VERSION,
@@ -18,11 +19,11 @@ from intergrax.runtime.diagnostics.document_store_problem_persistence import (
     DocumentStoreProblemPersistence,
 )
 from intergrax.runtime.diagnostics.persistence_conformance import (
-    query_all_problems_for_tenant,
-    sample_occurrences,
     _sample_reconciliation_key,
     _sample_signature,
     _sample_subject_ref,
+    query_all_problems_for_tenant,
+    sample_occurrences,
     sample_problem,
 )
 from intergrax.runtime.diagnostics.problem_grouping import (
@@ -36,7 +37,6 @@ from intergrax.runtime.diagnostics.problem_grouping import (
 from intergrax.runtime.diagnostics.problem_lifecycle import (
     Problem,
     ProblemId,
-    ProblemLifecycleEngine,
     ProblemLifecycleIntegrityError,
     ProblemLifecycleResult,
     ProblemStatus,
@@ -47,8 +47,7 @@ from intergrax.runtime.diagnostics.problem_persistence import (
     ProblemPersistenceIntegrityError,
     ProblemPersistenceIntegrityReason,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.contracts.document_store import DocumentRecord
+from intergrax.utils.attribute_access import optional
 from testing_support.runtime.diagnostics.problem_persistence_test_support import (
     TEST_PROBLEM_LIST_CURSOR_SECRET,
     document_store_occurrence_persistence_for_tests,
@@ -172,10 +171,7 @@ class _SynchronizedResolvePersistence(DocumentStoreProblemPersistence):
         expected_version: int,
         indexed_subject_refs: tuple = (),
     ) -> Problem:
-        if (
-            record.status is ProblemStatus.RESOLVED
-            and expected_version == self._synchronized_expected_version
-        ):
+        if record.status is ProblemStatus.RESOLVED and expected_version == self._synchronized_expected_version:
             self._resolve_barrier.wait(timeout=5)
         return super().update(
             record,
@@ -255,7 +251,7 @@ class _ConflictThenVanishPersistence:
         )
 
     def close(self) -> None:
-        close = getattr(self._delegate, "close", None)
+        close = optional(self._delegate, "close", None)
         if callable(close):
             close()
 
@@ -312,7 +308,7 @@ class _CreateConflictLookupIntegrityPersistence:
 def test_harden_2d_create_lookup_integrity_error_without_pending_reason_fails_closed() -> None:
     tenant_id = "harden-2d-create-lookup-integrity"
     signature = _sample_signature()
-    reconciliation_key = _sample_reconciliation_key(
+    reconciliation_key = _sample_reconciliation_key(  # noqa: F841
         tenant_id=tenant_id,
         signature=signature,
     )
@@ -438,10 +434,13 @@ def test_harden_2b_lifecycle_update_race_preserves_distinct_occurrences() -> Non
         assert len(durable_occurrences) == 3
         final_subjects = {occurrence.subject_ref for occurrence in durable_occurrences}
         assert final_subjects == {baseline_subject, subject_a, subject_b}
-        assert verifier.find_by_reconciliation_key(
-            tenant_id=tenant_id,
-            reconciliation_key=reconciliation_key,
-        ) == final
+        assert (
+            verifier.find_by_reconciliation_key(
+                tenant_id=tenant_id,
+                reconciliation_key=reconciliation_key,
+            )
+            == final
+        )
     finally:
         verifier.close()
 
@@ -802,10 +801,7 @@ def test_harden_2d_create_race_converges_while_winner_canonical_pending() -> Non
                     reconciliation_key=reconciliation_key,
                 )
             except ProblemPersistenceIntegrityError as exc:
-                if (
-                    exc.reason
-                    is ProblemPersistenceIntegrityReason.RECONCILIATION_WINNER_CANONICAL_PENDING
-                ):
+                if exc.reason is ProblemPersistenceIntegrityReason.RECONCILIATION_WINNER_CANONICAL_PENDING:
                     store.release_canonical()
                     if not store.wait_canonical_written(timeout=5):
                         raise
@@ -862,10 +858,13 @@ def test_harden_2d_create_race_converges_while_winner_canonical_pending() -> Non
         final = listed[0]
         assert final.occurrence_count == 2
         assert final.record_version == 2
-        assert verifier.find_by_reconciliation_key(
-            tenant_id=tenant_id,
-            reconciliation_key=reconciliation_key,
-        ) == final
+        assert (
+            verifier.find_by_reconciliation_key(
+                tenant_id=tenant_id,
+                reconciliation_key=reconciliation_key,
+            )
+            == final
+        )
         durable_occurrences = query_all_occurrences_for_problem(
             occurrence_verifier,
             tenant_id=tenant_id,

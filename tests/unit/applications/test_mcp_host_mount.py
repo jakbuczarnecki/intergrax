@@ -20,6 +20,7 @@ from intergrax.applications._shared.mcp_server_engine import (
 from intergrax.contracts.mcp_server_definition import McpExposurePolicy, build_mcp_server_definition
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional
 from tests.fixtures.harness_host_task_execution import build_harness_host_task_execution
 
 pytestmark = [pytest.mark.unit]
@@ -76,7 +77,7 @@ def test_couple_engine_mount_serves_mcp_and_api() -> None:
     combined = couple_mcp_fastmcp_on_harness_host(api, mcp, mount_path="/mcp", mcp_enabled=True)
     client = TestClient(combined)
     assert client.get("/ping").json() == {"ok": "1"}
-    assert any(getattr(r, "path", None) == "/mcp" for r in combined.routes)
+    assert any(optional(r, "path", None) == "/mcp" for r in combined.routes)
 
 
 def test_compose_legacy_definition_mount_roundtrip() -> None:

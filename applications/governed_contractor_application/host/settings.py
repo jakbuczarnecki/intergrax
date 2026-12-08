@@ -82,6 +82,10 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
     post_run_replay_policy_config: ExecutionPolicyConfig | None = None
     post_run_history_policy_config: HistoryPolicyConfig | None = None
 
+    # OTLP collector of the deployment: strict startup fails closed while it is empty.
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
+
     # ------------------------------------------------------------------
     # Application-specific settings
     # Add your own env-backed fields here.
@@ -163,6 +167,8 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
 
         return {
             **post_run_paths,
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
             "default_agent_id": agent_id,
             "identity_source": identity_source,
             "cors_allow_origins": cors,

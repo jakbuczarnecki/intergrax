@@ -113,14 +113,13 @@ _SPINE_PHASE: dict[RuntimeEventType, ExecutionPhase] = {
     RuntimeEventType.RUNTIME_HANDLER_FAILED: ExecutionPhase.INTERRUPT_HANDLING,
     RuntimeEventType.LLM_CALL: ExecutionPhase.STEP_EXECUTION,
     RuntimeEventType.POLICY_DECISION: ExecutionPhase.STEP_EXECUTION,
+    RuntimeEventType.POLICY_ENFORCEMENT_AUDIT: ExecutionPhase.STEP_EXECUTION,
     RuntimeEventType.GRAPH_BACKPRESSURE: ExecutionPhase.STEP_EXECUTION,
     RuntimeEventType.GUARDRAIL_BLOCKED: ExecutionPhase.CONTEXT_BUILDING,
     RuntimeEventType.BUDGET_THRESHOLD: ExecutionPhase.STEP_EXECUTION,
     RuntimeEventType.BUDGET_EXCEEDED: ExecutionPhase.STEP_EXECUTION,
     RuntimeEventType.DOMAIN_SIGNAL: ExecutionPhase.STEP_EXECUTION,
-    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: (
-        ExecutionPhase.STEP_EXECUTION
-    ),
+    RuntimeEventType.INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED: (ExecutionPhase.STEP_EXECUTION),
 }
 
 
@@ -205,10 +204,7 @@ def should_persist_event(event: RuntimeEvent) -> bool:
         should_persist_platform_kind,
     )
 
-    if (
-        event.event_type == RuntimeEventType.DOMAIN_SIGNAL
-        and event.event_kind.startswith("platform.")
-    ):
+    if event.event_type == RuntimeEventType.DOMAIN_SIGNAL and event.event_kind.startswith("platform."):
         return should_persist_platform_kind(event.event_kind, event.event_id)
     entry = get_catalog_entry(event.event_type)
     if entry is None or entry.sample_rate >= 1.0:
