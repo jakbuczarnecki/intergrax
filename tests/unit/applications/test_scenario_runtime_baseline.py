@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
@@ -155,6 +156,22 @@ def _echo_orchestration_environment(
     return environment
 
 
+@pytest.fixture(autouse=True)
+def _close_built_compositions(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Close every composition a test builds; open admission threads keep the process alive."""
+    built: list[ScenarioRuntimeComposition] = []
+    original_init = ScenarioRuntimeComposition.__init__
+
+    def _record(self: ScenarioRuntimeComposition, *args: object, **kwargs: object) -> None:
+        original_init(self, *args, **kwargs)
+        built.append(self)
+
+    monkeypatch.setattr(ScenarioRuntimeComposition, "__init__", _record)
+    yield
+    for composition in built:
+        composition.close()
+
+
 @pytest.fixture
 def _stub_scenario_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     from testing_support.builder import MeteringFakeLLMAdapter
@@ -171,6 +188,7 @@ def _stub_scenario_llm(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_lab_without_explicit_manifest(tmp_path: Path) -> None:
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.lab.no_manifest")
     composition = build_scenario_runtime_from_environment(
@@ -288,6 +306,7 @@ def test_build_scenario_runtime_strict_with_explicit_manifest(
     assert composition.memory_admission_evidence is evidence
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_rebuild_keeps_the_supplied_memory_admission_evidence(tmp_path: Path) -> None:
     evidence = package_gate_memory_admission_evidence()
     composition = build_scenario_runtime_from_environment(
@@ -324,6 +343,7 @@ def test_build_scenario_runtime_rejects_invalid_security_assembly(tmp_path: Path
         )
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_returns_nexus_backed_composition(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
 
@@ -343,6 +363,7 @@ class _RecordingValidationEngine(NexusValidationEngine):
         return ValidationResult(valid=True)
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_accepts_custom_validation_engine(tmp_path: Path) -> None:
     engine = _RecordingValidationEngine()
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="scenario.validation.engine")
@@ -360,6 +381,7 @@ def test_build_scenario_runtime_accepts_custom_validation_engine(tmp_path: Path)
     assert _RecordingValidationEngine.calls == 0
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_rewire_scenario_decision_wiring_reapplies_validation_engine(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
     replacement = _RecordingValidationEngine()
@@ -445,6 +467,7 @@ async def test_execute_scenario_task_identity_and_tenant(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("_stub_scenario_llm")
 async def test_execute_scenario_task_rejects_tenant_mismatch(tmp_path: Path) -> None:
     composition = _build_composition(tmp_path)
     request = ScenarioExecutionRequest(
@@ -477,6 +500,7 @@ async def test_execute_scenario_task_persists_terminal_runtime_events(
     assert any(event.event_type == RuntimeEventType.TASK_COMPLETED for event in events)
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_attaches_terminal_diagnostic_trigger_with_document_store(
     tmp_path: Path,
 ) -> None:
@@ -484,6 +508,7 @@ def test_build_scenario_runtime_attaches_terminal_diagnostic_trigger_with_docume
     assert composition.has_terminal_diagnostic_trigger is True
 
 
+@pytest.mark.usefixtures("_stub_scenario_llm")
 def test_build_scenario_runtime_lab_without_document_store_has_no_diagnostic_trigger(
     tmp_path: Path,
 ) -> None:
