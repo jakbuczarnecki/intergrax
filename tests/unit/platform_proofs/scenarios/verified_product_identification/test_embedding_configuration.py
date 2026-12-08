@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
-
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     EMBEDDING_CONFIGURATION_VERSION,
     VPI_REFERENCE_EMBEDDING_DIMENSION,
@@ -34,6 +35,26 @@ def test_reference_defaults_without_env(monkeypatch: pytest.MonkeyPatch) -> None
     assert configuration.provider == VPI_REFERENCE_EMBEDDING_PROVIDER
     assert configuration.model == VPI_REFERENCE_EMBEDDING_MODEL
     assert configuration.expected_dimension == VPI_REFERENCE_EMBEDDING_DIMENSION
+
+
+def test_reference_defaults_load_in_a_fresh_process() -> None:
+    """The default provider must resolve with no earlier registration by the caller or another test."""
+    code = (
+        "from platform_proofs.scenarios.verified_product_identification.application.config."
+        "embedding_configuration import load_vpi_embedding_configuration; "
+        "load_vpi_embedding_configuration()"
+    )
+    env = {name: value for name, value in os.environ.items() if not name.startswith("VPI_EMBEDDING_")}
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).resolve().parents[5],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stderr
 
 
 def test_vendor_swap_through_environment(monkeypatch: pytest.MonkeyPatch) -> None:

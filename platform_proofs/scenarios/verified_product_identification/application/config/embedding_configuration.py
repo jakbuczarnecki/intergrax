@@ -6,7 +6,6 @@ import os
 from dataclasses import dataclass
 
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
-
 from platform_proofs.scenarios.verified_product_identification.application.domain.search_representation import (
     SEARCH_REPRESENTATION_DERIVATION_VERSION,
 )
@@ -106,6 +105,12 @@ def load_vpi_embedding_configuration(
     (``load_proof_environment``): process environment wins over scenario ``.env``.
     When unset, scenario reference defaults apply (not global ``INTERGRAX_EMBEDDING_*``).
     """
+    # Imported here: the integrations package imports this module.
+    from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
+        ensure_embedding_provider_integrations_registered,
+    )
+
+    ensure_embedding_provider_integrations_registered()
     provider_raw = os.getenv(
         f"{prefix}_PROVIDER",
         VPI_REFERENCE_EMBEDDING_PROVIDER,

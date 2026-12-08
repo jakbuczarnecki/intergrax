@@ -213,12 +213,13 @@ Normal operators should **not** rebuild the 26.5M → 3.77M corpus or compute BG
 ### 1. Install data package
 
 ```bash
-# Local trusted mirror (dev/test) or HTTPS base when publication is approved:
-uv run python platform_proofs/scenarios/verified_product_identification/setup_data.py \
+# Local trusted mirror (dev/test). The tiny_v1 fixture has its own descriptor; the default one is v1.
+VPI_DATA_PACKAGE_DESCRIPTOR_PATH=platform_proofs/scenarios/verified_product_identification/data_package/fixtures/tiny_v1/package.json \
+uv run python platform_proofs/scenarios/verified_product_identification/scripts/dataset/dataset_generation/setup_data.py \
   --local-mirror platform_proofs/scenarios/verified_product_identification/data_package/fixtures/tiny_v1
 
 # Production (when VPI_DATA_PACKAGE_BASE_URL is configured):
-uv run python platform_proofs/scenarios/verified_product_identification/setup_data.py
+uv run python platform_proofs/scenarios/verified_product_identification/scripts/dataset/dataset_generation/setup_data.py
 ```
 
 Installed layout defaults to `data_package/installed/` with dataset + embedding artifact paths consumed by bootstrap.

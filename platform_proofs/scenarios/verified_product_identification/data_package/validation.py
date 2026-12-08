@@ -40,9 +40,6 @@ from platform_proofs.scenarios.verified_product_identification.embedding_materia
 from platform_proofs.scenarios.verified_product_identification.embedding_materialization.stores.parquet.manifest_io import (  # noqa: E501
     read_manifest_file,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
-    ensure_embedding_provider_integrations_registered,
-)
 from platform_proofs.scenarios.verified_product_identification.storage_bootstrap.contracts.config import (
     DatasetVerificationMode,
 )
@@ -95,7 +92,6 @@ def validate_installed_vpi_data_package(
             f"embedding artifact state must be READY, got {embedding_manifest.state.value}"
         )
 
-    ensure_embedding_provider_integrations_registered()
     embedding_configuration = load_vpi_embedding_configuration()
     model = embedding_configuration.model
     if model is None:
