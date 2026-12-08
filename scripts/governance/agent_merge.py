@@ -1529,8 +1529,9 @@ def evaluate(
     for err in check_rollup(rollup, required, red_ok, informational):
         verdict.fail(err)
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
-    if not refs and files and not elevated:
-        # T-IGX-402-A: no ticket or review without elevated paths (operator paths already exit 3).
+    if not refs and files and (hits or not elevated):
+        # T-IGX-402-A: no ticket or review without elevated paths. With an operator path the PR already exits 3 and
+        # only the Operator merges, so its elevated paths need no mandate ticket to be reported ready.
         verdict.kind = "ordinary"
         return verdict
     if len(refs) != 1:
