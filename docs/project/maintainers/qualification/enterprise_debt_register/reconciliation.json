@@ -216,12 +216,12 @@
  },
  "triage": {
   "rows_by_severity": {
-   "MEDIUM": 156,
-   "LOW": 94,
+   "MEDIUM": 289,
+   "LOW": 403,
    "HIGH": 14,
-   "INFO": 121,
+   "INFO": 324,
    "BLOCKER": 6,
-   "UNRATED": 682
+   "UNRATED": 37
   },
   "rows_by_impact": {
    "NONE": 147,
