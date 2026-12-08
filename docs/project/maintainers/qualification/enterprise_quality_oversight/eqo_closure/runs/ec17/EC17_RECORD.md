@@ -41,7 +41,7 @@ The widened W2-08 and W2-10 preregistrations were withdrawn because they were ne
 | W2-03 | PARTIAL | `c26e7b27e4ec` | 1 | 1 failed, 86 passed, 1 warning in 26.70s (widened, `533f4873c`) | `test_pb_s13_uvicorn_normal_return_surfaces_close_failure` is red (product defect, T-IGX-351-A) |
 | W2-04 | PARTIAL | `5237da2d30d7` | 1 | 1 failed, 195 passed, 1 warning in 49.56s (widened, `533f4873c`) | `test_me15_bound_skill_composition_uses_canonical_execution_binding` is red |
 | W2-05 | EVIDENCED | `31c071a63279` | 0 | 54 passed in 20.51s (widened, `533f4873c`) | none for the named change |
-| W2-06 | EVIDENCED | `1dc61446d5be` | 0 | 38 passed in 67.40s (0:01:07) | none for the named change |
+| W2-06 | PARTIAL | `1dc61446d5be` | 0 | 38 passed in 67.40s (0:01:07) | the probe runs 2 of the 7 test files of T-IGX-051-D (#670). Not run by any probe, all under `tests/unit/llm_adapters/`: `test_rw_runtime_stream_open_breaker.py`, `test_rw_runtime_timeout_enforced.py`, `test_rw_runtime_typed_error_contract_v1.py`, `test_rw_runtime_refusal_normalization_matrix.py`, `test_rw_runtime_served_model_attribution.py` |
 | W2-07 | EVIDENCED | `66492c3938ac` | 0 | 39 passed in 7.21s (widened, `533f4873c`) | none for the named change |
 | W2-08 | PARTIAL | `de89cb83d8e1` | 0 | 131 passed, 1 skipped in 1019.77s (0:16:59) | two contract tests never run (see above); the exit 0 covers the original command only (1 test skipped) |
 | W2-09 | PARTIAL | `37e42cee8090` | 0 | 18 passed in 5.93s | `WL-K1-A-05..07` F-1 recovery residuals: open in `EQO_W2_TRAIN_VERIFICATION.md` (2026-11-26), not re-verified here |
@@ -78,8 +78,8 @@ After the run, #1149 (`b4dff076c`) classified `post_run_governance_binding.py`. 
 - B1: the tested revision is on a package branch, not on `development` (squash merge); rerun on a `development` revision before closure.
 - B2: no independent audit of the findings on this revision.
 - B3: red probes WB07, WB09, WB10, WB11, W2-01, W2-03, W2-04 (tables above).
-- B7: WB05 passed with a preregistered hash only in the stopped run (no results file); W2-08 and W2-10 need widened probes preregistered and run.
-- B4: partial W2 items 01, 02, 03, 04, 08, 09, 10, 11, 12; W2-13 blocked.
+- B7: WB05 passed with a preregistered hash only in the stopped run (no results file); W2-06, W2-08 and W2-10 need widened probes preregistered and run.
+- B4: partial W2 items 01, 02, 03, 04, 06, 08, 09, 10, 11, 12; W2-13 blocked.
 - B5: A4-040 and F-3, held outside EC.
 - B6: negative tests run inside the probes but are not mapped finding by finding.
 
@@ -100,5 +100,5 @@ Owners are vocabulary ids chosen by the area of what is missing; no person is as
 | B4 partial W2 items and W2-02 CI wiring | `ARCH-FREEZE` (owns the `WL-*` batches) |
 | B5 A4-040, F-3 | `ARCH-FREEZE` |
 | B6 finding-level negative test map | `QUAL-X` |
-| B7 WB05, W2-08, W2-10 reruns | `QUAL-X` |
+| B7 WB05, W2-06, W2-08, W2-10 reruns | `QUAL-X` |
 
