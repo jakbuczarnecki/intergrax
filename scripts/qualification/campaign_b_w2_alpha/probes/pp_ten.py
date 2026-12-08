@@ -395,6 +395,8 @@ def test_nt13a_profile_projection_no_silent_drop() -> None:
 
     An exception from the projection counts as a refusal (fail-on-unmapped = safe) for ValueError/ValidationError.
     """
+    from intergrax.utils.attribute_access import optional
+
     p = _t3_profiles()
     env = _configured_env(p)
     try:
@@ -405,8 +407,12 @@ def test_nt13a_profile_projection_no_silent_drop() -> None:
     except Exception as exc:  # noqa: BLE001
         _skip(f"adapter not importable: {type(exc).__name__}: {exc}")
     extra_fields = {
-        name: sorted(set(getattr(p.t3, cls).model_fields) - set(getattr(p.t0, cls).model_fields))
-        for name, cls in (("memory", "MemoryProfile"), ("cost", "CostProfile"), ("reliability", "ReliabilityProfile"))
+        name: sorted(set(extended.model_fields) - set(base.model_fields))
+        for name, extended, base in (
+            ("memory", p.t3.MemoryProfile, p.t0.MemoryProfile),
+            ("cost", p.t3.CostProfile, p.t0.CostProfile),
+            ("reliability", p.t3.ReliabilityProfile, p.t0.ReliabilityProfile),
+        )
     }
     try:
         runtime_profile = application_profile_to_runtime_profile(env)
@@ -422,7 +428,7 @@ def test_nt13a_profile_projection_no_silent_drop() -> None:
     dropped: list[str] = []
     carried: list[str] = []
     for slice_name, field_name, expected in _NT13_CONFIGURED:
-        projected = getattr(runtime_profile, slice_name).model_dump(mode="python")
+        projected = optional(runtime_profile, slice_name).model_dump(mode="python")
         if field_name in projected and (expected == "present" or projected[field_name] == expected):
             carried.append(f"{slice_name}.{field_name}")
         else:
@@ -436,6 +442,8 @@ def test_nt13a_profile_projection_no_silent_drop() -> None:
 
 def test_nt13b_dropped_fields_still_enforced_elsewhere() -> None:
     """Context for NT-13a: do the same configured values reach enforcement through the Tier-3 bridges?"""
+    from intergrax.utils.attribute_access import optional
+
     p = _t3_profiles()
     env = _configured_env(p)
     try:
@@ -452,7 +460,7 @@ def test_nt13b_dropped_fields_still_enforced_elsewhere() -> None:
         quota = resolve_tenant_quota_wiring(env)
     except Exception as exc:  # noqa: BLE001
         _skip(f"cannot exercise bridges: {type(exc).__name__}: {exc}")
-    plan_tenants = sorted({getattr(q, "tenant_id", None) for q in (quota.plan.quotas if quota.plan else [])} - {None})
+    plan_tenants = sorted({optional(q, "tenant_id", None) for q in (quota.plan.quotas if quota.plan else [])} - {None})
     print(
         f"OBSERVATION NT13b: memory_retention_days={config.memory_retention_days} "
         f"memory_scope_boundary={config.memory_scope_boundary} fairness_enabled={quota.enabled} "
@@ -871,6 +879,8 @@ def test_nt15e_erl_ahi_tenant_reference_scan() -> None:
     FAIL only on a concrete untenanted reference path: the provider-invocation record has no tenant-bearing field AND the
     store read methods take no tenant parameter AND the SQLite schema has no tenant column.
     """
+    from intergrax.utils.attribute_access import optional
+
     root = _worktree_root()
     try:
         from intergrax.contracts.provider_invocation import ProviderInvocation, ProviderInvocationOutcome
@@ -894,7 +904,7 @@ def test_nt15e_erl_ahi_tenant_reference_scan() -> None:
     read_methods = {
         name: [
             p
-            for p in inspect.signature(getattr(SQLiteProviderInvocationStore, name)).parameters
+            for p in inspect.signature(optional(SQLiteProviderInvocationStore, name)).parameters
             if "tenant" in p.lower()
         ]
         for name in ("get_invocation", "get_outcome", "put_invocation", "put_outcome", "insert_invocation_if_absent")

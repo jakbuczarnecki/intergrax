@@ -7,7 +7,9 @@ Git passes ``<local_ref> <local_sha> <remote_ref> <remote_sha>`` lines on stdin.
 of ``refs/heads/development`` the File Exchange range ``remote_sha..local_sha`` is checked
 BEFORE the skip env or ``profile = off`` are honoured; those bypasses never skip it.
 
-Finalization lock: ``<git-common-dir>/igx-finalize.lock`` (shared by linked worktrees) holds JSON
+Finalization lock: a push that updates development takes ``<git-common-dir>/igx-finalize.lock``
+(shared by linked worktrees); any other push (an own PR branch) takes ``<git-dir>/igx-finalize.lock``
+of its worktree, so parallel PR-branch pushes from separate worktrees never collide. It holds JSON
 ``{owner, pid, host, expires_at}``, is created atomically (O_EXCL) and is held across the final
 test. LIMITATION: single host only. It is a local lease, not a distributed lock, and does not
 protect against a privileged or remote writer; a multi-host profile needs a shared arbiter.
@@ -173,10 +175,11 @@ def pid_alive(pid: int) -> bool:
     return True
 
 
-def lock_path(repo: Path) -> Path:
-    result = _git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
+def lock_path(repo: Path, shared: bool = True) -> Path:
+    """Shared lock (git common dir) for development updates; per-worktree lock (git dir) otherwise."""
+    result = _git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir" if shared else "--git-dir")
     if result.returncode or not result.stdout.strip():
-        raise GateError("Cannot resolve the git common dir for the finalization lock")
+        raise GateError("Cannot resolve the git dir for the finalization lock")
     return Path(result.stdout.strip()) / LOCK_NAME
 
 
@@ -297,21 +300,6 @@ def main(argv: list[str] | None = None) -> int:
             print("[ERROR] Diff-scoped gates failed before push gate.", file=sys.stderr)
             return diff.returncode
 
-    ticket_ref = subprocess.run(
-        [
-            sys.executable,
-            "-u",
-            str(_REPO / "scripts" / "governance" / "verify_commit_ticket_refs.py"),
-            "--mode",
-            "push",
-        ],
-        cwd=_REPO,
-        check=False,
-    )
-    if ticket_ref.returncode != 0:
-        print("[ERROR] Ticket Ref gate failed before push gate.", file=sys.stderr)
-        return ticket_ref.returncode
-
     print(f"[INFO] Running push gate profile={config.profile} ...", flush=True)
     regression = _REPO / "scripts" / "ci" / "run_regression_gate_ci.py"
     command = [sys.executable, "-u", str(regression), "--profile", config.profile]
@@ -320,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         print("[INFO] Pre-push smoke skips uv sync (run uv sync --extra dev-ci after lock changes).", flush=True)
     owner = f"{os.environ.get('USERNAME') or os.environ.get('USER') or 'user'}@{socket.gethostname()}:{os.getpid()}"
     try:
-        lock = lock_path(_REPO)
+        lock = lock_path(_REPO, shared=bool(ranges))
         acquire_lock(lock, owner)
     except GateError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)

@@ -1,0 +1,43 @@
+EVOL-X post-closure delta PCD-02 - test matrix
+Auditor session: local_254d2c6c-88e8-408d-9646-89669e421677
+Audited SHA X: 47952a9ef70d69d54717064cbc2fc76f18938f93 (git rev-parse HEAD, clean worktree _wt/intergrax/evolx-pcd02)
+Platform: Windows 11, uv-managed Python 3.12, git core.longpaths unset. One pytest process, no xdist.
+
+Run 1 (scoped pytest):
+  G=tests/qualification/evol_x/gates
+  F=tests/unit/qualification/test_evol_x_closure_preflight_b4.py
+  IDS = every "def test_" in $F whose name starts with test_pcd_, test_stale_audit_after or
+        test_product_commit_after_audit, passed as explicit node ids $F::<name> (parametrised ids expand):
+    test_stale_audit_after_scope_change, test_stale_audit_after_ladder_moves_tes,
+    test_product_commit_after_audit_keeps_iiac_mode_while_evol_x_scope_change_still_yields_a11,
+    test_pcd_valid_entry_clears_exactly_its_path_and_another_change_still_yields_a11,
+    test_pcd_n01 .. test_pcd_n13
+  uv run pytest $G/test_evol_x_p03_integrity.py $G/test_evol_x_vl3_manifest_integrity.py
+    $G/test_evol_x_closed_world_gates.py $G/test_evol_x_closed_world_smoke.py $G/test_evol_x_contracts_and_data.py
+    $G/test_evol_x_dossier_triggers.py $G/test_evol_x_selection.py $G/test_evol_x_change_workflow.py
+    tests/qualification/evol_x/frz/test_evol_x_frz_08_change_diagnostics.py
+    tests/qualification/evol_x/frz/test_evol_x_frz_10_requalification.py
+    tests/unit/architecture/test_closed_world_tier_gate.py $IDS -q --tb=short
+  Result: 144 passed in 982.20s (0:16:22), exit 0. 0 failed, 0 skipped, 0 errors.
+
+Run 2 (VL3 pin against collect-only):
+  uv run python -B scripts/qualification/evol_x_vl3_manifest.py --check
+  Result: "VL3 manifest OK (292 node ids)", exit 0.
+
+Run 3 (closure preflight at X, before any PCD-02 register entry):
+  uv run python -B scripts/qualification/evol_x_closure_publication_preflight.py
+  Result: FAIL. Gate A has exactly two errors, both "A-11 stale audit: audited scope changed after
+  audited_implementation_sha": testing_support/change_safety/evidence/p03.py and
+  tests/qualification/evol_x/data/evol_vl3_execution_manifest.v1.json (A-11 names the first uncovered path per
+  scope prefix). Gate B: B-00 only.
+
+Run 4 (read-only probe from the session scratchpad; no repository file written):
+  For all 29 blobs of docs/project/maintainers/qualification/evol_x/evol_x_p03_independent_replay/, at
+  47952a9ef and at bbf3e33bc: p03.show_bytes with the old argv ["git", ...] and with the new one: 0 differences,
+  0 missing. p03.verify_mode_a(repo) with head_sha pinned to each ref: 0 problems with either reader.
+  Absent long path and unknown ref with the new reader: None.
+  Temporary repository, "<sha>:<path>" beyond MAX_PATH: old argv exit 128 "fatal: failed to stat"; new reader
+  returns the committed bytes.
+
+Not run: full tests/qualification/evol_x (the delta changes no metric, inventory or verdict computation);
+test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound (see PCD2-F04).

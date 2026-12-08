@@ -53,7 +53,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional): reviewer writes only via review-record, 120eb7a6 -> 8c0ee6eb.
     # T-IGX-178-A (intentional) review: merger wording names the mandate exception, 8c0ee6eb -> ae11f478.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, ae11f478 -> c2437a9a.
-    "governance/agent-control-plane": "c2437a9a776c27b135c114ddcdeb0cdebae024fb",
+    # EE final simplification (intentional): implementer ordinary path, may_merge guarded, c2437a9a -> 864403b8.
+    "governance/agent-control-plane": "864403b8208443142bca91cb78e15999ba54c4d4",
     # T-IGX-123-A (intentional): role_registry.yaml header comment re-pinned, e8d5614f -> 4284054a.
     # T-IGX-145-A (intentional): role_registry.yaml pin updated for may_merge, 4284054a -> 6a509b97.
     # T-IGX-152-A (intentional): role_registry.yaml re-pinned via --write-pin, 6a509b97 -> 7e06094b.
@@ -65,7 +66,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional): registries re-pinned via --write-pin, a1d31e85 -> 38954199.
     # T-IGX-178-A (intentional) review: registries re-pinned via --write-pin, 38954199 -> 0bb4244e.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0bb4244e -> 7d57afd4.
-    "governance/TRUSTED_POLICY_PIN.yaml": "7d57afd4ca23dc5224e8a5bf873786f4277d5d76",
+    # EE final simplification (intentional): role_registry re-pinned, 7d57afd4 -> 308701f2.
+    "governance/TRUSTED_POLICY_PIN.yaml": "308701f25aea9c6a5eae2c57071361df01fde5ca",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
@@ -90,7 +92,9 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): session id written literally in the merge bullet, 69317da9 -> eb96b119.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, eb96b119 -> cb1e4cda.  # noqa: E501
     # T-IGX-012-A (intentional): routine vs reserved decisions and resume lifecycle, cb1e4cda -> 14ada513.  # noqa: E501
-    "agent-env/skills/igx-autonomy": "14ada5137a7a5cfc76a0121cd80773f9517f4fa5",
+    # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 14ada513 -> ce223593.
+    # EE final simplification (intentional): Ref only on ticket packages, ce223593 -> 052359fb.
+    "agent-env/skills/igx-autonomy": "c68aa09a09b5603a28e328bff69b45977dd9839d",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -104,14 +108,17 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, a35a1ec8 -> e76b158b.  # noqa: E501
     # T-IGX-012-A (intentional): Product first names the standing mandate M-000 for an Operator chat task, e76b158b -> d1573a95.  # noqa: E501
     # T-IGX-012-A (intentional): routine technical work and WAITING rule, L0 budget kept, d1573a95 -> d743e166.  # noqa: E501
-    "agent-env/rules/intergrax-core.md": "d743e16681049ee5b89b6a8fedc51d48e384f739",
+    # T-IGX-402-A (intentional): ordinary changes need no ticket or review, d743e166 -> 9c21a11a.
+    # EE final simplification (intentional): canonical Delivery section, L0 within budget, 9c21a11a -> c89ae14e.
+    "agent-env/rules/intergrax-core.md": "c89ae14eade1a199b097b2559a13d8506bdd23c7",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
     # T-IGX-178-A (intentional): igx-reviewer advisory, never writes Review: PASS, e4692d53 -> 5a2c1bcb.
     # Operator decision 2026-12-06 (intentional): researcher and reviewer maxTurns 60, 5a2c1bcb -> c2e63eb7.
     # Roadmap neutrality (intentional): sfx-* agent texts made roadmap-neutral, c2e63eb7 -> 88674fd9.
-    "agent-env/agents": "88674fd947e88527aba7f5126369b335aacc760d",
+    # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 88674fd9 -> 158e1990.
+    "agent-env/agents": "d22b88592e5f5e1eec6ec07546cb21ab80fda352",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.
@@ -213,9 +220,9 @@ def test_at_a02_commit_right_names_implementer_session() -> None:
     assert roles["implementer"]["may_commit"] is True
     assert "Implementer session" in roles["implementer"]["description"]
     assert roles["orchestrator"]["may_commit"] is False
-    assert "Sub-agents commit only as ticket `Implementer session` (protected paths: human)" in _read(
-        "agent-env/rules/intergrax-core.md"
-    )
+    # EE final simplification: the session delivering its own change acts as implementer; Ref only on ticket packages.
+    core = _read("agent-env/rules/intergrax-core.md")
+    assert "which a session delivering its own change acts as: own branch, `Ref:` only on ticket packages" in core
 
 
 def test_at_a18a_run_plan_cursor_stop_hook_matches_cursor_hooks() -> None:

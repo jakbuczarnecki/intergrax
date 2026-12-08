@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import hashlib
 import io
@@ -261,9 +262,148 @@ def test_c1_ticket_not_approved_blocks(ticket: str, needle: str) -> None:
     assert any(e.startswith(needle) for e in verdict.errors), verdict.errors
 
 
-def test_c1_pr_body_needs_one_ref() -> None:
-    verdict = evaluate(make_pr(body="no trailer"))
+def test_c1_pr_body_with_two_refs_blocks() -> None:
+    verdict = evaluate(make_pr(body=f"Ref: {TICKET}\nRef: governance/tickets/T-IGX-999-Z.md"))
     assert any(e.startswith("C1: PR body needs exactly one 'Ref:") for e in verdict.errors)
+
+
+def test_ordinary_pr_without_ref_needs_no_ticket_or_review() -> None:
+    runner = FakeRunner(make_pr(body="Fix a bug"), ticket="")
+    assert run(runner) == 0, runner.err
+    merge = next(c for c in runner.calls if c[:3] == ["gh", "pr", "merge"])
+    assert "--squash" in merge and "Ref:" not in merge[-1]
+
+
+def _red_ticket_check(pr: dict) -> dict:
+    for entry in pr["statusCheckRollup"]:
+        if am.check_name(entry) == "ticket-governance / ticket-governance":
+            entry["conclusion"] = "FAILURE"
+    return pr
+
+
+def test_repository_policy_ticket_checks_gate_only_ticket_prs() -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert repo_policy.ticket_checks == ("ticket-governance / ticket-governance",)
+    assert set(repo_policy.ticket_checks) <= set(repo_policy.required_checks)
+
+
+def test_ordinary_pr_is_not_blocked_by_a_red_ticket_check() -> None:
+    runner = FakeRunner(_red_ticket_check(make_pr(body="Fix a bug")), ticket="")
+    assert run(runner) == 0, runner.err
+
+
+def test_ticket_checks_still_gate_ticket_prs() -> None:
+    verdict = evaluate(_red_ticket_check(make_pr()))
+    assert any("ticket-governance" in e for e in verdict.errors), verdict.errors
+
+
+TICKET_CHECK = "ticket-governance / ticket-governance"
+
+
+def _set_check(pr: dict, name: str, **state: str) -> dict:
+    for entry in pr["statusCheckRollup"]:
+        if am.check_name(entry) == name:
+            entry.update(state)
+    return pr
+
+
+def test_ordinary_pr_red_ticket_check_and_unstable_merges() -> None:
+    # C6 uses the same effective checks as C3: the red ticket check is informational for an ordinary PR.
+    pr = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"))
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner) == 0, runner.err
+    assert merged(runner)
+
+
+def test_ordinary_pr_missing_ticket_check_merges() -> None:
+    pr = make_pr(body="Fix a bug")
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != TICKET_CHECK]
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner) == 0, runner.err
+
+
+def test_ordinary_pr_red_ticket_check_waits_for_a_pending_required_check() -> None:
+    def pr(pending: bool) -> dict:
+        out = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"))
+        if pending:
+            _set_check(out, "Regression gate / ci-smoke", status="IN_PROGRESS", conclusion="")
+        return out
+
+    runner = QueueRunner(pr(True), pr(True), pr(False))
+    runner.ticket = ""
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20, 20] and merged(runner), runner.err
+
+
+def test_ticket_pr_red_ticket_check_and_unstable_fails_without_waiting() -> None:
+    runner = QueueRunner(_red_ticket_check(make_pr(mergeStateStatus="UNSTABLE")))
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+    assert TICKET_CHECK in runner.err and am.UNSTABLE_STATE_ERROR in runner.err
+
+
+def test_ordinary_pr_red_required_check_fails_without_waiting() -> None:
+    pr = _set_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"), "Regression gate / ci-smoke",
+                    conclusion="FAILURE")  # fmt: skip
+    runner = QueueRunner(pr)
+    runner.ticket = ""
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+    assert "ci-smoke" in runner.err
+
+
+@pytest.mark.parametrize(
+    ("over", "sha", "needle"),
+    [
+        ({"files": [{"path": "scripts/governance/agent_merge.py"}]}, HEAD, "C8:"),
+        ({}, "c" * 40, "C2:"),
+    ],
+)
+def test_ordinary_pr_with_red_ticket_check_still_blocks_on_protected_path_or_sha(
+    over: dict, sha: str, needle: str
+) -> None:
+    pr = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE", **over))
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner, sha=sha) != 0
+    assert needle in runner.err and not merged(runner)
+
+
+def test_file_exchange_keeps_its_own_checks_and_no_informational() -> None:
+    policy = am.load_policy(POLICY)
+    assert am.effective_checks(policy, {"body": ""}, [REPORT_PATH], True) == (tuple(policy.fx_required_checks), ())
+    required, informational = am.effective_checks(policy, {"body": ""}, ["docs/a.md"], False)
+    assert TICKET_CHECK not in required and TICKET_CHECK in informational
+    required, _ = am.effective_checks(policy, {"body": ""}, ["governance/tickets/T-IGX-001-A.md"], False)
+    assert TICKET_CHECK in required
+
+
+def test_ticket_checks_must_be_required_checks() -> None:
+    text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="ticket_checks"):
+        am.load_policy(text.replace("ticket_checks:\n", "ticket_checks:\n  - unknown / job\n"))
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("intergrax/runtime/nexus/engine.py", "product"),
+        ("platform_proofs/scenarios/demo/run.py", "product"),
+        ("docs/project/architecture/security.md", "product"),
+        ("intergrax/agents/authoring/builder.py", "product"),
+        ("intergrax/core/security/guard.py", "operator"),
+        ("intergrax/integrations/providers/secrets_store/vault.py", "operator"),
+        ("intergrax/integrations/credentials/store.py", "operator"),
+        ("intergrax/fastapi_core/auth/jwt.py", "operator"),
+        ("intergrax/runtime/policy/gate.py", "operator"),
+        ("intergrax/runtime/sandbox/host.py", "operator"),
+        ("tests/unit/security/test_guard.py", "operator"),
+        ("applications/demo/deploy/compose.yaml", "operator"),
+        ("applications/demo/.env.example", "operator"),
+    ],
+)
+def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier: str) -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert am.path_tier(path, repo_policy) == tier
 
 
 def test_c2_head_must_equal_pushed_sha() -> None:
@@ -320,7 +460,7 @@ def _cli_transcript(home: Path, prompt: str, verdict: str) -> None:
 
 
 def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: tmp_path)
     text = ticket_text(reviewer=f"cli_{CLI_UUID}")
     assert any(e.startswith("C4:") for e in evaluate(make_pr(), ticket=text).errors)  # no transcript
     _cli_transcript(tmp_path, am.render_review_prompt(42, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
@@ -328,7 +468,7 @@ def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monke
 
 
 def test_c4_headless_cli_reviewer_with_a_wrong_prompt_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: tmp_path)
     _cli_transcript(tmp_path, am.render_review_prompt(41, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
     verdict = evaluate(make_pr(), ticket=ticket_text(reviewer=f"cli_{CLI_UUID}"))
     assert any("fixed review prompt" in e for e in verdict.errors)
@@ -1397,7 +1537,7 @@ def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
 
 def test_p169_policy_lists_slow_checks_as_informational_not_required() -> None:
     policy = am.load_policy(POLICY)
-    assert policy.informational_checks == (FAST, B4, ENT_FAST)
+    assert policy.informational_checks == (FAST, B4, ENT_FAST, *PROGRAMME)
     assert not set(policy.informational_checks) & set(policy.required_checks)
 
 
@@ -1437,6 +1577,48 @@ def test_p169_unlisted_pending_check_still_blocks_next_to_informational_ones() -
     runner = FakeRunner(pr)
     assert run(runner) == am.EXIT_FAIL
     assert "[FAIL] C3: check 'Regression gate / unlisted-job'" in runner.err
+
+
+# --- T-IGX-397-A: programme-qualification checks about global repository state do not gate development integration ---
+
+PROGRAMME = (
+    "arch-freeze-manifest-drift / arch-freeze-manifest-drift",
+    "enterprise-debt-register / enterprise-debt-register",
+    "Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate",
+)
+OPEN_STATES = [{"conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}]
+
+
+def _pr_with_check(name: str, state: dict) -> dict:
+    """A green PR whose rollup reports ``name`` exactly once, in ``state``."""
+    pr = make_pr()
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != name]
+    pr["statusCheckRollup"] += checks([name])
+    return _rollup_state(pr, name, **state)
+
+
+@pytest.mark.parametrize("name", PROGRAMME)
+@pytest.mark.parametrize("state", OPEN_STATES)
+def test_p397_red_or_pending_programme_check_does_not_block_merge(name: str, state: dict) -> None:
+    runner = FakeRunner(_pr_with_check(name, state))
+    assert run(runner) == am.EXIT_OK, runner.err
+    assert any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "held-path-freeze / held-path-freeze",
+        "Regression gate / governance-policy-pin",
+        "ticket-governance / ticket-governance",
+        "unknown-workflow / unknown-job",
+    ],
+)
+def test_p397_red_package_or_unknown_check_still_blocks(name: str) -> None:
+    runner = FakeRunner(_pr_with_check(name, {"conclusion": "FAILURE"}))
+    assert run(runner) == am.EXIT_FAIL
+    assert f"[FAIL] C3: check '{name}'" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 # --- Publication tiers, no C8 short-circuit, non-weakening, net-change identity (T-IGX-012-A) ---
@@ -1508,7 +1690,15 @@ def test_operator_paths_only_report_operator_merge_ready_and_never_merge(capsys:
         assert run(runner) == am.EXIT_HUMAN
     out = capsys.readouterr().out
     assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in out and "scripts/x.py" in out
+    assert "[OPERATOR_MERGE_READY] PR 42" in runner.err and "HUMAN_MERGE_REQUIRED" not in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_ordinary_pr_on_operator_paths_is_operator_merge_ready(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(make_pr(body="Fix a bug", files=[{"path": "scripts/x.py"}]), ticket="")
+    assert run(runner) == am.EXIT_HUMAN
+    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in capsys.readouterr().out
+    assert "[OPERATOR_MERGE_READY]" in runner.err and not merged(runner)
 
 
 def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.CaptureFixture[str]) -> None:
@@ -1519,6 +1709,7 @@ def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.Captur
         assert run(runner) == am.EXIT_HUMAN
     assert "OPERATOR MERGE READY" not in capsys.readouterr().out
     assert "[FAIL] C3" in runner.err and "[FAIL] C8" in runner.err
+    assert "[HUMAN_MERGE_REQUIRED] PR 42" in runner.err and "OPERATOR_MERGE_READY" not in runner.err
 
 
 class GitRepo:
@@ -2003,3 +2194,87 @@ def test_p6_operator_merge_ready_prints_one_paste_ready_command(
         f"--body 'Ref: {TICKET}'"
     ]
     assert not merged(runner)
+
+
+# T-IGX-380-A
+
+HOST = "local_11111111-1111-1111-1111-111111111111"
+OTHER_HOST = "local_22222222-2222-2222-2222-222222222222"
+CURRENT = "33333333-3333-3333-3333-333333333333"
+PRIOR = "44444444-4444-4444-4444-444444444444"
+UNNAMED = "local_55555555-5555-5555-5555-555555555555"
+BROKEN = "local_66666666-6666-6666-6666-666666666666"
+
+
+def _desktop_record(home: Path, stem: str, body: object) -> None:
+    path = home / "AppData/Roaming/Claude/claude-code-sessions/a/b" / f"{stem}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body if isinstance(body, str) else json.dumps(body), encoding="utf-8")
+
+
+def _host_record(home: Path) -> None:
+    _desktop_record(home, HOST, {"sessionId": HOST, "cliSessionId": CURRENT, "priorCliSessionIds": [PRIOR]})
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "same"),
+    [
+        (HOST, f"cli_{CURRENT}", True),
+        (HOST, f"local_{PRIOR}", True),
+        (f"cli_{CURRENT}", f"local_{PRIOR}", True),
+        (UNNAMED, UNNAMED, True),
+        (HOST, OTHER_HOST, False),
+        (f"cli_{CURRENT}", UNNAMED, False),
+    ],
+)
+def test_same_session_follows_the_desktop_aliases(tmp_path: Path, left: str, right: str, same: bool) -> None:
+    _host_record(tmp_path)
+    assert am.same_session({left}, {right}, home=tmp_path) is same
+
+
+@pytest.mark.parametrize("body", ["{", "[]", {"cliSessionId": CURRENT}])
+def test_same_session_fails_closed_on_an_unusable_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], body: object
+) -> None:
+    _desktop_record(tmp_path, BROKEN, body)
+    for left, right in ((BROKEN, UNNAMED), (f"cli_{CURRENT}", f"local_{PRIOR}")):
+        with pytest.raises(am.ToolError):
+            am.same_session({left}, {right}, home=tmp_path)
+    assert "[WARN] unreadable session record" in capsys.readouterr().err
+
+
+def test_same_session_answers_when_a_readable_record_settles_it(tmp_path: Path) -> None:
+    _host_record(tmp_path)
+    _desktop_record(tmp_path, BROKEN, "{")
+    cloud = "cloud_77777777-7777-7777-7777-777777777777"
+    assert am.same_session({HOST}, {f"cli_{CURRENT}"}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, {HOST}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, {cloud}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, set(), home=tmp_path)
+
+
+def test_account_home_ignores_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = am.ticket_approval_mod.account_home()
+    for name in ("USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH"):
+        monkeypatch.setenv(name, str(tmp_path))
+    assert am.ticket_approval_mod.account_home() == expected != tmp_path
+
+
+def test_p3_a_failed_informational_check_does_not_end_the_wait() -> None:
+    first = pending_pr(mergeStateStatus="UNSTABLE")
+    failed = {"workflowName": "Regression gate", "name": "governance-fast", "status": "COMPLETED"}
+    first["statusCheckRollup"] = [*first["statusCheckRollup"], {**failed, "conclusion": "FAILURE"}]
+    runner = QueueRunner(first, make_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20] and merged(runner)
+
+
+@pytest.mark.parametrize(("value", "minutes"), [("0", 0), ("0.5", 0.5), ("30", am.MAX_WAIT_MINUTES)])
+def test_wait_minutes_accepts_the_bounds(value: str, minutes: float) -> None:
+    assert am.wait_minutes_arg(value) == minutes
+
+
+@pytest.mark.parametrize("value", ["-0.1", "30.1", "nan", "inf", "-inf", "1e309", "five", ""])
+def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
+    with pytest.raises(argparse.ArgumentTypeError):
+        am.wait_minutes_arg(value)

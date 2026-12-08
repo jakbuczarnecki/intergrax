@@ -282,6 +282,28 @@ def test_delegate_equal_to_implementer_fails(tmp_path: Path) -> None:
     assert _failed(vta.run_since(repo.git, "main"), "equals the implementer session")
 
 
+def _desktop_record(home: Path, name: str, content: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = home / "AppData/Roaming/Claude/claude-code-sessions/a/b"
+    folder.mkdir(parents=True)
+    (folder / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
+    monkeypatch.setattr("scripts.governance.ticket_approval.account_home", lambda: home)
+
+
+def test_delegate_that_is_a_desktop_alias_of_the_implementer_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record = {"sessionId": IMPL, "cliSessionId": DELEG.removeprefix("local_")}
+    _desktop_record(tmp_path / "home", IMPL, record, monkeypatch)
+    repo, _, _ = _scenario(tmp_path, _delegate_block)
+    assert _failed(vta.run_since(repo.git, "main"), "equals the implementer session")
+
+
+def test_unusable_desktop_record_of_the_delegate_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _desktop_record(tmp_path / "home", DELEG, {}, monkeypatch)
+    repo, _, _ = _scenario(tmp_path, _delegate_block)
+    assert _failed(vta.run_since(repo.git, "main"), "unreadable desktop session record of a compared session")
+
+
 def test_missing_or_malformed_implementer_session_fails(tmp_path: Path) -> None:
     repo, _, _ = _scenario(tmp_path / "a", _delegate_block, implementer=None)
     assert _failed(vta.run_since(repo.git, "main"), "Implementer session")

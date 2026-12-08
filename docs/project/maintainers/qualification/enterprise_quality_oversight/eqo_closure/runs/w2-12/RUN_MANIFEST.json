@@ -1,0 +1,9 @@
+{
+  "item": "EQO-W2-12",
+  "source": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/EQO_W2_TRAIN_VERIFICATION.md",
+  "evidence_pin": "784eaef8d87da576dcc98eeb52d999ac18050c32",
+  "environment_fingerprint": "Windows-AMD64-py3.12.11",
+  "pytest_command": "uv run pytest tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py -q --tb=line",
+  "pytest_command_sha256": "a73db374d5de39f3139d5b76a19536d2dffce81c6fea52aa117d8d96a3ffdad8",
+  "finding_ids": []
+}

@@ -26,6 +26,11 @@ HISTORICAL_EVIDENCE_SCHEMA = "intergrax.historical_ref_evidence.v1"
 HISTORICAL_EVIDENCE_KIND = "historical_ref_evidence"
 TRUSTED_EVIDENCE_REF = "refs/remotes/origin/development"  # full ref: a tag named origin/development cannot shadow it
 _FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+# Push mode (T-IGX-396-A): history already published on this remote branch is not re-checked. The SHA is read from the
+# remote itself, never from a local ref (a tracking ref can be moved with update-ref).
+PUBLISHED_REMOTE = "origin"
+PUBLISHED_BRANCH_REF = "refs/heads/development"
+_LS_REMOTE_TIMEOUT_S = 30
 
 
 class HistoricalEvidenceError(RuntimeError):
@@ -39,6 +44,12 @@ def _truthy_env(name: str) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _git_env() -> dict[str, str]:
+    """Replace refs and grafts are local rewrites of history and content: the gate never honours them."""
+
+    return {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull, "GIT_TERMINAL_PROMPT": "0"}
+
+
 def _run_git(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
@@ -48,6 +59,7 @@ def _run_git(*args: str) -> subprocess.CompletedProcess[str]:
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=_git_env(),
     )
 
 
@@ -108,32 +120,58 @@ def commit_touches_product(commit: str, config: CommitRefConfig, *, strict: bool
     return any(path_touches_product(p, config.product_path_prefixes) for p in paths)
 
 
-def list_commits_in_range(rev_range: str, *, strict: bool = False) -> list[str]:
-    log = _run_git("log", "--format=%H", rev_range)
+def published_base_sha() -> str | None:
+    """SHA of the integration branch at the push destination if its commit exists locally; else ``None`` with the reason
+    on stderr (push mode then fails closed). URLs are never printed: they may carry credentials."""
+
+    def refuse(reason: str) -> None:
+        print(f"[ERROR] ticket-ref: {reason}; fetch and retry.", file=sys.stderr)
+
+    urls = _run_git("remote", "get-url", "--push", "--all", PUBLISHED_REMOTE)
+    destinations = urls.stdout.splitlines()
+    if urls.returncode != 0 or len(destinations) != 1:
+        return refuse(f"{PUBLISHED_REMOTE} does not have exactly one push URL")
+    destination = destinations[0]
+    if os.environ.get("PRE_COMMIT_REMOTE_URL", destination) != destination:
+        return refuse(f"PRE_COMMIT_REMOTE_URL is not the push URL of {PUBLISHED_REMOTE}")
+    target = f"{PUBLISHED_REMOTE} {PUBLISHED_BRANCH_REF}"
+    try:
+        listed = subprocess.run(
+            ["git", "ls-remote", "--", destination, PUBLISHED_BRANCH_REF],
+            cwd=_REPO,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=_LS_REMOTE_TIMEOUT_S,
+            env=_git_env(),
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return refuse(f"git ls-remote {target} did not complete ({type(exc).__name__})")
+    if listed.returncode != 0:
+        return refuse(f"git ls-remote {target} failed (exit {listed.returncode})")
+    rows = [line.split("\t") for line in listed.stdout.splitlines() if line.strip()]
+    if len(rows) != 1 or len(rows[0]) != 2 or rows[0][1] != PUBLISHED_BRANCH_REF:
+        return refuse(f"git ls-remote {target} did not return exactly one matching ref")
+    sha = rows[0][0]
+    if _FULL_SHA_RE.fullmatch(sha) is None:
+        return refuse(f"git ls-remote {target} returned no 40-hex SHA")
+    if _run_git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+        return refuse(f"commit {sha} of {target} is not available locally")
+    return sha
+
+
+def list_commits_in_range(rev_range: str, *, strict: bool = False, published: str | None = None) -> list[str]:
+    command = ["log", "--format=%H", rev_range]
+    if published:
+        command += ["--not", published]
+    log = _run_git(*command)
     if log.returncode != 0:
-        if strict:
+        if strict or published:
             raise RuntimeError(f"git log failed for range '{rev_range}' (is the base fetched?)")
         return []
     return [line.strip() for line in log.stdout.splitlines() if line.strip()]
-
-
-def push_rev_range() -> str:
-    upstream = _run_git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-    if upstream.returncode != 0:
-        for base_ref in ("origin/development", "origin/main"):
-            mb = _run_git("merge-base", "HEAD", base_ref)
-            if mb.returncode == 0 and mb.stdout.strip():
-                return f"{mb.stdout.strip()}..HEAD"
-        head = _run_git("rev-parse", "HEAD")
-        if head.returncode != 0 or not head.stdout.strip():
-            return "HEAD"
-        sha = head.stdout.strip()
-        return f"{sha}^..{sha}"
-    base = upstream.stdout.strip()
-    merge_base = _run_git("merge-base", "HEAD", base)
-    if merge_base.returncode != 0:
-        return "HEAD"
-    return f"{merge_base.stdout.strip()}..HEAD"
 
 
 def _ref_ticket_path(message: str, config: CommitRefConfig) -> str:
@@ -195,11 +233,17 @@ def parse_historical_evidence(text: str) -> frozenset[str]:
     return frozenset(shas)
 
 
-def load_historical_evidence(rev_range: str) -> frozenset[str]:
-    """Load the exact-SHA evidence list from the trusted ref; a missing file (or no trusted ref) is an empty list."""
+def load_historical_evidence(rev_range: str, *, verified: str | None = None) -> frozenset[str]:
+    """Load the exact-SHA evidence list from the trusted ref; a missing file (or no trusted ref) is an empty list.
 
-    ref = trusted_evidence_ref(rev_range)
-    if ref is None:
+    ``verified`` (push mode): the SHA the remote reports for the integration branch; no local ref is consulted."""
+
+    if verified is None:
+        ref = trusted_evidence_ref(rev_range)
+    else:
+        mb = _run_git("merge-base", verified, "HEAD")
+        ref = mb.stdout.strip() if mb.returncode == 0 else None
+    if not ref:
         return frozenset()
     spec = f"{ref}:{HISTORICAL_EVIDENCE_PATH}"
     if _run_git("cat-file", "-e", spec).returncode != 0:
@@ -216,17 +260,18 @@ def verify_range(
     *,
     strict: bool = False,
     historical: frozenset[str] = frozenset(),
+    published: str | None = None,
 ) -> list[str]:
     """Verify Ref trailers. ``strict`` (CI mode): git failures raise; the Ref must name a ticket tracked at HEAD.
 
     ``historical``: exact full SHAs from the trusted evidence list; only those commits are skipped."""
 
     errors: list[str] = []
-    for commit in list_commits_in_range(rev_range, strict=strict):
+    for commit in list_commits_in_range(rev_range, strict=strict, published=published):
         if commit in historical:
             print(f"[INFO] historical Ref evidence: {commit}")
             continue
-        if not commit_touches_product(commit, config, strict=strict):
+        if not commit_touches_product(commit, config, strict=strict or bool(published)):
             continue
         msg = _run_git("log", "-1", "--format=%B", commit)
         if msg.returncode != 0 or not msg.stdout:
@@ -250,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         "--mode",
         choices=("push", "range"),
         default="push",
-        help="push=commits since upstream merge-base; range=use --rev-range",
+        help="push=HEAD minus origin development at the push URL (fails if unverifiable); range=use --rev-range",
     )
     parser.add_argument("--rev-range", default="", help="Git rev range, e.g. abc..HEAD")
     parser.add_argument(
@@ -270,7 +315,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(f"[WARN] {config.skip_env} is set but IGNORED in --ci mode.", file=sys.stderr)
 
-    rev_range = args.rev_range if args.mode == "range" else push_rev_range()
+    published: str | None = None
+    if args.mode == "push":
+        published = published_base_sha()
+        if published is None:
+            return 1
+        print(f"[INFO] ticket-ref: excluding history published on origin development: {published}")
+    # Push mode takes no base from a local tracking ref: all of HEAD minus the verified remote SHA.
+    rev_range = "HEAD" if published else args.rev_range
     if not rev_range:
         if args.ci:
             print(
@@ -282,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        historical = load_historical_evidence(rev_range)
+        historical = load_historical_evidence(rev_range, verified=published)
     except HistoricalEvidenceError as exc:
         if args.ci:
             print(f"[ERROR] ticket-ref --ci: {exc}", file=sys.stderr)
@@ -291,9 +343,9 @@ def main(argv: list[str] | None = None) -> int:
         historical = frozenset()
 
     try:
-        errors = verify_range(rev_range, config, strict=args.ci, historical=historical)
+        errors = verify_range(rev_range, config, strict=args.ci, historical=historical, published=published)
     except RuntimeError as exc:
-        print(f"[ERROR] ticket-ref --ci: {exc}", file=sys.stderr)
+        print(f"[ERROR] ticket-ref: {exc}", file=sys.stderr)
         return 1
     if errors:
         print("[ERROR] Ticket Ref verification failed:", file=sys.stderr)

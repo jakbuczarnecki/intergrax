@@ -706,7 +706,10 @@ def _loaded_module_paths(ctx: Context) -> set[str]:
         return set()
     found: set[str] = set()
     for module in list(sys.modules.values()):
-        file = getattr(module, "__file__", None)
+        try:
+            file = module.__file__
+        except AttributeError:
+            continue
         if not file or not str(file).endswith(".py"):
             continue
         try:

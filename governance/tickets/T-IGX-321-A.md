@@ -27,3 +27,9 @@ Implementer session: local_b11045f4-3ba2-45c2-ab08-6c27e50aa6a6
 ## Lifecycle state
 
 draft
+
+## Review
+
+Review: PASS @ 58f4505a0e36d6578ef68f0d9a35a7edb6ee0a0f
+Reviewer session: local_7a60f43b-8d3c-4aaa-adb7-de556a8230dc
+Reviewed PR: #1135 merged as 4566fe39478f37725c371789fb81e72964d651d4

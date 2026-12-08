@@ -4,14 +4,14 @@
     {
       "relative_path": "provenance.json",
       "role": "PROVENANCE",
-      "sha256": "b3cc0ca3342bc713624e3efbb5fa5f13a808b9aa357b13eb9540119b900d2ac2",
-      "size_bytes": 116
+      "sha256": "d58b1ceb60a52255624e198f0dadfbb9b6029357da8835a56bc74ceac9fa0415",
+      "size_bytes": 111
     },
     {
       "relative_path": "dataset/manifest.json",
       "role": "DATASET_MANIFEST",
-      "sha256": "176638541cf7d7047aef1da2282e09be95f5fa6c246cf3c51a8ee1eb5f20b9cd",
-      "size_bytes": 241
+      "sha256": "df6bd2c12582f7ff58a1eac836afc548db57434582984b2e0299f5ba33c86b1e",
+      "size_bytes": 235
     },
     {
       "relative_path": "dataset/selected_offers.parquet",
@@ -22,8 +22,8 @@
     {
       "relative_path": "embeddings/manifest.json",
       "role": "EMBEDDING_MANIFEST",
-      "sha256": "277b6e98949224c56d7d41fef44ad6df2b257cc49b8f982b606f1858a95edb9a",
-      "size_bytes": 1103
+      "sha256": "10d564421ddee0697caa38273ab782547a22675d10e33ad897fbf1d924005b4c",
+      "size_bytes": 1070
     },
     {
       "relative_path": "embeddings/part-000000.parquet",
@@ -40,5 +40,5 @@
   "provenance_ref": "provenance.json",
   "redistribution_status": "INTERNAL_BUILD",
   "schema_version": "intergrax.proof_data_package.v1",
-  "total_size_bytes": 1506
+  "total_size_bytes": 1462
 }

@@ -251,6 +251,38 @@ def test_lock_lives_in_common_dir_shared_by_linked_worktrees(repo, tmp_path):
     assert gate.lock_path(repo).parent == Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 
 
+def test_pr_branch_push_lock_is_per_worktree(repo, tmp_path):
+    linked = tmp_path / "linked"
+    git(repo, "worktree", "add", "-q", "-b", "side", str(linked))
+    assert gate.lock_path(repo, shared=False) != gate.lock_path(linked, shared=False)
+    git_dir = Path(git(linked, "rev-parse", "--path-format=absolute", "--git-dir"))
+    assert gate.lock_path(linked, shared=False).parent == git_dir
+    assert gate.lock_path(linked, shared=False) != gate.lock_path(linked)
+
+
+def test_two_worktrees_hold_pr_branch_locks_at_once_but_share_the_development_lock(repo, tmp_path):
+    first, second = tmp_path / "wt-a", tmp_path / "wt-b"
+    git(repo, "worktree", "add", "-q", "-b", "pkg-a", str(first))
+    git(repo, "worktree", "add", "-q", "-b", "pkg-b", str(second))
+    own_a, own_b = gate.lock_path(first, shared=False), gate.lock_path(second, shared=False)
+    # PR-branch publications: each worktree holds its own lock, concurrently, with no queue.
+    gate.acquire_lock(own_a, "push-a", ttl=100)
+    gate.acquire_lock(own_b, "push-b", ttl=100)
+    assert own_a.exists() and own_b.exists()
+    # Development publications keep one shared lock across all worktrees.
+    shared_a, shared_b = gate.lock_path(first), gate.lock_path(second)
+    assert shared_a == shared_b == gate.lock_path(repo)
+    gate.acquire_lock(shared_a, "dev-a", ttl=100)
+    with pytest.raises(gate.GateError, match="held by dev-a"):
+        gate.acquire_lock(shared_b, "dev-b", ttl=100)
+    for path, owner in ((own_a, "push-a"), (own_b, "push-b"), (shared_a, "dev-a")):
+        gate.release_lock(path, owner)
+        assert not path.exists()
+    gate.acquire_lock(shared_b, "dev-b", ttl=100)  # released: the next development publication proceeds
+    gate.release_lock(shared_b, "dev-b")
+    assert not shared_b.exists()
+
+
 def test_lock_live_foreign_owner_rejected_and_stale_owner_cannot_release(tmp_path, capsys):
     path = tmp_path / gate.LOCK_NAME
     gate.acquire_lock(path, "owner-a", ttl=100, now=1000)

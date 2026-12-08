@@ -52,6 +52,8 @@ class ParallelSemanticBatchPattern:
                 skill_registry=state.context.config.skill_registry,
                 skill_pinning_store=state.context.config.skill_pinning_store,
                 skill_execution_recovery_required=(state.context.config.skill_execution_recovery_required),
+                prompt_registry=state.context.prompt_registry,
+                host_policy_bundle=state.context.policy_bundle,
                 tenant_id=state.context.config.tenant_id,
                 plan_allowed_tool_ids=allowed_tool_ids,
                 top_k=state.context.config.tool_selection_top_k,

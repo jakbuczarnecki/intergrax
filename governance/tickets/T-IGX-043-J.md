@@ -329,3 +329,9 @@ Not covered and unchanged: FRZ-BND-06 and the other rows of plan section 4.2. No
 | NT-PLG-07-1 | Same file. Product fix: `build_registry_from_profile` accepted tools beyond the bundle manifest; it now refuses them. |
 | NT-PRD-08-1 | `test_rw_gates_production_only_bypass.py`. Product fix: `validate_context_plugin_ids` only warned in production mode; it now raises. |
 | NT-PRD-08-2 | Uncovered, not written. No legacy PIS CREATE provenance / history-admission contract exists in code (checklist: direction ratified, authority inventory pending). Needs that contract design first. |
+
+## Closure review (ARCH-FREEZE W3)
+
+Review: PASS @ 1e59b5f0692eb9609df55ae6b62187426f97e5f2
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+Scope and residuals: FRZ-BND-06 slice only; part 2 stays open. No FRZ, G2 or G6 claim.

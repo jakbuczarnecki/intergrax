@@ -17,8 +17,10 @@ SSOT: [`governance/agent-control-plane/role_registry.yaml`](../../governance/age
 | Open PR | `delivery-closure` | `@igx-devos-github-pr-workflow` |
 | G6 / audit campaign | `independent-quality-auditor` | `@intergrax-independent-audit` |
 
-**Handoff chain:** mandate + traceability record → in_progress (implementer) → quality_gate (tester checkpoint) → independent review (`Review: PASS`) → guarded merge. A G6 audit only when the mandate or a protected path requires it.
+**Ordinary change** (core rules, Delivery): one session implements, tests and merges; no chain.
 
-Subagents: follow `subagent_role_map` and `@igx-devos-parallel-orchestration`. Parent owns commits and `Ref:` trailers.
+**Handoff chain (ticket packages only):** mandate + traceability record → in_progress (implementer) → quality_gate (tester checkpoint) → independent review (`Review: PASS`) → guarded merge. A G6 audit only when the mandate or a protected path requires it.
+
+Subagents: follow `subagent_role_map` and `@igx-devos-parallel-orchestration`. Parent owns commits and, on ticket packages, `Ref:` trailers.
 
 Default session role when unspecified: **orchestrator** (see root `AGENTS.md`).

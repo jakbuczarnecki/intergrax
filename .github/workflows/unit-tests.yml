@@ -413,7 +413,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies (CI minimal)
-        run: uv sync --extra dev-ci --extra vector-qdrant --frozen
+        # Same set as gate-tests (dev-unit-cert already brings qdrant-client).
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --group platform-proofs-vpi-dataset --frozen
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci

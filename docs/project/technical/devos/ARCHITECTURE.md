@@ -150,7 +150,7 @@ sequenceDiagram
   IM->>GV: igx_gov ticket
   GV-->>IM: verify Ref, policy registry, fast regression
   IM->>GH: git push own branch, gh pr create
-  GH-->>GH: required checks: ticket-governance, ci-smoke, boundary-gates
+  GH-->>GH: guard-required checks: ticket-governance, ci-smoke, boundary-gates
   RV->>GH: read PR head
   RV->>GV: review-record (or orchestrator: review-run)
   GV->>GH: push Review PASS to ticket
@@ -169,7 +169,7 @@ Steps in words:
 3. An implementer works in its own worktree, limited to the package write set, and commits with the
    `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer.
 4. `igx_gov ticket` runs the local quality sequence. After it passes, the agent may push its own branch and open the PR.
-5. The ruleset requires three checks on `development`. Other fast jobs that are red or pending still block the merge guard.
+5. The merge guard requires three checks (the `development` ruleset requires none). Other red or pending jobs still block it unless the policy lists them as informational.
 6. An independent reviewer records `Review: PASS @ <sha>` in the ticket. The implementer never reviews or merges.
 7. `igx_gov merge` evaluates checks C1-C8, merges, and verifies the merge commit. Paths in the operator tier, or any failed
    guard precondition on merge controls, end with exit 3 and the Operator merges.

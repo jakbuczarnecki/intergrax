@@ -20,6 +20,7 @@ agent_mergeable:
   - intergrax/
   - agents/
   - applications/
+  - platform_proofs/
   - tests/
   - docs/
   - coordination/*/SPEC.md
@@ -44,6 +45,26 @@ mandate_mergeable:
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:
+  # T-IGX-402-A: security, secrets and production configuration stay Operator-merge, with or without a ticket.
+  # `*` spans `/`; `[!d]` keeps documentation (docs/) out of these name patterns.
+  - intergrax/runtime/policy/
+  - intergrax/runtime/governance/
+  - "[!d]*secret*"
+  - "[!d]*security*"
+  - "[!d]*credential*"
+  - "[!d]*authority*"
+  - "[!d]*authoriz*"
+  - "[!d]*sandbox*"
+  - "[!d]*identity_provider*"
+  - "[!d]*permission*"
+  - "[!d]*/auth/*"
+  - "[!d]*/auth.py"
+  - "[!d]*_auth.py"
+  - "[!d]*_auth_*"
+  - "[!d]*/deploy/*"
+  - "[!d]*.env*"
+  - "[!d]*dockerfile*"
+  - "[!d]*docker-compose*"
   - tests/unit/governance/
   - "**/conftest.py"
   - conftest.py
@@ -109,28 +130,33 @@ protected_paths:
   - scripts/governance/mandate.py
   - scripts/governance/sync_agent_env.py
 
-# Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a ticket PR. This guard only merges
-# into `development` (C6), so this list mirrors the `development` ruleset. `Regression gate / governance-fast` is not
-# in it (T-IGX-157-A): it is informational for `development` and stays required for `main` by its own ruleset.
+# Checks that must be SUCCESS (or SKIPPED / NEUTRAL) on the exact head SHA of a ticket PR. This is the guard's own
+# per-package gate (ticket Ref, tier boundaries, smoke), not a mirror of a GitHub ruleset: `development` has no
+# required status checks on GitHub; `main` stays protected by its own ruleset.
 # Names are "<workflow name> / <job name>" as reported by `gh pr view --json statusCheckRollup`.
-# T-IGX-173-A: `development` requires three checks only (ticket Ref, tier boundaries, smoke); the other fast jobs
-# (governance-policy-pin, held-path-freeze, arch-freeze-manifest-drift, enterprise-debt-register, ent-audit-pr-gate)
-# still run on every PR and still block C3 while pending or red, but are no longer required to have run.
 required_checks:
   - ticket-governance / ticket-governance
   - Regression gate / ci-smoke
   - boundary-gates / boundary-gates
 
-# Informational checks (T-IGX-157-A, T-IGX-169-A): the job still runs on every PR, but its result (pending, red or
-# missing) never blocks an agent merge into `development`. Listed because they are slow, are not required on
-# `development` (not in its ruleset, not in required_checks) and would otherwise hold every agent merge while pending:
-# governance-fast (~11 min), evol-x-b4-preflight (~8 min), ent-audit-fast (~11-17 min). Exact "<workflow name> /
-# <job name>" only; an entry must not also be in required_checks (invalid policy, exit 3). Any other non-green check
-# on the head still blocks (C3, fail-closed).
+# Subset of required_checks that gates only ticket PRs: a PR with a `Ref:` line or a changed governance/tickets/ file.
+# An ordinary PR (neither) treats them as informational, so an unrelated ticket defect never blocks it.
+ticket_checks:
+  - ticket-governance / ticket-governance
+
+# Informational checks (T-IGX-157-A, T-IGX-169-A, T-IGX-397-A): the job still runs and is reported, but its result
+# (pending, red or missing) does not gate integration into `development`. Listed: slow suites (governance-fast,
+# evol-x-b4-preflight, ent-audit-fast) and programme-qualification checks about global repository state
+# (arch-freeze-manifest-drift, enterprise-debt-register, ent-audit-pr-gate), which can fail for unrelated packages.
+# Exact "<workflow name> / <job name>" only; an entry must not also be in required_checks (invalid policy, exit 3).
+# Any other non-green check on the head still blocks (C3, fail-closed).
 informational_checks:
   - Regression gate / governance-fast
   - Regression gate / evol-x-b4-preflight
   - Enterprise audit (ENT-AUDIT-X) / ent-audit-fast
+  - arch-freeze-manifest-drift / arch-freeze-manifest-drift
+  - enterprise-debt-register / enterprise-debt-register
+  - Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate
 
 # Expected-red entries (Operator-merged). A red required check passes only when the check name and the
 # exact set of failing node IDs (JUnit of the exact head SHA) equal one entry and today (UTC) <= expires. Only

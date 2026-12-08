@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.contracts.execution_identity import RunId, TaskId
+    from intergrax.runtime.execution.application_declarative_tool_composition import (
+        CatalogDeclarativeToolInvoker,
+    )
     from intergrax.runtime.execution.host_validation_composition import NexusValidationEngine
 
 from intergrax.agents.agent_contract import Agent
@@ -204,6 +207,11 @@ class ScenarioRuntimeComposition:
     application_tool_registry: ToolRegistry | None = None
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None
     document_store: Any | None = None
+    _owned_declarative_tool_invoker: CatalogDeclarativeToolInvoker | None = None
+
+    def close(self) -> None:
+        """Stop tool admission owned by this composition; safe to call more than once."""
+        close_declarative_catalog_tool_invoker(self._owned_declarative_tool_invoker)
 
     @property
     def terminal_diagnostic_trigger_attached(self) -> bool:
@@ -610,6 +618,7 @@ def build_scenario_runtime_from_environment(
         memory_admission_evidence=memory_admission_evidence,
         document_store=document_store,
         application_tool_registry=application_tool_registry,
+        _owned_declarative_tool_invoker=declarative_tool_invoker,
     )
 
 

@@ -730,7 +730,7 @@ def build_session_report(
             )
     if not ledger.simulated and disposition == "SUCCESS" and set(ledger.tasks) != validated:
         disposition = "PARTIAL"
-    events = getattr(ledger, "events", {}) or {}
+    events = ledger.events or {}
     rejected_checkpoints: list[str] = []
     if execution_root is not None and not ledger.simulated:
         events, rejected_checkpoints = recover_execution_events(repo, execution_root, events)
@@ -762,14 +762,12 @@ def build_session_report(
         started_at=ledger.enrolled_at or datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         ended_at=ended_at,
         command_intervals=intervals,
-        baseline_sha=getattr(ledger, "baseline_sha", None) or "UNAVAILABLE",
+        baseline_sha=ledger.baseline_sha or "UNAVAILABLE",
         candidate_sha=head or None,
         publication_status=publication,
         simulated=ledger.simulated,
         unavailable=unavailable,
-        harness="cursor"
-        if (not ledger.simulated and getattr(ledger, "client_id", None) and getattr(ledger, "generation_id", None))
-        else None,
+        harness="cursor" if (not ledger.simulated and ledger.client_id and ledger.generation_id) else None,
     )
     return {
         "evc": evc,

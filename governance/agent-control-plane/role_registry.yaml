@@ -1,20 +1,15 @@
 # InterGRAX agent role registry (Delivery DevOS control plane)
-# Commit SSOT: may_commit on the role. implementer=true (own worktree branch, Ref: trailer only).
+# Delivery rules are canonical in agent-env/rules/intergrax-core.md (Delivery, Autonomy); this file holds the rights.
+# Commit SSOT: may_commit on the role. implementer=true (own branch). Ordinary change: no ticket, no Ref trailer;
+# a session delivering its own change acts as implementer, pushes its branch, opens the PR and merges it through
+# `igx_gov merge`. Ticket packages only: Ref trailer and the ticket's session separation (see implementer).
 # orchestrator=false: no commit, no branch integration; may push a sub-agent branch and open its PR.
-# T-IGX-145-A: may_merge guarded = merge or squash into development only via `igx_gov merge` when C1-C8 pass;
-# only paths in the default-deny agent_mergeable list of governance/merge_policy/protected_paths.yaml are
-# agent-merged; every other PR stays Operator-merged. Default may_merge false.
-# A subagent may commit only when maps_to has may_commit true. Existing roles retain their rules.
-# T-IGX-170-A (EXEC-ENV wave 1 D-9, legacy tickets only): the Delegate session and the Reviewer session named in an
-# approved ticket may commit only their own approval block or review lines in that ticket file, on that ticket's
-# branch; this grants no other may_commit.
-# T-IGX-177-A: mandate-covered tickets (governance/mandates/, Operator-merged) need no approval block; their
-# reviewer may merge through igx_gov merge after its own PASS; the implementer session never reviews or merges.
-# T-IGX-178-A: the reviewer's only commit is `igx_gov review-record` (commit_scope review_record_only: the
-# Review/Lifecycle lines of the PR's own ticket, pushed fast-forward to the PR branch); may_commit stays false.
-# The PASS that counts for C4 comes from a separate reviewer session, never from the igx-reviewer subagent; reviewer
-# and merger differ from every current or previous implementer session of the ticket.
-# OD-AF-INT A: only cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
+# may_merge guarded = merge or squash into development only via `igx_gov merge` when its checks pass; paths outside
+# the agent-mergeable tiers of governance/merge_policy/protected_paths.yaml stay Operator-merged (exit 3).
+# A subagent may commit only when maps_to has may_commit true.
+# Ticket packages: the reviewer's only commit is `igx_gov review-record` (commit_scope review_record_only); a counted
+# PASS comes from a separate reviewer session, never from the igx-reviewer subagent.
+# Cursor integrator: only the cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
 # igx-implementer and best-of-n-runner max_parallel stays 2 until a recorded resource benchmark.
 # uv/pytest: one process per session; core caps machine-wide concurrency. A 3-4 worker target is not authorized here.
@@ -48,22 +43,19 @@ roles:
 
   implementer:
     description: >-
-      Product code changes within the package write set (mandate paths). The commit right holds only for the session the ticket
-      names as Implementer session (own branch, Ref trailer; process-attested, not hook-enforced). The merging
-      session (a may_merge guarded role) must differ from every Implementer session (current or previous) and,
-      except for a mandate-covered ticket (where the Reviewer session may merge after its own PASS), from the
-      Reviewer session.
-      The commit right binds to the session a ticket names as Implementer session, within that ticket's
-      approved write set only: a parent session may act as implementer for an approved ticket only through
-      this role's may_commit; the orchestrator role itself keeps may_commit: false. Reviewer and certifier
-      independence is unchanged (that session may not review, merge, sign or certify the ticket).
-      T-IGX-177-A: the lead (orchestrator) session may be the Implementer session of a mandate-covered ticket
-      through this role, inside the ticket write set and the mandate paths.
+      Code changes on its own branch. Ordinary change (default): no ticket and no Ref trailer; the implementer
+      pushes its branch, opens the PR and merges it through igx_gov merge (operator-tier paths stay
+      Operator-merged). Ticket packages (elevated paths, open ticket packages) only: the commit right binds to the
+      session the ticket names as Implementer session, inside the ticket write set, with the Ref trailer, and the
+      merging session differs from every Implementer session (a mandate-covered ticket's Reviewer session may merge
+      after its own PASS); reviewer and certifier independence is unchanged.
     allowed_skills:
       - igx-devos-role-implementer
       - igx-devos-package-delivery
       - igx-devos-enterprise-quality-gate
     may_commit: true
+    may_merge: guarded
+    merge_route: igx_gov merge
 
   tester:
     description: Runs verification; records checkpoint in ticket.
@@ -106,7 +98,7 @@ roles:
     declares_g6_pass: false
 
   integrator:
-    description: Cursor-only OD-AF-INT A integration of reviewed changes via scoped runner; never Claude.
+    description: Cursor-only integration of reviewed changes via scoped runner; never Claude.
     runtime: cursor
     allowed_skills:
       - igx-devos-package-delivery

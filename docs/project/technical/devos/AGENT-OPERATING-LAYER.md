@@ -507,19 +507,21 @@ orchestrator obtain that review without a second human-driven session, with the 
 
 | Branch | Ruleset | Required checks |
 |---|---|---|
-| `development` | "Protect development" (26771061) | `ticket-governance`, `ci-smoke`, `boundary-gates`; "branch must be up to date" is off (T-IGX-173-A) |
+| `development` | "Protect development" (26771061) | none (T-IGX-397-A); no deletion, no non-fast-forward |
 | `main` | "Protect main" (20844442) | `governance-fast` among its checks; the full current list is not recorded in the repository |
 
-`governance/merge_policy/protected_paths.yaml` `required_checks` mirrors the `development` list using
-`<workflow name> / <job name>` names. Informational checks (`governance-fast`, `evol-x-b4-preflight`, `ent-audit-fast`)
-never block C3. Other jobs that run on PRs into `development` (`governance-policy-pin`,
-`enterprise-debt-register`, `ent-audit-pr-gate`, and roadmap-owned verifiers, which run as their own CI jobs) are not required by the ruleset but block C3
-while red or pending.
+`governance/merge_policy/protected_paths.yaml` `required_checks` is the merge guard's own per-package gate
+(`ticket-governance`, `ci-smoke`, `boundary-gates`, as `<workflow name> / <job name>`), not a mirror of a ruleset.
+Its `ticket_checks` subset (`ticket-governance`) gates only ticket PRs (a `Ref:` line or a changed
+`governance/tickets/` file); for an ordinary PR it is informational, so an unrelated ticket defect never blocks it.
+The checks listed in `informational_checks` (governance and programme-qualification jobs) are reported and never
+block C3. Every other job on a PR into
+`development` (for example `governance-policy-pin`, `held-path-freeze`) blocks C3 while red or pending.
 
 ```mermaid
 flowchart LR
-  PD["PR into development"] --> R3["required: ticket-governance, ci-smoke, boundary-gates"]
-  PD --> OT["other fast jobs: block C3 while red"]
+  PD["PR into development"] --> R3["guard-required: ticket-governance, ci-smoke, boundary-gates"]
+  PD --> OT["other non-informational jobs: block C3 while red"]
   PM["PR into main"] --> SL["adds governance-fast, evol-x-b4-preflight, ent-audit-fast"]
   MG["after merge: push to development"] --> SL2["slow jobs run here"]
   SC["schedule"] --> NT["nightly audit, weekly network smoke"]
@@ -547,7 +549,7 @@ removed tests and added skips.
 
 ## 13. Honest limits
 
-- The server enforces only the GitHub rulesets (three required checks on `development`). Hooks, the merge guard, the bash
+- The server enforces only the GitHub rulesets (no required status checks on `development`). Hooks, the merge guard, the bash
   guard, the stop guard and the `Ref:` gate on a local machine are process-attested controls: they bind an honest agent and
   catch mistakes; they do not stop someone who bypasses them.
 - All sessions and the Operator share one GitHub token. Session ids (`local_<uuid>`, `cli_<uuid>`) are self-asserted; the bash
@@ -557,4 +559,4 @@ removed tests and added skips.
 - C4 code review is never G6 or IIAC certification. Reviewer independence is process-attested.
 - The held-path freeze is inactive; the policy pin is advisory; ticket locks are advisory.
 - `verify_ent_audit_branch_protection.py` still expects the `ent-audit` checks to be required on `development`; the ruleset
-  no longer requires them (T-IGX-173-A left the script unchanged).
+  requires no status checks (T-IGX-173-A and T-IGX-397-A left the script unchanged).

@@ -4,6 +4,11 @@
 An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in the harness. Every condition below
 must hold, otherwise nothing is merged:
 
+Ordinary PR (T-IGX-402-A): a PR with no ``Ref:`` line and no elevated path needs only C2, C3, C6 and C8 (no
+ticket, no independent review, the author may merge); its C3 skips the policy ``ticket_checks`` unless it changes a
+file under ``governance/tickets/``. Operator-tier paths, incl. security, secrets and
+production configuration, still exit 3. A PR that carries a ``Ref:`` line is checked as a ticket PR.
+
 - C1 the ``Ref:`` ticket at the head SHA is authorized. Legacy tickets (already on ``origin/development``, authorized
   before the mandate model): plan digest matches, valid approval block, state post-plan; a delegation is valid only
   when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the record at that sha
@@ -21,10 +26,10 @@ must hold, otherwise nothing is merged:
   handover (``Previous implementer sessions:`` = base history + base implementer, ``handover_error``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
-- C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
-  the base policy (``governance-fast`` while it is not required on ``development``), whose state never blocks; a
-  failed ``governance-fast`` that is required again passes only through an ``expected_red`` entry of the base policy
-  that equals the failing JUnit node IDs of the exact head SHA and has not expired;
+- C3 every required check of the base policy is green on that head SHA and no check is pending, except its
+  ``informational_checks``, whose state never blocks (``development`` has no required status checks on GitHub; this is
+  the guard's own gate); a failed ``governance-fast`` that is required again passes only through an ``expected_red``
+  entry of the base policy that equals the failing JUnit node IDs of the exact head SHA and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
@@ -32,7 +37,7 @@ must hold, otherwise nothing is merged:
   EVERY implementer session (current and previous) of the base and the head ticket. The reviewer records its PASS
   with ``igx_gov review-record`` (a ticket-only commit on the PR branch; ``igx_gov/review_record.py``);
 - C6 not a draft, mergeable (no conflicts), merge state ``CLEAN``/``HAS_HOOKS``/``BEHIND``, base ``development``. A head
-  behind the base tip is accepted (T-IGX-174-A): the ``development`` ruleset does not require up to date either, and
+  behind the base tip is accepted (T-IGX-174-A): GitHub does not require up to date on ``development`` either, and
   ``development`` push CI checks the merged result;
 - C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
   an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise
@@ -98,16 +103,19 @@ from urllib.parse import urlsplit
 import yaml
 
 from scripts.governance import mandate as mandate_mod
+from scripts.governance import ticket_approval as ticket_approval_mod
 from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
     POST_PLAN_STATES,
+    ToolError,
     all_implementer_sessions,
     handover_error,
     implementer_session,
     parse_approval_block,
     parse_state,
     record_names_ticket,
+    same_session,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -191,10 +199,6 @@ PR_FIELDS = (
 )
 
 Runner = Callable[[Sequence[str]], "tuple[int, str, str]"]
-
-
-class ToolError(RuntimeError):
-    """A git or gh call failed; the guard cannot decide."""
 
 
 class HumanRequired(RuntimeError):
@@ -290,11 +294,31 @@ def in_write_set(path: str, items: Sequence[str]) -> bool:
     return is_protected(path, items)
 
 
+def _readable(text: str) -> str:
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def decoded(cmd: Sequence[str], code: int, out: str | None, err: str | None) -> tuple[int, str, str]:
+    """Runner result from ``surrogateescape`` text (T-IGX-380-A): lossless stdout, readable stderr.
+
+    Stdout carries the diffs and files that identity checks compare, where two invalid bytes must never become the
+    same text, so non-UTF-8 stdout is a ``ToolError``. Stderr and ``git push`` output are only hook messages.
+    """
+    out = out or ""
+    try:
+        out.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        if list(cmd[:2]) != ["git", "push"]:
+            raise ToolError(f"{' '.join(cmd[:4])} ... output is not UTF-8") from exc
+        out = _readable(out)
+    return code, out, _readable(err or "")
+
+
 def default_runner(cmd: Sequence[str]) -> tuple[int, str, str]:
     done = subprocess.run(  # noqa: S603
-        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", check=False
+        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="surrogateescape", check=False
     )
-    return done.returncode, done.stdout, done.stderr
+    return decoded(cmd, done.returncode, done.stdout, done.stderr)
 
 
 def _call(run: Runner, *cmd: str) -> str:
@@ -316,6 +340,7 @@ class Policy:
     expected_red: tuple[dict[str, Any], ...] = ()
     informational_checks: tuple[str, ...] = ()
     elevated: tuple[str, ...] = ()
+    ticket_checks: tuple[str, ...] = ()
 
 
 # Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
@@ -348,6 +373,9 @@ def load_policy(text: str) -> Policy:
     informational = tuple(info_raw)
     if overlap := sorted(set(informational) & set(required)):
         raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
+    ticket_raw = data.get("ticket_checks") or []
+    if not isinstance(ticket_raw, list) or not all(isinstance(c, str) and c in required for c in ticket_raw):
+        raise ValueError("merge policy ticket_checks must be a list of names from required_checks")
     elevated = tuple(str(p) for p in data.get("mandate_mergeable") or ())
     for entry in elevated:
         low = entry.casefold()
@@ -365,6 +393,7 @@ def load_policy(text: str) -> Policy:
         expected_red=tuple(expected),
         informational_checks=informational,
         elevated=elevated,
+        ticket_checks=tuple(ticket_raw),
     )
 
 
@@ -619,10 +648,12 @@ class Verdict:
     errors: list[str] = field(default_factory=list)
     operator_paths: list[str] = field(default_factory=list)
     operator_error: str = ""
+    required_checks: tuple[str, ...] = ()
+    informational_checks: tuple[str, ...] = ()
 
     @property
     def operator_ready(self) -> bool:
-        """Only the Operator-reserved path failure remains (review recorded, checks green, nothing else failing)."""
+        """Only the Operator-reserved path failure remains (every agent check passes, nothing else failing)."""
         return bool(self.operator_paths) and self.errors == [self.operator_error]
 
     def fail(self, message: str, code: int = EXIT_FAIL) -> None:
@@ -1132,7 +1163,7 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not CLI_SESSION_RE.match(session):
         return "reviewer session is not a headless cli_<uuid4> id"
     uuid = session[len("cli_") :]
-    user = home or Path.home()
+    user = home or ticket_approval_mod.account_home()
     try:
         # Fixed roots only (T-IGX-285-A): the CLI default and the desktop profiles, never an environment variable.
         files = sorted(user.glob(f".claude/projects/*/{uuid}.jsonl")) + sorted(
@@ -1173,62 +1204,6 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not lines or lines[-1] != f"VERDICT: PASS {sha}":
         return f"final verdict line is not 'VERDICT: PASS {sha[:12]}'"
     return None
-
-
-DESKTOP_RECORD_GLOBS = (
-    "AppData/Roaming/Claude/claude-code-sessions/*/*/local_*.json",
-    "AppData/Local/ClaudeDesktopProfiles/*/desktop/claude-code-sessions/*/*/local_*.json",
-)
-
-
-def _desktop_records(home: Path | None) -> tuple[list[set[str]], set[str]]:
-    """Alias groups of the desktop session records and the file stems of the unreadable ones.
-
-    Fixed roots only, never an environment variable.
-    """
-    user = home or Path.home()
-    groups: list[set[str]] = []
-    unreadable: set[str] = set()
-    for pattern in DESKTOP_RECORD_GLOBS:
-        for path in user.glob(pattern):
-            try:
-                record = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(record, dict):
-                    raise ValueError("not a JSON object")
-            except (OSError, ValueError, RecursionError) as exc:
-                print(f"[WARN] unreadable session record {ascii(str(path))}: {type(exc).__name__}", file=sys.stderr)
-                unreadable.add(path.stem)
-                continue
-            host, cli, prior = record.get("sessionId"), record.get("cliSessionId"), record.get("priorCliSessionIds")
-            if not isinstance(host, str) or not host:
-                continue
-            transcripts = [cli, *(prior if isinstance(prior, list) else [])]
-            group = {f"{prefix}_{t}" for t in transcripts if isinstance(t, str) and t for prefix in ("local", "cli")}
-            groups.append({host, *group})
-    return groups, unreadable
-
-
-def _expand(session: str, groups: Sequence[set[str]]) -> set[str]:
-    aliases = {session}
-    while True:
-        grown = aliases.union(*(g for g in groups if g & aliases))
-        if grown == aliases:
-            return aliases
-        aliases = grown
-
-
-def same_session(left: set[str], right: set[str], home: Path | None = None) -> bool:
-    """True when some id of ``left`` names the same session as some id of ``right`` (T-IGX-321-A).
-
-    The desktop host id ``sessionId`` and the transcript ids ``cliSessionId``/``priorCliSessionIds`` (as ``local_``/
-    ``cli_``) are one session; without a record the ids are compared as strings. An unreadable record named after a
-    compared id (or an alias of one) raises ``ToolError``: the check fails instead of falling back.
-    """
-    groups, unreadable = _desktop_records(home)
-    expanded = {i: _expand(i, groups) for i in left | right}
-    if broken := sorted(unreadable & set().union(*expanded.values())):
-        raise ToolError(f"unreadable desktop session record of a compared session: {broken}")
-    return any(expanded[i] & right for i in left)
 
 
 def check_review(
@@ -1366,6 +1341,24 @@ def landed_identity_error(run: Runner, merge_commit: str, reviewed: str, ticket:
     return None
 
 
+def effective_checks(
+    policy: Policy, pr: dict[str, Any], files: Sequence[str], file_exchange: bool
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The (required, informational) checks one PR is gated by; C3, C6 and the CI wait all use this one result.
+
+    File Exchange has its own required set and no informational checks. A PR with no Ref line and no ticket file is
+    never gated by ``ticket_checks`` (no unrelated ticket can block an ordinary change): they become informational.
+    """
+    if file_exchange:
+        return tuple(policy.fx_required_checks), ()
+    required, informational = tuple(policy.required_checks), tuple(policy.informational_checks)
+    refs = REF_RE.findall(str(pr.get("body") or ""))
+    if not refs and not any(f.casefold().startswith("governance/tickets/") for f in files):
+        required = tuple(c for c in required if c not in policy.ticket_checks)
+        informational = (*informational, *policy.ticket_checks)
+    return required, informational
+
+
 def evaluate(
     run: Runner,
     policy: Policy,
@@ -1410,12 +1403,10 @@ def evaluate(
     # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
     rollup = pr.get("statusCheckRollup") or []
     file_exchange = is_file_exchange(files, policy)
+    required, informational = effective_checks(policy, pr, files, file_exchange)
+    verdict.required_checks, verdict.informational_checks = required, informational
     # T-IGX-321-A: UNSTABLE caused only by informational checks is accepted (File Exchange has none).
-    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(
-        rollup,
-        policy.fx_required_checks if file_exchange else policy.required_checks,
-        () if file_exchange else policy.informational_checks,
-    )
+    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(rollup, required, informational)
     if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (
         unstable_ok or (allow_draft and merge_state == "DRAFT")
     ):
@@ -1423,7 +1414,7 @@ def evaluate(
 
     if file_exchange:
         verdict.kind = "file_exchange"
-        for err in check_rollup(rollup, policy.fx_required_checks):
+        for err in check_rollup(rollup, required):
             verdict.fail(err)
         if not SESSION_RE.match(session):
             return verdict
@@ -1433,10 +1424,14 @@ def evaluate(
     def red_ok(entry: dict[str, Any]) -> str | None:
         return expected_red_reason(run, policy, entry, head, today=today)
 
-    for err in check_rollup(rollup, policy.required_checks, red_ok, policy.informational_checks):
-        verdict.fail(err)
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
+    for err in check_rollup(rollup, required, red_ok, informational):
+        verdict.fail(err)
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
+    if not refs and files and not elevated:
+        # T-IGX-402-A: no ticket or review without elevated paths (operator paths already exit 3).
+        verdict.kind = "ordinary"
+        return verdict
     if len(refs) != 1:
         verdict.fail(f"C1: PR body needs exactly one 'Ref: governance/tickets/T-IGX-<NNN>-<L>.md' line, found {refs}")
         return verdict
@@ -1523,7 +1518,8 @@ def operator_command(pr: dict[str, Any], verdict: Verdict, method: str) -> str:
     """The merge command the Operator pastes; the guard only prints it."""
     cmd = merge_command(pr, verdict, method)
     subject, body = cmd.index("--subject") + 1, cmd.index("--body") + 1
-    cmd[subject], cmd[body] = _ps_quote(cmd[subject]), _ps_quote(f"Ref: {verdict.ticket}")
+    trailer = f"Ref: {verdict.ticket}" if verdict.ticket else cmd[body]
+    cmd[subject], cmd[body] = _ps_quote(cmd[subject]), _ps_quote(trailer)
     return " ".join(cmd)
 
 
@@ -1598,14 +1594,24 @@ BLOCKED_STATE_ERROR = "C6: merge state is 'BLOCKED', not CLEAN or BEHIND"
 UNSTABLE_STATE_ERROR = "C6: merge state is 'UNSTABLE', not CLEAN or BEHIND"
 
 
-def only_transient(verdict: Verdict, rollup: Sequence[dict[str, Any]]) -> bool:
+def only_transient(
+    verdict: Verdict,
+    rollup: Sequence[dict[str, Any]],
+    required: Sequence[str] = (),
+    informational: Sequence[str] = (),
+) -> bool:
     """True when waiting can clear every refusal.
 
     BLOCKED counts only next to a pending or missing required check. UNSTABLE counts only while some check (also an
-    informational one) is pending or missing and none has failed.
+    informational one) is pending or missing and none has failed; a finished ``informational`` check that is not
+    ``required`` cannot block, so its failure does not end the wait (T-IGX-380-A).
     """
     checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
-    states = {check_state(entry) for entry in rollup}
+    states = {
+        check_state(entry)
+        for entry in rollup
+        if check_state(entry) == "PENDING" or check_name(entry) not in informational or check_name(entry) in required
+    }
     unstable_open = (checks_open or "PENDING" in states) and states <= GREEN | {"PENDING"}
     return verdict.code == EXIT_FAIL and all(
         TRANSIENT_RE.fullmatch(e)
@@ -1666,7 +1672,13 @@ def run_guard(
                 if verdict.kind in ("ticket", "review_record")
                 else "squash"
             )
-            if dry_run or wait_minutes <= 0 or not only_transient(verdict, pr.get("statusCheckRollup") or []):
+            # The same effective checks as C3 and C6 (File Exchange: none informational; ordinary: ticket checks).
+            rollup = pr.get("statusCheckRollup") or []
+            if (
+                dry_run
+                or wait_minutes <= 0
+                or not only_transient(verdict, rollup, verdict.required_checks, verdict.informational_checks)
+            ):
                 break
             if deadline is None:
                 deadline = clock() + wait_minutes * 60
@@ -1685,13 +1697,21 @@ def run_guard(
         print(f"[FAIL] {err}", file=sys.stderr)
     if verdict.operator_ready:
         _print_safe(
-            f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (review recorded, checks green); "
+            f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (every agent check passes); "
             f"Operator-reserved paths: {verdict.operator_paths[:8]}"
         )
         if verdict.ticket:
             _print_safe(operator_command(pr, verdict, method))
     if verdict.code != EXIT_OK:
-        label = "HUMAN_MERGE_REQUIRED" if verdict.code == EXIT_HUMAN else "BLOCKED"
+        # Exit 3 has two meanings: OPERATOR_MERGE_READY (nothing to fix, the Operator merges) versus
+        # HUMAN_MERGE_REQUIRED (a refusal the Operator must decide); exit 2 is BLOCKED (fix and retry).
+        label = (
+            "OPERATOR_MERGE_READY"
+            if verdict.operator_ready
+            else "HUMAN_MERGE_REQUIRED"
+            if verdict.code == EXIT_HUMAN
+            else "BLOCKED"
+        )
         print(f"[{label}] PR {number}: not {'merged' if action == 'merge' else 'marked ready'}", file=sys.stderr)
         return verdict.code
     if action == "pr-ready":

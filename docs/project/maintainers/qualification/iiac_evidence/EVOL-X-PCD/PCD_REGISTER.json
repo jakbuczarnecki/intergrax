@@ -24,6 +24,29 @@
         "audit_report_digest": "44a9f1879086df3f741a471b3b87c95a9ce1a7e57b8a06fb03f8a4b39689dca3",
         "findings_digest": "8525a81760f24d178075a49ad23e66379cbd690a6cbf26b26f9f1995baccb15a"
       }
+    },
+    {
+      "delta_id": "PCD-02",
+      "covered_paths": [
+        "testing_support/change_safety/evidence/p03.py",
+        "tests/qualification/evol_x/data/evol_vl3_execution_manifest.v1.json",
+        "tests/qualification/evol_x/gates/test_evol_x_p03_integrity.py"
+      ],
+      "base_key": "audited_implementation_sha",
+      "delta_audited_sha": "47952a9ef70d69d54717064cbc2fc76f18938f93",
+      "audit_publication_sha": "cb1f4d9e5ce6a22b096911c94b26a0b7b3c2f2d2",
+      "evidence_index_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-02/EVIDENCE_INDEX.json",
+      "evidence_index_digest": "4de26461e747c65e5910430bf448096dddf6a773bf937fee41e00d11f021bf8f",
+      "manifest_path": "docs/project/maintainers/qualification/iiac_evidence/EVOL-X-PCD/PCD-02/iiac_audit_session_manifest.EVOL-X.pcd_02.json",
+      "manifest_digest": "5f36a9780d359a6693608116bc68bff6f1ec30688d4fb5c35f8e2a96284aa624",
+      "certifier_disposition": {
+        "disposition": "ACCEPTED",
+        "certifier_agent_id": "certification-governance-agent",
+        "certifier_session_id": "session:certification-governance-agent:PCD-02",
+        "policy_version": "IIAC-2026-11-05.1",
+        "audit_report_digest": "86881663998dc113da3ad4b5f136cb5b027e9f265be21162b8245778bdb17011",
+        "findings_digest": "e8fc86b8d27a823aa0139eaf906f5f996b3937d799537c6246327946b5384b59"
+      }
     }
   ]
 }

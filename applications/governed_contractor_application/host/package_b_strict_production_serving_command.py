@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from collections.abc import Sequence
 
@@ -32,7 +33,11 @@ from intergrax.applications._shared.strict_production_serving_launcher import (
 from intergrax.applications._shared.strict_serving_package_trust import (
     load_strict_serving_package_trust_from_env,
 )
-from intergrax.core.security.secret_safety import redact_secret_shaped_values
+from intergrax.core.security.secret_safety import (
+    REDACTED_VALUE_MARKER,
+    redact_secret_shaped_values,
+)
+from intergrax.integrations.credentials.errors import sanitize_credential_error_message
 
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.single_node_profile_v1_strict_startup import (
@@ -46,6 +51,8 @@ _LEGACY_STRICT_SERVE_MARKERS = (
     "governed_contractor_application.host.main:app",
     "host.main:app",
 )
+# Locates URLs inside free text; whether one carries credentials is decided by secret_safety.
+_EMBEDDED_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*://[^\s\"'<>]+")
 
 
 class PackageBStrictProductionServingCommandError(RuntimeError):
@@ -70,7 +77,35 @@ def _describe_failure(exc: BaseException) -> str:
     """Operator-facing text for one failure; nested groups are expanded to their members."""
     if isinstance(exc, BaseExceptionGroup):
         return "; ".join(_describe_failure(member) for member in exc.exceptions)
-    return f"{type(exc).__name__}: {redact_secret_shaped_values(str(exc))}"
+    return f"{type(exc).__name__}: {_redact_failure_message(str(exc))}"
+
+
+def _redact_url_match(match: re.Match[str]) -> str:
+    url = match.group(0)
+    try:
+        return str(redact_secret_shaped_values(url))
+    except ValueError:
+        # An unparsable URL cannot be cleared of credentials, so it is not printed.
+        return REDACTED_VALUE_MARKER
+
+
+def _redact_failure_message(message: str) -> str:
+    """Apply the repository redactions to a whole message, ``name=value`` fragments and embedded URLs."""
+    if not message.strip():
+        return message
+    try:
+        # Check the original first: the fragment sanitizer can cut the start of a credential format.
+        if redact_secret_shaped_values(message) == REDACTED_VALUE_MARKER:
+            return REDACTED_VALUE_MARKER
+    except ValueError:
+        pass
+    redacted = sanitize_credential_error_message(_EMBEDDED_URL.sub(_redact_url_match, message))
+    try:
+        return str(redact_secret_shaped_values(redacted))
+    except ValueError:
+        # Only URL parsing of the whole text raises, after no credential format matched;
+        # each embedded URL has already been checked above.
+        return redacted
 
 
 def _reject_legacy_strict_serve_invocation() -> None:
@@ -194,7 +229,7 @@ def main() -> None:
     try:
         run_package_b_strict_production_serving_command()
     except PackageBStrictProductionServingCommandError as exc:
-        print(str(exc), file=sys.stderr)
+        print(_redact_failure_message(str(exc)), file=sys.stderr)
         raise SystemExit(2) from exc
 
 

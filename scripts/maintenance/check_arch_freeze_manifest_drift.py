@@ -808,7 +808,11 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
     tree = ctx.parse_input(STRICT_ROOTS_FILE)
     roots = []
     for node in tree.body:
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "STRICT_PRODUCTION_ROOTS":
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "STRICT_PRODUCTION_ROOTS"
+        ):
             roots = [{"path": p, "symbol": s} for p, s in ast.literal_eval(node.value)]
     for r in roots:
         r["exists_at_baseline"] = r["path"] in ctx.tracked
