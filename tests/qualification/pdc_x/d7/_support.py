@@ -47,7 +47,8 @@ def paused_checkpoint(*, tenant_id: str = TENANT_ID) -> TaskCheckpoint:
         user_id="u1",
         message="recurring",
         task_id=task_id,
-        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
+        # The scheduler fails closed without a notifier, so the channel is explicit.
+        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel="log")),
     )
     task.state = TaskState.WAITING_FOR_RESOURCES
     runtime = RuntimeCheckpoint(
