@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import importlib
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
+from intergrax.integrations.contracts.base import IntegrationConfigurationError, LabSelectorOptIn
 from intergrax.model_inference.contracts import VisionInferenceAdapter
 from intergrax.model_inference.registry.vision_provider import VisionProvider
 
@@ -79,16 +81,24 @@ class VisionAdapterRegistry:
         cls._factories[key] = factory
 
     @classmethod
-    def create(cls, provider: str | VisionProvider, **kwargs: Any) -> VisionInferenceAdapter:
+    def create(
+        cls,
+        provider: str | VisionProvider,
+        *,
+        lab_opt_in: LabSelectorOptIn | None = None,
+        **kwargs: Any,
+    ) -> VisionInferenceAdapter:
         key = cls._normalize_provider(provider)
+        if key == VisionProvider.STUB.value and (lab_opt_in is None or lab_opt_in.selector != key):
+            raise IntegrationConfigurationError(
+                "the stub vision provider fabricates results and is laboratory-only; use VisionProfile.lab_stub()"
+            )
         cls._ensure_builtin(key)
         if key not in cls._factories:
             raise ValueError(f"Vision adapter not registered for provider='{key}'")
         adapter = cls._factories[key](**kwargs)
         if not isinstance(adapter, VisionInferenceAdapter):
-            raise TypeError(
-                f"Factory for provider='{key}' returned {type(adapter)!r}, expected VisionInferenceAdapter"
-            )
+            raise TypeError(f"Factory for provider='{key}' returned {type(adapter)!r}, expected VisionInferenceAdapter")
         return adapter
 
     @classmethod
