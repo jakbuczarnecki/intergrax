@@ -39,9 +39,7 @@ HOSTING_PUBLIC_API_MANIFEST_SCHEMA_ID: Final[str] = "intergrax.hosting.public_ap
 # 1.0.1 extends the fingerprint scheme (model config, field constraints, validator names);
 # no symbol was added, removed or changed in behaviour. The gate cannot tell a scheme change
 # from a surface change, so the scheme change is recorded as a patch version.
-# 1.1.0 records the optional ``active_work_controller_factory`` and ``flush_services_factory``
-# keyword arguments of ``run_hosted_application`` (T-IGX-051-E): additive, so a minor version.
-HOSTING_PUBLIC_API_VERSION: Final[str] = "1.1.0"
+HOSTING_PUBLIC_API_VERSION: Final[str] = "1.0.1"
 
 _ADDRESS = re.compile(r"0x[0-9a-fA-F]+")
 
@@ -316,7 +314,7 @@ HOSTING_PUBLIC_API_FINGERPRINTS: Final[Mapping[str, str]] = {
     "resolve_hosted_application_definition": "6a115995435bc66d",
     "run_guarded_hosted_bootstrap_segment": "978c080d0b02332a",
     "run_guarded_hosted_process_bootstrap": "91c6533937d33839",
-    "run_hosted_application": "ae4396623b7e3255",
+    "run_hosted_application": "3ebfd66b564e0268",
 }
 
 # Version history. Each released public API version records the surface digest it declared.
@@ -324,7 +322,6 @@ HOSTING_PUBLIC_API_FINGERPRINTS: Final[Mapping[str, str]] = {
 HOSTING_PUBLIC_API_VERSION_HISTORY: Final[Mapping[str, str]] = {
     "1.0.0": "sha256:88814bef45fe1494f1a2a5d22165c932063eba8a77df96db83bf59efb9134907",
     "1.0.1": "sha256:b833310d4d84cbf714def409735a9bdfa1cc477fc3d343f3488c202b686489eb",
-    "1.1.0": "sha256:bc3e840087a498e3129f03b8f4fd6814585fb598326db8b1346cf14ab3799453",
 }
 
 
