@@ -5,16 +5,19 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.package_wiring import (
+    PACKAGE_GATE_TENANT_ID,
     _validate_graph_spec_capabilities,
     build_application_package,
     collect_application_dependencies,
     compute_package_checksum,
+    package_gate_memory_admission_evidence,
+    package_gate_qualification,
     package_id_for_app,
     validate_application_package_closure,
 )
+from intergrax.applications._shared.product_manifest_registry import iter_strict_product_manifests
 from intergrax.applications._shared.roster_agent_contract_authority import (
     StrictAgentContractAuthorityError,
     materialize_manifest_contract_authority_lab_compat,
@@ -22,11 +25,11 @@ from intergrax.applications._shared.roster_agent_contract_authority import (
 from intergrax.applications._shared.strict_product_manifest_ci_gates import (
     manifest_ci_contract_authority,
 )
-from intergrax.applications._shared.product_manifest_registry import iter_strict_product_manifests
 from intergrax.applications.contracts.application_package import ApplicationDependencyKind
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphNode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+
 from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -58,22 +61,29 @@ def test_collect_dependencies_includes_agent_and_profile() -> None:
 @pytest.mark.no_ci
 def test_strict_product_package_closure_passes() -> None:
     product_id, manifest = next(iter(iter_strict_product_manifests()))
-    env = manifest.resolved_environment()
-    wiring = wire_application_environment(manifest, env, conformance_check=False)
     authority = manifest_ci_contract_authority(manifest)
-    package = build_application_package(
-        manifest,
-        env,
-        contract_authority=authority,
-    )
-    violations = validate_application_package_closure(
-        package,
-        manifest,
-        env,
-        wiring.registry_snapshot,
-        capability_graph=wiring.capability_graph,
-        contract_authority=authority,
-    )
+    # STRICT hosts are wired only through the package-gate composition (explicit bindings).
+    with package_gate_qualification(manifest.resolved_environment()) as run:
+        wiring = wire_application_environment(
+            manifest,
+            run.composition_env,
+            conformance_check=False,
+            tenant_id=PACKAGE_GATE_TENANT_ID,
+            memory_admission_evidence=package_gate_memory_admission_evidence(),
+        )
+        package = build_application_package(
+            manifest,
+            run.metadata_env,
+            contract_authority=authority,
+        )
+        violations = validate_application_package_closure(
+            package,
+            manifest,
+            run.metadata_env,
+            wiring.registry_snapshot,
+            capability_graph=wiring.capability_graph,
+            contract_authority=authority,
+        )
     assert violations == [], f"{product_id}: {violations}"
 
 
