@@ -5,6 +5,10 @@
 from __future__ import annotations
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.runtime.background_execution.admission_wiring import (
+    BackgroundExecutionAdmissionDependencies,
+    wire_background_execution_admission_dependencies,
+)
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
@@ -50,3 +54,7 @@ class DispatcherTestKVStore(DistributedKVStore):
 
 def dispatcher_test_causal_persistence() -> InMemoryCausalEvidencePersistence:
     return InMemoryCausalEvidencePersistence()
+
+
+def dispatcher_test_admission() -> BackgroundExecutionAdmissionDependencies:
+    return wire_background_execution_admission_dependencies(kv_store=DispatcherTestKVStore())
