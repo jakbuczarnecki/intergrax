@@ -13,7 +13,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.identity_wiring import wire_application_identity
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
@@ -138,6 +138,7 @@ def create_research_backend_app(
         app,
         host_execution=host_execution,
         prefix=settings.route_prefix,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)
