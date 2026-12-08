@@ -130,7 +130,8 @@ class Protocol(_Frozen):
 
     def freeze_gaps(self) -> tuple[str, ...]:
         """What AHE-W7-01 still requires to be pinned."""
-        gaps = [name for name in ("code_sha", "model", "caps") if getattr(self, name) is None]
+        required = (("code_sha", self.code_sha), ("model", self.model), ("caps", self.caps))
+        gaps = [name for name, value in required if value is None]
         pinned = sorted(pin.partition for pin in self.datasets)
         if pinned != sorted(Partition):
             gaps.append("datasets")

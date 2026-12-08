@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -340,7 +341,7 @@ def validate_executable_contract(contract: ExecutableContract) -> None:
         raise ValueError("duplicate or missing task order entry")
     if any(not str(contract.task_owners[task]).strip() for task in scoped):
         raise ValueError("missing task owner")
-    schema = getattr(contract, "contract_schema", "igx.sdd.executable.v1")
+    schema = contract.contract_schema
     id_pattern = _NAMED_ID_RE if schema == "igx.sdd.executable.v2" else _REQ_ID_RE
     if any(not isinstance(req, str) or not id_pattern.fullmatch(req) for req in contract.requirements):
         raise ValueError("invalid requirement id")
@@ -1005,7 +1006,7 @@ def _acquire_ledger_lock(ledger_path: Path, *, timeout_s: float = 30.0) -> bool:
     lock = _lock_path(ledger_path).resolve()
     lock.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout_s
-    flags = os.O_RDWR | getattr(os, "O_BINARY", 0)
+    flags = os.O_RDWR | (os.O_BINARY if sys.platform == "win32" else 0)
     while time.monotonic() < deadline:
         with _LOCK_GUARD:
             if lock not in _HELD_LOCKS:
@@ -2759,7 +2760,7 @@ def main(argv: list[str] | None = None) -> int:
             task_id=args.task,
             result=args.result,
             expected_revision=args.expected_revision,
-            event_key=getattr(args, "event_key", None),
+            event_key=args.event_key,
             blocker=json.loads(args.blocker_json, object_pairs_hook=_unique_json_object) if args.blocker_json else None,
         )
     elif args.cmd == "recover-enrollment":

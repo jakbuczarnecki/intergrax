@@ -86,8 +86,13 @@ class P03Manifest(_Strict):
 
     @model_validator(mode="after")
     def _check_shas(self) -> P03Manifest:
-        for name in ("plan_publication_sha", "test_execution_sha", "implementation_sha", "independent_replay_sha"):
-            if len(getattr(self, name)) != _SHA_LEN:
+        for name, sha in (
+            ("plan_publication_sha", self.plan_publication_sha),
+            ("test_execution_sha", self.test_execution_sha),
+            ("implementation_sha", self.implementation_sha),
+            ("independent_replay_sha", self.independent_replay_sha),
+        ):
+            if len(sha) != _SHA_LEN:
                 raise ValueError(f"{name} must be a 40-char git sha")
         return self
 
@@ -171,8 +176,11 @@ class M09HumanDrillArtifact(_Strict):
             raise ValueError("M09 human drill requires exactly 3 case results")
         if [c.case_id for c in self.cases] != ["C1", "C2", "C3"]:
             raise ValueError("M09 human drill cases must be ordered C1, C2, C3")
-        for name in ("source_commit_sha", "test_execution_sha"):
-            if len(getattr(self, name)) != _SHA_LEN:
+        for name, sha in (
+            ("source_commit_sha", self.source_commit_sha),
+            ("test_execution_sha", self.test_execution_sha),
+        ):
+            if len(sha) != _SHA_LEN:
                 raise ValueError(f"{name} must be a 40-char git sha")
         return self
 
@@ -235,8 +243,11 @@ class M09AutomatedDiagnosticQualification(_Strict):
             raise ValueError("automated M-09A qualification requires exactly 3 cases")
         if [c.case_id for c in self.cases] != ["C1", "C2", "C3"]:
             raise ValueError("automated M-09A cases must be ordered C1, C2, C3")
-        for name in ("source_commit_sha", "test_execution_sha"):
-            if len(getattr(self, name)) != _SHA_LEN:
+        for name, sha in (
+            ("source_commit_sha", self.source_commit_sha),
+            ("test_execution_sha", self.test_execution_sha),
+        ):
+            if len(sha) != _SHA_LEN:
                 raise ValueError(f"{name} must be a 40-char git sha")
         if self.certification_disposition != "AUTOMATED_SCOPED_PASS":
             raise ValueError("bundled automated qualification must disposition AUTOMATED_SCOPED_PASS")
