@@ -56,6 +56,9 @@ from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.fastapi_core.runs.store_memory import InMemoryRunStore
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.task.host_task_execution_run_adapter import HostTaskExecutionRunAdapter
 from starlette.middleware.cors import CORSMiddleware
@@ -112,7 +115,14 @@ def create_legal_backend_app(
     env = apply_operator_notification_channel(env)
     env = declare_legal_tool_admission(env)
     if settings.include_queue_worker and document_store is None and key_value_cache is None:
-        env = apply_queue_worker_environment_profile(env)
+        # The queue worker takes only restart-durable shared stores bound by the composition root.
+        bound = (
+            process_composition.agent_platform_runtime.platform_persistence if process_composition is not None else None
+        )
+        if bound is not None and document_store_survives_process_restart(bound.document_store):
+            document_store, key_value_cache = bound.document_store, bound.kv_store
+        else:
+            env = apply_queue_worker_environment_profile(env)
     production_mode = env.execution_mode is ExecutionMode.STRICT
     # Without a process composition nothing is substituted: the strict runtime gates fail closed.
     contract_authority = None
@@ -121,7 +131,7 @@ def create_legal_backend_app(
     if process_composition is not None:
         continuation_store = process_composition.execution_continuation_state_store
         composition_evidence = process_composition.memory_admission_evidence
-        # The queue worker keeps its own platform storage; process-local stores never stand in for it.
+        # Process-local stores never stand in for the queue worker's platform storage.
         if not settings.include_queue_worker:
             persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
                 production_mode=production_mode,

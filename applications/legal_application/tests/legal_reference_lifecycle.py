@@ -15,6 +15,9 @@ from intergrax.applications._shared.production_execution_continuation_store impo
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
 )
+from intergrax.applications._shared.production_platform_persistence import (
+    ProductionPlatformPersistence,
+)
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
@@ -38,6 +41,8 @@ from legal_application.host.settings import LegalBackendSettings
 def activated_legal_composition(
     settings: LegalBackendSettings,
     state_dir: Path,
+    *,
+    platform_persistence: ProductionPlatformPersistence | None = None,
 ) -> Iterator[tuple[ProductionProcessComposition, MaterializedRegistryProjection]]:
     """One process composition with the Legal reference revision deployed and serving."""
     store = open_production_execution_continuation_state_store(
@@ -48,6 +53,7 @@ def activated_legal_composition(
         composition = create_reference_production_process_composition(
             execution_continuation_state_store=store,
             memory_admission_evidence=package_gate_memory_admission_evidence(),
+            platform_persistence=platform_persistence,
         )
         projection_input, activation_request = build_legal_reference_lifecycle_input(
             settings,

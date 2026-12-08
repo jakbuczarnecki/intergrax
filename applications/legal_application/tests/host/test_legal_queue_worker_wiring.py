@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.production_platform_persistence import ProductionPlatformPersistence
 from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.distributed.providers.sqlite_kv_store import build_sqlite_distributed_kv_store
@@ -15,6 +16,9 @@ from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
     reference_host_document_store,
+)
+from testing_support.uca6c_process_restart_durable_document_store import (
+    ProcessRestartQualificationDocumentStore,
 )
 
 from legal_application.host.factory import create_legal_backend_app
@@ -155,3 +159,26 @@ def test_legal_backend_queue_worker_fails_closed_without_platform_storage(
     with activated_legal_composition(settings, tmp_path) as (composition, _):
         with pytest.raises(EffectiveProfileRevisionError, match="durable effective profile revision store"):
             create_legal_process_app(process_composition=composition, settings=settings)
+
+
+def test_legal_queue_worker_composes_on_durable_shared_persistence_bound_by_the_root(
+    dev_settings: LegalBackendSettings,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+    _stub_queue_worker_wiring: None,
+    tmp_path: Path,
+) -> None:
+    settings = replace(
+        dev_settings,
+        include_queue_worker=True,
+        artifact_retention_tenant_ids=("legal-test-tenant",),
+        artifact_store_sqlite_path=str(tmp_path / "artifacts.db"),
+    )
+    shared = ProductionPlatformPersistence(
+        kv_store=build_sqlite_distributed_kv_store(tmp_path / "shared-kv.db"),
+        document_store=ProcessRestartQualificationDocumentStore(),
+        db_path=tmp_path / "shared-kv.db",
+    )
+    with activated_legal_composition(settings, tmp_path, platform_persistence=shared) as (composition, _):
+        app = create_legal_process_app(process_composition=composition, settings=settings)
+        assert TestClient(app).get("/health").status_code in {200, 204}
