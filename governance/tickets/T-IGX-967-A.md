@@ -41,3 +41,6 @@ quality_gate
 ## Review
 
 Pending: protected path, Operator merge.
+
+Review: PASS @ e75ff0c1157395d85f00c022869fde1d0f09b41c
+Reviewer session: cli_ace36b68-82f7-47cb-8fc8-55d2a3dc53a3
