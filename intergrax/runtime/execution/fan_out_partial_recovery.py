@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar, cast
+from typing import cast
 from uuid import uuid4
 
 from intergrax.agent_distribution.bounded_multi_agent_fanout import (
@@ -28,11 +28,6 @@ from intergrax.contracts.orchestration_topology import (
     OrchestrationSlotStatus,
     OrchestrationTopologyExecutionId,
 )
-from intergrax.contracts.recovery_admission import (
-    RecoveryAdmissionPort,
-    RecoveryAdmissionRequest,
-    RecoveryKind,
-)
 from intergrax.contracts.partial_recovery import (
     PartialRecoveryError,
     PartialRecoveryErrorCode,
@@ -42,11 +37,17 @@ from intergrax.contracts.partial_recovery import (
     SlotRecoveryPolicyRequest,
     evaluate_slot_recovery_policy,
 )
+from intergrax.contracts.recovery_admission import (
+    RecoveryAdmissionPort,
+    RecoveryAdmissionRequest,
+    RecoveryKind,
+)
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.execution.fan_out_orchestration_adapter import (
     CanonicalFanOutOrchestrationAdapter,
     FanOutCoordinationSlotExecutor,
     FanOutSlotPayload,
+    _build_fan_out_host_task,
     map_orchestration_result_to_fan_out_outcomes,
     project_fan_out_scheduling_policy,
     project_fan_out_to_topology,
@@ -61,18 +62,14 @@ from intergrax.runtime.governance.active_governed_execution_task import (
 from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
-from intergrax.runtime.execution.fan_out_orchestration_adapter import _build_fan_out_host_task
 from intergrax.runtime.long_running.topology_recovery_snapshot import (
     TopologyRecoverySnapshot,
     capture_topology_recovery_snapshot,
 )
 
-RequestT = TypeVar("RequestT")
-ResultT = TypeVar("ResultT")
-
 
 @dataclass(frozen=True, slots=True)
-class PartialRecoveryResult(Generic[ResultT]):
+class PartialRecoveryResult[ResultT]:
     """Typed partial recovery outcome with preserved sibling successes."""
 
     fan_out_result: FanOutResult[ResultT]
@@ -113,7 +110,7 @@ def _slot_disposition(
     return None
 
 
-def _outcomes_from_fan_out_result(
+def _outcomes_from_fan_out_result[RequestT, ResultT](
     request: FanOutRequest[RequestT],
     result: FanOutResult[ResultT],
 ) -> dict[OrchestrationSlotId, OrchestrationSlotOutcome[FanOutItemOutcome[ResultT]]]:
@@ -145,7 +142,7 @@ def _outcomes_from_fan_out_result(
 
 
 @dataclass(slots=True)
-class FanOutPartialRecoveryService(Generic[RequestT, ResultT]):
+class FanOutPartialRecoveryService[RequestT, ResultT]:
     """Recover exact failed fan-out slots while preserving successful siblings."""
 
     adapter: CanonicalFanOutOrchestrationAdapter[RequestT, ResultT]
@@ -233,8 +230,7 @@ class FanOutPartialRecoveryService(Generic[RequestT, ResultT]):
         host_task = _build_fan_out_host_task(fan_out_request, principal)
         topology = project_fan_out_to_topology(fan_out_request)
         payloads = {
-            to_orchestration_slot_id(item.item_id): FanOutSlotPayload(item=item)
-            for item in fan_out_request.items
+            to_orchestration_slot_id(item.item_id): FanOutSlotPayload(item=item) for item in fan_out_request.items
         }
         outcomes = _outcomes_from_fan_out_result(fan_out_request, partial_result)
         continuable = {
@@ -284,9 +280,7 @@ class FanOutPartialRecoveryService(Generic[RequestT, ResultT]):
             return PartialRecoveryResult(
                 fan_out_result=partial_result,
                 recovered_slot_ids=(),
-                preserved_slot_ids=tuple(
-                    FanOutItemId(slot_id) for slot_id in snapshot.slot_order
-                ),
+                preserved_slot_ids=tuple(FanOutItemId(slot_id) for slot_id in snapshot.slot_order),
                 checkpoint_revision=checkpoint.revision or 1,
             )
         policy = evaluate_slot_recovery_policy(
@@ -397,8 +391,7 @@ class FanOutPartialRecoveryService(Generic[RequestT, ResultT]):
                 FanOutItemId(slot_id)
                 for slot_id in snapshot.slot_order
                 if slot_id != str(request.slot_id)
-                and _slot_disposition(snapshot, OrchestrationSlotId(slot_id))
-                is SlotRecoveryDisposition.SUCCEEDED
+                and _slot_disposition(snapshot, OrchestrationSlotId(slot_id)) is SlotRecoveryDisposition.SUCCEEDED
             )
             return PartialRecoveryResult(
                 fan_out_result=merged,
