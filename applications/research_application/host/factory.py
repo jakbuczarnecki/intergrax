@@ -45,6 +45,7 @@ from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 
 from research_application.host.environment_profile import (
+    ResearchHostConfigurationError,
     build_research_environment_profile,
     require_research_orchestration_llm_profile,
 )
@@ -80,7 +81,19 @@ def create_research_backend_app(
     env = build_research_environment_profile(settings)
     require_research_orchestration_llm_profile(settings, env)
     production_mode = env.execution_mode.value == "strict"
+    tenant_id = settings.host_tenant_id.strip()
+    continuation_store = (
+        process_composition.execution_continuation_state_store if process_composition is not None else None
+    )
     if production_mode:
+        if not tenant_id:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires an explicit tenant: set RESEARCH_HOST_TENANT_ID."
+            )
+        if continuation_store is None:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires a durable execution continuation store bound to the process composition."
+            )
         env = resolve_reference_production_strict_host_environment(env)
     host_notification_adapter = resolve_host_notification_adapter(
         env,
@@ -113,6 +126,8 @@ def create_research_backend_app(
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        tenant_id=tenant_id or None,
+        execution_continuation_state_store=continuation_store,
     )
     host_execution = runtime.execution
     platform = bootstrap_harness_host_platform(runtime)

@@ -4,27 +4,26 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
-from intergrax.applications._shared.production_platform_persistence import (
-    resolve_harness_host_profile_persistence_kwargs_from_composition,
-    resolve_reference_production_strict_host_environment,
+from intergrax.applications._shared.production_execution_continuation_store import (
+    open_production_execution_continuation_state_store,
 )
 from intergrax.applications._shared.production_host_composition import (
     bootstrap_production_registry_projection,
 )
+from intergrax.applications._shared.production_platform_persistence import (
+    resolve_harness_host_profile_persistence_kwargs_from_composition,
+    resolve_reference_production_strict_host_environment,
+)
 from intergrax.applications._shared.production_process_composition import (
     create_reference_production_process_composition,
-)
-from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
-from intergrax.applications._shared.registry_projection_input_bundle import (
-    build_reference_activation_request,
-    build_reference_registry_projection_input_bundle,
-    reference_admission_mutation_id,
 )
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
@@ -35,15 +34,20 @@ from intergrax.applications._shared.reference_production_lifecycle import (
 from intergrax.applications._shared.reference_runtime_materialization import (
     prepare_reference_runtime_materialization,
 )
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
+from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    build_reference_activation_request,
+    build_reference_registry_projection_input_bundle,
+    reference_admission_mutation_id,
 )
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
+    SerializedSealExecutionContinuationStateStore,
+)
+
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
+from research_application.host.environment_profile import ResearchHostConfigurationError
+from research_application.host.factory import create_research_backend_app
 from research_application.host.main import create_research_process_app
 from research_application.host.reference_lifecycle_input import build_research_reference_lifecycle_input
 from research_application.host.settings import ResearchBackendSettings
@@ -53,6 +57,30 @@ from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 
+_STATE_STORES: list[SerializedSealExecutionContinuationStateStore] = []
+
+
+@pytest.fixture(autouse=True)
+def _research_host_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
+    monkeypatch.setenv("RESEARCH_HOST_TENANT_ID", "tenant-lifecycle")
+    monkeypatch.setenv("RESEARCH_VECTOR_STORE", "chroma")
+    monkeypatch.setenv("INTERGRAX_CHROMA_MODE", "embedded")
+    monkeypatch.setenv("INTERGRAX_CHROMA_PERSIST_DIRECTORY", str(tmp_path / "chroma"))
+    monkeypatch.setenv("RESEARCH_CONTINUATION_STATE_FILE", str(tmp_path / "continuation.state"))
+    yield
+    while _STATE_STORES:
+        _STATE_STORES.pop().close()
+
+
+def _composition():
+    store = open_production_execution_continuation_state_store(
+        Path(os.environ["RESEARCH_CONTINUATION_STATE_FILE"]).with_name(f"c{len(_STATE_STORES)}.state"),
+        missing_file_policy="empty",
+    )
+    _STATE_STORES.append(store)
+    return create_reference_production_process_composition(execution_continuation_state_store=store)
+
+
 def _governed_launcher(
     composition,
     *,
@@ -60,7 +88,7 @@ def _governed_launcher(
     application_id: str | None = None,
     application_environment_id: str | None = None,
 ) -> tuple[ReferenceProductionLifecycleLauncher, object]:
-    resolved_settings = settings or ResearchBackendSettings(use_nexus_loop=True)
+    resolved_settings = settings or ResearchBackendSettings.from_env()
     manifest = RESEARCH_APPLICATION_MANIFEST
     if application_id is not None:
         manifest = manifest.model_copy(update={"app_id": application_id})
@@ -86,9 +114,7 @@ def _deploy_launcher(
         projection_input,
         activation_request,
         principal=principal,
-        admission_mutation_id=reference_admission_mutation_id(
-            projection_input.runtime_revision.runtime_revision_id
-        ),
+        admission_mutation_id=reference_admission_mutation_id(projection_input.runtime_revision.runtime_revision_id),
     )
 
 
@@ -116,9 +142,7 @@ def _deploy_and_activate(
         projection_input,
         activation_request,
         principal=governance.principal,
-        admission_mutation_id=reference_admission_mutation_id(
-            projection_input.runtime_revision.runtime_revision_id
-        ),
+        admission_mutation_id=reference_admission_mutation_id(projection_input.runtime_revision.runtime_revision_id),
     )
 
 
@@ -143,6 +167,7 @@ def _research_bundle(
         runtime_revision_id=revision_id,
         enabled_contract_stems=frozenset(enabled_contract_ids) if enabled_contract_ids else None,
         settings=settings,
+        tenant_id=settings.host_tenant_id or None,
     )
 
 
@@ -170,8 +195,8 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lifecycle-launcher-key")
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-lifecycle-e2e",
@@ -214,7 +239,7 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
 
 
 def test_fresh_composition_serve_without_activation_fails() -> None:
-    composition = create_reference_production_process_composition()
+    composition = _composition()
     with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         create_research_process_app(process_composition=composition)
 
@@ -222,8 +247,8 @@ def test_fresh_composition_serve_without_activation_fails() -> None:
 def test_projection_without_activation_pointer_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     projection_input, _ = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-projection-only",
@@ -244,8 +269,8 @@ def test_projection_without_activation_pointer_fails(
 
 
 def test_serving_pointer_without_projection_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-missing-projection",
@@ -274,8 +299,8 @@ def test_serving_pointer_without_projection_fails(monkeypatch: pytest.MonkeyPatc
 
 
 def test_app_env_mismatch_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-env-mismatch",
@@ -300,9 +325,9 @@ def test_app_env_mismatch_fails(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_cross_composition_serve_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition_a = create_reference_production_process_composition()
-    composition_b = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition_a = _composition()
+    composition_b = _composition()
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-cross-composition",
@@ -313,8 +338,8 @@ def test_cross_composition_serve_fails(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_multi_app_same_composition(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     launcher, governance = _governed_launcher(composition, settings=settings)
     research_bundle = _research_bundle(settings, revision_id="rev-multi-a")
     legal_bundle = _research_bundle(
@@ -359,8 +384,30 @@ def test_multi_app_same_composition(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_lifecycle_and_serving_share_store_instances() -> None:
-    composition = create_reference_production_process_composition()
+    composition = _composition()
     services = ReferenceProductionLifecycleLauncher(composition).services
     stores = composition.agent_platform_runtime.stores
     assert services.activation_service._serving_store is stores.serving_store  # noqa: SLF001
     assert services.projection_coordinator._projection_store is stores.registry_projection_store  # noqa: SLF001
+
+
+def test_strict_research_host_refuses_missing_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RESEARCH_HOST_TENANT_ID", "")
+    monkeypatch.setenv("INTERGRAX_LLM_PROVIDER", "ollama")
+    with pytest.raises(ResearchHostConfigurationError, match="RESEARCH_HOST_TENANT_ID"):
+        create_research_backend_app(registry_projection=None, process_composition=_composition())
+
+
+def test_strict_research_host_refuses_missing_continuation_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERGRAX_LLM_PROVIDER", "ollama")
+    with pytest.raises(ResearchHostConfigurationError, match="continuation store"):
+        create_research_backend_app(
+            registry_projection=None,
+            process_composition=create_reference_production_process_composition(),
+        )
+
+
+def test_strict_research_host_refuses_beta_vector_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RESEARCH_VECTOR_STORE", "inmemory")
+    with pytest.raises(IntegrationConfigurationError, match="'inmemory' has catalog status beta"):
+        build_research_reference_lifecycle_input(ResearchBackendSettings.from_env())

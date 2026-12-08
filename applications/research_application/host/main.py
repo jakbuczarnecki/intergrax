@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.production_execution_continuation_store import (
+    open_production_execution_continuation_state_store,
+)
 from intergrax.applications._shared.production_host_composition import (
     StrictProductionAsgiPlaceholder,
     bootstrap_production_registry_projection,
@@ -25,7 +29,10 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
 
-from research_application.host.environment_profile import build_research_environment_profile
+from research_application.host.environment_profile import (
+    ResearchHostConfigurationError,
+    build_research_environment_profile,
+)
 from research_application.host.factory import create_research_backend_app
 from research_application.host.reference_lifecycle_input import build_research_reference_lifecycle_input
 from research_application.host.settings import ResearchBackendSettings
@@ -77,9 +84,17 @@ def run_reference_production() -> None:
     """Explicit reference path: lifecycle deploy/activate then serve on one composition."""
     import uvicorn
 
-    composition = create_reference_production_process_composition()
-    projection_input, activation_request = build_research_reference_lifecycle_input()
     settings = ResearchBackendSettings.from_env()
+    if not settings.continuation_state_file:
+        raise ResearchHostConfigurationError("Research reference production requires RESEARCH_CONTINUATION_STATE_FILE.")
+    continuation_store = open_production_execution_continuation_state_store(
+        Path(settings.continuation_state_file),
+        missing_file_policy="empty",
+    )
+    composition = create_reference_production_process_composition(
+        execution_continuation_state_store=continuation_store,
+    )
+    projection_input, activation_request = build_research_reference_lifecycle_input()
     env = build_research_environment_profile(settings)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     prepare_reference_runtime_materialization(
@@ -95,12 +110,15 @@ def run_reference_production() -> None:
     )
     host = os.environ.get("RESEARCH_BACKEND_HOST", "127.0.0.1")
     port = int(os.environ.get("RESEARCH_BACKEND_PORT", "8010"))
-    uvicorn.run(
-        create_research_process_app(process_composition=composition),
-        host=host,
-        port=port,
-        reload=False,
-    )
+    try:
+        uvicorn.run(
+            create_research_process_app(process_composition=composition),
+            host=host,
+            port=port,
+            reload=False,
+        )
+    finally:
+        continuation_store.close()
 
 
 def run() -> None:

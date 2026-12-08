@@ -27,3 +27,9 @@ applications/research_application/docker/build-docker.sh
 ```bash
 uv run pytest applications/research_application/tests -q
 ```
+
+## STRICT host configuration
+
+- `RESEARCH_HOST_TENANT_ID` (required).
+- `RESEARCH_VECTOR_STORE`: `inmemory` (default, beta, refused under STRICT), `chroma` or `qdrant`.
+- A durable execution continuation store on the process composition (required); the reference runner opens `RESEARCH_CONTINUATION_STATE_FILE`.
