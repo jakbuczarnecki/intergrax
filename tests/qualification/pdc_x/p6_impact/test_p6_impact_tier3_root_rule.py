@@ -26,6 +26,7 @@ from intergrax.platform.enterprise_audit.impact_map import (
     load_default_impact_map,
 )
 from intergrax.platform.enterprise_audit.manifest import load_default_manifest
+from intergrax.utils.attribute_access import optional
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 LADDER = REPO_ROOT / "docs/project/maintainers/qualification/platform_domain_completeness/PDC_SHA_LADDER.md"
@@ -59,7 +60,7 @@ _MCP_SERVER_MODULES = tuple(f"applications/{app}/mcp/server.py" for app in _MCP_
 
 
 def _rules() -> tuple[tuple[str, tuple[str, ...]], ...]:
-    return getattr(impact_map, "PDC_TIER3_ROOT_IMPACT_RULES", ())
+    return optional(impact_map, "PDC_TIER3_ROOT_IMPACT_RULES", ())
 
 
 def _manifest_ids() -> frozenset[str]:

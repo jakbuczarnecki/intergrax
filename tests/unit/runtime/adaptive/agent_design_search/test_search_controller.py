@@ -45,6 +45,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedV
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from intergrax.runtime.nexus.response.final_response_composer import FinalResponseComposer
+from intergrax.utils.attribute_access import optional
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
     LAB_DATASET,
     LAB_DATASET_DIGEST,
@@ -732,7 +733,7 @@ async def test_arm_requests_differ_only_in_merge_strategy() -> None:
     differing = {
         item.name
         for item in fields(AdasRootExecutionRequest)
-        if getattr(baseline, item.name) != getattr(candidate, item.name)
+        if optional(baseline, item.name) != optional(candidate, item.name)
     }
     # The label names the arm and the admitted budget is the remaining aggregate envelope.
     assert differing == {"merge_strategy", "label", "admitted_run_budget"}

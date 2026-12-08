@@ -22,7 +22,6 @@ from intergrax.contracts.execution_lineage import (
     ExecutionLineageAttemptClosureKind,
     ExecutionLineagePersistence,
 )
-from intergrax.runtime.execution.lineage.seal import seal_lineage_attempt
 from intergrax.contracts.execution_retry import (
     BackoffPolicyConfig,
     ExecutionRetryAction,
@@ -36,6 +35,7 @@ from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
 from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
+from intergrax.runtime.execution.lineage.seal import seal_lineage_attempt
 from intergrax.runtime.execution.retry.backoff import (
     backoff_config_from_resilience_policy,
     compute_backoff_delay,

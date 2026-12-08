@@ -65,6 +65,7 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_runtime_persistence
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d2._support import (
     FakeAdapter,
     FragmentProvider,
@@ -460,5 +461,5 @@ def test_xd09_governed_port_and_retention_sweep_are_composed_by_a_root() -> None
 
 def test_xd09_sqlite_persistence_root_composes_the_artifact_store(tmp_path: Path) -> None:
     bundle = create_sqlite_runtime_persistence(data_dir=tmp_path / "sqlite")
-    stores = [f.name for f in fields(bundle) if isinstance(getattr(bundle, f.name), ArtifactStore)]
+    stores = [f.name for f in fields(bundle) if isinstance(optional(bundle, f.name), ArtifactStore)]
     assert stores, "no ArtifactStore on the canonical SQLite persistence bundle"

@@ -14,14 +14,13 @@ from pydantic import BaseModel, Field, field_validator
 
 LKW_BACKGROUND_INGEST_TASK_NAME = "lkw.background_ingest.v1"
 LKW_BACKGROUND_INGEST_SCHEMA_VERSION = "lkw.background_ingest_job.v1"
+LKW_BACKGROUND_PROOF_TENANT_ID = "lkw-background-proof"
 _IDEMPOTENCY_KEY_PREFIX = "lkw.background_ingest.v1:"
 _CHANGE_TOKEN_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 class LkwBackgroundIngestJob(BaseModel):
-    schema_version: Literal["lkw.background_ingest_job.v1"] = (
-        LKW_BACKGROUND_INGEST_SCHEMA_VERSION
-    )
+    schema_version: Literal["lkw.background_ingest_job.v1"] = LKW_BACKGROUND_INGEST_SCHEMA_VERSION
     tenant_id: str = Field(..., min_length=1)
     workspace_id: str = Field(..., min_length=1)
     collection_id: str = Field(..., min_length=1)
@@ -57,9 +56,7 @@ class LkwBackgroundIngestJob(BaseModel):
         if not isinstance(value, str):
             raise ValueError("change_token must be a string")
         if not _CHANGE_TOKEN_PATTERN.fullmatch(value):
-            raise ValueError(
-                "change_token must match sha256:<64 lowercase hexadecimal characters>"
-            )
+            raise ValueError("change_token must match sha256:<64 lowercase hexadecimal characters>")
         return value
 
 
@@ -87,9 +84,7 @@ def background_ingest_idempotency_key(job: LkwBackgroundIngestJob) -> str:
     }
     if job.change_token is not None:
         identity["change_token"] = job.change_token
-    digest = hashlib.sha256(
-        json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     return f"{_IDEMPOTENCY_KEY_PREFIX}{digest[:32]}"
 
 

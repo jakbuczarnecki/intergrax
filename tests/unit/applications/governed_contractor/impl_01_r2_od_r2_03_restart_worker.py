@@ -14,30 +14,28 @@ from typing import Any
 from applications.governed_contractor_application.host.external_work_enterprise_reliability_bridge import (
     GovernedExternalWorkEnterpriseReliabilityBridge,
 )
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from intergrax.contracts.governed_execution_result import GovernedExecutionResultV2
-
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
-
+from intergrax.contracts.governed_execution_result import GovernedExecutionResultV2
 from intergrax.runtime.execution_evidence.attestor import build_deterministic_test_attestor
-
-from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2 import (
-    _Identity,
-    _Seed,
+from intergrax.utils.attribute_access import optional
+from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2 import (  # noqa: E501
     _T0,
     _close_pair,
     _create,
     _expected_invocation_id,
+    _Identity,
     _inject_controlled_gca_execution_loss,
     _inject_controlled_pis_outcome_loss,
     _mint,
     _open_pair,
     _reopen,
-    _runtime,
+    _Seed,
     _seed,
+)
+
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
 )
 
 _EXIT_OK = 0
@@ -71,7 +69,7 @@ def _seed_to_manifest(seed: _Seed) -> dict[str, str]:
 
 
 def _manifest_to_seed(data: dict[str, str]) -> _Seed:
-    from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2 import (
+    from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_q_impl_01_dual_sqlite_restart_qualification_q2 import (  # noqa: E501
         _Identity,
     )
 
@@ -177,7 +175,7 @@ def _continuation_for_identity(identity: _Identity) -> GovernedContinuationReque
 
 def _receipt_execution_id(receipt: object) -> str:
     event = receipt.execution_boundary_event  # type: ignore[attr-defined]
-    execution = getattr(event, "execution", None)
+    execution = optional(event, "execution", None)
     if execution is not None:
         return str(execution.execution_id)
     return str(event.execution_id)
@@ -195,20 +193,21 @@ def _runtime_with_attestor(fake: object, identity: _Identity, gca: object, pis: 
         gr6_seeded_collaborative_work_repositories,
     )
     from applications.governed_contractor_application.tests.host.test_gr7_a2_external_work_erl_bridge import (
-        RecordingAdmissionPort,
         _PRINCIPAL,
         _PROVIDER,
         _TENANT,
         _WORKSPACE,
+        RecordingAdmissionPort,
         _policy_bundle,
-    )
-    from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-        DeterministicExternalWorkFake,
     )
     from intergrax.contracts.external_work_provider_capabilities import (
         quote_first_partner_capability_fixture,
     )
     from tests.unit.runtime.governance.gr3_test_support import StaticActiveTaskScope
+
+    from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+        DeterministicExternalWorkFake,
+    )
 
     assert isinstance(fake, DeterministicExternalWorkFake)
     bundle = gca.bundle
