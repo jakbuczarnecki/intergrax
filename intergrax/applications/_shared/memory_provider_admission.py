@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
@@ -521,6 +521,12 @@ def _session_storage_backing_document_store(
     return None
 
 
+@runtime_checkable
+class _TopologyDeclaringStore(Protocol):
+    @property
+    def persistence_topology(self) -> object: ...
+
+
 def _document_store_shared_multi_host_refusal_reason(
     env: ApplicationEnvironmentProfile,
     *,
@@ -533,7 +539,7 @@ def _document_store_shared_multi_host_refusal_reason(
         return None
     if document_store is None:
         return f"{mechanism} requires shared multi-host persistence topology but has no document-store backing"
-    provided = getattr(document_store, "persistence_topology", None)
+    provided = document_store.persistence_topology if isinstance(document_store, _TopologyDeclaringStore) else None
     if not isinstance(provided, PersistenceTopology) or not topology_satisfies(
         required,
         provided,
@@ -544,7 +550,10 @@ def _document_store_shared_multi_host_refusal_reason(
             f"{mechanism} requires conditional compare-and-swap writes but backing store "
             "does not implement ConditionalDocumentStore"
         )
-    replace_if_match = getattr(document_store, "replace_if_match", None)
+    replace_if_match: object = None
+    match document_store:
+        case object(replace_if_match=declared):
+            replace_if_match = declared
     if not callable(replace_if_match):
         return f"{mechanism} requires replace_if_match but backing store does not expose it"
     return None

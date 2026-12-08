@@ -374,6 +374,10 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/kernel/step_kernel.py",
     "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
     "intergrax/runtime/transport/bootstrap.py",
+    # Slice 13 (mandate M-002): remaining getattr/setattr removal wave - exact files only, FULL impact.
+    "intergrax/cli/main.py",
+    "intergrax/runtime/decision_plugin_pre_load.py",
+    "intergrax/utils/lazy_export.py",
 )
 
 
