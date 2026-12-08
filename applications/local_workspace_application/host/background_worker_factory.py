@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from intergrax.applications._shared.host_queue_execution_wiring import (
     resolve_host_queue_execution_dependencies,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
 from intergrax.applications._shared.task_control_wiring import (
     TaskEnricher,
     build_reliability_task_enricher,
@@ -19,13 +21,22 @@ from intergrax.applications._shared.task_control_wiring import (
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
+from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.execution_identity import AttemptId, RunId
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.queueing.contracts.task_queue import TaskQueue
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.runtime.execution.agent_runtime_context import (
+    compose_worker_artifact_services,
+    require_worker_retention_composition,
+)
 from intergrax.runtime.execution.host_task import HostTaskExecution
-from intergrax.runtime.task.task import Task, TaskResult as RuntimeTaskResult
+from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task import TaskResult as RuntimeTaskResult
+
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
     LkwBackgroundIngestJob,
@@ -33,13 +44,22 @@ from local_workspace_application.background_ingest.contracts import (
 from local_workspace_application.background_ingest.worker_handler import (
     make_background_ingest_worker_handler,
 )
+from local_workspace_application.host.artifact_retention import (
+    ArtifactRetentionSweepSchedule,
+    resolve_local_workspace_artifact_retention,
+)
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     create_default_background_worker,
 )
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.host_runtime_composition import (
     build_local_workspace_harness_host_runtime,
 )
+from local_workspace_application.host.message_bus_wiring import create_local_workspace_kafka_message_bus
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 
@@ -71,6 +91,7 @@ class LocalWorkspaceBackgroundWorkerWiring:
     kv_store: DistributedKVStore
     idempotency_store: IdempotencyStore | None
     worker: object
+    retention_schedule: ArtifactRetentionSweepSchedule
 
 
 def build_local_workspace_background_worker_wiring(
@@ -80,14 +101,22 @@ def build_local_workspace_background_worker_wiring(
     settings: LocalWorkspaceBackendSettings | None = None,
     document_store: DocumentStore | None = None,
     worker_constructor: BackgroundWorkerConstructor | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
+    execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    sweep_task_queue_factory: Callable[[DistributedKVStore], TaskQueue] | None = None,
 ) -> LocalWorkspaceBackgroundWorkerWiring:
     resolved_settings = settings or LocalWorkspaceBackendSettings.from_env()
+    continuation_state_store = execution_continuation_state_store or open_local_workspace_continuation_state_store(
+        resolved_settings, LocalWorkspaceContinuationRole.WORKER
+    )
     host_runtime = build_local_workspace_harness_host_runtime(
         settings=resolved_settings,
         registry_projection=registry_projection,
         manifest=manifest,
         document_store=document_store,
         idempotency_db_path=Path(resolved_settings.idempotency_db_path),
+        agent_contract_authority=agent_contract_authority,
+        execution_continuation_state_store=continuation_state_store,
     )
     runtime = host_runtime.runtime
     environment = host_runtime.environment
@@ -116,6 +145,20 @@ def build_local_workspace_background_worker_wiring(
     )
     task_registry.bind_execution_registry(registry)
 
+    retention = resolve_local_workspace_artifact_retention(
+        resolved_settings,
+        host_tenant_id=host_runtime.tenant_binding.tenant_id,
+        environment=environment,
+        document_store=host_runtime.document_store,
+    )
+    compose_worker_artifact_services(registry, artifact_store=retention.artifact_store, audit=retention.audit)
+    require_worker_retention_composition(
+        registry,
+        production_mode=environment.execution_mode is ExecutionMode.STRICT,
+        artifact_store=retention.artifact_store,
+        audit=retention.audit,
+    )
+
     queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
     resolved_worker_constructor = worker_constructor or create_default_background_worker
     worker = resolved_worker_constructor(
@@ -124,6 +167,13 @@ def build_local_workspace_background_worker_wiring(
         idempotency_store=runtime.reliability.idempotency_store,
         causal_evidence_persistence=queue_dependencies.causal_evidence_persistence,
     )
+    resolved_sweep_queue_factory = sweep_task_queue_factory or (
+        lambda kv_store: create_local_workspace_kafka_message_bus(kv_store=kv_store)
+    )
+    retention_schedule = ArtifactRetentionSweepSchedule(
+        lambda: resolved_sweep_queue_factory(queue_dependencies.kv_store),
+        tenant_ids=retention.tenant_ids,
+    )
     return LocalWorkspaceBackgroundWorkerWiring(
         runtime=runtime,
         host_execution=host_execution,
@@ -131,4 +181,5 @@ def build_local_workspace_background_worker_wiring(
         kv_store=queue_dependencies.kv_store,
         idempotency_store=runtime.reliability.idempotency_store,
         worker=worker,
+        retention_schedule=retention_schedule,
     )

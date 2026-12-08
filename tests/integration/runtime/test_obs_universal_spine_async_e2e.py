@@ -346,7 +346,8 @@ def test_async_worker_natural_failure_creates_problem_and_terminal_event() -> No
                 session_manager=build_in_memory_session_manager(),
             )
 
-        def get_steps(self) -> list[AgentStep]:
+        def get_steps(self, context: object) -> list[AgentStep]:
+            del context
             return [AgentStep(step_id="fail", step_name="fail", step_index=0)]
 
         async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:

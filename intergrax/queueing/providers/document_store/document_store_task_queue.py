@@ -180,15 +180,20 @@ def _assert_identity_authority_between(
         if stored != claimed_identity:
             raise TaskDeliveryMismatchError("claimed identity does not match authoritative row identity")
         return
-    for field in ("task_id", "run_id", "attempt_id", "execution_id"):
-        stored_value = getattr(stored, field)
+    for stored_value, claimed_value in (
+        (stored.task_id, claimed_identity.task_id),
+        (stored.run_id, claimed_identity.run_id),
+        (stored.attempt_id, claimed_identity.attempt_id),
+        (stored.execution_id, claimed_identity.execution_id),
+    ):
         if stored_value is None:
             continue
-        if getattr(claimed_identity, field) != stored_value:
+        if claimed_value != stored_value:
             raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
-    for field in ("principal_id", "trace_id"):
-        stored_value = getattr(stored, field)
-        claimed_value = getattr(claimed_identity, field)
+    for stored_value, claimed_value in (
+        (stored.principal_id, claimed_identity.principal_id),
+        (stored.trace_id, claimed_identity.trace_id),
+    ):
         if stored_value is None and claimed_value is not None:
             raise TaskDeliveryMismatchError("claimed identity injects optional field absent on row")
         if stored_value is not None and claimed_value != stored_value:
@@ -212,9 +217,12 @@ def _assert_delivery_matches_row(
     if not isinstance(raw_identity, dict):
         return
     row_identity = TaskExecutionIdentity.from_dict(raw_identity)
-    for field in ("task_id", "run_id", "attempt_id", "execution_id"):
-        delivered = getattr(identity, field, None)
-        stored = getattr(row_identity, field, None)
+    for field, delivered, stored in (
+        ("task_id", identity.task_id, row_identity.task_id),
+        ("run_id", identity.run_id, row_identity.run_id),
+        ("attempt_id", identity.attempt_id, row_identity.attempt_id),
+        ("execution_id", identity.execution_id, row_identity.execution_id),
+    ):
         if delivered is not None and stored is not None and delivered != stored:
             raise TaskDeliveryMismatchError(
                 f"delivery identity field {field} does not match stored row",

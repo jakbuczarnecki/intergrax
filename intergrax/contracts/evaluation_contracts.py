@@ -535,10 +535,16 @@ def resolve_eval_scenario_steps(
     context: RuntimeExecutionContext,
 ) -> tuple[AgentStep, ...]:
     """Resolve scenario steps; refuse legacy ``get_steps()`` without context (no reflection bypass)."""
-    method = getattr(agent, "get_steps", None)
+    try:
+        method = agent.get_steps
+    except AttributeError:
+        method = None
     if method is None or not callable(method):
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no callable get_steps")
-    class_method = getattr(agent.__class__, "get_steps", None)
+    try:
+        class_method = agent.__class__.get_steps
+    except AttributeError:
+        class_method = None
     if class_method is None:
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no class-level get_steps")
     parameters = [name for name in inspect.signature(class_method).parameters if name != "self"]

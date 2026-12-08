@@ -26,7 +26,10 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
     wire_harness_product_observability_dashboard,
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
-from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
+from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import (
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -35,7 +38,7 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
     apply_factory_lifespans,
     build_factory_lifespans,
 )
-from intergrax.debug.store import open_default_task_checkpoint_persistence
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
@@ -46,6 +49,7 @@ from intergrax.runtime.observability.operator_wiring import (
 from starlette.middleware.cors import CORSMiddleware
 
 from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostRuntimeComposition,
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
@@ -97,6 +101,7 @@ def create_local_workspace_backend_app(
     host_readiness: LocalWorkspaceReadinessProvider | None = None,
     hybrid_ask_service: Any | None = None,
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
+    agent_contract_authority: ContractAuthority | None = None,
 ) -> FastAPI:
     resolved_settings = cast(
         LocalWorkspaceBackendSettings,
@@ -128,6 +133,7 @@ def create_local_workspace_backend_app(
         runtime_events_db_path=runtime_events_db_path,
         host_runtime=host_runtime,
         notification_adapter=host_notification_adapter,
+        agent_contract_authority=agent_contract_authority,
     )
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
@@ -160,13 +166,16 @@ def create_local_workspace_backend_app(
         )
         platform.shutdown_callbacks.extend(lkw_plugin_bootstrap.shutdown_callbacks)
 
-    checkpoint_store = open_default_task_checkpoint_persistence()
+    checkpoint_store = harness_host_runtime.task_checkpoint_store
     task_enricher = build_reliability_task_enricher(
         env,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
         compensation_queue_store=runtime.compensation_queue_store,
         idempotency_store=runtime.reliability.idempotency_store,
     )
+    side_effect_authorization = runtime.env_wiring.composition.meaningful_side_effect_authorization
+    if env.execution_mode is ExecutionMode.STRICT and side_effect_authorization is None:
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_side_effect_authorization_missing")
     lkw_declarative_invoker_owner = LazyDeclarativeCatalogToolInvokerOwner(
         lambda: build_declarative_invoker_for_application_host(
             runtime.env_wiring.tool_wiring,
@@ -176,9 +185,11 @@ def create_local_workspace_backend_app(
             tenant_id=host_tenant_id,
             idempotency_store=runtime.reliability.idempotency_store,
             tool_life_execution_recovery=runtime.tool_life_execution_recovery,
+            meaningful_side_effect_authorization=side_effect_authorization,
         )
     )
     platform.shutdown_callbacks.append(lkw_declarative_invoker_owner.close)
+    platform.shutdown_callbacks.append(harness_host_runtime.close)
     lkw_task_enricher = build_lkw_combined_task_enricher(
         env,
         default_capability=cast(str, manifest.default_capability),
@@ -269,6 +280,8 @@ def create_local_workspace_backend_app(
         runtime_event_persistence=runtime.observability.runtime_event_store,
         prefix=resolved_settings.route_prefix,
         default_agent_id=resolved_settings.default_agent_id,
+        host_bound_tenant_id=host_tenant_id if env.execution_mode is ExecutionMode.STRICT else None,
+        require_authenticated_principal=env.execution_mode is ExecutionMode.STRICT and api_key_config is not None,
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)

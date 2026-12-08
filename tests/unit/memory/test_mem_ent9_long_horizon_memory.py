@@ -6,13 +6,9 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import fields, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
-from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.memory.memory_security_governance_service import build_default_memory_security_governance_service
-
 from intergrax.applications._shared.long_horizon_memory_wiring import (
     resolve_long_horizon_memory_capability,
     resolve_long_horizon_memory_store,
@@ -21,7 +17,8 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
-from intergrax.memory import contracts
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.memory import contracts, long_horizon_memory_service
 from intergrax.memory.contracts import long_horizon_memory as long_horizon_memory_contracts
 from intergrax.memory.contracts.long_horizon_memory import (
     CanonicalMemorySourceSnapshot,
@@ -45,23 +42,22 @@ from intergrax.memory.contracts.long_horizon_memory import (
     validate_canonical_source_snapshot,
     validate_long_horizon_summary_record,
 )
-from intergrax.memory import long_horizon_memory_service
+from intergrax.memory.contracts.memory_store_creation_context import (
+    LongHorizonMemoryStoreCreationContext,
+)
 from intergrax.memory.long_horizon_memory_service import (
     LongHorizonMemoryService,
     build_default_long_horizon_strategies,
 )
+from intergrax.memory.memory_security_governance_service import build_default_memory_security_governance_service
 from intergrax.memory.resolver.discovery import (
     MemoryStorePluginCatalog,
     discover_classified_memory_store_plugins,
 )
 from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
-from intergrax.memory.contracts.memory_store_creation_context import (
-    LongHorizonMemoryStoreCreationContext,
-)
 from intergrax.memory.resolver.materialization import MemoryStoreMaterializationContext
 from intergrax.memory.resolver.resolver import materialize_long_horizon_memory_store
 from intergrax.memory.stores.in_memory_long_horizon_memory_plugin import (
-    DEFAULT_IN_MEMORY_LONG_HORIZON_PLUGIN_ID,
     InMemoryLongHorizonMemoryStorePlugin,
 )
 from intergrax.memory.stores.in_memory_long_horizon_memory_store import (
@@ -76,7 +72,6 @@ pytestmark = pytest.mark.gate
 
 def _identity(tenant: str = "T", user: str = "user-a") -> RequestIdentity:
     return RequestIdentity(tenant_id=tenant, user_id=user)
-
 
 
 def _scope(
@@ -387,11 +382,11 @@ def test_compaction_idempotent_retry() -> None:
     service = _service()
     scope = _scope("T")
     request = LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
+        identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
         scope=scope,
         target_level=1,
         sources=_sources(("mem-1", 1), ("mem-2", 1)),
-        reference_time=datetime(2025, 3, 1, tzinfo=timezone.utc),
+        reference_time=datetime(2025, 3, 1, tzinfo=UTC),
     )
     first = service.compact(request)
     second = service.compact(request)
@@ -408,8 +403,8 @@ def test_compaction_parent_child_level_invariant() -> None:
     with pytest.raises(LongHorizonMemoryViolation):
         service.compact(
             LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+                identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+                scope=scope,
                 target_level=1,
                 child_summaries=(child,),
             )
@@ -582,7 +577,7 @@ def test_source_authority_rejects_cross_tenant() -> None:
     service = _service(scope=scope)
     other_scope = _scope("tenant-b")
     request = LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
+        identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
         scope=other_scope,
         target_level=1,
         sources=_sources(("mem-1", 1)),
@@ -596,7 +591,7 @@ def test_source_authority_rejects_cross_user() -> None:
     scope = _scope("T", user="user-a")
     service = _service(scope=scope)
     request = LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
+        identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
         scope=_scope("T", user="user-b"),
         target_level=1,
         sources=_sources(("mem-1", 1)),
@@ -609,7 +604,7 @@ def test_source_authority_rejects_cross_workspace() -> None:
     scope = _scope("T", workspace="ws-a")
     service = _service(scope=scope)
     request = LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
+        identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
         scope=_scope("T", workspace="ws-b"),
         target_level=1,
         sources=_sources(("mem-1", 1)),
@@ -634,7 +629,7 @@ def test_source_authority_revision_mismatch_rejects() -> None:
 
     service = _service(scope=scope, authority=_ExactRevisionAuthority(scope))
     request = LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
+        identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
         scope=scope,
         target_level=1,
         sources=_sources(("mem-1", 1)),
@@ -658,8 +653,8 @@ def test_source_authority_missing_source_rejects() -> None:
     service = _service(scope=scope, authority=_MissingAuthority(scope))
     result = service.compact(
         LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+            identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+            scope=scope,
             target_level=1,
             sources=_sources(("mem-1", 1)),
         )
@@ -722,8 +717,8 @@ def test_authority_postcondition_rejects_wrong_memory_id() -> None:
     service = _service(store=store, scope=scope, authority=_WrongMemoryIdAuthority(scope))
     result = service.compact(
         LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+            identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+            scope=scope,
             target_level=1,
             sources=_sources(("M1", 4)),
         )
@@ -757,8 +752,8 @@ def test_authority_postcondition_rejects_wrong_revision() -> None:
     service = _service(store=store, scope=scope, authority=_WrongRevisionAuthority(scope))
     result = service.compact(
         LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+            identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+            scope=scope,
             target_level=1,
             sources=_sources(("M1", 4)),
         )
@@ -791,8 +786,8 @@ def test_authority_postcondition_rejects_wrong_memory_id_and_revision() -> None:
     service = _service(scope=scope, authority=_WrongIdAndRevisionAuthority(scope))
     result = service.compact(
         LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+            identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+            scope=scope,
             target_level=1,
             sources=_sources(("M1", 4)),
         )
@@ -818,8 +813,8 @@ def test_authority_postcondition_matching_snapshot_compacts_with_exact_lineage()
     service = _service(scope=scope, authority=authority)
     result = service.compact(
         LongHorizonCompactionRequest(
-        identity=_identity(scope.tenant_id, scope.user_id or 'user-a'),
-        scope=scope,
+            identity=_identity(scope.tenant_id, scope.user_id or "user-a"),
+            scope=scope,
             target_level=1,
             sources=_sources(("M1", 4)),
         )
@@ -830,9 +825,7 @@ def test_authority_postcondition_matching_snapshot_compacts_with_exact_lineage()
 
 
 def test_batch_identity_collision_safe_source_refs() -> None:
-    a = long_horizon_batch_identity_key(
-        source_refs=(MemorySourceRef(memory_id="a@1|b", revision=2),)
-    )
+    a = long_horizon_batch_identity_key(source_refs=(MemorySourceRef(memory_id="a@1|b", revision=2),))
     b = long_horizon_batch_identity_key(
         source_refs=(
             MemorySourceRef(memory_id="a", revision=1),
@@ -843,9 +836,7 @@ def test_batch_identity_collision_safe_source_refs() -> None:
 
 
 def test_batch_identity_collision_safe_child_refs() -> None:
-    a = long_horizon_batch_identity_key(
-        child_refs=(ChildSummaryRef(summary_id="x@1|y", revision=3),)
-    )
+    a = long_horizon_batch_identity_key(child_refs=(ChildSummaryRef(summary_id="x@1|y", revision=3),))
     b = long_horizon_batch_identity_key(
         child_refs=(
             ChildSummaryRef(summary_id="x", revision=1),
@@ -859,9 +850,7 @@ def test_summary_id_collision_safe_scope_segments() -> None:
     scope_a = _scope("T", user="a:b", workspace="c")
     scope_b = _scope("T", user="a", workspace="b:c")
     batch = long_horizon_batch_identity_key(source_refs=(MemorySourceRef("m", 1),))
-    assert long_horizon_summary_id_for_batch(scope_a, 1, batch) != long_horizon_summary_id_for_batch(
-        scope_b, 1, batch
-    )
+    assert long_horizon_summary_id_for_batch(scope_a, 1, batch) != long_horizon_summary_id_for_batch(scope_b, 1, batch)
 
 
 def test_summary_id_none_workspace_vs_placeholder() -> None:
@@ -882,26 +871,20 @@ def test_temporal_coverage_aware_offsets() -> None:
 
 
 def test_temporal_coverage_naive_year_boundary() -> None:
-    covered_from, covered_until = select_temporal_coverage(
-        ("2026-01-01T00:00:00", "2025-12-31T23:59:59")
-    )
+    covered_from, covered_until = select_temporal_coverage(("2026-01-01T00:00:00", "2025-12-31T23:59:59"))
     assert covered_from == "2025-12-31T23:59:59"
     assert covered_until == "2026-01-01T00:00:00"
 
 
 def test_temporal_coverage_naive_month_boundary() -> None:
-    covered_from, covered_until = select_temporal_coverage(
-        ("2025-02-01T00:00:00", "2025-01-31T23:59:59")
-    )
+    covered_from, covered_until = select_temporal_coverage(("2025-02-01T00:00:00", "2025-01-31T23:59:59"))
     assert covered_from == "2025-01-31T23:59:59"
     assert covered_until == "2025-02-01T00:00:00"
 
 
 def test_temporal_coverage_mixed_awareness_rejects() -> None:
     with pytest.raises(LongHorizonMemoryViolation):
-        select_temporal_coverage(
-            ("2025-01-01T00:00:00", "2025-01-02T00:00:00+00:00")
-        )
+        select_temporal_coverage(("2025-01-01T00:00:00", "2025-01-02T00:00:00+00:00"))
 
 
 def test_aggregate_child_coverage_uses_canonical_chronology() -> None:
@@ -953,11 +936,5 @@ def test_long_horizon_service_does_not_import_private_canonical_validator() -> N
 
 def test_validate_canonical_source_snapshot_is_public_contract() -> None:
     assert hasattr(long_horizon_memory_contracts, "validate_canonical_source_snapshot")
-    assert (
-        "validate_canonical_source_snapshot"
-        in long_horizon_memory_contracts.__all__
-    )
-    assert validate_canonical_source_snapshot is getattr(
-        contracts.long_horizon_memory,
-        "validate_canonical_source_snapshot",
-    )
+    assert "validate_canonical_source_snapshot" in long_horizon_memory_contracts.__all__
+    assert validate_canonical_source_snapshot is contracts.long_horizon_memory.validate_canonical_source_snapshot

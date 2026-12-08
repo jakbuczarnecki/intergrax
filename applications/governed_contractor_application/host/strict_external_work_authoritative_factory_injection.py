@@ -45,6 +45,7 @@ from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
+from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 from external_contractor_adapter.strict_host_dependency_injection import (
     StrictExternalWorkHostAgentInjectionError,
@@ -255,7 +256,7 @@ def _build_strict_host_runtime_materialization(
 
 def rebind_strict_external_work_serving_runtime_materialization(
     *,
-    agent_registry: object,
+    agent_registry: AgentRegistryRead,
     build_context: ApplicationBuildContext[GovernedContractorBackendSettings],
     injection: StrictExternalWorkHostAgentInjection,
     composition: ApplicationCompositionContext | None,
@@ -303,12 +304,8 @@ def rebind_strict_external_work_serving_runtime_materialization(
         injection=injection,
         composition=serving_composition,
     )
-    list_agent_ids = getattr(agent_registry, "list_agent_ids", None)
-    get_agent = getattr(agent_registry, "get", None)
-    if list_agent_ids is None or get_agent is None:
-        return
-    for agent_id in list_agent_ids():
-        agent = get_agent(agent_id)
+    for agent_id in agent_registry.list_agent_ids():
+        agent = agent_registry.get(agent_id)
         if isinstance(agent, ExternalContractorAdapterAgent):
             agent.inject_strict_external_work_host_runtime_materialization(materialization)
 

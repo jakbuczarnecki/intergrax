@@ -14,6 +14,7 @@ from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
     EC03_REPLAY_QUALIFICATION_HEAD,
     ec03_accepted_prod_delta_batches,
+    ec03_residual_scoped_paths,
 )
 from tests.qualification.roadmap_replay_x._pre_ent_l3_prod_delta import (
     PRE_ENT_L3_PROD_DELTA_BATCHES,
@@ -142,7 +143,10 @@ def _is_net_zero_absent(repo: Path, path: str) -> bool:
 def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
     violations: list[str] = list(scoped_regression_evidence_violations(repo))
     prod_diff = _prod_diff_paths(repo, "intergrax", "agents", "applications")
+    residual = ec03_residual_scoped_paths()
     for row in REPLAY_X_L2_SCOPED_PROD_DELTA:
+        if row.path in residual:
+            violations.append(f"unauthorized_residual_scoped:{row.path}")
         if row.path in prod_diff:
             if row.path == EC03_LKW_POLICY_WIRING_PATH:
                 if row.qualification_head_sha != EC03_LKW_REPLAY_QUALIFICATION_HEAD:

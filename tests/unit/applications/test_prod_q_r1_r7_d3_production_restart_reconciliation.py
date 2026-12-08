@@ -7,13 +7,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.activation import (
     ActivationService,
     FakeRuntimeServingProjectionCoordinator,
 )
+from intergrax.agent_distribution.application_environment_identity import (
+    ApplicationEnvironmentIdentity,
+)
 from intergrax.agent_distribution.deployment import (
-    DeploymentInstanceRecord,
     DeploymentInstanceState,
     FakeInMemoryRuntimeDeploymentAdapter,
 )
@@ -25,9 +26,6 @@ from intergrax.agent_distribution.in_memory_stores import (
     InMemoryDeploymentInstanceStore,
     InMemoryRuntimeMaterializationStore,
     InMemoryRuntimeRevisionStore,
-)
-from intergrax.agent_distribution.application_environment_identity import (
-    ApplicationEnvironmentIdentity,
 )
 from intergrax.agent_distribution.stores import ApplicationEnvironmentServingRecord
 from intergrax.applications._shared.durable_agent_platform_runtime import (
@@ -58,15 +56,15 @@ from intergrax.applications._shared.reference_production_lifecycle import (
     wire_durable_reference_production_lifecycle_services,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
+    _governance,
+    _venv_adapter,
+)
 from tests.unit.applications.test_production_registry_startup_ac3_final import (
     _APP,
     _ENV,
     _activate_bundle,
     _canonical_bundle,
-)
-from tests.unit.applications.test_prod_q_r1_r7_d2_production_process_lifecycle import (
-    _governance,
-    _venv_adapter,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -141,7 +139,7 @@ def test_d3_missing_descriptor_blocks_projection_input_reconstruction(
     fresh_store = build_descriptor_backed_projection_input_store(bundle_store)
     assert fresh_store.get(revision_id) is not None
     database = bundle_store.database
-    connection_factory = getattr(database, "_connect")
+    connection_factory = database._connect
     with connection_factory() as conn:
         conn.execute(
             "DELETE FROM projection_descriptors WHERE runtime_revision_id = ?",
@@ -174,6 +172,8 @@ def _activation_harness() -> tuple[ActivationService, FakeInMemoryRuntimeDeploym
 def test_d3_reconcile_skipped_without_traffic() -> None:
     from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _APP as D0_APP,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _ENV as D0_ENV,
     )
 
@@ -188,8 +188,12 @@ def test_d3_reconcile_skipped_without_traffic() -> None:
 def test_d3_reconcile_attests_serving_instance() -> None:
     from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _APP as D0_APP,
-        _D0Harness,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _ENV as D0_ENV,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
+        _D0Harness,
     )
 
     harness = _D0Harness()
@@ -220,8 +224,12 @@ def test_d3_reconcile_attests_serving_instance() -> None:
 def test_d3_stale_physical_unit_fails_reconciliation() -> None:
     from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _APP as D0_APP,
-        _D0Harness,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _ENV as D0_ENV,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
+        _D0Harness,
     )
 
     harness = _D0Harness()
@@ -262,9 +270,7 @@ def test_d3_full_reconcile_pipeline_after_sqlite_deploy(tmp_path: Path) -> None:
         locator,
         principal=governance.principal,
     )
-    pointer = (
-        durable.distribution_store_bundle.serving_store.get_serving_record(_APP, _ENV)
-    )
+    pointer = durable.distribution_store_bundle.serving_store.get_serving_record(_APP, _ENV)
     assert pointer is not None
     result = reconcile_production_serving_environment_on_process_open(
         lifecycle_services=launcher.services,
@@ -312,8 +318,12 @@ def test_d3_open_fails_reconciliation_on_empty_adapter_after_serving(
 def test_d3_reconciliation_retry_is_idempotent() -> None:
     from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _APP as D0_APP,
-        _D0Harness,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
         _ENV as D0_ENV,
+    )
+    from tests.unit.agent_distribution.test_prod_q_r1_r7_d0_serving_unit_attestation import (
+        _D0Harness,
     )
 
     harness = _D0Harness()

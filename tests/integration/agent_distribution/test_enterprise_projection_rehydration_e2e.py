@@ -131,7 +131,7 @@ def test_enterprise_durable_f3_revoked_install_rejected_serving_unchanged_after_
         application_id=config.application_id,
         application_environment_id=config.environment_id,
     )
-    trust = getattr(stack.admin, "_package_trust_coordinator")
+    trust = stack.admin._package_trust_coordinator
     original = trust.assert_install_admission
 
     def _deny_revoked(**kwargs):

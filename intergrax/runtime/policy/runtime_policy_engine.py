@@ -33,6 +33,8 @@ from intergrax.contracts.runtime_policy_context import (
     PreModelPolicyContext,
 )
 
+PRE_OUTPUT_EMPTY_RULE_ID = "default.pre_output_empty"
+
 
 def _meaningful_side_effect_action_rank(action: PolicyAction) -> int:
     """Explicit strictness ordering — aligned with collaborative policy composition."""
@@ -646,7 +648,7 @@ class RuntimePolicyEngine:
             return PolicyDecision(
                 action=PolicyAction.DENY,
                 reason="pre_output_empty",
-                policy_rule_id="default.pre_output_empty",
+                policy_rule_id=PRE_OUTPUT_EMPTY_RULE_ID,
             )
         return PolicyDecision(
             action=PolicyAction.ALLOW,

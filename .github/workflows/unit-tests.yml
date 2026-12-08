@@ -354,9 +354,10 @@ jobs:
 
       - name: Install dependencies (CI minimal + unit cert)
         # tests/unit also imports psycopg (extra) and pyarrow (dependency group) at collection (KR-01, KR-02).
+        # vector-chroma: the strict Research host lifecycle tests compose an embedded chroma vector store.
         run: >-
           uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
-          --group platform-proofs-vpi-dataset --frozen
+          --extra vector-chroma --group platform-proofs-vpi-dataset --frozen
 
       - name: Environment conformance (CI profile)
         run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci

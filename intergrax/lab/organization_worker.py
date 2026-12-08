@@ -11,6 +11,7 @@ from pathlib import Path
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.interaction_service import DebugInteractionIntakeService
+from intergrax.debug.router import debug_intake_tenant_authority
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.dev_support.agent_registry_bootstrap import (
     build_organization_worker_registry,
@@ -112,6 +113,7 @@ def create_organization_worker_lab_app(
         ),
         verifier=create_inbound_verifier(lab_opt_in=_LAB_ORG_WORKER_INBOUND_VERIFIER_OPT_IN),
         task_enricher=task_enricher,
+        tenant_authority=debug_intake_tenant_authority,
     )
     hitl_service = DebugHitlResumeService(
         host_execution=build_host_task_execution_from_wiring_target(

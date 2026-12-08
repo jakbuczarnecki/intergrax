@@ -431,6 +431,8 @@ HARNESS_01_RUNTIME_TOOL_INVOKER_REFERENCE_ALLOWLIST: frozenset[str] = frozenset(
         "intergrax/runtime/attestation/boundary_emitter.py",
         "intergrax/runtime/agent_governance/ports.py",
         "intergrax/runtime/execution/agent_runtime_context.py",
+        # Type-only ownership of the host-built invoker so close() can release it; no invoke.
+        "intergrax/runtime/execution/execution_bound_catalog_tool_composition.py",
         "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
         "intergrax/runtime/nexus/agents/idempotency_runtime_overlay.py",
         "intergrax/runtime/execution/host_runtime_config.py",

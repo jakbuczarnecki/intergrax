@@ -116,6 +116,8 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
     openapi_enabled_override: bool | None = None
     api_keys_map: Mapping[str, ApiKeyIdentity] = field(default_factory=dict)
     host_tenant_id: str = ""
+    api_continuation_state_file: str = ""
+    worker_continuation_state_file: str = ""
     interaction_execute_default: bool = True
     # Observability export settings (env-driven; disabled by default)
     observability_export_enabled: bool = False
@@ -393,6 +395,15 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
         host_tenant_id = env.str(
             "HOST_TENANT_ID",
             default=cls._field_default("host_tenant_id"),  # type: ignore[arg-type]
+        )
+
+        api_continuation_state_file = env.str(
+            "API_CONTINUATION_STATE_FILE",
+            default=cls._field_default("api_continuation_state_file"),  # type: ignore[arg-type]
+        )
+        worker_continuation_state_file = env.str(
+            "WORKER_CONTINUATION_STATE_FILE",
+            default=cls._field_default("worker_continuation_state_file"),  # type: ignore[arg-type]
         )
 
         keys: Mapping[str, ApiKeyIdentity] = {}
@@ -704,6 +715,8 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "openapi_enabled_override": openapi_override,
             "api_keys_map": keys,
             "host_tenant_id": host_tenant_id,
+            "api_continuation_state_file": api_continuation_state_file,
+            "worker_continuation_state_file": worker_continuation_state_file,
             "interaction_execute_default": env.bool(
                 "INTERACTION_EXECUTE_DEFAULT",
                 default=cls._field_default("interaction_execute_default"),  # type: ignore[arg-type]
