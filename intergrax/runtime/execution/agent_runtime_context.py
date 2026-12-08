@@ -482,6 +482,51 @@ def open_sqlite_artifact_store(db_path: str) -> ArtifactStore:
     return SQLiteArtifactStore(db_path)
 
 
+def put_ephemeral_tool_output_artifact(
+    store: ArtifactStore,
+    *,
+    tenant_id: str,
+    artifact_id: str,
+    kind: str,
+    mime_type: str,
+    data: bytes,
+    producer: ArtifactProvenance,
+    lineage: ArtifactLineage,
+    workspace_id: str | None = None,
+) -> Artifact:
+    """Write one ``TOOL_OUTPUT`` artifact with the canonical ephemeral TTL (PDC-D8-R008).
+
+    Credential-format literals are scrubbed before anything is persisted; a blank tenant is refused.
+    """
+    from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
+    from intergrax.runtime.nexus.artifacts.retention import resolve_expiry
+    from intergrax.runtime.nexus.artifacts.spill import scrub_credential_literals
+
+    if not tenant_id.strip():
+        raise ValueError("an artifact requires a non-blank tenant_id")
+    body = scrub_credential_literals(data)
+    created_at = SystemTimeProvider.utc_now()
+    return store.put(
+        Artifact(
+            tenant_id=tenant_id,
+            artifact_id=artifact_id,
+            run_id=lineage.run_id,
+            step_id=None,
+            kind=kind,
+            mime_type=mime_type,
+            created_at_utc=created_at,
+            data=body,
+            size_bytes=len(body),
+            artifact_class=ArtifactClass.TOOL_OUTPUT,
+            retention_class=ArtifactRetentionClass.EPHEMERAL,
+            expires_at_utc=resolve_expiry(created_at, retention_class=ArtifactRetentionClass.EPHEMERAL),
+            workspace_id=workspace_id,
+            producer=producer,
+            lineage=lineage,
+        )
+    )
+
+
 @dataclass(frozen=True)
 class WorkerArtifactServices:
     """What a worker root composed for D8: the sweep owner, its handler and, when governed, the read port."""
