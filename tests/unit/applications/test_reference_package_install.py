@@ -8,22 +8,21 @@ The qualification inputs here are test stubs of an Operator decision; they quali
 
 from __future__ import annotations
 
-import base64
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.serialization import (
-    Encoding,
-    NoEncryption,
-    PrivateFormat,
-    PublicFormat,
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from intergrax.agent_distribution.admin_models import (
+    AgentPlatformAdminGovernanceBlockedError,
+    InstallAgentRequest,
 )
-from intergrax.agent_distribution.admin_models import InstallAgentRequest
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
 from intergrax.agent_distribution.catalog import CatalogProviderKind, CatalogSourceIdentity
+from intergrax.agent_distribution.control_plane_governance import MUTATION_TYPE_INSTALL_AGENT
 from intergrax.agent_distribution.ed25519_package_attestation_verifier import (
     Ed25519PackageAttestationVerifier,
 )
@@ -58,7 +57,7 @@ from intergrax.applications._shared.reference_package_release import (
     REFERENCE_PACKAGE_SOURCES,
     ReferencePackageReleaseError,
     build_reference_host_packages,
-    release_reference_packages,
+    sign_reference_package,
 )
 from intergrax.applications._shared.reference_production_governance_wiring import (
     build_reference_production_control_plane_governance,
@@ -69,10 +68,24 @@ from intergrax.applications._shared.reference_production_lifecycle import (
 from intergrax.applications._shared.reference_runtime_materialization import (
     prepare_reference_runtime_materialization,
 )
+from intergrax.applications._shared.registry_projection_input_bundle import (
+    build_reference_registry_projection_input_bundle,
+)
+from intergrax.contracts.runtime_policy_bundle import (
+    PolicyBundleRule,
+    build_immutable_runtime_policy_bundle,
+)
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
+from intergrax.runtime.governance.control_plane_mutation_authorization import (
+    ControlPlaneMutationAuthorizationBoundary,
+)
+from intergrax.runtime.governance.control_plane_mutation_policy import (
+    bundle_backed_control_plane_mutation_evaluator,
+)
+from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.runtime.security.security_audit_trail import SecurityAuditTrail
 
-from research_application.host.reference_lifecycle_input import build_research_reference_lifecycle_input
+from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
@@ -83,19 +96,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _PUBLISHER = "test-publisher"
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 _SOURCE = CatalogSourceIdentity(catalog_source_id="test-reference", provider_kind=CatalogProviderKind.BUILTIN)
-
-
-@pytest.fixture(autouse=True)
-def _stub_host_llm(monkeypatch: pytest.MonkeyPatch) -> None:
-    from testing_support.builder import MeteringFakeLLMAdapter
-
-    adapter = MeteringFakeLLMAdapter()
-
-    def _resolve(env: object, agent_override: object | None = None, **_: object) -> object:
-        del env
-        return agent_override or adapter
-
-    monkeypatch.setattr("intergrax.applications._shared.llm_resolver.resolve_llm_adapter", _resolve)
 
 
 class _Revocation:
@@ -110,19 +110,20 @@ def _public_bytes(key: Ed25519PrivateKey) -> bytes:
     return key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
 
 
-def _release(tmp_path: Path, key: Ed25519PrivateKey) -> Path:
-    private_file = tmp_path / "publisher.pem"
-    private_file.write_bytes(key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
-    public_file = tmp_path / "publisher.pub"
-    public_file.write_text(base64.b64encode(_public_bytes(key)).decode("ascii"), encoding="ascii")
-    return release_reference_packages(
-        application="research",
-        repo_root=_REPO_ROOT,
-        output_dir=tmp_path / "out",
-        private_key_file=private_file,
-        public_key_file=public_file,
-        publisher_id=_PUBLISHER,
-        key_id="test-key",
+def _signed_packages(key: Ed25519PrivateKey) -> tuple[SignedReferencePackage, ...]:
+    """Sign in memory: the ephemeral private key never touches the disk."""
+    return tuple(
+        SignedReferencePackage(
+            package=package,
+            attestation=sign_reference_package(
+                package,
+                private_key=key,
+                publisher_id=_PUBLISHER,
+                key_id="test-key",
+                public_key_bytes=_public_bytes(key),
+            ),
+        )
+        for package in build_reference_host_packages("research", _REPO_ROOT).values()
     )
 
 
@@ -152,6 +153,26 @@ def _qualifications(
     }
 
 
+def _install_allowing_boundary() -> ControlPlaneMutationAuthorizationBoundary:
+    """Test stub of an Operator grant: the reference production policy does not allow install."""
+    bundle = build_immutable_runtime_policy_bundle(
+        bundle_id="test.reference_install",
+        version="1.0.0",
+        rules=(
+            PolicyBundleRule(
+                rule_id="test.reference_install.allow",
+                description="Test-only install grant",
+                match_action=MUTATION_TYPE_INSTALL_AGENT,
+                effect="allow",
+            ),
+        ),
+        issued_at=_NOW,
+    )
+    return ControlPlaneMutationAuthorizationBoundary(
+        evaluator=bundle_backed_control_plane_mutation_evaluator(RuntimePolicyBundleEvaluator(bundle)),
+    )
+
+
 @dataclass
 class _Scenario:
     admin: AgentPlatformAdminService
@@ -178,9 +199,13 @@ class _Scenario:
         )
 
 
-def _scenario(tmp_path: Path, *, trusted_key: Ed25519PrivateKey | None = None) -> _Scenario:
+def _scenario(
+    *,
+    trusted_key: Ed25519PrivateKey | None = None,
+    boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
+) -> _Scenario:
     key = Ed25519PrivateKey.generate()
-    packages = load_reference_release(_release(tmp_path, key))
+    packages = _signed_packages(key)
     settings = ResearchBackendSettings.from_env()
     env = build_research_environment_profile(settings)
     governance = build_reference_production_control_plane_governance(env)
@@ -205,12 +230,17 @@ def _scenario(tmp_path: Path, *, trusted_key: Ed25519PrivateKey | None = None) -
             metadata_provider=ReferencePackageMetadataProvider(packages),
             materialization_service=None,
             dependency_resolver=None,
-            mutation_authorization_boundary=governance.mutation_authorization_boundary,
+            mutation_authorization_boundary=boundary or _install_allowing_boundary(),
             environment_tenant_resolver=governance.environment_tenant_resolver,
             package_trust=trust,
         ),
     )
-    bundle, _ = build_research_reference_lifecycle_input(settings)
+    bundle = build_reference_registry_projection_input_bundle(
+        RESEARCH_APPLICATION_MANIFEST,
+        env,
+        builders=RESEARCH_AGENT_BUILDERS,
+        reference_packages=build_reference_host_packages("research", _REPO_ROOT),
+    )
     prepare_reference_runtime_materialization(composition.agent_platform_runtime.stores, bundle)
     return _Scenario(
         admin=admin,
@@ -230,8 +260,8 @@ def _assert_denied(scenario: _Scenario, reason_code: str) -> None:
     assert denied.value.reason_code == reason_code
 
 
-def test_installed_release_is_admissible_and_roster_pins_artifact_bytes(tmp_path: Path) -> None:
-    scenario = _scenario(tmp_path)
+def test_installed_release_is_admissible_and_roster_pins_artifact_bytes() -> None:
+    scenario = _scenario()
 
     results = scenario.install()
 
@@ -255,12 +285,21 @@ def test_all_eight_roster_agents_have_distinct_normalized_artifacts() -> None:
     assert not [package for package in built if "_" in package.identity.distribution_package_id]
 
 
-def test_revision_without_installations_is_denied(tmp_path: Path) -> None:
-    _assert_denied(_scenario(tmp_path), "missing_required_evidence")
+def test_revision_without_installations_is_denied() -> None:
+    _assert_denied(_scenario(), "missing_required_evidence")
 
 
-def test_unsigned_trust_record_is_refused(tmp_path: Path) -> None:
-    scenario = _scenario(tmp_path)
+def test_reference_production_policy_does_not_grant_install() -> None:
+    env = build_research_environment_profile(ResearchBackendSettings.from_env())
+    governance = build_reference_production_control_plane_governance(env)
+    scenario = _scenario(boundary=governance.mutation_authorization_boundary)
+
+    with pytest.raises(AgentPlatformAdminGovernanceBlockedError):
+        scenario.install()
+
+
+def test_unsigned_trust_record_is_refused() -> None:
+    scenario = _scenario()
     identity = scenario.packages[0].package.identity
     entry = scenario.roster.entries[0]
 
@@ -294,8 +333,8 @@ def test_unsigned_trust_record_is_refused(tmp_path: Path) -> None:
     _assert_denied(scenario, "missing_required_evidence")
 
 
-def test_wrong_publisher_key_installs_nothing(tmp_path: Path) -> None:
-    scenario = _scenario(tmp_path, trusted_key=Ed25519PrivateKey.generate())
+def test_wrong_publisher_key_installs_nothing() -> None:
+    scenario = _scenario(trusted_key=Ed25519PrivateKey.generate())
 
     with pytest.raises(AgentPackageAttestationError):
         scenario.install()
@@ -303,8 +342,8 @@ def test_wrong_publisher_key_installs_nothing(tmp_path: Path) -> None:
     _assert_denied(scenario, "missing_required_evidence")
 
 
-def test_missing_or_insufficient_qualification_installs_nothing(tmp_path: Path) -> None:
-    scenario = _scenario(tmp_path)
+def test_missing_or_insufficient_qualification_installs_nothing() -> None:
+    scenario = _scenario()
 
     with pytest.raises(AgentPackageTrustError):
         scenario.install(qualifications={})
@@ -316,8 +355,8 @@ def test_missing_or_insufficient_qualification_installs_nothing(tmp_path: Path) 
 
 
 @pytest.mark.parametrize("revoked", ["publisher", "digest"])
-def test_revocation_after_install_denies_admission(tmp_path: Path, revoked: str) -> None:
-    scenario = _scenario(tmp_path)
+def test_revocation_after_install_denies_admission(revoked: str) -> None:
+    scenario = _scenario()
     scenario.install()
     if revoked == "publisher":
         scenario.revocation.state = AgentPackageTrustRevocationState(revoked_publisher_ids=frozenset({_PUBLISHER}))
@@ -330,8 +369,23 @@ def test_revocation_after_install_denies_admission(tmp_path: Path, revoked: str)
 
 
 def test_tampered_artifact_bytes_are_refused(tmp_path: Path) -> None:
-    manifest = _release(tmp_path, Ed25519PrivateKey.generate())
-    artifact = next(manifest.parent.glob("*.zip"))
+    entries = []
+    for item in _signed_packages(Ed25519PrivateKey.generate()):
+        name = f"{item.package.identity.distribution_package_id}.zip"
+        (tmp_path / name).write_bytes(item.package.artifact)
+        entries.append(
+            {
+                "logical_agent_id": item.package.logical_agent_id,
+                "artifact_file": name,
+                "package_identity": item.package.identity.model_dump(mode="json"),
+                "attestation": item.attestation.model_dump(mode="json"),
+            }
+        )
+    manifest = tmp_path / "research-release.json"
+    manifest.write_text(json.dumps({"packages": entries}), encoding="utf-8")
+    assert len(load_reference_release(manifest)) == 2
+
+    artifact = tmp_path / entries[0]["artifact_file"]
     artifact.write_bytes(artifact.read_bytes() + b"x")
 
     with pytest.raises(ReferencePackageReleaseError, match="do not match"):

@@ -74,6 +74,9 @@ launcher, the Operator must supply:
 3. A non-lab trust composition: policy, revocation state source, evaluation clock, evidence trail.
 4. A host that composes the admin service from them and installs before deploy, with durable
    installation stores (process-local stores are empty after every restart).
+5. An install grant: the reference production control-plane policy allows only revision admit and
+   activate, so `agent_distribution.install_agent` is denied until the Operator adds that rule or
+   installs through another authorized principal.
 
 Changed agent sources give a new digest and installation id, so they need a new release,
 qualification and upgrade of the slot.
