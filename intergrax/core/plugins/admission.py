@@ -374,7 +374,8 @@ class PluginProvenanceAdmission:
                 )
             )
         except (AgentPackageAttestationError, ValueError) as exc:
-            code = getattr(exc, "reason_code", None) or "attestation_invalid"
+            reason_code = exc.reason_code if isinstance(exc, AgentPackageAttestationError) else None
+            code = reason_code or "attestation_invalid"
             return self._reject(
                 spec,
                 PluginAdmissionReasonCode.PLUGIN_PROVENANCE_INVALID,

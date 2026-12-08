@@ -114,7 +114,7 @@ def main(
         from intergrax.cli.external_work import run_receipt
 
         return run_receipt(args)
-    run = getattr(args, "cli_run", None)
+    run = vars(args).get("cli_run")
     if run is not None:
         return int(run(args))
     parser.error(f"Unknown command: {args.command}")

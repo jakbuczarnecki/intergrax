@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from intergrax.utils.lazy_export import export_from_import_path
+
 if TYPE_CHECKING:
-    from intergrax.agents.authoring.base import IntergraxAgent
-    from intergrax.agents.authoring.decorators import step as step_decorator
+    from intergrax.agents.authoring.base import IntergraxAgent  # noqa: F401
+    from intergrax.agents.authoring.decorators import step as step_decorator  # noqa: F401
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "IntergraxAgent": ("intergrax.agents.authoring.base", "IntergraxAgent"),
@@ -33,9 +35,6 @@ def __getattr__(name: str) -> object:
     if spec is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     module_path, attr = spec
-    import importlib
-
-    module = importlib.import_module(module_path)
-    value = getattr(module, attr)
+    value = export_from_import_path(module_path, attr)
     globals()[name] = value
     return value
