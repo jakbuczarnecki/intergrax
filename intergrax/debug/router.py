@@ -161,9 +161,11 @@ def _checkpoint_store_factory(
 _LABORATORY_DEFAULT_TENANT = "default"
 
 
-def _resolve_laboratory_query_tenant(query_tenant: str | None) -> str:
+def _resolve_laboratory_query_tenant(query_tenant: str | None, *, default: str | None) -> str:
     if query_tenant is None:
-        return _LABORATORY_DEFAULT_TENANT
+        if default is None:
+            raise HTTPException(status_code=422, detail="tenant_id_required")
+        return default
     explicit = query_tenant.strip()
     if not explicit:
         raise HTTPException(
@@ -179,6 +181,7 @@ def _resolve_debug_route_tenant(
     query_tenant: str | None,
     x_api_key: str | None = None,
     authorization: str | None = None,
+    laboratory_default: str | None = _LABORATORY_DEFAULT_TENANT,
 ) -> str:
     """Resolve authoritative tenant for tenant-scoped debug handlers."""
     state = _harness_auth_state_from_request(request)
@@ -195,7 +198,7 @@ def _resolve_debug_route_tenant(
         )
 
     if _local_dev_auth_bypass_allowed(state) and not tenant_authority_required:
-        return _resolve_laboratory_query_tenant(query_tenant)
+        return _resolve_laboratory_query_tenant(query_tenant, default=laboratory_default)
 
     principal = resolve_harness_authenticated_principal_for_state(
         harness_auth=state,
@@ -223,7 +226,21 @@ def _resolve_debug_route_tenant(
             status_code=403,
             detail="Authenticated tenant authority is required",
         )
-    return _resolve_laboratory_query_tenant(query_tenant)
+    return _resolve_laboratory_query_tenant(query_tenant, default=laboratory_default)
+
+
+def debug_intake_tenant_authority(request: Request) -> str:
+    """Tenant of a laboratory debug intake: the verified principal, else the named ``tenant`` query.
+
+    There is no default tenant, and the payload never chooses one.
+    """
+    return _resolve_debug_route_tenant(
+        request,
+        query_tenant=request.query_params.get("tenant"),
+        x_api_key=request.headers.get("x-api-key"),
+        authorization=request.headers.get("authorization"),
+        laboratory_default=None,
+    )
 
 
 def _debug_tenant_scope(
