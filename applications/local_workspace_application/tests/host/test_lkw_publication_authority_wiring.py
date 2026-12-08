@@ -27,6 +27,10 @@ from intergrax.tools.providers.rag.source_operation_wiring import (
     shared_source_operation_coordinator,
 )
 
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
@@ -65,6 +69,10 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
@@ -177,6 +185,10 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
@@ -198,6 +210,10 @@ def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() ->
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=None,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
