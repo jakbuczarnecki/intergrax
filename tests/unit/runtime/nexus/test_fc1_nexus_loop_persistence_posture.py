@@ -224,7 +224,7 @@ def test_strict_auto_context_default_planner_classifier_resolves_llm_for_context
             env=env,
             **_strict_persistence_kwargs(),
         )
-    resolve_mock.assert_called_once_with(env)
+    resolve_mock.assert_called_once_with(env, tenant_id=None)
     assert spec.production_mode is True
     assert spec.context_manager is not None
     assert spec.context_manager.context_engine is not None
@@ -246,7 +246,7 @@ def test_strict_auto_context_default_planner_rules_classifier_resolves_llm() -> 
             env=env,
             **_strict_persistence_kwargs(),
         )
-    resolve_mock.assert_called_once_with(env)
+    resolve_mock.assert_called_once_with(env, tenant_id=None)
     assert spec.context_manager is not None
     assert spec.context_manager.llm_adapter is fake
 
