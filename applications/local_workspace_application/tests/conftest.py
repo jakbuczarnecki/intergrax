@@ -27,6 +27,12 @@ _AUTHENTICATED_SUITES = frozenset(
         "test_managed_file_api",
         "test_managed_file_intake",
         "test_web_url_intake",
+        "test_web_url_api",
+        "test_web_url_ingestion",
+        "test_web_url_end_to_end",
+        "test_source_candidate_api",
+        "test_source_candidate_intake",
+        "test_source_candidate_intake_integration",
     }
 )
 
