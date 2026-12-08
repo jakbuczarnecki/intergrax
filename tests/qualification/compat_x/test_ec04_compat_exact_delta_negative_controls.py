@@ -22,11 +22,21 @@ def _ec03_accepted_sets() -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(payload["actual_added"]), frozenset(payload["actual_removed"])
 
 
+# Membership added to the frozen EC03 record by the T-IGX-236-A re-pin (2d599ce3f).
+_T_IGX_236_A_ADDED: frozenset[str] = frozenset(
+    {
+        "intergrax/runtime/events/tool_event_summary.py",
+        "intergrax/runtime/events/transport_read.py",
+    }
+)
+_T_IGX_236_A_REMOVED: frozenset[str] = frozenset({"intergrax/runtime/events/trace_bridge.py"})
+
+
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     expected_add, expected_remove = _ec03_accepted_sets()
-    assert frozenset(accepted.added_paths) == expected_add
-    assert frozenset(accepted.removed_paths) == expected_remove
+    assert frozenset(accepted.added_paths) == expected_add | _T_IGX_236_A_ADDED
+    assert frozenset(accepted.removed_paths) == expected_remove | _T_IGX_236_A_REMOVED
 
 
 def test_ec04_shim_delta_gate_accepts_exact_recorded_delta() -> None:
