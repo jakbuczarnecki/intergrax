@@ -26,7 +26,7 @@ from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
-from intergrax.skills.registry import SkillProfile
+from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.providers.sandbox.bundle import CODE_EXEC_TOOL_ID
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,
@@ -131,17 +131,12 @@ def uca6c_strict_echo_only_worker_manifest() -> ApplicationManifest:
     )
 
 
-def uca6c_strict_worker_registry(
-    manifest: ApplicationManifest,
-    *,
-    skill_profile: SkillProfile | None = None,
-) -> AgentRegistryRead:
-    """Callers passing a skill profile build strict invokers and must close them."""
+def uca6c_strict_worker_registry(manifest: ApplicationManifest) -> AgentRegistryRead:
     ctx = ApplicationBuildContext.for_manifest(manifest, strict_harness=True)
     composition = composition_for_factory_context(
         ctx,
         policy_bundle=RuntimePolicyBundle(),
-        skill_profile=skill_profile,
+        skill_profile=SkillProfile(enabled_bundles=["harness"]),
     )
     return build_application_registry(manifest, ctx, composition=composition)
 

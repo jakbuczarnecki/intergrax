@@ -297,9 +297,10 @@ async def _context_assembly(tmp_path: Path) -> list[Evidence]:
     registry = ContextPluginRegistry()
     registry.add_provider(
         FragmentProvider(
-            "xd11.context",
+            "builtin.system_instructions",  # only a host-bound provider may emit system instructions
             {ContextFragmentSource.SYSTEM_INSTRUCTIONS},
             lambda: [make_fragment("frag-1", ContextFragmentSource.SYSTEM_INSTRUCTIONS, "instruction", mandatory=True)],
+            origin="builtin",
         )
     )
     assembled = await DefaultNexusContextEngine(registry=registry).assemble(

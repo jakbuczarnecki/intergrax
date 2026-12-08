@@ -52,7 +52,6 @@ from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import
     translate_agent_governance_approval_error,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.skills.registry import SkillProfile
 from tests.unit.autonomous_work.test_uca6c_r4_real_codecraft_execution import (
     _TASK_ID,
     _TENANT,
@@ -130,11 +129,7 @@ def test_agent_governance_first_pause_materializes_waiting_task(tmp_path: Path) 
         sandbox_manager=bundle["sandbox_session_manager"],
     )
     manifest = uca6c_strict_worker_manifest()
-    # EchoAgent-based workers declare the harness tool-smoke skill.
-    registry = uca6c_strict_worker_registry(
-        manifest,
-        skill_profile=SkillProfile(enabled_bundles=["harness"]),
-    )
+    registry = uca6c_strict_worker_registry(manifest)
     tool_wiring = _strict_tool_wiring(ctx)
     r6_kwargs = _strict_r6_kwargs(tmp_path)
     handler = build_production_codecraft_qualified_capability_execution_handler(
