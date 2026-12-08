@@ -15,26 +15,34 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.collaborative_work.persistence import (
     open_sqlite_collaborative_work_repositories,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     lab_orchestration_decision_requirement_policy,
 )
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.skills.host_lifecycle import SkillHostLifecycleService
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry import ToolProfile, ToolRegistry
+
 from testing_support.agent_platform_admin_harness import lifecycle_proof_durable_profile_stores
 from testing_support.builder import FakeLLMAdapter
 from testing_support.canonical_agent_lifecycle_composition import (
     CanonicalAgentLifecycleProofStack,
 )
+from testing_support.canonical_me14_echo_tool import ME14_TOOL_LOGICAL_ID
 from testing_support.canonical_me16_mixed_agent import (
     ME16_MIXED_CAPABILITY,
     ME16_MIXED_CONTRACT_ID,
     ME16_MIXED_TASK_INPUT,
     ME16_MIXED_TENANT,
 )
-from testing_support.canonical_me14_echo_tool import ME14_TOOL_LOGICAL_ID
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
+
 
 def me16_mixed_execution_manifest(
     *,
@@ -110,6 +118,9 @@ async def run_me16_mixed_host_execution(
     collaborative_work = open_sqlite_collaborative_work_repositories(
         str(agent_stack.runtime_root / "collaborative-work.sqlite"),
     )
+    continuation_store = execution_continuation_state_store_from_durable_export(
+        export_durable_continuation_state(ExecutionContinuationDurableBacking()),
+    )
     host_runtime = build_harness_host_runtime(
         manifest,
         environment,
@@ -119,9 +130,14 @@ async def run_me16_mixed_host_execution(
         agent_contract_authority=contract_authority,
         collaborative_work_repositories=collaborative_work,
         orchestration_decision_requirement_policy=lab_orchestration_decision_requirement_policy(),
+        execution_continuation_state_store=continuation_store,
         trace_db_path=tmp_path / "trace.db",
         runtime_events_db_path=tmp_path / "runtime_events.db",
-        document_store=InMemoryDocumentStore(),
+        human_decision_store=SQLiteHumanDecisionStore(db_path=agent_stack.runtime_root / "human-decisions.sqlite"),
+        document_store=SqliteFileDocumentStore(
+            agent_stack.runtime_root / "documents.sqlite",
+            cursor_secret=b"harness-proof-document-store-cursor-fixture",
+        ),
         revision_store=profile_stores.revision_store,
         pinning_store=profile_stores.pinning_store,
         active_store=profile_stores.active_store,
@@ -155,9 +171,7 @@ async def execute_me16_mixed_via_host_execution_engine(
     assert result.state is TaskState.COMPLETED
     assert result.answer is not None
     assert result.agent_id == ME16_MIXED_CONTRACT_ID
-    return result.agent_id or ME16_MIXED_CONTRACT_ID, result.answer, (
-        str(result.task_id) if result.task_id else None
-    )
+    return result.agent_id or ME16_MIXED_CONTRACT_ID, result.answer, (str(result.task_id) if result.task_id else None)
 
 
 __all__ = [
