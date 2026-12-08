@@ -10,6 +10,10 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_activation_request,
     build_reference_registry_projection_input_bundle,
 )
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
+
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
@@ -20,7 +24,8 @@ def build_research_reference_lifecycle_input(
     settings: ResearchBackendSettings | None = None,
     *,
     runtime_revision_id: str = "research-reference-runtime-revision",
-    enabled_contract_ids: tuple[str, ...] | None = ("research",),
+    enabled_contract_ids: tuple[str, ...] | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> tuple[RegistryProjectionInputBundle, ActivateRuntimeRevisionRequest]:
     """Explicit deploy input for reference Research production (not host startup)."""
     resolved_settings = settings or ResearchBackendSettings.from_env()
@@ -33,6 +38,8 @@ def build_research_reference_lifecycle_input(
         runtime_revision_id=runtime_revision_id,
         enabled_contract_stems=frozenset(enabled_contract_ids) if enabled_contract_ids else None,
         settings=resolved_settings,
+        tenant_id=resolved_settings.host_tenant_id.strip() or None,
+        memory_admission_evidence=memory_admission_evidence,
     )
     activation_request = build_reference_activation_request(projection_input)
     return projection_input, activation_request

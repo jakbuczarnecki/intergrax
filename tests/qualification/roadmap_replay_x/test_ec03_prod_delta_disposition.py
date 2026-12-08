@@ -193,3 +193,29 @@ def test_ec04_r11_lkw_rejects_stale_ec03_head_for_path_in_prod_diff(
     assert disp.scoped_prod_delta_disposition_violations(repo) == (
         f"wrong_qualification_head:{EC03_LKW_POLICY_WIRING_PATH}",
     )
+
+
+@pytest.mark.parametrize("residual_path", sorted(ec03_residual_scoped_paths()))
+@pytest.mark.parametrize(
+    "borrowed_head",
+    [
+        pytest.param(EC03_REPLAY_QUALIFICATION_HEAD, id="stale"),
+        pytest.param(EC03_LKW_REPLAY_QUALIFICATION_HEAD, id="cross-path"),
+        pytest.param(disp.REPLAY_X_L2_QUALIFICATION_HEAD, id="unauthorized"),
+    ],
+)
+def test_ec08_residual_path_cannot_be_scoped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, residual_path: str, borrowed_head: str
+) -> None:
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    row = disp.ProdDeltaDisposition(
+        path=residual_path,
+        disposition="witness=PASS",
+        regression_evidence=residual_path,
+        qualification_head_sha=borrowed_head,
+    )
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    assert f"unauthorized_residual_scoped:{residual_path}" in disp.scoped_prod_delta_disposition_violations(repo)

@@ -13,6 +13,8 @@ with canonical lifecycle stores and ``VenvBundleRuntimeAgentFactoryResolver``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
@@ -43,10 +45,10 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.utils import attribute_access
 
-_REFERENCE_DIGEST = "sha256:" + ("a" * 64)
 _REFERENCE_ROSTER_DIGEST = "sha256:" + ("e" * 64)
 _REFERENCE_ARTIFACT = "sha256:" + ("d" * 64)
 _REFERENCE_RELEASE = "reference-release-1"
@@ -68,24 +70,46 @@ def _binding_stem(binding: AgentBinding) -> str:
     return stem.lower()
 
 
+def _logical_agent_id(binding: AgentBinding) -> str:
+    if binding.contract_id is not None:
+        return binding.contract_id
+    if binding.import_path is not None:
+        return binding.import_path.rsplit(".", 1)[0].rsplit(".", 1)[-1]
+    return "agent"
+
+
+def _reference_package_digests(
+    manifest: ApplicationManifest,
+    bindings: tuple[AgentBinding, ...],
+) -> dict[str, str]:
+    """Content-derived package digests: each reference package is identified by its AgentContract."""
+    from intergrax.applications._shared.strict_product_manifest_ci_gates import (
+        manifest_ci_contract_authority,
+    )
+
+    authority = manifest_ci_contract_authority(manifest.model_copy(update={"agents": list(bindings)}))
+    digests: dict[str, str] = {}
+    for binding in bindings:
+        logical_id = _logical_agent_id(binding)
+        payload: dict[str, object] = {"distribution_package_id": f"pkg-{logical_id}"}
+        # Disabled bindings publish no contract authority, so their identity carries no contract.
+        if binding.enabled:
+            payload["contract"] = authority.contract_for_binding(binding).model_dump(mode="json")
+        digests[logical_id] = stable_payload_hash(payload)
+    return digests
+
+
 def _roster_entry_from_binding(
     binding: AgentBinding,
     *,
-    package_digest: str = _REFERENCE_DIGEST,
+    package_digests: Mapping[str, str],
 ) -> EffectiveRosterEntry:
-    contract_id = binding.contract_id
-    import_path = binding.import_path
-    if contract_id is not None:
-        logical_id = contract_id
-    elif import_path is not None:
-        logical_id = import_path.rsplit(".", 1)[0].rsplit(".", 1)[-1]
-    else:
-        logical_id = "agent"
+    logical_id = _logical_agent_id(binding)
     manifest_ref = f"manifest:agents/{logical_id}"
     return EffectiveRosterEntry(
         logical_agent_id=logical_id,
         installation_slot_id=f"slot-{logical_id}",
-        package_digest=package_digest,
+        package_digest=package_digests[logical_id],
         distribution_package_id=f"pkg-{logical_id}",
         effective_enablement=binding.enabled,
         effective_default_agent=binding.default,
@@ -107,7 +131,6 @@ def _resolver_for_bindings(
     manifest: ApplicationManifest,
     entries: tuple[EffectiveRosterEntry, ...],
     *,
-    package_digest: str = _REFERENCE_DIGEST,
     builders: BuilderMap | None = None,
 ) -> InMemoryRuntimeAgentFactoryResolver:
     manifest_bindings = _index_manifest_bindings(manifest)
@@ -133,7 +156,7 @@ def _resolver_for_bindings(
             else:
                 raise
         resolver.register(
-            package_digest=package_digest,
+            package_digest=entry.package_digest,
             factory_reference=factory_ref,
             factory=factory,
         )
@@ -194,7 +217,7 @@ def build_reference_registry_projection_input_bundle(
     builders: BuilderMap | None = None,
     runtime_revision_id: str = "reference-runtime-revision",
     application_release_id: str = _REFERENCE_RELEASE,
-    package_digest: str = _REFERENCE_DIGEST,
+    package_digest: str | None = None,
     materialization_artifact_digest: str = _REFERENCE_ARTIFACT,
     settings: object | None = None,
     tenant_id: str | None = None,
@@ -208,7 +231,12 @@ def build_reference_registry_projection_input_bundle(
         bindings = tuple(
             binding for binding in bindings if (binding.contract_id or _binding_stem(binding)) in enabled_contract_stems
         )
-    entries = tuple(_roster_entry_from_binding(binding, package_digest=package_digest) for binding in bindings)
+    package_digests = (
+        _reference_package_digests(manifest, bindings)
+        if package_digest is None
+        else {_logical_agent_id(binding): package_digest for binding in bindings}
+    )
+    entries = tuple(_roster_entry_from_binding(binding, package_digests=package_digests) for binding in bindings)
     roster = EffectiveRoster(
         application_id=manifest.app_id,
         application_environment_id=environment.profile_id,
@@ -263,7 +291,6 @@ def build_reference_registry_projection_input_bundle(
         factory_resolver=_resolver_for_bindings(
             manifest,
             entries,
-            package_digest=package_digest,
             builders=builders,
         ),
         builders=builders,

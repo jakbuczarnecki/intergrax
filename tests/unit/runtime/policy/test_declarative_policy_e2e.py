@@ -5,10 +5,9 @@
 from __future__ import annotations
 
 import importlib.metadata
+from collections.abc import Iterator
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -19,18 +18,23 @@ from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_te
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyViolationError,
 )
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.policy.rules.schema import PolicyRuleAction
 from intergrax.runtime.policy.side_effect_authorization_errors import (
     MeaningfulSideEffectAuthorizationRequiredError,
     SideEffectAuthorizationFailureReason,
 )
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.execution_models import ToolExecutionRequest
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_execution_identity_scope,
 )
-from intergrax.runtime.policy.rules.schema import PolicyRuleAction
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
-from intergrax.tools.execution_models import ToolExecutionRequest
+from testing_support.inference_governance_wiring import (
+    bind_test_inference_governance_identity,
+    reset_test_inference_governance_identity,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -76,7 +80,6 @@ class _AlphaHandler:
     rule_id = "alpha-rule"
 
     def evaluate(self, rule: object, *, context: object) -> object:
-        from intergrax.runtime.policy.rules.schema import PolicyRuleAction
 
         return PolicyRuleAction.ALLOW
 
@@ -86,6 +89,16 @@ def _reset_entry_point_spec_cache() -> None:
     reset_entry_point_spec_cache_for_tests()
     yield
     reset_entry_point_spec_cache_for_tests()
+
+
+@pytest.fixture
+def _governance_identity() -> Iterator[None]:
+    """Bind the tenant/workspace/principal identity that ExecutionRuntime provides."""
+    token = bind_test_inference_governance_identity()
+    try:
+        yield
+    finally:
+        reset_test_inference_governance_identity(token)
 
 
 def _install_eps(monkeypatch: pytest.MonkeyPatch, entries: list[_EntryPoint]) -> None:
@@ -151,6 +164,7 @@ def test_invoker_fails_before_handler_without_execution_identity() -> None:
     assert executor.calls == 0
 
 
+@pytest.mark.usefixtures("_governance_identity")
 def test_enforce_deny_blocks_tool_invocation() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="policy.e2e.enforce")
     env.policy_rules = _deny_profile(mode="enforce")
@@ -197,6 +211,7 @@ def test_audit_only_denies_side_effect_tool() -> None:
     assert executor.calls == 0
 
 
+@pytest.mark.usefixtures("_governance_identity")
 def test_unknown_handler_enforce_denies_without_side_effect() -> None:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="policy.e2e.unknown")
     env.policy_rules = PolicyRulesProfile(
@@ -229,6 +244,7 @@ def test_unknown_handler_enforce_denies_without_side_effect() -> None:
     assert trace.payload.unknown_handler_ids == ("nonexistent_handler",)
 
 
+@pytest.mark.usefixtures("_governance_identity")
 def test_require_hitl_blocks_tool_before_orchestration_bridge() -> None:
     """REQUIRE_HITL blocks handler execution at invoker boundary."""
     from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (

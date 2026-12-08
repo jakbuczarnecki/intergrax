@@ -19,12 +19,12 @@ from uuid import uuid4
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.persistence_topology import PersistenceTopology
+from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.document_store_audit_sink import DocumentStoreGovernanceAuditSink
 from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
-from intergrax.runtime.nexus.artifacts.retention import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
 from intergrax.runtime.task.worker_bootstrap import DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS
 

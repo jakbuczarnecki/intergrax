@@ -45,6 +45,7 @@ from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 
 from research_application.host.environment_profile import (
+    ResearchHostConfigurationError,
     build_research_environment_profile,
     require_research_orchestration_llm_profile,
 )
@@ -80,7 +81,19 @@ def create_research_backend_app(
     env = build_research_environment_profile(settings)
     require_research_orchestration_llm_profile(settings, env)
     production_mode = env.execution_mode.value == "strict"
+    tenant_id = settings.host_tenant_id.strip()
+    continuation_store = (
+        process_composition.execution_continuation_state_store if process_composition is not None else None
+    )
     if production_mode:
+        if not tenant_id:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires an explicit tenant: set RESEARCH_HOST_TENANT_ID."
+            )
+        if continuation_store is None:
+            raise ResearchHostConfigurationError(
+                "Research STRICT host requires a durable execution continuation store bound to the process composition."
+            )
         env = resolve_reference_production_strict_host_environment(env)
     host_notification_adapter = resolve_host_notification_adapter(
         env,
@@ -96,6 +109,17 @@ def create_research_backend_app(
         profile_persistence_kwargs = HarnessHostProfilePersistenceKwargs(
             key_value_cache=platform.kv_store,
             document_store=platform.document_store,
+        )
+    contract_authority = None
+    if production_mode:
+        projection_authority = process_composition.agent_platform_runtime.registry_projection_authority
+        contract_authority = projection_authority.roster_contract_authority_for(
+            resolved=projection_authority.require_for_revision(
+                application_id=manifest.app_id,
+                application_environment_id=env.profile_id,
+                runtime_revision_id=registry_projection.evidence.runtime_revision_id,
+            ),
+            manifest=manifest,
         )
     runtime = build_harness_host_runtime(
         manifest.model_copy(update={"environment": env}),
@@ -113,6 +137,12 @@ def create_research_backend_app(
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
+        tenant_id=tenant_id or None,
+        agent_contract_authority=contract_authority,
+        execution_continuation_state_store=continuation_store,
+        memory_admission_evidence=(
+            process_composition.memory_admission_evidence if process_composition is not None else None
+        ),
     )
     host_execution = runtime.execution
     platform = bootstrap_harness_host_platform(runtime)
