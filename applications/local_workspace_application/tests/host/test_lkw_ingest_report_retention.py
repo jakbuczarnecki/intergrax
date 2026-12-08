@@ -51,8 +51,9 @@ from local_workspace_application.tests.lkw_test_composition import (
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
-_DELEGATE = "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute"
 _FACTORY = "local_workspace_application.host.background_worker_factory"
+# Only the agent execution is replaced; the worker composition, handler, store and sweep are real.
+_AGENT_RUN = f"{_FACTORY}._BackgroundIngestHostExecutionRunner.run_task"
 
 
 class _Clock:
@@ -139,7 +140,7 @@ def test_ingest_report_is_tenant_bound_and_expires_through_the_composed_sweep(
     identity = _identity(job.tenant_id)
     before = clock.now()
 
-    with patch(_DELEGATE, new_callable=AsyncMock, return_value=_completed(identity)):
+    with patch(_AGENT_RUN, new_callable=AsyncMock, return_value=_completed(identity)):
         result = _run(wiring, LKW_BACKGROUND_INGEST_TASK_NAME, identity, encode_background_ingest_job(job))
 
     assert result.success is True
@@ -174,13 +175,13 @@ def test_ingest_for_a_tenant_without_retention_is_refused_before_any_effect(
     job = _sample_job(tenant_id="uncovered-tenant")
     identity = _identity(job.tenant_id)
 
-    with patch(_DELEGATE, new_callable=AsyncMock, return_value=_completed(identity)) as delegate:
+    with patch(_AGENT_RUN, new_callable=AsyncMock, return_value=_completed(identity)) as agent_run:
         result = _run(wiring, LKW_BACKGROUND_INGEST_TASK_NAME, identity, encode_background_ingest_job(job))
 
     assert result.success is False
     assert result.error is not None
     assert "tenant_not_covered_by_artifact_retention" in result.error.error_message
-    delegate.assert_not_called()
+    agent_run.assert_not_called()
     assert list(store.list_for_run(job.tenant_id, str(identity.run_id))) == []
 
 
@@ -190,7 +191,7 @@ def test_ingest_fails_when_its_report_cannot_be_stored(tmp_path: Path, monkeypat
     identity = _identity(job.tenant_id)
 
     with (
-        patch(_DELEGATE, new_callable=AsyncMock, return_value=_completed(identity)),
+        patch(_AGENT_RUN, new_callable=AsyncMock, return_value=_completed(identity)),
         patch(
             "intergrax.runtime.nexus.artifacts.sqlite_artifact_store.SQLiteArtifactStore.put",
             side_effect=OSError("disk full"),
@@ -199,6 +200,8 @@ def test_ingest_fails_when_its_report_cannot_be_stored(tmp_path: Path, monkeypat
         result = _run(wiring, LKW_BACKGROUND_INGEST_TASK_NAME, identity, encode_background_ingest_job(job))
 
     assert result.success is False
+    assert result.error is not None
+    assert (result.error.error_code, result.error.error_message) == ("OSError", "disk full")
 
 
 def test_retention_covers_the_tenants_the_host_ingests_for(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
