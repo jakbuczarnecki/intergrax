@@ -21,7 +21,13 @@ from intergrax.queueing.providers.document_store import (
     DocumentStoreTaskWorker,
 )
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
-from intergrax.runtime.background_execution.identity_persistence import wire_background_execution_identity_persistence
+from intergrax.queueing.worker.result_codec import decode_logical_task_result
+from intergrax.runtime.background_execution.admission_wiring import (
+    wire_background_execution_admission_dependencies,
+)
+from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
+    wire_causal_evidence_persistence,
+)
 from intergrax.runtime.vendor_knowledge import sync_jobs, sync_task, sync_worker
 from intergrax.runtime.vendor_knowledge.models import KnowledgeCursor
 from intergrax.runtime.vendor_knowledge.sync_coordinator import VendorKnowledgeSyncCoordinator
@@ -59,6 +65,7 @@ from tests.unit.runtime.vendor_knowledge._sync_fakes import (
     make_change,
     make_page,
 )
+from tests.unit.runtime.vendor_knowledge.test_sync_task import _execution_identity
 
 _PACKAGE = Path(__file__).resolve().parents[4] / "intergrax" / "runtime" / "vendor_knowledge"
 
@@ -174,6 +181,7 @@ def test_application_dispatcher_and_handler_use_canonical_contract() -> None:
         tenant_id="tenant-1",
         run_id="run-secret",
         payload=encode_vendor_knowledge_sync_job(job),
+        execution_identity=_execution_identity(tenant_id="tenant-1"),
     )
     assert result.success is True
     assert captured == [("tenant-1", owner_id_for_sync_run("run-secret"))]
@@ -226,6 +234,7 @@ def test_application_adapter_schedules_continuation_with_delivery_id() -> None:
         tenant_id="tenant-1",
         run_id="run-1",
         payload=encode_vendor_knowledge_sync_job(job),
+        execution_identity=_execution_identity(tenant_id="tenant-1"),
     )
     assert result.success is True
     assert result.output is not None
@@ -332,11 +341,15 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
         retry_delays_seconds=(),
         sleeper=lambda _: None,
     )
+    admission = wire_background_execution_admission_dependencies(document_store=store)
     worker = DocumentStoreTaskWorker(
         queue,
         registry,
         claim_limit=4,
-        identity_persistence=wire_background_execution_identity_persistence(document_store=store),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
+        causal_evidence_persistence=wire_causal_evidence_persistence(document_store=store),
     )
     start = dispatcher.enqueue_incremental(
         principal_id="user-1",
@@ -351,7 +364,9 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
     assert first is not None
     assert first.status.value == "SUCCEEDED"
     assert first.output is not None
-    out1 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(first.output.decode("utf-8")))
+    out1 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(
+        decode_logical_task_result(first.output)["output"]
+    )
     assert out1.has_more is True
     assert out1.delivery_id is not None
     assert out1.continuation_task_id is not None
@@ -366,7 +381,7 @@ def test_lkw_style_composition_without_vendor_runtime() -> None:
     assert cont is not None
     assert cont.status.value == "SUCCEEDED"
     assert cont.output is not None
-    out2 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(cont.output.decode("utf-8")))
+    out2 = sync_worker.VendorKnowledgeSyncWorkerOutput.model_validate(decode_logical_task_result(cont.output)["output"])
     assert out2.has_more is False
     assert out2.delivery_id is not None
     assert out1.delivery_id != out2.delivery_id
