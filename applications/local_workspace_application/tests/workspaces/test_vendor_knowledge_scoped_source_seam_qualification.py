@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import base64
-import importlib
 import importlib.util
 import json
 import subprocess
@@ -94,7 +93,7 @@ def _install_acme_reference_vk_plugin_package() -> None:
             [sys.executable, "-m", "pip", "install", str(_ACME_REFERENCE_VK_PLUGIN_PKG), "-q"],
             cwd=str(_REPO_ROOT),
         )
-    importlib.import_module(module_name)
+    import acme_reference_vk_plugin  # noqa: F401
 
 
 _TENANT = "tenant-scoped-src"
