@@ -12,7 +12,7 @@
   "unknown:dynamic:intergrax/integrations/providers/sandbox_host/daytona/integration.py:43": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/integrations/providers/sandbox_host/e2b/integration.py:67": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/integrations/providers/sandbox_host/modal/integration.py:43": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
-  "unknown:dynamic:intergrax/model_inference/registry/vision_adapter_registry.py:60": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
+  "unknown:dynamic:intergrax/model_inference/registry/vision_adapter_registry.py:62": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/rag/graph/soak/prod_slo.py:42": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/rag/vectorstore/soak/prod_slo.py:70": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/runtime/execution/__init__.py:41": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
