@@ -25,7 +25,8 @@ a3db026c33e6e49737412899852fe0772a609045e42aa423a915a9b8b6de82f2  PT_FRZ_RR_PATH
 50a3579bf1774221929e8e1e697ae52656821e928b209a284f2fee903de77984  DELEGATION_RECORD_OD-AF-20_STANDING.md
 bc37e1e774892354eb0be3b4d9ef0d334b12daebf4ea022aa4b103a385ea2a5f  DELEGATION_RECORD_T-IGX-050-L.md
 214f79e1d367507a4db78db177fc458f63101e8054810378dce42a66faefd48f  ECAP_REVISION_DRAFT.md
-86db9bc1d0913094a7f7fb59e8107f13755286c552843729844c9a56165cd886  KNOWN_RED_REGISTER.md
+2cdc3f2f697e799b951816ad2d77e32c2b5bfdd2dba5e87f63697a6cbd53e228  KNOWN_RED_REGISTER.md
+# digest refreshed 2026-12-08 (M-002 P50); records content, not approval. Previous 86db9bc1; KR-11 marked resolved (PR #1225), other rows unchanged.
 # digest refreshed 2026-12-07 (T-IGX-191-A); records content, not approval. Previous f352866d; KR-16..19 marked resolved, KR-15 re-run recorded.
 # digest refreshed 2026-12-06 (T-IGX-179-A); records content, not approval. Previous d46a5097; KR-24 marked resolved (PR #984), other rows unchanged.
 # refreshed AF-W2-GATE-BIND-01; was d46a50979b2be8a9d3be70b1f67be644a1dc1dd9d09effd32fe15a5ced1fa629
@@ -48,7 +49,8 @@ fb1b9f3d1b2a0bfe62edec033d1d8b10203a7e4f43ee95a1637d37eac80b5374  RW_TRAIN_DELEG
 # digest refreshed 2026-12-04 (T-IGX-073-E, ARCH-FREEZE L-03: pre-PR review fixes); records content, not approval.
 fe8eba6f17cbe3f8dccabb24f039bcb75bdd31d456835607e052297ceb996ba6  RW_TRAIN_STANDING_DELEGATION_RECORD.md
 fae51e58d1f07f0a3f42e8a4f38a8dde2475daef00f61cdf353e32b232dfd0b1  RW_TRAIN_STANDING_DELEGATION_RECORD_2.md
-79446d64a7362ce8df2da81827a03b1a72acd72564371829a37389abbd74dee0  known_red_register.v1.json
+49af6e5b6cd9dbd394e28126cd3ccc30e04978fde179b171a5f5c531f1c032a7  known_red_register.v1.json
+# digest refreshed 2026-12-08 (M-002 P50); records content, not approval. Previous 79446d64; KR-11 marked resolved (PR #1225), other rows unchanged.
 # digest refreshed 2026-12-07 (T-IGX-191-A); records content, not approval. Previous ca01df4e; KR-16..19 marked resolved, KR-15 re-run recorded.
 # digest refreshed 2026-12-06 (T-IGX-179-A); records content, not approval. Previous 30d940d8; KR-24 marked resolved (PR #984), other rows unchanged.
 # refreshed AF-W2-GATE-BIND-01; was 30d940d8cdda1f5ede1d7b1baed12fc3d086532affddb8982a66d3c8abeb017c

@@ -40,6 +40,7 @@ from intergrax.runtime.architecture.agent_promotion import (
     PromotionStage,
     evaluate_agent_promotion,
 )
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d5._support import CODE_SHA, make_dataset
 
 pytestmark = [pytest.mark.integration]
@@ -229,5 +230,5 @@ def test_xd08_the_evaluation_packages_hold_no_promotion_or_activation_authority(
                 elif isinstance(node, ast.Import):
                     names = [alias.name for alias in node.names]
                 if any(token in name for name in names for token in forbidden):
-                    offenders.append(f"{path.relative_to(REPO_ROOT).as_posix()}:{getattr(node, 'lineno', 0)}")
+                    offenders.append(f"{path.relative_to(REPO_ROOT).as_posix()}:{optional(node, 'lineno', 0)}")
     assert offenders == []

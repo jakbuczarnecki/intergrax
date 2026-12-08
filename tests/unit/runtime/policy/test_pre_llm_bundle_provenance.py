@@ -32,9 +32,11 @@ from intergrax.runtime.governance.governance_evidence_persistence import (
     RuntimeEventGovernanceEvidencePersistence,
 )
 from intergrax.runtime.governance.governance_evidence_recorder import GovernanceEvidenceRecorder
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.observability.reconstruction.policy_provenance_projection import (
     project_policy_decision_provenance,
 )
+from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
@@ -216,3 +218,13 @@ def test_harness_host_builder_forwards_the_bundle() -> None:
         if keyword.arg == "runtime_policy_bundle" and isinstance(keyword.value, ast.Name)
     ]
     assert forwarded == ["runtime_policy_bundle"]
+
+
+def test_nexus_loop_rejects_an_injected_engine_together_with_a_bundle() -> None:
+    with pytest.raises(ValueError, match="policy_engine or runtime_policy_bundle"):
+        NexusLoop(
+            AgentRegistry(),
+            production_mode=False,
+            policy_engine=PolicyEngine(),
+            runtime_policy_bundle=_bundle(),
+        )

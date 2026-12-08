@@ -20,6 +20,7 @@ from intergrax.core.plugins.admission import (
     PluginProvenanceAttestation,
 )
 from intergrax.core.plugins.discovery import EntryPointSpec
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d6.test_d6_plugin_provenance import (
     _FIXED_NOW,
     _KEY_ID,
@@ -52,7 +53,7 @@ def _admission(
 
 
 def _reason(rejection: object) -> PluginAdmissionReasonCode | None:
-    return getattr(rejection, "reason_code", None)
+    return optional(rejection, "reason_code", None)
 
 
 @pytest.mark.parametrize(

@@ -33,6 +33,7 @@ from intergrax.runtime.nexus.tracing.steps.step_finished import RuntimeStepFinis
 from intergrax.runtime.nexus.tracing.steps.step_started import RuntimeStepStartedDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 from intergrax.runtime.task.task import Task, TaskState
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.gate
 
@@ -597,7 +598,7 @@ def test_trace_bridge_module_exports_canonical_symbols() -> None:
         "TraceBridgeSubjectView",
     ):
         assert hasattr(bridge, name), name
-        assert callable(getattr(bridge, name)) or name == "TraceBridgeSubjectView"
+        assert callable(optional(bridge, name)) or name == "TraceBridgeSubjectView"
 
 
 def test_trace_bridge_has_no_self_importing_execution_shim() -> None:

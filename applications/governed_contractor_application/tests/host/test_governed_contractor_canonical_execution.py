@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.contracts.execution_identity import (
     mint_execution_id,
@@ -13,7 +14,7 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     validate_execution_id,
 )
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.fastapi_core.context import RequestContext, get_request_context
 from intergrax.runtime.execution.facade import Execution as ExecutionFacade
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.strategy import ExecutionStrategy, StrategyResolver
@@ -33,11 +34,11 @@ from tests.fixtures.harness_host_task_execution import (
 from governed_contractor_application.host.environment_profile import (
     build_governed_contractor_environment_profile,
 )
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.serving.fastapi_router import GovernedContractorRunService
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
+from governed_contractor_application.serving.fastapi_router import (
+    GovernedContractorRunService,
+    GovernedContractorServingConfig,
+    mount_governed_contractor_routes,
 )
 
 pytestmark = [pytest.mark.unit]
@@ -45,12 +46,25 @@ pytestmark = [pytest.mark.unit]
 _PREFIX = "/v1/governed_contractor"
 
 
+def _http_ctx() -> RequestContext:
+    return RequestContext(
+        request_id="req-canonical",
+        path=f"{_PREFIX}/run",
+        method="POST",
+        tenant_id="tenant-canonical",
+        user_id="user-canonical",
+        auth=None,
+    )
+
+
 def _build_service(nexus_loop: NexusLoop) -> GovernedContractorRunService:
     env = build_governed_contractor_environment_profile(GovernedContractorBackendSettings.from_env())
     host_execution = build_harness_environment_host_task_execution(nexus_loop, env)
-    return GovernedContractorRunService.from_host_execution(
-        host_execution,
-        default_agent_id="external_contractor_adapter",
+    return GovernedContractorRunService.from_config(
+        GovernedContractorServingConfig(
+            host_execution=host_execution,
+            default_agent_id="external_contractor_adapter",
+        )
     )
 
 
@@ -113,7 +127,8 @@ async def test_governed_contractor_root_uses_canonical_execution_facade() -> Non
                 GovernedContractorRunRequestV1(
                     message="facade proof",
                     capability="external_contractor.adapt",
-                )
+                ),
+                _http_ctx(),
             )
 
     assert facade_calls == 1
@@ -125,12 +140,17 @@ async def test_governed_contractor_root_uses_canonical_execution_facade() -> Non
 
 def test_governed_contractor_http_root_uses_canonical_execution_facade(
     _stub_host_llm: None,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv(
-        "INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET",
-        "unit-test-diagnostic-problem-list-cursor-secret",
+    # Mounts the product HTTP routes only; production admission has its own strict tests.
+    registry = AgentRegistry()
+    env = build_governed_contractor_environment_profile(GovernedContractorBackendSettings.from_env())
+    app = FastAPI()
+    mount_governed_contractor_routes(
+        app,
+        host_execution=build_harness_environment_host_task_execution(NexusLoop(registry, production_mode=False), env),
+        registry=registry,
     )
+    app.dependency_overrides[get_request_context] = _http_ctx
     facade_calls = 0
     original_execute = ExecutionFacade.execute
 
@@ -151,15 +171,9 @@ def test_governed_contractor_http_root_uses_canonical_execution_facade(
                 authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
             ),
         ):
-            client = TestClient(
-                create_governed_contractor_backend_app(
-                    registry_projection=build_governed_contractor_test_registry_projection(),
-                    document_store=InMemoryDocumentStore(),
-                )
-            )
-            response = client.post(
+            response = TestClient(app).post(
                 f"{_PREFIX}/run",
-                json={"tenant_id": "tenant-1", "message": "hello", "capability": "external_contractor.adapt"},
+                json={"message": "hello", "capability": "external_contractor.adapt"},
             )
 
     assert response.status_code == 200
@@ -190,7 +204,8 @@ async def test_governed_contractor_adapt_does_not_root_call_nexus_handle_task() 
             GovernedContractorRunRequestV1(
                 message="adapt proof",
                 capability="external_contractor.adapt",
-            )
+            ),
+            _http_ctx(),
         )
 
     nexus_loop.handle_task.assert_not_called()
@@ -224,7 +239,8 @@ async def test_governed_contractor_adapt_reaches_strategy_router_with_agentic_ca
             GovernedContractorRunRequestV1(
                 message="strategy proof",
                 capability="external_contractor.adapt",
-            )
+            ),
+            _http_ctx(),
         )
 
     assert captured["strategy"] is ExecutionStrategy.AGENTIC
@@ -262,7 +278,8 @@ async def test_governed_contractor_root_execution_id_is_platform_owned() -> None
                 message="identity proof",
                 capability="external_contractor.adapt",
                 metadata={"execution_id": caller_execution_id},
-            )
+            ),
+            _http_ctx(),
         )
 
     active_execution_id = observed["execution_id"]
@@ -307,7 +324,8 @@ async def test_governed_contractor_request_produces_single_root_execution_invoca
                 GovernedContractorRunRequestV1(
                     message="single root",
                     capability="external_contractor.adapt",
-                )
+                ),
+                _http_ctx(),
             )
 
     assert facade_calls == 1

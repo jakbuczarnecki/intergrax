@@ -29,6 +29,7 @@ from intergrax.llm_adapters._shared.call_config import LLMCallConfig
 from intergrax.llm_adapters._shared.resilience import reset_provider_resilience
 from intergrax.llm_adapters.contracts.capabilities import LLMCapabilityMismatchError
 from intergrax.llm_adapters.contracts.stream_event import LLMStreamEventKind
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -306,8 +307,8 @@ def _gemini(stream: bool) -> tuple[Any, Callable[[], float | None]]:
 
     def forwarded() -> float | None:
         config = method.call_args.kwargs.get("config")
-        options = getattr(config, "http_options", None)
-        millis = getattr(options, "timeout", None)
+        options = optional(config, "http_options", None)
+        millis = optional(options, "timeout", None)
         return None if millis is None else millis / 1000.0
 
     return adapter, forwarded

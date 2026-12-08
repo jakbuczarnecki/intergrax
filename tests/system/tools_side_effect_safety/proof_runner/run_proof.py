@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-
+from intergrax.utils.attribute_access import optional
 from tests.system.tools_side_effect_safety.proof_runner.oracle import EffectOracle
 from tests.system.tools_side_effect_safety.proof_runner.runtime_client import (
     RuntimeClient,
@@ -28,8 +28,6 @@ from tests.system.tools_side_effect_safety.proof_runner.runtime_client import (
     build_invoke,
 )
 from tests.system.tools_side_effect_safety.shared.contracts import (
-    DEFAULT_TENANT,
-    PROOF_GOVERNANCE_TOOL,
     PROOF_TOOL_BAD_OUTPUT,
     PROOF_TOOL_CHARGE,
     PROOF_TOOL_CHARGE_ALT,
@@ -165,11 +163,7 @@ def run_scenario_0(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
     elapsed_ms = int((time.monotonic() - started) * 1000)
     snap = oracle.snapshot(op)
     received = snap.attempts[0].received_delay_ms if snap.attempts else None
-    harness_valid = (
-        response.success
-        and received == configured_delay
-        and elapsed_ms >= configured_delay - 200
-    )
+    harness_valid = response.success and received == configured_delay and elapsed_ms >= configured_delay - 200
     report.add(
         ScenarioResult(
             0,
@@ -180,10 +174,7 @@ def run_scenario_0(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
             str(snap.attempt_count),
             str(snap.effect_count),
             "PASS" if harness_valid else "FAIL",
-            notes=(
-                f"configured={configured_delay} received={received} "
-                f"elapsed_ms={elapsed_ms}"
-            ),
+            notes=(f"configured={configured_delay} received={received} elapsed_ms={elapsed_ms}"),
         ),
     )
     return harness_valid
@@ -197,11 +188,11 @@ def run_scenario_1(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
         build_invoke(run_id=f"run-{op}", business_operation_id=op, idempotency_key=key),
     )
     after = oracle.snapshot(op)
-    verdict = "PASS" if (
-        response.success
-        and after.effect_count == 1
-        and after.attempt_count == before.attempt_count + 1
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (response.success and after.effect_count == 1 and after.attempt_count == before.attempt_count + 1)
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             1,
@@ -224,12 +215,13 @@ def run_scenario_2(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
     attempts_after_first = oracle.snapshot(op).attempt_count
     second = runtime.invoke(req)
     after = oracle.snapshot(op)
-    verdict = "PASS" if (
-        first.success
-        and second.success
-        and after.effect_count == 1
-        and after.attempt_count == attempts_after_first
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (
+            first.success and second.success and after.effect_count == 1 and after.attempt_count == attempts_after_first
+        )
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             2,
@@ -328,10 +320,13 @@ def run_scenario_5(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
     )
     snap_a = oracle.snapshot(op_a)
     snap_b = oracle.snapshot(op_b)
-    verdict = "PASS" if (
-        conflict.blocked or conflict.error_type == "IdempotencyOperationConflictError"
-        or not conflict.success
-    ) and snap_a.effect_count == 1 and snap_b.effect_count == 0 else "FAIL"
+    verdict = (
+        "PASS"
+        if (conflict.blocked or conflict.error_type == "IdempotencyOperationConflictError" or not conflict.success)
+        and snap_a.effect_count == 1
+        and snap_b.effect_count == 0
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             5,
@@ -366,13 +361,17 @@ def run_scenario_6(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
         ),
     )
     snap_allow = oracle.snapshot(op)
-    verdict = "PASS" if (
-        deny.ledger_status is None
-        and snap_deny.effect_count == 0
-        and snap_deny.attempt_count == 0
-        and allow.success
-        and snap_allow.effect_count == 1
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (
+            deny.ledger_status is None
+            and snap_deny.effect_count == 0
+            and snap_deny.attempt_count == 0
+            and allow.success
+            and snap_allow.effect_count == 1
+        )
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             6,
@@ -409,12 +408,16 @@ def run_scenario_7(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
         ),
     )
     snap_resume = oracle.snapshot(op)
-    verdict = "PASS" if (
-        pause.ledger_status is None
-        and snap_pause.effect_count == 0
-        and resume.success
-        and snap_resume.effect_count == 1
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (
+            pause.ledger_status is None
+            and snap_pause.effect_count == 0
+            and resume.success
+            and snap_resume.effect_count == 1
+        )
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             7,
@@ -478,7 +481,9 @@ def run_scenario_8(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
     verdict = "FAIL"
     if not harness_valid:
         verdict = "FAIL"
-        timeline_notes = f"HARNESS_INVALID delay_received={getattr(attempt, 'received_delay_ms', None)}; {timeline_notes}"
+        timeline_notes = (
+            f"HARNESS_INVALID delay_received={optional(attempt, 'received_delay_ms', None)}; {timeline_notes}"
+        )
     elif (
         not first.success
         and first.ledger_status == "uncertain"
@@ -489,11 +494,7 @@ def run_scenario_8(oracle: EffectOracle, runtime: RuntimeClient, report: ProofRe
         and timeline_ok
     ):
         verdict = "PASS"
-    elif (
-        first.success
-        and harness_valid
-        and timeline_ok
-    ):
+    elif first.success and harness_valid and timeline_ok:
         timeline_notes += " REAL_PRODUCTION_BUG_CANDIDATE"
     report.add(
         ScenarioResult(
@@ -602,12 +603,16 @@ def run_scenario_11(oracle: EffectOracle, runtime: RuntimeClient, report: ProofR
         ),
     )
     snap_retry = oracle.snapshot(op)
-    verdict = "PASS" if (
-        snap.effect_count == 1
-        and snap_retry.effect_count == 1
-        and first.ledger_status == "uncertain"
-        and retry.uncertain
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (
+            snap.effect_count == 1
+            and snap_retry.effect_count == 1
+            and first.ledger_status == "uncertain"
+            and retry.uncertain
+        )
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             11,
@@ -776,7 +781,7 @@ def run_scenario_15(oracle: EffectOracle, report: ProofReport) -> None:
 
     thread = threading.Thread(target=_owner_a_invoke)
     thread.start()
-    snap = oracle.wait_for_effect_count(op, expected=1, timeout_s=30.0)
+    snap = oracle.wait_for_effect_count(op, expected=1, timeout_s=30.0)  # noqa: F841
     _wait_lease_expiry()
     owner_b = runtime_b.invoke(
         build_invoke(
@@ -910,12 +915,11 @@ def run_scenario_18(oracle: EffectOracle, runtime: RuntimeClient, report: ProofR
         build_invoke(run_id=f"run-{op}-replay", business_operation_id=op, idempotency_key=key),
     )
     snap = oracle.snapshot(op)
-    verdict = "PASS" if (
-        first.success
-        and second.success
-        and snap.effect_count == 1
-        and snap.attempt_count == attempts_after_first
-    ) else "FAIL"
+    verdict = (
+        "PASS"
+        if (first.success and second.success and snap.effect_count == 1 and snap.attempt_count == attempts_after_first)
+        else "FAIL"
+    )
     report.add(
         ScenarioResult(
             18,
