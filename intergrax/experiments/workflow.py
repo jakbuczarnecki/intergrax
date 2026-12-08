@@ -39,6 +39,7 @@ from intergrax.runtime.persistence.sqlite_composition import (
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from intergrax.utils import attribute_access
 
 
 def ensure_repo_root_on_path(start: Path | None = None) -> Path:
@@ -249,7 +250,7 @@ class ExperimentSession:
             updated = self._experiment_store_link_run(authoritative.experiment_id, run_id)
 
         trace_count = 0
-        trace_emitter = getattr(loop, "trace_emitter", None)
+        trace_emitter = attribute_access.optional(loop, "trace_emitter", None)
         if trace_emitter is not None:
             trace_count = len(trace_emitter.events)
 

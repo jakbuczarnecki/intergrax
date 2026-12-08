@@ -25,6 +25,7 @@ from intergrax.runtime.governance.execution_guard import (
 from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
+from intergrax.utils import attribute_access
 
 
 class ProductionGovernanceCompositionError(ValueError):
@@ -76,7 +77,7 @@ class BundleBoundGovernanceService(GovernanceService):
 def _require_callable(component: object, name: str, label: str) -> None:
     if component is None:
         raise ProductionGovernanceCompositionError(f"{label} is required")
-    if not callable(getattr(component, name, None)):
+    if not callable(attribute_access.optional(component, name, None)):
         raise ProductionGovernanceCompositionError(f"{label} must provide callable {name}()")
 
 

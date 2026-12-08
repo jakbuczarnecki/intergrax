@@ -72,6 +72,7 @@ from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, Activ
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_state import task_state_requires_authoritative_exposure
 from intergrax.tools.registry.runtime import ToolRegistry
+from intergrax.utils import attribute_access
 
 _METADATA_STEP_ID = "mcp_catalog_invoke_step_id"
 _METADATA_AGENT_ID = "mcp_catalog_invoke_agent_id"
@@ -235,7 +236,7 @@ def _assert_invoker_agent_scope(
     resolved_agent_id: str,
 ) -> None:
     invoker = composition.catalog_invoker
-    configured = getattr(invoker, "caller_agent_id", None)
+    configured = attribute_access.optional(invoker, "caller_agent_id", None)
     if configured is None:
         return
     configured_agent = str(configured).strip()
@@ -284,7 +285,7 @@ def _in_process_parent_matches_binding(
 
 
 def _parse_tool_input(contract: object, input_payload: dict[str, Any] | None) -> BaseModel:
-    schema = getattr(contract, "input_schema", None)
+    schema = attribute_access.optional(contract, "input_schema", None)
     if schema is None or not isinstance(schema, type) or not issubclass(schema, BaseModel):
         raise _tool_error("invalid_tool_contract", "catalog tool input_schema missing")
     try:
@@ -385,7 +386,7 @@ async def execute_mcp_catalog_tool_invocation(
         step_id=resolved_step,
     )
 
-    side_effects = bool(getattr(contract, "side_effects", False))
+    side_effects = bool(attribute_access.optional(contract, "side_effects", False))
     work = CatalogToolChildInvokeWork(
         invoke_request=invoke_request,
         governed_task=binding.task,

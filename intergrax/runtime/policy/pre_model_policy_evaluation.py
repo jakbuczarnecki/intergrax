@@ -31,7 +31,6 @@ from intergrax.contracts.execution_identity import (
     peek_active_execution_identity,
     peek_active_execution_task_id,
     require_active_execution_id,
-
 )
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernedExecutionEvaluationPoint,
@@ -53,6 +52,7 @@ from intergrax.runtime.policy.pre_model_policy_evaluate import (
     PreModelPolicyBlockedError,
     evaluate_pre_model_policy,
 )
+from intergrax.utils import attribute_access
 
 _PRE_MODEL_EFFECTIVE_ALLOW_ACTIONS = frozenset({PolicyAction.ALLOW})
 _PRE_MODEL_EFFECTIVE_BLOCKED_ACTIONS = frozenset(
@@ -171,7 +171,7 @@ def enforce_pre_model_before_structured_inference(
     principal_id = identity.principal_id
 
     message_count = len(messages)
-    model_id = getattr(adapter, "model", "") or ""
+    model_id = attribute_access.optional(adapter, "model", "") or ""
     if not isinstance(model_id, str):
         model_id = str(model_id)
 
@@ -190,9 +190,7 @@ def enforce_pre_model_before_structured_inference(
             "tenant_id": tenant_id,
             "message_count": message_count,
             "model_id": model_id,
-            "inference_profile_id": (
-                str(inference_profile_id) if inference_profile_id is not None else ""
-            ),
+            "inference_profile_id": (str(inference_profile_id) if inference_profile_id is not None else ""),
             "policy_action": decision.action.value,
             "policy_rule_id": decision.policy_rule_id,
         }
@@ -206,7 +204,7 @@ def enforce_pre_model_before_structured_inference(
         decision=decision,
         request_digest=digest,
         idempotency_key=idempotency_key,
-        model_scope=model_id.strip() or getattr(adapter, "provider", "") or "",
+        model_scope=model_id.strip() or attribute_access.optional(adapter, "provider", "") or "",
         inference_profile_id=inference_profile_id,
     )
 

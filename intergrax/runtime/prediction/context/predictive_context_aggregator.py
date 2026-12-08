@@ -24,6 +24,7 @@ from intergrax.contracts.predictive import (
     PredictiveScope,
 )
 from intergrax.contracts.predictive.provenance import PredictiveContextProvenance
+from intergrax.utils import attribute_access
 
 
 def _concat(*parts: tuple) -> tuple:
@@ -37,18 +38,10 @@ def _merge_history(
     fragments: tuple[PredictiveContextProviderFragment, ...],
 ) -> PredictiveContextHistory:
     return PredictiveContextHistory(
-        execution_patterns=_concat(
-            *(f.history.execution_patterns for f in fragments if f.history is not None)
-        ),
-        failure_patterns=_concat(
-            *(f.history.failure_patterns for f in fragments if f.history is not None)
-        ),
-        retry_patterns=_concat(
-            *(f.history.retry_patterns for f in fragments if f.history is not None)
-        ),
-        latency_patterns=_concat(
-            *(f.history.latency_patterns for f in fragments if f.history is not None)
-        ),
+        execution_patterns=_concat(*(f.history.execution_patterns for f in fragments if f.history is not None)),
+        failure_patterns=_concat(*(f.history.failure_patterns for f in fragments if f.history is not None)),
+        retry_patterns=_concat(*(f.history.retry_patterns for f in fragments if f.history is not None)),
+        latency_patterns=_concat(*(f.history.latency_patterns for f in fragments if f.history is not None)),
     )
 
 
@@ -56,15 +49,9 @@ def _merge_performance(
     fragments: tuple[PredictiveContextProviderFragment, ...],
 ) -> PredictiveContextPerformance:
     return PredictiveContextPerformance(
-        latency_series=_concat(
-            *(f.performance.latency_series for f in fragments if f.performance is not None)
-        ),
-        throughput_series=_concat(
-            *(f.performance.throughput_series for f in fragments if f.performance is not None)
-        ),
-        resource_signals=_concat(
-            *(f.performance.resource_signals for f in fragments if f.performance is not None)
-        ),
+        latency_series=_concat(*(f.performance.latency_series for f in fragments if f.performance is not None)),
+        throughput_series=_concat(*(f.performance.throughput_series for f in fragments if f.performance is not None)),
+        resource_signals=_concat(*(f.performance.resource_signals for f in fragments if f.performance is not None)),
     )
 
 
@@ -72,15 +59,11 @@ def _merge_diagnostic(
     fragments: tuple[PredictiveContextProviderFragment, ...],
 ) -> PredictiveContextDiagnostic:
     return PredictiveContextDiagnostic(
-        previous_findings=_concat(
-            *(f.diagnostic.previous_findings for f in fragments if f.diagnostic is not None)
-        ),
+        previous_findings=_concat(*(f.diagnostic.previous_findings for f in fragments if f.diagnostic is not None)),
         previous_risk_signals=_concat(
             *(f.diagnostic.previous_risk_signals for f in fragments if f.diagnostic is not None)
         ),
-        historical_problems=_concat(
-            *(f.diagnostic.historical_problems for f in fragments if f.diagnostic is not None)
-        ),
+        historical_problems=_concat(*(f.diagnostic.historical_problems for f in fragments if f.diagnostic is not None)),
     )
 
 
@@ -207,7 +190,7 @@ class PredictiveContextAggregator:
             if fragment.status is PredictiveContextProviderStatus.SUCCESS:
                 prov = fragment.provenance
                 if prov is None:
-                    version = getattr(provider, "provider_version", "unknown")
+                    version = attribute_access.optional(provider, "provider_version", "unknown")
                     prov = PredictiveContextProvenance(
                         source=provider.provider_id,
                         version=version,
@@ -219,11 +202,7 @@ class PredictiveContextAggregator:
             decision_history.extend(fragment.decision_history)
             lineage_patterns.extend(fragment.lineage_patterns)
 
-        success_fragments = tuple(
-            f
-            for f in fragments
-            if f.status is PredictiveContextProviderStatus.SUCCESS
-        )
+        success_fragments = tuple(f for f in fragments if f.status is PredictiveContextProviderStatus.SUCCESS)
         history = _merge_history(success_fragments)
         performance = _merge_performance(success_fragments)
         diagnostic = _merge_diagnostic(success_fragments)

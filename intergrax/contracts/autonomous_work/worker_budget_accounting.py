@@ -30,11 +30,12 @@ from intergrax.contracts.autonomous_work.profile_reference import (
     BudgetProfileRef,
     validate_budget_profile_ref,
 )
+from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_identity import (
     ExecutionId,
     validate_execution_id,
 )
-from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
+from intergrax.utils import attribute_access
 
 
 class WorkerAccountingWindowKind(StrEnum):
@@ -98,7 +99,7 @@ class WorkerBudgetPolicy:
             "daily_codecraft_execution_limit",
             "daily_proactive_evaluation_limit",
         ):
-            value = getattr(self, field_name)
+            value = attribute_access.optional(self, field_name)
             if value is not None:
                 require_non_negative_int(value, label=field_name)
 

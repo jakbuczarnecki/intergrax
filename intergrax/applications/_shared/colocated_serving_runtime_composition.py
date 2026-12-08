@@ -48,6 +48,7 @@ from intergrax.applications._shared.serving_runtime_handoff import (
     authorize_colocated_serving_execution_after_activation,
     establish_serving_runtime_handoff,
 )
+from intergrax.utils import attribute_access
 
 
 class ColocatedServingAdmissionTopologyError(ValueError):
@@ -72,8 +73,8 @@ class ColocatedServingDrainCapable(Protocol):
 def _require_colocated_serving_drain_capable(
     deployment_adapter: RuntimeDeploymentAdapter,
 ) -> ColocatedServingDrainCapable:
-    begin_drain = getattr(deployment_adapter, "begin_drain", None)
-    begin_bound = getattr(deployment_adapter, "begin_drain_for_bound_serving_unit", None)
+    begin_drain = attribute_access.optional(deployment_adapter, "begin_drain", None)
+    begin_bound = attribute_access.optional(deployment_adapter, "begin_drain_for_bound_serving_unit", None)
     if not callable(begin_drain) or not callable(begin_bound):
         raise ColocatedServingAdmissionTopologyError(
             "colocated serving drain requires begin_drain and begin_drain_for_bound_serving_unit",

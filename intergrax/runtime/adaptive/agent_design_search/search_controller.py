@@ -82,6 +82,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     AgentDesignStrategy,
     ExplainingAgentDesignStrategy,
 )
+from intergrax.utils import attribute_access
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,7 +98,7 @@ def _binding_rejection_detail(reason: str | None, rule_ids: tuple[str, ...]) -> 
 
 
 def _reservation_refusal(exc: Exception) -> str:
-    refusal = getattr(exc, "refusal", None)
+    refusal = attribute_access.optional(exc, "refusal", None)
     return str(refusal.value) if isinstance(refusal, AdasBudgetRefusal) else type(exc).__name__
 
 

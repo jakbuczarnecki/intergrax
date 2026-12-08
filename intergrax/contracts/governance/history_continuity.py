@@ -15,6 +15,8 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from intergrax.utils import attribute_access
+
 _NON_BLANK = Field(min_length=1)
 
 
@@ -298,34 +300,32 @@ def history_continuity_activation_is_admitted(activation: object) -> bool:
 
     if type(activation) is not HistoryContinuityActivation:
         return False
-    if getattr(activation, "enabled", None) is not True:
+    if attribute_access.optional(activation, "enabled", None) is not True:
         return False
-    if getattr(activation, "adapter", None) is not HistoryContinuityAdapterKind.LOCAL_DETERMINISTIC:
+    if attribute_access.optional(activation, "adapter", None) is not HistoryContinuityAdapterKind.LOCAL_DETERMINISTIC:
         return False
-    if not _present_identifier(getattr(activation, "application_id", None)):
+    if not _present_identifier(attribute_access.optional(activation, "application_id", None)):
         return False
-    if not _present_identifier(getattr(activation, "environment_id", None)):
+    if not _present_identifier(attribute_access.optional(activation, "environment_id", None)):
         return False
-    if not _retention_shape_holds(getattr(activation, "retention", None)):
+    if not _retention_shape_holds(attribute_access.optional(activation, "retention", None)):
         return False
-    policy = getattr(activation, "policy", None)
+    policy = attribute_access.optional(activation, "policy", None)
     if type(policy) is not HistoryContinuityActivationPolicy:
         return False
     if policy.history_scope is not HistoryContinuityHistoryScope.ENVIRONMENT:
         return False
-    if policy.runtime_credential_mode is not (
-        HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL
-    ):
+    if policy.runtime_credential_mode is not (HistoryContinuityRuntimeCredentialMode.LOCAL_NO_RUNTIME_CREDENTIAL):
         return False
-    administrators = getattr(policy, "administrators", None)
+    administrators = attribute_access.optional(policy, "administrators", None)
     if type(administrators) is not HistoryContinuityAdministrativeIdentities:
         return False
     if not administrator_identities_are_independent(
-        getattr(administrators, "primary_administrator_id", None),
-        getattr(administrators, "witness_administrator_id", None),
+        attribute_access.optional(administrators, "primary_administrator_id", None),
+        attribute_access.optional(administrators, "witness_administrator_id", None),
     ):
         return False
-    return separated_capabilities_are_exact(getattr(policy, "separated_capabilities", None))
+    return separated_capabilities_are_exact(attribute_access.optional(policy, "separated_capabilities", None))
 
 
 class ContinuityScope(BaseModel):

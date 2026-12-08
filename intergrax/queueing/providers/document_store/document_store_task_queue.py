@@ -71,6 +71,7 @@ from intergrax.runtime.events.queue_lifecycle import record_queue_lifecycle_even
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.execution_terminal.persistence import validate_terminal_run_id_consistency
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.utils import attribute_access
 
 DOCUMENT_STORE_TASK_QUEUE_PROVIDER = "document_store"
 _PARTITION_PREFIX = "intergrax.task_queue.v1"
@@ -181,14 +182,14 @@ def _assert_identity_authority_between(
             raise TaskDeliveryMismatchError("claimed identity does not match authoritative row identity")
         return
     for field in ("task_id", "run_id", "attempt_id", "execution_id"):
-        stored_value = getattr(stored, field)
+        stored_value = attribute_access.optional(stored, field)
         if stored_value is None:
             continue
-        if getattr(claimed_identity, field) != stored_value:
+        if attribute_access.optional(claimed_identity, field) != stored_value:
             raise TaskDeliveryMismatchError("claimed identity does not match partial row identity")
     for field in ("principal_id", "trace_id"):
-        stored_value = getattr(stored, field)
-        claimed_value = getattr(claimed_identity, field)
+        stored_value = attribute_access.optional(stored, field)
+        claimed_value = attribute_access.optional(claimed_identity, field)
         if stored_value is None and claimed_value is not None:
             raise TaskDeliveryMismatchError("claimed identity injects optional field absent on row")
         if stored_value is not None and claimed_value != stored_value:
@@ -213,8 +214,8 @@ def _assert_delivery_matches_row(
         return
     row_identity = TaskExecutionIdentity.from_dict(raw_identity)
     for field in ("task_id", "run_id", "attempt_id", "execution_id"):
-        delivered = getattr(identity, field, None)
-        stored = getattr(row_identity, field, None)
+        delivered = attribute_access.optional(identity, field, None)
+        stored = attribute_access.optional(row_identity, field, None)
         if delivered is not None and stored is not None and delivered != stored:
             raise TaskDeliveryMismatchError(
                 f"delivery identity field {field} does not match stored row",

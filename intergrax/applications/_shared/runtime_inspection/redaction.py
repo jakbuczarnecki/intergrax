@@ -27,6 +27,7 @@ from intergrax.applications.contracts.runtime_inspection.safe_views import (
     SafeProfileLayerView,
     SafeProfileResolutionView,
 )
+from intergrax.utils import attribute_access
 
 _EMBEDDED_SECRET_MARKERS: frozenset[str] = frozenset(
     {
@@ -44,10 +45,7 @@ _KEY_VALUE_SECRET_PATTERN = re.compile(
 
 def _redact_mapping(path: str, value: object) -> object:
     if isinstance(value, dict):
-        return {
-            key: _redact_mapping(f"{path}.{key}" if path else key, item)
-            for key, item in sorted(value.items())
-        }
+        return {key: _redact_mapping(f"{path}.{key}" if path else key, item) for key, item in sorted(value.items())}
     if isinstance(value, list):
         return [_redact_mapping(f"{path}[{index}]", item) for index, item in enumerate(value)]
     encoded = encode_provenance_value(path, value)
@@ -132,9 +130,9 @@ def _safe_warning(warning: ProfileResolutionWarning) -> ProfileResolutionWarning
 
 def safe_profile_layer_view(layer: object) -> SafeProfileLayerView:
     """Build serialized layer view with redacted delta payload."""
-    layer_enum = getattr(layer, "layer")
-    revision = getattr(layer, "revision", None)
-    delta = getattr(layer, "delta", None)
+    layer_enum = attribute_access.optional(layer, "layer")
+    revision = attribute_access.optional(layer, "revision", None)
+    delta = attribute_access.optional(layer, "delta", None)
     redacted_delta: dict[str, Any] | None = None
     if delta is not None:
         dumped = delta.model_dump(mode="json")

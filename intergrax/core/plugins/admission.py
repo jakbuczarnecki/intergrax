@@ -15,6 +15,7 @@ from intergrax.core.distribution.package_identity import normalize_distribution_
 from intergrax.core.plugins.discovery import EntryPointLoadResult, EntryPointSpec
 from intergrax.core.plugins.installed_digest import InstalledDistributionDigestError as InstalledDistributionDigestError
 from intergrax.core.plugins.installed_digest import installed_tree_digest as installed_tree_digest
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from intergrax.agent_distribution.catalog import CatalogSourceIdentity
@@ -374,7 +375,7 @@ class PluginProvenanceAdmission:
                 )
             )
         except (AgentPackageAttestationError, ValueError) as exc:
-            code = getattr(exc, "reason_code", None) or "attestation_invalid"
+            code = attribute_access.optional(exc, "reason_code", None) or "attestation_invalid"
             return self._reject(
                 spec,
                 PluginAdmissionReasonCode.PLUGIN_PROVENANCE_INVALID,

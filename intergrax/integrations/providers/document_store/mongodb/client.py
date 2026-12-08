@@ -33,6 +33,7 @@ from intergrax.integrations.contracts.partition_atomic_document_store import (
     validate_partition_atomic_batch,
 )
 from intergrax.integrations.providers.document_store.mongodb.config import MongoDBIntegrationConfig
+from intergrax.utils import attribute_access
 
 
 class PartitionAtomicBatchConflictError(RuntimeError):
@@ -321,13 +322,13 @@ class MongoCollectionClient:
             return False
         operation_failure, pymongo_error = error_types
         if isinstance(exc, operation_failure):
-            labels = getattr(exc, "details", {}) or {}
-            error_labels = labels.get("errorLabels") or getattr(exc, "_error_labels", ())
+            labels = attribute_access.optional(exc, "details", {}) or {}
+            error_labels = labels.get("errorLabels") or attribute_access.optional(exc, "_error_labels", ())
             if "TransientTransactionError" in error_labels:
                 return True
             if "UnknownTransactionCommitResult" in error_labels:
                 return True
-            return int(getattr(exc, "code", 0)) in {112, 251}
+            return int(attribute_access.optional(exc, "code", 0)) in {112, 251}
         return isinstance(exc, pymongo_error)
 
     def _put_if_absent_in_session(

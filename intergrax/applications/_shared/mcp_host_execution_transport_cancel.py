@@ -29,6 +29,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -254,7 +255,7 @@ def resolve_mcp_task_control_mutation_boundary_from_request(
         request = _starlette_request_from_fastmcp()
     if request is None:
         return None
-    return getattr(request.app.state, "task_control_mutation_boundary", None)
+    return attribute_access.optional(request.app.state, "task_control_mutation_boundary", None)
 
 
 async def _client_disconnected(request: Request | None) -> bool:

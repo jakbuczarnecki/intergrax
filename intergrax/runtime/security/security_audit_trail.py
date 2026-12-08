@@ -34,6 +34,7 @@ from intergrax.core.security import secret_safety
 from intergrax.runtime.events.evidence_persistence_adapter import as_evidence_persistence_port
 from intergrax.runtime.events.payload_registry import register_payload_schema
 from intergrax.runtime.events.payloads.base import RuntimeEventPayload
+from intergrax.utils import attribute_access
 
 #: ``prev_digest`` of the first entry of a tenant's chain (EX-D6-01, F-D6-02).
 SECURITY_AUDIT_CHAIN_GENESIS = "sha256:" + "0" * 64
@@ -379,7 +380,7 @@ class EvidencePlaneSecurityAuditTrail:
     def _iter_stream(self, tenant: str, after: ExecutionEventPosition | None) -> list[PositionedRuntimeEvent]:
         """Every stored event of the tenant's stream after ``after``, oldest first (paged)."""
         run_id = _tenant_stream(tenant).run_id
-        if not callable(getattr(self._evidence, "list_positioned_for_run", None)):
+        if not callable(attribute_access.optional(self._evidence, "list_positioned_for_run", None)):
             raise AuditTrailPaginationError(
                 tenant,
                 "port cannot read audit stream without list_positioned_for_run",

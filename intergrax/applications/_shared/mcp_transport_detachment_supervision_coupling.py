@@ -15,6 +15,7 @@ from intergrax.contracts.root_execution_transport_detachment_supervision import 
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
     _DEFAULT_SHUTDOWN_DRAIN_S,
 )
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -49,7 +50,7 @@ def resolve_transport_detachment_supervision_from_request(
         request = _starlette_request_from_fastmcp()
     if request is None:
         return None
-    return getattr(
+    return attribute_access.optional(
         request.app.state,
         "root_execution_transport_detachment_supervision",
         None,

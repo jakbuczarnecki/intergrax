@@ -16,6 +16,8 @@ import ipaddress
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from intergrax.utils import attribute_access
+
 if TYPE_CHECKING:
     from starlette.requests import Request
 
@@ -46,8 +48,8 @@ def is_loopback_client(request: Request | None) -> bool:
     """True for in-process calls (no HTTP request) and loopback HTTP clients."""
     if request is None:
         return True
-    client = getattr(request, "client", None)
-    host = getattr(client, "host", None)
+    client = attribute_access.optional(request, "client", None)
+    host = attribute_access.optional(client, "host", None)
     if not host:
         return False
     host = str(host).strip().lower()

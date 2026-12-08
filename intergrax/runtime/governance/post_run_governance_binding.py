@@ -44,6 +44,7 @@ from intergrax.runtime.task.task_contract import TaskResultSummary, TaskValidati
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from intergrax.utils import attribute_access
 
 # Replay steps carry no LLM or tool calls, so these rules would be judged on empty data.
 _UNSUPPORTED_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls")
@@ -98,14 +99,18 @@ class PostRunGovernanceBinding:
     replay_policy_config: ExecutionPolicyConfig
 
     def __post_init__(self) -> None:
-        if not callable(getattr(self.governance_service, "evaluate", None)):
+        if not callable(attribute_access.optional(self.governance_service, "evaluate", None)):
             raise PostRunGovernanceBindingError("governance_service must provide evaluate()")
-        if not callable(getattr(self.run_record_store, "save", None)):
+        if not callable(attribute_access.optional(self.run_record_store, "save", None)):
             raise PostRunGovernanceBindingError("run_record_store must provide save()")
         # Exact type: a subclass could add step or artifact rules this binding cannot judge.
         if type(self.replay_policy_config) is not ExecutionPolicyConfig:
             raise PostRunGovernanceBindingError("replay_policy_config must be ExecutionPolicyConfig")
-        unsupported = [name for name in _UNSUPPORTED_RULES if getattr(self.replay_policy_config, name) is not None]
+        unsupported = [
+            name
+            for name in _UNSUPPORTED_RULES
+            if attribute_access.optional(self.replay_policy_config, name) is not None
+        ]
         if unsupported:
             raise PostRunGovernanceBindingError(
                 f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"

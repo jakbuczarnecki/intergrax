@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from intergrax.runtime.human.models import HumanDecisionRecord
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceValidationError
+from intergrax.utils import attribute_access
 
 __all__ = ["validate_human_decision_for_persistence"]
 
@@ -23,8 +24,8 @@ def validate_human_decision_for_persistence(
     if not isinstance(record, HumanDecisionRecord):
         raise HumanDecisionPersistenceValidationError(
             "human decision record must be HumanDecisionRecord",
-            decision_id=getattr(record, "decision_id", ""),
-            tenant_id=getattr(record, "tenant_id", ""),
+            decision_id=attribute_access.optional(record, "decision_id", ""),
+            tenant_id=attribute_access.optional(record, "tenant_id", ""),
         )
     decision_id = str(record.decision_id or "").strip()
     if not decision_id:

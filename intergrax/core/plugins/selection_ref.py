@@ -36,11 +36,7 @@ def unresolved_entry_point_spec(ref: PlatformPluginSelectionRef) -> EntryPointSp
     )
 
 
-setattr(
-    PlatformPluginSelectionRef,
-    "unresolved_entry_point_spec",
-    lambda self: unresolved_entry_point_spec(self),
-)
+PlatformPluginSelectionRef.unresolved_entry_point_spec = lambda self: unresolved_entry_point_spec(self)  # type: ignore[attr-defined]
 
 __all__ = [
     "PlatformPluginSelectionRef",

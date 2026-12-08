@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from intergrax.utils import attribute_access
+
 if TYPE_CHECKING:
-    from intergrax.agents.authoring.base import IntergraxAgent
-    from intergrax.agents.authoring.decorators import step as step_decorator
+    from intergrax.agents.authoring.base import IntergraxAgent  # noqa: F401
+    from intergrax.agents.authoring.decorators import step as step_decorator  # noqa: F401
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "IntergraxAgent": ("intergrax.agents.authoring.base", "IntergraxAgent"),
@@ -36,6 +38,6 @@ def __getattr__(name: str) -> object:
     import importlib
 
     module = importlib.import_module(module_path)
-    value = getattr(module, attr)
+    value = attribute_access.optional(module, attr)
     globals()[name] = value
     return value

@@ -28,6 +28,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionEvidenceKind,
     PromotionStage,
 )
+from intergrax.utils import attribute_access
 
 _MANDATORY_ATTESTATIONS: dict[PromotionStage, tuple[PromotionEvidenceKind, ...]] = {
     PromotionStage.SHADOW: (PromotionEvidenceKind.SECURITY_ADVERSARIAL,),
@@ -84,7 +85,7 @@ def _bundle_gaps(bundle: AgentCandidateEvidenceBundle) -> list[str]:
         "candidate_scenario_outputs",
         "cost_report",
     ):
-        if getattr(bundle, name) is None:
+        if attribute_access.optional(bundle, name) is None:
             gaps.append(name)
     evaluation = bundle.evaluation_result
     if evaluation is None or not evaluation.passed:

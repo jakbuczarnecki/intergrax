@@ -57,6 +57,7 @@ from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskR
 from intergrax.queueing.worker.registry import (
     mark_background_task_without_external_side_effects,
 )
+from intergrax.utils import attribute_access
 from intergrax.utils.time_provider import SystemTimeProvider
 
 __all__ = [
@@ -360,7 +361,7 @@ def register_memory_retention_sweep_task(
                 "memory_retention_sweep.invalid_payload",
                 "retention sweep payload is not valid",
             )
-        admitted_tenant = getattr(execution_identity, "tenant_id", tenant_id)
+        admitted_tenant = attribute_access.optional(execution_identity, "tenant_id", tenant_id)
         if body.tenant_id != tenant_id or body.tenant_id != admitted_tenant:
             return ToolExecutionResult.fail(
                 "memory_retention_sweep.tenant_mismatch",

@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from intergrax.skills.resolver import SkillResolutionError
+from intergrax.utils import attribute_access
 
 DURABLE_SKILL_EXECUTION_PINNING_REQUIRED_MSG = (
     "durable skill execution pinning store required for production execution recovery"
@@ -32,7 +33,7 @@ def validate_skill_execution_pinning_durability_for_composition(
 ) -> None:
     if not production_mode:
         return
-    if getattr(pinning_store, "is_durable", False) is not True:
+    if attribute_access.optional(pinning_store, "is_durable", False) is not True:
         raise SkillResolutionError(DURABLE_SKILL_EXECUTION_PINNING_REQUIRED_MSG)
 
 

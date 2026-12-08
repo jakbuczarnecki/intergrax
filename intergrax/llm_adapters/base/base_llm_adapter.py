@@ -45,6 +45,7 @@ from intergrax.llm_adapters.contracts.provider_error import (
 from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from intergrax.contracts.dependency_concurrency_admission import (
@@ -620,7 +621,7 @@ class BaseLLMAdapter(ABC):
         return LLMCapabilityMismatchError(
             feature,
             provider=provider,
-            model=str(getattr(self, "model", "") or ""),
+            model=str(attribute_access.optional(self, "model", "") or ""),
             detail=detail,
         )
 

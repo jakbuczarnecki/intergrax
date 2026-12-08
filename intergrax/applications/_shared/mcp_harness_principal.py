@@ -29,6 +29,7 @@ from intergrax.applications._shared.mcp_identity_mode import (
 from intergrax.applications._shared.mcp_wire_errors import mcp_tool_error
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.mcp_server_definition import McpServerDefinitionErrorCode
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -66,7 +67,7 @@ def resolve_harness_auth_for_mcp_request(request: Request | None) -> HarnessAuth
     """
     if request is None:
         return None
-    resolver = getattr(request.app.state, "harness_auth_resolver", None)
+    resolver = attribute_access.optional(request.app.state, "harness_auth_resolver", None)
     if callable(resolver):
         live = resolver()
         if live is not None:
@@ -89,7 +90,7 @@ def _starlette_request_from_fastmcp() -> Request | None:
         return None
     if ctx is None:
         return None
-    request = getattr(ctx, "request", None)
+    request = attribute_access.optional(ctx, "request", None)
     if request is None:
         return None
     return request

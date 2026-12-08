@@ -26,6 +26,7 @@ from intergrax.contracts.external_operation_termination import (
     TerminationOutcome,
     TerminationResult,
 )
+from intergrax.utils import attribute_access
 
 
 class LLMFeature(StrEnum):
@@ -127,21 +128,21 @@ def _declared_probe(adapter: object, feature: LLMFeature) -> object:
     """The adapter's ``supports_*`` attribute for ``feature``, or ``None`` when it declares none."""
     match feature:
         case LLMFeature.STREAMING:
-            return getattr(adapter, "supports_streaming", None)
+            return attribute_access.optional(adapter, "supports_streaming", None)
         case LLMFeature.TOOLS:
-            return getattr(adapter, "supports_tools", None)
+            return attribute_access.optional(adapter, "supports_tools", None)
         case LLMFeature.TOOL_STREAMING:
-            return getattr(adapter, "supports_tool_streaming", None)
+            return attribute_access.optional(adapter, "supports_tool_streaming", None)
         case LLMFeature.STRUCTURED_OUTPUT:
-            return getattr(adapter, "supports_structured_output", None)
+            return attribute_access.optional(adapter, "supports_structured_output", None)
         case LLMFeature.VISION:
-            return getattr(adapter, "supports_vision", None)
+            return attribute_access.optional(adapter, "supports_vision", None)
         case LLMFeature.AUDIO_INPUT:
-            return getattr(adapter, "supports_audio_input", None)
+            return attribute_access.optional(adapter, "supports_audio_input", None)
         case LLMFeature.AUDIO_OUTPUT:
-            return getattr(adapter, "supports_audio_output", None)
+            return attribute_access.optional(adapter, "supports_audio_output", None)
         case LLMFeature.STRICT_TOOL_ARGUMENTS:
-            return getattr(adapter, "supports_strict_tool_argument_conformance", None)
+            return attribute_access.optional(adapter, "supports_strict_tool_argument_conformance", None)
 
 
 def read_feature_flag(adapter: object, feature: LLMFeature) -> bool:
@@ -213,9 +214,9 @@ def cancel_outcome_of(result: TerminationResult) -> CancelCapability:
 
 
 def _identity(adapter: object) -> tuple[str, str]:
-    provider = getattr(adapter, "provider", "")
-    provider_text = getattr(provider, "value", provider)
-    return str(provider_text or ""), str(getattr(adapter, "model", "") or "")
+    provider = attribute_access.optional(adapter, "provider", "")
+    provider_text = attribute_access.optional(provider, "value", provider)
+    return str(provider_text or ""), str(attribute_access.optional(adapter, "model", "") or "")
 
 
 def require_declared_features(adapter: object, *features: LLMFeature) -> None:

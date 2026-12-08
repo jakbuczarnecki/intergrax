@@ -44,6 +44,7 @@ from pydantic import BaseModel, Field, field_validator
 from intergrax.runtime.architecture.online_evaluation_models import (
     OnlineEvaluationObservation,
 )
+from intergrax.utils import attribute_access
 
 
 class OnlineEvaluationTenantBoundaryError(PermissionError):
@@ -83,7 +84,7 @@ def _require_tenant(tenant_id: str) -> str:
 
 
 def _stamp(observation: OnlineEvaluationObservation, tenant_id: str | None) -> TenantOnlineEvaluationObservation:
-    existing = getattr(observation, "tenant_id", None)
+    existing = attribute_access.optional(observation, "tenant_id", None)
     if tenant_id is not None and existing is not None and existing != tenant_id:
         raise OnlineEvaluationTenantBoundaryError("observation belongs to a different tenant than the registry scope")
     payload = observation.model_dump()
@@ -101,7 +102,7 @@ def _resolve_observation(
     for item in observations:
         if item.observation_id != observation_id:
             continue
-        if getattr(item, "tenant_id", None) == tenant_id:
+        if attribute_access.optional(item, "tenant_id", None) == tenant_id:
             return item
         foreign = True
     if foreign:
@@ -146,7 +147,9 @@ class InMemoryOnlineEvaluationRegistry:
     def list_observations_for_tenant(self, tenant_id: str) -> list[OnlineEvaluationObservation]:
         _require_tenant(tenant_id)
         with self._lock:
-            return [item for item in self._observations if getattr(item, "tenant_id", None) == tenant_id]
+            return [
+                item for item in self._observations if attribute_access.optional(item, "tenant_id", None) == tenant_id
+            ]
 
     def get_observation(self, observation_id: str, *, tenant_id: str) -> OnlineEvaluationObservation:
         _require_tenant(tenant_id)
@@ -156,7 +159,9 @@ class InMemoryOnlineEvaluationRegistry:
     def clear_tenant(self, tenant_id: str) -> None:
         _require_tenant(tenant_id)
         with self._lock:
-            self._observations = [item for item in self._observations if getattr(item, "tenant_id", None) != tenant_id]
+            self._observations = [
+                item for item in self._observations if attribute_access.optional(item, "tenant_id", None) != tenant_id
+            ]
 
 
 class FileOnlineEvaluationRegistry:

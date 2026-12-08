@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
 
+from intergrax.utils import attribute_access
+
 _QUALIFICATION_WARMUP_MODULE = "bundle_marker"
 
 
@@ -40,19 +42,14 @@ class ColocatedVenvRuntimeResource:
         resolved_site = self.site_packages.resolve()
         marker_path = resolved_site / f"{self.warmup_module}.py"
         if not marker_path.is_file():
-            raise RuntimeError(
-                f"venv bundle runtime warmup module missing: {marker_path}"
-            )
+            raise RuntimeError(f"venv bundle runtime warmup module missing: {marker_path}")
 
         scoped_name = (
-            f"_intergrax_colocated_unit_{self.artifact_digest.removeprefix('sha256:')[:16]}"
-            f".{self.warmup_module}"
+            f"_intergrax_colocated_unit_{self.artifact_digest.removeprefix('sha256:')[:16]}.{self.warmup_module}"
         )
         spec = importlib.util.spec_from_file_location(scoped_name, marker_path)
         if spec is None or spec.loader is None:
-            raise RuntimeError(
-                f"cannot create import spec for warmup module {marker_path}"
-            )
+            raise RuntimeError(f"cannot create import spec for warmup module {marker_path}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[scoped_name] = module
         try:
@@ -62,14 +59,13 @@ class ColocatedVenvRuntimeResource:
             raise
         if not isinstance(module, ModuleType):
             raise RuntimeError("warmup module did not materialize as a module")
-        marker_value = getattr(module, "MARKER", None)
+        marker_value = attribute_access.optional(module, "MARKER", None)
         if marker_value is None:
             self._teardown_scoped_module(scoped_name)
             raise RuntimeError("warmup module lacks MARKER export")
 
         evidence = (
-            f"venv-colocated-runtime:site={resolved_site.name}:"
-            f"marker={marker_value!s}:digest={self.artifact_digest}"
+            f"venv-colocated-runtime:site={resolved_site.name}:marker={marker_value!s}:digest={self.artifact_digest}"
         )
         self._warmup_evidence = evidence
         self._loaded_scoped_name = scoped_name

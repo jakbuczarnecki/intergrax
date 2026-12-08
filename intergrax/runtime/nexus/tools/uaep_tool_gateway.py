@@ -13,6 +13,7 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 from intergrax.runtime.nexus.tools.uaep_invocation_wiring import UAEPToolInvocationWiringResolver
 from intergrax.tools.invocation_wiring import ToolInvocationContext
+from intergrax.utils import attribute_access
 
 
 class BoundToolGateway:
@@ -50,7 +51,7 @@ class BoundToolGateway:
             step_id=request.step_id or self._trace_step,
             tool_id=request.tool_name,
             agent_id=request.agent_id,
-            tenant_id=getattr(state, "tenant_id", None),
+            tenant_id=attribute_access.optional(state, "tenant_id", None),
             correlation_request_id=request.request_id,
             wiring_resolver=self._wiring_resolver,
         )

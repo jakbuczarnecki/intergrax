@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from intergrax.cli.command_set import CliCommandSet
 from intergrax.scaffold.cli import main as scaffold_main
 from intergrax.scaffold.cli import register_scaffold_commands
+from intergrax.utils import attribute_access
 
 
 def build_parser(*, extra_command_sets: Sequence[CliCommandSet] = ()) -> argparse.ArgumentParser:
@@ -114,7 +115,7 @@ def main(
         from intergrax.cli.external_work import run_receipt
 
         return run_receipt(args)
-    run = getattr(args, "cli_run", None)
+    run = attribute_access.optional(args, "cli_run", None)
     if run is not None:
         return int(run(args))
     parser.error(f"Unknown command: {args.command}")

@@ -25,6 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     validate_w1_candidate_record_state,
     verify_evidence_bundle_digest,
 )
+from intergrax.utils import attribute_access
 
 _W1_STATUS_TRANSITIONS: dict[AgentCandidateStatus, frozenset[AgentCandidateStatus]] = {
     AgentCandidateStatus.DRAFT: frozenset(
@@ -348,7 +349,10 @@ def validate_transition(
             "w1_lab_stop_evidence",
             "rejection_reason",
         ):
-            if getattr(prior, field) is None and getattr(incoming, field) is not None:
+            if (
+                attribute_access.optional(prior, field) is None
+                and attribute_access.optional(incoming, field) is not None
+            ):
                 raise AgentDesignArchiveError("archival must not fabricate terminal evidence")
     if prior is not None and prior.static_gate_result is not None:
         if incoming.static_gate_result is None:

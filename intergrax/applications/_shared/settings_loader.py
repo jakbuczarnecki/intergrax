@@ -11,6 +11,7 @@ from typing import ClassVar, Self, TypeVar, cast
 from intergrax.applications.contracts.settings import IntergraxApplicationSettingsBase
 from intergrax.contracts.api_environment import ApiEnvironment
 from intergrax.knowledge.contracts.validation import JsonValue
+from intergrax.utils import attribute_access
 
 SettingsT = TypeVar("SettingsT", bound=IntergraxApplicationSettingsBase)
 
@@ -128,7 +129,7 @@ def _load_platform_env(
         environment = ApiEnvironment(env_raw)
     except ValueError as exc:
         raise ValueError(
-            f"{getattr(cls, 'env_prefix', 'APP_')}BACKEND_ENV must be one of "
+            f"{attribute_access.optional(cls, 'env_prefix', 'APP_')}BACKEND_ENV must be one of "
             f"{[item.value for item in ApiEnvironment]}, got {env_raw!r}."
         ) from exc
 
@@ -184,10 +185,10 @@ def _load_platform_env(
 
 
 def load_application_settings_from_env(cls: type[SettingsT]) -> SettingsT:  # noqa: UP047
-    env = EnvReader(getattr(cls, "env_prefix", "APP_"))
+    env = EnvReader(attribute_access.optional(cls, "env_prefix", "APP_"))
     values: dict[str, object] = {}
     values.update(_load_platform_env(cls, env))
-    load_app_env = getattr(cls, "_load_app_env", None)
+    load_app_env = attribute_access.optional(cls, "_load_app_env", None)
     if load_app_env is not None:
         values.update(load_app_env(env))
     return cls(**values)  # type: ignore[arg-type]

@@ -13,6 +13,7 @@ from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.capabilities import LLMFeature, read_feature_flag
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
+from intergrax.utils import attribute_access
 
 
 def capability_flag_violations(adapter: object, *, delegating: bool = False) -> list[str]:
@@ -29,8 +30,8 @@ def capability_flag_violations(adapter: object, *, delegating: bool = False) -> 
     name = type(adapter).__name__
 
     def overrides(method: str) -> bool:
-        implemented = getattr(type(adapter), method, None)
-        return callable(implemented) and implemented is not getattr(BaseLLMAdapter, method)
+        implemented = attribute_access.optional(type(adapter), method, None)
+        return callable(implemented) and implemented is not attribute_access.optional(BaseLLMAdapter, method)
 
     streaming = read_feature_flag(adapter, LLMFeature.STREAMING)
     tool_streaming = read_feature_flag(adapter, LLMFeature.TOOL_STREAMING)

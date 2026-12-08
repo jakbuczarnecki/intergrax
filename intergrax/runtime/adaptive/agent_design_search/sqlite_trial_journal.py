@@ -25,6 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import AdasEconomicReport
+from intergrax.utils import attribute_access
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS adas_trials (
@@ -58,7 +59,7 @@ def _dumps(payload: dict[str, Any]) -> str:
 
 
 def _trial_payload(trial: AdasTrialObservation) -> str:
-    payload = {name: getattr(trial, name) for name in trial.__dataclass_fields__}
+    payload = {name: attribute_access.optional(trial, name) for name in trial.__dataclass_fields__}
     if trial.evaluation is not None:
         payload["evaluation"] = trial.evaluation.model_dump(mode="json")
     if trial.selection_outcome is not None:

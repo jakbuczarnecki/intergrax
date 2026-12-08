@@ -18,6 +18,7 @@ from intergrax.applications.contracts.runtime_inspection.provider import (
     InspectionProviderContribution,
     InspectionProviderFailure,
 )
+from intergrax.utils import attribute_access
 
 
 def merge_provider_contributions(
@@ -60,9 +61,9 @@ def invoke_provider_safely(
     **kwargs: object,
 ) -> InspectionProviderContribution:
     """Call one provider method and surface typed partial failure evidence."""
-    provider_id = getattr(provider, "provider_id", "unknown")
+    provider_id = attribute_access.optional(provider, "provider_id", "unknown")
     try:
-        method = getattr(provider, method_name)
+        method = attribute_access.optional(provider, method_name)
         return method(**kwargs)
     except Exception as exc:  # noqa: BLE001 — inspection read path must not fail closed
         return InspectionProviderContribution(

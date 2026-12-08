@@ -32,6 +32,7 @@ from intergrax.runtime.interactions.verification.teams_signature import (
     ENV_TEAMS_VERIFY_SIGNATURE,
     resolve_teams_security_token,
 )
+from intergrax.utils import attribute_access
 
 ENV_INBOUND_VERIFIER = "INTERGRAX_INBOUND_VERIFIER"
 
@@ -98,7 +99,7 @@ def _require_verifier_operational(
     settings: InboundVerifierSettings,
     lab_opt_in: LabSelectorOptIn | None,
 ) -> None:
-    enabled = getattr(verifier, "enabled", True)
+    enabled = attribute_access.optional(verifier, "enabled", True)
     if enabled:
         return
     if lab_opt_in is not None:

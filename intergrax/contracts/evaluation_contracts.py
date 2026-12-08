@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from intergrax.contracts.agent_step import AgentStep
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.utils import attribute_access
 
 EVAL_CONTRACT_SCHEMA_VERSION = "eval_contracts.v1"
 
@@ -535,10 +536,10 @@ def resolve_eval_scenario_steps(
     context: RuntimeExecutionContext,
 ) -> tuple[AgentStep, ...]:
     """Resolve scenario steps; refuse legacy ``get_steps()`` without context (no reflection bypass)."""
-    method = getattr(agent, "get_steps", None)
+    method = attribute_access.optional(agent, "get_steps", None)
     if method is None or not callable(method):
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no callable get_steps")
-    class_method = getattr(agent.__class__, "get_steps", None)
+    class_method = attribute_access.optional(agent.__class__, "get_steps", None)
     if class_method is None:
         raise EvalScenarioStepSignatureError(f"{type(agent).__name__} has no class-level get_steps")
     parameters = [name for name in inspect.signature(class_method).parameters if name != "self"]

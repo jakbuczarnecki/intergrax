@@ -98,6 +98,7 @@ from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
 )
+from intergrax.utils import attribute_access
 from intergrax.utils.time_provider import SystemTimeProvider
 
 if TYPE_CHECKING:
@@ -779,8 +780,8 @@ def _build_critic_trace_emitter(
     """Build verification trace emitter from hook flags and active run identity."""
     if hooks is None:
         return None
-    verify_node_partial = bool(getattr(hooks, "verify_node_partial", False))
-    verify_graph_final = bool(getattr(hooks, "verify_graph_final", False))
+    verify_node_partial = bool(attribute_access.optional(hooks, "verify_node_partial", False))
+    verify_graph_final = bool(attribute_access.optional(hooks, "verify_graph_final", False))
     if not verify_node_partial and not verify_graph_final:
         return None
     active_run_id, _ = require_active_execution_identity()

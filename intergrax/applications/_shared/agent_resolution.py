@@ -19,6 +19,7 @@ from intergrax.applications.contracts.errors import AgentImportError
 from intergrax.applications.contracts.manifest import AgentBinding
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.tier2_agent import Tier2Agent
+from intergrax.utils import attribute_access
 
 AgentT = TypeVar("AgentT", bound=Tier2Agent)
 
@@ -63,7 +64,7 @@ def resolve_agent_type(
         raise AgentImportError(f"Cannot import module {module_path!r} for {import_path!r}") from exc
 
     try:
-        resolved = getattr(module, class_name)
+        resolved = attribute_access.optional(module, class_name)
     except AttributeError as exc:
         raise AgentImportError(f"Module {module_path!r} has no attribute {class_name!r}") from exc
 
@@ -130,7 +131,7 @@ def resolve_agent_contract_from_binding(
     except Exception as exc:
         raise AgentImportError(f"Failed to import declarative contract module {contract_module_name!r}") from exc
 
-    builder = getattr(contract_module, "build_agent_contract", None)
+    builder = attribute_access.optional(contract_module, "build_agent_contract", None)
     if not callable(builder):
         raise AgentImportError(f"{contract_module_name!r} must define callable build_agent_contract()")
 

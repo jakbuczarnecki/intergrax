@@ -59,6 +59,7 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 )
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.tools.registry.runtime import ToolRegistry
+from intergrax.utils import attribute_access
 
 _LOG = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ async def _run_custom_host_tool_bounded(
     gate: Callable[[], None] | None = None,
 ) -> dict[str, object]:
     """Run a host-supplied custom tool behind the principal gate; bound its result, never echo raw errors."""
-    async with sanitized_tool_errors(getattr(handler, "__name__", "custom_tool")):
+    async with sanitized_tool_errors(attribute_access.optional(handler, "__name__", "custom_tool")):
         if gate is not None:
             gate()
         result = await handler(**kwargs)

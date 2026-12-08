@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from intergrax.applications.contracts.factory import CanonicalAgentFactory
 from intergrax.contracts.tier2_agent import Tier2Agent
+from intergrax.utils import attribute_access
 
 
 def qualname_for_agent(agent_type: type[Tier2Agent]) -> str:
@@ -20,8 +21,8 @@ def qualname_for_agent(agent_type: type[Tier2Agent]) -> str:
 
 def qualname_for_callable(fn: Callable[..., object]) -> str:
     """Fully-qualified callable: ``package.module.function``."""
-    module = getattr(fn, "__module__", None) or type(fn).__module__
-    qualname = getattr(fn, "__qualname__", None) or type(fn).__qualname__
+    module = attribute_access.optional(fn, "__module__", None) or type(fn).__module__
+    qualname = attribute_access.optional(fn, "__qualname__", None) or type(fn).__qualname__
     if not module or not qualname:
         raise ValueError(f"Cannot derive qualname for callable {fn!r}")
     return f"{module}.{qualname}"

@@ -26,6 +26,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     evidence_bundle_id_for_candidate,
     verify_evidence_bundle_digest,
 )
+from intergrax.utils import attribute_access
 
 
 class ExperienceError(ValueError):
@@ -207,7 +208,7 @@ def _plain(value: object) -> str | int | None:
     if value is None:
         return None
     if isinstance(value, StrEnum) or isinstance(value, str):
-        return str(getattr(value, "value", value))
+        return str(attribute_access.optional(value, "value", value))
     if type(value) is int:
         return value
     raise ExperienceQualificationError("unsupported configuration value type")

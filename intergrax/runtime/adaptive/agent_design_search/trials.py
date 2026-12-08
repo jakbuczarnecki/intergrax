@@ -31,6 +31,7 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     is_known_amount,
 )
 from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
+from intergrax.utils import attribute_access
 
 
 class AdasReservingAccountingPort(AdasAggregateAccountingPort, Protocol):
@@ -158,8 +159,8 @@ class W2TrialRunner:
                 # Nothing of this batch was dispatched: release what it already reserved.
                 for released, _ in admitted:
                     self.accounting.settle(self.scope, released, tokens=0.0, monetary=0.0)
-                refusal = getattr(exc, "refusal", None)
-                detail = str(getattr(refusal, "value", type(exc).__name__))
+                refusal = attribute_access.optional(exc, "refusal", None)
+                detail = str(attribute_access.optional(refusal, "value", type(exc).__name__))
                 raise AdasTrialStopped("admission_rejected_budget", detail) from exc
             admitted.append((reservation, replace(request, admitted_run_budget=budget)))
         return admitted

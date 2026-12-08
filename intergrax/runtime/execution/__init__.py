@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from intergrax.utils import attribute_access
+
 __all__ = [
     "Execution",
     "ExecutionBoundary",
@@ -39,7 +41,7 @@ def __getattr__(name: str) -> object:
     import importlib
 
     module = importlib.import_module(module_path)
-    return getattr(module, attr)
+    return attribute_access.optional(module, attr)
 
 
 if TYPE_CHECKING:

@@ -9,7 +9,12 @@ import contextlib
 from collections import deque
 from dataclasses import dataclass
 
+from pydantic import BaseModel
+
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_identity import (
+    RunId,
+    TaskId,
     peek_active_execution_id,
     peek_active_execution_identity,
     peek_active_execution_task_id,
@@ -34,11 +39,9 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 from intergrax.runtime.governance.governance_identity_projection import (
     validate_governance_identity_projection,
 )
-from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task_state import task_state_requires_authoritative_exposure
-from pydantic import BaseModel
+from intergrax.utils import attribute_access
 
 _DEFAULT_MAX_QUEUE = 32
 _DEFAULT_SUBMIT_TIMEOUT_S = 120.0
@@ -305,7 +308,7 @@ async def execute_delegate_with_root_child_work_ingress(
     ingress: RootExecutionChildWorkIngressPort | None,
 ) -> object:
     """Interleave cooperative ingress drain with root delegate execution (same asyncio.Task)."""
-    execute = getattr(delegate, "execute", None)
+    execute = attribute_access.optional(delegate, "execute", None)
     if execute is None:
         raise TypeError("delegate must provide execute()")
     if ingress is None:

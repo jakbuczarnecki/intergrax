@@ -57,6 +57,7 @@ from intergrax.memory.contracts.provider_qualification_evidence import (
     MemoryProviderQualificationEvidenceResolveStatus,
 )
 from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore
@@ -533,7 +534,7 @@ def _document_store_shared_multi_host_refusal_reason(
         return None
     if document_store is None:
         return f"{mechanism} requires shared multi-host persistence topology but has no document-store backing"
-    provided = getattr(document_store, "persistence_topology", None)
+    provided = attribute_access.optional(document_store, "persistence_topology", None)
     if not isinstance(provided, PersistenceTopology) or not topology_satisfies(
         required,
         provided,
@@ -544,7 +545,7 @@ def _document_store_shared_multi_host_refusal_reason(
             f"{mechanism} requires conditional compare-and-swap writes but backing store "
             "does not implement ConditionalDocumentStore"
         )
-    replace_if_match = getattr(document_store, "replace_if_match", None)
+    replace_if_match = attribute_access.optional(document_store, "replace_if_match", None)
     if not callable(replace_if_match):
         return f"{mechanism} requires replace_if_match but backing store does not expose it"
     return None

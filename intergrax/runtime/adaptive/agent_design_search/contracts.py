@@ -41,6 +41,7 @@ from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from intergrax.runtime.adaptive.utility import compute_utility
+from intergrax.utils import attribute_access
 
 ADAS_CONTRACT_SCHEMA_VERSION = "1.0"
 _SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
@@ -1633,7 +1634,7 @@ def validate_w1_baseline_retention(
         ("tenant_id", record.tenant_id),
         ("workspace_id", record.workspace_id),
     ):
-        if getattr(provenance, field_name) != expected:
+        if attribute_access.optional(provenance, field_name) != expected:
             raise ValueError("baseline provenance scope mismatch")
     base_exec = baseline_evaluation.baseline_execution_ref
     if base_exec is None:
@@ -1770,7 +1771,7 @@ def validate_w1_selection_cost_report(
         ("tenant_id", record.tenant_id),
         ("workspace_id", record.workspace_id),
     ):
-        if getattr(accounting, field_name) != expected:
+        if attribute_access.optional(accounting, field_name) != expected:
             raise ValueError("accounting evidence scope mismatch")
     if accounting.accepted_scope_ref != record.envelope.accepted_scope_ref:
         raise ValueError("accepted scope reference mismatch")
@@ -1793,7 +1794,11 @@ def validate_w1_selection_cost_report(
         raise ValueError("evaluation requires candidate execution reference")
     if accounting.baseline_execution_ref.execution_id != eval_base.execution_id:
         raise ValueError("baseline execution reference mismatch")
-    cand_exec_id = eval_candidate if isinstance(eval_candidate, str) else getattr(eval_candidate, "execution_id", None)
+    cand_exec_id = (
+        eval_candidate
+        if isinstance(eval_candidate, str)
+        else attribute_access.optional(eval_candidate, "execution_id", None)
+    )
     if cand_exec_id is None or accounting.candidate_execution_ref.execution_id != str(cand_exec_id):
         raise ValueError("candidate execution reference mismatch")
     if evaluation.total_tokens is not None and accounting.tokens_consumed < float(evaluation.total_tokens):
