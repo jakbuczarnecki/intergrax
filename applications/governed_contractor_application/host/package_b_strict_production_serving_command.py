@@ -91,10 +91,15 @@ def _redact_url_match(match: re.Match[str]) -> str:
 
 def _redact_failure_message(message: str) -> str:
     """Apply the repository redactions to a whole message, ``name=value`` fragments and embedded URLs."""
-    if not message:
+    if not message.strip():
         return message
-    redacted = str(redact_secret_shaped_values(message))
-    return _EMBEDDED_URL.sub(_redact_url_match, sanitize_credential_error_message(redacted))
+    redacted = sanitize_credential_error_message(_EMBEDDED_URL.sub(_redact_url_match, message))
+    try:
+        return str(redact_secret_shaped_values(redacted))
+    except ValueError:
+        # Only URL parsing of the whole text raises, after no credential format matched;
+        # each embedded URL has already been checked above.
+        return redacted
 
 
 def _reject_legacy_strict_serve_invocation() -> None:
@@ -218,7 +223,7 @@ def main() -> None:
     try:
         run_package_b_strict_production_serving_command()
     except PackageBStrictProductionServingCommandError as exc:
-        print(str(exc), file=sys.stderr)
+        print(_redact_failure_message(str(exc)), file=sys.stderr)
         raise SystemExit(2) from exc
 
 

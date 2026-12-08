@@ -423,10 +423,45 @@ def test_pb_s15_failure_text_hides_dsn_and_inline_passwords(message: str) -> Non
     assert described.startswith("StrictProductionServingLauncherError: ")
 
 
-def test_pb_s16_failure_text_keeps_non_secret_message() -> None:
-    message = "bind failed for https://host.invalid:8443/health"
+@pytest.mark.parametrize(
+    "message",
+    [
+        "bind failed for https://host.invalid:8443/health",
+        "https://host.invalid did not answer [attempt 1",
+    ],
+)
+def test_pb_s16_failure_text_keeps_non_secret_message(message: str) -> None:
     described = pb_serve_cmd._describe_failure(OSError(message))
     assert described == f"OSError: {message}"
+
+
+def test_pb_s17_main_redacts_serving_failure_when_close_succeeds(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    session = _package_b_command_ready_session()
+    failure = RuntimeError(
+        "bind failed for postgresql://fake_user:FAKE-DSN-PASSWORD@db.invalid/fake with password=FAKE-INLINE-PASSWORD",
+    )
+    patches = _patch_package_b_serve_preamble()
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
+        with patch.object(
+            pb_serve_cmd,
+            "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
+            return_value=(session, MagicMock(), MagicMock(), MagicMock()),
+        ):
+            with patch.object(
+                pb_serve_cmd,
+                "run_governed_contractor_hosted_strict_production_application",
+                side_effect=failure,
+            ):
+                with pytest.raises(SystemExit) as exc_info:
+                    pb_serve_cmd.main()
+    assert exc_info.value.code == 2
+    assert session.is_closed
+    stderr = capsys.readouterr().err
+    assert "bind failed for" in stderr
+    assert "FAKE-DSN-PASSWORD" not in stderr
+    assert "FAKE-INLINE-PASSWORD" not in stderr
 
 
 def test_pb_s05_missing_operator_governance_configuration_fails_closed() -> None:

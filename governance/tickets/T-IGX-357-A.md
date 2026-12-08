@@ -11,6 +11,8 @@ Review finding on T-IGX-351-A (PR #1151): the failure text did not hide a passwo
 - `name=value` fragments go through the existing `sanitize_credential_error_message`.
 - Each URL inside the message goes through the existing `redact_secret_shaped_values`; only the locating of URLs is local. An unparsable URL is replaced by the redaction marker.
 
+- The error print in `main()`, the command's only one, applies the same redaction, also when serving fails and the session close succeeds.
+
 ## Write set
 
 - `applications/governed_contractor_application/host/package_b_strict_production_serving_command.py`
@@ -19,7 +21,7 @@ Review finding on T-IGX-351-A (PR #1151): the failure text did not hide a passwo
 
 ## Out of scope
 
-The single-failure path of `main()` (no close failure) prints the command error text unchanged, as before T-IGX-351-A.
+Tracebacks of errors that escape `main()` (interrupts, unexpected errors while opening the session) are unchanged.
 
 ## Lifecycle state
 
