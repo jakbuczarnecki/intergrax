@@ -92,7 +92,7 @@ class VisionProfile(BaseModel):
 
     def create_adapter(self, **overrides: Any) -> VisionInferenceAdapter:
         kwargs = {**self.options, **overrides}
-        return VisionAdapterRegistry.create(self.provider, **kwargs)
+        return VisionAdapterRegistry.create(self.provider, lab_opt_in=self.lab_opt_in, **kwargs)
 
     def build_artifact(self, *, adapter: VisionInferenceAdapter | None = None) -> ModelArtifact:
         resolved = adapter or self.create_adapter()
