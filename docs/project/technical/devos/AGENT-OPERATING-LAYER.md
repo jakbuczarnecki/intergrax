@@ -512,8 +512,10 @@ orchestrator obtain that review without a second human-driven session, with the 
 
 `governance/merge_policy/protected_paths.yaml` `required_checks` is the merge guard's own per-package gate
 (`ticket-governance`, `ci-smoke`, `boundary-gates`, as `<workflow name> / <job name>`), not a mirror of a ruleset.
-Informational checks (`governance-fast`, `evol-x-b4-preflight`, `ent-audit-fast`, `arch-freeze-manifest-drift`,
-`enterprise-debt-register`, `ent-audit-pr-gate`) are reported and never block C3. Every other job on a PR into
+Its `ticket_checks` subset (`ticket-governance`) gates only ticket PRs (a `Ref:` line or a changed
+`governance/tickets/` file); for an ordinary PR it is informational, so an unrelated ticket defect never blocks it.
+The checks listed in `informational_checks` (governance and programme-qualification jobs) are reported and never
+block C3. Every other job on a PR into
 `development` (for example `governance-policy-pin`, `held-path-freeze`) blocks C3 while red or pending.
 
 ```mermaid

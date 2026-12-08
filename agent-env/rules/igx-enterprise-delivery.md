@@ -12,7 +12,7 @@ Operator-approved delivery batches on the **main checkout** (`development`) foll
 - **Checkout:** repository root on branch `development` (no extra worktree unless the operator explicitly authorizes `/igx-worktree` or Software Factory).
 - **Commits:** scoped `git add <paths>` only; hooks always on; ticket packages only: trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`; no AI-tool attribution.
 - **Push:** non-force `git push origin development` when branch protection and the approved mandate allow it; otherwise a short-lived publish branch in the same checkout + `gh pr create` (no worktree for PR only).
-- **Supersedes:** in Cursor direct execution, commit/push on `development` within approved ticket scope follows [`igx-cursor-direct-execution.md`](igx-cursor-direct-execution.md), not the orchestrator `may_commit: false` row in `role_registry.yaml` (delegated workers keep registry rules).
+- **Supersedes:** in Cursor direct execution, commit/push on `development` within the authorized task scope follows [`igx-cursor-direct-execution.md`](igx-cursor-direct-execution.md), not the orchestrator `may_commit: false` row in `role_registry.yaml` (delegated workers keep registry rules).
 
 ## Python environments
 

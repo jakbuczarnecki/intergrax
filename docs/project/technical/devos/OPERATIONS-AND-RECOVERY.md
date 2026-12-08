@@ -41,7 +41,8 @@ Fix missing skills/YAML reported by verify scripts before continuing delivery.
 
 Exit 3 causes:
 
-- `OPERATOR MERGE READY: PR #<n> @ <sha>` - only operator-tier paths prevent the agent merge. Record one
+- `OPERATOR MERGE READY: PR #<n> @ <sha>` (stderr `[OPERATOR_MERGE_READY]`; every other exit 3 ends with
+  `[HUMAN_MERGE_REQUIRED]`) - only operator-tier paths prevent the agent merge. Record one
   `WAITING: operator merge PR #<n> @ <sha>` and continue independent work.
 - `[HUMAN_MERGE_REQUIRED] ... modified merge controls` - the working copy of a merge-control file differs from
   `origin/development`. Fetch and rebase onto `origin/development`; do not edit guard files in a package PR.

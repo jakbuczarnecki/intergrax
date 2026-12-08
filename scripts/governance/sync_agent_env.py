@@ -151,13 +151,15 @@ _CURSOR_PLAN_DONE = (
 )
 _CORE_MAY_COMMIT = (
     "`may_commit` in `governance/agent-control-plane/role_registry.yaml` is the only commit "
-    "right (implementer: own branch + `Ref:`; orchestrator: none). Once `igx_gov ticket` "
+    "right (implementer, which a session delivering its own change acts as: own branch, `Ref:` only on ticket "
+    "packages; orchestrator: none). Once `igx_gov ticket` "
     "passes: `git push` own branch, `gh pr create`, merge by `igx_gov merge`, unasked. Force push, "
     "integration, GitHub settings: human."
 )
 _CURSOR_MAY_COMMIT = (
     "In Cursor, the eligible top-level agent is the sole executor for authorized assignments and "
-    "may commit on the authorized checkout within approved ticket scope with the `Ref:` trailer "
+    "may commit on the authorized checkout (`Ref:` trailer only on ticket packages; ordinary changes per "
+    "core Delivery) "
     "(see `.cursor/rules/igx-cursor-direct-execution.mdc`). Subagents and delegated modes still "
     "follow `may_commit` in `governance/agent-control-plane/role_registry.yaml`. After mandatory "
     "gates use the authorized publisher: guarded `git push origin development` only when "

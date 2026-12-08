@@ -274,6 +274,115 @@ def test_ordinary_pr_without_ref_needs_no_ticket_or_review() -> None:
     assert "--squash" in merge and "Ref:" not in merge[-1]
 
 
+def _red_ticket_check(pr: dict) -> dict:
+    for entry in pr["statusCheckRollup"]:
+        if am.check_name(entry) == "ticket-governance / ticket-governance":
+            entry["conclusion"] = "FAILURE"
+    return pr
+
+
+def test_repository_policy_ticket_checks_gate_only_ticket_prs() -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert repo_policy.ticket_checks == ("ticket-governance / ticket-governance",)
+    assert set(repo_policy.ticket_checks) <= set(repo_policy.required_checks)
+
+
+def test_ordinary_pr_is_not_blocked_by_a_red_ticket_check() -> None:
+    runner = FakeRunner(_red_ticket_check(make_pr(body="Fix a bug")), ticket="")
+    assert run(runner) == 0, runner.err
+
+
+def test_ticket_checks_still_gate_ticket_prs() -> None:
+    verdict = evaluate(_red_ticket_check(make_pr()))
+    assert any("ticket-governance" in e for e in verdict.errors), verdict.errors
+
+
+TICKET_CHECK = "ticket-governance / ticket-governance"
+
+
+def _set_check(pr: dict, name: str, **state: str) -> dict:
+    for entry in pr["statusCheckRollup"]:
+        if am.check_name(entry) == name:
+            entry.update(state)
+    return pr
+
+
+def test_ordinary_pr_red_ticket_check_and_unstable_merges() -> None:
+    # C6 uses the same effective checks as C3: the red ticket check is informational for an ordinary PR.
+    pr = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"))
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner) == 0, runner.err
+    assert merged(runner)
+
+
+def test_ordinary_pr_missing_ticket_check_merges() -> None:
+    pr = make_pr(body="Fix a bug")
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != TICKET_CHECK]
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner) == 0, runner.err
+
+
+def test_ordinary_pr_red_ticket_check_waits_for_a_pending_required_check() -> None:
+    def pr(pending: bool) -> dict:
+        out = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"))
+        if pending:
+            _set_check(out, "Regression gate / ci-smoke", status="IN_PROGRESS", conclusion="")
+        return out
+
+    runner = QueueRunner(pr(True), pr(True), pr(False))
+    runner.ticket = ""
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20, 20] and merged(runner), runner.err
+
+
+def test_ticket_pr_red_ticket_check_and_unstable_fails_without_waiting() -> None:
+    runner = QueueRunner(_red_ticket_check(make_pr(mergeStateStatus="UNSTABLE")))
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+    assert TICKET_CHECK in runner.err and am.UNSTABLE_STATE_ERROR in runner.err
+
+
+def test_ordinary_pr_red_required_check_fails_without_waiting() -> None:
+    pr = _set_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE"), "Regression gate / ci-smoke",
+                    conclusion="FAILURE")  # fmt: skip
+    runner = QueueRunner(pr)
+    runner.ticket = ""
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+    assert "ci-smoke" in runner.err
+
+
+@pytest.mark.parametrize(
+    ("over", "sha", "needle"),
+    [
+        ({"files": [{"path": "scripts/governance/agent_merge.py"}]}, HEAD, "C8:"),
+        ({}, "c" * 40, "C2:"),
+    ],
+)
+def test_ordinary_pr_with_red_ticket_check_still_blocks_on_protected_path_or_sha(
+    over: dict, sha: str, needle: str
+) -> None:
+    pr = _red_ticket_check(make_pr(body="Fix a bug", mergeStateStatus="UNSTABLE", **over))
+    runner = FakeRunner(pr, ticket="")
+    assert run(runner, sha=sha) != 0
+    assert needle in runner.err and not merged(runner)
+
+
+def test_file_exchange_keeps_its_own_checks_and_no_informational() -> None:
+    policy = am.load_policy(POLICY)
+    assert am.effective_checks(policy, {"body": ""}, [REPORT_PATH], True) == (tuple(policy.fx_required_checks), ())
+    required, informational = am.effective_checks(policy, {"body": ""}, ["docs/a.md"], False)
+    assert TICKET_CHECK not in required and TICKET_CHECK in informational
+    required, _ = am.effective_checks(policy, {"body": ""}, ["governance/tickets/T-IGX-001-A.md"], False)
+    assert TICKET_CHECK in required
+
+
+def test_ticket_checks_must_be_required_checks() -> None:
+    text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="ticket_checks"):
+        am.load_policy(text.replace("ticket_checks:\n", "ticket_checks:\n  - unknown / job\n"))
+
+
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
@@ -1581,7 +1690,15 @@ def test_operator_paths_only_report_operator_merge_ready_and_never_merge(capsys:
         assert run(runner) == am.EXIT_HUMAN
     out = capsys.readouterr().out
     assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in out and "scripts/x.py" in out
+    assert "[OPERATOR_MERGE_READY] PR 42" in runner.err and "HUMAN_MERGE_REQUIRED" not in runner.err
     assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+def test_ordinary_pr_on_operator_paths_is_operator_merge_ready(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner(make_pr(body="Fix a bug", files=[{"path": "scripts/x.py"}]), ticket="")
+    assert run(runner) == am.EXIT_HUMAN
+    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in capsys.readouterr().out
+    assert "[OPERATOR_MERGE_READY]" in runner.err and not merged(runner)
 
 
 def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.CaptureFixture[str]) -> None:
@@ -1592,6 +1709,7 @@ def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.Captur
         assert run(runner) == am.EXIT_HUMAN
     assert "OPERATOR MERGE READY" not in capsys.readouterr().out
     assert "[FAIL] C3" in runner.err and "[FAIL] C8" in runner.err
+    assert "[HUMAN_MERGE_REQUIRED] PR 42" in runner.err and "OPERATOR_MERGE_READY" not in runner.err
 
 
 class GitRepo:
