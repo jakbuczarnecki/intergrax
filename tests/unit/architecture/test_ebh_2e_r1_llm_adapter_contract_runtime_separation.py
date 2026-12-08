@@ -8,24 +8,22 @@ import ast
 import importlib
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Optional
 
 import pytest
-
 from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
-from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
-from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult
 from intergrax.llm_adapters.contracts.native_tool_choice import NativeToolChoice
+from intergrax.llm_adapters.contracts.stream_event import LLMStreamEvent
 from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
-from intergrax.llm_adapters.contracts.structured_result import TStructured
+from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult, TStructured
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.llm_adapters.registry.registration_contract import LLMAdapterFactory
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -134,16 +132,13 @@ def test_ebh_2e_r1_framework_base_not_in_contracts_package() -> None:
 
 def test_ebh_2e_r1_single_execution_contract_authority() -> None:
     llm_mod = importlib.import_module("intergrax.llm_adapters.contracts.llm_adapter")
-    assert getattr(llm_mod, "LLMAdapter", None) is not None
+    assert optional(llm_mod, "LLMAdapter", None) is not None
     tree = ast.parse(_CONTRACT_PATH.read_text(encoding="utf-8"))
     protocol_names = [
         node.name
         for node in tree.body
         if isinstance(node, ast.ClassDef)
-        and any(
-            isinstance(base, ast.Name) and base.id == "Protocol"
-            for base in node.bases
-        )
+        and any(isinstance(base, ast.Name) and base.id == "Protocol" for base in node.bases)
         and "LLM" in node.name
         and "Adapter" in node.name
     ]
@@ -164,9 +159,9 @@ class _ExternalStructuralAdapter:
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         return build_adapter_response(content="external")
 
@@ -177,9 +172,9 @@ class _ExternalStructuralAdapter:
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> Iterable[LLMStreamEvent]:
         raise NotImplementedError
 
@@ -194,10 +189,10 @@ class _ExternalStructuralAdapter:
         messages: Sequence[ChatMessage],
         tools: Sequence[CanonicalFunctionToolDefinition],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         tool_choice: NativeToolChoice | None = None,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         raise NotImplementedError
 
@@ -206,10 +201,10 @@ class _ExternalStructuralAdapter:
         messages: Sequence[ChatMessage],
         tools: Sequence[CanonicalFunctionToolDefinition],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         tool_choice: NativeToolChoice | None = None,
-        run_id: Optional[str] = None,
+        run_id: str | None = None,
     ) -> Iterable[LLMStreamEvent]:
         raise NotImplementedError
 
@@ -221,9 +216,9 @@ class _ExternalStructuralAdapter:
         messages: Sequence[ChatMessage],
         output_model: type[TStructured],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMStructuredResult[TStructured]:
         raise NotImplementedError
 
@@ -269,10 +264,7 @@ def test_ebh_2e_r1_shipped_provider_adapters_satisfy_contract() -> None:
             node.name
             for node in tree.body
             if isinstance(node, ast.ClassDef)
-            and any(
-                isinstance(base, ast.Name) and base.id == "BaseLLMAdapter"
-                for base in node.bases
-            )
+            and any(isinstance(base, ast.Name) and base.id == "BaseLLMAdapter" for base in node.bases)
         ]
         assert adapter_types, f"no BaseLLMAdapter subclass in {module_name}"
 
@@ -291,10 +283,7 @@ def test_ebh_2e_r1_platform_consumers_do_not_import_framework_base() -> None:
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            if (
-                "from intergrax.llm_adapters.base" in text
-                or "import BaseLLMAdapter" in text
-            ):
+            if "from intergrax.llm_adapters.base" in text or "import BaseLLMAdapter" in text:
                 if any(_is_under(path, allow) for allow in _BASE_IMPORT_ALLOWLIST):
                     continue
                 offenders.append(str(path.relative_to(_REPO_ROOT)))

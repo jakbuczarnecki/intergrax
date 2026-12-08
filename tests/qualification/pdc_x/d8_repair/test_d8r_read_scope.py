@@ -16,6 +16,7 @@ from intergrax.runtime.nexus.artifacts.governed_access import (
 )
 from intergrax.runtime.nexus.artifacts.in_memory_artifact_store import InMemoryArtifactStore
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d8._d8_support import (
     T0,
     TENANT_A,
@@ -142,7 +143,7 @@ def test_lifecycle_operations_need_the_stored_workspace(store: ArtifactStore, op
     port, _ = make_clocked_port(store, harness=harness)
 
     def call(workspace_id: str | None) -> None:
-        method = getattr(port, operation)
+        method = optional(port, operation)
         if operation == "place_legal_hold":
             method(make_context(), request(workspace_id=workspace_id), reason="case")
         else:

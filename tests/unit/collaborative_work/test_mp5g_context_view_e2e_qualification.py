@@ -5,26 +5,15 @@
 from __future__ import annotations
 
 import asyncio
-import dataclasses
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.collaborative_work.context_view_composition import DefaultContextViewComposer
 from intergrax.collaborative_work.context_view_source_adapters import (
-    DefaultCollaborativeWorkContextSource,
     DefaultKnowledgeContextSource,
     DefaultMemoryContextSource,
 )
 from intergrax.collaborative_work.context_view_source_wiring import (
     DefaultContextViewAsyncReferenceReadRunner,
-)
-from intergrax.collaborative_work.contracts.collaborative_work_reference_read import (
-    CollaborativeWorkArtifactCanonicalRef,
-    CollaborativeWorkItemCanonicalRef,
-    CollaborativeWorkReferenceReadOutcome,
-    CollaborativeWorkReferenceReadResult,
-    CollaborativeWorkReferenceReadScope,
 )
 from intergrax.contracts.agent_run import PrincipalType
 from intergrax.contracts.context_view import (
@@ -32,13 +21,11 @@ from intergrax.contracts.context_view import (
     ContextViewCollaborativeWorkSourceRef,
     ContextViewKnowledgeSourceRef,
     ContextViewMemorySourceRef,
-    ContextViewOperationScope,
     ContextViewUclSourceRef,
 )
 from intergrax.contracts.context_view_composition import (
     ContextViewCompositionPolicyDeniedError,
     ContextViewCompositionRequest,
-    ContextViewCompositionRequestAlignmentError,
     ContextViewCompositionSourceFailureError,
 )
 from intergrax.contracts.context_view_source_ports import (
@@ -48,10 +35,8 @@ from intergrax.contracts.context_view_source_ports import (
 )
 from intergrax.contracts.context_view_visibility_policy import (
     CONTEXT_VIEW_READ_AUTHORITY_SCOPE,
-    ContextViewCategoryDenialReason,
     ContextViewPolicyOutcome,
 )
-from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.knowledge.contracts.knowledge_reference_read import (
     KnowledgeChunkCanonicalRef,
     KnowledgeReferenceReadOutcome,
@@ -64,22 +49,14 @@ from intergrax.memory.contracts.memory_reference_read import (
     MemoryReferenceReadResult,
     MemoryReferenceReadScope,
 )
-from intergrax.ucl.contracts.ucl_reference_read import (
-    UclOptimizationArtifactCanonicalRef,
-    UclReferenceReadOutcome,
-    UclReferenceReadResult,
-    UclReferenceReadScope,
-)
-
+from intergrax.utils.attribute_access import optional
+from pydantic import ValidationError
 from tests.unit.collaborative_work.mp5g_e2e_harness import (
     CTX_A,
     CTX_B,
-    CTX_X,
     DOC_A1,
-    DOC_A2,
     DOC_B1,
     DOC_X1,
-    KNOWLEDGE_QUERY,
     OP_COMPOSE,
     PRINCIPAL_A,
     PRINCIPAL_B,
@@ -240,8 +217,8 @@ def test_mp5g_e2e_happy_path_authority_policy_composer_four_categories(
     tenant_b_leaks = [
         e
         for e in view.entries
-        if getattr(e.source_ref, "tenant_id", TENANT_A) == TENANT_B
-        or getattr(e.source_ref, "workspace_id", WS_A) in {WS_B, WS_X}
+        if optional(e.source_ref, "tenant_id", TENANT_A) == TENANT_B
+        or optional(e.source_ref, "workspace_id", WS_A) in {WS_B, WS_X}
     ]
     assert not tenant_b_leaks
 
@@ -260,10 +237,7 @@ def test_mp5g_e2e_deterministic_view_three_runs(mp5g_harness: Mp5gHarness) -> No
         categories=_ALL_CATEGORIES,
     )
     identity = principal_identity(tenant_id=TENANT_A, principal_id=PRINCIPAL_A)
-    views = [
-        run_qualified_flow(mp5g_harness, request=request, identity=identity)[1]
-        for _ in range(3)
-    ]
+    views = [run_qualified_flow(mp5g_harness, request=request, identity=identity)[1] for _ in range(3)]
     assert views[0] == views[1] == views[2]
 
 
@@ -280,7 +254,7 @@ def test_mp5g_cross_tenant_isolation_principal_a_never_sees_tenant_b(
     _, view = run_qualified_flow(mp5g_harness, request=request, identity=identity)
     for entry in view.entries:
         ref = entry.source_ref
-        tenant = getattr(ref, "tenant_id", None)
+        tenant = optional(ref, "tenant_id", None)
         assert tenant != TENANT_B
         assert DOC_X1 not in str(ref)
         assert WI_X1 not in str(ref)
@@ -309,7 +283,7 @@ def test_mp5g_cross_workspace_isolation_per_source(
     identity = principal_identity(tenant_id=TENANT_A, principal_id=principal_id)
     _, view = run_qualified_flow(mp5g_harness, request=request, identity=identity)
     for entry in view.entries:
-        ws = getattr(entry.source_ref, "workspace_id", workspace_id)
+        ws = optional(entry.source_ref, "workspace_id", workspace_id)
         if ws is not None:
             assert ws == must_contain_ws
         assert WS_X not in str(entry.source_ref)
@@ -346,9 +320,7 @@ def test_mp5g_knowledge_document_resource_isolation(
     identity = principal_identity(tenant_id=TENANT_A, principal_id=PRINCIPAL_A)
     _, view = run_qualified_flow(mp5g_harness, request=request, identity=identity)
     knowledge_refs = [
-        e.source_ref.knowledge_ref
-        for e in view.entries
-        if isinstance(e.source_ref, ContextViewKnowledgeSourceRef)
+        e.source_ref.knowledge_ref for e in view.entries if isinstance(e.source_ref, ContextViewKnowledgeSourceRef)
     ]
     assert "vec-a1" in knowledge_refs
     assert "vec-a2" not in knowledge_refs
@@ -620,8 +592,7 @@ def test_mp5g_pluginability_custom_source_reader_via_default_adapter(
         ),
     )
     assert any(
-        isinstance(e.source_ref, ContextViewKnowledgeSourceRef)
-        and e.source_ref.knowledge_ref == "custom-k"
+        isinstance(e.source_ref, ContextViewKnowledgeSourceRef) and e.source_ref.knowledge_ref == "custom-k"
         for e in view.entries
     )
 
