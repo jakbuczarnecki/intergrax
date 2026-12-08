@@ -18,7 +18,8 @@ description: Ticket-path delivery for InterGRAX packages that touch elevated pat
 - A package inside an Operator mandate (`governance/mandates/M-NNN.yaml` on `origin/development`) needs no per-package approval, delegation or plan published beforehand.
 - Chat task on the ticket path (elevated paths only; ordinary changes need no ticket): new ticket with `Mandate: governance/mandates/M-000.yaml`, `## Scope` quoting the order (English rendering). Work that needs paths, permissions or budgets beyond M-000, or that a roadmap or another mandate governs, uses that individual mandate or goes to the Operator. Never change a ticket's existing `Mandate:` line.
 - The lead agent plans, implements, tests, pushes and opens the PR (as the ticket's `Implementer session`).
-- One independent review session records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket and runs `igx_gov merge`; the implementer session never reviews or merges.
+- Independent review: `igx_gov review-run` (or a separate desktop reviewer session) records `Review: PASS @ <sha>` and `Reviewer session:` in the ticket. The implementer session never reviews or merges.
+- Publication: the lead runs `igx_gov publish-run --pr <n> --sha <head>`, which delegates the guarded merge to a fresh headless session. A C5 refusal is never a reason to ask the Operator to merge (`/igx-autonomy`).
 - Ticket = minimal record: `Mandate:` line, `Implementer session:`, `## Lifecycle state` (e.g. `in_progress`), `## Write set` (backticked paths inside the mandate), `## Review`. Never with `Approved:`.
 - Executors receive the extracted functional requirements and acceptance criteria, never roadmap orchestration text.
 - Out-of-mandate or protected work goes to the Operator. IGX-SDD only per the Operator activation rule below.

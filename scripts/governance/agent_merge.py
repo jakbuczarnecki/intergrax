@@ -32,7 +32,8 @@ production configuration, still exit 3. A PR that carries a ``Ref:`` line is che
   entry of the base policy that equals the failing JUnit node IDs of the exact head SHA and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
-- C5 the merging session is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
+- C5 the merging session is a host session or the headless publication session of ``publish-run`` (proven by its
+  transcript), and is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
   merge after its own PASS (the implementer session never). T-IGX-178-A: reviewer and merging session differ from
   EVERY implementer session (current and previous) of the base and the head ticket. The reviewer records its PASS
   with ``igx_gov review-record`` (a ticket-only commit on the PR branch; ``igx_gov/review_record.py``);
@@ -180,6 +181,8 @@ SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 REVIEW_ANY_RE = re.compile(r"^Review:.*$", re.MULTILINE)
 
 SESSION_RE = re.compile(r"^(?:local|cloud|remote)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+C5_IMPLEMENTER = "C5: merging session equals the implementer session (current or previous)"
+C5_REVIEWER = "C5: merging session equals the reviewer session"
 CLI_SESSION_RE = re.compile(r"^cli_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 REVIEW_TOOLS = frozenset({"Read", "Grep", "Glob"})
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -678,6 +681,12 @@ class Verdict:
     def operator_ready(self) -> bool:
         """Only the Operator-reserved path failure remains (every agent check passes, nothing else failing)."""
         return bool(self.operator_paths) and self.errors == [self.operator_error]
+
+    @property
+    def publisher_refused(self) -> bool:
+        """The PR is refused only because of who runs the guard: delegate it, never ask the Operator to merge."""
+        own = {C5_IMPLEMENTER, C5_REVIEWER}
+        return bool(own & set(self.errors)) and set(self.errors) <= own | {self.operator_error}
 
     def fail(self, message: str, code: int = EXIT_FAIL) -> None:
         self.errors.append(message)
@@ -1185,10 +1194,8 @@ def render_review_prompt(number: int, sha: str, ticket: str) -> str:
     return REVIEW_PROMPT.format(number=number, sha=sha, ticket=ticket)
 
 
-def headless_review_error(session: str, number: int, sha: str, ticket: str, home: Path | None = None) -> str | None:
-    """None only when the headless ``claude -p`` transcript of ``session`` proves a fixed-prompt, read-only PASS."""
-    if not CLI_SESSION_RE.match(session):
-        return "reviewer session is not a headless cli_<uuid4> id"
+def headless_records(session: str, home: Path | None = None) -> tuple[list[dict[str, Any]], str | None]:
+    """The records of the one transcript of a headless ``cli_<uuid4>`` session, or why there is none."""
     uuid = session[len("cli_") :]
     user = home or ticket_approval_mod.account_home()
     try:
@@ -1197,19 +1204,83 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
             user.glob(f"AppData/Local/ClaudeDesktopProfiles/*/code/projects/*/{uuid}.jsonl")
         )
         if len(files) != 1:
-            return f"expected exactly one transcript for {uuid}, found {len(files)}"
+            return [], f"expected exactly one transcript for {uuid}, found {len(files)}"
         records = [json.loads(line) for line in files[0].read_text(encoding="utf-8").splitlines() if line.strip()]
     except (OSError, ValueError) as exc:
-        return f"transcript unreadable or malformed: {str(exc)[:120]}"
+        return [], f"transcript unreadable or malformed: {str(exc)[:120]}"
     if not all(isinstance(r, dict) for r in records):
-        return "transcript has a non-object record"
+        return [], "transcript has a non-object record"
     if any("sessionId" in r and r["sessionId"] != uuid for r in records):
-        return "transcript holds a record of another session"
-    prompt = next(
-        (r for r in records if r.get("type") == "user" and isinstance((r.get("message") or {}).get("content"), str)),
-        None,
+        return [], "transcript holds a record of another session"
+    return records, None
+
+
+def first_prompt(records: list[dict[str, Any]]) -> str | None:
+    for rec in records:
+        content = (rec.get("message") or {}).get("content")
+        if rec.get("type") == "user" and isinstance(content, str):
+            return content
+    return None
+
+
+# Delegated publication: a fresh headless session whose only job is one guarded merge. Neither an implementer nor a
+# reviewer can use its id (the Bash hook binds ``cli_<uuid>`` to the session that runs the command).
+PUBLISH_PROMPT = """You are the publication session for pull request #{number} of this repository. You wrote none of
+it and reviewed none of it. Run exactly this one Bash command, with a timeout of 600000 ms, exactly once:
+
+{command}
+
+Do not run anything else, do not change, retry or work around anything, whatever the output says. Then reply with
+the command output, unchanged.
+"""
+
+
+def publish_command(number: int, sha: str, session: str, *, dry_run: bool = False) -> str:
+    command = (
+        f"uv run python -m scripts.governance.igx_gov merge --pr {number} --expect-sha {sha} "
+        f"--session {session} --wait-minutes 1"
     )
-    if prompt is None or prompt["message"]["content"] != render_review_prompt(number, sha, ticket):
+    return f"{command} --dry-run" if dry_run else command
+
+
+def render_publish_prompt(number: int, sha: str, session: str, *, dry_run: bool = False) -> str:
+    return PUBLISH_PROMPT.format(number=number, command=publish_command(number, sha, session, dry_run=dry_run))
+
+
+def headless_publisher_error(session: str, number: int, sha: str, home: Path | None = None) -> str | None:
+    """None only when the transcript of ``session`` proves a fixed-prompt session that ran nothing but this merge."""
+    if not CLI_SESSION_RE.match(session):
+        return "publication session is not a headless cli_<uuid4> id"
+    records, error = headless_records(session, home)
+    if error:
+        return error
+    prompt = first_prompt(records)
+    dry_run = next((d for d in (False, True) if prompt == render_publish_prompt(number, sha, session, dry_run=d)), None)
+    if dry_run is None:
+        return "first prompt is not the fixed publication prompt for this PR, sha and session"
+    command = publish_command(number, sha, session, dry_run=dry_run)
+    for rec in records:
+        content = (rec.get("message") or {}).get("content")
+        if rec.get("type") != "assistant" or not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                return "assistant record has a malformed block"
+            if block.get("type") != "tool_use":
+                continue
+            if block.get("name") != "Bash" or (block.get("input") or {}).get("command") != command:
+                return "publication session ran something other than the one guarded merge"
+    return None
+
+
+def headless_review_error(session: str, number: int, sha: str, ticket: str, home: Path | None = None) -> str | None:
+    """None only when the headless ``claude -p`` transcript of ``session`` proves a fixed-prompt, read-only PASS."""
+    if not CLI_SESSION_RE.match(session):
+        return "reviewer session is not a headless cli_<uuid4> id"
+    records, error = headless_records(session, home)
+    if error:
+        return error
+    if first_prompt(records) != render_review_prompt(number, sha, ticket):
         return "first prompt is not the fixed review prompt for this PR, sha and ticket"
     last_text: str | None = None
     for rec in records:
@@ -1267,9 +1338,9 @@ def check_review(
     if same_session({reviewer}, implementers):
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
     if same_session({session}, {reviewer}) and not mandate and not record:
-        verdict.fail("C5: merging session equals the reviewer session")
+        verdict.fail(C5_REVIEWER)
     if same_session({session}, implementers):
-        verdict.fail("C5: merging session equals the implementer session (current or previous)")
+        verdict.fail(C5_IMPLEMENTER)
     if CLI_SESSION_RE.match(reviewer):
         named = reviewed_pr(body) if record else None
         review_number = named[0] if named else number
@@ -1409,7 +1480,10 @@ def evaluate(
         verdict.operator_error = f"C8: paths outside agent_mergeable touched, Operator merge required: {hits[:8]}"
         verdict.fail(verdict.operator_error, EXIT_HUMAN)
 
-    if not SESSION_RE.match(session):
+    if CLI_SESSION_RE.match(session):
+        if error := headless_publisher_error(session, int(pr.get("number") or 0), expect_sha):
+            verdict.fail(f"C5: {error}")
+    elif not SESSION_RE.match(session):
         verdict.fail("C5: --session is not a host session id (local_/cloud_/remote_<uuid>)")
     if not SHA_RE.match(expect_sha):
         verdict.fail("C2: --expect-sha is not a 40-hex SHA")
@@ -1455,8 +1529,9 @@ def evaluate(
     for err in check_rollup(rollup, required, red_ok, informational):
         verdict.fail(err)
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
-    if not refs and files and not elevated:
-        # T-IGX-402-A: no ticket or review without elevated paths (operator paths already exit 3).
+    if not refs and files and (hits or not elevated):
+        # T-IGX-402-A: no ticket or review without elevated paths. With an operator path the PR already exits 3 and
+        # only the Operator merges, so its elevated paths need no mandate ticket to be reported ready.
         verdict.kind = "ordinary"
         return verdict
     if len(refs) != 1:
@@ -1729,6 +1804,13 @@ def run_guard(
         )
         if verdict.ticket:
             _print_safe(operator_command(pr, verdict, method))
+    if verdict.publisher_refused:
+        print(
+            f"[BLOCK_PUBLICATION] PR {number}: this session may not publish it; this is not an Operator merge. "
+            f"Delegate: uv run python -m scripts.governance.igx_gov publish-run --pr {number} --sha {verdict.head}",
+            file=sys.stderr,
+        )
+        return EXIT_FAIL
     if verdict.code != EXIT_OK:
         # Exit 3 has two meanings: OPERATOR_MERGE_READY (nothing to fix, the Operator merges) versus
         # HUMAN_MERGE_REQUIRED (a refusal the Operator must decide); exit 2 is BLOCKED (fix and retry).

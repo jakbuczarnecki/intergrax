@@ -80,6 +80,12 @@ def cmd_review_record(args: argparse.Namespace) -> int:
     return review_record.main(args.merge_argv)
 
 
+def cmd_publish_run(args: argparse.Namespace) -> int:
+    from scripts.governance.igx_gov import publish_run
+
+    return publish_run.main(args.merge_argv)
+
+
 def cmd_review_run(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import review_run
 
@@ -136,9 +142,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Orchestrator: headless read-only C4 review of a PR head, records PASS on success",
         add_help=False,
     ).set_defaults(func=cmd_review_run)
+    sub.add_parser(
+        "publish-run",
+        help="Implementer/orchestrator: delegate the guarded merge to a headless publication session",
+        add_help=False,
+    ).set_defaults(func=cmd_publish_run)
 
     args, rest = parser.parse_known_args(argv)
-    if args.command in {"merge", "pr-ready", "review-record", "review-run"}:
+    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run"}:
         args.merge_argv = rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")

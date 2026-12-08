@@ -40,7 +40,7 @@ alwaysApply: true
 
 - Ordinary change is the default (product code, `tests/`, `docs/`): own branch, proportionate tests, commit without ticket or `Ref:`, push, PR (its description is the record), merge with `igx_gov merge`, next task. No ticket, mandate record, review, certificate, label or evidence PR.
 - Authorization: the Operator's chat task (`M-000`) or a roadmap mandate, plus the task scope.
-- Ticket path only for elevated paths and open ticket packages: `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-devos-package-delivery`. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3).
+- Ticket path only for elevated paths and open ticket packages: `Ref: governance/tickets/T-IGX-<NN>-<L>.md`, `/igx-devos-package-delivery`. Operator decides rules, mandates, security, secrets, production configuration, irreversible operations, operator-tier merges (guard exit 3; ask only after it printed `OPERATOR MERGE READY`).
 - Qualification and certification: domain or release qualification before `main`, only when required; never claim a PASS that did not run.
 
 <!-- igx:authority begin -->

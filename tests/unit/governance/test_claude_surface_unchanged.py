@@ -41,7 +41,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, ef8dbe3b -> 776ff286.  # noqa: E501
     # T-IGX-012-A (intentional): WAITING only without an unblocked step, marker-specific escalation dedup, mark-vector signature, 776ff286 -> 6c94db71.  # noqa: E501
     # T-IGX-012-A (intentional): F10, an owned waiting plan (only `- [!]` left) is not replaced, cleared or taken by another session, 6c94db71 -> 1e06b4c4.  # noqa: E501
-    "scripts/hooks/igx_stop_guard.py": "1e06b4c4ec538553105e24e0b954522bab2990a1",
+    # Delegated publication (intentional): Operator merge is asked only after the guard found it ready.
+    "scripts/hooks/igx_stop_guard.py": "85b101a93a869799ae419bc9ba40a3f837459ead",
     # T-IGX-123-A (intentional): autonomous push of the own branch and PR creation; header comment only.
     # T-IGX-145-A (intentional): may_merge guarded for orchestrator and delivery-closure, 41341475 -> e0b424bc.
     # T-IGX-152-A (intentional): implementer commit right names the ticket Implementer session, e0b424bc -> b888eea2.
@@ -69,7 +70,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0bb4244e -> 7d57afd4.
     # EE final simplification (intentional): role_registry re-pinned, 7d57afd4 -> 308701f2.
     # T-IGX-415-A (intentional): igx-implementer max_parallel 2 -> 6, 308701f2 -> 776d0a6d.
-    "governance/TRUSTED_POLICY_PIN.yaml": "776d0a6d9cb3a0dc58a4ac15a57d70cfd9991f20",
+    # Pre-existing on development: role_registry re-pin (5c87e1ccc) was not mirrored here.
+    "governance/TRUSTED_POLICY_PIN.yaml": "b74369d122946388787e01c78ecd84430e616267",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
@@ -96,7 +98,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): routine vs reserved decisions and resume lifecycle, cb1e4cda -> 14ada513.  # noqa: E501
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 14ada513 -> ce223593.
     # EE final simplification (intentional): Ref only on ticket packages, ce223593 -> 052359fb.
-    "agent-env/skills/igx-autonomy": "c68aa09a09b5603a28e328bff69b45977dd9839d",
+    # Delegated publication (intentional): C5 refusal delegates the merge; readiness rule.
+    "agent-env/skills/igx-autonomy": "10c182da7be5afeaf81eebf02fc3a7a97fb4b72a",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -112,7 +115,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): routine technical work and WAITING rule, L0 budget kept, d1573a95 -> d743e166.  # noqa: E501
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, d743e166 -> 9c21a11a.
     # EE final simplification (intentional): canonical Delivery section, L0 within budget, 9c21a11a -> c89ae14e.
-    "agent-env/rules/intergrax-core.md": "f523604ebc8172fdca8e8f20ace9d56af3973f76",
+    # Delegated publication (intentional): ask for an Operator merge only after the guard found it ready.
+    "agent-env/rules/intergrax-core.md": "0c60cd248980fffb89f7cceb619a04255a3ea7ff",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
@@ -129,7 +133,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional) review: review-record in missing-guard runner + PS denies, 07885552 -> b3941bc3.
     # Activation fix (intentional): PostToolUse Write|Edit|MultiEdit runs autostart, b3941bc3 -> dcf96503.
     # Operator decision (intentional): routine git/gh/test allows, new denies and asks, dcf96503 -> 20f030a1.
-    ".claude/settings.json": "5838697d57734e35579352a35f6e33926e103e60",
+    # Delegated publication (intentional): allow igx_gov publish-run.
+    ".claude/settings.json": "046f1d108d9e885030fd33b6189ed8b50f12d2d8",
 }
 
 

@@ -35,7 +35,7 @@ Fix missing skills/YAML reported by verify scripts before continuing delivery.
 | Exit | Meaning | What to do |
 |------|---------|------------|
 | 0 | All checks pass; merged and verified | Nothing |
-| 2 | A condition failed (for example C3 required check pending or red, C4 no review PASS at the head, C5 wrong session, C2 head moved) | Fix the cause and run again. Use `--dry-run` first. Never use `gh pr merge`, `--admin` or `--auto` |
+| 2 | A condition failed (for example C3 required check pending or red, C4 no review PASS at the head, C5 wrong session, C2 head moved; `[BLOCK_PUBLICATION]` when only the merging session is wrong) | Fix the cause and run again; for `[BLOCK_PUBLICATION]` run `igx_gov publish-run --pr <n> --sha <head>`, never ask the Operator to merge. Use `--dry-run` first. Never use `gh pr merge`, `--admin` or `--auto` |
 | 3 | Operator merge required, or `STOP_EXECUTION` | See below |
 | 125 | Tool failure (`gh` or `git` error) | Read the stderr line, fix the tool problem, then run again |
 

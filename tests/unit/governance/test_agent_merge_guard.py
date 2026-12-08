@@ -1765,6 +1765,23 @@ def test_ordinary_pr_on_operator_paths_is_operator_merge_ready(capsys: pytest.Ca
     assert "[OPERATOR_MERGE_READY]" in runner.err and not merged(runner)
 
 
+def test_ticketless_operator_pr_with_elevated_tests_is_ready_and_never_merged(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    files = [{"path": "scripts/x.py"}, {"path": "tests/unit/governance/test_x.py"}]
+    runner = FakeRunner(make_pr(body="Fix a guard defect", files=files), ticket="")
+    assert run(runner) == am.EXIT_HUMAN
+    assert f"OPERATOR MERGE READY: PR #42 @ {HEAD}" in capsys.readouterr().out
+    assert not merged(runner)
+
+
+def test_ticketless_elevated_pr_without_operator_paths_still_needs_a_ticket() -> None:
+    files = [{"path": "tests/unit/governance/test_x.py"}]
+    runner = FakeRunner(make_pr(body="Change a gate test", files=files), ticket="")
+    assert run(runner) != 0 and not merged(runner)
+    assert "[FAIL] C1" in runner.err
+
+
 def test_operator_paths_with_another_failure_are_not_ready(capsys: pytest.CaptureFixture[str]) -> None:
     pr = make_pr(files=[{"path": "docs/a.md"}, {"path": "scripts/x.py"}], statusCheckRollup=[])
     runner = FakeRunner(pr)

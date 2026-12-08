@@ -179,6 +179,7 @@
       "PowerShell(Measure-Object *)",
       "Bash(uv run python -m scripts.governance.igx_gov pr-ready *)",
       "Bash(uv run python -m scripts.governance.igx_gov review-run *)",
+      "Bash(uv run python -m scripts.governance.igx_gov publish-run *)",
       "Bash(uv run python -m scripts.governance.igx_gov review-record *)"
     ],
     "ask": [

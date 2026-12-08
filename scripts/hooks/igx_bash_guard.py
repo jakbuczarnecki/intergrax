@@ -137,6 +137,7 @@ SELF_CHECK_FILES = (
 )
 SELF_CHECK_DIR = "scripts/governance/igx_gov"
 _LOCAL_SESSION = re.compile(r"^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_HEADLESS_SESSION = re.compile(r"^cli_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 _GIT_VALUE_OPTS = {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 _GIT_FLAG_OPTS = {"--no-pager", "-p", "--paginate", "--bare", "--no-replace-objects", "--literal-pathspecs"}
 _PUSH_VALUE_OPTS = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
@@ -843,8 +844,16 @@ def _records_root(transcript: object) -> tuple[Path | None, Path | None, str]:
 
 def _session_reason(tokens: list[str], payload_session: str, transcript: object = "") -> str:
     session = _flag(tokens, "--session")
+    if _HEADLESS_SESSION.match(session) and not any("review" in t and "record" in t for t in tokens):
+        # The publication session of ``igx_gov publish-run`` names only itself; the guard checks its transcript.
+        if payload_session and session == f"cli_{payload_session}":
+            return ""
+        return "merge --session cli_<uuid> belongs to another session; use igx_gov publish-run."
     if not _LOCAL_SESSION.match(session):
-        return "merge needs --session local_<uuid> of this session; other ids go to the Operator."
+        return (
+            "merge needs --session local_<uuid> of this session; if this session may not merge, delegate with "
+            "igx_gov publish-run (never a request for an Operator merge)."
+        )
     try:
         root, base, kind = _records_root(transcript)
         if root is None or base is None:
