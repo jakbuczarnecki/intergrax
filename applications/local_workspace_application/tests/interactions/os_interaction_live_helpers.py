@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import secrets
 import signal
 import socket
 import subprocess
@@ -158,6 +159,12 @@ def build_process_env(tmp_path: Path, port: int) -> dict[str, str]:
     env["LOCAL_WORKSPACE_INTERACTION_SURFACE"] = "lab_json"
     env["LOCAL_WORKSPACE_INTERACTION_EXECUTE_DEFAULT"] = "true"
     env["LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_ENABLED"] = "false"
+    # A strict host verifies inbound signatures and binds the tenant itself. The
+    # per-run secret reaches host and adapter through their environment only.
+    env["INTERGRAX_INBOUND_VERIFIER"] = "slack"
+    env["INTERGRAX_SLACK_VERIFY_SIGNATURE"] = "true"
+    env["INTERGRAX_SLACK_SIGNING_SECRET"] = secrets.token_hex(32)
+    env["INTERGRAX_HARNESS_TENANT_ID"] = env["LOCAL_WORKSPACE_HOST_TENANT_ID"]
     return env
 
 
@@ -379,6 +386,7 @@ def invoke_os_interaction_adapter(
     metadata: dict[str, Any],
     tenant_id: str,
     user_id: str,
+    env: dict[str, str],
 ) -> dict[str, Any]:
     contract = OS_CONTRACTS[os_family]
     adapter_script = ADAPTER_SCRIPTS[os_family]
@@ -396,6 +404,7 @@ def invoke_os_interaction_adapter(
     completed = subprocess.run(
         command,
         cwd=str(_REPO_ROOT),
+        env=env,
         capture_output=True,
         text=True,
         timeout=60,
@@ -543,6 +552,7 @@ def _run_os_interaction_live_proof(
             },
             tenant_id=str(contract["tenant_id"]),
             user_id=str(contract["user_id"]),
+            env=env,
         )
         assert index_response.get("tenant_id") == contract["tenant_id"]
         assert index_response.get("user_id") == contract["user_id"]
@@ -567,6 +577,7 @@ def _run_os_interaction_live_proof(
             },
             tenant_id=str(contract["tenant_id"]),
             user_id=str(contract["user_id"]),
+            env=env,
         )
         assert search_response.get("tenant_id") == contract["tenant_id"]
         assert search_response.get("user_id") == contract["user_id"]
