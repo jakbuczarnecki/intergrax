@@ -34,6 +34,8 @@ from intergrax.runtime.cancellation.resume_admission import (
     assert_checkpoint_resumable,
     is_checkpoint_resumable,
 )
+from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
@@ -50,13 +52,10 @@ from intergrax.runtime.long_running.resume_planner import (
     build_checkpoint_resume_task,
     execution_identity_from_checkpoint,
 )
-from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, ActiveTaskRegistry
-from intergrax.runtime.task.task import Task, TaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskPauseRecord
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
-
 
 
 class HitlResumeValidationError(ValueError):
@@ -425,10 +424,7 @@ def _optional_latest_checkpoint(
     task_id: str,
     tenant_id: str,
 ) -> TaskCheckpoint | None:
-    get_latest = getattr(checkpoint_store, "get_latest", None)
-    if get_latest is None:
-        return None
-    return get_latest(task_id, tenant_id)
+    return checkpoint_store.get_latest(task_id, tenant_id)
 
 
 def _resume_denial_detail(exc: CheckpointNotResumableError) -> str:
@@ -678,29 +674,21 @@ def _materialize_hitl_resume_input(
 
     pause_record = _pause_record_from_checkpoint(checkpoint)
     if pause_record is None:
-        raise HitlResumeValidationError(
-            "checkpoint has no active pause_record for human approval resume"
-        )
+        raise HitlResumeValidationError("checkpoint has no active pause_record for human approval resume")
 
     forged_pause_id = (operator_input or {}).get("pause_id")
     if forged_pause_id is not None and forged_pause_id != pause_record.pause_id:
-        raise HitlResumeValidationError(
-            "operator_input pause_id conflicts with checkpoint pause_record"
-        )
+        raise HitlResumeValidationError("operator_input pause_id conflicts with checkpoint pause_record")
 
     forged_request_id = (operator_input or {}).get("human_request_id")
     if forged_request_id is not None and forged_request_id != pause_record.human_request_id:
-        raise HitlResumeValidationError(
-            "operator_input human_request_id conflicts with checkpoint pause_record"
-        )
+        raise HitlResumeValidationError("operator_input human_request_id conflicts with checkpoint pause_record")
 
     task.options.human.pause_id = pause_record.pause_id
     task.options.human.human_request_id = pause_record.human_request_id
 
     if approver is None:
-        raise HitlResumeValidationError(
-            "approver evidence required for human approval resume"
-        )
+        raise HitlResumeValidationError("approver evidence required for human approval resume")
     task.options.human.approver = approver
 
 

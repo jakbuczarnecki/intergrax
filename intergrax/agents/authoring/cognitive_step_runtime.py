@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.agents.authoring.state_merge import extract_acp_state_blob
 from intergrax.agents.authoring.step_outcome import StepOutcome
@@ -20,15 +20,21 @@ if TYPE_CHECKING:
     from intergrax.agents.authoring.patterns.base import CognitiveAgent
 
 
+@runtime_checkable
+class _MessageCarrier(Protocol):
+    @property
+    def message(self) -> object: ...
+
+
 def _run_input_from_request(exec_ctx: RuntimeExecutionContext) -> str | dict[str, Any]:
     request = exec_ctx.request
     if request is None:
         return ""
-    metadata = getattr(request, "metadata", None) or {}
+    metadata = request.metadata or {}
     message = metadata.get("message")
     if message:
         return str(message)
-    direct_message = getattr(request, "message", None)
+    direct_message = request.message if isinstance(request, _MessageCarrier) else None
     if isinstance(direct_message, str) and direct_message.strip():
         return direct_message
     return ""
@@ -77,9 +83,7 @@ def build_step_context_from_uaep(
 
 def step_output_from_outcome(step: AgentStep, outcome: Any) -> StepOutput:
     if isinstance(outcome.output, dict):
-        summary = str(
-            outcome.output.get("summary") or outcome.output.get("answer") or ""
-        )
+        summary = str(outcome.output.get("summary") or outcome.output.get("answer") or "")
         data = {key: value for key, value in outcome.output.items() if key != "summary"}
     else:
         summary = str(outcome.output or "")
@@ -98,24 +102,18 @@ def agent_decision_from_outcome(outcome: Any) -> AgentDecision:
     if outcome.next_action == StepNextAction.FAIL:
         return AgentDecision(
             type=AgentDecisionType.FAIL,
-            reason=outcome.terminal_reason.value
-            if outcome.terminal_reason
-            else "failed",
+            reason=outcome.terminal_reason.value if outcome.terminal_reason else "failed",
         )
     if outcome.next_action == StepNextAction.REPLAN:
         return AgentDecision(
             type=AgentDecisionType.MODIFY_PLAN,
-            reason=outcome.terminal_reason.value
-            if outcome.terminal_reason
-            else "replan",
+            reason=outcome.terminal_reason.value if outcome.terminal_reason else "replan",
         )
     if outcome.is_terminal or outcome.next_action == StepNextAction.CONTINUE:
         if outcome.is_terminal:
             return AgentDecision(
                 type=AgentDecisionType.COMPLETE,
-                reason=outcome.terminal_reason.value
-                if outcome.terminal_reason
-                else TerminalReason.GOAL_MET.value,
+                reason=outcome.terminal_reason.value if outcome.terminal_reason else TerminalReason.GOAL_MET.value,
             )
     return AgentDecision(type=AgentDecisionType.CONTINUE, reason="continue")
 

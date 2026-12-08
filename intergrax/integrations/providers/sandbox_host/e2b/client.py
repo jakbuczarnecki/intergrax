@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.sandbox_host import SandboxExecResult
@@ -18,6 +19,7 @@ from intergrax.integrations.providers.sandbox_host.e2b.network_policy import (
     E2bProviderNetworkState,
     parse_provider_network_state,
 )
+from intergrax.utils import attribute_access
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,8 +63,7 @@ def _require_e2b_sdk() -> Any:
         from e2b import Sandbox
     except ImportError as exc:
         raise IntegrationConfigurationError(
-            "E2B sandbox host requires the optional e2b SDK. "
-            "Install with: uv sync --extra integrations-e2b",
+            "E2B sandbox host requires the optional e2b SDK. Install with: uv sync --extra integrations-e2b",
         ) from exc
     return Sandbox
 
@@ -76,7 +77,7 @@ def _network_payload_to_sdk(network: E2bNetworkCreatePayload) -> dict[str, objec
 
 def _normalize_sdk_exit_code(result: Any, *, missing_fallback: int = 1) -> int:
     """Map provider command result to canonical exit code; preserve numeric zero."""
-    raw_exit_code = getattr(result, "exit_code", None)
+    raw_exit_code = attribute_access.optional(result, "exit_code", None)
     if raw_exit_code is None:
         return missing_fallback
     try:
@@ -146,7 +147,7 @@ class SdkE2bSandboxApiClient:
             sandbox = self._sandbox_cls.create(**create_kwargs)
         except Exception as exc:  # noqa: BLE001 — provider boundary
             raise E2bSandboxHostError("E2B sandbox creation failed") from exc
-        sandbox_id = str(getattr(sandbox, "sandbox_id", "") or "")
+        sandbox_id = attribute_access.optional_str(sandbox, "sandbox_id")
         if not sandbox_id:
             raise E2bSandboxHostError("E2B sandbox creation returned no sandbox id")
         self._handles[sandbox_id] = sandbox
@@ -158,7 +159,7 @@ class SdkE2bSandboxApiClient:
             info = sandbox.get_info()
         except Exception as exc:  # noqa: BLE001 — provider boundary
             raise E2bSandboxHostError("E2B sandbox info read failed") from exc
-        return _network_info_to_state(getattr(info, "network", None))
+        return _network_info_to_state(attribute_access.optional(info, "network", None))
 
     def exec_command(self, sandbox_id: str, command: str) -> SandboxExecResult:
         sandbox = self._require_handle(sandbox_id)
@@ -167,8 +168,8 @@ class SdkE2bSandboxApiClient:
         except Exception as exc:  # noqa: BLE001 — provider boundary
             raise E2bSandboxHostError("E2B sandbox command execution failed") from exc
         exit_code = _normalize_sdk_exit_code(result)
-        stdout = str(getattr(result, "stdout", "") or "")
-        stderr = str(getattr(result, "stderr", "") or "")
+        stdout = attribute_access.optional_str(result, "stdout")
+        stderr = attribute_access.optional_str(result, "stderr")
         return SandboxExecResult(exit_code=exit_code, stdout=stdout, stderr=stderr)
 
     def upload_file(self, sandbox_id: str, *, local_path: str, remote_path: str) -> str:

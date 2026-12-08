@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from intergrax.agent_distribution.activation import ActivationCommitResult
 from intergrax.agent_distribution.activation_domain_coordinator import (
@@ -58,6 +58,7 @@ class ColocatedServingActivationCommitResolutionError(ValueError):
     """Canonical activation commit evidence could not be resolved from durable stores."""
 
 
+@runtime_checkable
 class ColocatedServingDrainCapable(Protocol):
     def begin_drain(
         self,
@@ -72,13 +73,15 @@ class ColocatedServingDrainCapable(Protocol):
 def _require_colocated_serving_drain_capable(
     deployment_adapter: RuntimeDeploymentAdapter,
 ) -> ColocatedServingDrainCapable:
-    begin_drain = getattr(deployment_adapter, "begin_drain", None)
-    begin_bound = getattr(deployment_adapter, "begin_drain_for_bound_serving_unit", None)
-    if not callable(begin_drain) or not callable(begin_bound):
+    if (
+        not isinstance(deployment_adapter, ColocatedServingDrainCapable)
+        or not callable(deployment_adapter.begin_drain)
+        or not callable(deployment_adapter.begin_drain_for_bound_serving_unit)
+    ):
         raise ColocatedServingAdmissionTopologyError(
             "colocated serving drain requires begin_drain and begin_drain_for_bound_serving_unit",
         )
-    return deployment_adapter  # type: ignore[return-value]
+    return deployment_adapter
 
 
 def resolve_traffic_serving_activation_commit(

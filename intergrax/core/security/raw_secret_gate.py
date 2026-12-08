@@ -151,8 +151,8 @@ def scan_source_for_raw_secrets(source: str, *, path: str) -> tuple[RawSecretFin
         return ()
     findings: list[RawSecretFinding] = []
 
-    def add(node: ast.AST, rule: str, name: str) -> None:
-        findings.append(RawSecretFinding(path=path, line=getattr(node, "lineno", 0), rule=rule, name=name))
+    def add(node: ast.expr | ast.stmt, rule: str, name: str) -> None:
+        findings.append(RawSecretFinding(path=path, line=node.lineno, rule=rule, name=name))
 
     assigned_call_targets: dict[int, list[str]] = {}
     for node in ast.walk(tree):

@@ -12,6 +12,9 @@ def export_from_module(module: ModuleType, attr: str) -> object:
     try:
         return module.__dict__[attr]
     except KeyError as exc:
+        module_hook = module.__dict__.get("__getattr__")
+        if module_hook is not None:
+            return module_hook(attr)
         raise AttributeError(f"module {module.__name__!r} has no attribute {attr!r}") from exc
 
 
