@@ -25,33 +25,9 @@ _PROOF_BAT = _SCRIPTS_DIR / "run-lkw-file-watcher-e2e-proof.bat"
 _PUBLIC_PLATFORM_PROOF = (
     _PROJECT_ROOT / "applications" / "local_workspace_application" / "docs" / "proof" / "LKW_PLATFORM_PROOF.md"
 )
-_VERIFICATION_DOC = (
-    _PROJECT_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "applications"
-    / "local_workspace_application"
-    / "LKW_7_FILE_WATCHER_VERIFICATION.md"
-)
-_ARCHITECTURE = (
-    _PROJECT_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "applications"
-    / "local_workspace_application"
-    / "ARCHITECTURE.md"
-)
-_IMPLEMENTATION_PLAN = (
-    _PROJECT_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "applications"
-    / "local_workspace_application"
-    / "IMPLEMENTATION_PLAN.md"
-)
+_VERIFICATION_DOC = _LKW_ROOT / "docs" / "LKW_7_FILE_WATCHER_VERIFICATION.md"
+_ARCHITECTURE = _LKW_ROOT / "docs" / "ARCHITECTURE.md"
+_IMPLEMENTATION_PLAN = _LKW_ROOT / "docs" / "IMPLEMENTATION_PLAN.md"
 _RUNTIME_ARCH = _PROJECT_ROOT / "docs" / "project" / "architecture" / "intergrax_runtime_architecture.md"
 
 
@@ -123,8 +99,8 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert receipt.application_id == "local_workspace"
     assert receipt.result.value == "PASS"
     assert receipt.run_id == run_id
-    assert receipt.task_id is None
-    assert receipt.correlation_id is None
+    assert receipt.task_id == evidence.message_bus_task_id
+    assert receipt.correlation_id == evidence.change_token
 
     provider = receipt.provider_evidence
     assert provider["message_bus_provider"] == "kafka"
@@ -428,10 +404,10 @@ def test_file_watcher_bat_runner_composes_mongodb_overlay() -> None:
 
 def test_public_reviewer_document_contains_core_steps_12_and_13() -> None:
     text = _read(_PUBLIC_PLATFORM_PROOF)
-    assert "## Step 12 — Run the File Watcher E2E proof" in text
-    assert "## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express" in text
-    assert "Step 14 — Run the File Watcher E2E proof" not in text
-    assert "Step 15 — Inspect the File Watcher ProofReceipt" not in text
+    assert "## Step 12 - Run the File Watcher E2E proof" in text
+    assert "## Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express" in text
+    assert "Step 14 - Run the File Watcher E2E proof" not in text
+    assert "Step 15 - Inspect the File Watcher ProofReceipt" not in text
     assert "run-lkw-file-watcher-e2e-proof.bat" in text
     assert "proof_kind=file_watcher_persistent_search" in text
     assert "proof_kind = file_watcher_persistent_search" in text
@@ -444,8 +420,8 @@ def test_public_reviewer_document_contains_core_steps_12_and_13() -> None:
     )
     assert "ProofReceipt is authoritative" in text or ("MongoDB-backed ProofReceipt is the authoritative" in text)
     completion_idx = text.index("## Core Platform Proof completion")
-    assert text.index("## Step 12 — Run the File Watcher E2E proof") < completion_idx
-    assert text.index("## Step 13 — Inspect the File Watcher ProofReceipt in Mongo Express") < completion_idx
+    assert text.index("## Step 12 - Run the File Watcher E2E proof") < completion_idx
+    assert text.index("## Step 13 - Inspect the File Watcher ProofReceipt in Mongo Express") < completion_idx
     core_shortcuts = text.split("## Core reviewer shortcuts", 1)[1].split("## Optional Windows reviewer shortcut", 1)[0]
     assert "run-lkw-file-watcher-e2e-proof.bat" in core_shortcuts
     assert "proof_kind=file_watcher_persistent_search" in core_shortcuts
@@ -512,13 +488,13 @@ def test_plan_status_documents_agree_lkw7_closed() -> None:
         assert "LKW.7C2 Planned" not in text
         assert "LKW.7C2 next" not in text
         assert "LKW.7C In progress" not in text
-        assert "LKW.7 — **In progress**" not in text
+        assert "LKW.7 - **In progress**" not in text
         assert "LKW.7 | File watcher + incremental index | **In progress**" not in text
 
     # Product-first implementation plan defers LKW.7 milestone status to ARCHITECTURE.md.
     assert "archive/IMPLEMENTATION_PLAN_2026-07-22.md" in plan
     assert "LKW-PLUGIN-CAPABILITY-CONFIGURATION-1" in plan
-    assert "LKW.7 — **In progress**" not in plan
+    assert "LKW.7 - **In progress**" not in plan
     assert "LKW.7 | File watcher + incremental index | **In progress**" not in plan
 
     # Detailed LKW.7C* status lives in architecture + runtime roadmap tables.
