@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+import tempfile
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.memory_builtin_qualification import (
+    qualify_builtin_sqlite_memory_providers,
+)
 from intergrax.applications._shared.production_execution_continuation_store import (
     open_production_execution_continuation_state_store,
 )
@@ -27,6 +34,9 @@ from intergrax.applications._shared.reference_runtime_materialization import (
 )
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
+)
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
 )
 
 from research_application.host.environment_profile import (
@@ -80,6 +90,19 @@ def create_app(
 app = StrictProductionAsgiPlaceholder(application_package="research_application")
 
 
+def _qualify_reference_memory_providers() -> MemoryProviderAdmissionEvidenceContext:
+    """Run the real built-in SQLite memory proofs; failed proofs stay fail-closed."""
+    with tempfile.TemporaryDirectory(prefix="research-memory-qualification-", ignore_cleanup_errors=True) as root:
+        result = asyncio.run(
+            qualify_builtin_sqlite_memory_providers(
+                Path(root),
+                qualification_run_id=f"research-reference-{uuid.uuid4().hex}",
+                reference_time_iso=datetime.now(UTC).isoformat(),
+            ),
+        )
+    return result.admission_evidence
+
+
 def run_reference_production() -> None:
     """Explicit reference path: lifecycle deploy/activate then serve on one composition."""
     import uvicorn
@@ -93,8 +116,11 @@ def run_reference_production() -> None:
     )
     composition = create_reference_production_process_composition(
         execution_continuation_state_store=continuation_store,
+        memory_admission_evidence=_qualify_reference_memory_providers(),
     )
-    projection_input, activation_request = build_research_reference_lifecycle_input()
+    projection_input, activation_request = build_research_reference_lifecycle_input(
+        memory_admission_evidence=composition.memory_admission_evidence,
+    )
     env = build_research_environment_profile(settings)
     launcher, governance = wire_governed_reference_production_launcher(composition, env)
     prepare_reference_runtime_materialization(

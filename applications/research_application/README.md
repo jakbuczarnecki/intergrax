@@ -33,3 +33,5 @@ uv run pytest applications/research_application/tests -q
 - `RESEARCH_HOST_TENANT_ID` (required).
 - `RESEARCH_VECTOR_STORE`: `inmemory` (default, beta, refused under STRICT), `chroma` or `qdrant`.
 - A durable execution continuation store on the process composition (required); the reference runner opens `RESEARCH_CONTINUATION_STATE_FILE`.
+- `RESEARCH_OBSERVABILITY_OTLP_ENDPOINT` (required under STRICT for OTLP export).
+- Memory admission evidence on the process composition (required; the reference runner runs the built-in SQLite proofs).

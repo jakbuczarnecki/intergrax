@@ -6,7 +6,14 @@ from __future__ import annotations
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.contracts.binding import IntegrationBinding
-from intergrax.integrations.contracts.shipped_manifests import CHROMA, INMEMORY, QDRANT
+from intergrax.integrations.contracts.shipped_manifests import (
+    CHROMA,
+    INMEMORY,
+    QDRANT,
+)
+from intergrax.integrations.providers.notification_channel.log.manifest import (
+    MANIFEST as LOG_NOTIFICATION_CHANNEL,
+)
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.registry.profile import LLMProfile, llm_profile_from_env
 from intergrax.skills.providers.research.manifests import RESEARCH_LITERATURE_SCAN
@@ -66,7 +73,8 @@ def build_research_integration_profile(
     return base.model_copy(
         update={
             "vector_store": IntegrationBinding.from_manifest(manifest),
-            "options": {**base.options, manifest.slug: {}},
+            "notification_channel": IntegrationBinding.from_manifest(LOG_NOTIFICATION_CHANNEL),
+            "options": {**base.options, manifest.slug: {}, LOG_NOTIFICATION_CHANNEL.slug: {}},
         }
     )
 

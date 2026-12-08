@@ -43,6 +43,9 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.memory.contracts.provider_admission_evidence import (
+    MemoryProviderAdmissionEvidenceContext,
+)
 from intergrax.utils import attribute_access
 
 _REFERENCE_DIGEST = "sha256:" + ("a" * 64)
@@ -197,6 +200,7 @@ def build_reference_registry_projection_input_bundle(
     materialization_artifact_digest: str = _REFERENCE_ARTIFACT,
     settings: object | None = None,
     tenant_id: str | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
 ) -> RegistryProjectionInputBundle:
     """Build frozen AP-10 projection inputs for explicit reference deploy/activate."""
     manifest = _manifest_with_contract_ids(manifest)
@@ -245,6 +249,7 @@ def build_reference_registry_projection_input_bundle(
             environment,
             settings=settings,
             tenant_id=tenant_id,
+            memory_admission_evidence=memory_admission_evidence,
             agent_contract_authority=manifest_ci_contract_authority(manifest),
         )
         composition = wiring.composition

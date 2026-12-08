@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.production_execution_continuation_store import (
     open_production_execution_continuation_state_store,
 )
@@ -41,6 +42,7 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.memory.contracts.provider_admission import MemoryProviderAdmissionError
 from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
     SerializedSealExecutionContinuationStateStore,
 )
@@ -65,6 +67,8 @@ def _research_host_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Itera
     monkeypatch.setenv("RESEARCH_HOST_TENANT_ID", "tenant-lifecycle")
     monkeypatch.setenv("RESEARCH_VECTOR_STORE", "chroma")
     monkeypatch.setenv("INTERGRAX_CHROMA_MODE", "embedded")
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path / "sandbox"))
+    monkeypatch.setenv("RESEARCH_OBSERVABILITY_OTLP_ENDPOINT", "http://127.0.0.1:4318")
     monkeypatch.setenv("INTERGRAX_CHROMA_PERSIST_DIRECTORY", str(tmp_path / "chroma"))
     monkeypatch.setenv("RESEARCH_CONTINUATION_STATE_FILE", str(tmp_path / "continuation.state"))
     yield
@@ -78,7 +82,10 @@ def _composition():
         missing_file_policy="empty",
     )
     _STATE_STORES.append(store)
-    return create_reference_production_process_composition(execution_continuation_state_store=store)
+    return create_reference_production_process_composition(
+        execution_continuation_state_store=store,
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
+    )
 
 
 def _governed_launcher(
@@ -157,7 +164,7 @@ def _research_bundle(
     manifest = RESEARCH_APPLICATION_MANIFEST
     if application_id is not None:
         manifest = manifest.model_copy(update={"app_id": application_id})
-    env = manifest.environment or build_research_environment_profile(settings)
+    env = build_research_environment_profile(settings)
     if application_environment_id is not None:
         env = env.model_copy(update={"profile_id": application_environment_id})
     return build_reference_registry_projection_input_bundle(
@@ -168,6 +175,7 @@ def _research_bundle(
         enabled_contract_stems=frozenset(enabled_contract_ids) if enabled_contract_ids else None,
         settings=settings,
         tenant_id=settings.host_tenant_id or None,
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
 
 
@@ -200,6 +208,7 @@ def test_reference_lifecycle_research_e2e_without_seed_helper(
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-lifecycle-e2e",
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
     launcher, governance = _governed_launcher(composition, settings=settings)
     result = _deploy_launcher(
@@ -252,6 +261,7 @@ def test_projection_without_activation_pointer_fails(
     projection_input, _ = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-projection-only",
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
     from intergrax.applications._shared.registry_projection import build_registry_projection
 
@@ -274,6 +284,7 @@ def test_serving_pointer_without_projection_fails(monkeypatch: pytest.MonkeyPatc
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-missing-projection",
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
     launcher, governance = _governed_launcher(composition, settings=settings)
     _deploy_launcher(
@@ -304,6 +315,7 @@ def test_app_env_mismatch_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-env-mismatch",
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
     result = _deploy_and_activate(composition, projection_input, activation_request, settings=settings)
     stores = composition.agent_platform_runtime.stores
@@ -331,6 +343,7 @@ def test_cross_composition_serve_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     projection_input, activation_request = build_research_reference_lifecycle_input(
         settings,
         runtime_revision_id="rev-cross-composition",
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
     _deploy_and_activate(composition_a, projection_input, activation_request, settings=settings)
     with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
@@ -410,4 +423,9 @@ def test_strict_research_host_refuses_missing_continuation_store(monkeypatch: py
 def test_strict_research_host_refuses_beta_vector_store(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RESEARCH_VECTOR_STORE", "inmemory")
     with pytest.raises(IntegrationConfigurationError, match="'inmemory' has catalog status beta"):
+        build_research_reference_lifecycle_input(ResearchBackendSettings.from_env())
+
+
+def test_strict_research_input_without_memory_evidence_is_refused() -> None:
+    with pytest.raises(MemoryProviderAdmissionError, match="qualification_evidence_missing"):
         build_research_reference_lifecycle_input(ResearchBackendSettings.from_env())

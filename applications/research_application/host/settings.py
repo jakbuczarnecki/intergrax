@@ -32,6 +32,8 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
     host_tenant_id: str = ""
     vector_store: str = "inmemory"
     continuation_state_file: str = ""
+    observability_otlp_endpoint: str = ""
+    observability_otlp_timeout_seconds: float = 30.0
 
     @property
     def enabled_tool_ids(self) -> list[str]:
@@ -65,4 +67,6 @@ class ResearchBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSe
             "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
             "vector_store": (env.optional_str("VECTOR_STORE") or "inmemory").strip().lower(),
             "continuation_state_file": (env.optional_str("CONTINUATION_STATE_FILE") or "").strip(),
+            "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
+            "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
         }

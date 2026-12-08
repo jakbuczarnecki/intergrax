@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     )
     from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
     from intergrax.harness.application_host import ApplicationHost
+    from intergrax.memory.contracts.provider_admission_evidence import (
+        MemoryProviderAdmissionEvidenceContext,
+    )
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
@@ -339,6 +342,7 @@ def build_harness_host_runtime(
     collaborative_work_repositories: CollaborativeWorkMaterializedRepositories | None = None,
     collaborative_work_integration_profile: IntegrationProfile | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
+    memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None,
     provider_invocation_store: ProviderInvocationStore | None = None,
     require_strict_orchestration_topology_reliability: bool = False,
@@ -417,6 +421,7 @@ def build_harness_host_runtime(
         application_skill_registry=application_skill_registry,
         agent_contract_authority=resolved_agent_contract_authority,
         human_decision_store=human_decision_store,
+        memory_admission_evidence=memory_admission_evidence,
         plugin_provenance=plugin_provenance,
     )
     from intergrax.skills.skill_execution_pinning_wiring import (

@@ -29,8 +29,8 @@ from intergrax.agent_distribution.materialization_service import RuntimeMaterial
 from intergrax.agent_distribution.roster import EffectiveRoster
 from intergrax.agent_distribution.runtime_context_staging import RUNTIME_GRAPH_MANIFEST_FILENAME
 from intergrax.agent_distribution.runtime_graph import (
-    CandidateApplicationRuntimeGraph,
     GRAPH_SCHEMA_VERSION_V3,
+    CandidateApplicationRuntimeGraph,
     RuntimeGraphAgentRef,
 )
 from intergrax.agent_distribution.runtime_materialization_record import (
@@ -76,15 +76,11 @@ class ReferenceProcessLocalVenvBundleMaterializationAdapter:
         revision = materialization_input.runtime_revision
         artifact_digest = revision.materialization_artifact_digest
         if artifact_digest is None:
-            raise MaterializationInputConflict(
-                "reference runtime revision requires materialization_artifact_digest"
-            )
+            raise MaterializationInputConflict("reference runtime revision requires materialization_artifact_digest")
         return MaterializationOutput(
             materialization_artifact_digest=artifact_digest,
             artifact_locator=self.artifact_locator,
-            health_check_evidence_ref=(
-                f"reference://materialization/{revision.runtime_revision_id}"
-            ),
+            health_check_evidence_ref=(f"reference://materialization/{revision.runtime_revision_id}"),
             runtime_graph_manifest_path=RUNTIME_GRAPH_MANIFEST_FILENAME,
             topology=MaterializationTopology.VENV_BUNDLE,
         )
@@ -128,9 +124,7 @@ def build_reference_materialized_runtime_lock(
     return MaterializedRuntimeLock(
         resolver_algorithm_id=REFERENCE_RESOLVER_ALGORITHM_ID,
         resolver_algorithm_version=REFERENCE_RESOLVER_ALGORITHM_VERSION,
-        inputs_digest=(
-            f"reference:{roster.application_id}:{roster_revision_id}"
-        ),
+        inputs_digest=(f"reference:{roster.application_id}:{roster_revision_id}"),
         intergrax_version="0.1.0",
         python_version="3.12",
         packages=(),
@@ -219,13 +213,14 @@ def prepare_reference_runtime_materialization(
     if not normalized_locator:
         raise MaterializationInputConflict("reference materialization requires artifact_locator")
 
+    # Same canonical snapshot the admin build path persists; STRICT hosts bind contracts to it.
+    stores.effective_roster_snapshot_store.persist(projection_input.effective_roster)
+
     existing = stores.materialization_store.get_by_revision(runtime_revision_id)
     if existing is not None:
         validate_runtime_materialization_record_matches_revision(revision, existing)
         if existing.artifact_locator != normalized_locator:
-            raise RuntimeMaterializationConflict(
-                "runtime materialization artifact locator mismatch"
-            )
+            raise RuntimeMaterializationConflict("runtime materialization artifact locator mismatch")
         return existing
 
     materialization_input = build_reference_materialization_input(projection_input)
@@ -260,21 +255,13 @@ def _build_runtime_materialization_record(
     artifact_locator: str,
 ) -> RuntimeMaterializationRecord:
     if revision.materialization_topology is None:
-        raise MaterializationInputConflict(
-            "reference runtime revision requires materialization_topology"
-        )
+        raise MaterializationInputConflict("reference runtime revision requires materialization_topology")
     if revision.materialization_artifact_digest is None:
-        raise MaterializationInputConflict(
-            "reference runtime revision requires materialization_artifact_digest"
-        )
+        raise MaterializationInputConflict("reference runtime revision requires materialization_artifact_digest")
     if revision.materialized_runtime_lock_id is None:
-        raise MaterializationInputConflict(
-            "reference runtime revision requires materialized_runtime_lock_id"
-        )
+        raise MaterializationInputConflict("reference runtime revision requires materialized_runtime_lock_id")
     if revision.materialized_runtime_lock_digest is None:
-        raise MaterializationInputConflict(
-            "reference runtime revision requires materialized_runtime_lock_digest"
-        )
+        raise MaterializationInputConflict("reference runtime revision requires materialized_runtime_lock_digest")
     return RuntimeMaterializationRecord(
         runtime_revision_id=revision.runtime_revision_id,
         application_id=revision.application_id,
