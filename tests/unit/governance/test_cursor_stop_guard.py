@@ -21,13 +21,21 @@ START_CMD = "python scripts/hooks/igx_stop_guard.py start .tmp/x/plan.md"
 
 
 def _env() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if k not in ("IGX_HOOKS", "CLAUDE_PROJECT_DIR")}
+    dropped = ("IGX_HOOKS", "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID")
+    return {k: v for k, v in os.environ.items() if k not in dropped}
 
 
 def _cli(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(HOOK), *args], capture_output=True, text=True, cwd=cwd, env=_env(), check=False
     )
+
+
+def test_cli_env_does_not_inherit_the_claude_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer-session")
+    probe = "import os; print(os.environ.get('CLAUDE_CODE_SESSION_ID', 'absent'))"
+    done = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=_env(), check=True)
+    assert done.stdout.strip() == "absent"
 
 
 def _user(text: str) -> dict:
