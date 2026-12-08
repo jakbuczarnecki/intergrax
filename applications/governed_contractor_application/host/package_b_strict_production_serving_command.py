@@ -93,6 +93,12 @@ def _redact_failure_message(message: str) -> str:
     """Apply the repository redactions to a whole message, ``name=value`` fragments and embedded URLs."""
     if not message.strip():
         return message
+    try:
+        # Check the original first: the fragment sanitizer can cut the start of a credential format.
+        if redact_secret_shaped_values(message) == REDACTED_VALUE_MARKER:
+            return REDACTED_VALUE_MARKER
+    except ValueError:
+        pass
     redacted = sanitize_credential_error_message(_EMBEDDED_URL.sub(_redact_url_match, message))
     try:
         return str(redact_secret_shaped_values(redacted))
