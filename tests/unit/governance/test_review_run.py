@@ -158,7 +158,7 @@ class Env:
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: home)
     monkeypatch.setattr(am, "self_check", lambda run, root=am.REPO: [])
     return home
 
