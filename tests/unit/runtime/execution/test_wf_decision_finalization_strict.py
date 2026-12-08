@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -40,7 +39,6 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
     ENV_TASK_CHECKPOINTS_DB,
 )
 from intergrax.runtime.execution import host_task
-from intergrax.runtime.execution import worker_host_task_execution_composition as worker_composition
 from intergrax.runtime.execution.active_decision_finalization_persistence import (
     _active_decision_finalization_persistence,
 )
@@ -57,9 +55,6 @@ from intergrax.runtime.execution.decision_finalization_conformance import (
 from intergrax.runtime.execution.decision_finalization_persistence import (
     DecisionDurableFinalizationDisposition,
     DecisionFinalizationPersistence,
-)
-from intergrax.runtime.execution.host_orchestration_loop_init_spec import (
-    HostOrchestrationLoopInitSpec,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
@@ -146,19 +141,9 @@ def _prepare_strict_harness_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _strict_worker(
-    monkeypatch: pytest.MonkeyPatch,
     *,
     decision_finalization_persistence: DecisionFinalizationPersistence[IncidentDecisionPayload] | None = None,
 ) -> HostTaskExecutionPort:
-    # The worker signature takes no context manager, which a STRICT loop requires; supply it at the
-    # materialization seam so the composition under test is otherwise the real one.
-    materialize = worker_composition.materialize_host_orchestration_backend
-
-    def _materialize(registry: AgentRegistry, spec: HostOrchestrationLoopInitSpec):
-        context_manager = ContextManager(context_engine=MagicMock(), llm_adapter=MagicMock())
-        return materialize(registry, replace(spec, context_manager=context_manager))
-
-    monkeypatch.setattr(worker_composition, "materialize_host_orchestration_backend", _materialize)
     kwargs = {}
     if decision_finalization_persistence is not None:
         kwargs["decision_finalization_persistence"] = decision_finalization_persistence
@@ -167,6 +152,7 @@ def _strict_worker(
     return build_worker_host_task_execution_from_registry(
         AgentRegistry(),
         production_mode=True,
+        context_manager=ContextManager(context_engine=MagicMock(), llm_adapter=MagicMock()),
         execution_continuation_state_store=execution_continuation_state_store_from_durable_export(
             export_durable_continuation_state(backing),
         ),
@@ -259,7 +245,7 @@ async def test_strict_worker_binds_default_durable_store(
 ) -> None:
     """NT-WF-G2-03 (default store)."""
     monkeypatch.setenv(ENV_TASK_CHECKPOINTS_DB, str(tmp_path / "tasks.db"))
-    seen = await _run_root_execution(_strict_worker(monkeypatch), monkeypatch, tenant_id="t1")
+    seen = await _run_root_execution(_strict_worker(), monkeypatch, tenant_id="t1")
     assert isinstance(seen, SQLiteDecisionFinalizationPersistence)
     assert seen._db_path == tmp_path / _DB_NAME  # noqa: SLF001
 
@@ -277,7 +263,7 @@ async def test_strict_worker_outcome_survives_a_second_store_instance(
     identity = _identity()
     accepted = _accepted(identity)
     seen = await _run_root_execution(
-        _strict_worker(monkeypatch, decision_finalization_persistence=injected),
+        _strict_worker(decision_finalization_persistence=injected),
         monkeypatch,
         tenant_id="t1",
         commit=accepted,
