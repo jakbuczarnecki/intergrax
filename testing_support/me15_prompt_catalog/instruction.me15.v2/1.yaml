@@ -1,0 +1,14 @@
+id: instruction.me15.v2
+version: 1
+
+locales:
+  en:
+    content:
+      system: |
+        ME-15 reference skill instruction marker v2.
+      developer: null
+      user_template: null
+
+meta:
+  model_family: generic
+  description: Proof fixture instruction bound by the ME-15 reference skill.
