@@ -26,6 +26,13 @@ this PR.
 - Every `package.json` entry matches the committed bytes of its file; `total_size_bytes` is their sum.
 - The fixture files are checked out byte for byte on every platform and `core.autocrlf` setting.
 
+## Residual (not in this package)
+
+The test contract gives 31 passed, 2 failed. Both tests in `test_data_package.py` fail after the checksum stage with
+`unknown embedding provider slug 'hf'`: the VPI data package path never loads the Integrations catalog, so
+`load_vpi_embedding_configuration()` also fails in a fresh process. With the full catalog loaded by a throwaway pytest
+plugin, both tests pass. Fixing the VPI code is outside this authorization.
+
 ## Lifecycle state
 
 quality_gate
