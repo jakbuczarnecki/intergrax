@@ -214,8 +214,10 @@ def test_profile_disabling_task_memory_is_not_reenabled_by_env(
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id="fc1.nt19")
     env.execution_mode = ExecutionMode.STRICT
     memory = env.memory_profile
-    for flag in ("enable_task_memory", "enable_user_memory", "enable_org_memory", "enable_long_term_memory"):
-        setattr(memory, flag, False)
+    memory.enable_task_memory = False
+    memory.enable_user_memory = False
+    memory.enable_org_memory = False
+    memory.enable_long_term_memory = False
     wiring = wire_task_memory_from_profile(env)
     assert wiring.store is None
     assert wiring.db_path is None

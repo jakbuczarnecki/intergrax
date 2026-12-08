@@ -10,7 +10,9 @@ from pathlib import Path
 import pytest
 from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
+    AgentUpgradeOutcome,
     InstallAgentRequest,
+    UpgradeAgentRequest,
 )
 from intergrax.agent_distribution.emergency_revocation_response import (
     EmergencyTrustResponseAction,
@@ -195,16 +197,17 @@ def test_enterprise_durable_f5_emergency_rollback_rehydrates_prior_revision(
     stack = EnterpriseAgentLifecycleProofStack.build(shared_root, db_path=db_path)
     result_n = stack.run_happy_path()
     principal = admin_test_principal()
-    stack.admin.install_agent(
+    upgrade = stack.admin.upgrade_agent(
         application_id=config.application_id,
         application_environment_id=config.environment_id,
-        request=InstallAgentRequest(
+        request=UpgradeAgentRequest(
+            expected_active_installation_id=config.installation_id,
             mutation_id="mut-enterprise-f5-install-n1",
             installation_id="inst-enterprise-f5-n1",
             installation_slot_id=config.installation_slot_id,
             package_identity=AgentPackageIdentity(
                 distribution_package_id=config.distribution_package_id,
-                package_version="2.0.0",
+                package_version="1.1.0",
                 package_digest=_DIGEST_N1,
             ),
             artifact_store_ref="store://artifacts/inst-enterprise-f5-n1",
@@ -231,6 +234,7 @@ def test_enterprise_durable_f5_emergency_rollback_rehydrates_prior_revision(
         ),
         principal=principal,
     )
+    assert upgrade.outcome is AgentUpgradeOutcome.UPGRADED
     built_n1 = stack.build_revision(revision_id="rev-enterprise-f5-n1")
     stack.register_projection_and_activate(built_n1)
     serving_n1 = stack.admin.inspect_serving(

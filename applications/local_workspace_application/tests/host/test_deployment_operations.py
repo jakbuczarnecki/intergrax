@@ -114,14 +114,15 @@ def test_mandatory_store_failure_blocks_app_creation(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    class _UnavailableStore:
-        def query(self, *_args: object, **_kwargs: object) -> None:
-            raise OSError("provider detail must not become the contract")
+    # The host composition supplies the store, so only the startup probe is broken.
+    real_query = InMemoryDocumentStore.query
 
-    monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda **_kwargs: _UnavailableStore(),
-    )
+    def query(store: InMemoryDocumentStore, partition_key: str, *args: Any, **kwargs: Any) -> Any:
+        if partition_key == "lkw:startup_probe":
+            raise OSError("provider detail must not become the contract")
+        return real_query(store, partition_key, *args, **kwargs)
+
+    monkeypatch.setattr(InMemoryDocumentStore, "query", query)
 
     with pytest.raises(RuntimeError, match="lkw_durable_store_unavailable"):
         projection_settings = lkw_test_settings(data_home=str(tmp_path / "data"))
@@ -172,19 +173,18 @@ def test_sync_runtime_start_is_guarded_and_failed_start_is_stopped() -> None:
     assert worker.start_calls == 1
 
 
-class _TrackingStore:
-    def __init__(self, delegate: Any, events: list[str]) -> None:
-        self._delegate = delegate
+class _TrackingStore(InMemoryDocumentStore):
+    """A real conditional store: ``__getattr__`` delegation does not satisfy the protocol."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__()
         self._events = events
         self.close_calls = 0
 
     def close(self) -> None:
         self.close_calls += 1
         self._events.append("close")
-        self._delegate.close()
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._delegate, name)
+        super().close()
 
 
 class _PartiallyStartedRuntime:
@@ -238,10 +238,7 @@ def test_sync_runtime_start_failure_cleans_owned_runtime_and_store(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=True)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
@@ -274,10 +271,7 @@ def test_sync_runtime_start_failure_preserves_injected_store(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=True)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.build_managed_workspace_sync_runtime",
@@ -305,10 +299,7 @@ def test_successful_sync_runtime_shutdown_closes_owned_store_once(
     tmp_path: Path,
 ) -> None:
     events: list[str] = []
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        events,
-    )
+    store = _TrackingStore(events)
     runtime = _PartiallyStartedRuntime(events, fail=False)
     monkeypatch.setattr(
         "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
@@ -337,10 +328,7 @@ def test_sync_runtime_cleanup_failures_preserve_startup_error(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    store = _TrackingStore(
-        resolve_managed_workspace_document_store(backend="inmemory"),
-        [],
-    )
+    store = _TrackingStore([])
     runtime = _PartiallyStartedRuntime([], fail=True)
 
     def fail_stop() -> None:

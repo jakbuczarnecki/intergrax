@@ -3,8 +3,9 @@
 """LKW artifact retention (EX-D8-01): one artifact store, its audit trail and the periodic sweep.
 
 The background worker is the retention authority: it registers the canonical sweep handler
-(which writes the ``AUDIT_EVIDENCE`` receipt) and enqueues one sweep per host tenant, so every
-sweep is admitted like any other background task.
+(which writes the ``AUDIT_EVIDENCE`` receipt) and enqueues one sweep per covered tenant, so every
+sweep is admitted like any other background task. Background ingest writes its report here with
+the ephemeral TTL, and only for a covered tenant: an artifact nobody sweeps would never expire.
 """
 
 from __future__ import annotations
@@ -18,26 +19,35 @@ from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.artifact_ref import ArtifactLineage, ArtifactProvenance
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.document_store_audit_sink import DocumentStoreGovernanceAuditSink
-from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
+from intergrax.runtime.execution.agent_runtime_context import ArtifactStore, put_ephemeral_tool_output_artifact
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
 from intergrax.runtime.task.worker_bootstrap import DEFAULT_ARTIFACT_SWEEP_INTERVAL_SECONDS
 
+from local_workspace_application.background_ingest.contracts import LKW_BACKGROUND_PROOF_TENANT_ID
+from local_workspace_application.host.message_bus_wiring import local_workspace_message_bus_enabled
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 logger = logging.getLogger(__name__)
 
 _ARTIFACT_DB_NAME = "artifacts.db"
 _STOP_TIMEOUT_SECONDS = 10.0
+BACKGROUND_INGEST_REPORT_KIND = "lkw_background_ingest_report"
 
 
 class LocalWorkspaceRetentionConfigurationError(ValueError):
     """The composed host cannot enforce artifact retention."""
+
+
+class LocalWorkspaceRetentionCoverageError(ValueError):
+    """The tenant has no retention sweep, so its artifacts must not be produced."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +55,37 @@ class LocalWorkspaceArtifactRetention:
     artifact_store: ArtifactStore
     audit: GovernanceAuditRecorder
     tenant_ids: tuple[str, ...]
+
+    def require_retention(self, tenant_id: str) -> None:
+        if tenant_id not in self.tenant_ids:
+            raise LocalWorkspaceRetentionCoverageError("tenant_not_covered_by_artifact_retention")
+
+    def write_ingest_report(
+        self,
+        *,
+        identity: BackgroundExecutionIdentity,
+        workspace_id: str,
+        agent_id: str,
+        report: bytes,
+    ) -> None:
+        """Persist one ingest report under the execution identity's tenant with the ephemeral TTL."""
+        self.require_retention(identity.tenant_id)
+        put_ephemeral_tool_output_artifact(
+            self.artifact_store,
+            tenant_id=identity.tenant_id,
+            artifact_id=f"lkw-ingest-report-{identity.run_id}-{identity.attempt_id}",
+            kind=BACKGROUND_INGEST_REPORT_KIND,
+            mime_type="application/json",
+            data=report,
+            producer=ArtifactProvenance(created_by_agent_id=agent_id),
+            lineage=ArtifactLineage(
+                run_id=str(identity.run_id),
+                task_id=str(identity.task_id),
+                attempt_id=str(identity.attempt_id),
+                execution_id=str(identity.execution_id),
+            ),
+            workspace_id=workspace_id,
+        )
 
 
 def resolve_local_workspace_artifact_retention(
@@ -56,7 +97,8 @@ def resolve_local_workspace_artifact_retention(
 ) -> LocalWorkspaceArtifactRetention:
     """Compose the store under the data home, audited on the host document store.
 
-    Swept tenants are the host tenant authority and the tenants of the configured API keys.
+    Swept tenants are the host tenant authority, the tenants of the configured API keys, the
+    enabled file watcher's tenant and, with the message bus on, the background proof tenant.
     """
     if environment.meta.required_persistence_topology is PersistenceTopology.SHARED_MULTI_HOST:
         raise LocalWorkspaceRetentionConfigurationError(
@@ -66,10 +108,14 @@ def resolve_local_workspace_artifact_retention(
         raise LocalWorkspaceRetentionConfigurationError(
             "artifact retention requires a document store for its audit trail"
         )
-    key_tenants = [identity.tenant_id for identity in settings.api_keys_map.values()]
-    tenant_ids = tuple(dict.fromkeys(t.strip() for t in [host_tenant_id, *key_tenants] if t.strip()))
-    if not tenant_ids:
+    if not host_tenant_id.strip():
         raise LocalWorkspaceRetentionConfigurationError("artifact retention requires a host tenant")
+    configured = [host_tenant_id, *(identity.tenant_id for identity in settings.api_keys_map.values())]
+    if settings.file_watcher_enabled:
+        configured.append(settings.file_watcher_tenant_id)
+    if local_workspace_message_bus_enabled():
+        configured.append(LKW_BACKGROUND_PROOF_TENANT_ID)
+    tenant_ids = tuple(dict.fromkeys(t.strip() for t in configured if t.strip()))
     return LocalWorkspaceArtifactRetention(
         artifact_store=open_artifact_store_at(Path(settings.sqlite_data_dir) / _ARTIFACT_DB_NAME),
         audit=GovernanceAuditRecorder(DocumentStoreGovernanceAuditSink(document_store)),

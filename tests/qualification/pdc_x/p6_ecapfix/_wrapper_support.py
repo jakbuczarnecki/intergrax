@@ -8,15 +8,16 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from intergrax.integrations.registry.catalog import get_entry, register_integration
+from intergrax.utils.attribute_access import optional
 
 
 def wrapper_depth(factory: Callable[..., object], *, module_name: str) -> int:
     """Number of nested dispatching wrappers defined in ``module_name`` around ``factory``."""
     depth = 0
     current: object = factory
-    while getattr(current, "__module__", None) == module_name:
+    while optional(current, "__module__", None) == module_name:
         depth += 1
-        cells = getattr(current, "__closure__", None) or ()
+        cells = optional(current, "__closure__", None) or ()
         inner = [cell.cell_contents for cell in cells if callable(cell.cell_contents)]
         if not inner:
             break

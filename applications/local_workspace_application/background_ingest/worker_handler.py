@@ -31,6 +31,7 @@ from local_workspace_application.background_ingest.contracts import (
     decode_background_ingest_job,
 )
 from local_workspace_application.background_ingest.handler import (
+    LKW_BACKGROUND_INGEST_AGENT_ID,
     handle_background_ingest_task_request,
 )
 
@@ -43,6 +44,21 @@ class BackgroundIngestTaskRunner(Protocol):
         run_id: RunId,
         attempt_id: AttemptId,
     ) -> RuntimeTaskResult: ...
+
+
+class BackgroundIngestReportSink(Protocol):
+    """Where the ingest report goes; the implementation owns its TTL."""
+
+    def require_retention(self, tenant_id: str) -> None: ...
+
+    def write_ingest_report(
+        self,
+        *,
+        identity: BackgroundExecutionIdentity,
+        workspace_id: str,
+        agent_id: str,
+        report: bytes,
+    ) -> None: ...
 
 
 class BackgroundIngestWorkerOutput(BaseModel):
@@ -66,6 +82,7 @@ def _run_coro_sync(coro: object) -> object:
 
 def make_background_ingest_worker_handler(
     runner: BackgroundIngestTaskRunner,
+    report_sink: BackgroundIngestReportSink,
 ):
     """Build a TaskExecutionRegistry handler for ``lkw.background_ingest.v1``."""
 
@@ -98,6 +115,8 @@ def make_background_ingest_worker_handler(
                 handler_run_id=run_id,
                 execution_identity=execution_identity,
             )
+            # Refuse before the ingest effects: a report that can never expire must not exist.
+            report_sink.require_retention(execution_identity.tenant_id)
             resolved_idempotency = idempotency_key or background_ingest_idempotency_key(job)
             request = TaskRequest(
                 tenant_id=tenant_id,
@@ -132,6 +151,14 @@ def make_background_ingest_worker_handler(
                 if isinstance(parsed, dict):
                     decoded = parsed
 
+            # A failed write fails the job: success means the report is stored with its TTL.
+            report_sink.write_ingest_report(
+                identity=execution_identity,
+                workspace_id=job.workspace_id,
+                agent_id=str(decoded.get("agent_id") or LKW_BACKGROUND_INGEST_AGENT_ID),
+                report=queue_result.output or b"{}",
+            )
+
             return ToolExecutionResult.ok(
                 BackgroundIngestWorkerOutput(
                     answer=str(decoded.get("answer") or ""),
@@ -150,7 +177,8 @@ def make_background_ingest_worker_handler(
 def register_background_ingest_worker_handler(
     registry: TaskExecutionRegistry,
     runner: BackgroundIngestTaskRunner,
+    report_sink: BackgroundIngestReportSink,
     *,
     logical_task_name: str = LKW_BACKGROUND_INGEST_TASK_NAME,
 ) -> None:
-    registry.register(logical_task_name, make_background_ingest_worker_handler(runner))
+    registry.register(logical_task_name, make_background_ingest_worker_handler(runner, report_sink))

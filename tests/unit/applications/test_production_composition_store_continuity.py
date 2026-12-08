@@ -9,17 +9,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from intergrax.applications._shared.harness_host_runtime import (
-    build_harness_host_runtime,
-)
+from fastapi.testclient import TestClient
 from intergrax.applications._shared.harness_registry_authority import (
     HarnessHostRegistryAuthorityError,
 )
-from intergrax.applications._shared.production_platform_persistence import (
-    resolve_harness_host_profile_persistence_kwargs_from_composition,
-    resolve_reference_production_strict_host_environment,
-)
+from intergrax.applications._shared.package_wiring import package_gate_memory_admission_evidence
 from intergrax.applications._shared.production_agent_platform_runtime import (
     build_production_agent_platform_runtime,
 )
@@ -30,6 +24,12 @@ from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
 )
+from intergrax.applications._shared.reference_production_governance_wiring import (
+    wire_governed_reference_production_launcher,
+)
+from intergrax.applications._shared.reference_runtime_materialization import (
+    prepare_reference_runtime_materialization,
+)
 from intergrax.applications._shared.registry_projection import (
     MaterializedRegistryProjection,
 )
@@ -38,23 +38,12 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_registry_projection_input_bundle,
     reference_admission_mutation_id,
 )
-from intergrax.applications._shared.reference_production_governance_wiring import (
-    wire_governed_reference_production_launcher,
+from tests.unit.applications.test_reference_production_lifecycle_launcher import (
+    _composition,
+    _research_host_env,  # noqa: F401 - autouse strict Research host environment
+    _strict_research_runtime,
 )
-from intergrax.applications._shared.reference_production_lifecycle import (
-    ReferenceProductionLifecycleLauncher,
-)
-from intergrax.applications._shared.reference_runtime_materialization import (
-    prepare_reference_runtime_materialization,
-)
-from intergrax.applications._shared.harness_host_composition import (
-    bootstrap_harness_host_application_plugins,
-    bootstrap_harness_host_platform,
-    resolve_harness_host_event_bus,
-    resolve_harness_host_lifecycle_hook_coordinator,
-    resolve_harness_host_middleware_pipeline,
-    resolve_harness_host_runtime_event_persistence,
-)
+
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.main import create_research_process_app
 from research_application.host.settings import ResearchBackendSettings
@@ -86,11 +75,7 @@ _PRODUCTION_FACTORY_SOURCES = (
 )
 
 _CANONICAL_RUNTIME_CONSTRUCTOR_SOURCES = (
-    REPO
-    / "intergrax"
-    / "applications"
-    / "_shared"
-    / "production_process_composition.py",
+    REPO / "intergrax" / "applications" / "_shared" / "production_process_composition.py",
 )
 
 _RUNTIME_CONSTRUCTOR_SYMBOLS = frozenset(
@@ -129,9 +114,9 @@ def _activate_projection_via_ap_lifecycle(
     bundle,
 ) -> str:
     revision = bundle.runtime_revision
-    settings = ResearchBackendSettings(use_nexus_loop=True)
+    settings = ResearchBackendSettings.from_env()
     manifest = RESEARCH_APPLICATION_MANIFEST
-    env = manifest.environment or build_research_environment_profile(settings)
+    env = build_research_environment_profile(settings)
     if revision.application_id != manifest.app_id:
         env = env.model_copy(update={"profile_id": revision.application_environment_id})
     launcher, governance = wire_governed_reference_production_launcher(
@@ -149,9 +134,7 @@ def _activate_projection_via_ap_lifecycle(
         bundle,
         activation_request,
         principal=governance.principal,
-        admission_mutation_id=reference_admission_mutation_id(
-            revision.runtime_revision_id
-        ),
+        admission_mutation_id=reference_admission_mutation_id(revision.runtime_revision_id),
     )
     return result.runtime_revision_id
 
@@ -167,7 +150,7 @@ def _research_activation_bundle(
     manifest = RESEARCH_APPLICATION_MANIFEST
     if application_id is not None:
         manifest = manifest.model_copy(update={"app_id": application_id})
-    env = manifest.environment or build_research_environment_profile(settings)
+    env = build_research_environment_profile(settings)
     if application_environment_id is not None:
         env = env.model_copy(update={"profile_id": application_environment_id})
     return build_reference_registry_projection_input_bundle(
@@ -175,10 +158,10 @@ def _research_activation_bundle(
         env,
         builders=RESEARCH_AGENT_BUILDERS,
         runtime_revision_id=revision_id,
-        enabled_contract_stems=frozenset(enabled_contract_ids)
-        if enabled_contract_ids
-        else None,
+        enabled_contract_stems=frozenset(enabled_contract_ids) if enabled_contract_ids else None,
         settings=settings,
+        tenant_id=settings.host_tenant_id,
+        memory_admission_evidence=package_gate_memory_admission_evidence(),
     )
 
 
@@ -198,14 +181,13 @@ def test_production_store_continuity_resolves_active_projection_and_nexus_regist
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-store-continuity-key")
-    settings = ResearchBackendSettings(use_nexus_loop=True)
+    settings = ResearchBackendSettings.from_env()
     manifest = RESEARCH_APPLICATION_MANIFEST
-    env = manifest.environment or build_research_environment_profile(settings)
-    composition = create_reference_production_process_composition()
+    env = build_research_environment_profile(settings)
+    composition = _composition()
     bundle = _research_activation_bundle(
         settings,
         revision_id="rev-store-continuity",
-        enabled_contract_ids=("research",),
     )
     revision_id = _activate_projection_via_ap_lifecycle(
         composition=composition,
@@ -218,38 +200,24 @@ def test_production_store_continuity_resolves_active_projection_and_nexus_regist
         stores=composition.agent_platform_runtime.stores,
     )
     assert resolved.evidence.runtime_revision_id == revision_id
-    assert resolved.agent_registry.list_agent_ids() == ["research"]
+    assert resolved.agent_registry.list_agent_ids() == ["research", "research-summary"]
 
     app = create_research_process_app(process_composition=composition)
-    strict_env = resolve_reference_production_strict_host_environment(env)
-    profile_persistence_kwargs = resolve_harness_host_profile_persistence_kwargs_from_composition(
-        production_mode=strict_env.execution_mode.value == "strict",
-        composition=composition,
-    )
-    runtime = build_harness_host_runtime(
-        manifest.model_copy(update={"environment": strict_env}),
-        strict_env,
-        settings=settings,
-        registry_projection=resolved,
-        document_store=profile_persistence_kwargs.document_store,
-        key_value_cache=profile_persistence_kwargs.key_value_cache,
-    )
+    runtime = _strict_research_runtime(composition, settings, resolved)
     assert runtime.registry_projection_evidence.runtime_revision_id == revision_id
-    assert runtime.registry.list_agent_ids() == ["research"]
-    assert app is not None
+    assert runtime.registry.list_agent_ids() == ["research", "research-summary"]
+    with TestClient(app):
+        pass
+    runtime.close()
 
 
-def test_multi_application_environments_share_process_stores_without_collision() -> (
-    None
-):
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+def test_multi_application_environments_share_process_stores_without_collision() -> None:
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     stores = composition.agent_platform_runtime.stores
 
     research_manifest = RESEARCH_APPLICATION_MANIFEST
-    research_env = research_manifest.environment or build_research_environment_profile(
-        settings
-    )
+    research_env = build_research_environment_profile(settings)
     research_bundle = _research_activation_bundle(
         settings,
         revision_id="rev-app-a",
@@ -263,9 +231,7 @@ def test_multi_application_environments_share_process_stores_without_collision()
         application_environment_id="prod",
     )
 
-    _activate_projection_via_ap_lifecycle(
-        composition=composition, bundle=research_bundle
-    )
+    _activate_projection_via_ap_lifecycle(composition=composition, bundle=research_bundle)
     _activate_projection_via_ap_lifecycle(composition=composition, bundle=legal_bundle)
 
     resolved_a = bootstrap_production_registry_projection(
@@ -283,9 +249,9 @@ def test_multi_application_environments_share_process_stores_without_collision()
 
 
 def test_fresh_runtime_store_cannot_resolve_seeded_projection() -> None:
-    settings = ResearchBackendSettings(use_nexus_loop=True)
+    settings = ResearchBackendSettings.from_env()
     manifest = RESEARCH_APPLICATION_MANIFEST
-    env = manifest.environment or build_research_environment_profile(settings)
+    env = build_research_environment_profile(settings)
     seeded_runtime = build_production_agent_platform_runtime()
     fresh_runtime = build_production_agent_platform_runtime()
     projection = build_research_test_registry_projection(
@@ -301,9 +267,7 @@ def test_fresh_runtime_store_cannot_resolve_seeded_projection() -> None:
         projection=projection,
     )
 
-    with pytest.raises(
-        HarnessHostRegistryAuthorityError, match="no active traffic-serving"
-    ):
+    with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         bootstrap_production_registry_projection(
             application_id=manifest.app_id,
             application_environment_id=env.profile_id,
@@ -313,9 +277,7 @@ def test_fresh_runtime_store_cannot_resolve_seeded_projection() -> None:
 
 def test_fresh_process_composition_fails_closed_for_strict_process_app() -> None:
     composition = create_reference_production_process_composition()
-    with pytest.raises(
-        HarnessHostRegistryAuthorityError, match="no active traffic-serving"
-    ):
+    with pytest.raises(HarnessHostRegistryAuthorityError, match="no active traffic-serving"):
         create_research_process_app(process_composition=composition)
 
 
@@ -323,12 +285,11 @@ def test_multi_app_process_wiring_respects_shared_composition_identities(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-process-wiring-key")
-    settings = ResearchBackendSettings(use_nexus_loop=True)
-    composition = create_reference_production_process_composition()
+    settings = ResearchBackendSettings.from_env()
+    composition = _composition()
     research_bundle = _research_activation_bundle(
         settings,
         revision_id="rev-process-a",
-        enabled_contract_ids=("research",),
     )
     legal_bundle = _research_activation_bundle(
         settings,
@@ -337,9 +298,7 @@ def test_multi_app_process_wiring_respects_shared_composition_identities(
         application_id="legal",
         application_environment_id="prod",
     )
-    _activate_projection_via_ap_lifecycle(
-        composition=composition, bundle=research_bundle
-    )
+    _activate_projection_via_ap_lifecycle(composition=composition, bundle=research_bundle)
     _activate_projection_via_ap_lifecycle(composition=composition, bundle=legal_bundle)
 
     research_app = create_research_process_app(process_composition=composition)
@@ -349,7 +308,8 @@ def test_multi_app_process_wiring_respects_shared_composition_identities(
         stores=composition.agent_platform_runtime.stores,
     )
     assert legal_resolved.evidence.runtime_revision_id == "rev-process-b"
-    assert research_app is not None
+    with TestClient(research_app):
+        pass
 
 
 def _bootstrap_calls_missing_stores(tree: ast.AST) -> list[int]:
@@ -358,16 +318,10 @@ def _bootstrap_calls_missing_stores(tree: ast.AST) -> list[int]:
         if not isinstance(node, ast.Call):
             continue
         func = node.func
-        if (
-            isinstance(func, ast.Name)
-            and func.id == "bootstrap_production_registry_projection"
-        ):
+        if isinstance(func, ast.Name) and func.id == "bootstrap_production_registry_projection":
             if "stores" not in {keyword.arg for keyword in node.keywords}:
                 missing.append(node.lineno)
-        if (
-            isinstance(func, ast.Attribute)
-            and func.attr == "bootstrap_production_registry_projection"
-        ):
+        if isinstance(func, ast.Attribute) and func.attr == "bootstrap_production_registry_projection":
             if "stores" not in {keyword.arg for keyword in node.keywords}:
                 missing.append(node.lineno)
     return missing
@@ -382,60 +336,41 @@ def _runtime_owner_violations(source_path: Path) -> list[int]:
         func = node.func
         if isinstance(func, ast.Name) and func.id in _RUNTIME_CONSTRUCTOR_SYMBOLS:
             violations.append(node.lineno)
-        if (
-            isinstance(func, ast.Attribute)
-            and func.attr in _RUNTIME_CONSTRUCTOR_SYMBOLS
-        ):
+        if isinstance(func, ast.Attribute) and func.attr in _RUNTIME_CONSTRUCTOR_SYMBOLS:
             violations.append(node.lineno)
     return violations
 
 
-@pytest.mark.parametrize(
-    "source_path", _PRODUCTION_BOOTSTRAP_SOURCES, ids=lambda p: p.name
-)
+@pytest.mark.parametrize("source_path", _PRODUCTION_BOOTSTRAP_SOURCES, ids=lambda p: p.name)
 def test_production_bootstrap_sources_wire_agent_platform_stores(
     source_path: Path,
 ) -> None:
     tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
     missing = _bootstrap_calls_missing_stores(tree)
     assert not missing, (
-        f"{source_path} calls bootstrap_production_registry_projection without stores= "
-        f"at lines {missing}"
+        f"{source_path} calls bootstrap_production_registry_projection without stores= at lines {missing}"
     )
 
 
-@pytest.mark.parametrize(
-    "source_path", _PRODUCTION_FACTORY_SOURCES, ids=lambda p: p.name
-)
+@pytest.mark.parametrize("source_path", _PRODUCTION_FACTORY_SOURCES, ids=lambda p: p.name)
 def test_production_factories_do_not_construct_agent_platform_runtime(
     source_path: Path,
 ) -> None:
     violations = _runtime_owner_violations(source_path)
-    assert not violations, (
-        f"{source_path} must not construct agent platform runtime at lines {violations}"
-    )
+    assert not violations, f"{source_path} must not construct agent platform runtime at lines {violations}"
 
 
-@pytest.mark.parametrize(
-    "source_path", _PRODUCTION_BOOTSTRAP_SOURCES, ids=lambda p: p.name
-)
+@pytest.mark.parametrize("source_path", _PRODUCTION_BOOTSTRAP_SOURCES, ids=lambda p: p.name)
 def test_production_bootstrap_sources_do_not_construct_agent_platform_runtime(
     source_path: Path,
 ) -> None:
     violations = _runtime_owner_violations(source_path)
-    assert not violations, (
-        f"{source_path} must not construct agent platform runtime at lines {violations}"
-    )
+    assert not violations, f"{source_path} must not construct agent platform runtime at lines {violations}"
 
 
 def test_canonical_runtime_constructor_sites_are_process_composition_only() -> None:
-    allowed_violations = {
-        str(path): _runtime_owner_violations(path)
-        for path in _CANONICAL_RUNTIME_CONSTRUCTOR_SOURCES
-    }
-    assert all(allowed_violations.values()), (
-        "canonical process composition must construct runtime"
-    )
+    allowed_violations = {str(path): _runtime_owner_violations(path) for path in _CANONICAL_RUNTIME_CONSTRUCTOR_SOURCES}
+    assert all(allowed_violations.values()), "canonical process composition must construct runtime"
     for source_path in _PRODUCTION_BOOTSTRAP_SOURCES:
         assert not _runtime_owner_violations(source_path), source_path
     for source_path in _PRODUCTION_FACTORY_SOURCES:

@@ -31,6 +31,7 @@ from intergrax.core.plugins.admission import (
     PluginProvenanceAttestation,
 )
 from intergrax.core.plugins.discovery import EP_TOOLS, EntryPointSpec
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
@@ -65,7 +66,7 @@ def _write_distribution(site: Path, *, record_files: tuple[str, ...] = (_MODULE,
 
 
 def _tree_digest_fn() -> Callable[..., str | None]:
-    digest_fn = getattr(admission_module, "installed_tree_digest", None)
+    digest_fn = optional(admission_module, "installed_tree_digest", None)
     assert digest_fn is not None, "no installed-tree digest function exists (EX-D6-03)"
     return digest_fn
 
