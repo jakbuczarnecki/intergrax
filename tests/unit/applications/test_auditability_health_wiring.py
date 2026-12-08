@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.auditability_health_wiring import (
     HostAuditabilityHealthFacts,
     assert_host_auditability_health_valid,
@@ -21,8 +20,6 @@ from intergrax.applications._shared.diagnostic_assembly_resolver import (
     DiagnosticWiring,
     resolve_central_diagnostics_required,
 )
-from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
-from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
 from intergrax.applications._shared.health_dashboard_wiring import (
     resolve_health_dashboard_wiring,
     resolve_health_dashboard_wiring_from_runtime,
@@ -32,19 +29,15 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
     _build_diagnostic_operations_pane,
     resolve_product_observability_dashboard_wiring,
 )
-from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     DiagnosticPosture,
     DiagnosticProfile,
-    ObservabilityProfile,
 )
-from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from echo.echo_agent import EchoAgent
-from intergrax.contracts.execution_mode import ExecutionMode
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.observability.auditability_health import AuditabilityDiagnosticReadiness
-from intergrax.runtime.registry.agent_registry import AgentRegistry
+from scripts.maintenance import check_health_dashboard_contracts as health_gate
+from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
+from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret
 from tests.unit.applications.test_product_observability_dashboard_wiring import (
     _product_env,
     _read_service_with_problems,
@@ -202,49 +195,48 @@ def test_conservative_env_only_projection_never_claims_attached_for_product() ->
     assert snapshot.auditability_ready is False
 
 
-def _df2_product_gate_environment(profile_id: str) -> ApplicationEnvironmentProfile:
-    environment = ApplicationEnvironmentProfile.product_defaults(profile_id=profile_id)
-    environment.execution_mode = ExecutionMode.BALANCED
-    environment.observability_profile = environment.observability_profile.model_copy(
-        update={"otel_enabled": False},
-    )
-    return environment
-
-
 def test_runtime_health_projection_uses_diagnostic_wiring(
     tmp_path: Path,
     _stub_llm: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    environment = _df2_product_gate_environment("auditability.runtime")
-    manifest = ApplicationManifest.lab(
-        app_id="auditability_runtime",
-        name="Auditability Runtime Host",
-        route_prefix="/v1/auditability_runtime",
-        env_prefix="AUDITABILITY_RUNTIME_",
-        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
-        environment=environment,
-    )
-    registry = AgentRegistry()
-    registry.register(EchoAgent())
-    runtime = build_harness_host_runtime(
-        manifest,
-        environment,
-        registry=registry,
-        registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
-        document_store=InMemoryDocumentStore(),
-        trace_db_path=tmp_path / "trace.db",
-        runtime_events_db_path=tmp_path / "events.db",
-    )
-    wiring = resolve_health_dashboard_wiring_from_runtime(
-        runtime,
-        diagnostic_read_side_ready=True,
-    )
-    assert wiring.contract is not None
-    auditability = wiring.contract.auditability
-    assert auditability.diagnostics_required is True
-    assert auditability.diagnostics_attached is runtime.diagnostic_wiring.attached
-    assert auditability.auditability_ready is True
-    assert runtime.diagnostic_wiring.readiness is DiagnosticReadiness.ATTACHED
+    install_diagnostic_cursor_secret(monkeypatch)
+    runtime = health_gate._build_product_runtime_for_gate(tmp_path)
+    try:
+        wiring = resolve_health_dashboard_wiring_from_runtime(
+            runtime,
+            diagnostic_read_side_ready=True,
+        )
+        assert wiring.contract is not None
+        auditability = wiring.contract.auditability
+        assert auditability.diagnostics_required is True
+        assert auditability.diagnostics_attached is runtime.diagnostic_wiring.attached
+        assert auditability.auditability_ready is True
+        assert runtime.diagnostic_wiring.readiness is DiagnosticReadiness.ATTACHED
+    finally:
+        runtime.close()
+
+
+def test_health_dashboard_gate_composes_product_host(
+    _stub_llm: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    install_diagnostic_cursor_secret(monkeypatch)
+    assert health_gate.main() == 0
+
+
+def test_health_dashboard_gate_fails_when_diagnostic_read_side_unavailable(
+    _stub_llm: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    install_diagnostic_cursor_secret(monkeypatch)
+
+    def _unavailable(runtime: object) -> object:
+        del runtime
+        raise ValueError("read side unavailable")
+
+    monkeypatch.setattr(health_gate, "resolve_host_diagnostic_read_service", _unavailable)
+    assert health_gate.main() == 1
 
 
 def test_harness_observability_gate_fails_when_required_diagnostics_removed() -> None:
