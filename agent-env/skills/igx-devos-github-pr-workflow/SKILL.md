@@ -7,10 +7,15 @@ description: Create GitHub PR for delivery closure using gh CLI; merge only thro
 
 When the package is ready and publication is pre-authorized (otherwise escalate: forbidden action, `/intergrax-core`):
 
+Ordinary change (default, core Delivery): `igx_gov ticket` passes, `gh pr create` with summary and test plan (no ticket, no `Ref:`), then `igx_gov merge` below as the author. The guard needs only C2, C3 (ticket checks skipped), C6 and C8; operator-tier paths exit 3 for the Operator.
+
+Ticket packages only (a `Ref:` line):
+
 1. Confirm ticket **quality_gate** and checkpoint logged.
 2. Use `gh pr create` with summary, test plan, and ticket `Ref:` paths.
-3. Attach `governance/templates/PR-BATCH-CHECKLIST.md` items in PR body.
-4. Merge only through `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <pushed sha> --session <own id>` (T-IGX-145-A), never as an implementer (current or previous) and never with `gh pr merge` directly. It merges only when all hold:
+3. Merge never as an implementer (current or previous) of the ticket.
+
+Merge only through `uv run python -m scripts.governance.igx_gov merge --pr <n> --expect-sha <pushed sha> --session <own id>`, never with `gh pr merge` directly. A ticket PR merges only when all hold:
    - C1 the `Ref:` record is covered by a `Mandate:` valid on `origin/development` (T-IGX-177-A); legacy approval is honored only for tickets authorized before the mandate model and already on `origin/development`; a new ticket without a mandate is Operator-merged; a ticket already on `origin/development` may migrate (add `Mandate:`, drop its `Approved:`/`Delegation:` block) when the mandate is valid there and covers its `## Write set`; a base `Mandate:` line never changes; the mandate's requirement paths, their full-sha `version`s and `budget.policy` must exist at `origin/development`; an implementer handover keeps the history in `Previous implementer sessions:` (T-IGX-178-A);
    - C2 the PR head equals the pushed SHA (pinned with `--match-head-commit`);
    - C3 every required check is green on that SHA, none pending;

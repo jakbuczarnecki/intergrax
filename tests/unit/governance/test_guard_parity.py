@@ -251,6 +251,15 @@ def test_lock_lives_in_common_dir_shared_by_linked_worktrees(repo, tmp_path):
     assert gate.lock_path(repo).parent == Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 
 
+def test_pr_branch_push_lock_is_per_worktree(repo, tmp_path):
+    linked = tmp_path / "linked"
+    git(repo, "worktree", "add", "-q", "-b", "side", str(linked))
+    assert gate.lock_path(repo, shared=False) != gate.lock_path(linked, shared=False)
+    git_dir = Path(git(linked, "rev-parse", "--path-format=absolute", "--git-dir"))
+    assert gate.lock_path(linked, shared=False).parent == git_dir
+    assert gate.lock_path(linked, shared=False) != gate.lock_path(linked)
+
+
 def test_lock_live_foreign_owner_rejected_and_stale_owner_cannot_release(tmp_path, capsys):
     path = tmp_path / gate.LOCK_NAME
     gate.acquire_lock(path, "owner-a", ttl=100, now=1000)

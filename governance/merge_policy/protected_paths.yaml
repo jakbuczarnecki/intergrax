@@ -139,6 +139,11 @@ required_checks:
   - Regression gate / ci-smoke
   - boundary-gates / boundary-gates
 
+# Subset of required_checks that gates only ticket PRs: a PR with a `Ref:` line or a changed governance/tickets/ file.
+# An ordinary PR (neither) treats them as informational, so an unrelated ticket defect never blocks it.
+ticket_checks:
+  - ticket-governance / ticket-governance
+
 # Informational checks (T-IGX-157-A, T-IGX-169-A, T-IGX-397-A): the job still runs and is reported, but its result
 # (pending, red or missing) does not gate integration into `development`. Listed: slow suites (governance-fast,
 # evol-x-b4-preflight, ent-audit-fast) and programme-qualification checks about global repository state

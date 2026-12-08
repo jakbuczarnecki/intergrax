@@ -5,7 +5,8 @@ An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in 
 must hold, otherwise nothing is merged:
 
 Ordinary PR (T-IGX-402-A): a PR with no ``Ref:`` line and no elevated path needs only C2, C3, C6 and C8 (no
-ticket, no independent review, the author may merge). Operator-tier paths, incl. security, secrets and
+ticket, no independent review, the author may merge); its C3 skips the policy ``ticket_checks`` unless it changes a
+file under ``governance/tickets/``. Operator-tier paths, incl. security, secrets and
 production configuration, still exit 3. A PR that carries a ``Ref:`` line is checked as a ticket PR.
 
 - C1 the ``Ref:`` ticket at the head SHA is authorized. Legacy tickets (already on ``origin/development``, authorized
@@ -339,6 +340,7 @@ class Policy:
     expected_red: tuple[dict[str, Any], ...] = ()
     informational_checks: tuple[str, ...] = ()
     elevated: tuple[str, ...] = ()
+    ticket_checks: tuple[str, ...] = ()
 
 
 # Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
@@ -371,6 +373,9 @@ def load_policy(text: str) -> Policy:
     informational = tuple(info_raw)
     if overlap := sorted(set(informational) & set(required)):
         raise ValueError(f"merge policy informational_checks overlap required_checks: {overlap}")
+    ticket_raw = data.get("ticket_checks") or []
+    if not isinstance(ticket_raw, list) or not all(isinstance(c, str) and c in required for c in ticket_raw):
+        raise ValueError("merge policy ticket_checks must be a list of names from required_checks")
     elevated = tuple(str(p) for p in data.get("mandate_mergeable") or ())
     for entry in elevated:
         low = entry.casefold()
@@ -388,6 +393,7 @@ def load_policy(text: str) -> Policy:
         expected_red=tuple(expected),
         informational_checks=informational,
         elevated=elevated,
+        ticket_checks=tuple(ticket_raw),
     )
 
 
@@ -1400,9 +1406,14 @@ def evaluate(
     def red_ok(entry: dict[str, Any]) -> str | None:
         return expected_red_reason(run, policy, entry, head, today=today)
 
-    for err in check_rollup(rollup, policy.required_checks, red_ok, policy.informational_checks):
-        verdict.fail(err)
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
+    required, informational = policy.required_checks, policy.informational_checks
+    if not refs and not any(f.casefold().startswith("governance/tickets/") for f in files):
+        # A PR with no Ref line and no ticket file is never gated by ticket checks (no unrelated ticket can block it).
+        required = tuple(c for c in required if c not in policy.ticket_checks)
+        informational = (*informational, *policy.ticket_checks)
+    for err in check_rollup(rollup, required, red_ok, informational):
+        verdict.fail(err)
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
     if not refs and files and not elevated:
         # T-IGX-402-A: no ticket or review without elevated paths (operator paths already exit 3).

@@ -274,6 +274,35 @@ def test_ordinary_pr_without_ref_needs_no_ticket_or_review() -> None:
     assert "--squash" in merge and "Ref:" not in merge[-1]
 
 
+def _red_ticket_check(pr: dict) -> dict:
+    for entry in pr["statusCheckRollup"]:
+        if am.check_name(entry) == "ticket-governance / ticket-governance":
+            entry["conclusion"] = "FAILURE"
+    return pr
+
+
+def test_repository_policy_ticket_checks_gate_only_ticket_prs() -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert repo_policy.ticket_checks == ("ticket-governance / ticket-governance",)
+    assert set(repo_policy.ticket_checks) <= set(repo_policy.required_checks)
+
+
+def test_ordinary_pr_is_not_blocked_by_a_red_ticket_check() -> None:
+    runner = FakeRunner(_red_ticket_check(make_pr(body="Fix a bug")), ticket="")
+    assert run(runner) == 0, runner.err
+
+
+def test_ticket_checks_still_gate_ticket_prs() -> None:
+    verdict = evaluate(_red_ticket_check(make_pr()))
+    assert any("ticket-governance" in e for e in verdict.errors), verdict.errors
+
+
+def test_ticket_checks_must_be_required_checks() -> None:
+    text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="ticket_checks"):
+        am.load_policy(text.replace("ticket_checks:\n", "ticket_checks:\n  - unknown / job\n"))
+
+
 @pytest.mark.parametrize(
     ("path", "tier"),
     [
