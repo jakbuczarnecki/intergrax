@@ -23,7 +23,7 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
 from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     build_scenario_runtime_from_environment,
-    rewire_scenario_decision_wiring,
+    rebuild_scenario_runtime_from_composition,
 )
 from intergrax.applications._shared.scenario_runtime_profiles import (
     ScenarioRuntimeMode,
@@ -297,7 +297,12 @@ def prepare_incident_execution_runtime(
         max_decision_revisions=max_decision_revisions,
     )
 
-    rewire_scenario_decision_wiring(composition.platform)
+    previous = composition.platform
+    composition.attach_platform(
+        rebuild_scenario_runtime_from_composition(previous, environment=composition.environment)
+    )
+    composition.tool_registry = composition.platform.env_wiring.tool_wiring.registry
+    previous.close()
 
 
 def trace_reader_from_composition(

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Incident investigation application entry — Nexus-backed execution via scenario runtime."""
+"""Incident investigation application entry — execution via scenario runtime."""
 
 from __future__ import annotations
 
@@ -17,48 +17,47 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     execute_scenario_task,
 )
-from intergrax.contracts.evidence_claims import EvidenceChallenge, EvidenceClaimSet, ClaimResolution
+from intergrax.contracts.evidence_claims import ClaimResolution, EvidenceChallenge, EvidenceClaimSet
 from intergrax.contracts.execution_identity import validate_run_id
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.diagnostics import ProblemId
 from intergrax.runtime.diagnostics.investigation_contracts import (
     IncidentInvestigationInput,
     InvestigationConclusion,
     InvestigationConclusionStatus,
     validate_investigation_conclusion,
 )
-from intergrax.runtime.diagnostics import ProblemId
+from intergrax.runtime.migration.legacy_critic_contracts import LegacyCriticVerdict
 from intergrax.runtime.nexus.tracing.execution.reconciliation_phase import (
     ReconciliationPhaseValue,
 )
 from intergrax.runtime.observability.qualification_runtime_trace import (
     DeferredPersistedTraceFinalize,
 )
-from intergrax.runtime.migration.legacy_critic_contracts import LegacyCriticVerdict
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.tools.registry import ToolRegistry
+from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_telemetry import (
+    emit_completion_alignment_qualification_trace,
+)
+from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
+    domain_payload_from_execution,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.incident_data_contracts import (
     IncidentOperationalData,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
-    incident_investigator_contract,
-)
-from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
-    COMPARISON_EVIDENCE_ID,
-    IncidentInvestigatorAgent,
-    INVESTIGATOR_CAPABILITY,
-    STAFFING_ATTENDANCE_EVIDENCE_ID,
-    TELEMETRY_EVIDENCE_ID,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.incident_reasoning import (
     claim_id_for_hypothesis,
     parse_claim_hypothesis_bindings,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
-    ScenarioEvidenceStore,
-    register_scenario_tools,
+from platform_proofs.scenarios.ai_incident_investigation.application.incident_scope import IncidentScope
+from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (
+    COMPARISON_EVIDENCE_ID,
+    INVESTIGATOR_CAPABILITY,
+    STAFFING_ATTENDANCE_EVIDENCE_ID,
+    TELEMETRY_EVIDENCE_ID,
+    IncidentInvestigatorAgent,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.scenario_execution_provenance import (
-    ScenarioExecutionProvenance,
-    scenario_execution_provenance,
+from platform_proofs.scenarios.ai_incident_investigation.application.investigator_contract import (
+    incident_investigator_contract,
 )
 from platform_proofs.scenarios.ai_incident_investigation.application.runtime_composition import (
     ScenarioRuntimeComposition,
@@ -66,17 +65,18 @@ from platform_proofs.scenarios.ai_incident_investigation.application.runtime_com
     build_scenario_runtime_composition,
     prepare_incident_execution_runtime,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment_telemetry import (
-    emit_completion_alignment_qualification_trace,
-)
 from platform_proofs.scenarios.ai_incident_investigation.application.scenario_contract import (
     COMPLETION_SUPPORTED_DIAGNOSIS,
     COMPLETION_UNRESOLVED,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.execution_payload import (
-    domain_payload_from_execution,
+from platform_proofs.scenarios.ai_incident_investigation.application.scenario_execution_provenance import (
+    ScenarioExecutionProvenance,
+    scenario_execution_provenance,
 )
-from platform_proofs.scenarios.ai_incident_investigation.application.incident_scope import IncidentScope
+from platform_proofs.scenarios.ai_incident_investigation.application.tools import (
+    ScenarioEvidenceStore,
+    register_scenario_tools,
+)
 from platform_proofs.scenarios.ai_incident_investigation.application.validation import (
     apply_critic_claim_resolutions,
 )
@@ -95,11 +95,7 @@ def is_resolved_completion(
     has_supported_diagnosis: bool,
     completion_mode: str,
 ) -> bool:
-    return (
-        decision_accepted
-        and has_supported_diagnosis
-        and completion_mode == COMPLETION_SUPPORTED_DIAGNOSIS
-    )
+    return decision_accepted and has_supported_diagnosis and completion_mode == COMPLETION_SUPPORTED_DIAGNOSIS
 
 
 def is_epistemic_unresolved_completion(
@@ -108,11 +104,7 @@ def is_epistemic_unresolved_completion(
     has_supported_diagnosis: bool,
     completion_mode: str,
 ) -> bool:
-    return (
-        decision_accepted
-        and not has_supported_diagnosis
-        and completion_mode == COMPLETION_UNRESOLVED
-    )
+    return decision_accepted and not has_supported_diagnosis and completion_mode == COMPLETION_UNRESOLVED
 
 
 def derive_terminal_outcome(
@@ -244,15 +236,9 @@ def build_runtime_bundle(
     llm_adapter_override: LLMAdapter | None = None,
 ) -> ScenarioRuntimeBundle:
     environment = (
-        runtime_composition.environment
-        if runtime_composition is not None
-        else build_scenario_environment_profile()
+        runtime_composition.environment if runtime_composition is not None else build_scenario_environment_profile()
     )
-    tool_registry = (
-        runtime_composition.tool_registry
-        if runtime_composition is not None
-        else ToolRegistry()
-    )
+    tool_registry = runtime_composition.tool_registry if runtime_composition is not None else ToolRegistry()
     evidence_store = register_scenario_tools(tool_registry, operational_data)
     composition = runtime_composition or ScenarioRuntimeComposition(
         environment=environment,
@@ -351,9 +337,7 @@ def _revision_gathered_follow_up_evidence(domain_payload: dict[str, Any]) -> boo
     if not isinstance(raw_nodes, list):
         return False
     gathered = {
-        str(node.get("evidence_id"))
-        for node in raw_nodes
-        if isinstance(node, dict) and node.get("evidence_id")
+        str(node.get("evidence_id")) for node in raw_nodes if isinstance(node, dict) and node.get("evidence_id")
     }
     required = {
         str(COMPARISON_EVIDENCE_ID),
@@ -385,8 +369,7 @@ async def execute_resolved_skeleton(
     investigated_problem_ids: tuple[ProblemId, ...] = ()
     if bundle.investigation_input is not None:
         investigated_problem_ids = tuple(
-            context.problem.problem_id
-            for context in bundle.investigation_input.problem_contexts
+            context.problem.problem_id for context in bundle.investigation_input.problem_contexts
         )
 
     platform_result = await execute_scenario_task(
@@ -412,7 +395,7 @@ async def execute_resolved_skeleton(
         )
     finally:
         if isinstance(deferred_trace, DeferredPersistedTraceFinalize):
-            await platform.nexus_loop.finalize_deferred_persisted_trace(deferred_trace)
+            await platform.orchestration_session.trace_lifecycle.finalize_deferred_persisted_trace(deferred_trace)
 
 
 async def _complete_resolved_skeleton_after_platform_run(
@@ -452,17 +435,13 @@ async def _complete_resolved_skeleton_after_platform_run(
         initial_evidence_nodes = evidence_nodes
     tool_invocations = int(domain_payload.get("tool_invocations", 0))
     planner_decisions_raw = domain_payload.get("planner_decisions", [])
-    planner_decisions = tuple(
-        dict(item) for item in planner_decisions_raw if isinstance(item, dict)
-    )
+    planner_decisions = tuple(dict(item) for item in planner_decisions_raw if isinstance(item, dict))
     tool_order_raw = domain_payload.get("tool_execution_order", [])
     tool_execution_order = tuple(str(item) for item in tool_order_raw if item)
     evidence_gathering_stop_reason = str(domain_payload.get("evidence_gathering_stop_reason", ""))
 
     claim_set_model = resolved_claim_set
-    has_supported_diagnosis = any(
-        claim.resolution is ClaimResolution.SUPPORTED for claim in claim_set_model.claims
-    )
+    has_supported_diagnosis = any(claim.resolution is ClaimResolution.SUPPORTED for claim in claim_set_model.claims)
     completion_mode = str(domain_payload.get("completion_mode", COMPLETION_SUPPORTED_DIAGNOSIS))
 
     decision_accepted = platform_decision_accepted(task_result.state.value)
@@ -518,9 +497,7 @@ async def _complete_resolved_skeleton_after_platform_run(
         leak_scan_blob=leak_blob,
         failed_critic_verdict=None,
         evidence_challenge=None,
-        claim_hypothesis_bindings=tuple(
-            binding.model_dump(mode="json") for binding in bindings
-        ),
+        claim_hypothesis_bindings=tuple(binding.model_dump(mode="json") for binding in bindings),
         challenged_claim_id=claim_id_for_hypothesis(bindings, "H1"),
         planner_decisions=planner_decisions,
         tool_execution_order=tool_execution_order,
