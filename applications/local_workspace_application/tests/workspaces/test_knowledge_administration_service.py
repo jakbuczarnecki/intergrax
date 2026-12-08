@@ -9,11 +9,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
+
 from local_workspace_application.workspaces.knowledge_administration_service import (
     DeterministicKnowledgeAdministrationIntentInterpreter,
     HmacKnowledgeAdministrationConfirmationCodec,
     KnowledgeAccessModeV1,
     KnowledgeAdministrationActionV1,
+    KnowledgeAdministrationConfirmationError,
     KnowledgeAdministrationConfirmationV1,
     KnowledgeAdministrationFilterV1,
     KnowledgeAdministrationIntentV1,
@@ -30,7 +33,6 @@ from local_workspace_application.workspaces.knowledge_inspection_operations_serv
     KnowledgeOperationV1,
     KnowledgeRevisionKindV1,
 )
-from pydantic import ValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -174,8 +176,7 @@ def _service(
         operations_service=operation_service,
         interpreter=interpreter,
         idempotency_key_factory=Sha256KnowledgeAdministrationIdempotencyKeyFactory(),
-        confirmation_port=confirmation_port
-        or HmacKnowledgeAdministrationConfirmationCodec(secret=b"test-secret"),
+        confirmation_port=confirmation_port or HmacKnowledgeAdministrationConfirmationCodec(secret=b"test-secret"),
     )
     return service, inspection, operation_service, interpreter
 
@@ -358,6 +359,27 @@ async def test_unsupported_live_sync_and_concurrent_conflict_are_rejected() -> N
     assert conflict_result.message_code == "knowledge_admin_conflict"
 
 
+def test_confirmation_token_with_non_canonical_signature_is_rejected() -> None:
+    codec = HmacKnowledgeAdministrationConfirmationCodec(secret=b"test-secret")
+    token = codec.issue(
+        KnowledgeAdministrationConfirmationV1(
+            token="",
+            tenant_id=_TENANT,
+            workspace_id=_WORKSPACE,
+            knowledge_item_id=_INDEXED_ID,
+            operation=KnowledgeOperationV1.DETACH,
+            expected_revision=3,
+            expires_at=datetime.now(UTC) + timedelta(minutes=5),
+        )
+    )
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    # Flips only a bit that base64 decoding discards: the signature bytes stay equal.
+    alias = token[:-1] + alphabet[alphabet.index(token[-1]) ^ 1]
+
+    with pytest.raises(KnowledgeAdministrationConfirmationError):
+        codec.verify(alias)
+
+
 @pytest.mark.asyncio
 async def test_detach_confirmation_is_signed_bound_stale_and_restart_safe() -> None:
     codec = HmacKnowledgeAdministrationConfirmationCodec(secret=b"test-secret")
@@ -390,9 +412,7 @@ async def test_detach_confirmation_is_signed_bound_stale_and_restart_safe() -> N
     assert confirmed.status is KnowledgeAdministrationStatusV1.COMPLETED
     assert operations.commands[0].operation is KnowledgeOperationV1.DETACH
 
-    tampered = pending.confirmation_token[:-1] + (
-        "A" if pending.confirmation_token[-1] != "A" else "B"
-    )
+    tampered = pending.confirmation_token[:-1] + ("A" if pending.confirmation_token[-1] != "A" else "B")
     tampered_result = await service.handle(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -498,9 +518,7 @@ def test_administration_module_imports_only_the_public_inspection_operations_fac
     path = Path(__file__).parents[2] / "workspaces" / "knowledge_administration_service.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     imported_modules = {
-        node.module
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module is not None
+        node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module is not None
     }
     assert imported_modules <= {
         "__future__",

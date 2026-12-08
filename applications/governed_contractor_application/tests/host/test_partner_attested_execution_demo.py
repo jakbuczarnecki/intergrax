@@ -7,39 +7,16 @@ Offline, deterministic fake provider — no network. Host owns attestation.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-
-from external_contractor_adapter.external_work_adapter import (
-    META_CORRELATION_ID,
-    META_IDEMPOTENCY_KEY,
-    META_PROVIDER_ID,
-    META_SCOPE_DESCRIPTION,
-    META_SCOPE_DIGEST,
-    ExternalWorkAdapter,
-)
-from external_contractor_adapter.side_effect_actions import (
-    ACTION_ACCEPT_QUOTE,
-    ACTION_CREATE_EXTERNAL_WORK,
-)
-from external_contractor_adapter.tests.fakes.adapter_test_wiring import allow_adapter
-from external_contractor_adapter.tests.fakes.deterministic_external_work import (
-    DeterministicExternalWorkFake,
-)
-from external_contractor_adapter.tests.fakes.deterministic_side_effect_policy import (
-    DeterministicMeaningfulSideEffectPolicy,
-)
-from governed_contractor_application.host.execution_evidence import (
-    produce_attested_receipt_for_adapter_result,
-)
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
+from intergrax.contracts.execution_evidence.receipt import ProofReceipt
 from intergrax.contracts.external_work import QuoteAcceptanceEvidence
 from intergrax.contracts.governed_continuation import ContinuationReason
 from intergrax.contracts.governed_proof import EVIDENCE_KIND_QUOTE_ACCEPTANCE
 from intergrax.contracts.money import MoneyAmount
-from intergrax.contracts.execution_evidence.receipt import ProofReceipt
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.contracts.runtime_policy_bundle import (
     PolicyBundleRule,
@@ -52,12 +29,47 @@ from intergrax.runtime.execution_evidence.verify import (
     verify_proof_receipt,
 )
 
+from external_contractor_adapter.external_work_adapter import (
+    META_CORRELATION_ID,
+    META_IDEMPOTENCY_KEY,
+    META_PROVIDER_ID,
+    META_SCOPE_DESCRIPTION,
+    META_SCOPE_DIGEST,
+)
+from external_contractor_adapter.side_effect_actions import (
+    ACTION_ACCEPT_QUOTE,
+    ACTION_CREATE_EXTERNAL_WORK,
+)
+from external_contractor_adapter.tests.fakes.adapter_test_wiring import (
+    EXTERNAL_WORK_TEST_RUN_ID,
+    EXTERNAL_WORK_TEST_TASK_ID,
+    allow_adapter,
+    bound_external_work_test_execution,
+)
+from external_contractor_adapter.tests.fakes.deterministic_external_work import (
+    DeterministicExternalWorkFake,
+)
+from external_contractor_adapter.tests.fakes.deterministic_side_effect_policy import (
+    DeterministicMeaningfulSideEffectPolicy,
+)
+from governed_contractor_application.host.execution_evidence import (
+    produce_attested_receipt_for_adapter_result,
+)
+
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _DIGEST = "sha256:" + ("ab" * 32)
-_T0 = datetime(2026, 7, 20, 18, 0, 0, tzinfo=timezone.utc)
-_TASK_ID = "task-partner-attest"
-_RUN_ID = "run-partner-attest"
+_T0 = datetime(2026, 7, 20, 18, 0, 0, tzinfo=UTC)
+_TASK_ID = str(EXTERNAL_WORK_TEST_TASK_ID)
+_RUN_ID = str(EXTERNAL_WORK_TEST_RUN_ID)
+
+
+@pytest.fixture(autouse=True)
+def _canonical_execution():
+    with bound_external_work_test_execution():
+        yield
+
+
 _PROVIDER_ID = "gec3_deterministic_fake"
 _CORR_ID = "corr-partner-attest"
 _CREATE_IDEMP = "idem-partner-attest-create"
@@ -93,9 +105,7 @@ def _meta() -> dict[str, object]:
         META_SCOPE_DIGEST: _DIGEST,
         META_IDEMPOTENCY_KEY: _CREATE_IDEMP,
         META_CORRELATION_ID: _CORR_ID,
-        "external_work.budget_limit": MoneyAmount(
-            amount=Decimal("25.00"), currency="USD"
-        ),
+        "external_work.budget_limit": MoneyAmount(amount=Decimal("25.00"), currency="USD"),
         "external_work.principal_id": "partner-demo-user",
         "external_work.tenant_id": "partner-demo-tenant",
         "external_work.workspace_ref": "workspace-a",
@@ -242,21 +252,15 @@ def test_partner_attested_create_and_accept_lifecycle() -> None:
     assert accept_vr.valid is True
     assert accept_vr.key_id == attestor.key_id
 
-    create_inv = (
-        create_outcome.receipt.execution_boundary_event.provider_invocation.invocation_id
-    )
-    accept_inv = (
-        accept_outcome.receipt.execution_boundary_event.provider_invocation.invocation_id
-    )
+    create_inv = create_outcome.receipt.execution_boundary_event.provider_invocation.invocation_id
+    accept_inv = accept_outcome.receipt.execution_boundary_event.provider_invocation.invocation_id
     assert create_inv != accept_inv
     assert "ext-gec3-" in create_inv
     assert ACTION_CREATE_EXTERNAL_WORK in create_inv
     assert ACTION_ACCEPT_QUOTE in accept_inv
 
     # Portable JSON round-trip remains verifiable offline.
-    restored = ProofReceipt.model_validate_json(
-        accept_outcome.receipt.model_dump_json()
-    )
+    restored = ProofReceipt.model_validate_json(accept_outcome.receipt.model_dump_json())
     assert verify_proof_receipt(restored, key_resolver=resolver).valid is True
 
     # Attestation after accept must not re-invoke provider.
