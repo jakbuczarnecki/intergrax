@@ -31,7 +31,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Branch safety
 
 - Default branch `development`; stay on the operator-named branch.
-- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached.
+- Without operator approval: no `git checkout <sha>`/`-b`, `git switch --detach`/`-c` on the main checkout; never end it detached. In own worktrees and branches git management is routine.
 - Own work: `git worktree add -b` per `/igx-worktree`; never alter another checkout.
 - Pinned SHA: fetch `development`; `merge-base --is-ancestor <SHA> HEAD` must pass else escalate; record HEAD.
 - Before ending: `git symbolic-ref HEAD` must succeed.

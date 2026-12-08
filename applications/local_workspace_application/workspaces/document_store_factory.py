@@ -52,7 +52,7 @@ def resolve_managed_workspace_document_store(
         collection_name = (
             os.environ.get("LKW_MANAGED_WORKSPACE_COLLECTION", _DEFAULT_COLLECTION).strip() or _DEFAULT_COLLECTION
         )
-        return create_mongodb_document_store(collection_name=collection_name)
+        return create_mongodb_document_store(collection_name=collection_name).as_document_store()
 
     if configured_backend == "mongodb":
         raise RuntimeError("lkw_durable_store_configuration_missing")

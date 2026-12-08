@@ -254,6 +254,7 @@ class DependencyAttemptExecutionBoundary:
     """Bridges sync tool physical attempts to async dependency admission."""
 
     _STARTUP_TIMEOUT_SECONDS = 30.0
+    _EXIT_POLL_SECONDS = 0.2
 
     def __init__(
         self,
@@ -554,12 +555,35 @@ class DependencyAttemptExecutionBoundary:
         asyncio.set_event_loop(loop)
         self._loop = loop
         self._loop_ready.set()
+        loop.call_later(self._EXIT_POLL_SECONDS, self._stop_loop_if_orphaned_at_exit, loop)
         loop.run_forever()
         try:
             loop.run_until_complete(loop.shutdown_asyncgens())
         finally:
             loop.close()
         self._loop_exited.set()
+
+    def _stop_loop_if_orphaned_at_exit(self, loop: asyncio.AbstractEventLoop) -> None:
+        """Let the process exit when no owner closed this boundary.
+
+        The interpreter joins non-daemon threads after the main thread has finished, and nothing
+        else can call ``close()`` at that point. Once the main thread is gone and no attempt,
+        acquire or release is outstanding, the loop closes itself; outstanding work is drained first.
+        """
+        if not threading.main_thread().is_alive() and self._close_lock.acquire(blocking=False):
+            try:
+                with self._registry_lock:
+                    idle = not (
+                        self._attempts or self._in_flight_acquire_handoffs or self._pending_async_release_futures
+                    )
+                    if idle:
+                        self._lifecycle = _BoundaryLifecycle.CLOSED
+                if idle:
+                    loop.stop()
+                    return
+            finally:
+                self._close_lock.release()
+        loop.call_later(self._EXIT_POLL_SECONDS, self._stop_loop_if_orphaned_at_exit, loop)
 
     def _require_loop(self) -> asyncio.AbstractEventLoop:
         loop = self._loop

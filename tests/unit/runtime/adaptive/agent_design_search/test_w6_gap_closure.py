@@ -38,6 +38,7 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     SQLiteProfileActivePointerStore,
     effective_active_pointer,
 )
+from intergrax.utils.attribute_access import optional
 from tests.unit.runtime.adaptive.agent_design_search.test_w6_promotion import (
     _PRINCIPAL,
     _SCOPE,
@@ -100,7 +101,7 @@ async def test_replay_reconciles_a_crash_before_the_journal_commit(tmp_path: Pat
 
     class _CrashingCommit:
         def __getattr__(self, name: str) -> object:
-            return getattr(journal, name)
+            return optional(journal, name)
 
         def commit(self, *args: object, **kwargs: object) -> object:
             raise sqlite3.OperationalError("crash")

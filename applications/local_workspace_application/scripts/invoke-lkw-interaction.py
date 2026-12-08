@@ -10,15 +10,19 @@ normalized result emission live here.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
 import json
 import os
 import platform
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 SCHEMA_VERSION = "local_workspace.os_interaction_adapter_result.v1"
 INTAKE_ENDPOINT = "/v1/interactions/intake"
@@ -67,9 +71,7 @@ OS_CONTRACTS: Mapping[str, OsInteractionContract] = {
 
 
 class ClientError(Exception):
-    def __init__(
-        self, error_id: str, *, exit_code: int, http_status: int | None = None
-    ):
+    def __init__(self, error_id: str, *, exit_code: int, http_status: int | None = None):
         super().__init__(error_id)
         self.error_id = error_id
         self.exit_code = exit_code
@@ -111,11 +113,7 @@ def validate_os_contract(
     if not adapter or not src or not wrapper:
         raise ClientError(ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT)
 
-    if (
-        adapter != contract.adapter_id
-        or src != contract.source
-        or wrapper != contract.wrapper_runtime
-    ):
+    if adapter != contract.adapter_id or src != contract.source or wrapper != contract.wrapper_runtime:
         raise ClientError(ERROR_OS_CONTRACT_MISMATCH, exit_code=EXIT_INVALID_INPUT)
     return contract
 
@@ -126,11 +124,7 @@ def validate_runtime_os_matches_declared(
     runtime_os_family: str | None = None,
 ) -> str:
     """Require declared OS family to match the actual Python runtime OS."""
-    actual = (
-        runtime_os_family
-        if runtime_os_family is not None
-        else detect_runtime_os_family()
-    )
+    actual = runtime_os_family if runtime_os_family is not None else detect_runtime_os_family()
     if actual != declared_os_family.strip():
         raise ClientError(ERROR_RUNTIME_OS_MISMATCH, exit_code=EXIT_INVALID_INPUT)
     return actual
@@ -152,9 +146,7 @@ def parse_metadata_json(raw: str) -> dict[str, Any]:
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ClientError(
-            ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT
-        ) from exc
+        raise ClientError(ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT) from exc
     if not isinstance(parsed, dict):
         raise ClientError(ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT)
     return parsed
@@ -193,6 +185,26 @@ def build_intake_url(*, base_url: str, tenant_id: str) -> str:
     return f"{base_url}{INTAKE_ENDPOINT}?{query}"
 
 
+def build_signature_headers(body: bytes) -> dict[str, str]:
+    """Slack v0 request signature when the signing secret is in the environment.
+
+    The secret is read from the environment only, never from arguments.
+    """
+    secret = os.environ.get("INTERGRAX_SLACK_SIGNING_SECRET", "").strip()
+    if not secret:
+        return {}
+    timestamp = str(int(time.time()))
+    digest = hmac.new(
+        secret.encode("utf-8"),
+        b"v0:" + timestamp.encode("ascii") + b":" + body,
+        hashlib.sha256,
+    ).hexdigest()
+    return {
+        "X-Slack-Request-Timestamp": timestamp,
+        "X-Slack-Signature": f"v0={digest}",
+    }
+
+
 def post_interaction_intake(
     *,
     url: str,
@@ -207,6 +219,7 @@ def post_interaction_intake(
         headers={
             "Accept": "application/json",
             "Content-Type": "application/json; charset=utf-8",
+            **build_signature_headers(data),
         },
     )
     try:
@@ -279,16 +292,12 @@ def emit_failure(error: ClientError) -> int:
     }
     if error.http_status is not None:
         payload["http_status"] = error.http_status
-    sys.stderr.write(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
-    )
+    sys.stderr.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n")
     return error.exit_code
 
 
 def emit_success(result: dict[str, Any]) -> int:
-    sys.stdout.write(
-        json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n"
-    )
+    sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
     return EXIT_OK
 
 
@@ -352,9 +361,7 @@ def run_client(argv: list[str] | None = None) -> int:
     except ClientError as exc:
         return emit_failure(exc)
     except (OSError, ValueError, TypeError):
-        return emit_failure(
-            ClientError(ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT)
-        )
+        return emit_failure(ClientError(ERROR_INVALID_ADAPTER_INPUT, exit_code=EXIT_INVALID_INPUT))
 
 
 def main() -> int:

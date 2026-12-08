@@ -42,6 +42,8 @@ Adopt **layered runtime event identity** on the existing HOS bus:
 
 **Spine budget amendment (T-IGX-188-A):** the publication budget is 59, equal to the member count. The 59th member, `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, is a spine value because the TRACE-X P4-R1 reconstruction authority requires typed, critical-delivery evidence that `DOMAIN_SIGNAL` (best effort) does not give. There is no spare headroom.
 
+**Spine budget amendment (M-002):** the publication budget is 60. The 60th member, `POLICY_ENFORCEMENT_AUDIT`, records runtime policy gate outcomes (step kernel, UAEP executor). These are operational audit records without governance evidence, so they must not use `POLICY_DECISION`, whose reconstruction projection stays fail-closed. They keep critical delivery, which `DOMAIN_SIGNAL` (best effort) does not give.
+
 ## Consequences
 
 ### Positive

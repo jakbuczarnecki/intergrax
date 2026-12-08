@@ -19,6 +19,19 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     # Only reads resume signals: it never restores or resumes execution, and a resumed run
     # cannot be judged by max_steps (fail-closed).
     "intergrax/runtime/governance/post_run_governance_binding.py": (RestartResumePathClass.D_SANCTIONED_NON_RESUMABLE),
+    # LKW host and worker composition: opens and injects the canonical continuation state and
+    # task checkpoint stores; resume itself stays in the canonical runtime. Listed file by file
+    # so a new LKW surface stays unclassified until reviewed.
+    "applications/local_workspace_application/host/background_worker_factory.py": (
+        RestartResumePathClass.A_CANONICAL_RESUME
+    ),
+    "applications/local_workspace_application/host/background_worker_main.py": (
+        RestartResumePathClass.A_CANONICAL_RESUME
+    ),
+    "applications/local_workspace_application/host/continuation_state.py": (RestartResumePathClass.A_CANONICAL_RESUME),
+    "applications/local_workspace_application/host/host_runtime_composition.py": (
+        RestartResumePathClass.A_CANONICAL_RESUME
+    ),
 }
 
 # Prefix families sharing one restart/resume semantic responsibility (most specific first).

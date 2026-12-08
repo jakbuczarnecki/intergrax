@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from intergrax.agent_distribution.admin_models import ActivateRuntimeRevisionRequest
+from intergrax.applications._shared.reference_package_release import build_reference_host_packages
 from intergrax.applications._shared.registry_projection import RegistryProjectionInputBundle
 from intergrax.applications._shared.registry_projection_input_bundle import (
     build_reference_activation_request,
@@ -22,6 +25,8 @@ from local_workspace_application.host.host_runtime_composition import (
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+
 
 def build_local_workspace_reference_lifecycle_input(
     settings: LocalWorkspaceBackendSettings | None = None,
@@ -38,6 +43,7 @@ def build_local_workspace_reference_lifecycle_input(
         env,
         builders=LOCAL_WORKSPACE_AGENT_BUILDERS,
         runtime_revision_id=runtime_revision_id,
+        reference_packages=build_reference_host_packages("lkw", _REPO_ROOT),
         settings=resolved_settings,
         tenant_id=host_tenant.tenant_id,
         memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),

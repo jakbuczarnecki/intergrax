@@ -20,6 +20,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_str
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedVariantStrategy
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from intergrax.utils.attribute_access import optional
 
 
 def _envelope(tenant_id: str = "tenant-a", workspace_id: str = "ws-a") -> AdasOperationalEnvelope:
@@ -132,7 +133,7 @@ def test_no_proposal_when_max_candidates_not_one() -> None:
 
 
 def _w2(module: ModuleType, name: str) -> Any:
-    symbol = getattr(module, name, None)
+    symbol = optional(module, name, None)
     assert symbol is not None, f"W2 interface missing: {module.__name__}.{name}"
     return symbol
 

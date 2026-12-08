@@ -9,11 +9,10 @@ import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from applications.governed_contractor_application.host.provider_invocation_lifecycle import (
     GovernedProviderInvocationDispatchGate,
 )
@@ -36,10 +35,11 @@ from intergrax.runtime.enterprise_reliability.sqlite_provider_invocation_store i
     SQLiteProviderInvocationStore,
     open_provider_invocation_store_at,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
-_T0 = datetime(2026, 10, 13, 10, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 10, 13, 10, 0, 0, tzinfo=UTC)
 
 
 def _invocation(invocation_id: str = "inv-pis-01") -> ProviderInvocation:
@@ -72,12 +72,8 @@ def sqlite_store(tmp_path: Path) -> SQLiteProviderInvocationStore:
 
 def test_pis_n1_equivalent_repeated_intent(sqlite_store: SQLiteProviderInvocationStore) -> None:
     inv = _invocation()
-    assert sqlite_store.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
-    assert sqlite_store.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-    )
+    assert sqlite_store.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
+    assert sqlite_store.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP)
     sqlite_store.put_invocation(inv)
     persist_provider_invocation_intent(sqlite_store, inv)
     assert sqlite_store.get_invocation(inv.invocation_id) == inv
@@ -258,13 +254,13 @@ class _CommitBoundaryTestStore(SQLiteProviderInvocationStore):
 
     @classmethod
     def _connection_commit(cls, conn: sqlite3.Connection) -> None:
-        if getattr(cls, "_active_fail_commit", False):
+        if optional(cls, "_active_fail_commit", False):
             raise sqlite3.OperationalError("simulated commit failure at boundary")
         super()._connection_commit(conn)
 
     @classmethod
     def _connection_rollback(cls, conn: sqlite3.Connection) -> None:
-        if getattr(cls, "_active_noop_rollback", False):
+        if optional(cls, "_active_noop_rollback", False):
             return
         super()._connection_rollback(conn)
 
@@ -552,9 +548,7 @@ def test_pis_n24_restart_after_marker_persistence_failure_no_durable_seal(
 
     reopened = open_provider_invocation_store_at(db_path)
     assert reopened.get_invocation(inv.invocation_id) is None
-    assert reopened.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
+    assert reopened.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
     reopened.close()
 
 
@@ -592,7 +586,7 @@ def test_pis_n26_outcome_rollback_failure_marks_uncertain_in_process(
     class _RollbackFailOnOutcome(_CommitBoundaryTestStore):
         @classmethod
         def _connection_rollback(cls, conn: sqlite3.Connection) -> None:
-            if getattr(cls, "_active_outcome_rollback_fail", False):
+            if optional(cls, "_active_outcome_rollback_fail", False):
                 raise sqlite3.OperationalError("simulated outcome rollback failure")
             super()._connection_rollback(conn)
 
@@ -616,15 +610,11 @@ def test_pis_n27_safe_repeated_intent_admission_after_reopen(tmp_path: Path) -> 
     db_path = tmp_path / "intent-reopen.db"
     inv = _invocation("inv-reopen-admit")
     store_a = open_provider_invocation_store_at(db_path)
-    assert store_a.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.INSERTED
-    )
+    assert store_a.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.INSERTED)
     store_a.close()
 
     store_b = open_provider_invocation_store_at(db_path)
-    assert store_b.insert_invocation_if_absent(inv) is (
-        ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP
-    )
+    assert store_b.insert_invocation_if_absent(inv) is (ProviderInvocationIntentWriteResult.EQUIVALENT_NOOP)
     store_b.close()
 
 

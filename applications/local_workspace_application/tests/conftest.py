@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 
 from local_workspace_application.tests.lkw_test_composition import close_lkw_test_host_runtimes
+from local_workspace_application.tests.otlp_loopback_receiver import otlp_loopback_endpoint  # noqa: F401
 
 # © Artur Czarnecki. All rights reserved.
 
@@ -26,6 +27,12 @@ _AUTHENTICATED_SUITES = frozenset(
         "test_managed_file_api",
         "test_managed_file_intake",
         "test_web_url_intake",
+        "test_web_url_api",
+        "test_web_url_ingestion",
+        "test_web_url_end_to_end",
+        "test_source_candidate_api",
+        "test_source_candidate_intake",
+        "test_source_candidate_intake_integration",
     }
 )
 

@@ -23,13 +23,14 @@ from pydantic import BaseModel
 
 from local_workspace_application.background_ingest.contracts import (
     LKW_BACKGROUND_INGEST_TASK_NAME,
+    LKW_BACKGROUND_PROOF_TENANT_ID,
     LkwBackgroundIngestJob,
 )
 from local_workspace_application.background_ingest.enqueue import enqueue_background_ingest_job
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.workspaces.request_principal import current_request_principal_id
 
-_PROOF_TENANT_ID = "lkw-background-proof"
+_PROOF_TENANT_ID = LKW_BACKGROUND_PROOF_TENANT_ID
 _PROOF_WORKSPACE_ID = "lkw-background-proof"
 _PROOF_COLLECTION_ID = "local_workspace"
 _DEFAULT_MARKER_PREFIX = "LKW_BACKGROUND_TASK_PROOF"

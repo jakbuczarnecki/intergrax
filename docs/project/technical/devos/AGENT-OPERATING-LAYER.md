@@ -153,21 +153,9 @@ cannot mutate anything.
 
 **What it is.** `governance/agent-control-plane/` defines roles, skill routing and the ticket lifecycle.
 
-| Role | `may_commit` | `may_merge` | Notes |
-|---|---|---|---|
-| orchestrator | no | guarded | Routes intent, spawns subagents; merges only through `igx_gov merge` |
-| architect-planner | no | - | Read-only planning |
-| implementer | yes | - | Commit right only for the session the ticket names as `Implementer session`; own branch, `Ref:` trailer (process-attested) |
-| tester | no | - | Runs verification |
-| reviewer | no (`commit_scope: review_record_only`) | guarded | Writes only through `igx_gov review-record` |
-| delivery-closure | no | guarded | PR creation, batch checklist |
-| independent-quality-auditor | no | - | `declares_g6_pass: false`; separate session |
-| integrator | yes (own worktree integration branch) | - | Cursor runtime only |
-
-`default_role` is `orchestrator`. `subagent_role_map` maps subagent names to roles with `max_parallel` and
-`requires_worktree`: `igx-researcher` to architect-planner (3), `igx-implementer` to implementer (2, worktree),
-`igx-reviewer` to reviewer (1), `igx-architect` to architect-planner (1), `igx-integrator` to integrator (1, Cursor), plus
-built-ins `explore`, `generalPurpose`, `ci-investigator`, `bugbot`, `security-review`, `best-of-n-runner`.
+Rights (`may_commit`, `may_merge`, `commit_scope`), `default_role` and `subagent_role_map` (`max_parallel`,
+`requires_worktree`) are defined only in `governance/agent-control-plane/role_registry.yaml`; this document does not
+restate them.
 
 - `skill_routing_registry.yaml`: ten `igx-devos-*` skills mapped to a role and a path.
 - `task_lifecycle.yaml`: states `draft`, `plan_pending`, `plan_approved`, `in_progress`, `quality_gate`,
@@ -225,7 +213,7 @@ open step and no blocked step.
   competence, or required independence.
 
 **What agents never do.** Merge outside `igx_gov merge`; use `gh pr merge`, `--admin` or `--auto`; push to `development`;
-force push; change GitHub settings; review or merge their own package; declare G6 or IIAC PASS; edit protected paths
+force push; change GitHub settings; review or merge their own ticket package; declare G6 or IIAC PASS; edit protected paths
 outside a mandate. They also do not poll (no Monitor, no `git fetch` loops, no sleep loops).
 
 **Why.** Approval round trips are cost without safety once the Operator has authorized a scope. The stop guard and the
@@ -236,15 +224,11 @@ five escalation types keep an autonomous session working until the plan is done 
 ### 6.1 Claude Code settings
 
 `.claude/settings.json` (shared) sets `plansDirectory: agent-env/plans`, empty AI attribution for commits and PRs, and
-context limits. Permissions:
-
-| Class | Content |
-|---|---|
-| allow | `git push -u origin *`, `git push origin *`, `gh pr create *`, `igx_gov merge *` (Bash; PowerShell for push and PR create) |
-| ask | `git checkout -b`, `git switch -c`, `git switch --detach`, `git checkout --detach` |
-| deny | Reading `.env` files; `Agent(general-purpose)`; force pushes; any push naming `development` (including refspecs); `--no-verify` pushes; `gh pr merge`; `gh api` write methods, ref and merge endpoints, GraphQL mutations; `curl`, `wget`, `Invoke-RestMethod` and similar against `api.github.com`; in PowerShell also `igx_gov merge`, `agent_merge`, `igx_gov review-record`, `review_record` |
-
-Merge and review-record are reachable only through the Bash tool and its guard.
+context limits. The `allow` / `ask` / `deny` lists in that file are the only list of command permissions: routine
+delivery commands (including `git -C` forms for another worktree) are allowed, `reset --hard`, forced `clean`,
+`worktree add --force` and plan takeover ask, and publication bypasses are denied. `worktree`, `branch`, `restore`,
+`checkout` and `switch` are decided by resource ownership in `scripts/hooks/igx_git_scope.py`. Merge and review-record are reachable only through the Bash tool and its guard.
+A session loads the settings of the checkout it was started in.
 
 ### 6.2 Claude Code hooks
 
@@ -261,7 +245,7 @@ publication checks); `IGX_TOKEN_HOOKS=0` disables the advisory token hooks.
 | SessionStart `compact\|resume`, PostCompact | `igx_read_guard.py epoch`, `igx_compact_pointer.py` | New context epoch; one-line pointer to a checkpoint under `.tmp/checkpoints/` |
 | Stop | `igx_stop_guard.py` | Blocks stopping while a plan step is open (see section 5); at most three consecutive blocks without checkbox change |
 | PostToolUse | `igx_context_budget.py` | Advisory reminders at 70% and 90% of the context window |
-| PostToolUse `ExitPlanMode`, `Write\|Edit\|MultiEdit` | `igx_stop_guard.py autostart` | Starts the stop guard for a valid mandate plan |
+| PostToolUse `ExitPlanMode`, `Write\|Edit\|MultiEdit` | `igx_stop_guard.py autostart` | `ExitPlanMode` starts the stop guard for a valid plan; writing a plan file only reports `prepared, NOT started` |
 
 `igx_bash_guard.py` publication checks (always on): `git push` needs an explicit remote and refspec and is denied when the
 destination is `development` (also via `HEAD`, `refs/heads/development`, `+` prefix), or with `--no-verify`, `--all`,

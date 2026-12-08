@@ -1,11 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
-from intergrax.utils import attribute_access
 import pytest
-
-pytestmark = [pytest.mark.no_ci]
-
-from echo.echo_agent import EchoAgent
+from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -16,7 +12,13 @@ from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
 from intergrax.runtime.nexus.tools.tool_gateway import RuntimeToolGateway
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.utils import attribute_access
 from testing_support.builder import build_runtime_state_for_tests
+from testing_support.graph_execution_context import bound_graph_execution_context
+
+from echo.echo_agent import EchoAgent
+
+pytestmark = [pytest.mark.no_ci]
 
 
 @pytest.mark.unit
@@ -76,9 +78,12 @@ async def test_graph_executor_agent_selection_hook_blocks() -> None:
     )
     graph = plan_to_execution_graph(plan)
 
-    executions, _retries, _graph, success = await executor.execute(graph, task)
+    with bound_graph_execution_context():
+        executions, _retries, _graph, success = await executor.execute(graph, task)
     assert success is False
-    assert executions == []
+    assert [(item.status, item.errors) for item in executions] == [
+        (AgentExecutionStatus.FAILED, ["selection denied"]),
+    ]
 
 
 @pytest.mark.unit

@@ -15,9 +15,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from intergrax.applications._shared.harness_host_runtime import (
-    build_harness_host_runtime,
-)
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -42,12 +39,13 @@ from intergrax.websearch.capture.contracts import (
     WebContentCaptureRequest,
 )
 from intergrax.websearch.capture.url_policy import WebUrlAccessPolicy
-from tests.fixtures.harness_host_task_execution import (
-    build_harness_environment_host_task_execution,
-)
 
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
+)
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostTenantBinding,
+    build_local_workspace_harness_host_runtime,
 )
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.lkw_task_enricher import (
@@ -55,7 +53,6 @@ from local_workspace_application.host.lkw_task_enricher import (
 )
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
-from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
 from local_workspace_application.serving import workspace_routes
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
@@ -370,14 +367,13 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     settings = LocalWorkspaceBackendSettings.from_env()
     env = build_local_workspace_environment_profile(settings)
-    harness_runtime = build_harness_host_runtime(
-        LOCAL_WORKSPACE_APPLICATION_MANIFEST,
-        env,
+    harness_runtime = build_local_workspace_harness_host_runtime(
         settings=settings,
-        tenant_id=LKW_TEST_HOST_TENANT_ID,
+        environment=env,
+        tenant_binding=LocalWorkspaceHostTenantBinding(tenant_id=LKW_TEST_HOST_TENANT_ID),
         document_store=store,
         registry_projection=build_lkw_test_registry_projection(settings),
-    )
+    ).runtime
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
     lifecycle.set_executor_available(True)
@@ -388,9 +384,8 @@ def rag_e2e_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         compensation_queue_store=harness_runtime.compensation_queue_store,
         idempotency_store=harness_runtime.reliability.idempotency_store,
     )
-    nexus_loop = harness_runtime._internal_composition._orchestration_backend  # noqa: SLF001
     task_executor = LocalWorkspaceTaskExecutor(
-        build_harness_environment_host_task_execution(nexus_loop, env),
+        harness_runtime.execution,
         task_enricher=task_enricher,
         readiness=lifecycle,
     )

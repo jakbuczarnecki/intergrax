@@ -338,6 +338,30 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/policy/runtime_policy_engine.py",
     # Slice 9 (T-IGX-216-A): exact file that entered the PDC wave diff through evaluation asset admission.
     "intergrax/runtime/adaptive/governance_pipeline.py",
+    # Slice 10 (mandate M-003): later wave-diff residuals - exact files only, no package prefix and no narrowed ids.
+    "intergrax/cli/doctor.py",
+    "intergrax/proof_data/descriptor.py",
+    "intergrax/runtime/adaptive/profile_mutation_store.py",
+    "intergrax/runtime/adaptive/profile_orchestration_resolver.py",
+    "intergrax/runtime/adaptive/profile_pointer_store.py",
+    "intergrax/runtime/governance/continuity_providers/errors.py",
+    "intergrax/runtime/governance/policy_actions.py",
+    "intergrax/runtime/governance/post_run_governance_binding.py",
+    "intergrax/runtime/hooks/hook_context.py",
+    "intergrax/runtime/policy/pre_model_policy_evaluation.py",
+    "intergrax/runtime/policy/pre_output_policy_bridge.py",
+    "intergrax/runtime/prediction/context/predictive_context_aggregator.py",
+    "intergrax/utils/attribute_access.py",
+    # Slice 11 (mandate M-003, EC-17): getattr/setattr removal wave (M-002 C-04) - exact files only, FULL impact.
+    "agents/intergrax_assistant/tests/test_intergrax_assistant_agent.py",
+    "agents/legal/tests/test_legal_agent.py",
+    "agents/local_indexer/tests/test_local_indexer_agent.py",
+    "agents/local_synthesizer/tests/test_local_synthesizer_agent.py",
+    "agents/problem_radar/tests/test_problem_radar_agent.py",
+    "agents/signoff_probe/tests/test_signoff_probe_agent.py",
+    "agents/vendor_discovery/tests/test_vendor_discovery_agent.py",
+    "intergrax/runtime/cancellation/coordinator.py",
+    "intergrax/utils/cooperative_cancellation.py",
 )
 
 

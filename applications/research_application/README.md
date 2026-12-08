@@ -40,8 +40,8 @@ uv run pytest applications/research_application/tests -q
 
 ## Reference package trust: Operator steps (LKW and Research)
 
-Status: build and sign only. Installation and trust records are not written yet and the strict
-refusal is not enabled, so both reference hosts boot as before.
+Status: build, sign and install are available; no host calls the installer and the strict refusal is
+not enabled, so both reference hosts boot without Operator inputs.
 
 1. Generate the publisher key outside the repository (unencrypted PEM; restrict file access):
 
@@ -60,3 +60,26 @@ refusal is not enabled, so both reference hosts boot as before.
 
 The output is one zip per roster agent plus `<application>-release.json` (package identity with the
 byte digest, and the signed attestation). The private key is read only from the given file path.
+
+### Install and enable refusal
+
+`reference_package_install.install_reference_packages` writes installation and trust records through
+the admin service. The host passes the real agent contracts (keyed by logical agent id) to both the
+installer and `ReferencePackageMetadataProvider`; they become the declared contracts and the
+digest-pinned contract authority. Admission refuses a roster entry whose package digest differs from
+its installation record. Before `require_composed_trust_admission` can be turned on for the reference
+launcher, the Operator must supply:
+
+1. The signed release directory and the pinned publisher public key (publisher id, key id).
+2. A qualification per package for its exact digest, with its own evidence. A signature is not a
+   qualification. The default trust policy requires `production_qualified`; nothing in the
+   repository produces that evidence.
+3. A non-lab trust composition: policy, revocation state source, evaluation clock, evidence trail.
+4. A host that composes the admin service from them and installs before deploy, with durable
+   installation stores (process-local stores are empty after every restart).
+5. An install grant: the reference production control-plane policy allows only revision admit and
+   activate, so `agent_distribution.install_agent` is denied until the Operator adds that rule or
+   installs through another authorized principal.
+
+Changed agent sources give a new digest and installation id, so they need a new release,
+qualification and upgrade of the slot.

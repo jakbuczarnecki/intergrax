@@ -403,6 +403,7 @@ def create_governed_contractor_backend_app(
         notification_adapter=host_notification_adapter,
         disable_human_decision_persistence=True,
         post_run_governance=post_run_governance,
+        runtime_policy_bundle=settings.runtime_policy_bundle,
     )
     host_execution = runtime.execution
     if process_composition is not None and process_composition.serving_runtime_handoff is not None:

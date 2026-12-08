@@ -8,14 +8,17 @@ Default policy engine binding belongs here — not inside admission consumers.
 
 from __future__ import annotations
 
-from typing import TypeVar
-
 from intergrax.contracts.execution_intake import CanonicalExecutionIntakePort
 from intergrax.contracts.root_execution_launch import RootExecutionLaunchPort
 from intergrax.contracts.runtime_execution_policy_admission import (
     RootExecutionAdmissionPolicyRule,
     RuntimeExecutionPolicyAdmissionPort,
 )
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+from intergrax.runtime.governance.default_root_execution_launcher import (
+    DefaultRootExecutionLauncher,
+)
+from intergrax.runtime.governance.governance_evidence_recorder import GovernanceEvidenceRecorder
 from intergrax.runtime.governance.root_execution_authority_admission import (
     RootExecutionAuthorityAdmissionService,
 )
@@ -23,14 +26,7 @@ from intergrax.runtime.governance.runtime_execution_policy_admission import (
     AllowingRuntimeExecutionPolicyAdmission,
     RuntimeExecutionPolicyAdmissionEvaluator,
 )
-from intergrax.runtime.governance.default_root_execution_launcher import (
-    DefaultRootExecutionLauncher,
-)
-from intergrax.runtime.governance.governance_evidence_recorder import GovernanceEvidenceRecorder
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
-
-PayloadT = TypeVar("PayloadT")
-ResultT = TypeVar("ResultT")
 
 
 def build_runtime_execution_policy_admission(
@@ -50,11 +46,13 @@ def build_root_execution_authority_admission(
     *,
     runtime_policy_admission: RuntimeExecutionPolicyAdmissionPort,
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+    admitted_policy_bundle: ImmutableRuntimePolicyBundle | None = None,
 ) -> RootExecutionAuthorityAdmissionService:
     """Trusted root authority admission with an explicitly configured policy port."""
     return RootExecutionAuthorityAdmissionService(
         runtime_policy_admission=runtime_policy_admission,
         governance_evidence_recorder=governance_evidence_recorder,
+        admitted_policy_bundle=admitted_policy_bundle,
     )
 
 
@@ -73,16 +71,14 @@ def build_root_execution_authority_admission_from_rules(
     )
 
 
-def build_reference_allowing_root_execution_authority_admission() -> (
-    RootExecutionAuthorityAdmissionService
-):
+def build_reference_allowing_root_execution_authority_admission() -> RootExecutionAuthorityAdmissionService:
     """Reference/test composition — not for production security claims."""
     return build_root_execution_authority_admission(
         runtime_policy_admission=AllowingRuntimeExecutionPolicyAdmission(),
     )
 
 
-def build_default_root_execution_launcher(
+def build_default_root_execution_launcher[PayloadT, ResultT](
     *,
     runtime_policy_admission: RuntimeExecutionPolicyAdmissionPort,
     execution_intake: CanonicalExecutionIntakePort[PayloadT, ResultT],

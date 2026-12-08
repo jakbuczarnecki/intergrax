@@ -364,10 +364,13 @@ async def test_execute_scenario_task_reaches_graph_executor_with_execution_id(
         del env
         return agent_override or adapter
 
-    monkeypatch.setattr(
-        "intergrax.applications._shared.llm_resolver.resolve_llm_adapter",
-        _resolve,
-    )
+    # The lab profile names a real local provider; both resolution seams (required and
+    # optional, the latter used by RAG memory wiring) must stay on the fake adapter.
+    for resolver_name in ("resolve_llm_adapter", "resolve_optional_llm_adapter"):
+        monkeypatch.setattr(
+            f"intergrax.applications._shared.llm_resolver.{resolver_name}",
+            _resolve,
+        )
 
     from intergrax.applications.contracts.environment_profile import (
         ApplicationEnvironmentProfile,
