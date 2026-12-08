@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from intergrax.utils.attribute_access import optional
 
 DEFAULT_LEDGER_PATH = Path("governance/architecture/seam_ledger.yaml")
 _MISSING_SEAM_PRODUCT_ROOTS: tuple[str, ...] = ("agents", "intergrax", "applications")
@@ -47,7 +48,7 @@ def _module_prefix_match(module: str, prefix: str) -> bool:
 
 def _import_module_symbol(dotted: str, symbol: str) -> Any:
     mod = importlib.import_module(dotted)
-    return getattr(mod, symbol)
+    return optional(mod, symbol)
 
 
 def load_ledger(path: Path) -> dict[str, Any]:

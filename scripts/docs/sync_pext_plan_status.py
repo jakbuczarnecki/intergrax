@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E501 - literal markdown table rows
 """One-off sync: mark P-Ext narrative rows Done in intergrax_runtime_architecture.md."""
 
 from __future__ import annotations
@@ -6,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAN = ROOT / "docs" / "project" / "architecture" / "intergrax_runtime_architecture.md
+PLAN = ROOT / "docs" / "project" / "architecture" / "intergrax_runtime_architecture.md"
 
 
 def main() -> int:

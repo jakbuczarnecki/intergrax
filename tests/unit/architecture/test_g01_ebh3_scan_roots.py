@@ -57,13 +57,7 @@ _IMPORTER_CENSUS: frozenset[str] = frozenset(
     },
 )
 # Files that cannot be parsed today; they must not even mention the private package.
-_UNPARSEABLE_CENSUS: frozenset[str] = frozenset(
-    {
-        "scripts/docs/sync_pext_plan_status.py",
-        "scripts/docs/validate_langchain_inventory.py",
-        "scripts/maintenance/check_harness_reliability_wiring.py",
-    },
-)
+_UNPARSEABLE_CENSUS: frozenset[str] = frozenset()
 
 
 def _is_private(module: str) -> bool:

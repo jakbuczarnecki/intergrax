@@ -8,6 +8,8 @@ import json
 from dataclasses import dataclass, fields
 from pathlib import Path
 
+from intergrax.utils.attribute_access import optional
+
 from testing_support.change_safety.contracts.enums import (
     CompatibilityAtChangeResult,
     DeployRefusalReason,
@@ -144,7 +146,7 @@ def load_deploy_matrix() -> tuple[dict[str, object], ...]:
 
 
 def _value(facts: DeployFacts, key: str) -> object:
-    raw = getattr(facts, key)
+    raw = optional(facts, key)
     return raw.value if isinstance(raw, CompatibilityAtChangeResult) else raw
 
 

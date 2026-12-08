@@ -170,7 +170,8 @@ def scan_source_for_evasions(source: str, *, path: str) -> tuple[RawSecretFindin
     findings: list[RawSecretFinding] = []
 
     def add(node: ast.AST, rule: str, name: str) -> None:
-        findings.append(RawSecretFinding(path=path, line=getattr(node, "lineno", 0), rule=rule, name=name))
+        line = node.lineno if isinstance(node, (ast.stmt, ast.expr, ast.keyword, ast.arg)) else 0
+        findings.append(RawSecretFinding(path=path, line=line, rule=rule, name=name))
 
     bound: dict[int, list[str]] = {}
     for node in ast.walk(tree):

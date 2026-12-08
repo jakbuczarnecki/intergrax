@@ -65,7 +65,7 @@ def cmd_inventory(_: argparse.Namespace) -> int:
 def cmd_sdd(args: argparse.Namespace) -> int:
     from scripts.governance.igx_gov import sdd as sdd_mod
 
-    return sdd_mod.main(getattr(args, "sdd_argv", None))
+    return sdd_mod.main(args.sdd_argv)
 
 
 def cmd_merge(args: argparse.Namespace) -> int:
@@ -143,5 +143,5 @@ def main(argv: list[str] | None = None) -> int:
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     if args.command == "sdd":
-        args.sdd_argv = getattr(args, "sdd_argv", None) or []
+        args.sdd_argv = args.sdd_argv or []
     return int(args.func(args))

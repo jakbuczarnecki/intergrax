@@ -85,13 +85,13 @@ def _load_build_rw_plan():
 
 def _canonical_code_fix_ids() -> set[str]:
     mod = _load_build_rw_plan()
-    parse = getattr(mod, "parse_appendix_a_code_fix_inventory")
+    parse = mod.parse_appendix_a_code_fix_inventory
     return {r.frz_id for r in parse()}
 
 
 def _matrix_owners_by_frz() -> dict[str, str | None]:
     mod = _load_build_rw_plan()
-    parse = getattr(mod, "parse_appendix_a_code_fix_inventory")
+    parse = mod.parse_appendix_a_code_fix_inventory
     return {r.frz_id: r.owner_ticket for r in parse()}
 
 
