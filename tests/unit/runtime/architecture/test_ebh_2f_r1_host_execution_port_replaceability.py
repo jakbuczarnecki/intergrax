@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from intergrax.utils.attribute_access import optional
+
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 
@@ -67,4 +68,4 @@ async def test_lkw_task_executor_accepts_custom_host_execution_port_without_nexu
 
 def test_fake_host_execution_satisfies_port_protocol() -> None:
     fake: HostTaskExecutionPort = _FakeHostExecution()
-    assert callable(getattr(fake, "execute", None))
+    assert callable(optional(fake, "execute", None))

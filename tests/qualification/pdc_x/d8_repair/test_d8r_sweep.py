@@ -22,6 +22,7 @@ from intergrax.runtime.nexus.artifacts.store_base import (
     ArtifactStore,
     ArtifactVersionChanged,
 )
+from intergrax.utils.attribute_access import optional
 from tests.qualification.pdc_x.d8._d8_support import (
     T0,
     TENANT_A,
@@ -58,7 +59,7 @@ class _RacingStore:
         self.raced = False
 
     def __getattr__(self, name: str) -> Any:
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
     def list_expired(self, tenant_id: str, now: Any, *, limit: int = 1000) -> list[Any]:
         selected = self._inner.list_expired(tenant_id, now, limit=limit)

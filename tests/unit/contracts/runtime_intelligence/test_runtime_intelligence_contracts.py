@@ -8,20 +8,19 @@ import dataclasses
 from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.contracts.execution_identity import (
     validate_attempt_id,
     validate_run_id,
     validate_task_id,
 )
 from intergrax.contracts.runtime_intelligence import (
-    RuntimeIntelligenceAnalyzerOutcomeCode,
     AnalyzerExecutionError,
     IntelligenceEvidence,
     IntelligenceEvidenceSourceKind,
     IntelligenceRecommendation,
     IntelligenceRecommendationKind,
     InvalidIntelligenceContextError,
+    RuntimeIntelligenceAnalyzerOutcomeCode,
     RuntimeIntelligenceAnalyzerPort,
     RuntimeIntelligenceContext,
     RuntimeIntelligenceContextMetadata,
@@ -134,13 +133,10 @@ def test_plugin_fake_analyzers_return_conformant_results() -> None:
         assert outcome.outcome == RuntimeIntelligenceAnalyzerOutcomeCode.OK
         assert outcome.result is not None
         assert outcome.result.analyzer_id == analyzer.analyzer_id
-        assert (
-            outcome.result.recommendations[0].kind
-            is IntelligenceRecommendationKind.EXECUTION_INSIGHT
-        )
+        assert outcome.result.recommendations[0].kind is IntelligenceRecommendationKind.EXECUTION_INSIGHT
 
 
-def test_models_are_immutable() -> None:
+def test_models_are_immutable(monkeypatch: pytest.MonkeyPatch) -> None:
     context = _context()
     result = _minimal_result()
     evidence = result.evidence[0]
@@ -152,7 +148,7 @@ def test_models_are_immutable() -> None:
         (recommendation, "summary", "mutated"),
     ):
         with pytest.raises(dataclasses.FrozenInstanceError):
-            setattr(obj, field, value)
+            monkeypatch.setattr(obj, field, value)
 
 
 def test_validate_context_requires_fact_refs() -> None:
@@ -162,9 +158,7 @@ def test_validate_context_requires_fact_refs() -> None:
 
 
 def test_isolated_invoke_invalid_context_does_not_raise() -> None:
-    outcome = run_runtime_intelligence_analyzer_isolated(
-        _FakeLocalAnalyzer(), _context(fact_refs=())
-    )
+    outcome = run_runtime_intelligence_analyzer_isolated(_FakeLocalAnalyzer(), _context(fact_refs=()))
     assert outcome.result is None
     assert outcome.outcome != RuntimeIntelligenceAnalyzerOutcomeCode.OK
 
@@ -196,9 +190,7 @@ def test_analyzer_identity_mismatch_treated_as_plugin_unavailable() -> None:
         analyzer_id = "expected.id"
         analyzer_version = "1.0.0"
 
-        def analyze(
-            self, context: RuntimeIntelligenceContext
-        ) -> RuntimeIntelligenceResult:
+        def analyze(self, context: RuntimeIntelligenceContext) -> RuntimeIntelligenceResult:
             return _minimal_result("other.id")
 
     outcome = run_runtime_intelligence_analyzer_isolated(_WrongIdAnalyzer(), _context())

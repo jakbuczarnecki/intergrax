@@ -64,6 +64,7 @@ from intergrax.runtime.execution.identity_authority import BackgroundTransportId
 from intergrax.runtime.task.nexus_worker_execution import NexusTaskWorkerOutput
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.tools.execution_models import ToolExecutionResult
+from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 from tests.unit.queueing.worker.dispatcher_test_kv import (
@@ -1170,7 +1171,7 @@ def test_durable_wake_refuses_conflicting_carried_identity(
     queue = DocumentStoreTaskQueue(store, idempotency_store=InMemoryIdempotencyStore())
     carried = _af0006_carried_identity()
     alternate = _af0006_alternate_carried_identity()
-    preexisting = replace(carried, **{conflict_field: getattr(alternate, conflict_field)})
+    preexisting = replace(carried, **{conflict_field: optional(alternate, conflict_field)})
     handle = queue.enqueue(
         TaskRequest(
             tenant_id="tenant-a",
@@ -1317,7 +1318,7 @@ def test_durable_wake_refuses_claimed_identity_mismatch(tmp_path: Path, tamper: 
             request = replace(request, identity=None)
         else:
             alt = _af0006_alternate_carried_identity()
-            request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+            request = replace(request, identity=replace(carried, **{tamper: optional(alt, tamper)}))
         return DocumentStoreWakeClaim(request=request, presented_claim=granted.presented_claim)
 
     with patch.object(queue, "claim_task_for_wake", side_effect=_tampered_claim):
@@ -1542,7 +1543,7 @@ def test_durable_wake_refuses_non_authoritative_claim(tmp_path: Path, tamper: st
             if tamper in ("principal_id", "trace_id"):
                 request = replace(request, identity=replace(carried, **{tamper: f"tamper-{tamper}"}))
             else:
-                request = replace(request, identity=replace(carried, **{tamper: getattr(alt, tamper)}))
+                request = replace(request, identity=replace(carried, **{tamper: optional(alt, tamper)}))
         return DocumentStoreWakeClaim(request=request, presented_claim=granted.presented_claim)
 
     with patch.object(queue, "claim_task_for_wake", side_effect=_tampered_claim):

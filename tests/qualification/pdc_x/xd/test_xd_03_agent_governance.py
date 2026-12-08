@@ -46,6 +46,7 @@ from intergrax.runtime.tools.scope_policy import StaticToolScopePolicy
 from intergrax.tools.core.contracts import ToolContract, ToolRetryPolicy
 from intergrax.tools.execution_models import ToolEffectCertainty, ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
+from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from testing_support.builder import build_runtime_state_for_tests, canonical_run_id_for_tests
 from testing_support.dependency_concurrency_admission_config import (
@@ -320,7 +321,7 @@ def _collect_tool_executor_offender_paths(paths: Iterable[Path]) -> list[str]:
         tree = ast.parse(text)
         for node in ast.walk(tree):
             imported = (
-                [alias.name for alias in node.names] + [getattr(node, "module", "") or ""]
+                [alias.name for alias in node.names] + [optional(node, "module", "") or ""]
                 if isinstance(node, ast.ImportFrom | ast.Import)
                 else []
             )
