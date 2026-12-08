@@ -30,7 +30,7 @@ Generated matrix: [`MATRIX.md`](../../../../governance/agent-control-plane/MATRI
 | Subagent | Maps to | Max parallel | Worktree |
 |----------|---------|--------------|----------|
 | `igx-researcher` | architect-planner | 3 | no |
-| `igx-implementer` | implementer | 2 | required |
+| `igx-implementer` | implementer | see role registry | required |
 | `igx-reviewer` | reviewer (advisory only) | 1 | no |
 | `igx-architect` | architect-planner | 1 | no |
 | `igx-integrator` | integrator (Cursor) | 1 | required |

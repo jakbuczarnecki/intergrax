@@ -32,10 +32,11 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   Legacy delegated workers retain their registered roles and permissions.
 - Worker roles and concurrency come from
   `governance/agent-control-plane/role_registry.yaml`. The Codex total cap is
-  three children; respect the lower per-role cap too.
+  `max_concurrent_threads_per_session` in `.codex/config.toml`; respect the lower
+  per-role cap too.
 - `igx-researcher`: architect-planner, read-only, max 3; no shell.
 - `igx-architect`: architect-planner, max 1; writes only named plans/tickets.
-- `igx-implementer`: implementer, max 2; approved isolated worktree only;
+- `igx-implementer`: implementer, registry `max_parallel`; approved isolated worktree only;
   commits only its own branch with `Ref:`. Spawning a worker does not isolate
   files: arrange and verify the worktree before giving it write access.
 - `ci-investigator`: tester, max 1; serial Test contract execution, no commits

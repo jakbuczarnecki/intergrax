@@ -97,7 +97,7 @@ def test_native_profiles_preserve_registered_roles_without_foreign_model_or_sand
 def test_project_config_is_portable_and_disables_only_antigravity_collisions():
     config = tomllib.loads((ROOT / ".codex/config.toml").read_text(encoding="utf-8"))
     assert set(config) == {"agents", "features", "plugins", "skills"}
-    assert config["agents"]["max_concurrent_threads_per_session"] == 3
+    assert config["agents"]["max_concurrent_threads_per_session"] == 6
     disabled = {entry["name"] for entry in config["skills"]["config"] if not entry["enabled"]}
     assert disabled == {path.parent.name for path in (ROOT / ".agents/skills").glob("*/SKILL.md")}
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))

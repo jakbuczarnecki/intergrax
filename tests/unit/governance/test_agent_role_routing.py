@@ -26,10 +26,16 @@ _EXPECTED_SUBAGENTS: dict[str, dict[str, object]] = {
         "requires_worktree": True,
     },
     "igx-researcher": {"maps_to": "architect-planner", "max_parallel": 3, "read_only": True},
-    "igx-implementer": {"maps_to": "implementer", "max_parallel": 2, "read_only": False, "requires_worktree": True},
+    "igx-implementer": {"maps_to": "implementer", "max_parallel": 6, "read_only": False, "requires_worktree": True},
     "igx-reviewer": {"maps_to": "reviewer", "max_parallel": 1, "read_only": True},
     "igx-architect": {"maps_to": "architect-planner", "max_parallel": 1, "read_only": False},
-    "igx-integrator": {"maps_to": "integrator", "runtime": "cursor", "max_parallel": 1, "read_only": False, "requires_worktree": True},
+    "igx-integrator": {
+        "maps_to": "integrator",
+        "runtime": "cursor",
+        "max_parallel": 1,
+        "read_only": False,
+        "requires_worktree": True,
+    },
 }
 
 

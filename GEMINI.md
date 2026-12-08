@@ -64,7 +64,7 @@ Default top-level session role: **`orchestrator`** (`may_commit: false`). Route 
 | Route / coordinate | `orchestrator` | Main conversation | main | `false` | 1 |
 | Codebase / docs discovery | `architect-planner` | `igx-researcher` (or built-in `research`) | `inherit` | `false` | 3 |
 | Architecture / plan / ticket scope | `architect-planner` | `igx-architect` | `inherit` | `false` | 1 |
-| Scoped product implementation | `implementer` | `igx-implementer` | `share` / `branch` | `true` (own branch + `Ref:`) | 2 (serial `uv`/`pytest`) |
+| Scoped product implementation | `implementer` | `igx-implementer` | `share` / `branch` | `true` (own branch + `Ref:`) | registry `max_parallel` (serial `uv`/`pytest`) |
 | Verification / Test contract | `tester` | `igx-tester` | `inherit` / worker wt | `false` | 1 (serial `uv`/`pytest`) |
 | Code review handoff | `reviewer` | `igx-reviewer` (no shell) | `inherit` | `false` | 1 |
 | PR creation (when authorized) | `delivery-closure` | Skill `igx-devos-github-pr-workflow` | main | `false` | 1 |
