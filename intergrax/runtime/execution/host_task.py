@@ -24,6 +24,7 @@ from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
 )
+from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.contracts.delegation_authority import (
     resolve_root_parent_execution_authority,
 )
@@ -61,6 +62,7 @@ from intergrax.contracts.runtime_cost import aggregate_execution_metrics
 from intergrax.contracts.runtime_execution_admission import (
     RootExecutionAuthorityAdmissionPort,
 )
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.execution.active_execution_resume import (
     ActiveExecutionResumePlan,
     bind_active_execution_resume_plan,
@@ -149,6 +151,9 @@ from intergrax.runtime.long_running.resume_planner import (
 )
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.orchestration.application_run_summary_builder import (
+    build_application_run_summary,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     is_orchestration_capability,
 )
@@ -186,6 +191,19 @@ def task_result_from_agent_execution(
     execution_result: AgentExecutionResult,
 ) -> TaskResult:
     state = TaskState.COMPLETED if execution_result.status is AgentExecutionStatus.COMPLETED else TaskState.FAILED
+    if state is TaskState.COMPLETED:
+        terminal_status = AgentRunStatus.SUCCEEDED
+    elif execution_result.status is AgentExecutionStatus.NEEDS_INPUT:
+        terminal_status = AgentRunStatus.PAUSED
+    else:
+        terminal_status = AgentRunStatus.FAILED
+    # The direct agent path has no orchestration graph, hence the empty graph_id.
+    app_summary = build_application_run_summary(
+        task_id=task.task_id,
+        graph_id="",
+        executions=[execution_result],
+        terminal_status=terminal_status,
+    )
     return TaskResult(
         task_id=task.task_id,
         run_id=run_id,
@@ -194,6 +212,7 @@ def task_result_from_agent_execution(
         agent_id=execution_result.agent_id,
         execution_result=execution_result,
         authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        metadata={TaskResultMetadataKey.APPLICATION_RUN_SUMMARY: app_summary.model_dump(mode="json")},
     )
 
 
