@@ -287,3 +287,91 @@ def test_full_machine_refuses_real_pytest_with_usage_error(tmp_path: Path) -> No
     assert proc.returncode == 4, proc.stdout + proc.stderr
     assert "pytest admission refused" in proc.stderr
     assert len(list(tmp_path.glob("slot-*"))) == 10
+
+
+_LOCK_HOLDER = """
+import sys
+from pathlib import Path
+path = Path(sys.argv[1]) / "reclaim.lock"
+path.parent.mkdir(parents=True, exist_ok=True)
+handle = open(path, "a+b")
+handle.seek(0)
+if sys.platform == "win32":
+    import msvcrt
+    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+print("locked", flush=True)
+sys.stdin.read()
+"""
+
+
+def test_stale_slot_is_not_reclaimed_while_another_process_holds_the_reclaim_lock(tmp_path: Path) -> None:
+    stale = _write_slot(tmp_path, 0, pid=_dead_pid(), create_time=None)
+    before = stale.read_bytes()
+    holder = subprocess.Popen(
+        [sys.executable, "-c", _LOCK_HOLDER, str(tmp_path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+    )
+    try:
+        assert holder.stdout is not None
+        assert holder.stdout.readline().strip() == "locked"
+        with pytest.raises(adm.PytestAdmissionRefused):
+            _acquire(tmp_path, max_slots=1)
+        assert stale.read_bytes() == before
+    finally:
+        holder.communicate(input="", timeout=60)
+    # The holder exited and the OS released its lock, so the stale slot is reclaimed now.
+    admission = _acquire(tmp_path, max_slots=1)
+    assert admission.slot == 0
+    adm.release_admission(admission)
+
+
+_CLAIMER = """
+import sys
+from pathlib import Path
+from testing_support import pytest_admission as adm
+try:
+    got = adm.acquire_admission(slot_dir=Path(sys.argv[1]), max_wait_s=0.0, free_memory_reader=lambda: None)
+except adm.PytestAdmissionRefused:
+    print("refused", flush=True)
+    sys.exit(0)
+print(f"slot {got.slot} {got.token}", flush=True)
+sys.stdin.read()
+adm.release_admission(got)
+"""
+
+
+def test_concurrent_processes_reclaiming_stale_slots_never_exceed_the_limit(tmp_path: Path) -> None:
+    for index in range(10):
+        _write_slot(tmp_path, index, pid=_dead_pid(), create_time=None)
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-c", _CLAIMER, str(tmp_path)],
+            cwd=_REPO_ROOT,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for _ in range(13)
+    ]
+    try:
+        lines = [p.stdout.readline().strip() for p in procs if p.stdout is not None]
+        won = [line.split() for line in lines if line.startswith("slot ")]
+        assert len(won) == 10, lines
+        assert len({slot for _, slot, _ in won}) == 10
+        on_disk = {json.loads(p.read_text(encoding="utf-8"))["token"] for p in tmp_path.glob("slot-*")}
+        assert on_disk == {token for _, _, token in won}
+    finally:
+        for proc in procs:
+            proc.communicate(input="", timeout=60)
+    assert list(tmp_path.glob("slot-*")) == []
+
+
+def test_unwritable_slot_dir_is_reported_as_such(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def deny(path: Path) -> int:
+        raise PermissionError(13, "denied", str(path))
+
+    monkeypatch.setattr(adm, "_create_exclusive", deny)
+    with pytest.raises(adm.PytestAdmissionRefused, match="not writable"):
+        _acquire(tmp_path)

@@ -6,12 +6,18 @@ Enforces the test budget of ``agent-env/rules/intergrax-core.md``: at most 10 co
 and a new run starts only with at least 3 GiB of free RAM. The root ``conftest.py`` calls
 :func:`apply_pytest_admission` from ``pytest_configure``; nothing else runs it.
 
-Mechanism: a machine-wide directory shared by all checkouts and worktrees holds files ``slot-0`` .. ``slot-9``.
-A run claims one atomically (``os.open`` with ``O_CREAT | O_EXCL``) and writes its pid, process creation time,
-start timestamp, cwd and a random token. A slot whose pid is dead, or whose pid was reused (creation time differs),
-is stale: a starter moves it to a private name first (only one rename can win), re-verifies the moved content and
-only then deletes it. The slot is released by ``config.add_cleanup`` (runs at unconfigure) and by ``atexit``; a
-crash leaves a stale slot that the next starter reclaims. Other processes are never signalled or touched.
+Mechanism: one slot directory shared by all checkouts and worktrees holds files ``slot-0`` .. ``slot-9``. A run
+claims one atomically (``os.open`` with ``O_CREAT | O_EXCL``) and writes its pid, process creation time, start
+timestamp, cwd and a random token. A slot whose pid is dead, or whose pid was reused (creation time differs), is
+stale: a starter takes the directory's reclaim lock (an OS file lock released automatically when its holder exits
+or crashes), re-verifies the slot is still stale and only then deletes it. The slot is released by
+``config.add_cleanup`` (runs at unconfigure) and by ``atexit``; a crash leaves a stale slot that the next
+starter reclaims. Other processes are never signalled or touched.
+
+Scope: the slot directory is per user (``%LOCALAPPDATA%`` on Windows; the temp directory, which follows ``TMPDIR``,
+elsewhere), so the limit is machine-wide on a single-user machine, which is the supported setup. Slots that cannot be
+created because of ``PermissionError`` are skipped; when every slot is skipped the refusal says
+"slot dir not writable" instead of reporting active runs.
 
 When a run is not admitted it waits with backoff up to a bound, then pytest stops with a usage error (exit 4).
 
@@ -33,7 +39,8 @@ import os
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -65,6 +72,7 @@ class Admission:
 
 if sys.platform == "win32":
     import ctypes
+    import msvcrt
     from ctypes import wintypes
 
     _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -123,6 +131,7 @@ if sys.platform == "win32":
         return int(status.ullAvailPhys)
 
 else:
+    import fcntl
 
     def _posix_create_time(pid: int) -> int | None:
         try:
@@ -208,55 +217,98 @@ def _is_stale(path: Path, record: dict[str, object] | None) -> bool:
     return not _owner_is_live(record)
 
 
-def _rename_no_replace(src: Path, dst: Path) -> bool:
+_LOCK_ATTEMPTS = 40
+_LOCK_RETRY_S = 0.05
+
+
+@contextmanager
+def _reclaim_lock(slot_dir: Path) -> Iterator[bool]:
+    """Hold the directory-wide reclaim lock; yields ``False`` when it stays busy for about two seconds.
+
+    The lock is an OS byte-range lock (``msvcrt.locking`` / ``fcntl.flock``) on ``reclaim.lock``, so the OS drops it
+    when its holder exits or crashes: it can never go stale. The lock file itself is never deleted.
+    """
     try:
-        if sys.platform == "win32":
-            os.rename(src, dst)  # fails when dst exists
-        else:
-            os.link(src, dst)  # fails when dst exists
-            os.unlink(src)
+        handle = open(slot_dir / "reclaim.lock", "a+b")  # noqa: SIM115 - closed in finally
     except OSError:
-        return False
-    return True
+        yield False
+        return
+    locked = False
+    try:
+        for attempt in range(_LOCK_ATTEMPTS):
+            try:
+                handle.seek(0)
+                if sys.platform == "win32":
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+                break
+            except OSError:
+                if attempt + 1 < _LOCK_ATTEMPTS:
+                    time.sleep(_LOCK_RETRY_S)
+        yield locked
+    finally:
+        if locked:
+            try:
+                handle.seek(0)
+                if sys.platform == "win32":
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+        handle.close()
 
 
 def _reclaim_if_stale(path: Path) -> None:
-    """Delete ``path`` only when it is stale; concurrent reclaimers cannot both remove one slot."""
+    """Delete ``path`` only when it is stale, judged and deleted under the reclaim lock.
+
+    Only reclaimers holding the lock delete a foreign slot file, and the owner of a stale slot is gone, so the file
+    cannot be replaced between the verdict and the unlink: a fresh claim is never removed.
+    """
     try:
-        raw, record = _read_record(path)
+        _, record = _read_record(path)
     except OSError:
         return
     if not _is_stale(path, record):
         return
-    private = path.with_name(f"{path.name}.reclaim-{os.getpid()}-{os.urandom(4).hex()}")
-    try:
-        os.rename(path, private)
-    except OSError:
-        return  # another starter moved it first, or it vanished
-    try:
-        moved = private.read_bytes()
-    except OSError:
-        moved = None
-    if moved == raw:
-        private.unlink(missing_ok=True)
-        return
-    # The slot was re-claimed between our read and rename: put the live claim back untouched.
-    if not _rename_no_replace(private, path):
-        private.unlink(missing_ok=True)
+    with _reclaim_lock(path.parent) as locked:
+        if not locked:
+            return  # another starter is reclaiming; the bounded wait retries
+        try:
+            _, record = _read_record(path)
+        except OSError:
+            return  # already reclaimed
+        if _is_stale(path, record):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass  # Windows: briefly open by a reader; the next attempt retries
 
 
-def _try_claim(slot_dir: Path, max_slots: int) -> Admission | None:
-    slot_dir.mkdir(parents=True, exist_ok=True)
+def _create_exclusive(path: Path) -> int:
+    return os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+
+
+def _try_claim(slot_dir: Path, max_slots: int) -> tuple[Admission | None, int]:
+    """Return the claimed slot (or ``None``) and how many slots were skipped on ``PermissionError``."""
+    try:
+        slot_dir.mkdir(parents=True, exist_ok=True)
+    except PermissionError:
+        return None, max_slots
+    denied = 0
     for index in range(max_slots):
         path = slot_dir / f"slot-{index}"
         if path.exists():
             _reclaim_if_stale(path)
         try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+            fd = _create_exclusive(path)
         except FileExistsError:
             continue
         except PermissionError:
-            continue  # Windows: file pending deletion by another starter
+            denied += 1  # not writable, or (Windows) pending deletion by another starter
+            continue
         token = os.urandom(8).hex()
         record = {
             "pid": os.getpid(),
@@ -267,8 +319,8 @@ def _try_claim(slot_dir: Path, max_slots: int) -> Admission | None:
         }
         with os.fdopen(fd, "wb") as handle:
             handle.write(json.dumps(record).encode("utf-8"))
-        return Admission(slot=index, path=path, token=token)
-    return None
+        return Admission(slot=index, path=path, token=token), denied
+    return None, denied
 
 
 def acquire_admission(
@@ -290,10 +342,15 @@ def acquire_admission(
         if free is not None and free < min_free_bytes:
             reason = f"free RAM {free / 1024**3:.1f} GiB is below {min_free_bytes / 1024**3:.1f} GiB"
         else:
-            admission = _try_claim(slot_dir, max_slots)
+            admission, denied = _try_claim(slot_dir, max_slots)
             if admission is not None:
                 return admission
-            reason = f"{max_slots}/{max_slots} pytest runs already active on this machine ({slot_dir})"
+            if denied == max_slots:
+                reason = f"slot dir not writable ({slot_dir})"
+            elif denied:
+                reason = f"no free slot: {max_slots - denied} active, {denied} not writable ({slot_dir})"
+            else:
+                reason = f"{max_slots}/{max_slots} pytest runs already active ({slot_dir})"
         remaining = deadline - clock()
         if remaining <= 0:
             raise PytestAdmissionRefused(reason)
