@@ -28,7 +28,7 @@ CI is red on EVOL-X preflight A-11. This package publishes the evidence of the P
 
 ## Lifecycle state
 
-in_progress
+draft
 
 ## Review
 
