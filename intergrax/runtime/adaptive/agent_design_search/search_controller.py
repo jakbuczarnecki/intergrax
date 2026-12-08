@@ -75,6 +75,9 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
+    AdasAccountingRefused,
+)
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     AgentStaticGate,
 )
@@ -97,8 +100,9 @@ def _binding_rejection_detail(reason: str | None, rule_ids: tuple[str, ...]) -> 
 
 
 def _reservation_refusal(exc: Exception) -> str:
-    refusal = getattr(exc, "refusal", None)
-    return str(refusal.value) if isinstance(refusal, AdasBudgetRefusal) else type(exc).__name__
+    if isinstance(exc, AdasAccountingRefused) and isinstance(exc.refusal, AdasBudgetRefusal):
+        return str(exc.refusal.value)
+    return type(exc).__name__
 
 
 @dataclass(frozen=True, slots=True)

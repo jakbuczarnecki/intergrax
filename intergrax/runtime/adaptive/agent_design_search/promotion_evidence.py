@@ -76,15 +76,15 @@ def _bundle_gaps(bundle: AgentCandidateEvidenceBundle) -> list[str]:
     gate = bundle.static_gate_result
     if gate is None or not adas_static_gate_verdict(adas_json_to_plain(gate)):
         gaps.append("static_gate")
-    for name in (
-        "objective",
-        "baseline_eval_run",
-        "candidate_eval_run",
-        "baseline_scenario_outputs",
-        "candidate_scenario_outputs",
-        "cost_report",
+    for name, value in (
+        ("objective", bundle.objective),
+        ("baseline_eval_run", bundle.baseline_eval_run),
+        ("candidate_eval_run", bundle.candidate_eval_run),
+        ("baseline_scenario_outputs", bundle.baseline_scenario_outputs),
+        ("candidate_scenario_outputs", bundle.candidate_scenario_outputs),
+        ("cost_report", bundle.cost_report),
     ):
-        if getattr(bundle, name) is None:
+        if value is None:
             gaps.append(name)
     evaluation = bundle.evaluation_result
     if evaluation is None or not evaluation.passed:

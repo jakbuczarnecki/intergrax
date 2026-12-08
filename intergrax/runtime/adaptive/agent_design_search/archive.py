@@ -342,13 +342,13 @@ def validate_transition(
     if incoming.status in _FORBIDDEN_W1_TARGETS:
         raise AgentDesignArchiveError("W1 archive profile forbids this status transition target")
     if prior is not None and incoming.status is AgentCandidateStatus.ARCHIVED:
-        for field in (
-            "static_gate_result",
-            "evaluation_result",
-            "w1_lab_stop_evidence",
-            "rejection_reason",
+        for before, after in (
+            (prior.static_gate_result, incoming.static_gate_result),
+            (prior.evaluation_result, incoming.evaluation_result),
+            (prior.w1_lab_stop_evidence, incoming.w1_lab_stop_evidence),
+            (prior.rejection_reason, incoming.rejection_reason),
         ):
-            if getattr(prior, field) is None and getattr(incoming, field) is not None:
+            if before is None and after is not None:
                 raise AgentDesignArchiveError("archival must not fabricate terminal evidence")
     if prior is not None and prior.static_gate_result is not None:
         if incoming.static_gate_result is None:
