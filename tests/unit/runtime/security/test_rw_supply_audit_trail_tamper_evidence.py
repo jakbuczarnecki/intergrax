@@ -29,6 +29,7 @@ from intergrax.runtime.security.security_audit_trail import (
     EvidencePlaneSecurityAuditTrail,
     SecurityAuditTrail,
 )
+from intergrax.utils.attribute_access import optional
 
 pytestmark = [pytest.mark.unit]
 
@@ -53,7 +54,7 @@ def _append_three(trail: SecurityAuditTrail | EvidencePlaneSecurityAuditTrail) -
 
 
 def _report(trail: SecurityAuditTrail | EvidencePlaneSecurityAuditTrail) -> object:
-    verify = getattr(trail, "verify_chain", None)
+    verify = optional(trail, "verify_chain", None)
     assert callable(verify), "the trail exposes no chain verification (EX-D6-01)"
     return verify(_TENANT)
 
@@ -152,7 +153,7 @@ def test_sup_17a_listing_reports_possible_truncation() -> None:
         trail.append(tenant_id=_TENANT, action="a", actor_id="u", resource=f"r-{index}")
     assert len(trail.list_entries(tenant_id=_TENANT)) == 999
     trail.append(tenant_id=_TENANT, action="a", actor_id="u", resource="r-999")
-    truncated = getattr(trail_module, "AuditTrailListingTruncated", None)
+    truncated = optional(trail_module, "AuditTrailListingTruncated", None)
     assert truncated is not None, "a listing at the port limit must not silently return the oldest entries"
     with pytest.raises(truncated):
         trail.list_entries(tenant_id=_TENANT)
@@ -192,8 +193,8 @@ def test_sup_07e_stripped_digests_are_not_fully_chained() -> None:
     report = _report(memory)
     assert report.verified_count == 0
     assert report.unchained_count == 3
-    assert getattr(report, "fully_chained", True) is False
-    assert getattr(_report(_clean_trail()), "fully_chained", False) is True
+    assert optional(report, "fully_chained", True) is False
+    assert optional(_report(_clean_trail()), "fully_chained", False) is True
 
 
 def _clean_trail() -> SecurityAuditTrail:
@@ -220,7 +221,7 @@ class _HeadReadListForTaskGuardPort:
         return self._inner.list_for_task(*args, **kwargs)  # type: ignore[arg-type]
 
     def __getattr__(self, name: str) -> object:
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
 
 class _PaginatingEvidencePort:
@@ -261,7 +262,7 @@ class _PaginatingEvidencePort:
         )
 
     def __getattr__(self, name: str) -> object:
-        return getattr(self._inner, name)
+        return optional(self._inner, name)
 
 
 def _small_page_trail(db_path: Path, *, page_limit: int = 2) -> EvidencePlaneSecurityAuditTrail:
@@ -682,7 +683,7 @@ class _EvidencePortWithoutPositionedReads:
 
     def list_for_task(self, task_id: str, *, tenant_id: str, limit: int = 1000) -> list[object]:
         self.list_for_task_calls += 1
-        return [event for event in self._decoy_events if getattr(event, "task_id", None) == task_id][:limit]
+        return [event for event in self._decoy_events if optional(event, "task_id", None) == task_id][:limit]
 
 
 def test_sup_07u_port_without_positioned_reads_fails_closed_with_decoy_task_data(tmp_path: Path) -> None:

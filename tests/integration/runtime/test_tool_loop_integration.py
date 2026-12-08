@@ -51,6 +51,7 @@ from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
+from intergrax.utils.attribute_access import optional
 from pydantic import BaseModel
 from testing_support.builder import (
     FakeLLMAdapter,
@@ -188,15 +189,15 @@ def _schema_is_atomic_round(tools_schema: object) -> bool:
         if isinstance(function, dict):
             name = function.get("name")
     else:
-        wire_schema = getattr(entry, "wire_schema", None)
+        wire_schema = optional(entry, "wire_schema", None)
         if isinstance(wire_schema, dict):
             function = wire_schema.get("function")
             if isinstance(function, dict):
                 name = function.get("name")
         else:
-            function = getattr(entry, "function", None)
+            function = optional(entry, "function", None)
             if function is not None:
-                name = getattr(function, "name", None)
+                name = optional(function, "name", None)
     return name == PLANNER_ROUND_TOOL_ID
 
 

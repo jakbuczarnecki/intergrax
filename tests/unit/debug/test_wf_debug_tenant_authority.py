@@ -18,6 +18,7 @@ from intergrax.experiments.persistence_contract import ExperimentPersistence
 from intergrax.integrations.contracts.identity_provider import IdentityUser
 from intergrax.runtime.nexus.tracing.in_memory_trace_store import InMemoryRunTraceStore
 from intergrax.runtime.nexus.tracing.persistence_models import RunMetadata, RunStats
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
 
@@ -402,7 +403,7 @@ def test_wf_debug_handlers_reject_foreign_query_tenant(
         experiment_store=recording,
     )
     with TestClient(app) as client:
-        request = getattr(client, method.lower())
+        request = optional(client, method.lower())
         response = request(
             path,
             headers={"X-Api-Key": "secret"},

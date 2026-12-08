@@ -23,6 +23,7 @@ from intergrax.runtime.interactions.verification.factory import (
     InboundVerifierSettings,
     create_inbound_verifier,
 )
+from intergrax.utils.attribute_access import optional
 from tests.qualification.config_x import _config_x_semantic_production_scan as scan
 from tests.qualification.config_x._config_x_semantic_production_scan import (
     EXPECTED_RESIDUAL_FINGERPRINTS,
@@ -308,7 +309,7 @@ def test_fc3_f05_cross_module_lab_import_flagged() -> None:
     src = "from intergrax.rag.embedding.registry.provider_authority import _LAB_EMBEDDING_PROVIDER\n"
     findings = discover_fc3_vendor_defaults_in_source(src, "synthetic/f05.py")
     assert any(
-        "cross_module" in (f.detail or "") or getattr(f, "detection_mechanism", "") == "lab_named_constant"
+        "cross_module" in (f.detail or "") or optional(f, "detection_mechanism", "") == "lab_named_constant"
         for f in findings
     )
 
@@ -501,8 +502,8 @@ def test_corrective_multiset(case: int, monkeypatch: pytest.MonkeyPatch, tmp_pat
             target = tmp_path / path
             target.parent.mkdir(parents=True)
             target.write_text("def broken(:\n", encoding="utf-8")
-        with monkeypatch.context() as m:
-            m.setattr(scan, "repo_root", lambda: tmp_path)
+        with monkeypatch.context() as mp:
+            mp.setattr(scan, "repo_root", lambda: tmp_path)
             mutated = scan.discover_fc3_vendor_defaults_for_path(path)
         inventory = tuple(f for f in inventory if f.repo_path != path) + mutated
     ok, residuals, _ = evaluate_fc3_scoped_gate_from_inventory(inventory)

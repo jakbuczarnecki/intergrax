@@ -10,6 +10,8 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
+from intergrax.utils.attribute_access import optional
+
 
 @dataclass(frozen=True, slots=True)
 class ReferenceSubstratePreflight:
@@ -75,7 +77,7 @@ def evaluate_reference_substrate_preflight() -> ReferenceSubstratePreflight:
         firewall = "nftables"
     elif shutil.which("iptables"):
         firewall = "iptables"
-    geteuid = getattr(os, "geteuid", None)
+    geteuid = optional(os, "geteuid", None)
     privileged = geteuid() == 0 if geteuid is not None else False
     python_available = shutil.which("python3") is not None
 

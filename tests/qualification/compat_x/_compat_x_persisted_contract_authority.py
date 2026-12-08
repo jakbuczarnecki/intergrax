@@ -12,6 +12,7 @@ from pathlib import Path
 from intergrax.agent_distribution.in_memory_stores import InMemoryAgentArtifactMetadataStore
 from intergrax.agent_distribution.sqlite_stores import SqliteAgentDistributionStoreBundle
 from intergrax.agent_distribution.stores import AgentArtifactMetadataStore
+from intergrax.utils.attribute_access import optional
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SQLITE_STORES = _REPO_ROOT / "intergrax/agent_distribution/sqlite_stores.py"
@@ -32,7 +33,7 @@ class ContractAuthorityDurabilityEvidence:
 
 
 def _protocol_has_method(protocol: type, name: str) -> bool:
-    return hasattr(protocol, name) and name in getattr(protocol, "__protocol_attrs__", ()) or name in protocol.__dict__
+    return hasattr(protocol, name) and name in optional(protocol, "__protocol_attrs__", ()) or name in protocol.__dict__
 
 
 def _class_defines_method(cls: type, name: str) -> bool:
@@ -45,9 +46,7 @@ def build_contract_authority_durability_evidence() -> ContractAuthorityDurabilit
     proto_persist = hasattr(AgentArtifactMetadataStore, "persist_package_contract_authority")
 
     in_mem_get = _class_defines_method(InMemoryAgentArtifactMetadataStore, "get_package_contract_authority")
-    in_mem_persist = _class_defines_method(
-        InMemoryAgentArtifactMetadataStore, "persist_package_contract_authority"
-    )
+    in_mem_persist = _class_defines_method(InMemoryAgentArtifactMetadataStore, "persist_package_contract_authority")
 
     bundle = SqliteAgentDistributionStoreBundle
     sqlite_provides = hasattr(bundle, "artifact_metadata_store")

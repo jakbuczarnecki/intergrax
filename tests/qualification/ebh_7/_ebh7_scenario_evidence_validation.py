@@ -9,6 +9,7 @@ import importlib
 from pathlib import Path
 from typing import Final
 
+from intergrax.utils.attribute_access import optional
 from tests.qualification.ebh_7._cross_domain_scenarios import CrossDomainScenario
 from tests.qualification.ebh_7._ebh7_scenario_normative_audit import ScenarioVerifiedStatus
 from tests.qualification.ebh_7._semantic_disposition_registry import disposition_for
@@ -58,7 +59,7 @@ def _function_body_calls_test_star(path: Path, function_name: str) -> bool:
 def _resolve_callable(module: str, function: str) -> bool:
     try:
         mod = importlib.import_module(module)
-        fn = getattr(mod, function, None)
+        fn = optional(mod, function, None)
         return callable(fn)
     except Exception:
         return False

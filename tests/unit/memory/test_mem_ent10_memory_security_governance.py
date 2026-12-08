@@ -60,6 +60,7 @@ from intergrax.memory.strategies.defaults.memory_security_governance import (
 from intergrax.memory.strategies.recall_models import MemoryRecallCandidate, MemoryRetrievalSource
 from intergrax.memory.user_profile_manager import UserProfileManager
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
+from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.gate
 
@@ -452,7 +453,7 @@ def test_memory_security_public_contracts_no_object_or_any_annotations() -> None
             if isinstance(node, ast.Constant) and node.value in forbidden:
                 raise AssertionError(f"{target.__name__} must not use literal {node.value!r}")
             if isinstance(node, ast.Name) and node.id in forbidden:
-                if isinstance(getattr(node, "ctx", None), ast.Load):
+                if isinstance(optional(node, "ctx", None), ast.Load):
                     raise AssertionError(f"{target.__name__} references forbidden name {node.id!r}")
 
 
