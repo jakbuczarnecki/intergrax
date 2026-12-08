@@ -12,6 +12,7 @@ from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 from tests.qualification.pdc_x.d7_repair._support import (
     RESUME_TOKEN,
     RecordingExecutor,
@@ -53,7 +54,14 @@ async def test_offset_run_at_fires_by_its_utc_instant_not_its_text(tmp_path) -> 
     db = tmp_path / "s4.db"
     store = SQLiteTaskCheckpointStore(db_path=db)
     executor = RecordingExecutor()
-    scheduler = LongRunningScheduler(store, executor, schedule_store=store, ledger=store, owner_id="s4")  # type: ignore[arg-type]
+    scheduler = LongRunningScheduler(
+        store,
+        executor,
+        schedule_store=store,
+        ledger=store,
+        owner_id="s4",
+        notification_adapter=RecordingNotificationAdapter(),
+    )  # type: ignore[arg-type]
     not_yet = store.schedule(_entry(save_paused(store), "2026-12-01T05:00:00-05:00", "later-10z"))  # 10:00Z
     due = store.schedule(_entry(save_paused(store), "2026-12-01T10:00:00+02:00", "due-08z"))  # 08:00Z
 
@@ -68,7 +76,14 @@ async def test_offset_run_at_fires_by_its_utc_instant_not_its_text(tmp_path) -> 
 async def test_non_utc_now_is_converted_before_the_comparison(tmp_path) -> None:
     db = tmp_path / "s4b.db"
     store = SQLiteTaskCheckpointStore(db_path=db)
-    scheduler = LongRunningScheduler(store, RecordingExecutor(), schedule_store=store, ledger=store, owner_id="s4b")  # type: ignore[arg-type]
+    scheduler = LongRunningScheduler(
+        store,
+        RecordingExecutor(),
+        schedule_store=store,
+        ledger=store,
+        owner_id="s4b",
+        notification_adapter=RecordingNotificationAdapter(),
+    )  # type: ignore[arg-type]
     entry = store.schedule(_entry(save_paused(store), "2026-12-01T09:00:00+00:00", "at-09z"))
     plus_one = timezone(timedelta(hours=1))
     await scheduler.tick(now=datetime(2026, 12, 1, 9, 30, tzinfo=plus_one))  # = 08:30Z, not due yet

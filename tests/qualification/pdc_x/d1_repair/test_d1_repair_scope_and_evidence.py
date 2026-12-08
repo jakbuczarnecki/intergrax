@@ -19,7 +19,7 @@ from intergrax.agent_distribution.admin_models import (
     RetireAgentRequest,
 )
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
-from intergrax.agent_distribution.errors import AgentDistributionNotFoundError
+from intergrax.agent_distribution.errors import AgentDistributionNotFoundError, InstallationSlotConflict
 from intergrax.agent_distribution.events import (
     EVENT_INSTALLATION_ACTIVATED,
     EVENT_INSTALLATION_CREATED,
@@ -101,7 +101,8 @@ def test_install_into_a_slot_occupied_by_another_application_is_refused_without_
     other = h.release(s.V11, contract_version="1.1.0")
     stack.register(other)
 
-    with pytest.raises(AgentDistributionNotFoundError):
+    # G-12 (T-IGX-051-A): an occupied slot refuses every install, before the ownership guard.
+    with pytest.raises(InstallationSlotConflict, match="slot occupied"):
         stack.service.install_agent(
             application_id=h.APP_B,
             application_environment_id=h.ENV,

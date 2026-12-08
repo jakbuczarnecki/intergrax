@@ -13,6 +13,7 @@ from intergrax.contracts.execution_terminal import ExecutionTerminalError, Execu
 from intergrax.runtime.long_running.recurrence import RecurrenceMaterializer, RecurrenceRule
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from tests.qualification.pdc_x.d7._support import RecordingNotificationAdapter
 from tests.qualification.pdc_x.d7_repair._support import (
     FAR_FUTURE,
     T0,
@@ -83,6 +84,7 @@ def _build(store, executor, *, terminal: _TerminalAuthority | None = None, recur
         schedule_store=store,
         ledger=store,  # type: ignore[arg-type]
         owner_id="sched-r2",
+        notification_adapter=RecordingNotificationAdapter(),
         recurrence=RecurrenceMaterializer(store) if recurring else None,
         execution_terminal=terminal,  # type: ignore[arg-type]
     )
