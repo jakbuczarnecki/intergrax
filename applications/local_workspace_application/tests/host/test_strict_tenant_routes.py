@@ -71,6 +71,22 @@ def test_strict_managed_routes_with_api_keys_require_and_bind_the_key_tenant(
     assert own.status_code == 200
 
 
+def test_strict_background_task_status_binds_the_key_tenant(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api_key = _configure_api_key(monkeypatch)
+    assert initialize_continuation_state(["api"]) == 0
+    status_url = "/v1/local_workspace/proof/background-task/status/kafka/task-1"
+
+    with TestClient(_boot()) as client:
+        anonymous = client.get(status_url, params={"tenant_id": _TENANT})
+        foreign = client.get(status_url, params={"tenant_id": _FOREIGN}, headers={"x-api-key": api_key})
+
+    assert anonymous.status_code == 401
+    assert foreign.status_code == 400
+    assert "tenant_id_conflicts_with_authority" in foreign.text
+
+
 def test_strict_managed_routes_without_api_keys_admit_only_the_host_tenant(strict_configuration: Path) -> None:
     assert initialize_continuation_state(["api"]) == 0
 

@@ -21,7 +21,7 @@ class LkwTenantAuthority:
     host_bound_tenant_id: str | None = None
     require_authenticated_principal: bool = False
 
-    def resolve(self, request: Request, *asserted_tenant_ids: str | None) -> str:
+    def resolve(self, request: Request, *asserted_tenant_ids: str | None, laboratory_default: str = "") -> str:
         verified = _verified_tenant_id(request)
         if self.require_authenticated_principal and not verified:
             raise HTTPException(
@@ -29,7 +29,7 @@ class LkwTenantAuthority:
                 detail="authenticated_principal_required",
             )
         asserted = [value.strip() for value in asserted_tenant_ids if value and value.strip()]
-        tenant_id = verified or self.host_bound_tenant_id or (asserted[0] if asserted else "")
+        tenant_id = verified or self.host_bound_tenant_id or (asserted[0] if asserted else laboratory_default)
         if not tenant_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="tenant_id_required")
         if any(value != tenant_id for value in asserted):
@@ -54,13 +54,17 @@ def bind_lkw_tenant_authority(app: FastAPI, authority: LkwTenantAuthority) -> No
     app.state.lkw_tenant_authority = authority
 
 
-def resolve_lkw_request_tenant(request: Request, *asserted_tenant_ids: str | None) -> str:
+def resolve_lkw_request_tenant(
+    request: Request,
+    *asserted_tenant_ids: str | None,
+    laboratory_default: str = "",
+) -> str:
     """Apply the host authority; an app composed without one is a laboratory app."""
     try:
         authority = request.app.state.lkw_tenant_authority
     except AttributeError:
         authority = LkwTenantAuthority()
-    return authority.resolve(request, *asserted_tenant_ids)
+    return authority.resolve(request, *asserted_tenant_ids, laboratory_default=laboratory_default)
 
 
 def _verified_tenant_id(request: Request) -> str:
