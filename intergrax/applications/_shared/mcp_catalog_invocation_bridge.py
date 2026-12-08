@@ -235,7 +235,10 @@ def _assert_invoker_agent_scope(
     composition: McpCatalogInvocationComposition,
     resolved_agent_id: str,
 ) -> None:
-    configured = composition.catalog_invoker.caller_agent_id
+    configured: object = None
+    match composition.catalog_invoker:
+        case object(caller_agent_id=declared):
+            configured = declared
     if configured is None:
         return
     configured_agent = str(configured).strip()
