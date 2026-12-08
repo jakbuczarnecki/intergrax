@@ -8,7 +8,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 **Evidence before promises.**
 
-> Looking for problem-driven executable scenarios?
+> Looking for problem-driven scenarios and their Scenario Proof status?
 > **[Explore the Intergrax Proof Library](PROOF_LIBRARY.md).**
 >
 > **This page** is the evidence-and-claims dashboard.

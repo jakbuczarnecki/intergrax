@@ -105,6 +105,14 @@ Full normative PASS/FAIL contract: [Scenario Specification § B](SCENARIO_SPEC.m
 
 ## Run the proof
 
+> [!IMPORTANT]
+> **Unqualified development path.** The command below is a developer path, not a
+> qualified public evaluation path and not a Quick Start. No execution of it has
+> been verified for publication, and the public Scenario Proof is not accepted.
+> "Expected proof status" describes the design target, not a verified result.
+> Running any part of Intergrax requires prior written permission from the
+> Licensor - see [LICENSE](../../../LICENSE).
+
 **Prerequisites**
 
 - Python 3.12
@@ -119,7 +127,7 @@ No external API credentials are required for this synthetic scenario.
 uv run python scripts/proof/run-intergrax-proof-suite.py --profile quick --proof-id SCENARIO-AI-INCIDENT-INVESTIGATION-SKELETON
 ```
 
-**Expected proof status:** `PASS`
+**Expected proof status (design target, not a verified result):** `PASS`
 
 One canonical parent invocation exercises both evidence paths:
 

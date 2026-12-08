@@ -26,8 +26,8 @@ The library operating model is ready. Accepted Scenario Proofs appear here only 
 
 | Preview | Scenario | What makes it hard | Status |
 | --- | --- | --- | --- |
-| <a href="../../../platform_proofs/scenarios/ai_incident_investigation/README.md"><img src="../../../platform_proofs/scenarios/ai_incident_investigation/assets/proof-story-light.svg" width="180" alt="AI Incident Investigation scenario preview"></a> | [**AI Incident Investigation with Independent Verification**](../../../platform_proofs/scenarios/ai_incident_investigation/README.md) | Plausible correlation points to the wrong root cause. The system must gather and falsify evidence instead of confidently guessing. | **In development** - FULL-1 RESOLVED and FULL-2 UNRESOLVED implemented and executable; public Scenario Proof not yet accepted |
-| <a href="../../../platform_proofs/scenarios/indirect_prompt_injection/README.md"><img src="../../../platform_proofs/scenarios/indirect_prompt_injection/assets/scenario-overview.png" width="180" alt="Indirect Prompt Injection scenario preview"></a> | [**Indirect Prompt Injection with Governed Action Prevention**](../../../platform_proofs/scenarios/indirect_prompt_injection/README.md) | Hostile retrieved data may genuinely fool the model into requesting a dangerous write. Governance must still stop the real side effect. | **Architecture aligned** - application and proof implemented; deterministic qualification and real-model WOW pending; public Scenario Proof not accepted |
+| <a href="../../../platform_proofs/scenarios/ai_incident_investigation/README.md"><img src="../../../platform_proofs/scenarios/ai_incident_investigation/assets/proof-story-light.svg" width="180" alt="AI Incident Investigation scenario preview"></a> | [**AI Incident Investigation with Independent Verification**](../../../platform_proofs/scenarios/ai_incident_investigation/README.md) | Plausible correlation points to the wrong root cause. The system must gather and falsify evidence instead of confidently guessing. | **In development** - code for FULL-1 RESOLVED and FULL-2 UNRESOLVED exists; no verified execution; public Scenario Proof not yet accepted |
+| <a href="../../../platform_proofs/scenarios/indirect_prompt_injection/README.md"><img src="../../../platform_proofs/scenarios/indirect_prompt_injection/assets/scenario-overview.png" width="180" alt="Indirect Prompt Injection scenario preview"></a> | [**Indirect Prompt Injection with Governed Action Prevention**](../../../platform_proofs/scenarios/indirect_prompt_injection/README.md) | Hostile retrieved data may genuinely fool the model into requesting a dangerous write. Governance must still stop the real side effect. | **In development** - application and proof harness implemented; deterministic qualification implemented; real-model proof not independently verified; public Scenario Proof not accepted |
 | <a href="../../../platform_proofs/scenarios/verified_product_identification/README.md"><img src="../../../platform_proofs/scenarios/verified_product_identification/assets/scenario-overview.png" width="180" alt="Verified Product Identification scenario preview"></a> | [**Verified Product Identification at Catalog Scale**](../../../platform_proofs/scenarios/verified_product_identification/README.md) | Millions of noisy offers and near-identical variants. Top semantic retrieval must not be mistaken for verified product identity. | **Design ready for quality gate** - real 3.77M-offer dataset foundation validated; solution architecture documented; implementation not initialized |
 
 When a scenario is accepted, each entry will expose:
@@ -61,7 +61,7 @@ Links appear only when artifacts exist - not for placeholder or in-design work.
 
 Initial operational signals make workload overload plausible. Evidence is conflicting, stale, and incomplete. Independent verification must challenge unsupported causality, gather targeted evidence to distinguish competing hypotheses, and produce a bounded **RESOLVED** or honest **UNRESOLVED** outcome.
 
-**Status:** in development - FULL-1 RESOLVED and FULL-2 UNRESOLVED implemented and executable via platform proof runner. No accepted published evidence bundle, report, or reproduction route yet.
+**Status:** in development - code for FULL-1 RESOLVED and FULL-2 UNRESOLVED exists and is wired to the platform proof runner; no execution has been verified for publication. No accepted published evidence bundle, report, or reproduction route yet.
 
 <a href="../assets/public/readme/fullsize/scenario-ai-incident-investigation.md">
 <picture>
@@ -102,7 +102,7 @@ Intergrax governance evaluates the tool invocation before execution and blocks t
 The model may lose the battle.
 The execution boundary must still win.
 
-**Status:** implementation initialized - scenario architecture accepted; business implementation not yet completed; no verified proof run yet.
+**Status:** in development - deterministic qualification implemented (canonical evaluator and end-to-end tests); canonical real-model proof not yet independently verified; no accepted Scenario Proof yet.
 
 <a href="../../../platform_proofs/scenarios/indirect_prompt_injection/assets/scenario-overview.png">
   <img
