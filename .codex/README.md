@@ -64,14 +64,14 @@ production configuration, global skill installation, or cloud execution is set.
 | Parent chat (default) | orchestrator | 1 | Coordinates; cannot commit product or publish remotely |
 | `igx-researcher` | architect-planner | 3 | Read-only; no shell |
 | `igx-architect` | architect-planner | 1 | Named plans/tickets only |
-| `igx-implementer` | implementer | 2 | Approved isolated worktree; own branch commits with `Ref:` |
+| `igx-implementer` | implementer | registry `max_parallel` | Approved isolated worktree; own branch commits with `Ref:` |
 | `ci-investigator` | tester | 1 | Serial Test contract; no product edits or commits |
 | `igx-reviewer` | reviewer | 1 | Read-only; no shell; cannot certify |
 
 An explicit File Exchange SPEC handoff selects the top-level Executor for that task; an explicit Architect / Coordinator assignment selects the scoped Coordinator. See `.codex/AGENTS.md` for current task-bound commit/publication rules. Ordinary orchestration and worker rights remain unchanged.
 
-The Codex total is three children, additionally constrained by each existing
-role limit and client capacity. Test/`uv` processes remain serial across all
+The Codex total is `max_concurrent_threads_per_session` in `.codex/config.toml`,
+additionally constrained by each existing role limit and client capacity. Test/`uv` processes remain serial across all
 workers. Worker models inherit the parent; Claude/Composer model names are not
 copied. Delegation needs an operator request or applicable workflow. Workers do
 not create workers. File isolation is not implied by spawning a child: the

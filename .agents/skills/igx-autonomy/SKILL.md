@@ -14,7 +14,7 @@ Ignore the Claude/Cursor-only model-routing and Cursor `WAITING:` paragraphs in 
 1. **Typed subagents only (`invoke_subagent`):**
    - `igx-researcher` — read-only discovery (`Workspace: "inherit"`, `Model: "flash"`, max 3 parallel).
    - `igx-architect` — bounded plans under `agent-env/plans/` or named tickets (`Workspace: "inherit"`, `Model: "pro"`, max 1).
-   - `igx-implementer` — scoped code changes and commits (`Workspace: "share"` or `"branch"`, `Model: "inherit"`, max 2 parallel; serial `uv`/`pytest`).
+   - `igx-implementer` — scoped code changes and commits (`Workspace: "share"` or `"branch"`, `Model: "inherit"`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`; serial `uv`/`pytest`).
    - `igx-tester` — ticket Test contract and `igx_gov ticket` verification (`Workspace: "inherit"`, `Model: "flash"`, max 1; serial `uv`/`pytest`).
    - `igx-reviewer` — read-only code review, no shell (`Workspace: "inherit"`, `Model: "pro"`, max 1; never declares G6 PASS).
    - Do not delegate generic implementation to `self` or `general-purpose`.

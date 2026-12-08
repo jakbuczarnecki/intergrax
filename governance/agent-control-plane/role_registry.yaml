@@ -11,8 +11,8 @@
 # PASS comes from a separate reviewer session, never from the igx-reviewer subagent.
 # Cursor integrator: only the cursor-runtime integrator may publish/merge scoped accepted PRs via Cursor gate.
 # No existing Claude Code role, map, or subagent is modified by the Cursor-only addition.
-# igx-implementer and best-of-n-runner max_parallel stays 2 until a recorded resource benchmark.
-# uv/pytest: one process per session; core caps machine-wide concurrency. A 3-4 worker target is not authorized here.
+# max_parallel is an upper bound per orchestrator. best-of-n-runner is raised only after a recorded resource benchmark.
+# uv/pytest: one process per session; core caps machine-wide concurrency.
 
 version: "1.0"
 default_role: orchestrator
@@ -139,7 +139,7 @@ subagent_role_map:
     read_only: true
   igx-implementer:
     maps_to: implementer
-    max_parallel: 2
+    max_parallel: 6
     read_only: false
     requires_worktree: true
   igx-reviewer:
