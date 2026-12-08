@@ -1,11 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EDER-F-0091 (EQOA-A3-011 / FRZ-TYP-04): vectorstore hasattr ratchet and behavioral contracts.
+"""EDER-F-0091 (EQOA-A3-011 / FRZ-TYP-04): no hasattr probing in vectorstore, plus behavioral contracts.
 
-Locks the exact classified baseline of residual ``hasattr(...)`` calls under
-``intergrax/rag/vectorstore/`` on current HEAD so that zero new unclassified reflection
-probes can leak into the package, while exercising the typed behavior of the three
-cited modules (``vector_store.py``, ``lexical_hybrid.py``, ``prod_slo.py``).
+Forbids ``hasattr(...)`` under ``intergrax/rag/vectorstore/`` and exercises the typed behavior of the
+three cited modules (``vector_store.py``, ``lexical_hybrid.py``, ``prod_slo.py``).
 """
 
 from __future__ import annotations
@@ -32,33 +30,6 @@ from intergrax.rag.vectorstore.soak.prod_slo import SoakConfig, run_beta_adapter
 from numpy.typing import NDArray
 
 pytestmark = pytest.mark.unit
-
-# Exact current-HEAD baseline for EDER-F-0091 / EQOA-A3-011:
-# (repo-relative posix path, enclosing qualified function name, probed attribute name) -> exact call count
-_CLASSIFIED_RESIDUAL_HASATTR_SITES: Counter[tuple[str, str, str]] = Counter(
-    {
-        (
-            "intergrax/rag/vectorstore/contracts/vector_store.py",
-            "VectorStore.list_collections",
-            "cfg",
-        ): 1,
-        (
-            "intergrax/rag/vectorstore/hybrid/lexical_hybrid.py",
-            "LexicalHybridSupport._lexical_hits",
-            "_payloads",
-        ): 1,
-        (
-            "intergrax/rag/vectorstore/hybrid/lexical_hybrid.py",
-            "LexicalHybridSupport.query_hybrid",
-            "_payloads",
-        ): 1,
-        (
-            "intergrax/rag/vectorstore/soak/prod_slo.py",
-            "run_beta_adapter_soak",
-            "add_records",
-        ): 1,
-    }
-)
 
 
 def _repo_root() -> Path:
@@ -107,20 +78,15 @@ def _collect_hasattr_sites(package_dir: Path, repo_root: Path) -> Counter[tuple[
     return sites
 
 
-def test_vectorstore_contracts_hybrid_and_soak_have_no_unclassified_hasattr_dispatch() -> None:
-    """Ratchet gate: zero NEW unclassified hasattr() probes anywhere in intergrax/rag/vectorstore/."""
+def test_vectorstore_package_has_no_hasattr_dispatch() -> None:
+    """Gate: zero hasattr() probes anywhere in intergrax/rag/vectorstore/."""
     root = _repo_root()
     package_dir = root / "intergrax" / "rag" / "vectorstore"
     observed = _collect_hasattr_sites(package_dir, root)
 
-    unexpected = observed - _CLASSIFIED_RESIDUAL_HASATTR_SITES
-    assert not unexpected, (
-        "FRZ-TYP-04 / EDER-F-0091 ratchet violation: new or duplicate hasattr() sites detected: "
-        f"{sorted(unexpected.items())}"
-    )
-    assert observed == _CLASSIFIED_RESIDUAL_HASATTR_SITES, (
-        "Classified EDER-F-0091 residual hasattr() baseline drifted; update register and ratchet: "
-        f"observed={sorted(observed.items())}"
+    assert not observed, (
+        "FRZ-TYP-04 / EDER-F-0091: hasattr() capability probing is not allowed in rag/vectorstore: "
+        f"{sorted(observed.items())}"
     )
 
 
@@ -246,3 +212,51 @@ def test_run_beta_adapter_soak_falls_back_to_harness_store_on_non_vectorstore_fa
     assert result.slug == "pinecone"
     assert result.documents_indexed == 4
     assert result.queries_executed == 1
+
+
+class _RetainingHybridStore(LexicalHybridSupport):
+    def __init__(self) -> None:
+        super().__init__()
+        self._payloads = {
+            "lex-1": {
+                "text": "retained lexical only passage",
+                "tag": "kept",
+                "tenant_id": "tenant-a",
+                "namespace": "ns-a",
+                "workspace_id": "ws-a",
+                "document_id": "lex-1",
+                "root_document_id": "lex-1",
+                "source_kind": "unit",
+                "source_id": "lex-1",
+                "schema_version": 1,
+            }
+        }
+
+    def query(
+        self,
+        query_embedding: Sequence[float],
+        *,
+        scope: VectorStoreScope,
+        top_k: int,
+        metadata_filter: MetadataFilter | None = None,
+        include_embeddings: bool = False,
+    ) -> list[VectorStoreHit]:
+        return []
+
+
+def test_lexical_hybrid_uses_retained_payload_for_lexical_only_hit() -> None:
+    """A lexical hit absent from dense results is filtered and rebuilt from the subclass payloads."""
+    scope = VectorStoreScope(tenant_id="tenant-a", namespace="ns-a", workspace_id="ws-a")
+    store = _RetainingHybridStore()
+    store._index_lexical("lex-1", "retained lexical only passage")
+
+    results = store.query_hybrid(
+        [1.0, 0.0],
+        "retained lexical",
+        scope=scope,
+        top_k=3,
+        metadata_filter=MetadataFilter(conditions={"tag": "kept"}),
+    )
+
+    assert [hit.vector_id for hit in results] == ["lex-1"]
+    assert results[0].document.content == "retained lexical only passage"

@@ -8,11 +8,12 @@ from __future__ import annotations
 import importlib
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Protocol, runtime_checkable
 
-from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.integrations.contracts.base import IntegrationStatus
+from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
     VectorStoreRecord,
@@ -30,6 +31,18 @@ STABLE_PROD_SLO_SLUGS: tuple[str, ...] = (
 BETA_PROMOTION_CANDIDATE_SLUGS: tuple[str, ...] = ("pinecone", "milvus", "vespa")
 
 _SLUG_MANIFEST_MODULE = "intergrax.integrations.providers.vector_store.{slug}.manifest"
+
+
+@runtime_checkable
+class _AcceptsRecords(Protocol):
+    """Write capability a factory result must declare to be soaked (VectorStore or integration facade)."""
+
+    def add_records(
+        self,
+        records: Sequence[VectorStoreRecord],
+        *,
+        scope: VectorStoreScope,
+    ) -> Sequence[str] | None: ...
 
 
 @dataclass(frozen=True)
@@ -325,6 +338,6 @@ def run_beta_adapter_soak(
         store = factory(vector_store=harness_store)  # type: ignore[operator]
     except (AssertionError, TypeError, ValueError):
         store = harness_store
-    if store is not harness_store and not hasattr(store, "add_records"):
+    if store is not harness_store and not isinstance(store, _AcceptsRecords):
         store = harness_store
     return run_vectorstore_soak(store, config=config, slug=slug)
