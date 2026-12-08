@@ -621,6 +621,7 @@ def _strict_graph_fixture():
         requirements=["R01", "R02", "R03"],
         requirement_oracles={"R01": "a", "R02": "b", "R03": "c"},
         test_commands=["pytest"],
+        contract_schema="igx.sdd.executable.v1",
     )
 
 
