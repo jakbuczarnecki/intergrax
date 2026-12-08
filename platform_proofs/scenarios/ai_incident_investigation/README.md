@@ -150,7 +150,7 @@ Expected files:
 - `report-unresolved.html`
 - `domain_result.json`
 
-**Reproducing an exact recorded run**
+**Reproducing a recorded run (once one is published)**
 
 Evidence and reports record `source_revision` (git commit SHA). To reproduce the behavior of a specific recorded artifact, check out that revision before running the command above. Execution IDs, timestamps, and suite run directories vary between runs; semantic outcomes (H1/H2/H3 dispositions, RESOLVED vs UNRESOLVED, evaluator checks) are stable for a given source revision.
 
@@ -166,12 +166,12 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -p pytest_asyncio.plugin \
 ## Latest verified run
 
 > [!NOTE]
-> **Not yet available for publication.** FULL-1 RESOLVED evidence world is implemented and executable via platform proof runner; no accepted public proof run or published evidence bundle exists yet. After publication gates pass this section will show verdict, proof version, Intergrax SHA, model/provider, run timestamp, RESOLVED/UNRESOLVED outcome, and key invariant results.
+> **Not yet available for publication.** FULL-1 RESOLVED evidence world code is wired to the platform proof runner; no execution has been verified for publication; no accepted public proof run or published evidence bundle exists yet. After publication gates pass this section will show verdict, proof version, Intergrax SHA, model/provider, run timestamp, RESOLVED/UNRESOLVED outcome, and key invariant results.
 
 ## Run / report / evidence / source
 
 > [!NOTE]
-> **Not yet available for publication.** FULL-1 produces executable evidence via platform proof runner but is not accepted for public publication. Links appear here only after real execution and report acceptance.
+> **Not yet available for publication.** FULL-1 code is wired to the platform proof runner; no execution has been verified or accepted for public publication. Links appear here only after real execution and report acceptance.
 
 ## Limitations
 

@@ -38,11 +38,9 @@ Intergrax helps teams build specialized AI applications where policy, authority,
 and evidence can determine whether an answer or action is allowed to proceed -
 instead of leaving that decision entirely to the model.
 
-**How AI responsibility is expected to grow**
-
-```text
-Assistants → Task agents → Complex problem solving → Persistent responsibilities → Mission-driven, self-organizing organizations
-```
+**How AI responsibility is expected to grow:** Assistants → Task agents →
+Complex problem solving → Persistent responsibilities → Mission-driven,
+self-organizing organizations.
 
 | Stage | What it means | Where Intergrax is |
 | --- | --- | --- |
@@ -148,7 +146,7 @@ claim to be one.
 | Class | Examples | Where it is tracked |
 | --- | --- | --- |
 | **Implemented** (within stated scopes) | Governed Execution core; Observability core; Multiplayer AI enterprise core MP-1…MP-7; multiple Platform Extensibility slices | [Platform capabilities](#platform-capabilities) · [Strategic directions](#future-strategic-directions) |
-| **Bounded proof** | Governed Evidence Decision Proof; LKW Product Quick Start, Trusted Ask, and Core Platform Proof; Token Optimization (bounded, offline). Recorded at earlier revisions - **historical** evidence; current freshness qualification is not implemented | [PROOFS](docs/project/proofs/PROOFS.md) |
+| **Bounded proof** | Governed Evidence Decision Proof; LKW Product Quick Start, Trusted Ask, and Core Platform Proof; Token Optimization (bounded, offline). Recorded at earlier revisions - **historical** evidence; not re-verified at the current revision | [PROOFS](docs/project/proofs/PROOFS.md) |
 | **Scenario in implementation** | AI Incident Investigation; Indirect Prompt Injection; Payment Uncertainty Recovery - none is an accepted Scenario Proof | [Proof Library](docs/project/proofs/PROOF_LIBRARY.md) |
 | **In design** | 34 selected enterprise problems for future scenarios; Scenario Factory (planned, not implemented) | [Scenario Catalog](docs/project/maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md) · [Scenario Factory](docs/project/overview/SCENARIO_FACTORY.md) |
 | **Business hypothesis** | Automating decision-heavy processes; gradually delegating real responsibility to AI; faster delivery of each next governed AI product; real-user and commercial value | [Why Intergrax](docs/project/overview/WHY_INTERGRAX.md) |
@@ -207,7 +205,7 @@ See [Try LKW](#try-lkw).
 
 | If you are… | Start here | What this gives you |
 | --- | --- | --- |
-| AI Engineer / Builder | [Builder Quick Start](docs/project/builders/BUILDER_QUICKSTART.md) | Build a runnable agent + application stack |
+| AI Engineer / Builder | [Builder guide](docs/project/builders/BUILDER_QUICKSTART.md) | Learn how an agent + application stack is built (reading; running requires written permission) |
 | Architect / Principal Engineer | [Architecture Overview](docs/project/architecture/ARCHITECTURE_OVERVIEW.md) | Understand responsibilities, boundaries, and system design |
 | CTO / Engineering Leader | [Use Cases](docs/project/overview/USE_CASES.md) | Decide whether Intergrax fits a concrete workflow |
 | Scenario evaluator | [Featured scenario](platform_proofs/scenarios/ai_incident_investigation/README.md) | Read the featured scenario design and see exactly what is and is not claimed |
@@ -222,7 +220,7 @@ Three useful ways to explore Intergrax - each answers a different question. The 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/project/assets/public/readme/intergrax-three-entry-points-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/project/assets/public/readme/intergrax-three-entry-points-light.png">
-  <img src="docs/project/assets/public/readme/intergrax-three-entry-points-light.png" alt="Three public entry points - Scenario Proofs for difficult problems and executable evidence, Products for user workflows and reference applications, Platform for governed foundations and architecture.">
+  <img src="docs/project/assets/public/readme/intergrax-three-entry-points-light.png" alt="Three public entry points - Scenario Proofs for difficult problems and reviewable evidence, Products for user workflows and reference applications, Platform for governed foundations and architecture.">
 </picture>
 </a>
 
@@ -251,7 +249,7 @@ Questions? See the [FAQ](docs/project/overview/FAQ.md).
 
 [View full-size diagram](docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md)
 
-Intergrax is easier to understand by watching it handle difficult problems - not by reading feature lists.
+Intergrax is easier to understand by following how it is tested against difficult problems - not by reading feature lists.
 
 Scenario Proofs start where AI systems can fail: conflicting evidence, stale information, unsafe actions, crash after an external side effect, missing required evidence, or false confident diagnosis.
 
@@ -434,7 +432,7 @@ Universal every-path production observability is not claimed.
 [Reasoning / DecisionRecord](docs/project/architecture/REASONING_AND_COGNITION.md) ·
 [Proof Receipts](docs/project/architecture/PROOF_RECEIPTS.md)
 
-**Runnable evidence:** Inspect the current bounded LKW observability proof, including independently inspectable Elasticsearch/Kibana records, controlled Sentry problem signals, and persisted execution evidence.
+**Bounded evidence (historical):** Inspect the LKW observability proof, including independently inspectable Elasticsearch/Kibana records, controlled Sentry problem signals, and persisted execution evidence.
 [LKW bounded observability proof](applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) · [Controlled Sentry proof](applications/local_workspace_application/docs/SENTRY_OBSERVABILITY.md)
 
 ## Responsibility model
@@ -509,7 +507,7 @@ qualification:
 - **AURORA-17** is the expected success marker
 - one-command onboarding - does **not** require Slack setup
 
-[Run Product Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md)
+[Read the Product Quick Start (historical run record)](applications/local_workspace_application/docs/product/QUICKSTART.md)
 
 #### B. Governed Evidence Decision Proof
 
@@ -537,6 +535,8 @@ real application code path; [Trusted Ask](applications/local_workspace_applicati
 (external live-provider access, end-user packaging; real-user validation and commercial
 validation incomplete): [LKW Platform Proof](applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) · [PROOFS](docs/project/proofs/PROOFS.md).
 
+<a id="try-lkw"></a>
+
 ## Try LKW
 
 The Product Quick Start documents one verified local run on Windows, Linux, or macOS - historical evidence, not a qualified Intergrax Quick Start. The expected
@@ -545,14 +545,12 @@ in the [LKW Quick Start](applications/local_workspace_application/docs/product/Q
 
 Running it requires prior written permission from the Licensor - see the notice in the [LKW Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md) and [LICENSE](LICENSE).
 
-<a id="try-lkw"></a>
-
 ### LKW routes
 
 | Route | Purpose |
 | --- | --- |
 | [Product Tour](applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) | Understand what the product experience looks like |
-| [Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md) | Run the canonical product path |
+| [Quick Start](applications/local_workspace_application/docs/product/QUICKSTART.md) | Documented historical product path (running requires written permission) |
 | [Governed Evidence Decision Proof](applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md) | Inspect advanced governed evidence admissibility over controlled live providers |
 | [Core Platform Proof](applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) | Verify bounded infrastructure/platform behavior |
 

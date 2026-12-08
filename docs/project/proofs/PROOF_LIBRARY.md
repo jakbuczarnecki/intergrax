@@ -8,7 +8,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 **Real problems. Executable evidence.**
 
-The Intergrax Proof Library is a problem-first catalog of **Scenario Proofs** - executable falsification attempts against bounded real-world system claims. Each scenario targets a difficult failure mode that a simple LLM workflow is not sufficient to handle safely or reliably.
+The Intergrax Proof Library is a problem-first catalog of **Scenario Proofs** - falsification attempts against bounded real-world system claims; a scenario becomes a proof only after a verified run is accepted. Each scenario targets a difficult failure mode that a simple LLM workflow is not sufficient to handle safely or reliably.
 
 Intergrax is easier to understand by watching it handle hard problems than by reading capability lists. Accepted Scenario Proofs are designed to be run, inspected, challenged, and reproduced: what was tested, how it was attacked, the evidence produced, the verdict, stated limitations, source, and a reproduction path.
 
@@ -273,7 +273,7 @@ Use [PROOFS.md](PROOFS.md) for implementation status, bounded verification, part
 | [README](../../../README.md) | First contact - Scenarios, Products, Platform entry points |
 | [PROOFS.md](PROOFS.md) | Public evidence-and-claims dashboard |
 | [LKW Product Tour](../../../applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md) | Earlier reference application walkthrough |
-| [LKW Quick Start](../../../applications/local_workspace_application/docs/product/QUICKSTART.md) | Runnable product evaluation path |
+| [LKW Quick Start](../../../applications/local_workspace_application/docs/product/QUICKSTART.md) | Documented product path of the earlier reference application (historical run record; running requires written permission) |
 | [Architecture Overview](../architecture/ARCHITECTURE_OVERVIEW.md) | Platform architecture mental model |
 | [Platform Proof Library (maintainers)](../../../platform_proofs/README.md) | Technical proof infrastructure and authoring |
 | [Scenario Factory (planned)](../overview/SCENARIO_FACTORY.md) | A planned product layer, **not yet implemented**. It is not a Scenario Proof and is not part of this catalog |
