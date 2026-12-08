@@ -125,7 +125,6 @@ from intergrax.collaborative_work.persistence import (
     open_sqlite_collaborative_work_repositories,
 )
 from intergrax.core.qualification import QualificationStatus
-from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations.registry.presets import OTEL
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
@@ -161,6 +160,7 @@ from testing_support.canonical_me16_mixed_agent import (
     ME16_MIXED_CONTRACT_ID,
     ME16_MIXED_TASK_INPUT,
 )
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,
 )
@@ -1134,8 +1134,9 @@ class CanonicalAgentLifecycleProofStack:
             trace_db_path=self.runtime_root / "trace.db",
             runtime_events_db_path=self.runtime_root / "runtime_events.db",
             human_decision_store=SQLiteHumanDecisionStore(db_path=self.runtime_root / "human-decisions.sqlite"),
-            key_value_cache=SqliteDistributedKVStore(
-                str(self.runtime_root / "skill-pinning-kv.sqlite"),
+            document_store=SqliteFileDocumentStore(
+                self.runtime_root / "documents.sqlite",
+                cursor_secret=b"harness-proof-document-store-cursor-fixture",
             ),
             revision_store=profile_stores.revision_store,
             pinning_store=profile_stores.pinning_store,

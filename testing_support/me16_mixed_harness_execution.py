@@ -15,7 +15,11 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.collaborative_work.persistence import (
     open_sqlite_collaborative_work_repositories,
 )
-from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
+from intergrax.runtime.execution.continuation.persistence import (
+    ExecutionContinuationDurableBacking,
+    execution_continuation_state_store_from_durable_export,
+    export_durable_continuation_state,
+)
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     lab_orchestration_decision_requirement_policy,
 )
@@ -37,6 +41,7 @@ from testing_support.canonical_me16_mixed_agent import (
     ME16_MIXED_TASK_INPUT,
     ME16_MIXED_TENANT,
 )
+from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
 
 def me16_mixed_execution_manifest(
@@ -113,6 +118,9 @@ async def run_me16_mixed_host_execution(
     collaborative_work = open_sqlite_collaborative_work_repositories(
         str(agent_stack.runtime_root / "collaborative-work.sqlite"),
     )
+    continuation_store = execution_continuation_state_store_from_durable_export(
+        export_durable_continuation_state(ExecutionContinuationDurableBacking()),
+    )
     host_runtime = build_harness_host_runtime(
         manifest,
         environment,
@@ -122,11 +130,13 @@ async def run_me16_mixed_host_execution(
         agent_contract_authority=contract_authority,
         collaborative_work_repositories=collaborative_work,
         orchestration_decision_requirement_policy=lab_orchestration_decision_requirement_policy(),
+        execution_continuation_state_store=continuation_store,
         trace_db_path=tmp_path / "trace.db",
         runtime_events_db_path=tmp_path / "runtime_events.db",
         human_decision_store=SQLiteHumanDecisionStore(db_path=agent_stack.runtime_root / "human-decisions.sqlite"),
-        key_value_cache=SqliteDistributedKVStore(
-            str(agent_stack.runtime_root / "skill-pinning-kv.sqlite"),
+        document_store=SqliteFileDocumentStore(
+            agent_stack.runtime_root / "documents.sqlite",
+            cursor_secret=b"harness-proof-document-store-cursor-fixture",
         ),
         revision_store=profile_stores.revision_store,
         pinning_store=profile_stores.pinning_store,
