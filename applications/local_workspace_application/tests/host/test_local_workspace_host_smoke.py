@@ -32,7 +32,8 @@ def test_local_workspace_backend_lists_agents():
     assert "agents" in response.json()
 
 
-def test_local_workspace_backend_run():
+def test_local_workspace_backend_run(monkeypatch: pytest.MonkeyPatch, otlp_loopback_endpoint: str):
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
     app = create_local_workspace_backend_app(registry_projection=build_lkw_test_registry_projection())
     with TestClient(app) as client:
         response = client.post(

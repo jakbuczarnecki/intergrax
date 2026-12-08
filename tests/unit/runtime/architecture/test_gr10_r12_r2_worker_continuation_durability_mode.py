@@ -9,7 +9,6 @@ import inspect
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
     ExecutionContinuationErrorCode,
@@ -29,12 +28,17 @@ from intergrax.runtime.task.worker_bootstrap import (
 from testing_support.admitted_root_governance_identity import (
     lab_admitted_root_governance_identity_for_task,
 )
+from testing_support.reference_root_execution_authority_admission import (
+    REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO = Path(__file__).resolve().parents[4]
 _WORKER_EXECUTION = _REPO / "intergrax/runtime/task/nexus_worker_execution.py"
 _WORKER_BOOTSTRAP = _REPO / "intergrax/runtime/task/worker_bootstrap.py"
+_WORKER_COMPOSITION = _REPO / "intergrax/runtime/execution/worker_host_task_execution_composition.py"
+_ORCHESTRATION_MATERIALIZATION = _REPO / "intergrax/runtime/execution/environment_orchestration_materialization.py"
 _QUEUE_WIRING = _REPO / "intergrax/applications/_shared/queue_worker_wiring.py"
 
 
@@ -54,20 +58,22 @@ def test_gr10_r12_r2_from_registry_requires_explicit_production_mode() -> None:
 
 
 def test_gr10_r12_r2_worker_bootstrap_forwards_production_mode_to_nexus_loop() -> None:
-    source = _WORKER_EXECUTION.read_text(encoding="utf-8")
-    assert "production_mode=production_mode" in source
-    tree = ast.parse(source, filename=str(_WORKER_EXECUTION))
-    nexus_loop_calls = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "NexusLoop"
-    ]
-    assert nexus_loop_calls
-    for call in nexus_loop_calls:
-        kw_names = {kw.arg for kw in call.keywords if kw.arg}
-        assert "production_mode" in kw_names
+    chain = (
+        (_WORKER_EXECUTION, "build_worker_host_task_execution_from_registry", "production_mode"),
+        (_WORKER_COMPOSITION, "HostOrchestrationLoopInitSpec", "production_mode"),
+        (_ORCHESTRATION_MATERIALIZATION, "NexusLoop", "spec.production_mode"),
+    )
+    for path, callee, forwarded in chain:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        calls = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == callee
+        ]
+        assert calls, f"{path.name}: no {callee} call"
+        for call in calls:
+            values = {kw.arg: ast.unparse(kw.value) for kw in call.keywords if kw.arg}
+            assert values.get("production_mode") == forwarded, f"{path.name}: {callee}"
 
 
 def test_gr10_r12_r2_worker_bootstrap_no_implicit_continuation_wire() -> None:
@@ -81,7 +87,7 @@ def test_gr10_r12_r2_production_worker_no_store_blocks() -> None:
             _empty_registry(),
             production_mode=True,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
-        root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+            root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=None,
         )
     assert exc.value.code is ExecutionContinuationErrorCode.NON_DURABLE_CONTINUATION_STORE
@@ -94,7 +100,7 @@ def test_gr10_r12_r2_production_worker_in_memory_blocks() -> None:
             _empty_registry(),
             production_mode=True,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
-        root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+            root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=store,
         )
     assert exc.value.code is ExecutionContinuationErrorCode.NON_DURABLE_CONTINUATION_STORE
@@ -110,7 +116,7 @@ def test_gr10_r12_r2_production_worker_custom_non_durable_blocks() -> None:
             _empty_registry(),
             production_mode=True,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
-        root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+            root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=_CustomNonDurableStore(),
         )
     assert exc.value.code is ExecutionContinuationErrorCode.NON_DURABLE_CONTINUATION_STORE
