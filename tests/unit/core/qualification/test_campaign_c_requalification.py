@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,24 @@ def test_replay_reports_the_pytest_exit_code(tmp_path: Path) -> None:
     witness.parent.mkdir(parents=True)
     witness.write_text("def test_fails():\n    assert False\n", encoding="utf-8")
     assert campaign.run_replay(tmp_path, _LAYER, "b" * 40, timeout=120).exit_code == 1
+
+
+def test_timeout_stops_the_whole_process_tree(tmp_path: Path) -> None:
+    marker = tmp_path / "grandchild-survived"
+    grandchild = f"import pathlib, time; time.sleep(20); pathlib.Path({str(marker)!r}).touch()"
+    witness = tmp_path / _WITNESS
+    witness.parent.mkdir(parents=True)
+    body = [
+        "import subprocess, sys, time",
+        "def test_hangs():",
+        f"    subprocess.Popen([sys.executable, '-c', {grandchild!r}])",
+        "    time.sleep(120)",
+    ]
+    witness.write_text("\n".join(body), encoding="utf-8")
+    replay = campaign.run_replay(tmp_path, _LAYER, "b" * 40, timeout=12)
+    assert (replay.exit_code, replay.summary) == (None, "TIMEOUT")
+    time.sleep(22)
+    assert not marker.exists()
 
 
 def test_uncomparable_revision_yields_no_change_set() -> None:

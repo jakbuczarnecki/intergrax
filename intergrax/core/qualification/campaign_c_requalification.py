@@ -23,9 +23,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -206,24 +209,36 @@ def changed_since(root: Path, revision: str, target: str) -> frozenset[str] | No
     return frozenset(diff.stdout.splitlines()) if diff.returncode == 0 else None
 
 
+def _stop_process_tree(process: subprocess.Popen[bytes] | subprocess.Popen[str]) -> None:
+    # A virtual-environment launcher starts the interpreter as a child, which outlives a kill of the launcher alone.
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
+    else:
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
 def run_replay(root: Path, layer: CampaignLayer, revision: str, *, timeout: float) -> ReplayResult:
     absent = [path for path in layer.witnesses if not (root / path).is_file()]
     if absent:
         return ReplayResult(revision, layer.witnesses, None, f"witness absent: {', '.join(absent)}")
-    try:
-        completed = subprocess.run(
+    # Output goes to a file: a surviving grandchild would keep a pipe open past the timeout.
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as stream:
+        process = subprocess.Popen(
             [sys.executable, "-m", "pytest", *layer.witnesses, "-q"],
             cwd=root,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=timeout,
-            check=False,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
         )
-    except subprocess.TimeoutExpired:
-        return ReplayResult(revision, layer.witnesses, None, "TIMEOUT")
-    lines = completed.stdout.strip().splitlines()
-    return ReplayResult(revision, layer.witnesses, completed.returncode, lines[-1] if lines else "")
+        try:
+            code = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _stop_process_tree(process)
+            return ReplayResult(revision, layer.witnesses, None, "TIMEOUT")
+        stream.seek(0)
+        lines = stream.read().strip().splitlines()
+    return ReplayResult(revision, layer.witnesses, code, lines[-1] if lines else "")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
