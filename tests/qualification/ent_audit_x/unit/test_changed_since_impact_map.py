@@ -16,6 +16,7 @@ from intergrax.platform.enterprise_audit.impact_map import (
     check_ids_for_changed_path,
     load_default_impact_map,
     unmapped_fail_closed_paths,
+    unmapped_product_paths,
 )
 from intergrax.platform.enterprise_audit.manifest import load_default_manifest
 
@@ -155,4 +156,8 @@ def test_slice_12_mapping_does_not_widen_to_unlisted_siblings() -> None:
     probes = frozenset(f"{path.rsplit('/', 1)[0]}/__slice_12_probe__.py" for path in _SLICE_12_MODULES)
     for probe in probes:
         assert not check_ids_for_changed_path(probe, prefixes), probe
-    assert unmapped_fail_closed_paths(probes, prefixes=prefixes, entrypoint_covered=frozenset()) == probes
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    unmapped = unmapped_product_paths(
+        probes, prefixes=prefixes, manifest_check_ids=manifest_ids, entrypoint_covered=frozenset()
+    )
+    assert unmapped == probes
