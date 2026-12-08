@@ -11,7 +11,12 @@ from collections.abc import Callable
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
-from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskHandle, TaskRequest
+from intergrax.queueing.contracts.task_queue import (
+    TaskExecutionIdentity,
+    TaskHandle,
+    TaskRequest,
+    TaskStatus,
+)
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
     TaskDeliveryMismatchError,
@@ -52,6 +57,7 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 logger = logging.getLogger(__name__)
 
 InterruptedHandler = Callable[[TaskHandle, TaskRequest], None]
+TerminalFailureHandler = Callable[[TaskHandle, TaskRequest], None]
 
 
 class DocumentStoreTaskWorkerStillRunning(RuntimeError):
@@ -69,6 +75,7 @@ class DocumentStoreTaskWorker:
         poll_interval_seconds: float = 0.25,
         claim_limit: int = 4,
         on_interrupted: InterruptedHandler | None = None,
+        on_terminal_failure: TerminalFailureHandler | None = None,
         identity_persistence: BackgroundExecutionIdentityPersistence,
         causal_evidence_persistence: CausalEvidencePersistence,
         attempt_lifecycle: AttemptLifecycleService,
@@ -84,6 +91,7 @@ class DocumentStoreTaskWorker:
         self._poll_interval_seconds = poll_interval_seconds
         self._claim_limit = claim_limit
         self._on_interrupted = on_interrupted
+        self._on_terminal_failure = on_terminal_failure
         self._identity_persistence = identity_persistence
         self._causal_evidence_persistence = causal_evidence_persistence
         self._attempt_lifecycle = attempt_lifecycle
@@ -278,6 +286,8 @@ class DocumentStoreTaskWorker:
                             request.task_name,
                         )
                         self._settle_exception(handle, exc, presented_claim=presented)
+                    finally:
+                        self._notify_terminal_failure(handle, request)
                 finally:
                     remaining -= 1
                     self._settle_in_flight(1)
@@ -286,6 +296,20 @@ class DocumentStoreTaskWorker:
             if remaining:
                 self._settle_in_flight(remaining)
         return len(claimed)
+
+    def _notify_terminal_failure(self, handle: TaskHandle, request: TaskRequest) -> None:
+        """Report a row that ended ``FAILED`` or ``DEAD_LETTERED``; a row awaiting retry is not reported."""
+        if self._on_terminal_failure is None:
+            return
+        try:
+            status = self._queue.get_status_if_present(handle)
+            if status in (TaskStatus.FAILED, TaskStatus.DEAD_LETTERED):
+                self._on_terminal_failure(handle, request)
+        except Exception:  # noqa: BLE001 - a hook failure never stops the consumer
+            logger.exception(
+                "document_store_task_worker_terminal_failure_hook_failed task_id=%s",
+                handle.task_id,
+            )
 
     def _drain_if_open(self, stop_event: threading.Event) -> int:
         """One loop iteration; intake check and claim slot are taken under one lock (no drain race)."""
