@@ -405,6 +405,47 @@ def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier:
     assert am.path_tier(path, repo_policy) == tier
 
 
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("tests/unit/runtime/policy/test_g5c2b2b_governed_side_effect_reauthorization.py", "product"),
+        ("tests/unit/runtime/test_sandbox_limits.py", "product"),
+        ("tests/integration/runtime/test_permission_flow.py", "product"),
+        ("tests/unit/api/auth/test_login.py", "product"),
+        ("tests/e2e/test_secret_redaction.py", "product"),
+        # Not a test module: data, support code and local configuration keep the name protection.
+        ("tests/unit/runtime/security_helpers.py", "operator"),
+        ("tests/unit/runtime/credentials.json", "operator"),
+        ("tests/unit/runtime/test_x/secret_key.py", "operator"),
+        ("tests/unit/runtime/test_security.env", "operator"),
+        ("tests/support/test_authorization.py", "operator"),
+        # Guard, security and qualification suites and global test infrastructure.
+        ("tests/unit/security/test_guard.py", "operator"),
+        ("tests/unit/scripts/test_permission_guard.py", "operator"),
+        ("tests/unit/qualification/test_authority.py", "operator"),
+        ("tests/qualification/pdc_x/test_security_gate.py", "operator"),
+        ("tests/integration/runtime/test_qualification_authorization.py", "operator"),
+        ("tests/unit/governance/test_bash_guard.py", "elevated"),
+        ("tests/unit/conftest.py", "operator"),
+        # Real security code is unchanged.
+        ("intergrax/runtime/policy/test_authorization.py", "operator"),
+        ("applications/demo/tests/test_authorization.py", "operator"),
+    ],
+)
+def test_product_test_names_do_not_make_them_security_surfaces(path: str, tier: str) -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert am.path_tier(path, repo_policy) == tier
+
+
+def test_name_exemption_must_reference_a_never_glob() -> None:
+    text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
+    header = "  exempt_name_patterns:"
+    assert header in text
+    broken = text.replace(header, header + chr(10) + '    - "tests/unit/governance/"')
+    with pytest.raises(ValueError, match="exempt_name_patterns"):
+        am.load_policy(broken)
+
+
 def test_c2_head_must_equal_pushed_sha() -> None:
     runner = FakeRunner(make_pr())
     assert run(runner, sha="d" * 40) == am.EXIT_FAIL

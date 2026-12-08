@@ -8,12 +8,12 @@ description: Create and use git worktrees for agents - the _agent layout, slugs,
 
 ## Default
 
-- **Claude Code:** each package on its own branch in its own worktree (`git worktree add -b <branch> <parent>/_wt/<repo-name>/<slug> origin/development`); the main checkout stays on `development`.
+- **Claude Code:** each package on its own branch in its own worktree: the harness's if it gave one, else (`git worktree add -b <branch> <parent>/_wt/<repo-name>/<slug> origin/development`); the main checkout stays on `development`.
 - **Cursor direct execution:** single checkout on `development` at the repository root is the default delivery surface (`/igx-cursor-direct-execution`, `/igx-enterprise-delivery`).
 - In Cursor, **do not** create a worktree for routine implementation, PR publication, or W3 qualification unless the operator explicitly requests worktree mode (Software Factory `/igx-native-run-plan`, approved parallel implementer, or a named plan slug).
 - Read-only research subagents may use the main checkout; they must not modify it.
 
-Worktrees live in ONE place **outside the repository**, never inside it, inside another worktree or at a drive root.
+Worktrees an agent creates live in ONE place **outside the repository**, never inside it, inside another worktree or at a drive root. Worktrees the harness creates (`isolation: worktree`, Claude app sessions) live in `.claude/worktrees/`: platform-managed; work in yours and create no second one.
 
 ## Forbidden worktree locations
 
@@ -58,5 +58,35 @@ Creating this worktree is allowed when the active plan and its write set name th
 
 - Scope Grep, Glob and `find` to the directory you need. Never recurse across worktrees, `.claude/`, `.tmp/` or `_wt`.
 - The main checkout is read-only for parallel agents (it may hold uncommitted work): no pull, reset, stash or checkout there. Work in your own worktree.
-- Do not touch, rebase, reset or delete worktrees you did not create. Remove your own with `git worktree remove <path>` and `git worktree prune`.
-- Worktrees the Claude app creates itself (`.claude/worktrees/`) are left as they are and kept out of searches.
+- Do not touch, rebase, reset or delete worktrees you did not create.
+- Keep `.claude/worktrees/` out of searches.
+
+## Your own worktree and branches (Claude Code)
+
+Restore, checkout, switch (also detached), `branch -d`/`-D` and `worktree remove [--force]` need no approval on your own resources. `scripts/hooks/igx_git_scope.py` decides what is yours:
+
+- the session's own project worktree, your native `agent-<id>` worktree (for the orchestrator also its finished subagents'), or one created by your own `git worktree add` with a literal path; branches likewise.
+- Anything else is **denied** for destructive forms: do not retry or work around it; leave it and continue. The main checkout asks.
+- Forced removal or `branch -D` is refused while it would lose commits no other ref holds.
+- Use literal paths and branch names (no variables or substitutions).
+- `reset --hard`, `clean` and `worktree add --force` still ask: use `restore` or a new worktree instead.
+
+## Cleanup (never a gate)
+
+Remove a finished worktree when its package is integrated (or nothing is to be kept), needed `.tmp/` evidence is saved and no agent or active plan uses it. Prefer plain `git worktree remove <path>` after a clean `git status --porcelain`; `--force` only to discard your own changes you no longer need. Then `git worktree prune`. Any doubt or refusal: leave it and continue; cleanup never blocks delivery or the next task.
+
+## Baseline comparison (only when the task needs one)
+
+No ordinary package requires RED/GREEN or a second worktree.
+
+- Never undo uncommitted work to test the old behaviour: no `git stash`, `checkout --`, `restore` or save-patch-and-reapply.
+- Run the baseline in a separate worktree on the right SHA (`git worktree add --detach <wt-base>/<slug>-base <sha>`), tests in their own call (`uv run --directory <that-dir> pytest ...`, so the baseline code is imported). Claude Code may still ask for it outside the session's directories: a platform check, not worked around.
+- Keep the real test exit code: redirect output to a log file; no pipe or `; echo` after pytest.
+- Never chain a destructive step, tests and restoration in one command.
+
+## Command form (Claude Code)
+
+- Run `git`, tests and ruff plainly in the session's own directory, one action per call.
+- Platform checks no allow rule overrides: `cd <other-dir> && git ...` prompts; an isolated agent is refused any `git -C` and any git on another checkout.
+- A non-isolated session reaches another checkout with `git -C <absolute-dir> ...`.
+- No `; echo $?` or other `$` expansions after a command (it prompts); the tool already reports the exit code.
