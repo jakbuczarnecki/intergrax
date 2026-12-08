@@ -14,7 +14,7 @@ enforcement actions"; ``None`` is rejected.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
@@ -73,10 +73,14 @@ class BundleBoundGovernanceService(GovernanceService):
         )
 
 
-def _require_callable(component: object, name: str, label: str) -> None:
+def _require_callable(component: object, read: Callable[[], object], name: str, label: str) -> None:
     if component is None:
         raise ProductionGovernanceCompositionError(f"{label} is required")
-    if not callable(getattr(component, name, None)):
+    try:
+        member = read()
+    except AttributeError:
+        member = None
+    if not callable(member):
         raise ProductionGovernanceCompositionError(f"{label} must provide callable {name}()")
 
 
@@ -105,11 +109,13 @@ def compose_production_governance_service(
     if not isinstance(inputs, ProductionGovernanceInputs):
         raise ProductionGovernanceCompositionError("inputs must be ProductionGovernanceInputs")
     bundle = _admit_bundle(inputs.policy_bundle)
-    _require_callable(inputs.replay_service, "inspect_run", "replay_service")
-    _require_callable(inputs.metrics_engine, "compute", "metrics_engine")
-    _require_callable(inputs.history_evaluator, "evaluate", "history_evaluator")
-    _require_callable(inputs.metrics_store, "save", "metrics_store")
-    _require_callable(inputs.metrics_store, "get_recent", "metrics_store")
+    _require_callable(inputs.replay_service, lambda: inputs.replay_service.inspect_run, "inspect_run", "replay_service")
+    _require_callable(inputs.metrics_engine, lambda: inputs.metrics_engine.compute, "compute", "metrics_engine")
+    _require_callable(
+        inputs.history_evaluator, lambda: inputs.history_evaluator.evaluate, "evaluate", "history_evaluator"
+    )
+    _require_callable(inputs.metrics_store, lambda: inputs.metrics_store.save, "save", "metrics_store")
+    _require_callable(inputs.metrics_store, lambda: inputs.metrics_store.get_recent, "get_recent", "metrics_store")
     if not isinstance(inputs.replay_policy_config, ExecutionPolicyConfig):
         raise ProductionGovernanceCompositionError("replay_policy_config must be an ExecutionPolicyConfig")
     actions = inputs.actions
@@ -118,7 +124,7 @@ def compose_production_governance_service(
     if isinstance(actions, (str, bytes)) or not isinstance(actions, Sequence):
         raise ProductionGovernanceCompositionError("actions must be a sequence")
     for action in actions:
-        _require_callable(action, "handle", "action")
+        _require_callable(action, lambda: action.handle, "handle", "action")
     window = inputs.history_window
     if isinstance(window, bool) or not isinstance(window, int) or window < 1:
         raise ProductionGovernanceCompositionError("history_window must be a positive int")

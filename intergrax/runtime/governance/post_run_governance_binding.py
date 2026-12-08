@@ -45,8 +45,22 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
 
+
 # Replay steps carry no LLM or tool calls, so these rules would be judged on empty data.
-_UNSUPPORTED_RULES = ("max_total_tokens", "max_llm_call_delta", "min_tool_calls")
+def _unsupported_rules(config: ExecutionPolicyConfig) -> list[str]:
+    rules = (
+        ("max_total_tokens", config.max_total_tokens),
+        ("max_llm_call_delta", config.max_llm_call_delta),
+        ("min_tool_calls", config.min_tool_calls),
+    )
+    return [name for name, value in rules if value is not None]
+
+
+def _is_callable_member(read: Callable[[], object]) -> bool:
+    try:
+        return callable(read())
+    except AttributeError:
+        return False
 
 
 class PostRunGovernanceBindingError(ValueError):
@@ -98,14 +112,14 @@ class PostRunGovernanceBinding:
     replay_policy_config: ExecutionPolicyConfig
 
     def __post_init__(self) -> None:
-        if not callable(getattr(self.governance_service, "evaluate", None)):
+        if not _is_callable_member(lambda: self.governance_service.evaluate):
             raise PostRunGovernanceBindingError("governance_service must provide evaluate()")
-        if not callable(getattr(self.run_record_store, "save", None)):
+        if not _is_callable_member(lambda: self.run_record_store.save):
             raise PostRunGovernanceBindingError("run_record_store must provide save()")
         # Exact type: a subclass could add step or artifact rules this binding cannot judge.
         if type(self.replay_policy_config) is not ExecutionPolicyConfig:
             raise PostRunGovernanceBindingError("replay_policy_config must be ExecutionPolicyConfig")
-        unsupported = [name for name in _UNSUPPORTED_RULES if getattr(self.replay_policy_config, name) is not None]
+        unsupported = _unsupported_rules(self.replay_policy_config)
         if unsupported:
             raise PostRunGovernanceBindingError(
                 f"rules need LLM or tool calls, which are not persisted: {', '.join(unsupported)}"

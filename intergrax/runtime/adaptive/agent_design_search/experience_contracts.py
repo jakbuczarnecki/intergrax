@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import Protocol
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
@@ -207,7 +207,7 @@ def _plain(value: object) -> str | int | None:
     if value is None:
         return None
     if isinstance(value, StrEnum) or isinstance(value, str):
-        return str(getattr(value, "value", value))
+        return str(value.value if isinstance(value, Enum) else value)
     if type(value) is int:
         return value
     raise ExperienceQualificationError("unsupported configuration value type")

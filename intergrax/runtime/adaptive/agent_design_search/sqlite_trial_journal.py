@@ -14,7 +14,7 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -58,7 +58,7 @@ def _dumps(payload: dict[str, Any]) -> str:
 
 
 def _trial_payload(trial: AdasTrialObservation) -> str:
-    payload = {name: getattr(trial, name) for name in trial.__dataclass_fields__}
+    payload = asdict(replace(trial, evaluation=None))
     if trial.evaluation is not None:
         payload["evaluation"] = trial.evaluation.model_dump(mode="json")
     if trial.selection_outcome is not None:

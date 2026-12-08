@@ -379,7 +379,11 @@ class EvidencePlaneSecurityAuditTrail:
     def _iter_stream(self, tenant: str, after: ExecutionEventPosition | None) -> list[PositionedRuntimeEvent]:
         """Every stored event of the tenant's stream after ``after``, oldest first (paged)."""
         run_id = _tenant_stream(tenant).run_id
-        if not callable(getattr(self._evidence, "list_positioned_for_run", None)):
+        try:
+            reader = self._evidence.list_positioned_for_run
+        except AttributeError:
+            reader = None
+        if not callable(reader):
             raise AuditTrailPaginationError(
                 tenant,
                 "port cannot read audit stream without list_positioned_for_run",

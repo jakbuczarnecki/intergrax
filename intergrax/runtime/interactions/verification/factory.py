@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Protocol, runtime_checkable
 
 from intergrax.core.security.security_configuration import (
     INBOUND_VERIFIER_DISABLED,
@@ -91,6 +92,12 @@ def resolve_inbound_verifier_settings(
     )
 
 
+@runtime_checkable
+class _ToggleableVerifier(Protocol):
+    @property
+    def enabled(self) -> bool: ...
+
+
 def _require_verifier_operational(
     verifier: InboundRequestVerifier,
     *,
@@ -98,7 +105,7 @@ def _require_verifier_operational(
     settings: InboundVerifierSettings,
     lab_opt_in: LabSelectorOptIn | None,
 ) -> None:
-    enabled = getattr(verifier, "enabled", True)
+    enabled = verifier.enabled if isinstance(verifier, _ToggleableVerifier) else True
     if enabled:
         return
     if lab_opt_in is not None:
