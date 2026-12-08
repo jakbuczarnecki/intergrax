@@ -94,7 +94,7 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-012-A (intentional): routine vs reserved decisions and resume lifecycle, cb1e4cda -> 14ada513.  # noqa: E501
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 14ada513 -> ce223593.
     # EE final simplification (intentional): Ref only on ticket packages, ce223593 -> 052359fb.
-    "agent-env/skills/igx-autonomy": "052359fb9120f5c5a36307fe2a14d0ea2d67186f",
+    "agent-env/skills/igx-autonomy": "c68aa09a09b5603a28e328bff69b45977dd9839d",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -118,7 +118,7 @@ CLAUDE_SURFACE_PINS = {
     # Operator decision 2026-12-06 (intentional): researcher and reviewer maxTurns 60, 5a2c1bcb -> c2e63eb7.
     # Roadmap neutrality (intentional): sfx-* agent texts made roadmap-neutral, c2e63eb7 -> 88674fd9.
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 88674fd9 -> 158e1990.
-    "agent-env/agents": "158e1990b12c1de927a246fbe20cf85b925594c4",
+    "agent-env/agents": "d22b88592e5f5e1eec6ec07546cb21ab80fda352",
     # T-IGX-116-A (intentional): 0b9c78236 (PR 835, token economy rollout) changed this blob, 77cac162 -> 83348068.
     # T-IGX-142-A (intentional): CLAUDE_CODE_AUTO_COMPACT_WINDOW restored to 200000, 83348068 -> f11040ae.
     # T-IGX-152-A (intentional): PowerShell guard matcher, merge runner, publication denies, 372de51a -> eeade072.

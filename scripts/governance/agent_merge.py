@@ -648,10 +648,12 @@ class Verdict:
     errors: list[str] = field(default_factory=list)
     operator_paths: list[str] = field(default_factory=list)
     operator_error: str = ""
+    required_checks: tuple[str, ...] = ()
+    informational_checks: tuple[str, ...] = ()
 
     @property
     def operator_ready(self) -> bool:
-        """Only the Operator-reserved path failure remains (review recorded, checks green, nothing else failing)."""
+        """Only the Operator-reserved path failure remains (every agent check passes, nothing else failing)."""
         return bool(self.operator_paths) and self.errors == [self.operator_error]
 
     def fail(self, message: str, code: int = EXIT_FAIL) -> None:
@@ -1339,6 +1341,24 @@ def landed_identity_error(run: Runner, merge_commit: str, reviewed: str, ticket:
     return None
 
 
+def effective_checks(
+    policy: Policy, pr: dict[str, Any], files: Sequence[str], file_exchange: bool
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The (required, informational) checks one PR is gated by; C3, C6 and the CI wait all use this one result.
+
+    File Exchange has its own required set and no informational checks. A PR with no Ref line and no ticket file is
+    never gated by ``ticket_checks`` (no unrelated ticket can block an ordinary change): they become informational.
+    """
+    if file_exchange:
+        return tuple(policy.fx_required_checks), ()
+    required, informational = tuple(policy.required_checks), tuple(policy.informational_checks)
+    refs = REF_RE.findall(str(pr.get("body") or ""))
+    if not refs and not any(f.casefold().startswith("governance/tickets/") for f in files):
+        required = tuple(c for c in required if c not in policy.ticket_checks)
+        informational = (*informational, *policy.ticket_checks)
+    return required, informational
+
+
 def evaluate(
     run: Runner,
     policy: Policy,
@@ -1383,12 +1403,10 @@ def evaluate(
     # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
     rollup = pr.get("statusCheckRollup") or []
     file_exchange = is_file_exchange(files, policy)
+    required, informational = effective_checks(policy, pr, files, file_exchange)
+    verdict.required_checks, verdict.informational_checks = required, informational
     # T-IGX-321-A: UNSTABLE caused only by informational checks is accepted (File Exchange has none).
-    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(
-        rollup,
-        policy.fx_required_checks if file_exchange else policy.required_checks,
-        () if file_exchange else policy.informational_checks,
-    )
+    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(rollup, required, informational)
     if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (
         unstable_ok or (allow_draft and merge_state == "DRAFT")
     ):
@@ -1396,7 +1414,7 @@ def evaluate(
 
     if file_exchange:
         verdict.kind = "file_exchange"
-        for err in check_rollup(rollup, policy.fx_required_checks):
+        for err in check_rollup(rollup, required):
             verdict.fail(err)
         if not SESSION_RE.match(session):
             return verdict
@@ -1407,11 +1425,6 @@ def evaluate(
         return expected_red_reason(run, policy, entry, head, today=today)
 
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
-    required, informational = policy.required_checks, policy.informational_checks
-    if not refs and not any(f.casefold().startswith("governance/tickets/") for f in files):
-        # A PR with no Ref line and no ticket file is never gated by ticket checks (no unrelated ticket can block it).
-        required = tuple(c for c in required if c not in policy.ticket_checks)
-        informational = (*informational, *policy.ticket_checks)
     for err in check_rollup(rollup, required, red_ok, informational):
         verdict.fail(err)
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
@@ -1659,12 +1672,12 @@ def run_guard(
                 if verdict.kind in ("ticket", "review_record")
                 else "squash"
             )
-            # File Exchange has no informational checks, as in C6.
-            informational = () if verdict.kind == "file_exchange" else policy.informational_checks
+            # The same effective checks as C3 and C6 (File Exchange: none informational; ordinary: ticket checks).
+            rollup = pr.get("statusCheckRollup") or []
             if (
                 dry_run
                 or wait_minutes <= 0
-                or not only_transient(verdict, pr.get("statusCheckRollup") or [], policy.required_checks, informational)
+                or not only_transient(verdict, rollup, verdict.required_checks, verdict.informational_checks)
             ):
                 break
             if deadline is None:
@@ -1684,13 +1697,21 @@ def run_guard(
         print(f"[FAIL] {err}", file=sys.stderr)
     if verdict.operator_ready:
         _print_safe(
-            f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (review recorded, checks green); "
+            f"OPERATOR MERGE READY: PR #{number} @ {verdict.head} (every agent check passes); "
             f"Operator-reserved paths: {verdict.operator_paths[:8]}"
         )
         if verdict.ticket:
             _print_safe(operator_command(pr, verdict, method))
     if verdict.code != EXIT_OK:
-        label = "HUMAN_MERGE_REQUIRED" if verdict.code == EXIT_HUMAN else "BLOCKED"
+        # Exit 3 has two meanings: OPERATOR_MERGE_READY (nothing to fix, the Operator merges) versus
+        # HUMAN_MERGE_REQUIRED (a refusal the Operator must decide); exit 2 is BLOCKED (fix and retry).
+        label = (
+            "OPERATOR_MERGE_READY"
+            if verdict.operator_ready
+            else "HUMAN_MERGE_REQUIRED"
+            if verdict.code == EXIT_HUMAN
+            else "BLOCKED"
+        )
         print(f"[{label}] PR {number}: not {'merged' if action == 'merge' else 'marked ready'}", file=sys.stderr)
         return verdict.code
     if action == "pr-ready":

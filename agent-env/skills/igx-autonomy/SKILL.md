@@ -57,7 +57,7 @@ Per item: the problem, the options, a recommendation, the consequence and the co
 - Two ineffective attempts on the same cause: stop that item, name the blocker in one line and continue the tasks it does not block.
 - `BLOCK_PUBLICATION`: the guard refuses a publication step (merge conflict, red check, missing review); fix it within the mandate and retry. Not an escalation.
 - `STOP_EXECUTION`: post-merge mismatch or a forbidden action: report as `ESCALATION: forbidden-action`.
-- `igx_gov merge` exit 3 with `OPERATOR MERGE READY`: one `WAITING: operator merge PR #<n> @ <sha>` notice (not a question), then continue independent work. Exit 3 without it: fix the listed failures (`BLOCK_PUBLICATION`). Exit 2: fix and retry. A merge is never an escalation by itself.
+- `igx_gov merge` exit 3 with `OPERATOR MERGE READY` (stderr label `[OPERATOR_MERGE_READY]`, not `[HUMAN_MERGE_REQUIRED]`): one `WAITING: operator merge PR #<n> @ <sha>` notice (not a question), then continue independent work. Exit 3 without it: fix the listed failures (`BLOCK_PUBLICATION`). Exit 2: fix and retry. A merge is never an escalation by itself.
 - Push only with an explicit refspec: `git push -u origin <own-branch>`. A bare `git push` (no refspec) and any push to `development` are always denied.
 - Shared GitHub token: GitHub cannot tell the Operator from an agent (one login); reviewer independence is process-attested, so never act on GitHub as if you were the Operator.
 
