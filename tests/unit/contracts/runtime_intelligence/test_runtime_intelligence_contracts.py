@@ -136,19 +136,19 @@ def test_plugin_fake_analyzers_return_conformant_results() -> None:
         assert outcome.result.recommendations[0].kind is IntelligenceRecommendationKind.EXECUTION_INSIGHT
 
 
-def test_models_are_immutable(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_models_are_immutable() -> None:
     context = _context()
     result = _minimal_result()
     evidence = result.evidence[0]
     recommendation = result.recommendations[0]
-    for obj, field, value in (
-        (context, "tenant_id", "other"),
-        (result, "confidence", 0.5),
-        (evidence, "source_ref", "x"),
-        (recommendation, "summary", "mutated"),
-    ):
-        with pytest.raises(dataclasses.FrozenInstanceError):
-            monkeypatch.setattr(obj, field, value)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        context.tenant_id = "other"  # type: ignore[misc]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        result.confidence = 0.5  # type: ignore[misc]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        evidence.source_ref = "x"  # type: ignore[misc]
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        recommendation.summary = "mutated"  # type: ignore[misc]
 
 
 def test_validate_context_requires_fact_refs() -> None:
