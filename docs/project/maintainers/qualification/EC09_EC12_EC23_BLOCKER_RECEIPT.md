@@ -19,34 +19,36 @@ Finding data: the W4 accounting and the campaign requirement trace.
 Reconciliation to 186: findings not listed here keep an earlier disposition in the requirement trace, including 31 marked
 `MISSING_OWNER_AUTHORIZATION` there that are covered by earlier work (26 `OWNER_PATCH_DELIVERED`, 5 `ALREADY_CORRECTED_VERIFIED`).
 
-## EC-09: corrections blocked on their owner (22)
+## EC-09: re-check of the 22 owner-blocked corrections (2026-12-08, `20702f534`)
 
-Each needs the named owner to make or authorize the change; the campaign may not edit another owner's closed record.
+| Finding (`EQOA-`) | Result on this head |
+|---|---|
+| A8-009 | delivered: `AUTONOMOUS_WORK.md` maturity boundary now states the implemented AW phases |
+| A3-003 | already corrected: `PDC_INDEX.md` states 172 rows, equal to the JSON `row_count` |
+| A8-001 | already corrected: `CRITIC_VERIFICATION.md` tombstone exists; restating the FRZ-CTL-05 owner stays with the checklist owner |
+| A8-018 | hubs carry roadmap-pointer or locked status (EVOL-X, MCP-SERVER, PDC); SFX plan hub defers to the SFX roadmap set |
+| A5-014 | already corrected: supersession note on the PRE-ENT `OD-HIST04-A` row |
+| A7-024 | already corrected: point-in-time note on the historical SHA registry |
+| A5-008 | code part verified: the BND-03 gate scans dynamic imports in all of `intergrax/`; independent audit still open |
+| A6-005 | mapping delivered (see EC-12) |
 
-| Finding | Owner | What it concerns |
+Remaining blockers (15 of the 22, counting the open audit of A5-008):
+
+| Finding (`EQOA-`) | Missing | Owner |
 |---|---|---|
-| EQOA-A1-020 | PDC-X program owner | PDC-X roadmap row says product implementation not started while the dossier contains P6, P7 and P8 records |
-| EQOA-A2-014 | ARCH-FREEZE | Roadmap ledger L1931 still reads READY FOR INDEPENDENT AUDIT while the handoff and closure matrix record scope |
-| EQOA-A2-015 | ARCH-FREEZE | Independent-audit claims without a preserved audit record: ENTERPRISE-FREEZE-CONTROL-01 (none found) and wave  |
-| EQOA-A2-026 | QUAL-X / SKILL-X / TOOL-LIFE-X owners | Independent-audit artefacts (AUD-QUALX, AUD-SKILLX, AUD-TOOLLIFE) and the delegation record exist only as giti |
-| EQOA-A2-029 | EBH-6 stage owner / Operator | EBH-6 closure rests on an unnamed independent auditor; independence basis not stated |
-| EQOA-A2-032 | ARCH-FREEZE | ARCH-FREEZE operator decision register contradicts roadmap closure of EVOL-X / ENT-AUDIT-X |
-| EQOA-A3-001 | FRZ checklist owner (Operator) | FRZ checklist hygiene: 8 off-vocabulary PASS statuses, a stale 'FRZ-AUD-* remain OPEN' sentence, and a table b |
-| EQOA-A3-002 | ARCH-FREEZE | ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX is stale vs the checklist on exactly 21 rows (FRZ-AUD-01..10, FRZ-EVOL-01..1 |
-| EQOA-A3-003 | PDC-X | Row-count statements disagree: PDC_INDEX says 168 requirement rows but the JSON matrix has 172; the roadmap st |
-| EQOA-A5-005 | Tools domain owner | ADR3-IMP-03-R1 and IMP-03/M4 cite cert SHAs that predate the consumer migration that rewrote the contract |
-| EQOA-A5-008 | ARCH-FREEZE | Tier-0 to Tier-3 import existed at the EBH-5/6/7, DUP-X and REPLAY-X certified pins; hard-boundary gates did n |
-| EQOA-A5-014 | PRE-ENT campaign owner (T-IGX-034-A) / Operator | PRE-ENT final matrix blocker OD-HIST04-A still reports EVOL-X formal B6 as PENDING_AUTHORITY although the road |
-| EQOA-A6-005 | ENT-AUDIT-X | Ten check categories (CMP, DUP, EXE, GOV, OBS, PLG, REC, REL, SEC, STA) are mapped in frz_coverage.v1.json onl |
-| EQOA-A7-002 | ARCH-FREEZE / Observability / platform | Stale currency in closed-world gap register, diagnostic ledger and architecture debt register |
-| EQOA-A7-020 | TRACE-X / roadmap owner | Two lineage TRACE-X roadmap rows remain unchecked READY FOR AUDIT with publication pending |
-| EQOA-A7-024 | HIST campaign / roadmap owner | HIST and stage-registry statements overtaken by baseline sources (TOOL-LIFE-X, EVOL-X, SKILL-X/PROD-Q P2-C, Q- |
-| EQOA-A7-033 | Register owners (Operator) | 14 register or limitation entries have no owner (OWNER_MISSING) |
-| EQOA-A7-034 | Register owners (Operator) | 405 OPEN or DEFERRED entries carry no severity (1298 entries analysed; mechanical limitation entries included) |
-| EQOA-A7-035 | Register owners (Operator) | 122 register entries state a currency that a source at the baseline contradicts (snapshot registers) |
-| EQOA-A8-001 | PDC-X D5 (reconciliation PDC-D5-R016) | CRITIC_VERIFICATION architecture hub is deleted but the pair is still claimed and linked |
-| EQOA-A8-009 | AW stage owner | AUTONOMOUS_WORK architecture doc maturity frozen at AW-0 while AW-7C is CLOSED and the package has 72 modules |
-| EQOA-A8-018 | EVOL-X / MCP-SERVER-X / SFX / PDC-X doc owners | Feature and dossier hubs lag the roadmap: closed stages described as planning, blocked or not closed |
+| A1-020 | roadmap row and ledger text (file excluded by M-003); the `PDC_INDEX.md` table already shows P8/P9 | Roadmap owner (Operator) |
+| A2-014 | roadmap ledger status text (excluded file) | ARCH-FREEZE |
+| A2-015 | preserved audit records that the claims cite | ARCH-FREEZE |
+| A2-026 | audit artefacts and delegation record that are not in the repository | QUAL-X / SKILL-X / TOOL-LIFE-X |
+| A2-029 | named auditor and independence basis for EBH-6 | EBH-6 owner / Operator |
+| A2-032 | operator decision register text (excluded ARCH-FREEZE file) | ARCH-FREEZE |
+| A3-001 | FRZ checklist hygiene | Operator |
+| A3-002 | FRZ acceptance matrix refresh (excluded file) | ARCH-FREEZE |
+| A5-005 | ADR3 ledger SHAs; they live only in the excluded completion roadmap | Roadmap owner (Operator) |
+| A5-008 | independent audit | independent auditor |
+| A7-002 | closed-world gap register currency (excluded file) | ARCH-FREEZE |
+| A7-020 | two TRACE-X roadmap rows (excluded file) | Roadmap owner (Operator) |
+| A7-033, A7-034, A7-035 | register owners, severities and stale currency (EC-14 triage, not changed here) | EC-14 / Operator |
 
 ## EC-09: reserved decisions (79) and formal-gate requalifications (7)
 
@@ -54,13 +56,15 @@ Owner decision required (prefix `EQOA-`): A0-001, A0-002, A0-003, A0-004, A0-005
 
 Requalification bound to a formal gate: A0-008, A2-035, A3-012, A3-013, A3-030, A5-007, A5-011.
 
-Also open: the A5-008 independent audit.
+## EC-12: blocked (mapping met, pin not met)
 
-## EC-12: blocked
+Checked on `20702f534`: all 91 manifest checks map at family level, strict mode refuses an unattributed check and a
+certifying run blocks on it (`test_wd_frz_family_attribution.py`, `test_frz_coverage_matrix_complete.py`: 17 passed).
+No code residue found.
 
-- The audit manifest digest (`81c2635e...`) differs from the digest pinned in `ENTERPRISE_AUDIT_BASELINE.json` (`0fe966e4...`);
-  the baseline file is unchanged since that comparison. Re-promotion needs the reserved IIAC step.
-- The manifest holds 91 checks while the roadmap row says 85; no independent audit verdict exists.
+- The manifest digest (`81c2635e...`) differs from the pin in `ENTERPRISE_AUDIT_BASELINE.json` (`0fe966e4...`).
+  Re-promotion needs the reserved IIAC step (Operator).
+- The roadmap row says 85 checks, the manifest holds 91; no independent audit verdict exists (independent auditor).
 
 ## EC-23: blocked
 
