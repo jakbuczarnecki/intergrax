@@ -25,13 +25,19 @@ from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
 )
+from intergrax.queueing.worker.result_codec import decode_logical_task_result
+from intergrax.runtime.background_execution.admission_wiring import (
+    wire_background_execution_admission_dependencies,
+)
 from intergrax.runtime.background_execution.bootstrap import bootstrap_background_execution
 from intergrax.runtime.background_execution.identity_persistence import (
     KvBackgroundExecutionIdentityPersistence,
-    wire_background_execution_identity_persistence,
 )
 from intergrax.runtime.background_execution.transport_ref import (
     BackgroundTransportExecutionRef,
+)
+from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
+    wire_causal_evidence_persistence,
 )
 from intergrax.runtime.vendor_knowledge.errors import (
     VendorKnowledgeError,
@@ -446,11 +452,15 @@ def test_registry_and_worker_schedules_continuation() -> None:
         )
 
     handle = dispatcher.enqueue(job=_job(page_size=7), run_id="run-1")
+    admission = wire_background_execution_admission_dependencies(document_store=store)
     worker = DocumentStoreTaskWorker(
         queue,
         registry,
         claim_limit=4,
-        identity_persistence=wire_background_execution_identity_persistence(document_store=store),
+        identity_persistence=admission.identity_persistence,
+        attempt_lifecycle=admission.attempt_lifecycle,
+        execution_terminal=admission.execution_terminal,
+        causal_evidence_persistence=wire_causal_evidence_persistence(document_store=store),
     )
     assert worker.drain_once() == 1
     assert calls == [{"binding_id": "binding-1", "page_size": 7}]
@@ -458,7 +468,7 @@ def test_registry_and_worker_schedules_continuation() -> None:
     assert result is not None
     assert result.status.value == "SUCCEEDED"
     assert result.output is not None
-    output = VendorKnowledgeSyncWorkerOutput.model_validate(json.loads(result.output.decode("utf-8")))
+    output = VendorKnowledgeSyncWorkerOutput.model_validate(decode_logical_task_result(result.output)["output"])
     assert output.has_more is True
     assert output.continuation_task_id is not None
     assert worker.drain_once() == 1
