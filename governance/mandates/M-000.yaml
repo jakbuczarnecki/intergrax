@@ -20,6 +20,8 @@ allowed_paths:
   - governance/tickets/T-IGX-*.md
   - governance/tickets/plans/PLAN_T-IGX-*.md
 excluded_paths:
+  - intergrax/runtime/policy/
+  - intergrax/runtime/governance/
   - tests/unit/governance/
   - "*conftest.py"
   - docs/*roadmap*

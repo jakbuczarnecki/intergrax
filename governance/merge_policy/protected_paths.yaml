@@ -20,6 +20,7 @@ agent_mergeable:
   - intergrax/
   - agents/
   - applications/
+  - platform_proofs/
   - tests/
   - docs/
   - coordination/*/SPEC.md
@@ -44,6 +45,26 @@ mandate_mergeable:
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:
+  # T-IGX-402-A: security, secrets and production configuration stay Operator-merge, with or without a ticket.
+  # `*` spans `/`; `[!d]` keeps documentation (docs/) out of these name patterns.
+  - intergrax/runtime/policy/
+  - intergrax/runtime/governance/
+  - "[!d]*secret*"
+  - "[!d]*security*"
+  - "[!d]*credential*"
+  - "[!d]*authority*"
+  - "[!d]*authoriz*"
+  - "[!d]*sandbox*"
+  - "[!d]*identity_provider*"
+  - "[!d]*permission*"
+  - "[!d]*/auth/*"
+  - "[!d]*/auth.py"
+  - "[!d]*_auth.py"
+  - "[!d]*_auth_*"
+  - "[!d]*/deploy/*"
+  - "[!d]*.env*"
+  - "[!d]*dockerfile*"
+  - "[!d]*docker-compose*"
   - tests/unit/governance/
   - "**/conftest.py"
   - conftest.py

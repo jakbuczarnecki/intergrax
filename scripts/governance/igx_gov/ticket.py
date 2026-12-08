@@ -31,14 +31,6 @@ def run_ticket(*, profile: str = "fast", skip_smoke: bool = False) -> int:
         print(f"[ERROR] SDD enrollment check failed: {exc}", file=sys.stderr)
         return 14
 
-    ref = subprocess.run(
-        [sys.executable, str(_REPO / "scripts/governance/verify_commit_ticket_refs.py"), "--mode", "push"],
-        cwd=_REPO,
-        check=False,
-    )
-    if ref.returncode != 0:
-        return ref.returncode
-
     registry = subprocess.run(
         [sys.executable, str(_REPO / "scripts/governance/validate_policy_registry.py")],
         cwd=_REPO,

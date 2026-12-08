@@ -51,10 +51,3 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: uv run --frozen python scripts/governance/verify_ticket_approvals.py --since "origin/${BASE_REF}"
-
-      - name: Commit Ref gate (CI mode)
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: >-
-          uv run --frozen python scripts/governance/verify_commit_ticket_refs.py
-          --ci --mode range --rev-range "origin/${BASE_REF}..HEAD"

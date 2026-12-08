@@ -262,9 +262,39 @@ def test_c1_ticket_not_approved_blocks(ticket: str, needle: str) -> None:
     assert any(e.startswith(needle) for e in verdict.errors), verdict.errors
 
 
-def test_c1_pr_body_needs_one_ref() -> None:
-    verdict = evaluate(make_pr(body="no trailer"))
+def test_c1_pr_body_with_two_refs_blocks() -> None:
+    verdict = evaluate(make_pr(body=f"Ref: {TICKET}\nRef: governance/tickets/T-IGX-999-Z.md"))
     assert any(e.startswith("C1: PR body needs exactly one 'Ref:") for e in verdict.errors)
+
+
+def test_ordinary_pr_without_ref_needs_no_ticket_or_review() -> None:
+    runner = FakeRunner(make_pr(body="Fix a bug"), ticket="")
+    assert run(runner) == 0, runner.err
+    merge = next(c for c in runner.calls if c[:3] == ["gh", "pr", "merge"])
+    assert "--squash" in merge and "Ref:" not in merge[-1]
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("intergrax/runtime/nexus/engine.py", "product"),
+        ("platform_proofs/scenarios/demo/run.py", "product"),
+        ("docs/project/architecture/security.md", "product"),
+        ("intergrax/agents/authoring/builder.py", "product"),
+        ("intergrax/core/security/guard.py", "operator"),
+        ("intergrax/integrations/providers/secrets_store/vault.py", "operator"),
+        ("intergrax/integrations/credentials/store.py", "operator"),
+        ("intergrax/fastapi_core/auth/jwt.py", "operator"),
+        ("intergrax/runtime/policy/gate.py", "operator"),
+        ("intergrax/runtime/sandbox/host.py", "operator"),
+        ("tests/unit/security/test_guard.py", "operator"),
+        ("applications/demo/deploy/compose.yaml", "operator"),
+        ("applications/demo/.env.example", "operator"),
+    ],
+)
+def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier: str) -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert am.path_tier(path, repo_policy) == tier
 
 
 def test_c2_head_must_equal_pushed_sha() -> None:

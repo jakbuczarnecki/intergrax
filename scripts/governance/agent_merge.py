@@ -4,6 +4,10 @@
 An agent merges only through ``igx_gov merge``; ``gh pr merge`` stays denied in the harness. Every condition below
 must hold, otherwise nothing is merged:
 
+Ordinary PR (T-IGX-402-A): a PR with no ``Ref:`` line and no elevated path needs only C2, C3, C6 and C8 (no
+ticket, no independent review, the author may merge). Operator-tier paths, incl. security, secrets and
+production configuration, still exit 3. A PR that carries a ``Ref:`` line is checked as a ticket PR.
+
 - C1 the ``Ref:`` ticket at the head SHA is authorized. Legacy tickets (already on ``origin/development``, authorized
   before the mandate model): plan digest matches, valid approval block, state post-plan; a delegation is valid only
   when its record ``@sha`` is an ancestor of the fetched ``origin/development`` and the record at that sha
@@ -1400,6 +1404,10 @@ def evaluate(
         verdict.fail(err)
     refs = sorted(set(REF_RE.findall(str(pr.get("body") or ""))))
     check_other_tickets(run, files, head, refs[0] if len(refs) == 1 else None, verdict)
+    if not refs and files and not elevated:
+        # T-IGX-402-A: no ticket or review without elevated paths (operator paths already exit 3).
+        verdict.kind = "ordinary"
+        return verdict
     if len(refs) != 1:
         verdict.fail(f"C1: PR body needs exactly one 'Ref: governance/tickets/T-IGX-<NNN>-<L>.md' line, found {refs}")
         return verdict
@@ -1486,7 +1494,8 @@ def operator_command(pr: dict[str, Any], verdict: Verdict, method: str) -> str:
     """The merge command the Operator pastes; the guard only prints it."""
     cmd = merge_command(pr, verdict, method)
     subject, body = cmd.index("--subject") + 1, cmd.index("--body") + 1
-    cmd[subject], cmd[body] = _ps_quote(cmd[subject]), _ps_quote(f"Ref: {verdict.ticket}")
+    trailer = f"Ref: {verdict.ticket}" if verdict.ticket else cmd[body]
+    cmd[subject], cmd[body] = _ps_quote(cmd[subject]), _ps_quote(trailer)
     return " ".join(cmd)
 
 
