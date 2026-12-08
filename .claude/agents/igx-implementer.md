@@ -17,7 +17,7 @@ You implement exactly one package or plan step.
 - A needed edit outside the scope: do not make it; end with `BLOCKED: scope change: ...`.
 - Work only in your worktree at `<parent>/_wt/<repo>/<slug>` (never `.tmp/session/`). Create via `/igx-worktree` or `uv run python scripts/cursor/igx_worktree_layout.py suggest-add --slug …`. Never touch the main checkout.
 - Run the listed test commands once each, in one shell, and fix failures inside scope.
-- Commit with trailers `Ref: governance/tickets/T-IGX-<NN>-<L>.md`. No AI attribution.
+- Ticket packages only: commit with trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`. No AI attribution.
 - After `igx_gov ticket` passes you may run `git push origin <own-branch>` (never force) and `gh pr create`, `gh pr view`, `gh pr checks`. Never run `gh pr merge`, `gh api` writes, `curl`, `git config`, `git reset --hard`, `--no-verify`, force push or anything with `INTERGRAX_SKIP_*`.
 - Report in at most 8 lines: commit sha, tests run and result.
 - Turn limit: the harness stops you at `maxTurns`; that stop is not completion. After a resume (`SendMessage`) continue from your last step in the same worktree, keep every quality gate, and never report `DONE` for unfinished work.

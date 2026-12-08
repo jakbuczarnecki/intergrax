@@ -20,12 +20,8 @@ _HEADER_LINE = (
 )
 _OLD_TEXT = "NOT a required check"
 _APPROVALS_SCRIPT = "uv run --frozen python scripts/governance/verify_ticket_approvals.py"
-_REFS_SCRIPT = "uv run --frozen python scripts/governance/verify_commit_ticket_refs.py"
 _APPROVALS_RUN = f'run: {_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"'
-_GATE_COMMANDS = (
-    f'{_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"',
-    f'{_REFS_SCRIPT} --ci --mode range --rev-range "origin/${{BASE_REF}}..HEAD"',
-)
+_GATE_COMMANDS = (f'{_APPROVALS_SCRIPT} --since "origin/${{BASE_REF}}"',)
 _GATE_ENV = {"BASE_REF": "${{ github.base_ref }}"}
 
 

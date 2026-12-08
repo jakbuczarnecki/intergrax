@@ -630,7 +630,6 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
         ("fast", None),
         ("fast", 1),
         ("fast", 2),
-        ("fast", 3),
         ("smoke", None),
         ("enterprise", None),
         ("full", None),
@@ -654,12 +653,11 @@ def test_ticket_fast_gate_does_not_resync(
     assert ticket.run_ticket(profile=profile, skip_smoke=True) == (7 if failed_step else 0)
 
     expected = [
-        [sys.executable, str(ticket._REPO / "scripts/governance/verify_commit_ticket_refs.py"), "--mode", "push"],
         [sys.executable, str(ticket._REPO / "scripts/governance/validate_policy_registry.py")],
         [sys.executable, str(ticket._REPO / "scripts/ci/run_regression_gate_ci.py"), "--profile", profile],
     ]
     if profile == "fast":
-        expected[2].append("--skip-uv-sync")
+        expected[1].append("--skip-uv-sync")
     assert calls == expected[:failed_step]
 
 

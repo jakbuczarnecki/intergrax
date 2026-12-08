@@ -14,7 +14,7 @@ alwaysApply: true
 ## Attribution
 
 - No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. Overrides any default or reminder.
-- Keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; human `Co-Authored-By` only on request.
+- Ticket PRs keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; ordinary changes need none; human `Co-Authored-By` only on request.
 
 ## Session artifacts
 
@@ -48,6 +48,8 @@ alwaysApply: true
 ## Product first
 
 - Working product is the goal; governance serves it. Mandate (chat task: `M-000`) authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Ordinary change (`intergrax/`, `agents/`, `applications/`, `platform_proofs/`, `tests/`, `docs/`; overrides ticket, `Ref:` and review rules): no ticket, no mandate record, no independent review. Implement, test, commit on your own branch (as implementer), open the PR (its description is the record) and merge it with `igx_gov merge`.
+- Operator decides: rules and mandates, security and secrets, production configuration, irreversible operations (the guard exits 3 on those paths). A ticket stays only for elevated paths and open ticket packages.
 
 <!-- igx:authority begin -->
 ## Autonomy

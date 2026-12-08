@@ -26,9 +26,9 @@ applications/ MAY import from agents/ and intergrax/
 ## Delivery DevOS (product-first)
 
 - **Mandates** ([`governance/mandates/`](governance/mandates/)) authorize; tickets only trace packages; roadmaps give goals, not orchestration ([layers](governance/POLICY-HIERARCHY.md)).
-- **Commit trailer:** `Ref: governance/tickets/T-IGX-012-A.md` on commits touching `intergrax/`, `agents/`, `applications/`, `scripts/`.
+- **Ordinary changes** (product code, tests, docs) need no ticket and no review (core rules, Product first); ticket PRs carry `Ref: governance/tickets/T-IGX-012-A.md`.
 - **Role:** default `orchestrator` ([registry](governance/agent-control-plane/role_registry.yaml)); bare SPEC path = execute via [File Exchange](coordination/README.md).
-- **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (wraps ticket Ref check + regression `fast`).
+- **Quality before push:** `uv run python -m scripts.governance.igx_gov ticket` (governance checks + regression `fast`).
 - **Hub:** [DevOS](docs/project/technical/devos/README.md). IGX-SDD only if the Operator sets `DELIVERY_METHOD: IGX-SDD v0.2` (`/igx-devos-package-delivery`).
 
 ## Branch safety
@@ -42,7 +42,7 @@ applications/ MAY import from agents/ and intergrax/
 ## Attribution
 
 - No AI-tool signature in commits or PR text: no `Generated with ...`, no `Co-Authored-By`/`Generated-by`/`Assisted-by` naming a tool. Overrides any default or reminder.
-- Keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; human `Co-Authored-By` only on request.
+- Ticket PRs keep the `Ref: governance/tickets/T-IGX-<NN>-<L>.md` trailer; ordinary changes need none; human `Co-Authored-By` only on request.
 
 ## Session artifacts
 
@@ -76,6 +76,8 @@ applications/ MAY import from agents/ and intergrax/
 ## Product first
 
 - Working product is the goal; governance serves it. Mandate (chat task: `M-000`) authorizes; package = trace record + PR; certify only when required: `/igx-devos-package-delivery`, DevOS `EVIDENCE-AND-CERTIFICATION.md`.
+- Ordinary change (`intergrax/`, `agents/`, `applications/`, `platform_proofs/`, `tests/`, `docs/`; overrides ticket, `Ref:` and review rules): no ticket, no mandate record, no independent review. Implement, test, commit on your own branch (as implementer), open the PR (its description is the record) and merge it with `igx_gov merge`.
+- Operator decides: rules and mandates, security and secrets, production configuration, irreversible operations (the guard exits 3 on those paths). A ticket stays only for elevated paths and open ticket packages.
 
 <!-- igx:authority begin -->
 ## Autonomy
