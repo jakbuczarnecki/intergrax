@@ -27,6 +27,7 @@ Environment:
 - ``IGX_PYTEST_ADMISSION_SLOT`` is set by the admitted run for its children; a nested pytest started by a test
   inherits the admission and skips the check (otherwise a full machine would deadlock).
 - ``IGX_PYTEST_ADMISSION_WAIT_S`` bounds the wait in seconds (default 300; ``0`` fails immediately).
+  The wait is always finite: an unparsable, non-finite or negative value means the default; the cap is 3600.
 - ``IGX_PYTEST_ADMISSION_DIR`` overrides the slot directory (default ``%LOCALAPPDATA%/intergrax/pytest-admission``
   on Windows, ``<tempdir>/intergrax-pytest-admission`` elsewhere).
 """
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import atexit
 import json
+import math
 import os
 import sys
 import tempfile
@@ -49,6 +51,7 @@ import pytest
 MAX_CONCURRENT_RUNS = 10
 MIN_FREE_RAM_BYTES = 3 * 1024**3
 DEFAULT_MAX_WAIT_S = 300.0
+MAX_WAIT_CAP_S = 3600.0
 SLOT_ENV = "IGX_PYTEST_ADMISSION_SLOT"
 SWITCH_ENV = "IGX_PYTEST_ADMISSION"
 WAIT_ENV = "IGX_PYTEST_ADMISSION_WAIT_S"
@@ -386,13 +389,13 @@ def admission_skip_reason(env: Mapping[str, str] | None = None) -> str | None:
 
 
 def _max_wait_from_env() -> float:
-    raw = os.environ.get(WAIT_ENV, "").strip()
-    if not raw:
-        return DEFAULT_MAX_WAIT_S
     try:
-        return max(0.0, float(raw))
-    except ValueError as exc:
-        raise pytest.UsageError(f"{WAIT_ENV} must be a number of seconds, got {raw!r}") from exc
+        value = float(os.environ.get(WAIT_ENV, "").strip())
+    except ValueError:
+        return DEFAULT_MAX_WAIT_S
+    if not math.isfinite(value) or value < 0:
+        return DEFAULT_MAX_WAIT_S
+    return min(value, MAX_WAIT_CAP_S)
 
 
 def apply_pytest_admission(config: pytest.Config) -> None:

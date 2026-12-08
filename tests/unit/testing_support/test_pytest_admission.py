@@ -375,3 +375,25 @@ def test_unwritable_slot_dir_is_reported_as_such(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(adm, "_create_exclusive", deny)
     with pytest.raises(adm.PytestAdmissionRefused, match="not writable"):
         _acquire(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("", 300.0),
+        ("0", 0.0),
+        ("12.5", 12.5),
+        ("3600", 3600.0),
+        ("3601", 3600.0),
+        ("1e18", 3600.0),
+        ("inf", 300.0),
+        ("-inf", 300.0),
+        ("nan", 300.0),
+        ("1e999", 300.0),
+        ("-1", 300.0),
+        ("soon", 300.0),
+    ],
+)
+def test_wait_from_env_is_always_finite(raw: str, expected: float, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(adm.WAIT_ENV, raw)
+    assert adm._max_wait_from_env() == expected
