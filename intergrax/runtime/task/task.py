@@ -227,3 +227,8 @@ class TaskResult(BaseModel):
         from intergrax.runtime.task.task_metadata_bridge import sync_result_metadata
 
         sync_result_metadata(self)
+
+
+# Importing the checkpoint module resolves the RuntimeCheckpoint forward reference that
+# TaskOrchestrationState (and therefore Task) needs before it can be constructed.
+from intergrax.runtime.long_running import runtime_checkpoint as _runtime_checkpoint  # noqa: E402, F401
