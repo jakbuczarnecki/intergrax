@@ -64,7 +64,10 @@ byte digest, and the signed attestation). The private key is read only from the 
 ### Install and enable refusal
 
 `reference_package_install.install_reference_packages` writes installation and trust records through
-the admin service. Before `require_composed_trust_admission` can be turned on for the reference
+the admin service. The host passes the real agent contracts (keyed by logical agent id) to both the
+installer and `ReferencePackageMetadataProvider`; they become the declared contracts and the
+digest-pinned contract authority. Admission refuses a roster entry whose package digest differs from
+its installation record. Before `require_composed_trust_admission` can be turned on for the reference
 launcher, the Operator must supply:
 
 1. The signed release directory and the pinned publisher public key (publisher id, key id).

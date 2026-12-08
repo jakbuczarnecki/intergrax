@@ -21,13 +21,18 @@ from intergrax.agent_distribution.admin_models import (
     InstallAgentRequest,
 )
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
+from intergrax.agent_distribution.agent_contract_authority import PackageAgentContractAuthorityError
+from intergrax.agent_distribution.agent_project_metadata import parse_agent_project_pyproject
 from intergrax.agent_distribution.catalog import CatalogProviderKind, CatalogSourceIdentity
 from intergrax.agent_distribution.control_plane_governance import MUTATION_TYPE_INSTALL_AGENT
 from intergrax.agent_distribution.ed25519_package_attestation_verifier import (
     Ed25519PackageAttestationVerifier,
 )
 from intergrax.agent_distribution.errors import AgentPackageAttestationError, AgentPackageTrustError
+from intergrax.agent_distribution.in_memory_stores import InMemoryAgentInstallationStore
 from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.package_trust import AgentPackageTrustCoordinator
+from intergrax.agent_distribution.revision_trust_admission import assert_revision_packages_trust_admissible
 from intergrax.agent_distribution.trust import (
     AgentDeliverySource,
     AgentInstallationTrustRecord,
@@ -85,6 +90,9 @@ from intergrax.runtime.governance.control_plane_mutation_policy import (
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.runtime.security.security_audit_trail import SecurityAuditTrail
 
+from research.contract import build_agent_contract
+from research.research_agent import ResearchAgent
+from research.summary_agent import SummaryAgent
 from research_application.host.agent_builders import RESEARCH_AGENT_BUILDERS
 from research_application.host.settings import ResearchBackendSettings
 from research_application.host.wiring import build_research_environment_profile
@@ -96,6 +104,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _PUBLISHER = "test-publisher"
 _NOW = datetime(2026, 1, 1, tzinfo=UTC)
 _SOURCE = CatalogSourceIdentity(catalog_source_id="test-reference", provider_kind=CatalogProviderKind.BUILTIN)
+_CONTRACTS = {
+    contract.id: contract for contract in (build_agent_contract(ResearchAgent), build_agent_contract(SummaryAgent))
+}
 
 
 class _Revocation:
@@ -183,6 +194,8 @@ class _Scenario:
     environment_id: str
     revision: object
     roster: object
+    roster_authority: object
+    installation_store: object
 
     def install(self, qualifications: dict[str, ReferencePackageQualification] | None = None) -> tuple:
         return install_reference_packages(
@@ -193,6 +206,7 @@ class _Scenario:
             principal=self.principal,
             packages=self.packages,
             qualifications=_qualifications(self.packages) if qualifications is None else qualifications,
+            contracts=_CONTRACTS,
             catalog_source=_SOURCE,
             delivery_source=AgentDeliverySource.BUILTIN,
             artifact_store_ref="reference://release",
@@ -227,7 +241,7 @@ def _scenario(
         agent_platform_runtime=composition.agent_platform_runtime,
         lifecycle_services=wire_reference_production_lifecycle_services(composition),
         admin_config=ProductionAgentPlatformAdminConfig(
-            metadata_provider=ReferencePackageMetadataProvider(packages),
+            metadata_provider=ReferencePackageMetadataProvider(packages, contracts=_CONTRACTS),
             materialization_service=None,
             dependency_resolver=None,
             mutation_authorization_boundary=boundary or _install_allowing_boundary(),
@@ -251,6 +265,8 @@ def _scenario(
         environment_id=env.profile_id,
         revision=bundle.runtime_revision,
         roster=bundle.effective_roster,
+        roster_authority=composition.agent_platform_runtime.effective_roster_authority,
+        installation_store=InMemoryAgentInstallationStore(composition.agent_platform_runtime.distribution_state),
     )
 
 
@@ -366,6 +382,67 @@ def test_revocation_after_install_denies_admission(revoked: str) -> None:
             revoked_package_digests=frozenset({scenario.roster.entries[0].package_digest})
         )
         _assert_denied(scenario, "package_digest_revoked")
+
+
+class _RewrittenDigestStore:
+    """Installation store whose records are self-consistent but carry ``digest``."""
+
+    def __init__(self, inner: object, digest: str) -> None:
+        self._inner = inner
+        self._digest = digest
+
+    def get_installation(self, installation_id: str) -> object:
+        record = self._inner.get_installation(installation_id)
+        update = {"package_digest": self._digest}
+        return record.model_copy(
+            update={
+                "package_identity": record.package_identity.model_copy(update=update),
+                "trust_record": record.trust_record.model_copy(update=update),
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    ("digest", "reason_code"),
+    [(f"sha256:{'0' * 64}", "package_digest_mismatch"), ("", "missing_package_digest_evidence")],
+)
+def test_installation_digest_differing_from_roster_is_denied(digest: str, reason_code: str) -> None:
+    scenario = _scenario()
+    scenario.install()
+
+    with pytest.raises(AgentPackageTrustError) as denied:
+        assert_revision_packages_trust_admissible(
+            scenario.revision,
+            roster_authority=scenario.roster_authority,
+            installation_store=_RewrittenDigestStore(scenario.installation_store, digest),
+            coordinator=AgentPackageTrustCoordinator(),
+            revocation_state=scenario.revocation(),
+            policy=scenario.trust.policy_source(),
+            evaluated_at=_NOW,
+        )
+
+    assert denied.value.reason_code == reason_code
+
+
+def test_declared_contracts_match_the_package_declarations() -> None:
+    packages = _signed_packages(Ed25519PrivateKey.generate())
+    provider = ReferencePackageMetadataProvider(packages, contracts=_CONTRACTS)
+    pyproject = (_REPO_ROOT / "agents" / "research" / "pyproject.toml").read_text(encoding="utf-8")
+    owned = {item.contract_id: item for item in parse_agent_project_pyproject(pyproject).declared_contracts}
+
+    for item in packages:
+        identity = item.package.identity
+        metadata = provider.get_metadata(
+            f"reference-package:{identity.distribution_package_id}:{identity.package_version}"
+        )
+        assert metadata.declared_contracts == (owned[item.package.logical_agent_id],)
+
+
+def test_missing_agent_contract_is_refused() -> None:
+    packages = _signed_packages(Ed25519PrivateKey.generate())
+
+    with pytest.raises(PackageAgentContractAuthorityError, match="no agent contract"):
+        ReferencePackageMetadataProvider(packages, contracts={"research": _CONTRACTS["research"]})
 
 
 def test_tampered_artifact_bytes_are_refused(tmp_path: Path) -> None:
