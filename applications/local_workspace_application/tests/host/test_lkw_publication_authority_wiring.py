@@ -13,6 +13,8 @@ from intergrax.applications._shared.profile_resolution.persistence import (
     wire_effective_profile_execution_pinning_store,
     wire_effective_profile_revision_store,
 )
+from intergrax.applications.contracts.application_host import ApplicationProfile
+from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.distributed.source_operation import (
     DocumentStoreSourceOperationCoordinator,
     InProcessSourceOperationCoordinator,
@@ -27,6 +29,10 @@ from intergrax.tools.providers.rag.source_operation_wiring import (
     shared_source_operation_coordinator,
 )
 
+from local_workspace_application.host.continuation_state import (
+    LocalWorkspaceContinuationRole,
+    open_local_workspace_continuation_state_store,
+)
 from local_workspace_application.host.environment_profile import (
     build_local_workspace_environment_profile,
 )
@@ -65,6 +71,10 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
@@ -177,6 +187,10 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
@@ -187,17 +201,23 @@ def test_factory_repository_and_tool_wiring_share_document_store(
 
 
 def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() -> None:
+    # Lab posture: a strict host fails closed without a durable attempt lifecycle store.
     # Profile revision authorities stay durable; only the runtime document store is absent.
     profile_store = InMemoryDocumentStore()
     settings = LocalWorkspaceBackendSettings.from_env()
-    env = build_local_workspace_environment_profile(settings)
+    env = build_local_workspace_environment_profile(settings).model_copy(
+        update={"execution_mode": ExecutionMode.BALANCED, "application_profile": ApplicationProfile.LAB}
+    )
     runtime = build_harness_host_runtime(
         LOCAL_WORKSPACE_APPLICATION_MANIFEST,
         env,
         settings=settings,
         tenant_id=LKW_TEST_HOST_TENANT_ID,
-        registry_projection=build_lkw_test_registry_projection(settings),
         document_store=None,
+        disable_human_decision_persistence=True,
+        execution_continuation_state_store=open_local_workspace_continuation_state_store(
+            settings, LocalWorkspaceContinuationRole.API
+        ),
         orchestration_decision_requirement_policy=(
             resolve_local_workspace_harness_orchestration_decision_requirement_policy()
         ),
