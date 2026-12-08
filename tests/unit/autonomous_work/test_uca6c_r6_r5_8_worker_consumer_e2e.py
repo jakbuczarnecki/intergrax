@@ -11,7 +11,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.host_available_capability_binding_service import (
     HostAvailableCapabilityBindingService,
 )
@@ -24,14 +23,17 @@ from intergrax.autonomous_work.worker_capability_direct_reuse_fulfillment_servic
 from intergrax.autonomous_work.worker_capability_fulfillment_coordinator import (
     WorkerCapabilityFulfillmentCoordinator,
 )
-from intergrax.autonomous_work.worker_recovery_capability_fulfillment_service import (
-    WorkerRecoveryCapabilityFulfillmentService,
+from intergrax.autonomous_work.worker_capability_need_projection import (
+    project_worker_capability_need_to_capability_need,
 )
 from intergrax.autonomous_work.worker_capability_recovery_coordinator import (
     WorkerCapabilityRecoveryCoordinator,
 )
 from intergrax.autonomous_work.worker_qualified_capability_resume_coordinator import (
     WorkerQualifiedCapabilityResumeCoordinator,
+)
+from intergrax.autonomous_work.worker_recovery_capability_fulfillment_service import (
+    WorkerRecoveryCapabilityFulfillmentService,
 )
 from intergrax.capability_qualification.qualified_capability_binding_service import (
     QualifiedCapabilityBindingService,
@@ -46,24 +48,24 @@ from intergrax.contracts.autonomous_work.worker_capability_fulfillment import (
 from intergrax.contracts.autonomous_work.worker_capability_recovery import (
     WorkerCapabilityRecoveryPhase,
 )
+from intergrax.contracts.capability_acquisition.evidence import (
+    CapabilityRealizationEvidence,
+)
 from intergrax.contracts.capability_acquisition.outcome import (
     CapabilityRealizationOutcome,
 )
 from intergrax.contracts.capability_acquisition.reason_code import (
     CapabilityRealizationReasonCode,
 )
-from intergrax.contracts.capability_acquisition.evidence import (
-    CapabilityRealizationEvidence,
-)
 from intergrax.contracts.capability_acquisition.result import (
     CapabilityRealizationResult,
-)
-from intergrax.contracts.capability_catalog.evidence import (
-    CapabilityDiscoveryAvailabilityEvidence,
 )
 from intergrax.contracts.capability_catalog.discovery_completion import (
     DiscoveryCompletionOutcome,
     build_discovery_completion,
+)
+from intergrax.contracts.capability_catalog.evidence import (
+    CapabilityDiscoveryAvailabilityEvidence,
 )
 from intergrax.contracts.capability_catalog.federation import (
     CapabilityCatalogFederationCompleteness,
@@ -90,17 +92,14 @@ from tests.unit.autonomous_work.test_uca6b_worker_capability_recovery import (
     _worker_need,
 )
 from tests.unit.autonomous_work.test_uca6c_worker_qualified_capability_resume import (
-    _RecordingBindingProvider,
-    _RecordingExecutionPort,
     _TENANT,
     _WORKER_ID,
     _authority_admission,
+    _RecordingBindingProvider,
+    _RecordingExecutionPort,
 )
-from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import _READ
 from tests.unit.autonomous_work.uca6b_test_support import build_recording_acquisition
-from intergrax.autonomous_work.worker_capability_need_projection import (
-    project_worker_capability_need_to_capability_need,
-)
+from tests.unit.autonomous_work.uca6c_worker_authority_fixtures import _READ
 
 pytestmark = pytest.mark.unit
 
@@ -164,6 +163,10 @@ class _RecordingQualification:
 
     def qualify(self, request):
         self.calls += 1
+        subject = request.subject
+        lineage = subject.acquisition_lineage
+        if lineage is None:
+            raise ValueError("acquisition lineage required for qualification stub")
         evidence = None
         provider_id = None
         if self.outcome is CapabilityQualificationOutcome.QUALIFIED:
@@ -171,16 +174,22 @@ class _RecordingQualification:
             evidence = CapabilityQualificationEvidence(
                 provider_id=provider_id,
                 qualification_request_id=request.qualification_request_id,
-                acquisition_request_id=request.acquisition_request_id,
-                acquisition_strategy_id=request.strategy_id,
-                gap_id=request.gap_id,
+                subject_kind=subject.subject_kind,
+                subject_id=subject.subject_id,
+                subject_integrity_fingerprint=subject.subject_integrity_fingerprint,
+                acquisition_request_id=lineage.acquisition_request_id,
+                acquisition_strategy_id=lineage.strategy_id,
+                gap_id=lineage.gap_id,
                 artifact_reference="artifact://r58/test",
             )
         return CapabilityQualificationResult(
             qualification_request_id=request.qualification_request_id,
-            acquisition_request_id=request.acquisition_request_id,
-            gap_id=request.gap_id,
-            strategy_id=request.strategy_id,
+            subject_kind=subject.subject_kind,
+            subject_id=subject.subject_id,
+            subject_integrity_fingerprint=subject.subject_integrity_fingerprint,
+            acquisition_request_id=lineage.acquisition_request_id,
+            gap_id=lineage.gap_id,
+            strategy_id=lineage.strategy_id,
             provider_id=provider_id,
             outcome=self.outcome,
             reason_code=CapabilityQualificationReasonCode.NONE,
@@ -347,9 +356,7 @@ def test_blocked_discovery_not_capability_gap() -> None:
     discovery = _StaticDiscovery(completion)
     coordinator, bundle, _, _, _ = _build_fulfillment(discovery)
     result = coordinator.fulfill(_fulfillment_request())
-    assert (
-        result.disposition is WorkerCapabilityFulfillmentDisposition.DISCOVERY_BLOCKED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.DISCOVERY_BLOCKED
     assert result.capability_gap is None
     assert bundle.strategy.calls == 0
     assert completion.outcome is DiscoveryCompletionOutcome.BLOCKED
@@ -386,10 +393,7 @@ def test_realization_required_then_direct_reuse_no_generic_acquisition() -> None
     assert bundle.strategy.calls == 0
     assert qual.calls == 0
     assert execution.calls == 1
-    assert (
-        result.disposition
-        is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
     assert (
         result.recovery_outcome is not None
         and result.recovery_outcome.phase is WorkerCapabilityRecoveryPhase.DIRECT_REUSE
@@ -414,10 +418,7 @@ def test_qualification_fail_blocks_execution() -> None:
     result = coordinator.fulfill(_fulfillment_request())
     assert bundle.strategy.calls == 1
     assert qual.calls == 1
-    assert (
-        result.disposition
-        is WorkerCapabilityFulfillmentDisposition.QUALIFICATION_FAILED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.QUALIFICATION_FAILED
 
 
 def test_direct_reuse_skips_acquisition() -> None:
@@ -442,10 +443,7 @@ def test_direct_reuse_skips_acquisition() -> None:
     result = coordinator.fulfill(_fulfillment_request())
     assert bundle.strategy.calls == 0
     assert reuse.calls == 1
-    assert (
-        result.disposition
-        is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
     assert (
         result.recovery_outcome is not None
         and result.recovery_outcome.phase is WorkerCapabilityRecoveryPhase.DIRECT_REUSE
@@ -461,9 +459,7 @@ def test_fulfillment_coordinator_static_gate_no_runtime_execution_imports() -> N
             assert not node.module.startswith("intergrax.marketplace")
 
 
-def test_fulfillment_coordinator_contract_abstraction_no_concrete_recovery_resume() -> (
-    None
-):
+def test_fulfillment_coordinator_contract_abstraction_no_concrete_recovery_resume() -> None:
     tree = ast.parse(_FULFILLMENT_COORDINATOR_PATH.read_text(encoding="utf-8"))
     imported: list[str] = []
     for node in ast.walk(tree):
@@ -475,9 +471,7 @@ def test_fulfillment_coordinator_contract_abstraction_no_concrete_recovery_resum
 
 
 def test_public_fulfillment_request_has_no_post_realization_retry() -> None:
-    fields = {
-        field.name for field in dataclasses.fields(WorkerCapabilityFulfillmentRequest)
-    }
+    fields = {field.name for field in dataclasses.fields(WorkerCapabilityFulfillmentRequest)}
     assert "post_realization_retry" not in fields
 
 
@@ -500,10 +494,7 @@ def test_realization_success_but_not_visible_fail_closed() -> None:
     assert real.calls == 1
     assert bundle.strategy.calls == 0
     assert discovery.calls == 2
-    assert (
-        result.disposition
-        is WorkerCapabilityFulfillmentDisposition.REALIZATION_NOT_VISIBLE
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.REALIZATION_NOT_VISIBLE
 
 
 def test_realization_blocked_no_acquisition_no_execution() -> None:
@@ -535,9 +526,7 @@ def test_realization_blocked_no_acquisition_no_execution() -> None:
     assert real.calls == 1
     assert bundle.strategy.calls == 0
     assert execution.calls == 0
-    assert (
-        result.disposition is WorkerCapabilityFulfillmentDisposition.DISCOVERY_BLOCKED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.DISCOVERY_BLOCKED
 
 
 def test_direct_reuse_production_adapter_binding_and_execution() -> None:
@@ -579,10 +568,7 @@ def test_direct_reuse_production_adapter_binding_and_execution() -> None:
             fromlist=["WorkerHostAvailableCapabilityExecutionRequest"],
         ).WorkerHostAvailableCapabilityExecutionRequest,
     )
-    assert (
-        result.disposition
-        is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
-    )
+    assert result.disposition is WorkerCapabilityFulfillmentDisposition.EXECUTION_DISPATCHED
     assert result.execution_result is not None
     assert result.execution_result.execution_id is not None
 
@@ -635,9 +621,7 @@ async def test_worker_recovery_orchestration_uses_fulfillment_port() -> None:
     )
     service, _ = _harness()
     service._recovery_capability_fulfillment = recovery_fulfillment
-    service._recovery_capability_fulfillment_request_builder = (
-        _StaticFulfillmentRequestBuilder(_fulfillment_request())
-    )
+    service._recovery_capability_fulfillment_request_builder = _StaticFulfillmentRequestBuilder(_fulfillment_request())
     orch_request = _orchestration_request(
         decision=__import__(
             "tests.unit.autonomous_work.test_worker_recovery_orchestration",
