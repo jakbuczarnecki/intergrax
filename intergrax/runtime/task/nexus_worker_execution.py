@@ -289,7 +289,7 @@ def make_nexus_task_worker_handler(
                 ),
             )
 
-    # Nexus runs reach external systems only through tools, which RuntimeToolInvoker executes.
+    # Nexus runs reach external systems only through tools, which the canonical tool invoker executes.
     mark_background_task_declares_external_side_effects(handler)
     return mark_background_task_external_effects_via_runtime_tool_invoker(handler)
 
