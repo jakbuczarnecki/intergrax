@@ -3,7 +3,7 @@
 
 """Deterministic build and Ed25519 signing of the reference agent packages (W-09 / EX-D1-02).
 
-Builds and signs only. It writes no installation or trust records and enables no refusal.
+Builds and signs only; ``reference_package_install`` writes the installation records.
 The publisher private key is read from an Operator file outside the repository.
 """
 
@@ -37,6 +37,7 @@ from intergrax.agent_distribution.package_attestation import (
     AgentPackageAttestationVerificationRequest,
 )
 from intergrax.agent_distribution.trust import AgentTrustAttestationMaterial
+from intergrax.core.distribution import normalize_distribution_package_name
 
 # (logical agent id of a reference roster entry, source directory under agents/)
 REFERENCE_PACKAGE_SOURCES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -89,21 +90,41 @@ def build_reference_package(repo_root: Path, logical_agent_id: str, source_dir: 
         raise ReferencePackageReleaseError(f"agent source has no pyproject.toml: {source}")
     version = str(tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]["version"])
 
+    distribution_package_id = normalize_distribution_package_name(f"pkg-{logical_agent_id}")
+    entries: list[tuple[str, bytes]] = [("PACKAGE-ID", f"{distribution_package_id}\n".encode("ascii"))]
+    entries.extend(
+        (f"{source_dir}/{name}", path.read_bytes().replace(b"\r\n", b"\n")) for name, path in _packaged_files(source)
+    )
+
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
-        for name, path in _packaged_files(source):
-            info = zipfile.ZipInfo(f"{source_dir}/{name}", date_time=_ZIP_EPOCH)
+        # PACKAGE-ID keeps two packages built from one source directory distinct artifacts.
+        for name, content in entries:
+            info = zipfile.ZipInfo(name, date_time=_ZIP_EPOCH)
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, path.read_bytes().replace(b"\r\n", b"\n"))
+            archive.writestr(info, content)
     artifact = buffer.getvalue()
 
     identity = AgentPackageIdentity(
-        distribution_package_id=f"pkg-{logical_agent_id}",
+        distribution_package_id=distribution_package_id,
         package_version=version,
         package_digest=f"sha256:{hashlib.sha256(artifact).hexdigest()}",
     )
     return BuiltReferencePackage(logical_agent_id=logical_agent_id, identity=identity, artifact=artifact)
+
+
+def build_reference_host_packages(application: str, repo_root: Path) -> dict[str, BuiltReferencePackage]:
+    """Build (unsigned) every package of one reference host, keyed by logical agent id."""
+    return {
+        logical_agent_id: build_reference_package(repo_root, logical_agent_id, source_dir)
+        for logical_agent_id, source_dir in REFERENCE_PACKAGE_SOURCES[application]
+    }
+
+
+def reference_installation_id(application_environment_id: str, identity: AgentPackageIdentity) -> str:
+    """Installation id shared by the reference roster and the installer; changes with the bytes."""
+    return f"ref-inst:{application_environment_id}:{identity.distribution_package_id}:{identity.package_digest[7:23]}"
 
 
 def load_publisher_private_key(key_file: Path, *, repo_root: Path) -> Ed25519PrivateKey:
