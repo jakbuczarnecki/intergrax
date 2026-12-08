@@ -4,7 +4,7 @@
 
 | Claim | Meaning |
 |-------|---------|
-| **Ready for operator/agent use** | W2–W7 technical baseline on `development`; `igx_gov doctor` green and the required checks green on the PR (three on `development`); hooks documented. |
+| **Ready for operator/agent use** | W2–W7 technical baseline on `development`; `igx_gov doctor` green and the merge guard's required checks green on the PR (three for `development`); hooks documented. |
 | **DCP program certified** | Requires independent G6 PASS + operator signoff; `global_certification.dcp_program_certified` stays **false** until then. |
 
 Implementers MUST NOT set `g6_independent_audit_pass` or `dcp_program_certified` true. GOV-08 may read `ready_for_audit` while certification flags remain false.
