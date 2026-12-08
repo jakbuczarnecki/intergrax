@@ -6,9 +6,14 @@ from __future__ import annotations
 
 import pytest
 from intergrax.applications._shared.modality_production_resolver import resolve_live_vision_profile
-from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.base import IntegrationConfigurationError, LabSelectorOptIn
 from intergrax.model_inference.adapters.stub_vision import StubVisionInferenceAdapter
-from intergrax.model_inference.registry import VisionProfile, VisionProvider, vision_profile_from_env
+from intergrax.model_inference.registry import (
+    VisionAdapterRegistry,
+    VisionProfile,
+    VisionProvider,
+    vision_profile_from_env,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -39,3 +44,18 @@ def test_lab_stub_is_the_explicit_enablement() -> None:
     profile = VisionProfile.lab_stub()
     assert profile.provider is VisionProvider.STUB
     assert isinstance(profile.create_adapter(), StubVisionInferenceAdapter)
+
+
+@pytest.mark.parametrize(
+    "lab_opt_in",
+    (None, LabSelectorOptIn(selector="opencv", reason="opt-in for another selector")),
+)
+def test_registry_refuses_stub_without_matching_opt_in(lab_opt_in: LabSelectorOptIn | None) -> None:
+    with pytest.raises(IntegrationConfigurationError, match="laboratory-only"):
+        VisionAdapterRegistry.create(VisionProvider.STUB, lab_opt_in=lab_opt_in)
+
+
+def test_registry_creates_stub_with_matching_opt_in() -> None:
+    opt_in = LabSelectorOptIn(selector=VisionProvider.STUB.value, reason="unit test")
+    adapter = VisionAdapterRegistry.create(" STUB ", lab_opt_in=opt_in)
+    assert isinstance(adapter, StubVisionInferenceAdapter)
