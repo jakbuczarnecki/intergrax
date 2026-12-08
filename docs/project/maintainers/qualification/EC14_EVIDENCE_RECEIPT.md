@@ -64,3 +64,5 @@ Findings with impact `BLOCKS` or severity `BLOCKER`/`HIGH`, and known-red rows, 
 ## Observation outside the register
 
 `run_beta_adapter_soak` (`intergrax/rag/vectorstore/soak/prod_slo.py`) soaks the in-memory harness store when the adapter factory raises or returns no writable store, and reports `passed`. A beta promotion readiness can therefore be positive without the adapter having run. Behaviour is unchanged here (existing tests require the fallback). Owner: `EBH-2G` / RAG vector store.
+
+Follow-up fix: the fallback is removed. A factory that raises, returns the injected harness store, or returns no writable store now yields `passed=False` with a `not_run:*` reason. All three beta factories had raised on the `vector_store=` injection (so their earlier passes never ran the adapter); the soak now injects the harness as the adapter inner store (`store=`).

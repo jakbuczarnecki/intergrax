@@ -37,3 +37,49 @@ uv run pytest applications/research_application/tests -q
 - `INTERGRAX_INBOUND_VERIFIER` with the selected verifier's settings (required under STRICT).
 - A deployed roster covering every enabled manifest agent (a partial roster is refused).
 - Memory admission evidence on the process composition (required; the reference runner runs the built-in SQLite proofs).
+
+## Reference package trust: Operator steps (LKW and Research)
+
+Status: build, sign and install are available; no host calls the installer and the strict refusal is
+not enabled, so both reference hosts boot without Operator inputs.
+
+1. Generate the publisher key outside the repository (unencrypted PEM; restrict file access):
+
+   `openssl genpkey -algorithm ed25519 -out <secure-dir>/publisher.pem`
+
+2. Write the public key file `<secure-dir>/publisher.pub`, containing the base64 of the raw
+   32-byte public key. The raw key is the last 32 bytes of the DER public key:
+
+   `openssl pkey -in <secure-dir>/publisher.pem -pubout -outform DER -out <secure-dir>/publisher.der`
+
+   `uv run python -c "import base64,pathlib,sys; pathlib.Path(sys.argv[2]).write_bytes(base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()[-32:]))" <secure-dir>/publisher.der <secure-dir>/publisher.pub`
+
+3. Build and sign from the repository root, once with `--application research` and once with `lkw`:
+
+   `uv run python -m intergrax.applications._shared.reference_package_release --application research --output-dir <release-dir> --private-key-file <secure-dir>/publisher.pem --public-key-file <secure-dir>/publisher.pub --publisher-id <publisher-id> --key-id <key-id>`
+
+The output is one zip per roster agent plus `<application>-release.json` (package identity with the
+byte digest, and the signed attestation). The private key is read only from the given file path.
+
+### Install and enable refusal
+
+`reference_package_install.install_reference_packages` writes installation and trust records through
+the admin service. The host passes the real agent contracts (keyed by logical agent id) to both the
+installer and `ReferencePackageMetadataProvider`; they become the declared contracts and the
+digest-pinned contract authority. Admission refuses a roster entry whose package digest differs from
+its installation record. Before `require_composed_trust_admission` can be turned on for the reference
+launcher, the Operator must supply:
+
+1. The signed release directory and the pinned publisher public key (publisher id, key id).
+2. A qualification per package for its exact digest, with its own evidence. A signature is not a
+   qualification. The default trust policy requires `production_qualified`; nothing in the
+   repository produces that evidence.
+3. A non-lab trust composition: policy, revocation state source, evaluation clock, evidence trail.
+4. A host that composes the admin service from them and installs before deploy, with durable
+   installation stores (process-local stores are empty after every restart).
+5. An install grant: the reference production control-plane policy allows only revision admit and
+   activate, so `agent_distribution.install_agent` is denied until the Operator adds that rule or
+   installs through another authorized principal.
+
+Changed agent sources give a new digest and installation id, so they need a new release,
+qualification and upgrade of the slot.

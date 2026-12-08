@@ -338,6 +338,20 @@ WAVE_DIFF_FULL_IMPACT_PREFIXES: tuple[str, ...] = (
     "intergrax/runtime/policy/runtime_policy_engine.py",
     # Slice 9 (T-IGX-216-A): exact file that entered the PDC wave diff through evaluation asset admission.
     "intergrax/runtime/adaptive/governance_pipeline.py",
+    # Slice 10 (mandate M-003): later wave-diff residuals - exact files only, no package prefix and no narrowed ids.
+    "intergrax/cli/doctor.py",
+    "intergrax/proof_data/descriptor.py",
+    "intergrax/runtime/adaptive/profile_mutation_store.py",
+    "intergrax/runtime/adaptive/profile_orchestration_resolver.py",
+    "intergrax/runtime/adaptive/profile_pointer_store.py",
+    "intergrax/runtime/governance/continuity_providers/errors.py",
+    "intergrax/runtime/governance/policy_actions.py",
+    "intergrax/runtime/governance/post_run_governance_binding.py",
+    "intergrax/runtime/hooks/hook_context.py",
+    "intergrax/runtime/policy/pre_model_policy_evaluation.py",
+    "intergrax/runtime/policy/pre_output_policy_bridge.py",
+    "intergrax/runtime/prediction/context/predictive_context_aggregator.py",
+    "intergrax/utils/attribute_access.py",
 )
 
 

@@ -51,7 +51,10 @@ from local_workspace_application.tests.background_ingest.test_background_ingest_
 from local_workspace_application.tests.background_ingest.test_background_ingest_worker_handler import (
     _KV,
 )
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (
+    LKW_TEST_HOST_TENANT_ID,
+    lkw_strict_host,  # noqa: F401
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
@@ -113,7 +116,7 @@ async def test_background_worker_handler_invokes_execution_facade_once(
 ) -> None:
     projection = _activated_projection(monkeypatch)
     wiring, handler = _build_worker_handler(monkeypatch, projection)
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-facade-1")
     facade_calls = 0
     original_execute = ExecutionFacade.execute
@@ -156,7 +159,7 @@ async def test_background_identity_propagates_to_strategy_router(
 ) -> None:
     projection = _activated_projection(monkeypatch)
     _, handler = _build_worker_handler(monkeypatch, projection)
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-router-1")
     caller_execution_id = mint_execution_id()
     observed: dict[str, object] = {}
@@ -207,7 +210,7 @@ def test_runtime_task_preserves_background_task_id(
     projection = _activated_projection(monkeypatch)
     wiring, handler = _build_worker_handler(monkeypatch, projection)
     captured_task_ids: list[str] = []
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-task-id-1")
 
     async def _capture_delegate_execute(self, request):
@@ -245,7 +248,7 @@ def test_redelivery_preserves_task_and_run_with_new_attempt_and_execution(
 ) -> None:
     projection = _activated_projection(monkeypatch)
     _, handler = _build_worker_handler(monkeypatch, projection)
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     transport_task_id = "transport-redelivery-p2b"
     persistence = KvBackgroundExecutionIdentityPersistence(_KV())
     transport_ref = BackgroundTransportExecutionRef(
@@ -319,7 +322,7 @@ def test_canonical_run_id_not_broker_run_id(
 ) -> None:
     projection = _activated_projection(monkeypatch)
     _, handler = _build_worker_handler(monkeypatch, projection)
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-broker-leak")
     broker_run_id = "lkw.background_ingest.v1:definitely-not-canonical"
     assert broker_run_id != str(identity.run_id)
@@ -358,7 +361,7 @@ def test_canonical_run_id_not_broker_run_id(
 def test_tenant_mismatch_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     projection = _activated_projection(monkeypatch)
     _, handler = _build_worker_handler(monkeypatch, projection)
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-tenant-mismatch")
 
     result = handler(
@@ -381,7 +384,7 @@ async def test_background_index_does_not_root_call_nexus_handle_task(
     projection = _activated_projection(monkeypatch)
     wiring, handler = _build_worker_handler(monkeypatch, projection)
     wiring.runtime._internal_composition._orchestration_backend.handle_task  # noqa: SLF001 = AsyncMock()  # type: ignore[method-assign]
-    job = _sample_job()
+    job = _sample_job(tenant_id=LKW_TEST_HOST_TENANT_ID)
     identity = _bootstrap_identity(tenant_id=job.tenant_id, transport_task_id="transport-no-nexus")
 
     with patch(
