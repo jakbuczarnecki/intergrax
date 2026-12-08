@@ -109,7 +109,7 @@ class _MaterializedFromLoad:
         if checkpoint is None:
             return None
         return MaterializedDecisionCheckpoint(
-            key=key,
+            key=checkpoint.finalization.key,
             checkpoint=checkpoint,
             snapshot_revision=1,
         )
@@ -454,6 +454,7 @@ async def test_load_rejects_invalid_checkpoint_from_storage() -> None:
     )
 
     class CorruptingDecisionCheckpointPersistence(
+        _MaterializedFromLoad,
         DecisionCheckpointPersistence[ProbeCheckpointPayload],
     ):
         __slots__ = ("_corrupt_checkpoint", "load_calls")
