@@ -14,17 +14,27 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import token_bytes, token_hex
 from types import ModuleType
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import declarative_tool_wiring, harness_host_runtime
 from intergrax.applications._shared.fastapi_lifespan import apply_lifespans
+from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
 from intergrax.contracts.execution_continuation import ExecutionContinuationError
 from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
 
-from local_workspace_application.host import factory
+from local_workspace_application.host import (
+    background_worker_constructor,
+    background_worker_factory,
+    background_worker_main,
+    factory,
+)
+from local_workspace_application.host.background_worker_constructor import BlockingBackgroundWorker
 from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
 )
@@ -188,3 +198,33 @@ def test_continuation_initialization_never_overwrites_and_files_are_per_process(
     monkeypatch.setenv("LOCAL_WORKSPACE_WORKER_CONTINUATION_STATE_FILE", shared)
     with pytest.raises(LocalWorkspaceContinuationStateError, match="state_file_shared"):
         initialize_continuation_state(["worker"])
+
+
+def test_failed_worker_start_leaves_no_thread_and_frees_the_continuation_file(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(
+        "LOCAL_WORKSPACE_WORKER_CONTINUATION_STATE_FILE",
+        str(strict_configuration / "continuation" / "worker.json"),
+    )
+    assert initialize_continuation_state(["worker"]) == 0
+    worker = MagicMock(spec=BlockingBackgroundWorker)
+    worker.start = MagicMock(side_effect=RuntimeError("worker start failed"))
+    # Only the external transport is replaced; the wiring runtime is the real one.
+    monkeypatch.setattr(background_worker_main, "local_workspace_message_bus_enabled", lambda: True)
+    monkeypatch.setattr(
+        background_worker_factory,
+        "resolve_host_queue_execution_dependencies",
+        lambda *a, **k: HostQueueExecutionDependencies(
+            kv_store=MagicMock(spec=DistributedKVStore),
+            causal_evidence_persistence=MagicMock(spec=CausalEvidencePersistence),
+        ),
+    )
+    monkeypatch.setattr(background_worker_constructor, "create_kafka_worker", lambda *a, **k: worker)
+    before = _admission_threads()
+
+    for _attempt in range(2):
+        with pytest.raises(RuntimeError, match="worker start failed"):
+            background_worker_main.main()
+
+    assert _admission_threads() <= before

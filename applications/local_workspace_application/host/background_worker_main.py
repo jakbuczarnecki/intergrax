@@ -39,6 +39,9 @@ from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
 from intergrax.applications._shared.roster_agent_contract_authority import ContractAuthority
+from intergrax.applications._shared.startup_resource_release import (
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.hosting import (
@@ -244,6 +247,7 @@ async def _run_guarded_worker_bootstrap(
     return wiring
 
 
+@releases_resources_on_startup_failure
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if not local_workspace_message_bus_enabled():
