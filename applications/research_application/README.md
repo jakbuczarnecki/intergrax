@@ -27,3 +27,13 @@ applications/research_application/docker/build-docker.sh
 ```bash
 uv run pytest applications/research_application/tests -q
 ```
+
+## STRICT host configuration
+
+- `RESEARCH_HOST_TENANT_ID` (required).
+- `RESEARCH_VECTOR_STORE`: `inmemory` (default, beta, refused under STRICT), `chroma` or `qdrant`.
+- A durable execution continuation store on the process composition (required); the reference runner opens `RESEARCH_CONTINUATION_STATE_FILE`.
+- `RESEARCH_OBSERVABILITY_OTLP_ENDPOINT` (required under STRICT for OTLP export).
+- `INTERGRAX_INBOUND_VERIFIER` with the selected verifier's settings (required under STRICT).
+- A deployed roster covering every enabled manifest agent (a partial roster is refused).
+- Memory admission evidence on the process composition (required; the reference runner runs the built-in SQLite proofs).
