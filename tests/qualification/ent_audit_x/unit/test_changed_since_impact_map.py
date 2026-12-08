@@ -124,3 +124,35 @@ def test_digests_rule_selects_the_six_family_checks() -> None:
     ids = check_ids_for_changed_path("intergrax/platform/enterprise_audit/digests.py", load_default_impact_map())
     family_checks = {f"ENT-A-{family}-01" for family in ("AUD", "CTL", "DEBT", "FRZ", "HRN", "TRC")}
     assert sorted((family_checks | {"ENT-A-INV-02"}) - ids) == []
+
+
+_SLICE_12_MODULES = (
+    "agents/dispute_analyst/tests/test_dispute_analyst_agent.py",
+    "agents/dispute_intake/tests/test_dispute_intake_agent.py",
+    "agents/dispute_scenario/tests/test_dispute_scenario_agent.py",
+    "agents/dispute_strategist/tests/test_dispute_strategist_agent.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_handler.py",
+    "intergrax/runtime/codecraft/qualified_capability_execution_wiring.py",
+    "intergrax/runtime/governance/execution_admission_composition.py",
+    "intergrax/runtime/governance/root_execution_authority_admission.py",
+    "intergrax/runtime/kernel/step_kernel.py",
+    "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+    "intergrax/runtime/transport/bootstrap.py",
+)
+
+
+def test_slice_12_modules_select_the_full_manifest() -> None:
+    prefixes = load_default_impact_map()
+    manifest_ids = frozenset(check.check_id for check in load_default_manifest())
+    for path in _SLICE_12_MODULES:
+        assert (REPO_ROOT / path).is_file(), path
+        assert check_ids_for_changed_path(path, prefixes) == manifest_ids, path
+
+
+def test_slice_12_mapping_does_not_widen_to_unlisted_siblings() -> None:
+    """Exact-file rules only: a new module next to a mapped one stays unclassified and is reported."""
+    prefixes = load_default_impact_map()
+    probes = frozenset(f"{path.rsplit('/', 1)[0]}/__slice_12_probe__.py" for path in _SLICE_12_MODULES)
+    for probe in probes:
+        assert not check_ids_for_changed_path(probe, prefixes), probe
+    assert unmapped_fail_closed_paths(probes, prefixes=prefixes, entrypoint_covered=frozenset()) == probes
