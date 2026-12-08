@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
 from local_indexer.local_indexer_agent import LocalIndexerAgent
 from local_search.local_search_agent import LocalSearchAgent
@@ -55,13 +57,28 @@ def build_local_workspace_local_synthesizer_from_context(
     return factory(ctx, binding)
 
 
+def _resolve_host_llm_adapter(
+    ctx: ApplicationBuildContext,
+    environment: ApplicationEnvironmentProfile | None,
+) -> LLMAdapter:
+    """Resolve under the host tenant authority; live model routing fails closed without a tenant."""
+    from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
+
+    from local_workspace_application.host.host_runtime_composition import (
+        resolve_local_workspace_host_tenant_binding,
+    )
+
+    tenant_id = (
+        resolve_local_workspace_host_tenant_binding(ctx.settings).tenant_id if ctx.settings is not None else None
+    )
+    return resolve_llm_adapter(environment, tenant_id=tenant_id)
+
+
 def build_local_workspace_tool_selection_qualifier_from_context(
     ctx: ApplicationBuildContext,
     binding: AgentBinding,
 ) -> ToolSelectionQualifierAgent:
-    from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
-
-    adapter = resolve_llm_adapter(ctx.environment)
+    adapter = _resolve_host_llm_adapter(ctx, ctx.environment)
     _ = binding
     return ToolSelectionQualifierAgent(llm_adapter=adapter)
 
@@ -100,9 +117,7 @@ def build_local_workspace_web_search_qualifier_from_context(
     ctx: ApplicationBuildContext,
     binding: AgentBinding,
 ) -> WebSearchQualifierAgent:
-    from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
-
-    adapter = resolve_llm_adapter(ctx.environment)
+    adapter = _resolve_host_llm_adapter(ctx, ctx.environment)
     _ = binding
     return WebSearchQualifierAgent(
         llm_adapter=adapter,
@@ -127,9 +142,7 @@ def build_local_workspace_model_routing_qualifier_from_context(
             ),
         },
     )
-    from intergrax.applications._shared.llm_resolver import resolve_llm_adapter
-
-    adapter = resolve_llm_adapter(env)
+    adapter = _resolve_host_llm_adapter(ctx, env)
     _ = binding
     return ModelRoutingQualifierAgent(
         llm_adapter=adapter,

@@ -616,6 +616,18 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "SLACK_ASK_TIMEOUT_SECONDS",
             default=cls._field_default("slack_ask_timeout_seconds"),  # type: ignore[arg-type]
         )
+        conversation_thread_memory_max_messages = env.int(
+            "CONVERSATION_THREAD_MEMORY_MAX_MESSAGES",
+            default=cls._field_default("conversation_thread_memory_max_messages"),  # type: ignore[arg-type]
+        )
+        conversation_thread_memory_max_bytes = env.int(
+            "CONVERSATION_THREAD_MEMORY_MAX_BYTES",
+            default=cls._field_default("conversation_thread_memory_max_bytes"),  # type: ignore[arg-type]
+        )
+        conversation_thread_memory_max_age_seconds = env.int(
+            "CONVERSATION_THREAD_MEMORY_MAX_AGE_SECONDS",
+            default=cls._field_default("conversation_thread_memory_max_age_seconds"),  # type: ignore[arg-type]
+        )
         managed_file_max_bytes = env.int(
             "MANAGED_FILE_MAX_BYTES",
             default=cls._field_default("managed_file_max_bytes"),  # type: ignore[arg-type]
@@ -763,6 +775,9 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "slack_ask_base_url": slack_ask_base_url,
             "slack_ask_api_key": slack_ask_api_key,
             "slack_ask_timeout_seconds": slack_ask_timeout_seconds,
+            "conversation_thread_memory_max_messages": conversation_thread_memory_max_messages,
+            "conversation_thread_memory_max_bytes": conversation_thread_memory_max_bytes,
+            "conversation_thread_memory_max_age_seconds": conversation_thread_memory_max_age_seconds,
             "managed_file_max_bytes": managed_file_max_bytes,
             "managed_file_max_batch_files": managed_file_max_batch_files,
             "connected_source_opaque_ref_signing_key": connected_source_opaque_ref_signing_key,

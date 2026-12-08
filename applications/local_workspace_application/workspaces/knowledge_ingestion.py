@@ -350,7 +350,6 @@ def make_knowledge_ingestion_worker_handler(
         idempotency_key: str | None = None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[KnowledgeIngestionWorkerOutput]:
-        _ = idempotency_key
         try:
             job = decode_knowledge_ingestion_job(payload)
             if execution_identity.tenant_id != tenant_id or job.tenant_id != tenant_id:
@@ -368,6 +367,12 @@ def make_knowledge_ingestion_worker_handler(
                 payload_run_id=job.operation_id,
                 execution_identity=execution_identity,
             )
+            # The delivery envelope binds the payload to its operation through the idempotency key.
+            if idempotency_key != knowledge_ingestion_idempotency_key(job):
+                return ToolExecutionResult.fail(
+                    "knowledge_ingestion_operation_mismatch",
+                    "knowledge_ingestion_operation_mismatch",
+                )
             coro = ingestion_service.run_operation(
                 tenant_id=job.tenant_id,
                 operation_id=job.operation_id,

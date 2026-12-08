@@ -17,6 +17,7 @@ from local_workspace_application.host.factory import create_local_workspace_back
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
+    allow_client_named_tenants,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -66,6 +67,7 @@ def api_client(
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
+    allow_client_named_tenants(app)
     with TestClient(app) as client:
         yield client, store, workspace_root
 
