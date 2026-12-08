@@ -15,6 +15,7 @@ from intergrax.queueing.worker.registry import (
     TaskExecutionRegistry,
     mark_background_task_without_external_side_effects,
 )
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.tools.execution_models import ToolExecutionResult
 from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueInput
 from pydantic import BaseModel, Field
@@ -344,19 +345,26 @@ def make_knowledge_ingestion_worker_handler(
         run_id: str,
         payload: bytes,
         idempotency_key: str | None = None,
+        execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[KnowledgeIngestionWorkerOutput]:
-        _ = idempotency_key
         try:
             job = decode_knowledge_ingestion_job(payload)
-            if job.tenant_id != tenant_id:
+            if job.tenant_id != tenant_id or execution_identity.tenant_id != tenant_id:
                 return ToolExecutionResult.fail(
                     "knowledge_ingestion_tenant_mismatch",
                     "knowledge_ingestion_tenant_mismatch",
                 )
-            if run_id != job.operation_id:
+            # ``run_id`` is the platform-minted execution run, not the domain operation.
+            if run_id != str(execution_identity.run_id):
                 return ToolExecutionResult.fail(
                     "knowledge_ingestion_run_id_mismatch",
                     "knowledge_ingestion_run_id_mismatch",
+                )
+            # The delivery envelope binds the payload to its operation through the idempotency key.
+            if idempotency_key != knowledge_ingestion_idempotency_key(job):
+                return ToolExecutionResult.fail(
+                    "knowledge_ingestion_operation_mismatch",
+                    "knowledge_ingestion_operation_mismatch",
                 )
             coro = ingestion_service.run_operation(
                 tenant_id=job.tenant_id,

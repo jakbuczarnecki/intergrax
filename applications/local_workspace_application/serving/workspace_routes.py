@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,6 +22,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from intergrax.applications._shared.fastapi_lifespan import apply_lifespans
 from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
@@ -935,11 +939,9 @@ def mount_managed_workspace_routes(
     )
 
     if owns_runtime:
-
-        @app.on_event("startup")
-        async def _start_managed_workspace_sync_runtime() -> None:
-            import asyncio
-
+        # A lifespan, not ``on_event``: an app built with its own ``lifespan`` silently ignores event handlers.
+        @asynccontextmanager
+        async def _managed_workspace_sync_runtime_lifespan(_app: FastAPI) -> AsyncIterator[None]:
             sync_runtime.bind_main_loop(asyncio.get_running_loop())
             try:
                 sync_runtime.start()
@@ -966,20 +968,22 @@ def mount_managed_workspace_routes(
                     healthy=True,
                     detail="running",
                 )
-
-        @app.on_event("shutdown")
-        async def _stop_managed_workspace_sync_runtime() -> None:
             try:
-                sync_runtime.stop()
+                yield
             finally:
-                if host_lifecycle is not None:
-                    host_lifecycle.update_component(
-                        "sync_runtime",
-                        healthy=False,
-                        detail="stopped",
-                    )
-                if owns_repository:
-                    repository.document_store.close()
+                try:
+                    sync_runtime.stop()
+                finally:
+                    if host_lifecycle is not None:
+                        host_lifecycle.update_component(
+                            "sync_runtime",
+                            healthy=False,
+                            detail="stopped",
+                        )
+                    if owns_repository:
+                        repository.document_store.close()
+
+        apply_lifespans(app, _managed_workspace_sync_runtime_lifespan)
 
     if ask_service is None:
         ask_service = WorkspaceAskService(
