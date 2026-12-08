@@ -3,12 +3,14 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
 import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
 
+from intergrax.integrations.contracts.base import IntegrationDependencyError
+from intergrax.knowledge.contracts.validation import require_non_empty_str
 from intergrax.rag.vectorstore.config.vector_config import Metric
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     MetadataFilter,
@@ -26,8 +28,7 @@ from intergrax.rag.vectorstore.providers.native_provider_boundary import (
     validate_records,
     validate_scope,
 )
-from intergrax.integrations.contracts.base import IntegrationDependencyError
-from intergrax.knowledge.contracts.validation import require_non_empty_str
+from intergrax.utils import attribute_access
 
 try:
     from qdrant_client.http.exceptions import (
@@ -42,20 +43,22 @@ try:
     from qdrant_client import QdrantClient
     from qdrant_client.http.models import (
         Distance,
-        VectorParams,
-        PointStruct,
-        Filter as QFilter,
-        PointIdsList,
         FilterSelector,
         HasIdCondition,
         IsNullCondition,
+        PointIdsList,
+        PointStruct,
+        VectorParams,
+    )
+    from qdrant_client.http.models import (
+        Filter as QFilter,
     )
 except ImportError:
     QdrantClient = None  # type: ignore
-    Distance = None      # type: ignore
+    Distance = None  # type: ignore
     VectorParams = None  # type: ignore
-    PointStruct = None   # type: ignore
-    QFilter = None       # type: ignore
+    PointStruct = None  # type: ignore
+    QFilter = None  # type: ignore
     PointIdsList = None  # type: ignore
     FilterSelector = None  # type: ignore
     HasIdCondition = None  # type: ignore
@@ -67,8 +70,10 @@ try:
         FusionQuery,
         Prefetch,
         SparseIndexParams,
-        SparseVector as QdrantSparseVector,
         SparseVectorParams,
+    )
+    from qdrant_client.http.models import (
+        SparseVector as QdrantSparseVector,
     )
 except ImportError:
     Fusion = None  # type: ignore
@@ -86,9 +91,7 @@ _LOGICAL_ID_METADATA_KEY = "logical_id"
 
 
 def _unwrap_qdrant_exception(exc: BaseException) -> BaseException:
-    if ResponseHandlingException is not None and isinstance(
-        exc, ResponseHandlingException
-    ):
+    if ResponseHandlingException is not None and isinstance(exc, ResponseHandlingException):
         return exc.source
     return exc
 
@@ -115,7 +118,7 @@ def _normalize_point_id(raw_id: str) -> str | int:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, raw_id))
 
 
-def _logical_vector_id(payload: Dict[str, Any]) -> str:
+def _logical_vector_id(payload: dict[str, Any]) -> str:
     """Read the portable logical ID; never expose a Qdrant point ID."""
     try:
         return require_non_empty_str(
@@ -123,10 +126,7 @@ def _logical_vector_id(payload: Dict[str, Any]) -> str:
             field_name=_LOGICAL_ID_METADATA_KEY,
         )
     except (TypeError, ValueError) as exc:
-        raise VectorStoreContractError(
-            "qdrant point is missing a valid logical vector ID"
-        ) from exc
-
+        raise VectorStoreContractError("qdrant point is missing a valid logical vector ID") from exc
 
 
 @dataclass(frozen=True)
@@ -143,10 +143,9 @@ class QdrantConfig:
     batch_size: int = 256
     metric: Metric = "cosine"
 
-    qdrant_url: Optional[str] = None
-    qdrant_api_key: Optional[str] = None
+    qdrant_url: str | None = None
+    qdrant_api_key: str | None = None
     enable_sparse_vectors: bool = False
-
 
 
 class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
@@ -155,14 +154,14 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
     No behavioral changes.
     """
 
-    def __init__(self, cfg: QdrantConfig, *, sparse_encoder: Optional[SparseEncoder] = None) -> None:
+    def __init__(self, cfg: QdrantConfig, *, sparse_encoder: SparseEncoder | None = None) -> None:
         LexicalHybridSupport.__init__(self)
         self.cfg = cfg
         self.collection_name = f"{cfg.collection_name}__tenant__{cfg.tenant_id}"
 
         self._client = None
-        self._dim: Optional[int] = None
-        self._payloads: Dict[str, Dict[str, Any]] = {}
+        self._dim: int | None = None
+        self._payloads: dict[str, dict[str, Any]] = {}
         self._sparse_enabled = bool(cfg.enable_sparse_vectors)
         self._sparse_encoder = sparse_encoder or resolve_sparse_encoder()
 
@@ -290,11 +289,11 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         except Exception as exc:
             _raise_qdrant_provider_failure(exc, operation="create_collection")
 
-    def _qdrant_filter(self, where: Optional[Dict[str, Any]]) -> Optional[QFilter]:  # type: ignore
+    def _qdrant_filter(self, where: dict[str, Any] | None) -> QFilter | None:  # type: ignore
         """Equality-only helper for scroll/search paths that use plain dicts."""
         if not where or QFilter is None:
             return None
-        must: List[Dict[str, Any]] = []
+        must: list[dict[str, Any]] = []
         for k, v in where.items():
             must.append({"key": k, "match": {"value": v}})
         return QFilter(**{"must": must})
@@ -302,10 +301,10 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
     def _qdrant_filter_from_metadata(
         self,
         metadata_filter: MetadataFilter,
-    ) -> Optional[QFilter]:  # type: ignore
+    ) -> QFilter | None:  # type: ignore
         if QFilter is None:
             return None
-        must: List[Dict[str, Any]] = []
+        must: list[dict[str, Any]] = []
         for key, value in metadata_filter.conditions.items():
             must.append({"key": key, "match": {"value": value}})
         for condition in metadata_filter.membership:
@@ -318,13 +317,12 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         if not must:
             return None
         return QFilter(**{"must": must})
-    
 
     def _upsert_qdrant(
         self,
         ids: Sequence[str],
         embeddings: Sequence[Sequence[float]],
-        metadatas: Sequence[Dict[str, Any]],
+        metadatas: Sequence[dict[str, Any]],
     ) -> None:
         self._ensure_qdrant_collection()
         points = []
@@ -359,7 +357,6 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 )
         self._client.upsert(collection_name=self.collection_name, points=points)
 
-
     def add_records(
         self,
         records: Sequence[VectorStoreRecord],
@@ -393,7 +390,6 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 self._payloads[str(doc_id)] = dict(meta)
                 self._index_lexical(str(doc_id), str(meta.get("text", "")))
         return ids_list
-    
 
     def query(
         self,
@@ -401,14 +397,17 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter] = None,
+        metadata_filter: MetadataFilter | None = None,
         include_embeddings: bool = False,
-    ) -> List[VectorStoreHit]:
+    ) -> list[VectorStoreHit]:
         if QFilter is None:
             raise RuntimeError("Qdrant client is not available.")
 
         vector, limit = validate_query(query_embedding, top_k=top_k)
         validate_scope(scope, tenant_id=self.cfg.tenant_id)
+        # A tenant with nothing ingested has no collection yet; an unreachable server still raises.
+        if not self._collection_exists():
+            return []
         effective_filter = MetadataFilter.for_scope(scope, metadata_filter)
         qfilter = self._qdrant_filter_from_metadata(effective_filter)
         using = _DENSE_VECTOR_NAME if self._sparse_enabled else None
@@ -425,7 +424,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         except Exception as exc:
             _raise_qdrant_provider_failure(exc, operation="query")
 
-        hits: List[VectorStoreHit] = []
+        hits: list[VectorStoreHit] = []
 
         for rank, r in enumerate(results.points):
             payload = r.payload or {}
@@ -440,11 +439,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                     rank=rank,
                     scope=scope,
                     embedding=(
-                        (
-                            list(r.vector.values())
-                            if isinstance(r.vector, dict)
-                            else r.vector
-                        )
+                        (list(r.vector.values()) if isinstance(r.vector, dict) else r.vector)
                         if include_embeddings
                         else None
                     ),
@@ -460,16 +455,11 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter] = None,
+        metadata_filter: MetadataFilter | None = None,
         include_embeddings: bool = False,
         alpha: float = 0.5,
-    ) -> List[VectorStoreHit]:
-        if (
-            self._sparse_enabled
-            and Prefetch is not None
-            and FusionQuery is not None
-            and QdrantSparseVector is not None
-        ):
+    ) -> list[VectorStoreHit]:
+        if self._sparse_enabled and Prefetch is not None and FusionQuery is not None and QdrantSparseVector is not None:
             hits = self._query_qdrant_fusion(
                 query_embedding,
                 query_text,
@@ -497,9 +487,9 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter],
+        metadata_filter: MetadataFilter | None,
         include_embeddings: bool,
-    ) -> List[VectorStoreHit]:
+    ) -> list[VectorStoreHit]:
         assert self._client is not None
         vector, limit = validate_query(query_embedding, top_k=top_k)
         validate_scope(scope, tenant_id=self.cfg.tenant_id)
@@ -534,7 +524,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         except Exception as exc:
             _raise_qdrant_provider_failure(exc, operation="hybrid_query")
 
-        hits: List[VectorStoreHit] = []
+        hits: list[VectorStoreHit] = []
         for rank, r in enumerate(results.points):
             payload = r.payload or {}
             hits.append(
@@ -546,11 +536,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                     rank=rank,
                     scope=scope,
                     embedding=(
-                        (
-                            list(r.vector.values())
-                            if isinstance(r.vector, dict)
-                            else r.vector
-                        )
+                        (list(r.vector.values()) if isinstance(r.vector, dict) else r.vector)
                         if include_embeddings and r.vector
                         else None
                     ),
@@ -564,9 +550,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         validate_scope(scope, tenant_id=self.cfg.tenant_id)
         self._ensure_qdrant_collection()
         point_ids = [_normalize_point_id(str(point_id)) for point_id in ids]
-        qfilter = self._qdrant_filter(
-            dict(MetadataFilter.for_scope(scope, None).conditions)
-        )
+        qfilter = self._qdrant_filter(dict(MetadataFilter.for_scope(scope, None).conditions))
         try:
             if FilterSelector is not None and HasIdCondition is not None and qfilter is not None:
                 qfilter.must.append(HasIdCondition(has_id=point_ids))
@@ -580,13 +564,9 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                     points_selector=PointIdsList(points=point_ids),
                 )
             else:
-                raise VectorStoreContractError(
-                    "qdrant scoped delete is unsupported"
-                )
+                raise VectorStoreContractError("qdrant scoped delete is unsupported")
         except TypeError as exc:
-            raise VectorStoreContractError(
-                "qdrant scoped delete is unsupported"
-            ) from exc
+            raise VectorStoreContractError("qdrant scoped delete is unsupported") from exc
 
     def list_source_record_ids(
         self,
@@ -608,7 +588,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
         if QFilter is None:
             raise RuntimeError("qdrant source record lookup is unavailable")
 
-        effective_where: Dict[str, Any] = {
+        effective_where: dict[str, Any] = {
             "tenant_id": scope.tenant_id,
             "source_id": canonical_source_id,
         }
@@ -626,13 +606,9 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 raise RuntimeError("qdrant null-scope filtering is unavailable")
         else:
             if scope.namespace is None:
-                qfilter.must.append(
-                    IsNullCondition(is_null={"key": "namespace"})
-                )
+                qfilter.must.append(IsNullCondition(is_null={"key": "namespace"}))
             if scope.workspace_id is None:
-                qfilter.must.append(
-                    IsNullCondition(is_null={"key": "workspace_id"})
-                )
+                qfilter.must.append(IsNullCondition(is_null={"key": "workspace_id"}))
 
         ids: list[str] = []
         next_offset: Any = None
@@ -655,15 +631,12 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 break
         return sorted(ids)
 
-
     def count(self, *, scope: VectorStoreScope) -> int:
         validate_scope(scope, tenant_id=self.cfg.tenant_id)
         if not self._collection_exists():
             return 0
         self._ensure_qdrant_collection()
-        qfilter = self._qdrant_filter(
-            dict(MetadataFilter.for_scope(scope, None).conditions)
-        )
+        qfilter = self._qdrant_filter(dict(MetadataFilter.for_scope(scope, None).conditions))
         try:
             c = self._client.count(
                 self.collection_name,
@@ -674,12 +647,12 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
             _raise_qdrant_provider_failure(exc, operation="count")
         return int(attribute_access.optional(c, "count", 0))
 
-    def list_collections(self) -> List[str]:
+    def list_collections(self) -> list[str]:
         return [self.collection_name]
 
-    def list_document_ids(self, *, limit: int = 100, offset: int = 0) -> List[str]:
+    def list_document_ids(self, *, limit: int = 100, offset: int = 0) -> list[str]:
         self._ensure_qdrant_collection()
-        ids: List[str] = []
+        ids: list[str] = []
         next_offset: Any = None
         skipped = 0
         target_offset = max(0, offset)
@@ -706,7 +679,7 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 break
         return ids
 
-    def get_document(self, document_id: str) -> Optional[Dict[str, Any]]:
+    def get_document(self, document_id: str) -> dict[str, Any] | None:
         logical = (document_id or "").strip()
         if not logical:
             return None
@@ -743,19 +716,17 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
     def search_by_metadata(
         self,
         *,
-        conditions: Dict[str, Any],
+        conditions: dict[str, Any],
         limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         effective_where = dict(conditions)
         existing = effective_where.get("tenant_id")
         if existing is not None and existing != self.cfg.tenant_id:
-            raise ValueError(
-                f"Query tenant_id mismatch: expected '{self.cfg.tenant_id}', got '{existing}'."
-            )
+            raise ValueError(f"Query tenant_id mismatch: expected '{self.cfg.tenant_id}', got '{existing}'.")
         effective_where["tenant_id"] = self.cfg.tenant_id
         self._ensure_qdrant_collection()
         qfilter = self._qdrant_filter(effective_where)
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         next_offset: Any = None
         page_limit = max(1, min(128, int(limit)))
         while len(results) < max(1, limit):
@@ -786,14 +757,10 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
                 break
         return results
 
-    def purge_collection(self, *, dry_run: bool = True, tenant_id: str = "") -> Dict[str, Any]:
+    def purge_collection(self, *, dry_run: bool = True, tenant_id: str = "") -> dict[str, Any]:
         if tenant_id and tenant_id != self.cfg.tenant_id:
-            raise ValueError(
-                f"Purge tenant_id mismatch: expected '{self.cfg.tenant_id}', got '{tenant_id}'."
-            )
-        document_count = self.count(
-            scope=VectorStoreScope(tenant_id=self.cfg.tenant_id)
-        )
+            raise ValueError(f"Purge tenant_id mismatch: expected '{self.cfg.tenant_id}', got '{tenant_id}'.")
+        document_count = self.count(scope=VectorStoreScope(tenant_id=self.cfg.tenant_id))
         if dry_run:
             return {
                 "dry_run": True,
@@ -818,4 +785,3 @@ class QdrantVectorStore(LexicalHybridSupport, BaseVectorStore):
             "deleted": deleted or document_count,
             "tenant_id": self.cfg.tenant_id,
         }
-
