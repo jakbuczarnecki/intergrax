@@ -14,6 +14,9 @@ from intergrax.tools.providers.rag.index_lifecycle_service import (
 )
 
 from local_workspace_application.host.environment_profile import build_local_workspace_environment_profile
+from local_workspace_application.host.orchestration_decision_requirement_policy import (
+    default_local_workspace_harness_orchestration_decision_requirement_policy,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.tool_wiring import wire_local_workspace_tools
 from local_workspace_application.manifest import LOCAL_WORKSPACE_APPLICATION_MANIFEST
@@ -55,6 +58,9 @@ def test_factory_runtime_receives_web_url_staging_read_root(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=InMemoryDocumentStore(),
+        orchestration_decision_requirement_policy=(
+            default_local_workspace_harness_orchestration_decision_requirement_policy()
+        ),
     )
     roots = runtime.env_wiring.tool_wiring.wiring_context.read_allowlist_roots
     assert settings.web_url_staging_dir in roots
