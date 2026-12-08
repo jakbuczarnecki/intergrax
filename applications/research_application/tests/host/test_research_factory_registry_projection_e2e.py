@@ -10,14 +10,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.roster_agent_contract_authority import StrictAgentContractAuthorityError
-from testing_support.research_strict_host_test_support import (
-    install_research_strict_environment,
-    serve_research_reference_production,
-)
 
 from research_application.host import main as research_main
 from research_application.host.reference_lifecycle_input import build_research_reference_lifecycle_input
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
+from research_application.tests.research_strict_host_support import (
+    install_research_strict_environment,
+    serve_research_reference_production,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

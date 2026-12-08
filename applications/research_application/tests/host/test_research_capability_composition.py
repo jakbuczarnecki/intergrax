@@ -25,7 +25,6 @@ from intergrax.skills.registry.tool_requirements import (
     resolve_skill_tool_requirements,
 )
 from intergrax.tools.registry.profile import ToolProfile
-from testing_support.research_strict_host_test_support import install_research_strict_environment
 
 from research_application.host.environment_profile import build_research_environment_profile
 from research_application.host.main import _qualify_reference_memory_providers
@@ -35,6 +34,7 @@ from research_application.host.skill_wiring import (
     build_research_skill_profile,
 )
 from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
+from research_application.tests.research_strict_host_support import install_research_strict_environment
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 

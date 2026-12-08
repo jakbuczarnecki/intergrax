@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from testing_support.research_strict_host_test_support import (
+
+from research_application.tests.research_strict_host_support import (
     install_research_strict_environment,
     serve_research_reference_production,
 )

@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.profile import LLMProfile
-from testing_support.research_strict_host_test_support import install_research_strict_environment
 
 from research_application.host.environment_profile import (
     ResearchHostConfigurationError,
@@ -20,6 +19,7 @@ from research_application.host.environment_profile import (
 from research_application.host.factory import create_research_backend_app
 from research_application.host.settings import ResearchBackendSettings
 from research_application.tests.research_ac3_projection import build_research_test_registry_projection
+from research_application.tests.research_strict_host_support import install_research_strict_environment
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
