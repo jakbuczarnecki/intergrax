@@ -638,9 +638,10 @@ def test_run_sdd_publication_gate_rejects_module_origin_mismatch(monkeypatch, tm
 def test_ticket_fast_gate_does_not_resync(
     monkeypatch: pytest.MonkeyPatch, profile: str, failed_step: int | None
 ) -> None:
-    from scripts.governance.igx_gov import sdd, ticket
+    from scripts.governance.igx_gov import sdd, session_ids, ticket
 
     monkeypatch.setattr(sdd, "verify_publication_alignment", lambda *args, **kwargs: (True, {"enrolled": False}))
+    monkeypatch.setattr(session_ids, "check", lambda repo: 0)  # covered by test_publication_readiness
     calls: list[list[str]] = []
 
     def run(command: list[str], *, cwd: Path, check: bool) -> subprocess.CompletedProcess[str]:

@@ -442,6 +442,42 @@ def _discover_root(data: dict) -> Path | None:
     return find_root(None)
 
 
+_MERGE_REQUEST = re.compile(
+    r"waiting:\s*operator merge|operator merge|manual(ly)? merge|merge (it |the pr )?manually|please merge"
+    r"|r\u0119czn\w+ merge|merge r\u0119czn\w+|merge (przez )?operatora|zmerguj",
+    re.IGNORECASE,
+)
+_PR_NUMBER = re.compile(r"(?:\bPR\s*#?|#|/pull/)(\d{2,7})\b")
+
+
+def unready_merge_request(data: dict) -> str | None:
+    """Reason to continue when the final message asks for an Operator merge of a PR the guard never found ready.
+
+    Asked once (``stop_hook_active`` ends it), so a plain mention of a merge cannot trap a session.
+    """
+    if data.get("stop_hook_active"):
+        return None
+    asked = {
+        number
+        for line in _visible_message(data).splitlines()
+        if _MERGE_REQUEST.search(line)
+        for number in _PR_NUMBER.findall(line)
+    }
+    if not asked:
+        return None
+    path = data.get("transcript_path")
+    seen = Path(path).read_text(encoding="utf-8", errors="replace") if isinstance(path, str) and path else ""
+    unready = sorted(n for n in asked if f"OPERATOR MERGE READY: PR #{n} @ " not in seen)
+    if not unready:
+        return None
+    return (
+        f"PR #{', #'.join(unready)}: no 'OPERATOR MERGE READY' from the merge guard in this session, so do not ask "
+        "the Operator to merge. Check CI, fix red checks yourself, get the review, then run igx_gov merge (or "
+        "publish-run if you implemented it) and ask only if it prints that line. If you were not asking for a "
+        "merge, end your turn."
+    )
+
+
 def hook() -> int:
     if os.environ.get("IGX_HOOKS", "").strip().lower() == "off":
         return 0
@@ -450,6 +486,10 @@ def hook() -> int:
         if not isinstance(data, dict):
             return 0
         _note_keys(data)
+        if reason := unready_merge_request(data):
+            return _emit(
+                {"followup_message": reason} if _native_cursor(data) else {"decision": "block", "reason": reason}
+            )
         root = _discover_root(data)
         if root is None:
             return 0
