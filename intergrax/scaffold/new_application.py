@@ -485,6 +485,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
             build_factory_lifespans,
         )
         from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+        from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
         from {pkg}.serving.fastapi_router import mount_{short}_routes
 
 
@@ -547,6 +548,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 app,
                 host_execution=host_execution,
                 registry=runtime.registry,
+                require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
                 prefix=settings.route_prefix,
             )
             if settings.include_task_control:
@@ -781,7 +783,7 @@ def _readme(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec]) -> 
         curl -s http://127.0.0.1:{port}{route_prefix}/agents
         curl -s -X POST http://127.0.0.1:{port}{route_prefix}/run \\
           -H "Content-Type: application/json" \\
-          -d '{{"message":"hello","capability":"{cap}"}}'
+          -d '{{"tenant_id":"local-dev","message":"hello","capability":"{cap}"}}'
         ```
 
         ## MCP (FastMCP)
@@ -834,7 +836,7 @@ def _smoke_test(names: ScaffoldApplicationNames, specs: list[ScaffoldAgentSpec])
             client = TestClient(create_{short}_application())
             response = client.post(
                 f"{{_PREFIX}}/run",
-                json={{"message": "hello", "capability": "{cap}"}},
+                json={{"tenant_id": "local-dev", "message": "hello", "capability": "{cap}"}},
             )
             assert response.status_code == 200
             body = response.json()

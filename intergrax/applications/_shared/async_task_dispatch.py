@@ -121,8 +121,6 @@ async def run_async_task_executor(
 ) -> dict[str, Any]:
     """Enqueue a task through canonical host execution without blocking the caller."""
     store = index or _DEFAULT_INDEX
-    if not isinstance(store, InMemoryAsyncTaskIndex):
-        raise TypeError("canonical async dispatch requires InMemoryAsyncTaskIndex")
     handle = await store.enqueue_task_executor(executor, task)
     return {
         "task_id": handle.task_id,
