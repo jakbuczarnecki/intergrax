@@ -18,6 +18,7 @@ from intergrax.applications._shared.production_process_composition import (
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 
 from legal_application.host.factory import create_legal_backend_app
+from legal_application.host.host_runtime_composition import LegalHostRuntimeComposition
 from legal_application.host.settings import LegalBackendSettings
 from legal_application.host.wiring import build_legal_environment_profile, build_legal_manifest
 
@@ -47,6 +48,9 @@ def create_legal_process_app(
             stores=process_composition.agent_platform_runtime.stores,
         ),
         settings=resolved_settings,
+        host_runtime=LegalHostRuntimeComposition(
+            memory_admission_evidence=process_composition.memory_admission_evidence,
+        ),
     )
 
 

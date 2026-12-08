@@ -53,7 +53,10 @@ from intergrax.runtime.interactions.router import create_interaction_intake_rout
 from intergrax.runtime.task.host_task_execution_run_adapter import HostTaskExecutionRunAdapter
 from starlette.middleware.cors import CORSMiddleware
 
-from legal_application.host.host_runtime_composition import LegalHostRuntimeComposition
+from legal_application.host.host_runtime_composition import (
+    LegalHostRuntimeComposition,
+    resolve_legal_memory_admission_evidence,
+)
 from legal_application.host.orchestration_decision_requirement_policy import (
     resolve_legal_harness_orchestration_decision_requirement_policy,
 )
@@ -118,6 +121,9 @@ def create_legal_backend_app(
             )
         ),
         notification_adapter=host_notification_adapter,
+        memory_admission_evidence=(
+            resolved_host_runtime.memory_admission_evidence or resolve_legal_memory_admission_evidence()
+        ),
         tenant_id=settings.host_tenant_id.strip() or None,
         disable_human_decision_persistence=True,
     )
