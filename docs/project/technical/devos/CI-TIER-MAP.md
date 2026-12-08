@@ -16,11 +16,12 @@ Workflow: [`.github/workflows/unit-tests.yml`](../../../../.github/workflows/uni
 
 | Branch | Required (ruleset) |
 |--------|--------------------|
-| `development` ("Protect development") | `ticket-governance`, `ci-smoke`, `boundary-gates`; "up to date" off |
+| `development` ("Protect development") | none |
 | `main` ("Protect main") | its own list, including `governance-fast` |
 
-The merge policy `required_checks` mirrors the `development` list. Other jobs that run on a PR into `development` and are
-red or pending still block the guarded merge (C3).
+The merge policy `required_checks` (`ticket-governance`, `ci-smoke`, `boundary-gates`) is the guard's own package gate.
+Other jobs that run on a PR into `development` and are red or pending still block the guarded merge (C3), except the
+policy's `informational_checks`.
 
 Default `[tool.intergrax.push_gate] profile = "fast"` in `pyproject.toml` - do not change without an Operator decision.
 

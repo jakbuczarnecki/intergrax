@@ -44,8 +44,8 @@ Complete before claiming SERVER enforcement on `development`:
 1. **Hooks** — `uv run python -m scripts.governance.igx_gov bootstrap` (installs hooks + push-gate readiness).
 2. **Local gate** — `uv run python scripts/dev/verify_push_gate_readiness.py` green.
 3. **Governance doctor** — `uv run python -m scripts.governance.igx_gov doctor` green @ recorded SHA.
-4. **Branch protection** — follow [`governance/rollout/BRANCH-PROTECTION-CHECKLIST.md`](../../../../governance/rollout/BRANCH-PROTECTION-CHECKLIST.md); apply via [`scripts/dev/apply_github_branch_protection.ps1`](../../../../scripts/dev/apply_github_branch_protection.ps1) after `gh auth login`; verify with `gh api repos/:owner/:repo/branches/development/protection` (do not claim live without API proof).
-5. **CI** — the PR shows the three required checks green on `development` (`ticket-governance`, `ci-smoke`, `boundary-gates`). `governance-fast` runs only on PRs into `main` and after a merge into `development`; treat `governance-policy-pin` as **ADVISORY** until promoted.
+4. **Branch protection** — follow [`governance/rollout/BRANCH-PROTECTION-CHECKLIST.md`](../../../../governance/rollout/BRANCH-PROTECTION-CHECKLIST.md); apply via [`scripts/dev/apply_github_branch_protection.ps1`](../../../../scripts/dev/apply_github_branch_protection.ps1) after `gh auth login`; verify with `gh api repos/:owner/:repo/branches/main/protection` (do not claim live without API proof).
+5. **CI** — the PR into `development` shows the merge guard's three required checks green (`ticket-governance`, `ci-smoke`, `boundary-gates`). `governance-fast` runs only on PRs into `main` and after a merge into `development`; treat `governance-policy-pin` as **ADVISORY** until promoted.
 
 Track EXTERNAL_BLOCKED items in ticket checkpoint when GitHub admin auth is unavailable.
 

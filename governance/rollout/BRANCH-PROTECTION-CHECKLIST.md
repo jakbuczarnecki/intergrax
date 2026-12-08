@@ -1,6 +1,6 @@
 # Branch protection checklist (Delivery DevOS)
 
-**Scope:** required status checks on `development` — **SERVER** enforcement; not satisfied by repo scripts alone.
+**Scope:** branch protection of `main` (required status checks) and `development` (no required status checks) — **SERVER** enforcement; not satisfied by repo scripts alone.
 
 ## Prerequisites
 
@@ -15,27 +15,27 @@
 .\scripts\dev\apply_github_branch_protection.ps1
 ```
 
-Adjust required checks in that script to include at minimum:
+The script manages `main` only. Its required checks include at minimum:
 
 - Regression gate / `ci-smoke` (or equivalent smoke job name on default branch workflow)
 
-`governance-fast` (policy registry + governance unit suite) is required on `main` only. On `development` it is informational (T-IGX-157-A): the job runs only on PRs into `main` and after a merge into `development`, the Operator removes it from the required checks of the `development` ruleset, and `governance/merge_policy/protected_paths.yaml` lists it under `informational_checks`.
+`governance-fast` (policy registry + governance unit suite) is required on `main` only. On `development` it is informational (T-IGX-157-A): the job runs only on PRs into `main` and after a merge into `development`, and `governance/merge_policy/protected_paths.yaml` lists it under `informational_checks`.
 
 Treat `governance-policy-pin` as **ADVISORY** until explicitly added as a required check.
 
 ### `development` (T-IGX-173-A)
 
-Ruleset `Protect development` (26771061) requires exactly `ticket-governance`, `ci-smoke` and `boundary-gates`, with
-**Require branches to be up to date before merging** off (as on `main`). The other fast jobs still run on every PR and
-block an agent merge while pending or red (`igx_gov merge` C3). `governance-fast`, `evol-x-b4-preflight` and
-`ent-audit-fast` do not run on PRs into `development`; they run on PRs into `main` and on push to `development`.
-`main` (20844442) keeps its own list. `governance/merge_policy/protected_paths.yaml` `required_checks` mirrors the
-`development` list.
+Ruleset `Protect development` (26771061) has no required status checks (T-IGX-397-A); it keeps no deletion and no
+non-fast-forward. The guarded merge has its own package gate: `governance/merge_policy/protected_paths.yaml`
+`required_checks` (`ticket-governance`, `ci-smoke`, `boundary-gates`) must be green, any other non-green check blocks
+(`igx_gov merge` C3), and `informational_checks` are reported but do not gate. `governance-fast`,
+`evol-x-b4-preflight` and `ent-audit-fast` do not run on PRs into `development`; they run on PRs into `main` and on push
+to `development`. `main` (20844442) keeps its own list.
 
 ## Verify (mandatory evidence)
 
 ```powershell
-gh api repos/{owner}/{repo}/branches/development/protection
+gh api repos/{owner}/{repo}/branches/main/protection
 ```
 
 | Outcome | Record |

@@ -12,7 +12,9 @@ if ($remote -match "github\.com[:/](?<owner>[^/]+)/(?<repo>[^/.]+)") {
     Write-Error "Could not parse GitHub owner/repo from origin: $remote"
 }
 
-$branches = @("development", "main")
+# `development` has no required status checks and no pull-request requirement (T-IGX-397-A). Its ruleset (no
+# deletion, no non-fast-forward) is managed on GitHub and is not touched by this script.
+$branches = @("main")
 $context = "ci-smoke"
 
 foreach ($branch in $branches) {

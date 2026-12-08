@@ -21,10 +21,10 @@ must hold, otherwise nothing is merged:
   handover (``Previous implementer sessions:`` = base history + base implementer, ``handover_error``);
 - C2 the PR head equals the SHA the agent pushed (local expectation and ``origin`` ref), merge pins it with
   ``--match-head-commit``;
-- C3 every required check is green on that head SHA and no check is pending, except the ``informational_checks`` of
-  the base policy (``governance-fast`` while it is not required on ``development``), whose state never blocks; a
-  failed ``governance-fast`` that is required again passes only through an ``expected_red`` entry of the base policy
-  that equals the failing JUnit node IDs of the exact head SHA and has not expired;
+- C3 every required check of the base policy is green on that head SHA and no check is pending, except its
+  ``informational_checks``, whose state never blocks (``development`` has no required status checks on GitHub; this is
+  the guard's own gate); a failed ``governance-fast`` that is required again passes only through an ``expected_red``
+  entry of the base policy that equals the failing JUnit node IDs of the exact head SHA and has not expired;
 - C4 the ticket ``## Review`` records ``Review: PASS @ <sha>`` from a session other than the implementer, for the head
   or for an ancestor whose later commits touch only the ``## Review`` / ``## Lifecycle state`` sections of the ticket;
 - C5 the merging session is neither the implementer nor the reviewer; for a mandate ticket the reviewer session may
@@ -32,7 +32,7 @@ must hold, otherwise nothing is merged:
   EVERY implementer session (current and previous) of the base and the head ticket. The reviewer records its PASS
   with ``igx_gov review-record`` (a ticket-only commit on the PR branch; ``igx_gov/review_record.py``);
 - C6 not a draft, mergeable (no conflicts), merge state ``CLEAN``/``HAS_HOOKS``/``BEHIND``, base ``development``. A head
-  behind the base tip is accepted (T-IGX-174-A): the ``development`` ruleset does not require up to date either, and
+  behind the base tip is accepted (T-IGX-174-A): GitHub does not require up to date on ``development`` either, and
   ``development`` push CI checks the merged result;
 - C7 ``--merge`` when the ticket's own ``Delegation:`` record (the one C1 validates: allowlisted directory, ``@sha``
   an ancestor of ``origin/development``) authorizes it by exact ID (``record_authorizes``), ``--squash`` otherwise

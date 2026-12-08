@@ -86,7 +86,7 @@ Do not commit secrets; gate logs must stay free of credentials.
 
 - **Pull requests** and **push to `main` / `development`** run the same smoke SSOT in [`.github/workflows/unit-tests.yml`](../../../../.github/workflows/unit-tests.yml).
 - Feature-branch pushes without an open PR may rely on the local hook until a PR is opened.
-- **Branch protection (recommended):** GitHub → Settings → Branches → rule on `development` (and `main`) → require status check **Regression gate** / job `ci-smoke` before merge.
+- **Branch protection (recommended):** GitHub → Settings → Branches → rule on `main` → require status check **Regression gate** / job `ci-smoke` before merge. `development` has no required status checks; the merge guard gates `ci-smoke` there.
 - Ensure the workflow file on the repository **default branch** matches `development` (PR checks use default-branch workflow definition).
 
 ## Rollout readiness

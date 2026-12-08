@@ -1398,7 +1398,7 @@ def test_p157_invalid_informational_checks_exit_3(policy: str) -> None:
 
 def test_p169_policy_lists_slow_checks_as_informational_not_required() -> None:
     policy = am.load_policy(POLICY)
-    assert policy.informational_checks == (FAST, B4, ENT_FAST)
+    assert policy.informational_checks == (FAST, B4, ENT_FAST, *PROGRAMME)
     assert not set(policy.informational_checks) & set(policy.required_checks)
 
 
@@ -1438,6 +1438,48 @@ def test_p169_unlisted_pending_check_still_blocks_next_to_informational_ones() -
     runner = FakeRunner(pr)
     assert run(runner) == am.EXIT_FAIL
     assert "[FAIL] C3: check 'Regression gate / unlisted-job'" in runner.err
+
+
+# --- T-IGX-397-A: programme-qualification checks about global repository state do not gate development integration ---
+
+PROGRAMME = (
+    "arch-freeze-manifest-drift / arch-freeze-manifest-drift",
+    "enterprise-debt-register / enterprise-debt-register",
+    "Enterprise audit (ENT-AUDIT-X) / ent-audit-pr-gate",
+)
+OPEN_STATES = [{"conclusion": "FAILURE"}, {"status": "IN_PROGRESS", "conclusion": ""}]
+
+
+def _pr_with_check(name: str, state: dict) -> dict:
+    """A green PR whose rollup reports ``name`` exactly once, in ``state``."""
+    pr = make_pr()
+    pr["statusCheckRollup"] = [e for e in pr["statusCheckRollup"] if am.check_name(e) != name]
+    pr["statusCheckRollup"] += checks([name])
+    return _rollup_state(pr, name, **state)
+
+
+@pytest.mark.parametrize("name", PROGRAMME)
+@pytest.mark.parametrize("state", OPEN_STATES)
+def test_p397_red_or_pending_programme_check_does_not_block_merge(name: str, state: dict) -> None:
+    runner = FakeRunner(_pr_with_check(name, state))
+    assert run(runner) == am.EXIT_OK, runner.err
+    assert any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "held-path-freeze / held-path-freeze",
+        "Regression gate / governance-policy-pin",
+        "ticket-governance / ticket-governance",
+        "unknown-workflow / unknown-job",
+    ],
+)
+def test_p397_red_package_or_unknown_check_still_blocks(name: str) -> None:
+    runner = FakeRunner(_pr_with_check(name, {"conclusion": "FAILURE"}))
+    assert run(runner) == am.EXIT_FAIL
+    assert f"[FAIL] C3: check '{name}'" in runner.err
+    assert not any(c[:3] == ["gh", "pr", "merge"] for c in runner.calls)
 
 
 # --- Publication tiers, no C8 short-circuit, non-weakening, net-change identity (T-IGX-012-A) ---
