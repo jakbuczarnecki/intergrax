@@ -44,6 +44,12 @@ from intergrax.runtime.execution.agent_runtime_context import (
     compose_worker_artifact_services,
     require_worker_retention_composition,
 )
+from intergrax.runtime.execution.application_environment_context_composition import (
+    ContextManager,
+)
+from intergrax.runtime.execution.decision_finalization_persistence import (
+    DecisionFinalizationPersistence,
+)
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import (
@@ -94,6 +100,8 @@ def build_nexus_task_execution_registry(
     artifact_governance: AgentRuntimeGovernancePort | None = None,
     artifact_audit: GovernanceAuditRecorder | None = None,
     on_artifact_services: Callable[[WorkerArtifactServices], None] | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    context_manager: ContextManager | None = None,
 ) -> TaskExecutionRegistry:
     """Register ``nexus.task.v2`` on a worker TaskExecutionRegistry.
 
@@ -138,6 +146,8 @@ def build_nexus_task_execution_registry(
             disable_human_decision_persistence=disable_human_decision_persistence,
             disable_task_memory_persistence=disable_task_memory_persistence,
             disable_runtime_event_persistence=disable_runtime_event_persistence,
+            decision_finalization_persistence=decision_finalization_persistence,
+            context_manager=context_manager,
         )
     else:
         raise ValueError(
@@ -199,6 +209,8 @@ def create_nexus_celery_worker_app(
     artifact_audit: GovernanceAuditRecorder | None = None,
     on_artifact_services: Callable[[WorkerArtifactServices], None] | None = None,
     document_store_task_queue: DocumentStoreTaskQueue | None = None,
+    decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    context_manager: ContextManager | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
     if retry_policy is not None and lock_ttl_seconds is not None:
@@ -234,6 +246,8 @@ def create_nexus_celery_worker_app(
         artifact_governance=artifact_governance,
         artifact_audit=artifact_audit,
         on_artifact_services=on_artifact_services,
+        decision_finalization_persistence=decision_finalization_persistence,
+        context_manager=context_manager,
     )
 
     # Celery is an optional dependency; only this composition root needs it.
