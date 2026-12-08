@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 
 from local_workspace_application.tests.lkw_test_composition import close_lkw_test_host_runtimes
+from local_workspace_application.tests.otlp_loopback_receiver import otlp_loopback_endpoint  # noqa: F401
 
 # © Artur Czarnecki. All rights reserved.
 
