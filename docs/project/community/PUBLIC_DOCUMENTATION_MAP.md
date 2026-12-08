@@ -260,7 +260,7 @@ Use the [intent table](#start-by-what-you-want-to-do) first. This quick index he
 | [Agent Marketplace concept](../overview/AGENT_MARKETPLACE.md) | Future ecosystem direction - governed agent distribution concept and reference architecture (not a shipped product) |
 | [Autonomous Organization overview](../overview/AUTONOMOUS_ORGANIZATION.md) | Strategic North Star program — governed self-organizing virtual organization (not an implemented runtime) |
 | [Intergrax Proofs](../proofs/PROOFS.md) | Current evidence status / public evidence dashboard - status legend and verification paths |
-| [Intergrax Proof Library](../proofs/PROOF_LIBRARY.md) | Problem-first Scenario Proof catalog - difficult real-world problems and executable scenarios |
+| [Intergrax Proof Library](../proofs/PROOF_LIBRARY.md) | Problem-first Scenario Proof catalog - difficult real-world problems, scenario designs, and their proof status |
 
 Maintainer contracts and claim controls are intentionally excluded
 from normal reader navigation and remain indexed
