@@ -49,7 +49,6 @@ def make_managed_workspace_sync_worker_handler(
         idempotency_key: str | None = None,
         execution_identity: BackgroundExecutionIdentity,
     ) -> ToolExecutionResult[ManagedWorkspaceSyncWorkerOutput]:
-        _ = run_id
         _ = idempotency_key
         try:
             job = decode_managed_workspace_sync_job(payload)
@@ -57,6 +56,11 @@ def make_managed_workspace_sync_worker_handler(
                 return ToolExecutionResult.fail(
                     "managed_workspace_sync_tenant_mismatch",
                     "managed_workspace_sync_tenant_mismatch",
+                )
+            if run_id != str(execution_identity.run_id):
+                return ToolExecutionResult.fail(
+                    "managed_workspace_sync_run_id_mismatch",
+                    "managed_workspace_sync_run_id_mismatch",
                 )
             coro = sync_service.run_operation(
                 tenant_id=job.tenant_id,

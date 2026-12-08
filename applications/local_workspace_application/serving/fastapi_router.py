@@ -17,6 +17,7 @@ from local_workspace_application.serving.run_artifact_metadata import ensure_run
 from local_workspace_application.serving.run_metadata import attach_lkw_evidence_metadata
 from local_workspace_application.serving.runtime_event_metadata import attach_runtime_event_summary_metadata
 from local_workspace_application.serving.schemas import LocalWorkspaceRunRequestV1, LocalWorkspaceRunResponseV1
+from local_workspace_application.serving.tenant_authority import LkwTenantAuthority
 
 
 @dataclass
@@ -78,28 +79,19 @@ def bind_run_request_identity(
     host_bound_tenant_id: str | None,
     require_authenticated_principal: bool,
 ) -> LocalWorkspaceRunRequestV1:
-    """Bind the run to the authenticated tenant, else to the strict host tenant (W-19).
-
-    The body may only agree with that authority. A laboratory host without either keeps
-    the tenant the body names.
-    """
-    try:
-        context = get_request_context(request)
-    except (AttributeError, RuntimeError):
-        context = None  # no request context middleware, so no verified principal
-    verified_tenant = ((context.tenant_id if context else None) or "").strip()
-    if require_authenticated_principal and not verified_tenant:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="authenticated_principal_required",
-        )
-    tenant_id = verified_tenant or host_bound_tenant_id or body.tenant_id
+    """Bind the run to the host tenant authority (W-19)."""
+    authority = LkwTenantAuthority(host_bound_tenant_id, require_authenticated_principal)
+    tenant_id = authority.resolve(request, body.tenant_id)
     for asserted in (body.tenant_id, body.metadata.get("tenant_id", tenant_id)):
         if asserted != tenant_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="tenant_id_conflicts_with_authority",
             )
+    try:
+        context = get_request_context(request)
+    except (AttributeError, RuntimeError):
+        context = None
     verified_user = ((context.user_id if context else None) or "").strip()
     return body.model_copy(update={"user_id": verified_user or body.user_id})
 

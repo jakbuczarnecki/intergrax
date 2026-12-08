@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi import APIRouter, FastAPI, HTTPException, Request, status
 from intergrax.fastapi_core.config import ApiEnvironment
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.tools.providers.message_bus.contracts import (
@@ -28,6 +28,7 @@ from local_workspace_application.background_ingest.contracts import (
 )
 from local_workspace_application.background_ingest.enqueue import enqueue_background_ingest_job
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
 from local_workspace_application.workspaces.request_principal import current_request_principal_id
 
 _PROOF_TENANT_ID = LKW_BACKGROUND_PROOF_TENANT_ID
@@ -133,11 +134,12 @@ async def enqueue_local_workspace_background_task_proof(
     correlation_id: str,
     marker: str,
     principal_id: str,
+    tenant_id: str,
 ) -> LocalWorkspaceBackgroundTaskProofEnqueueResponseV1:
     ctx, provider = _require_message_bus(wiring_context)
     source_path, _ = _write_proof_document(marker)
     job = LkwBackgroundIngestJob(
-        tenant_id=_PROOF_TENANT_ID,
+        tenant_id=tenant_id,
         workspace_id=_PROOF_WORKSPACE_ID,
         collection_id=_PROOF_COLLECTION_ID,
         source_paths=(source_path,),
@@ -174,6 +176,7 @@ async def enqueue_local_workspace_background_task_proof(
         collection_id=_PROOF_COLLECTION_ID,
         task_id=output.task_id,
         provider=output.provider,
+        tenant_id=output.tenant_id,
         initial_task_status=status_output.status.value,
         enqueue_latency_ms=elapsed_ms,
     )
@@ -224,6 +227,7 @@ def mount_local_workspace_background_task_proof_routes(
         response_model=LocalWorkspaceBackgroundTaskProofEnqueueResponseV1,
     )
     async def background_task_enqueue_proof(
+        http_request: Request,
         body: LocalWorkspaceBackgroundTaskProofEnqueueRequestV1 | None = None,
     ) -> LocalWorkspaceBackgroundTaskProofEnqueueResponseV1:
         principal_id = current_request_principal_id() or ""
@@ -243,6 +247,7 @@ def mount_local_workspace_background_task_proof_routes(
             correlation_id=correlation_id,
             marker=marker,
             principal_id=principal_id,
+            tenant_id=resolve_lkw_request_tenant(http_request, laboratory_default=_PROOF_TENANT_ID),
         )
 
     @router.get(
@@ -250,15 +255,16 @@ def mount_local_workspace_background_task_proof_routes(
         response_model=LocalWorkspaceBackgroundTaskProofStatusResponseV1,
     )
     async def background_task_status_proof(
+        http_request: Request,
         provider: str,
         task_id: str,
-        tenant_id: str = _PROOF_TENANT_ID,
+        tenant_id: str | None = None,
     ) -> LocalWorkspaceBackgroundTaskProofStatusResponseV1:
         return inspect_local_workspace_background_task_status(
             wiring_context=wiring_context,
             task_id=task_id,
             provider=provider,
-            tenant_id=tenant_id,
+            tenant_id=resolve_lkw_request_tenant(http_request, tenant_id, laboratory_default=_PROOF_TENANT_ID),
         )
 
     app.include_router(router)

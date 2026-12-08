@@ -17,6 +17,8 @@ denied (no fallback): a transcript at ``%USERPROFILE%/.claude/projects/<project>
 searched). No symlink or junction may lie below the host base directory on the way to the transcript, the root or the
 record. The merge-control files must also equal
 ``origin/development`` (self-check). These are local controls.
+``worktree remove``, ``branch``, ``restore``, ``checkout`` and ``switch`` are scoped to the caller's own resources
+by ``igx_git_scope`` (main checkout: ask; unproven ownership of a destructive operation: deny).
 Commands are split on ``;``, ``&&``, ``||``, ``|``, ``&`` and newlines (quote-aware); ``NAME=value``, ``env``,
 ``command``, ``time``, ``exec``, ``nohup``, ``&`` and ``uv run`` prefixes are stripped. Heredoc bodies are data
 unless fed to a shell; ``$(...)``, backticks, ``bash/sh -c``, ``cmd /c``, ``pwsh -Command``, ``wsl``, ``xargs``,
@@ -942,6 +944,19 @@ def publication_reason(
     return ""
 
 
+def scope_verdict(data: dict, command: str, cwd: str, *, posix: bool = True) -> tuple[str, str]:
+    """Ownership verdict for discarding or removing git operations (see ``igx_git_scope``)."""
+    import igx_git_scope  # noqa: PLC0415 - inside main's try, so a broken module denies instead of failing open
+
+    if posix:
+        split = _split_heredocs(command, posix=True)
+        text = split[0] if split else command
+    else:
+        text = _PS_HERESTRING.sub(" ", command)
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+    return igx_git_scope.verdict(_pub_segments(text, posix=posix) or [], data, cwd, project)
+
+
 def main() -> int:
     try:
         data = lib.load_input()
@@ -958,15 +973,17 @@ def main() -> int:
             posix=posix,
             transcript=str(data.get("transcript_path") or ""),
         )
+        decision, why = scope_verdict(data, command, cwd, posix=posix)
     except Exception as exc:  # noqa: BLE001 - the publication guard never fails open
         print(f"igx_bash_guard: publication check failed ({type(exc).__name__}); denied.", file=sys.stderr)
         return 2
-    if reason:
-        return lib.deny(reason)
-    if lib.disabled():
-        return 0
-    reason = check(command, cwd, posix=posix)
-    return lib.deny(reason) if reason else 0
+    if reason or decision == "deny":
+        return lib.deny(reason or why)
+    if not lib.disabled():
+        reason = check(command, cwd, posix=posix)
+        if reason:
+            return lib.deny(reason)
+    return lib.ask(why) if decision == "ask" else 0
 
 
 if __name__ == "__main__":

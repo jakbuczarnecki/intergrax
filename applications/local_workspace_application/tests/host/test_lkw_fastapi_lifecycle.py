@@ -15,7 +15,11 @@ from local_workspace_application.serving.readiness_routes import (
     mount_local_workspace_readiness_routes,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (  # noqa: F401
+    LKW_TEST_HOST_TENANT_ID,
+    lkw_strict_host,
+    lkw_test_settings,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
@@ -174,7 +178,7 @@ def test_hosted_mode_uses_injected_readiness_without_local_lifecycle() -> None:
         )
         run_response = client.post(
             f"{_PREFIX}/run",
-            json={"tenant_id": "default", "message": "hello", "capability": "local.workspace.search"},
+            json={"tenant_id": LKW_TEST_HOST_TENANT_ID, "message": "hello", "capability": "local.workspace.search"},
         )
         assert run_response.status_code == 503
         assert run_response.json()["detail"]["error_id"] == "lkw_host_stopping"

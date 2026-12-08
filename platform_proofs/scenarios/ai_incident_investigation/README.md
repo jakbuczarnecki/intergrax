@@ -105,6 +105,14 @@ Full normative PASS/FAIL contract: [Scenario Specification § B](SCENARIO_SPEC.m
 
 ## Run the proof
 
+> [!IMPORTANT]
+> **Unqualified development path.** The command below is a developer path, not a
+> qualified public evaluation path and not a Quick Start. No execution of it has
+> been verified for publication, and the public Scenario Proof is not accepted.
+> "Expected proof status" describes the design target, not a verified result.
+> Running any part of Intergrax requires prior written permission from the
+> Licensor - see [LICENSE](../../../LICENSE).
+
 **Prerequisites**
 
 - Python 3.12
@@ -119,7 +127,7 @@ No external API credentials are required for this synthetic scenario.
 uv run python scripts/proof/run-intergrax-proof-suite.py --profile quick --proof-id SCENARIO-AI-INCIDENT-INVESTIGATION-SKELETON
 ```
 
-**Expected proof status:** `PASS`
+**Expected proof status (design target, not a verified result):** `PASS`
 
 One canonical parent invocation exercises both evidence paths:
 
@@ -142,7 +150,7 @@ Expected files:
 - `report-unresolved.html`
 - `domain_result.json`
 
-**Reproducing an exact recorded run**
+**Reproducing a recorded run (once one is published)**
 
 Evidence and reports record `source_revision` (git commit SHA). To reproduce the behavior of a specific recorded artifact, check out that revision before running the command above. Execution IDs, timestamps, and suite run directories vary between runs; semantic outcomes (H1/H2/H3 dispositions, RESOLVED vs UNRESOLVED, evaluator checks) are stable for a given source revision.
 
@@ -158,12 +166,12 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -p pytest_asyncio.plugin \
 ## Latest verified run
 
 > [!NOTE]
-> **Not yet available for publication.** FULL-1 RESOLVED evidence world is implemented and executable via platform proof runner; no accepted public proof run or published evidence bundle exists yet. After publication gates pass this section will show verdict, proof version, Intergrax SHA, model/provider, run timestamp, RESOLVED/UNRESOLVED outcome, and key invariant results.
+> **Not yet available for publication.** FULL-1 RESOLVED evidence world code is wired to the platform proof runner; no execution has been verified for publication; no accepted public proof run or published evidence bundle exists yet. After publication gates pass this section will show verdict, proof version, Intergrax SHA, model/provider, run timestamp, RESOLVED/UNRESOLVED outcome, and key invariant results.
 
 ## Run / report / evidence / source
 
 > [!NOTE]
-> **Not yet available for publication.** FULL-1 produces executable evidence via platform proof runner but is not accepted for public publication. Links appear here only after real execution and report acceptance.
+> **Not yet available for publication.** FULL-1 code is wired to the platform proof runner; no execution has been verified or accepted for public publication. Links appear here only after real execution and report acceptance.
 
 ## Limitations
 

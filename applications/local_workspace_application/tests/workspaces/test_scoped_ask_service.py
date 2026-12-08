@@ -26,6 +26,7 @@ from local_workspace_application.host.settings import LocalWorkspaceBackendSetti
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
+    allow_client_named_tenants,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -116,6 +117,7 @@ def scoped_ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
+    allow_client_named_tenants(app)
     app.state.lkw_ask_service.llm_adapter = llm
 
     with TestClient(app) as client:

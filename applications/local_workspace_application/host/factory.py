@@ -15,6 +15,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_application_plugins,
     bootstrap_harness_host_platform,
 )
+from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.interaction_wiring import (
     wire_interaction_intake_service,
 )
@@ -82,6 +83,10 @@ from local_workspace_application.serving.readiness_routes import (
 )
 from local_workspace_application.serving.sentry_proof_routes import (
     mount_local_workspace_sentry_proof_routes,
+)
+from local_workspace_application.serving.tenant_authority import (
+    LkwTenantAuthority,
+    bind_lkw_tenant_authority,
 )
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
@@ -238,6 +243,11 @@ def create_local_workspace_backend_app(
         enabled=resolved_settings.include_scheduler,
     )
 
+    tenant_authority = LkwTenantAuthority(
+        host_bound_tenant_id=host_tenant_id if env.execution_mode is ExecutionMode.STRICT else None,
+        require_authenticated_principal=env.execution_mode is ExecutionMode.STRICT and api_key_config is not None,
+    )
+
     api_cfg = ApiConfig(
         environment=resolved_settings.environment,
         api_prefix="/v1",
@@ -246,6 +256,7 @@ def create_local_workspace_backend_app(
         api_key_config=api_key_config,
     )
     app = create_app(api_cfg)
+    bind_lkw_tenant_authority(app, tenant_authority)
     app.router.dependencies.append(
         Depends(
             build_request_principal_binding(
@@ -280,8 +291,8 @@ def create_local_workspace_backend_app(
         runtime_event_persistence=runtime.observability.runtime_event_store,
         prefix=resolved_settings.route_prefix,
         default_agent_id=resolved_settings.default_agent_id,
-        host_bound_tenant_id=host_tenant_id if env.execution_mode is ExecutionMode.STRICT else None,
-        require_authenticated_principal=env.execution_mode is ExecutionMode.STRICT and api_key_config is not None,
+        host_bound_tenant_id=tenant_authority.host_bound_tenant_id,
+        require_authenticated_principal=tenant_authority.require_authenticated_principal,
     )
 
     wire_harness_product_observability_dashboard(app, runtime=runtime)
@@ -381,7 +392,16 @@ def create_local_workspace_backend_app(
         prefix=resolved_settings.route_prefix,
     )
 
+    harness_auth = resolve_mcp_composition_harness_auth(
+        env.identity_profile,
+        integration_profile=env.integration_profile,
+    )
+    if harness_auth is not None:
+        harness_auth = tenant_authority.bind_harness_auth(harness_auth)
+
     if resolved_settings.include_task_control:
+        if harness_auth is not None and tenant_authority.host_bound_tenant_id is not None:
+            app.state.harness_auth = harness_auth
         wire_harness_task_control(
             app,
             enabled=True,
@@ -419,9 +439,6 @@ def create_local_workspace_backend_app(
 
         load_mcp_coupling()
         from intergrax.applications._shared.fastapi_mcp import couple_harness_host_fastapi_with_mcp
-        from intergrax.applications._shared.identity_wiring import (
-            resolve_mcp_composition_harness_auth,
-        )
         from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
         from local_workspace_application.mcp.server import (
@@ -434,10 +451,7 @@ def create_local_workspace_backend_app(
             route_prefix=resolved_settings.route_prefix,
             tool_registry=runtime.env_wiring.tool_wiring.registry,
             fails_closed=wiring_fails_closed(env),
-            harness_auth=resolve_mcp_composition_harness_auth(
-                env.identity_profile,
-                integration_profile=env.integration_profile,
-            ),
+            harness_auth=harness_auth,
         )
         extra_lifespans = build_factory_lifespans(
             runtime,

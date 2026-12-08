@@ -9,7 +9,8 @@
 # ticket whose mandate covers the path, all of C1-C7 green and the non-weakening check passing), `product`.
 # Precedence: an explicit FILE entry in protected_paths (no trailing "/" and no "*") > an explicit FILE entry in
 # mandate_mergeable > any other protected_paths entry (directory prefix or glob) > mandate_mergeable (directory or
-# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats a mandate_mergeable DIRECTORY entry)
+# file; but a never_agent_mergeable file/glob entry such as tests/conftest.py beats a mandate_mergeable DIRECTORY entry,
+# and every never_agent_mergeable entry beats a mandate_mergeable GLOB entry)
 # > never_agent_mergeable > agent_mergeable > default deny. A mandate_mergeable entry that matches an authority
 # path (mandates, control plane, merge policy, hooks, merge guard, igx_gov, agent-env, adapters, policy pin) makes the
 # policy invalid (exit 3). A new tier-3 hit never short-circuits C1-C7: they still run and are all reported.
@@ -42,6 +43,28 @@ mandate_mergeable:
   - README.md
   - pyproject.toml
   - uv.lock
+  # Name matches of risk words in product and test code: independent review and the non-weakening check instead of an
+  # Operator merge. A glob entry of this list loses to every never_agent_mergeable entry.
+  - intergrax/*security*
+  - intergrax/*authority*
+  - intergrax/*authoriz*
+  - intergrax/*sandbox*
+  - agents/*security*
+  - agents/*authority*
+  - agents/*authoriz*
+  - agents/*sandbox*
+  - applications/*security*
+  - applications/*authority*
+  - applications/*authoriz*
+  - applications/*sandbox*
+  - platform_proofs/*security*
+  - platform_proofs/*authority*
+  - platform_proofs/*authoriz*
+  - platform_proofs/*sandbox*
+  - tests/*security*
+  - tests/*authority*
+  - tests/*authoriz*
+  - tests/*sandbox*
 
 # Wins over agent_mergeable. Q = docs/project/maintainers/qualification/.
 never_agent_mergeable:
@@ -49,12 +72,14 @@ never_agent_mergeable:
   # `*` spans `/`; `[!d]` keeps documentation (docs/) out of these name patterns.
   - intergrax/runtime/policy/
   - intergrax/runtime/governance/
+  # Product enforcement packages stay Operator-merged as directories; elsewhere the words security, authority,
+  # authoriz and sandbox only raise the risk tier (mandate_mergeable above).
+  - intergrax/core/security/
+  - intergrax/runtime/security/
+  - intergrax/runtime/sandbox/
+  - intergrax/runtime/execution/authority/
   - "[!d]*secret*"
-  - "[!d]*security*"
   - "[!d]*credential*"
-  - "[!d]*authority*"
-  - "[!d]*authoriz*"
-  - "[!d]*sandbox*"
   - "[!d]*identity_provider*"
   - "[!d]*permission*"
   - "[!d]*/auth/*"
@@ -136,6 +161,32 @@ never_agent_mergeable:
   - docs/project/maintainers/qualification/arch_freeze_program/continuation/red_first_v5_red_classes_packet.md
   # T-IGX-152-A re-run of the grep: audit outputs read by scripts/ci/check_cursor_token_setup.py.
   - docs/audit_results/
+
+# A product test is not security code because its name mentions one: for a `test_*.py` under `roots` and outside
+# `excluded`, only the name patterns below are ignored. Every other entry (and every other file) still applies.
+product_test_modules:
+  roots:
+    - tests/unit/
+    - tests/integration/
+    - tests/system/
+    - tests/e2e/
+    - tests/contract/
+    - tests/conformance/
+    - tests/acceptance/
+  excluded:
+    - tests/unit/governance/
+    - tests/unit/security/
+    - tests/unit/scripts/
+    - tests/unit/cursor/
+    - "*qualification*"
+  exempt_name_patterns:
+    - "[!d]*secret*"
+    - "[!d]*credential*"
+    - "[!d]*identity_provider*"
+    - "[!d]*permission*"
+    - "[!d]*/auth/*"
+    - "[!d]*_auth.py"
+    - "[!d]*_auth_*"
 
 protected_paths:
   - .claude/settings*.json

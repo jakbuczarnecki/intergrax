@@ -22,7 +22,6 @@ from fastapi import (
     status,
 )
 from intergrax.applications._shared.fastapi_lifespan import combine_lifespans
-from intergrax.fastapi_core.context import get_request_context
 from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
@@ -60,6 +59,7 @@ from local_workspace_application.serving.run_metadata import (
     attach_lkw_evidence_metadata,
 )
 from local_workspace_application.serving.source_projection import safe_source_label
+from local_workspace_application.serving.tenant_authority import resolve_lkw_request_tenant
 from local_workspace_application.serving.workspace_schemas import (
     CreateWorkspaceRequestV1,
     DocumentInspectLocationResponseV1,
@@ -413,21 +413,8 @@ def resolve_tenant_id(
     body_tenant_id: str | None = None,
     header_tenant_id: str | None = None,
 ) -> str:
-    """Prefer auth/request context; never accept cross-tenant body override when context exists."""
-    try:
-        context = get_request_context(request)
-    except RuntimeError:
-        context = None
-    if context is not None and context.tenant_id:
-        return str(context.tenant_id)
-    if header_tenant_id and header_tenant_id.strip():
-        return header_tenant_id.strip()
-    if body_tenant_id and body_tenant_id.strip():
-        return body_tenant_id.strip()
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail="tenant_id_required",
-    )
+    """Tenant of a managed workspace route; header and body are assertions only (W-19)."""
+    return resolve_lkw_request_tenant(request, header_tenant_id, body_tenant_id)
 
 
 async def _prepare_managed_file_batch_candidate(

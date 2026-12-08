@@ -149,6 +149,7 @@ def build_host_orchestration_loop_init_spec_from_environment(
     disable_human_decision_persistence: bool = False,
     disable_task_memory_persistence: bool = False,
     disable_runtime_event_persistence: bool = False,
+    tenant_id: str | None = None,
 ) -> HostOrchestrationLoopInitSpec:
     """Resolve typed Execution Engine orchestration backend inputs from the environment."""
     validate_strict_host_execution_capacity(env)
@@ -156,7 +157,7 @@ def build_host_orchestration_loop_init_spec_from_environment(
     producer_llm = llm_adapter
     requires_context_llm = env.execution_mode is ExecutionMode.STRICT and context_manager is None
     if producer_llm is None and (orchestration_requires_llm_adapter(env) or requires_context_llm):
-        producer_llm = resolve_environment_llm_adapter(env)
+        producer_llm = resolve_environment_llm_adapter(env, tenant_id=tenant_id)
     planner_llm = resolve_planner_llm_adapter(env, producer_adapter=producer_llm) if producer_llm is not None else None
     planning_spec = host_orchestration_planning_spec(
         env,

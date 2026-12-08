@@ -29,6 +29,7 @@ from local_workspace_application.host.factory import create_local_workspace_back
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
+    allow_client_named_tenants,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -126,8 +127,8 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("INTERGRAX_SHADOW_ROOT", str(shadow_dir))
     monkeypatch.delenv("INTERGRAX_MONGODB_URI", raising=False)
     monkeypatch.setattr(
-        "local_workspace_application.serving.workspace_routes.resolve_managed_workspace_document_store",
-        lambda document_store=None: store,
+        "local_workspace_application.workspaces.document_store_factory.resolve_managed_workspace_document_store",
+        lambda *args, **kwargs: store,
     )
 
     llm = RecordingFakeLLM(
@@ -143,6 +144,7 @@ def ask_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app = create_local_workspace_backend_app(
         registry_projection=build_lkw_test_registry_projection(settings), settings=settings
     )
+    allow_client_named_tenants(app)
     app.state.lkw_ask_service.llm_adapter = llm
 
     with TestClient(app) as client:

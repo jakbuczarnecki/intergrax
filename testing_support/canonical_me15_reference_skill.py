@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Final
 
 from intergrax.contracts.capability_catalog import CapabilityReleaseIdentity
@@ -17,6 +18,7 @@ ME15_DIGEST_V1: Final = "sha256:" + ("c" * 64)
 ME15_DIGEST_V2: Final = "sha256:" + ("d" * 64)
 ME15_INSTRUCTION_MARKER_V1: Final = "instruction.me15.v1"
 ME15_INSTRUCTION_MARKER_V2: Final = "instruction.me15.v2"
+ME15_PROMPT_CATALOG_PATH: Final = Path(__file__).parent / "me15_prompt_catalog"
 
 
 def me15_manifest_for_release(release: CapabilityReleaseIdentity) -> SkillManifest:
