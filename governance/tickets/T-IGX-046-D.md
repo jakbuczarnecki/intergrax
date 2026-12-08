@@ -70,3 +70,9 @@ Binding: `docs/project/maintainers/qualification/arch_freeze_program/rw_plan_bin
 ACT-N11 consequence: both documents remain product-prefix paths, so a future post-audit change would stale activation until RB2. This batch changes neither document and contributes **zero new ACT-N11 paths**. In the measured canonical gate failure, roster-path lines=0, Neo4j-path lines=0; existing activation failures elsewhere are retained. No RB2 was performed.
 
 Plan digest `f0dc7bdcda2a1d6df3342eb1881b89e799edd44bb626231f4ebd730e593e1dc2` and approval are unchanged. Lifecycle **quality_gate** means the scoped documentation qualification is ready for review; it is not independent PASS, ticket closure or FRZ promotion.
+
+## Closure review (ARCH-FREEZE W3)
+
+Review: PASS @ 1e59b5f0692eb9609df55ae6b62187426f97e5f2
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+Scope and residuals: graph store ownership. Residual: check INTERGRAX_RAG_GRAPH_STORE mentions in RAG usage and operator docs.

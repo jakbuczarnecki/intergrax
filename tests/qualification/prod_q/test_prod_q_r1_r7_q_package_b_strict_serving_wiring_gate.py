@@ -371,6 +371,64 @@ def test_pb_s13_uvicorn_normal_return_surfaces_close_failure() -> None:
     assert release_calls == 0
 
 
+def test_pb_s14_main_exits_2_and_reports_both_serving_and_close_failures(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    session = _package_b_command_ready_session()
+    secret_shaped = "AKIA" + "A" * 16
+
+    def _close_raises(self: object) -> None:
+        raise ExceptionGroup(
+            "close",
+            [
+                StrictProductionServingLauncherError("drain-fail"),
+                StrictProductionServingLauncherError(f"store-fail {secret_shaped}"),
+            ],
+        )
+
+    patches = _patch_package_b_serve_preamble()
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
+        with patch.object(
+            pb_serve_cmd,
+            "open_gca_strict_production_serving_session_from_single_node_production_profile_v1",
+            return_value=(session, MagicMock(), MagicMock(), MagicMock()),
+        ):
+            with patch.object(
+                pb_serve_cmd,
+                "run_governed_contractor_hosted_strict_production_application",
+                side_effect=RuntimeError("hosted-runtime-fail"),
+            ):
+                with patch.object(StrictProductionServingSession, "close", _close_raises):
+                    with pytest.raises(SystemExit) as exc_info:
+                        pb_serve_cmd.main()
+    assert exc_info.value.code == 2
+    stderr = capsys.readouterr().err
+    assert "hosted-runtime-fail" in stderr
+    assert "drain-fail" in stderr
+    assert secret_shaped not in stderr
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "connect failed for postgresql://fake_user:FAKE-PASSWORD@db.invalid:5432/fake today",
+        "connect failed (dsn='redis://:FAKE-PASSWORD@cache.invalid:6379/0')",
+        "[retry redis://fake_user:FAKE-PASSWORD@cache.invalid]",
+        "login rejected, password=FAKE-PASSWORD for the fake user",
+    ],
+)
+def test_pb_s15_failure_text_hides_dsn_and_inline_passwords(message: str) -> None:
+    described = pb_serve_cmd._describe_failure(StrictProductionServingLauncherError(message))
+    assert "FAKE-PASSWORD" not in described
+    assert described.startswith("StrictProductionServingLauncherError: ")
+
+
+def test_pb_s16_failure_text_keeps_non_secret_message() -> None:
+    message = "bind failed for https://host.invalid:8443/health"
+    described = pb_serve_cmd._describe_failure(OSError(message))
+    assert described == f"OSError: {message}"
+
+
 def test_pb_s05_missing_operator_governance_configuration_fails_closed() -> None:
     reader = EnvReader("INTERGRAX_OPERATOR_PRODUCTION_")
     with pytest.raises(PackageBOperatorProductionGovernanceConfigurationError):

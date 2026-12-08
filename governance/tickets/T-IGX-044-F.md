@@ -121,3 +121,9 @@ The differing ACT-N11 path counts are actual observations at different campaign 
 | `.tmp/session/codex/af-w3-15-19/gates/iiac-activation.log` | `d14ae3bbd95be3c124484c7b3e37a4acc8101ccf5b4dda5c7c9fad034f839b09` |
 
 Ruff/format/Pyright: not triggered by this batch (no tracked Python edit). Lifecycle **quality_gate** is a qualification handoff, not independent PASS or closure. AUD-ENF-2/PT-Q02 remains a separate independent session; no activation/published manifest edit, RB2, certification or FRZ promotion.
+
+## Closure review (ARCH-FREEZE W3)
+
+Review: PASS @ 1e59b5f0692eb9609df55ae6b62187426f97e5f2
+Reviewer session: local_2ef8efa0-5c17-470f-9748-ba78904f8b97
+Scope and residuals: IIAC verifiers. Residuals: AUD-ENF-2 audit not evidenced; direct callers of verify_iiac_audit_manifest.py skip strict bindings.
