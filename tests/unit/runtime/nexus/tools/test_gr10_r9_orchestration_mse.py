@@ -68,6 +68,9 @@ from intergrax.runtime.policy.side_effect_authorization_errors import (
     MeaningfulSideEffectAuthorizationRequiredError,
     SideEffectAuthorizationFailureReason,
 )
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
 from intergrax.runtime.wiring.harness_governance import create_lab_allow_governance_service
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -79,12 +82,19 @@ from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_run_id_for_tests,
 )
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
 from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
 from tests.unit.runtime.nexus.tools.test_gr10_r8_orchestration_inner_guard import (
     _RecordingGuard,
 )
 
 pytestmark = pytest.mark.unit
+
+# With dependency admission the invoker authorizes at preparation and again after the
+# permit is acquired, immediately before the effect is submitted.
+_MSE_CALLS_PER_ADMITTED_ATTEMPT = 2
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _INVOKER = _REPO_ROOT / "intergrax" / "runtime" / "nexus" / "tools" / "invoker.py"
@@ -388,13 +398,6 @@ def test_gr10_r9_production_composition_missing_mse_port_fail_closed() -> None:
 
 
 def test_gr10_r9_production_composition_custom_mse_port_wired() -> None:
-    from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-        materialize_tool_dependency_attempt_boundary,
-    )
-    from testing_support.dependency_concurrency_admission_config import (
-        tool_dependency_concurrency_admission_configuration,
-    )
-
     custom = _RecordingMseBoundary(allow=True)
     contract = _side_effect_contract()
     boundary = materialize_tool_dependency_attempt_boundary(
@@ -412,7 +415,10 @@ def test_gr10_r9_production_composition_custom_mse_port_wired() -> None:
         dependency_attempt_boundary=boundary,
         production_mode=True,
     )
-    assert invoker._meaningful_side_effect_authorization is custom  # noqa: SLF001
+    try:
+        assert invoker._meaningful_side_effect_authorization is custom  # noqa: SLF001
+    finally:
+        invoker.close()
 
 
 def test_gr10_r9_runtime_config_exposes_mse_port() -> None:
@@ -473,6 +479,9 @@ def test_gr10_r9_runtime_context_custom_boundary_end_to_end() -> None:
         agent_runtime_governance=_allow_all_governance(),
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         meaningful_side_effect_authorization=custom,
+        dependency_concurrency_admission=tool_dependency_concurrency_admission_configuration(
+            "probe.side_effect",
+        ),
     )
     ctx = RuntimeContext.build(
         config=config,
@@ -481,8 +490,11 @@ def test_gr10_r9_runtime_context_custom_boundary_end_to_end() -> None:
     )
     invoker = ctx.config.tool_invoker
     assert invoker is not None
-    _invoke_production(invoker, run_id=canonical_run_id_for_tests("r9-ctx"))
-    assert custom.calls == 1
+    try:
+        _invoke_production(invoker, run_id=canonical_run_id_for_tests("r9-ctx"))
+        assert custom.calls == _MSE_CALLS_PER_ADMITTED_ATTEMPT
+    finally:
+        invoker.close()
 
 
 def test_gr10_r9_declarative_wiring_passes_custom_boundary() -> None:
@@ -497,8 +509,15 @@ def test_gr10_r9_declarative_wiring_passes_custom_boundary() -> None:
         agent_runtime_governance=_allow_all_governance(),
         canonical_inner_execution_guard=_RecordingGuard(allow=True),
         meaningful_side_effect_authorization=custom,
+        dependency_attempt_boundary=materialize_tool_dependency_attempt_boundary(
+            tool_dependency_concurrency_admission_configuration("probe.side_effect"),
+            production_mode=True,
+        ),
         production_mode=True,
     )
     assert catalog is not None
-    _invoke_production(catalog.tool_invoker, run_id=canonical_run_id_for_tests("r9-decl"))
-    assert custom.calls == 1
+    try:
+        _invoke_production(catalog.tool_invoker, run_id=canonical_run_id_for_tests("r9-decl"))
+        assert custom.calls == _MSE_CALLS_PER_ADMITTED_ATTEMPT
+    finally:
+        catalog.tool_invoker.close()

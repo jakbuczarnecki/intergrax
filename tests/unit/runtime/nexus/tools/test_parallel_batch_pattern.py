@@ -9,8 +9,16 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel
-
+from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+from intergrax.applications.contracts.environment_profile import (
+    ApplicationEnvironmentProfile,
+    PolicyRulesProfile,
+)
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
+from intergrax.runtime.governance.active_execution_authority import (
+    bind_active_execution_authority,
+    reset_active_execution_authority,
+)
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
@@ -20,23 +28,14 @@ from intergrax.runtime.nexus.tools.patterns.parallel_batch import ParallelBatchP
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import pattern_for_mode
 from intergrax.runtime.nexus.tools.tool_loop import execute_planned_tool_calls
+from intergrax.runtime.tools.idempotency_pre_effect_coordinator import IdempotencyPreEffectCoordinator
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
-from intergrax.applications._shared.policy_wiring import wire_policy_bundle
-from intergrax.applications.contracts.environment_profile import (
-    ApplicationEnvironmentProfile,
-    PolicyRulesProfile,
-)
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
-from intergrax.runtime.tools.idempotency_pre_effect_coordinator import IdempotencyPreEffectCoordinator
-from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
-from intergrax.runtime.governance.active_execution_authority import (
-    bind_active_execution_authority,
-    reset_active_execution_authority,
-)
+from pydantic import BaseModel
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
@@ -198,7 +197,11 @@ def test_mutating_calls_stay_serial_after_read_only_batch() -> None:
         PlannedToolCall(step_id="w1", tool_id="write.mutate", input=_In(value=2)),
         PlannedToolCall(step_id="r2", tool_id="read.b", input=_In(value=3)),
     ]
-    with canonical_governed_execution_scope("run-parallel"):
+    with canonical_governed_execution_scope(
+        "run-parallel",
+        governance_tenant_id=state.tenant_id,
+        governance_principal_id=state.request.user_id,
+    ):
         authority_token = bind_active_execution_authority(
             ParentExecutionAuthority.unrestricted_root(),
         )
