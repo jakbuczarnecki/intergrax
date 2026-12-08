@@ -101,8 +101,8 @@ def test_install_into_a_slot_occupied_by_another_application_is_refused_without_
     other = h.release(s.V11, contract_version="1.1.0")
     stack.register(other)
 
-    # G-12 (T-IGX-051-A): an occupied slot refuses every install, before the ownership guard.
-    with pytest.raises(InstallationSlotConflict, match="slot occupied"):
+    # G-12: refused as not found, so the foreign application cannot learn the slot is occupied.
+    with pytest.raises(AgentDistributionNotFoundError):
         stack.service.install_agent(
             application_id=h.APP_B,
             application_environment_id=h.ENV,
@@ -111,6 +111,32 @@ def test_install_into_a_slot_occupied_by_another_application_is_refused_without_
         )
 
     assert _slot_states(stack) == before
+
+
+def test_replaying_the_owners_install_from_another_application_discloses_nothing() -> None:
+    stack = _stack_with_v1()
+
+    with pytest.raises(AgentDistributionNotFoundError):
+        stack.service.install_agent(
+            application_id=h.APP_B,
+            application_environment_id=h.ENV,
+            request=h.release(s.V1).install_request(slot=h.SLOT),
+            principal=h.principal(),
+        )
+
+
+def test_install_by_the_owning_application_into_its_occupied_slot_is_a_conflict() -> None:
+    stack = _stack_with_v1()
+    other = h.release(s.V11, contract_version="1.1.0")
+    stack.register(other)
+
+    with pytest.raises(InstallationSlotConflict, match="slot occupied"):
+        stack.service.install_agent(
+            application_id=h.APP,
+            application_environment_id=h.ENV,
+            request=other.install_request(slot=h.SLOT),
+            principal=h.principal(),
+        )
 
 
 def test_install_into_a_fresh_slot_is_unchanged_for_any_application() -> None:
