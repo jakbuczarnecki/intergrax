@@ -6,12 +6,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
 from scripts.governance import agent_merge as am
-from scripts.governance.igx_gov import cli, review_record
+from scripts.governance.igx_gov import cli, review_record, review_run
 
 TICKET = "governance/tickets/T-IGX-900-A.md"
 IMPL = "local_11111111-1111-4111-8111-111111111111"
@@ -322,3 +323,16 @@ def test_cli_session_is_refused_without_a_valid_transcript(
     path.parent.mkdir(parents=True)
     path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
     assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == 0 and len(run.pushed) == 1
+
+
+@pytest.mark.parametrize("runner", ["guard", "record", "claude"])
+def test_runners_survive_non_utf8_output(runner: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(review_run, "resolve_claude", lambda: sys.executable)
+    run = {
+        "guard": am.default_runner,
+        "record": review_record.default_runner,
+        "claude": lambda cmd: review_run.default_claude(cmd, tmp_path),
+    }[runner]
+    script = "import sys; sys.stderr.buffer.write(b'hook ' + bytes([191]) + b' failed'); sys.exit(3)"
+    code, out, err = run((sys.executable, "-c", script))
+    assert (code, out, err) == (3, "", "hook \ufffd failed")

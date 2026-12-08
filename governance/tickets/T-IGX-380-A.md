@@ -16,11 +16,17 @@ Implementer session: local_27495716-bf89-419e-a9ac-c4022f132e5e
   identity code moves to `ticket_approval.py`, which is already a self-checked merge control.
 - A failed informational check no longer ends `--wait-minutes` while another check is pending.
 - Tests for `same_session` and the `--wait-minutes` bounds.
+- Independent review of #1145: tests for the delegate-versus-implementer alias check.
+- The guard and review subprocess runners decode with `errors="replace"` and always return text, so non-UTF-8 hook
+  output no longer crashes `review-run` at the record push.
 
 ## Write set
 
 - `scripts/governance/agent_merge.py`
 - `scripts/governance/ticket_approval.py`
+- `scripts/governance/igx_gov/review_record.py`
+- `scripts/governance/igx_gov/review_run.py`
+- `tests/unit/governance/test_ticket_approval_validator.py`
 - `tests/unit/governance/test_agent_merge_guard.py`
 - `tests/unit/governance/test_review_record.py`
 - `tests/unit/governance/test_review_run.py`

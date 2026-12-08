@@ -58,10 +58,11 @@ def default_claude(argv: Sequence[str], cwd: Path) -> tuple[int, str, str]:
         capture_output=True,
         text=True,
         encoding="utf-8",
+        errors="replace",
         check=False,
         timeout=REVIEW_TIMEOUT_S,
     )
-    return done.returncode, done.stdout, done.stderr
+    return done.returncode, done.stdout or "", done.stderr or ""
 
 
 def claude_argv(prompt: str, session_uuid: str, ctx: Path, model: str, budget: float) -> list[str]:

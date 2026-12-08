@@ -290,10 +290,11 @@ def in_write_set(path: str, items: Sequence[str]) -> bool:
 
 
 def default_runner(cmd: Sequence[str]) -> tuple[int, str, str]:
+    # errors="replace" (T-IGX-380-A): hook output on Windows is not always UTF-8; a strict decode loses the stream.
     done = subprocess.run(  # noqa: S603
-        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", check=False
+        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
     )
-    return done.returncode, done.stdout, done.stderr
+    return done.returncode, done.stdout or "", done.stderr or ""
 
 
 def _call(run: Runner, *cmd: str) -> str:
