@@ -15,10 +15,12 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications._shared.plugin_bootstrap import attach_plugin_shutdown
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -41,6 +43,7 @@ from intergrax_assistant_application.manifest import build_intergrax_assistant_m
 from intergrax_assistant_application.serving.fastapi_router import mount_intergrax_assistant_routes
 
 
+@releases_resources_on_startup_failure
 def create_intergrax_assistant_application(
     *,
     settings: IntergraxAssistantApplicationSettings | None = None,
@@ -122,6 +125,7 @@ def create_intergrax_assistant_application(
         host_execution=host_execution,
         registry=runtime.registry,
         prefix=settings.route_prefix,
+        require_authenticated_principal=bind_fail_closed_harness_identity(app, env),
     )
     if settings.include_task_control:
         wire_harness_task_control(

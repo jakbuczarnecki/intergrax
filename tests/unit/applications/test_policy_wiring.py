@@ -9,27 +9,32 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, ConfigDict, ValidationError
-
-from intergrax.applications._shared import environment_wiring as environment_wiring_module
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.policy_wiring import (
     PolicyAssemblyError,
     build_runtime_policy_bundle,
     wire_policy_bundle,
 )
-from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_POLICY,
 )
-from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
-from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
 from intergrax.contracts.policy_catalog import PolicyDefinition, PolicyDefinitionSource
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.catalog_bootstrap import bootstrap_catalogs, reset_tier0_catalog_bootstrap_for_tests
+from intergrax.core.distribution import (
+    DistributionPackageIdentity,
+    PlatformCompatibility,
+    check_platform_compatibility,
+)
+from intergrax.core.plugin_env import INTERGRAX_DISCOVER_PLUGINS_ENV
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import (
     EP_POLICY_DEFINITIONS,
     EP_POLICY_RULES,
@@ -44,15 +49,11 @@ from intergrax.core.plugins.platform_qualification import (
     build_qualification_result,
     compatibility_evidence,
 )
-from intergrax.core.distribution import (
-    DistributionPackageIdentity,
-    PlatformCompatibility,
-    check_platform_compatibility,
-)
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
-from intergrax.contracts.tool_invocation_control_policy import (
-    TOOL_INVOCATION_CONTROL_CONFIGURATION_CONTRACT_ID,
-)
+from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
+from intergrax.integrations.registry.catalog import clear_catalog
+from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 from intergrax.runtime.policy.builtin_catalog import (
     TOOL_INVOCATION_CONTROL_POLICY_ID,
     TOOL_INVOCATION_CONTROL_VERSION,
@@ -64,18 +65,16 @@ from intergrax.runtime.policy.catalog import (
 from intergrax.runtime.policy.configuration_contract import ConfigurationContractBinding
 from intergrax.runtime.policy.contribution import GovernancePolicyContribution
 from intergrax.runtime.policy.policy_bundle import DeclarativePolicyRuntime, RuntimePolicyBundle
-from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
-from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode
+from intergrax.runtime.policy.rules.evaluation import PolicyEnforcementMode, PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
-from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
-from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.tools.registry.bootstrap import reset_default_tools_bootstrap
 from intergrax.tools.registry.catalog import clear_tool_catalog
+from pydantic import BaseModel, ConfigDict, ValidationError
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter
 
 pytestmark = pytest.mark.unit
 
@@ -763,10 +762,13 @@ def test_budget_reconstruction_preserves_policy_catalog(
     monkeypatch.setenv("INTERGRAX_DISCOVER_PLUGINS", "true")
     bundle = wire_policy_bundle(env, package_qualifications=qualifications)
     assert isinstance(bundle.domain_fragments.get("cost_governance"), dict)
-    assert bundle.policy_catalog.resolve(
-        policy_id=_POLICY_ID,
-        version=_POLICY_VERSION,
-    ) == expected
+    assert (
+        bundle.policy_catalog.resolve(
+            policy_id=_POLICY_ID,
+            version=_POLICY_VERSION,
+        )
+        == expected
+    )
 
 
 def test_handler_discovery_occurs_once_per_bundle(
@@ -808,10 +810,33 @@ def test_handler_discovery_occurs_once_per_bundle(
     assert calls["count"] == 1
 
 
+def _lab_provenance() -> PluginProvenanceAdmission:
+    """Explicit lab provenance admission: unsigned in-process stubs pass, invalid attestations do not."""
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(forbid_unsigned_or_unqualified=False),
+        attestation_verifier=Ed25519PackageAttestationVerifier(
+            key_provider=StaticPublisherVerificationKeyProvider({}),
+        ),
+    )
+
+
 def _strict_env(profile_id: str) -> ApplicationEnvironmentProfile:
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id=profile_id)
+    integrations = env.integration_profile or IntegrationProfile()
+    # Tenant-scoped memory is outside these policy-plugin proofs.
+    memory = env.memory_profile.model_copy(
+        update={"enable_user_memory": False, "enable_org_memory": False, "enable_long_term_memory": False},
+    )
     return env.model_copy(
         update={
+            "capabilities": env.capabilities.model_copy(
+                update={
+                    "integrations": integrations.model_copy(
+                        update={"embedding_provider": lab_embedding_provider_slug()},
+                    ),
+                    "memory": memory,
+                },
+            ),
             "policy_rules": _strict_profile(),
             "meta": env.meta.model_copy(update={"execution_mode": ExecutionMode.STRICT}),
         },
@@ -829,7 +854,8 @@ def _balanced_env(profile_id: str) -> ApplicationEnvironmentProfile:
 
 
 @pytest.fixture
-def _wire_environment_state() -> None:
+def _wire_environment_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("INTERGRAX_SANDBOX_ROOT", str(tmp_path))
     clear_catalog()
     clear_tool_catalog()
     clear_skill_catalog()
@@ -881,6 +907,7 @@ def test_strict_wire_application_environment_allows_valid_policy_plugin(
         build_lab_manifest(settings),
         env,
         conformance_check=False,
+        plugin_provenance=_lab_provenance(),
         platform_plugin_package_qualifications=_qualification_bundle(qualification),
     )
 
@@ -914,7 +941,9 @@ def test_strict_wire_application_environment_fails_on_unqualified_policy_plugin(
     env = _strict_env("policy.adoption.strict-unqualified")
 
     with pytest.raises(PolicyAssemblyError, match="production_admission_denied"):
-        wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+        wire_application_environment(
+            build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+        )
 
 
 def test_strict_wire_application_environment_fails_on_invalid_policy_target(
@@ -947,6 +976,7 @@ def test_strict_wire_application_environment_fails_on_invalid_policy_target(
             build_lab_manifest(settings),
             env,
             conformance_check=False,
+            plugin_provenance=_lab_provenance(),
             platform_plugin_package_qualifications=PlatformPluginPackageQualificationBundle(
                 [
                     (
@@ -971,7 +1001,6 @@ def test_strict_wire_application_environment_fails_on_invalid_policy_target(
                 ]
             ),
         )
-
 
 
 def test_strict_wire_application_environment_fails_on_broken_policy_plugin_load(
@@ -1009,6 +1038,7 @@ def test_strict_wire_application_environment_fails_on_broken_policy_plugin_load(
             build_lab_manifest(settings),
             env,
             conformance_check=False,
+            plugin_provenance=_lab_provenance(),
             platform_plugin_package_qualifications=PlatformPluginPackageQualificationBundle(
                 [
                     (
@@ -1070,7 +1100,9 @@ def test_strict_wire_application_environment_discovery_disabled_policy_report_ac
     settings = LabApplicationSettings.from_env()
     env = _strict_env("policy.adoption.discovery-off")
 
-    wiring = wire_application_environment(build_lab_manifest(settings), env, conformance_check=False)
+    wiring = wire_application_environment(
+        build_lab_manifest(settings), env, conformance_check=False, plugin_provenance=_lab_provenance()
+    )
 
     runtime = wiring.policy_bundle.declarative_policy_runtime
     assert runtime is not None

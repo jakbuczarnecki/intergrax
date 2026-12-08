@@ -17,7 +17,6 @@ from intergrax.applications._shared.harness_host_composition import (
 )
 from intergrax.applications._shared.harness_host_runtime import (
     build_harness_host_runtime,
-    close_harness_host_runtime,
 )
 from intergrax.applications._shared.host_queue_execution_wiring import (
     apply_queue_worker_environment_profile,
@@ -32,6 +31,8 @@ from intergrax.applications._shared.product_observability_dashboard_wiring impor
 )
 from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
+from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -57,7 +58,6 @@ from legal_application.host.orchestration_decision_requirement_policy import (
     resolve_legal_harness_orchestration_decision_requirement_policy,
 )
 from legal_application.host.retention_wiring import (
-    LegalRetentionConfigurationError,
     resolve_legal_retention_wiring,
 )
 from legal_application.host.settings import LegalBackendSettings
@@ -65,6 +65,7 @@ from legal_application.host.wiring import build_legal_environment_profile, build
 from legal_application.serving.fastapi_router import mount_legal_agent_routes
 
 
+@releases_resources_on_startup_failure
 def create_legal_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,
@@ -147,17 +148,12 @@ def create_legal_backend_app(
     wiring_context = runtime.env_wiring.composition.tool_wiring_context
     queue_document_store = wiring_context.document_store if wiring_context is not None else None
     production_mode = env.execution_mode is ExecutionMode.STRICT
-    try:
-        retention = resolve_legal_retention_wiring(
-            settings,
-            production_mode=production_mode,
-            required_topology=env.meta.required_persistence_topology,
-            document_store=queue_document_store,
-        )
-    except LegalRetentionConfigurationError:
-        # The runtime owns non-daemon threads; a refused start must not hang the process.
-        close_harness_host_runtime(runtime)
-        raise
+    retention = resolve_legal_retention_wiring(
+        settings,
+        production_mode=production_mode,
+        required_topology=env.meta.required_persistence_topology,
+        document_store=queue_document_store,
+    )
     queue_celery_app: object | None = None
     if settings.include_queue_worker:
         queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
@@ -217,7 +213,7 @@ def create_legal_backend_app(
         registry=registry,
         default_agent_id=settings.legal_default_agent_id,
         prefix=settings.route_prefix,
-        identity_source=settings.identity_source,
+        identity_source=fail_closed_identity_source(env, settings.identity_source),
         trace_store=observability.trace_store,
         host_execution=host_execution,
     )

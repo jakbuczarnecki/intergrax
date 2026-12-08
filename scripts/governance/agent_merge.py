@@ -80,6 +80,7 @@ import argparse
 import fnmatch
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -87,7 +88,6 @@ import tempfile
 import time
 import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - JUnit from our own CI artifact
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -98,16 +98,19 @@ from urllib.parse import urlsplit
 import yaml
 
 from scripts.governance import mandate as mandate_mod
+from scripts.governance import ticket_approval as ticket_approval_mod
 from scripts.governance import verify_ticket_lifecycle
 from scripts.governance.plan_digest import digest_text
 from scripts.governance.ticket_approval import (
     POST_PLAN_STATES,
+    ToolError,
     all_implementer_sessions,
     handover_error,
     implementer_session,
     parse_approval_block,
     parse_state,
     record_names_ticket,
+    same_session,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -191,10 +194,6 @@ PR_FIELDS = (
 )
 
 Runner = Callable[[Sequence[str]], "tuple[int, str, str]"]
-
-
-class ToolError(RuntimeError):
-    """A git or gh call failed; the guard cannot decide."""
 
 
 class HumanRequired(RuntimeError):
@@ -290,11 +289,31 @@ def in_write_set(path: str, items: Sequence[str]) -> bool:
     return is_protected(path, items)
 
 
+def _readable(text: str) -> str:
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def decoded(cmd: Sequence[str], code: int, out: str | None, err: str | None) -> tuple[int, str, str]:
+    """Runner result from ``surrogateescape`` text (T-IGX-380-A): lossless stdout, readable stderr.
+
+    Stdout carries the diffs and files that identity checks compare, where two invalid bytes must never become the
+    same text, so non-UTF-8 stdout is a ``ToolError``. Stderr and ``git push`` output are only hook messages.
+    """
+    out = out or ""
+    try:
+        out.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        if list(cmd[:2]) != ["git", "push"]:
+            raise ToolError(f"{' '.join(cmd[:4])} ... output is not UTF-8") from exc
+        out = _readable(out)
+    return code, out, _readable(err or "")
+
+
 def default_runner(cmd: Sequence[str]) -> tuple[int, str, str]:
     done = subprocess.run(  # noqa: S603
-        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", check=False
+        list(cmd), cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="surrogateescape", check=False
     )
-    return done.returncode, done.stdout, done.stderr
+    return decoded(cmd, done.returncode, done.stdout, done.stderr)
 
 
 def _call(run: Runner, *cmd: str) -> str:
@@ -472,10 +491,12 @@ def check_file_exchange_role(
     if not isinstance(receipt, dict):
         verdict.fail("FX: REPORT has no single parseable FILE_EXCHANGE_RECEIPT JSON block")
         return
-    if receipt.get("executor_session") != session:
+    executor = receipt.get("executor_session")
+    if not (isinstance(executor, str) and same_session({session}, {executor})):
         verdict.fail("FX: merging session is not the REPORT executor_session (Executor publishes its own REPORT)")
     verifier = receipt.get("verifier")
-    if isinstance(verifier, dict) and verifier.get("session_id") == session:
+    verifier_id = verifier.get("session_id") if isinstance(verifier, dict) else None
+    if isinstance(verifier_id, str) and same_session({session}, {verifier_id}):
         verdict.fail("FX: merging session equals the REPORT verifier session")
 
 
@@ -491,6 +512,18 @@ def check_state(entry: dict[str, Any]) -> str:
     if (entry.get("status") or "COMPLETED").upper() != "COMPLETED":
         return "PENDING"
     return str(entry.get("conclusion") or "").upper()
+
+
+def informational_only_unstable(
+    rollup: Sequence[dict[str, Any]], required: Sequence[str], informational: Sequence[str]
+) -> bool:
+    """C6 (T-IGX-321-A): C3 passes, some check is not green and every such check is informational and not required."""
+    open_names = [check_name(e) for e in rollup if check_state(e) not in GREEN]
+    return (
+        bool(open_names)
+        and all(n in informational and n not in required for n in open_names)
+        and not check_rollup(rollup, required, informational=informational)
+    )
 
 
 def check_rollup(
@@ -715,7 +748,6 @@ def _workflow_weakened(base: str, head: str) -> list[str]:
 
 
 PYPROJECT_FREE_KEYS = ("dependencies", "optional-dependencies", "version", "description")
-PYTEST_HOOK_RE = re.compile(r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+pytest_\w+|.*\bpytest_plugins\b).*$", re.MULTILINE)
 
 
 def _strings(value: Any) -> set[str]:
@@ -773,11 +805,6 @@ def _lock_weakened(base: str | None, head: str | None) -> bool:
         return True
 
 
-def _added_pytest_hooks(old: str, new: str) -> list[str]:
-    added = Counter(PYTEST_HOOK_RE.findall(new)) - Counter(PYTEST_HOOK_RE.findall(old))
-    return sorted(line.strip() for line in added)
-
-
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
     """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
@@ -793,9 +820,6 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             if _lock_weakened(old, new):
                 problems.append(f"{path}: new package source, deleted or unreadable")
             continue
-        support = low.startswith("testing_support/") and low.endswith(".py")
-        if support and new is not None and (hooks := _added_pytest_hooks(old or "", new)):
-            problems.append(f"{path}: pytest hook or plugin added {hooks[:3]}")
         if old is None:
             if new is not None and path.endswith(".py") and SKIP_RE.search(new):
                 problems.append(f"{path}: new file adds skip/xfail")
@@ -804,7 +828,7 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif support or (path.startswith("tests/unit/governance/") and path.endswith(".py")):
+        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
             if lost:
                 problems.append(f"{path}: tests removed {lost[:4]}")
@@ -1086,7 +1110,7 @@ def check_ticket(
     impl, impl_err = implementer_session(text)
     if impl_err:
         verdict.fail(f"C1: {impl_err}")
-    if block is not None and block.kind == "delegate" and impl == block.delegate_session:
+    if block is not None and block.kind == "delegate" and impl and same_session({impl}, {block.delegate_session}):
         verdict.fail("C1: delegate session equals the implementer session")
     new_approval = check_approval_binding(run, ticket, text, block, verdict)
     if block is not None and block.kind == "delegate":
@@ -1127,7 +1151,7 @@ def headless_review_error(session: str, number: int, sha: str, ticket: str, home
     if not CLI_SESSION_RE.match(session):
         return "reviewer session is not a headless cli_<uuid4> id"
     uuid = session[len("cli_") :]
-    user = home or Path.home()
+    user = home or ticket_approval_mod.account_home()
     try:
         # Fixed roots only (T-IGX-285-A): the CLI default and the desktop profiles, never an environment variable.
         files = sorted(user.glob(f".claude/projects/*/{uuid}.jsonl")) + sorted(
@@ -1201,11 +1225,11 @@ def check_review(
     reviewed, reviewer = reviews[-1], reviewers[-1]
     if not (SESSION_RE.match(reviewer) or CLI_SESSION_RE.match(reviewer)):
         verdict.fail("C4: 'Reviewer session:' is not a host session id")
-    if reviewer in implementers:
+    if same_session({reviewer}, implementers):
         verdict.fail("C4: reviewer session equals the implementer session (current or previous)")
-    if reviewer == session and not mandate and not record:
+    if same_session({session}, {reviewer}) and not mandate and not record:
         verdict.fail("C5: merging session equals the reviewer session")
-    if session in implementers:
+    if same_session({session}, implementers):
         verdict.fail("C5: merging session equals the implementer session (current or previous)")
     if CLI_SESSION_RE.match(reviewer):
         named = reviewed_pr(body) if record else None
@@ -1347,11 +1371,20 @@ def evaluate(
         verdict.fail(f"C6: mergeable is {pr.get('mergeable')!r}")
     merge_state = str(pr.get("mergeStateStatus") or "")
     # T-IGX-174-A: BEHIND is accepted (no up-to-date rule on `development`); conflicts still block via `mergeable`.
-    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (allow_draft and merge_state == "DRAFT"):
+    rollup = pr.get("statusCheckRollup") or []
+    file_exchange = is_file_exchange(files, policy)
+    # T-IGX-321-A: UNSTABLE caused only by informational checks is accepted (File Exchange has none).
+    unstable_ok = merge_state == "UNSTABLE" and informational_only_unstable(
+        rollup,
+        policy.fx_required_checks if file_exchange else policy.required_checks,
+        () if file_exchange else policy.informational_checks,
+    )
+    if merge_state not in {"CLEAN", "HAS_HOOKS", "BEHIND"} and not (
+        unstable_ok or (allow_draft and merge_state == "DRAFT")
+    ):
         verdict.fail(f"C6: merge state is {merge_state!r}, not CLEAN or BEHIND")
 
-    rollup = pr.get("statusCheckRollup") or []
-    if is_file_exchange(files, policy):
+    if file_exchange:
         verdict.kind = "file_exchange"
         for err in check_rollup(rollup, policy.fx_required_checks):
             verdict.fail(err)
@@ -1528,14 +1561,24 @@ BLOCKED_STATE_ERROR = "C6: merge state is 'BLOCKED', not CLEAN or BEHIND"
 UNSTABLE_STATE_ERROR = "C6: merge state is 'UNSTABLE', not CLEAN or BEHIND"
 
 
-def only_transient(verdict: Verdict, rollup: Sequence[dict[str, Any]]) -> bool:
+def only_transient(
+    verdict: Verdict,
+    rollup: Sequence[dict[str, Any]],
+    required: Sequence[str] = (),
+    informational: Sequence[str] = (),
+) -> bool:
     """True when waiting can clear every refusal.
 
     BLOCKED counts only next to a pending or missing required check. UNSTABLE counts only while some check (also an
-    informational one) is pending or missing and none has failed.
+    informational one) is pending or missing and none has failed; a finished ``informational`` check that is not
+    ``required`` cannot block, so its failure does not end the wait (T-IGX-380-A).
     """
     checks_open = any(e.startswith("C3:") and TRANSIENT_RE.fullmatch(e) for e in verdict.errors)
-    states = {check_state(entry) for entry in rollup}
+    states = {
+        check_state(entry)
+        for entry in rollup
+        if check_state(entry) == "PENDING" or check_name(entry) not in informational or check_name(entry) in required
+    }
     unstable_open = (checks_open or "PENDING" in states) and states <= GREEN | {"PENDING"}
     return verdict.code == EXIT_FAIL and all(
         TRANSIENT_RE.fullmatch(e)
@@ -1596,7 +1639,13 @@ def run_guard(
                 if verdict.kind in ("ticket", "review_record")
                 else "squash"
             )
-            if dry_run or wait_minutes <= 0 or not only_transient(verdict, pr.get("statusCheckRollup") or []):
+            # File Exchange has no informational checks, as in C6.
+            informational = () if verdict.kind == "file_exchange" else policy.informational_checks
+            if (
+                dry_run
+                or wait_minutes <= 0
+                or not only_transient(verdict, pr.get("statusCheckRollup") or [], policy.required_checks, informational)
+            ):
                 break
             if deadline is None:
                 deadline = clock() + wait_minutes * 60
@@ -1648,6 +1697,20 @@ def run_guard(
     return EXIT_HUMAN if problems else EXIT_OK
 
 
+MAX_WAIT_MINUTES = 30
+
+
+def wait_minutes_arg(value: str) -> float:
+    """``--wait-minutes``: a finite number from 0 to ``MAX_WAIT_MINUTES`` (T-IGX-321-A)."""
+    try:
+        minutes = float(value)
+    except ValueError:
+        minutes = math.nan
+    if not (math.isfinite(minutes) and 0 <= minutes <= MAX_WAIT_MINUTES):
+        raise argparse.ArgumentTypeError(f"must be a number from 0 to {MAX_WAIT_MINUTES}, got {value!r}")
+    return minutes
+
+
 def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser = argparse.ArgumentParser(prog=f"igx_gov {action}", description=(__doc__ or "igx_gov merge").splitlines()[0])
     parser.add_argument("--pr", type=int, required=True, help="PR number")
@@ -1655,7 +1718,10 @@ def main(argv: list[str] | None = None, *, action: str = "merge") -> int:
     parser.add_argument("--session", required=True, help="host session id of the merging session")
     parser.add_argument("--dry-run", action="store_true", help="check only, change nothing on GitHub")
     parser.add_argument(
-        "--wait-minutes", type=float, default=5, help="wait for pending checks or mergeability; 0 disables"
+        "--wait-minutes",
+        type=wait_minutes_arg,
+        default=5,
+        help=f"wait for pending checks or mergeability; 0 disables, at most {MAX_WAIT_MINUTES}",
     )
     args = parser.parse_args(argv)
     return run_guard(

@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 import pytest
-
+from testing_support.pytest_admission import apply_pytest_admission
 from testing_support.pytest_temp_root import apply_invocation_pytest_basetemp
 
 _REPO_ROOT = Path(__file__).resolve().parent
@@ -18,7 +18,8 @@ GATE_HARNESS_API_KEY = "gate-test-harness-key"
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Ensure gitignored ``build/`` exists and assign invocation-owned basetemp."""
+    """Admit the run (machine-wide test budget), ensure ``build/`` exists and assign invocation-owned basetemp."""
+    apply_pytest_admission(config)
     _BUILD_DIR.mkdir(parents=True, exist_ok=True)
     apply_invocation_pytest_basetemp(config, _REPO_ROOT)
 

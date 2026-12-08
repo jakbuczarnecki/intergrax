@@ -36,6 +36,11 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_journal import (
     PromotionOperationJournal,
     SQLitePromotionOperationJournal,
 )
+from intergrax.runtime.adaptive.agent_design_search.promotion_registration import (
+    AgentRegistrationStore,
+    InMemoryAgentRegistrationStore,
+    SQLiteAgentRegistrationStore,
+)
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
@@ -54,6 +59,7 @@ from intergrax.runtime.adaptive.profile_pointer_store import (
     InMemoryProfileActivePointerStore,
     ProfileActivePointerStore,
     SQLiteProfileActivePointerStore,
+    effective_active_pointer,
 )
 from intergrax.runtime.adaptive.profile_version_store import (
     InMemoryProfileVersionStore,
@@ -158,8 +164,11 @@ class _World:
         return operation
 
     def active(self) -> str:
-        pointer = self.pointers.get_pointer(
-            tenant_id="tenant-a", task_class="merge-lab", artifact_type=ProfileArtifactType.ORCHESTRATION
+        pointer = effective_active_pointer(
+            self.pointers,
+            task_class="merge-lab",
+            artifact_type=ProfileArtifactType.ORCHESTRATION,
+            **_SCOPE,
         )
         assert pointer is not None
         return pointer.active_version_id
@@ -179,11 +188,13 @@ async def _world(tmp_path: Path | None = None) -> _World:
     versions: ProfileVersionStore
     pointers: ProfileActivePointerStore
     journal: PromotionOperationJournal
+    registrations: AgentRegistrationStore
     if tmp_path is None:
         archive = InMemoryAgentDesignArchive()
         versions = InMemoryProfileVersionStore()
         pointers = InMemoryProfileActivePointerStore()
         journal = InMemoryPromotionOperationJournal()
+        registrations = InMemoryAgentRegistrationStore()
         mutations = InMemoryAdaptiveProfileMutationStore(version_store=versions, pointer_store=pointers)
     else:
         archive = SQLiteAgentDesignArchive(tmp_path / "archive.db")
@@ -191,6 +202,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
         versions = SQLiteProfileVersionStore(tmp_path / "profiles.db")
         pointers = SQLiteProfileActivePointerStore(tmp_path / "profiles.db")
         journal = SQLitePromotionOperationJournal(tmp_path / "journal.db")
+        registrations = SQLiteAgentRegistrationStore(tmp_path / "registrations.db")
     baseline = seed_baseline_profile(versions)
     pointers.swap_active(
         tenant_id="tenant-a",
@@ -222,6 +234,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
         journal=journal,
         control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=policy),
         tenant_resolver=DirectAhiTenantScopeResolver(),
+        registrations=registrations,
         authority=authority,
         evidence=evidence,
     )

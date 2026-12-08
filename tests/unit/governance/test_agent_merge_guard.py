@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import hashlib
 import io
@@ -320,7 +321,7 @@ def _cli_transcript(home: Path, prompt: str, verdict: str) -> None:
 
 
 def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: tmp_path)
     text = ticket_text(reviewer=f"cli_{CLI_UUID}")
     assert any(e.startswith("C4:") for e in evaluate(make_pr(), ticket=text).errors)  # no transcript
     _cli_transcript(tmp_path, am.render_review_prompt(42, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
@@ -328,7 +329,7 @@ def test_c4_headless_cli_reviewer_needs_a_valid_transcript(tmp_path: Path, monke
 
 
 def test_c4_headless_cli_reviewer_with_a_wrong_prompt_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: tmp_path)
     _cli_transcript(tmp_path, am.render_review_prompt(41, HEAD, TICKET), f"VERDICT: PASS {HEAD}")
     verdict = evaluate(make_pr(), ticket=ticket_text(reviewer=f"cli_{CLI_UUID}"))
     assert any("fixed review prompt" in e for e in verdict.errors)
@@ -1808,7 +1809,7 @@ def test_p3_cli_wait_minutes_defaults_to_five(monkeypatch: pytest.MonkeyPatch) -
     ("path", "tier"),
     [
         ("README.md", "elevated"),
-        ("testing_support/builders.py", "elevated"),
+        ("testing_support/builders.py", "operator"),
         ("pyproject.toml", "elevated"),
         ("uv.lock", "elevated"),
         ("testing_support/conftest.py", "operator"),
@@ -1822,7 +1823,7 @@ def test_p5_root_surfaces_are_mandate_mergeable(path: str, tier: str) -> None:
 
 
 PYPROJECT = '[project]\nname = "x"\n[tool.ruff]\nline-length = 100\n'
-P5_FILES = ["README.md", "testing_support/builders.py", "pyproject.toml", "uv.lock"]
+P5_FILES = ["README.md", "pyproject.toml", "uv.lock"]
 
 
 @pytest.mark.parametrize(("mandate", "code"), [(True, am.EXIT_OK), (False, am.EXIT_HUMAN)])
@@ -1938,30 +1939,6 @@ def test_p5_the_pytest_plugin_files_stay_with_the_operator(name: str) -> None:
     assert am.path_tier(f"testing_support/{name}", am.load_policy(POLICY)) == "operator"
 
 
-SUPPORT = "def helper():\n    return 1\n\n\ndef test_a():\n    assert helper()\n"
-
-
-@pytest.mark.parametrize(
-    ("before", "after", "bad"),
-    [
-        (SUPPORT, SUPPORT.replace("return 1", "return 2"), False),
-        (SUPPORT, SUPPORT.replace("def test_a", "def other_a"), True),
-        (SUPPORT, SUPPORT + "\n\ndef b():\n    pytest.skip('x')\n", True),
-        (SUPPORT, SUPPORT + "\n\ndef pytest_collection_modifyitems(items):\n    items.clear()\n", True),
-        (SUPPORT, 'pytest_plugins = ["x"]\n' + SUPPORT, True),
-        ("", "def pytest_ignore_collect():\n    return True\n", True),
-        ("", 'pytest_plugins = ("x",)\n', True),
-        ("", "x = 1\n", False),
-    ],
-)
-def test_p5_testing_support_weakening(before: str, after: str, bad: bool) -> None:
-    path = "testing_support/helpers.py"
-    runner = FakeRunner(make_pr(), shows={f":{path}": before, f"{HEAD}:{path}": after})
-    verdict = am.Verdict()
-    am.check_non_weakening(runner, HEAD, [path], am.load_policy(POLICY), verdict)
-    assert bool(verdict.errors) == bad, verdict.errors
-
-
 def unstable_pr(**state: str) -> dict:
     """One extra informational check in ``state``; GitHub reports UNSTABLE."""
     extra = {"workflowName": "Regression gate", "name": "governance-fast", **state}
@@ -1971,9 +1948,8 @@ def unstable_pr(**state: str) -> dict:
 RUNNING = {"status": "IN_PROGRESS", "conclusion": ""}
 
 
-@pytest.mark.parametrize("first", [pending_pr(mergeStateStatus="UNSTABLE"), unstable_pr(**RUNNING)])
-def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None:
-    runner = QueueRunner(first, make_pr())
+def test_p3_unstable_with_only_pending_checks_is_waited_for() -> None:
+    runner = QueueRunner(pending_pr(mergeStateStatus="UNSTABLE"), make_pr())
     code, slept = waiting_run(runner)
     assert code == am.EXIT_OK and slept == [20] and merged(runner)
 
@@ -1981,7 +1957,6 @@ def test_p3_unstable_with_only_pending_checks_is_waited_for(first: dict) -> None
 @pytest.mark.parametrize(
     "pr",
     [
-        unstable_pr(status="COMPLETED", conclusion="FAILURE"),
         make_pr(mergeStateStatus="UNSTABLE"),
         {**pending_pr(mergeStateStatus="UNSTABLE"), "statusCheckRollup": [
             *pending_pr()["statusCheckRollup"], {"name": "extra", "status": "COMPLETED", "conclusion": "FAILURE"},
@@ -1992,6 +1967,13 @@ def test_p3_unstable_with_a_failed_or_no_pending_check_returns_at_once(pr: dict)
     runner = QueueRunner(pr)
     code, slept = waiting_run(runner)
     assert code == am.EXIT_FAIL and slept == [] and not merged(runner)
+
+
+@pytest.mark.parametrize("state", [RUNNING, {"status": "COMPLETED", "conclusion": "FAILURE"}])
+def test_unstable_with_only_informational_checks_open_is_merged(state: dict) -> None:
+    runner = QueueRunner(unstable_pr(**state))
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [] and merged(runner)
 
 
 def test_p6_non_cp1250_title_does_not_raise_and_non_printables_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2022,3 +2004,87 @@ def test_p6_operator_merge_ready_prints_one_paste_ready_command(
         f"--body 'Ref: {TICKET}'"
     ]
     assert not merged(runner)
+
+
+# T-IGX-380-A
+
+HOST = "local_11111111-1111-1111-1111-111111111111"
+OTHER_HOST = "local_22222222-2222-2222-2222-222222222222"
+CURRENT = "33333333-3333-3333-3333-333333333333"
+PRIOR = "44444444-4444-4444-4444-444444444444"
+UNNAMED = "local_55555555-5555-5555-5555-555555555555"
+BROKEN = "local_66666666-6666-6666-6666-666666666666"
+
+
+def _desktop_record(home: Path, stem: str, body: object) -> None:
+    path = home / "AppData/Roaming/Claude/claude-code-sessions/a/b" / f"{stem}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body if isinstance(body, str) else json.dumps(body), encoding="utf-8")
+
+
+def _host_record(home: Path) -> None:
+    _desktop_record(home, HOST, {"sessionId": HOST, "cliSessionId": CURRENT, "priorCliSessionIds": [PRIOR]})
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "same"),
+    [
+        (HOST, f"cli_{CURRENT}", True),
+        (HOST, f"local_{PRIOR}", True),
+        (f"cli_{CURRENT}", f"local_{PRIOR}", True),
+        (UNNAMED, UNNAMED, True),
+        (HOST, OTHER_HOST, False),
+        (f"cli_{CURRENT}", UNNAMED, False),
+    ],
+)
+def test_same_session_follows_the_desktop_aliases(tmp_path: Path, left: str, right: str, same: bool) -> None:
+    _host_record(tmp_path)
+    assert am.same_session({left}, {right}, home=tmp_path) is same
+
+
+@pytest.mark.parametrize("body", ["{", "[]", {"cliSessionId": CURRENT}])
+def test_same_session_fails_closed_on_an_unusable_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], body: object
+) -> None:
+    _desktop_record(tmp_path, BROKEN, body)
+    for left, right in ((BROKEN, UNNAMED), (f"cli_{CURRENT}", f"local_{PRIOR}")):
+        with pytest.raises(am.ToolError):
+            am.same_session({left}, {right}, home=tmp_path)
+    assert "[WARN] unreadable session record" in capsys.readouterr().err
+
+
+def test_same_session_answers_when_a_readable_record_settles_it(tmp_path: Path) -> None:
+    _host_record(tmp_path)
+    _desktop_record(tmp_path, BROKEN, "{")
+    cloud = "cloud_77777777-7777-7777-7777-777777777777"
+    assert am.same_session({HOST}, {f"cli_{CURRENT}"}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, {HOST}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, {cloud}, home=tmp_path)
+    assert not am.same_session({UNNAMED}, set(), home=tmp_path)
+
+
+def test_account_home_ignores_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = am.ticket_approval_mod.account_home()
+    for name in ("USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH"):
+        monkeypatch.setenv(name, str(tmp_path))
+    assert am.ticket_approval_mod.account_home() == expected != tmp_path
+
+
+def test_p3_a_failed_informational_check_does_not_end_the_wait() -> None:
+    first = pending_pr(mergeStateStatus="UNSTABLE")
+    failed = {"workflowName": "Regression gate", "name": "governance-fast", "status": "COMPLETED"}
+    first["statusCheckRollup"] = [*first["statusCheckRollup"], {**failed, "conclusion": "FAILURE"}]
+    runner = QueueRunner(first, make_pr())
+    code, slept = waiting_run(runner)
+    assert code == am.EXIT_OK and slept == [20] and merged(runner)
+
+
+@pytest.mark.parametrize(("value", "minutes"), [("0", 0), ("0.5", 0.5), ("30", am.MAX_WAIT_MINUTES)])
+def test_wait_minutes_accepts_the_bounds(value: str, minutes: float) -> None:
+    assert am.wait_minutes_arg(value) == minutes
+
+
+@pytest.mark.parametrize("value", ["-0.1", "30.1", "nan", "inf", "-inf", "1e309", "five", ""])
+def test_wait_minutes_rejects_values_outside_the_bounds(value: str) -> None:
+    with pytest.raises(argparse.ArgumentTypeError):
+        am.wait_minutes_arg(value)

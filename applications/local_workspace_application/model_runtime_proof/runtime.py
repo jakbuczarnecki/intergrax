@@ -31,6 +31,7 @@ from intergrax.applications._shared.registry_projection import MaterializedRegis
 from intergrax.applications._shared.registry_projection_input_bundle import (
     reference_admission_mutation_id,
 )
+from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.integrations.registry.reference_document_store import (
@@ -86,8 +87,13 @@ class ProofRuntimeSession:
     previous_env: dict[str, str | None]
 
     def close(self) -> None:
-        self.client.close()
-        _restore_env(self.previous_env)
+        try:
+            self.client.close()
+        finally:
+            try:
+                self.harness_runtime.close()
+            finally:
+                _restore_env(self.previous_env)
 
 
 def _restore_env(previous_env: dict[str, str | None]) -> None:
@@ -173,6 +179,7 @@ def build_proof_runtime_session(
         raise
 
 
+@releases_resources_on_startup_failure
 def _compose_proof_runtime_session(
     config: ModelRuntimeProofConfig,
     *,

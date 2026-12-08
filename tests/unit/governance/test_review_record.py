@@ -6,12 +6,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
 from scripts.governance import agent_merge as am
-from scripts.governance.igx_gov import cli, review_record
+from scripts.governance.igx_gov import cli, review_record, review_run
 
 TICKET = "governance/tickets/T-IGX-900-A.md"
 IMPL = "local_11111111-1111-4111-8111-111111111111"
@@ -306,7 +307,7 @@ def test_cli_session_is_refused_without_a_valid_transcript(
 ) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(am.ticket_approval_mod, "account_home", lambda: home)
     sha = _head(repo)
     run = Fake(repo, sha)
     assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == am.EXIT_FAIL and run.pushed == []
@@ -322,3 +323,41 @@ def test_cli_session_is_refused_without_a_valid_transcript(
     path.parent.mkdir(parents=True)
     path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
     assert review_record.record(run, 7, TICKET, sha, f"cli_{CLI_UUID}") == 0 and len(run.pushed) == 1
+
+
+@pytest.mark.parametrize("runner", ["guard", "record", "claude"])
+def test_runners_survive_non_utf8_output(runner: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(review_run, "resolve_claude", lambda: sys.executable)
+    run = {
+        "guard": am.default_runner,
+        "record": review_record.default_runner,
+        "claude": lambda cmd: review_run.default_claude(cmd, tmp_path),
+    }[runner]
+    script = "import sys; sys.stderr.buffer.write(b'hook ' + bytes([191]) + b' failed'); sys.exit(3)"
+    code, out, err = run((sys.executable, "-c", script))
+    assert (code, out, err) == (3, "", "hook \ufffd failed")
+
+
+@pytest.mark.parametrize("run", [am.default_runner, review_record.default_runner])
+def test_identity_check_refuses_diffs_that_differ_only_in_invalid_bytes(
+    repo: Path, run: am.Runner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(am, "REPO", repo)
+    base = _head(repo)
+    (repo / "legacy.txt").write_bytes(b"value " + bytes([128]))
+    _git(repo, "add", "legacy.txt")
+    _git(repo, "commit", "-q", "-m", "pr work")
+    sha = _head(repo)
+    (repo / "legacy.txt").write_bytes(b"value " + bytes([129]))
+    _git(repo, "add", "legacy.txt")
+    tree = _git(repo, "write-tree").stdout.strip()
+    merged = _git(repo, "commit-tree", tree, "-p", base, "-m", "squash (#7)").stdout.strip()
+    with pytest.raises(am.ToolError, match="not UTF-8"):
+        am.landed_identity_error(run, merged, sha, TICKET)
+
+
+def test_only_push_output_may_be_non_utf8() -> None:
+    lossy = "a" + chr(0xDCBF)
+    assert am.decoded(("git", "push"), 0, lossy, None) == (0, "a" + chr(0xFFFD), "")
+    with pytest.raises(am.ToolError):
+        am.decoded(("git", "show", "x"), 0, lossy, "")

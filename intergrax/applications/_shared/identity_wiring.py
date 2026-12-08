@@ -5,11 +5,21 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 
 from fastapi import FastAPI
 
-from intergrax.applications._shared.harness_auth import HarnessAuthState, apply_harness_auth_middleware
-from intergrax.applications.contracts.environment_profile import IdentityProfile
+from intergrax.applications._shared.harness_auth import (
+    HarnessAuthState,
+    apply_harness_auth_middleware,
+    resolve_harness_api_key,
+    resolve_harness_auth_state_from_app,
+)
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
+from intergrax.applications.contracts.environment_profile import (
+    ApplicationEnvironmentProfile,
+    IdentityProfile,
+)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.identity_provider import IdentityProviderBackend
 from intergrax.integrations.registry.factory import resolve_from_profile
@@ -88,3 +98,25 @@ def wire_application_identity(
     app.state.harness_auth = state
     apply_harness_auth_middleware(app, require_auth=profile.require_api_key)
     return state
+
+
+def bind_fail_closed_harness_identity(app: FastAPI, env: ApplicationEnvironmentProfile) -> bool:
+    """Apply the host identity profile on a fail-closed host that never wired identity itself.
+
+    A credential without a tenant of its own is refused instead of being bound to ``default``.
+    Nothing is installed when the host has no way to verify a caller, so no surface opens up.
+    A later :func:`wire_application_identity` call replaces this state. Returns whether the host
+    fails closed, which run routes use to require a verified principal.
+    """
+    if not wiring_fails_closed(env):
+        return False
+    if resolve_harness_auth_state_from_app(app) is not None:
+        return True
+    state = _application_harness_auth_state(env.identity_profile, integration_profile=env.integration_profile)
+    api_key = state.resolved_api_key
+    if api_key is None and state.identity_provider is None:
+        api_key = resolve_harness_api_key()
+    if api_key is None and state.identity_provider is None:
+        return True
+    app.state.harness_auth = replace(state, resolved_api_key=api_key, tenant_required=True)
+    return True

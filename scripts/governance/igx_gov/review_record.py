@@ -60,10 +60,11 @@ def default_runner(cmd: Sequence[str], env: Mapping[str, str] | None = None) -> 
         capture_output=True,
         text=True,
         encoding="utf-8",
+        errors="surrogateescape",
         check=False,
         env={**os.environ, **env} if env else None,
     )
-    return done.returncode, done.stdout, done.stderr
+    return am.decoded(cmd, done.returncode, done.stdout, done.stderr)
 
 
 def _call(run: EnvRunner, *cmd: str, env: Mapping[str, str] | None = None) -> str:
@@ -139,7 +140,7 @@ def record_merged(
         | all_implementer_sessions(_call(run, "git", "show", f"{sha}:{ticket}"))
         | am.history_implementers(run, sha, ticket, f"{merge_oid}^1")
     )
-    if session in implementers:
+    if am.same_session({session}, implementers):
         raise Refused("C4: reviewer session is an implementer session (current or previous) of this ticket")
     new_text = add_review(text, sha, session, state, f"Reviewed PR: #{number} merged as {merge_oid}\n")
     if am.strip_sections(text, SECTIONS) != am.strip_sections(new_text, SECTIONS):
@@ -221,7 +222,7 @@ def record(
         implementers = all_implementer_sessions(base if code == 0 else "", text) | am.history_implementers(
             run, sha, ticket
         )
-        if session in implementers:
+        if am.same_session({session}, implementers):
             raise Refused("C4: reviewer session is an implementer session (current or previous) of this ticket")
         new_text = add_review(text, sha, session, state)
         if am.strip_sections(text, SECTIONS) != am.strip_sections(new_text, SECTIONS):
