@@ -9,13 +9,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from governed_contractor_application.host.environment_profile import (
-    build_governed_contractor_environment_profile,
-)
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.manifest import build_governed_contractor_manifest
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.harness_host_runtime import (
     HarnessHostRuntime,
     build_harness_host_runtime,
@@ -23,19 +16,14 @@ from intergrax.applications._shared.harness_host_runtime import (
 )
 from intergrax.applications._shared.harness_meaningful_side_effect_authorization_wiring import (
     HarnessMeaningfulSideEffectAuthorizationWiring,
-)
-from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
-from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.registry.catalog_manifests import SQLITE
-from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.runtime.registry.agent_registry import AgentRegistry
-from intergrax.applications._shared.harness_meaningful_side_effect_authorization_wiring import (
     build_harness_host_meaningful_side_effect_authorization_port,
     resolve_harness_host_meaningful_side_effect_authorization_port,
     resolve_harness_host_meaningful_side_effect_authorization_wiring,
 )
+from intergrax.applications._shared.harness_registry_authority import RegistryAssemblyMode
+from intergrax.applications._shared.package_wiring import PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAuthorityDelegationRepository,
     InMemoryCollaborativeOperationPolicyProfileRepository,
@@ -47,16 +35,29 @@ from intergrax.collaborative_work.persistence import CollaborativeWorkRepositori
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.registry.catalog_manifests import SQLITE
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.governance.decision_requirement_policy import (
     PermissiveDecisionRequirementPolicy,
 )
+from intergrax.runtime.registry.agent_registry import AgentRegistry
 from testing_support.orchestration_governance_evidence_wiring import (
     default_test_orchestration_evidence_persistence,
 )
+from tests.fixtures.g09_tenant_evaluation_registry import CI_SMOKE_PRODUCT_TENANT
+
+from echo.echo_agent import EchoAgent
+from governed_contractor_application.host.environment_profile import (
+    build_governed_contractor_environment_profile,
+)
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.manifest import build_governed_contractor_manifest
 
 pytestmark = pytest.mark.unit
 
 _STRICT_GEP = default_test_orchestration_evidence_persistence()
+_SANDBOX_ROOT = Path(".tmp/proof/mse-wiring/sandbox")
 
 _SHARED_APP_ROOT = Path(__file__).resolve().parents[4] / "intergrax" / "applications" / "_shared"
 _WIRING_MODULE = _SHARED_APP_ROOT / "harness_meaningful_side_effect_authorization_wiring.py"
@@ -123,9 +124,7 @@ def test_resolve_returns_none_for_non_strict_host() -> None:
     wiring = resolve_harness_host_meaningful_side_effect_authorization_wiring(env)
     assert wiring.authorization_port is None
     assert wiring.owned_collaborative_work_persistence is None
-    assert (
-        resolve_harness_host_meaningful_side_effect_authorization_port(env) is None
-    )
+    assert resolve_harness_host_meaningful_side_effect_authorization_port(env) is None
 
 
 def test_strict_default_uses_provider_resolver_not_sqlite(tmp_path: Path) -> None:
@@ -288,6 +287,16 @@ def _capture_host_mse_wiring(
         return HarnessMeaningfulSideEffectAuthorizationWiring(authorization_port=None)
 
     doc_store = document_store if document_store is not None else InMemoryDocumentStore()
+    sandbox = manifest.environment.sandbox
+    assert sandbox is not None
+    environment = manifest.environment.model_copy(
+        update={
+            "observability_profile": manifest.environment.observability_profile.model_copy(
+                update={"otlp_export_endpoint": PACKAGE_GATE_OTLP_QUALIFICATION_ENDPOINT},
+            ),
+            "sandbox": sandbox.model_copy(update={"root": _SANDBOX_ROOT}),
+        },
+    )
     with (
         patch(
             "intergrax.applications._shared.harness_host_runtime.resolve_harness_host_meaningful_side_effect_authorization_wiring",
@@ -298,9 +307,10 @@ def _capture_host_mse_wiring(
             return_value=MagicMock(),
         ),
     ):
-        build_harness_host_runtime(
+        runtime = build_harness_host_runtime(
             manifest,
-            manifest.environment,
+            environment,
+            tenant_id=CI_SMOKE_PRODUCT_TENANT,
             registry=_echo_registry(),
             registry_assembly_mode=RegistryAssemblyMode.MANIFEST_DEVELOPMENT,
             trace_db_path=trace_db_path,
@@ -309,9 +319,8 @@ def _capture_host_mse_wiring(
             collaborative_work_integration_profile=collaborative_work_integration_profile,
             use_in_memory_trace=trace_db_path is None,
         )
-    assert captured["collaborative_work_integration_profile"] == (
-        collaborative_work_integration_profile
-    )
+    close_harness_host_runtime(runtime)
+    assert captured["collaborative_work_integration_profile"] == (collaborative_work_integration_profile)
     return captured
 
 
@@ -350,8 +359,9 @@ def test_trace_db_path_does_not_mutate_collaborative_work_integration_profile(
         trace_db_path=tmp_path / "trace.db",
         document_store=InMemoryDocumentStore(),
     )
-    assert without_trace["collaborative_work_integration_profile"] == (
-        with_trace["collaborative_work_integration_profile"]
+    assert (
+        without_trace["collaborative_work_integration_profile"]
+        == (with_trace["collaborative_work_integration_profile"])
     )
 
 
@@ -361,8 +371,9 @@ def test_document_store_does_not_mutate_collaborative_work_integration_profile()
         _minimal_diag_style_manifest(),
         document_store=InMemoryDocumentStore(),
     )
-    assert without_store["collaborative_work_integration_profile"] == (
-        with_store["collaborative_work_integration_profile"]
+    assert (
+        without_store["collaborative_work_integration_profile"]
+        == (with_store["collaborative_work_integration_profile"])
     )
 
 

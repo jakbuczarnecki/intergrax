@@ -396,13 +396,78 @@ def test_ticket_checks_must_be_required_checks() -> None:
         ("intergrax/fastapi_core/auth/jwt.py", "operator"),
         ("intergrax/runtime/policy/gate.py", "operator"),
         ("intergrax/runtime/sandbox/host.py", "operator"),
-        ("tests/unit/security/test_guard.py", "operator"),
+        ("tests/unit/security/test_guard.py", "elevated"),
         ("applications/demo/deploy/compose.yaml", "operator"),
+        # Risk words outside the enforcement packages: elevated, never product.
+        ("applications/demo/serving/tenant_authority.py", "elevated"),
+        ("tests/unit/runtime/execution/authority_generations_support.py", "elevated"),
+        ("intergrax/runtime/nexus/tools/sandbox_tool.py", "elevated"),
+        ("agents/demo/authorization_view.py", "elevated"),
+        ("platform_proofs/scenarios/delegated_authority/run.py", "elevated"),
+        ("Applications/Demo/Tenant_Authority.py", "elevated"),
+        ("docs/project/architecture/authority.md", "product"),
+        # Enforcement packages and stronger name matches win over the elevated name match.
+        ("intergrax/runtime/governance/root_execution_authority_admission.py", "operator"),
+        ("intergrax/runtime/policy/authorization.py", "operator"),
+        ("intergrax/runtime/execution/authority/grant.py", "operator"),
+        ("intergrax/runtime/security/audit.py", "operator"),
+        ("intergrax/core/security/raw_secret_gate.py", "operator"),
+        ("tests/unit/runtime/authority_secret_support.py", "operator"),
+        ("applications/demo/deploy/authority.env.example", "operator"),
+        ("tests/unit/governance/conftest.py", "operator"),
+        # Outside the product roots nothing changes: default deny and the protected entries.
+        ("scripts/maintenance/check_authority.py", "operator"),
+        ("testing_support/authority_fixtures.py", "operator"),
+        ("testing_support/pytest_temp_plugin.py", "operator"),
+        ("agent-env/plans/authority.md", "operator"),
+        (".claude/agents/authority.md", "operator"),
+        ("governance/mandates/authority.yaml", "operator"),
     ],
 )
 def test_repository_policy_keeps_security_paths_operator_merged(path: str, tier: str) -> None:
     repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
     assert am.path_tier(path, repo_policy) == tier
+
+
+@pytest.mark.parametrize(
+    ("path", "tier"),
+    [
+        ("tests/unit/runtime/policy/test_g5c2b2b_governed_side_effect_reauthorization.py", "product"),
+        ("tests/unit/runtime/test_sandbox_limits.py", "product"),
+        ("tests/integration/runtime/test_permission_flow.py", "product"),
+        ("tests/unit/api/auth/test_login.py", "product"),
+        ("tests/e2e/test_secret_redaction.py", "product"),
+        # Not a test module: data, support code and local configuration keep the name protection.
+        ("tests/unit/runtime/security_helpers.py", "elevated"),
+        ("tests/unit/runtime/credentials.json", "operator"),
+        ("tests/unit/runtime/test_x/secret_key.py", "operator"),
+        ("tests/unit/runtime/test_security.env", "operator"),
+        ("tests/support/test_authorization.py", "elevated"),
+        # Guard, security and qualification suites and global test infrastructure.
+        ("tests/unit/security/test_guard.py", "elevated"),
+        ("tests/unit/scripts/test_permission_guard.py", "operator"),
+        ("tests/unit/qualification/test_authority.py", "elevated"),
+        ("tests/qualification/pdc_x/test_security_gate.py", "elevated"),
+        ("tests/integration/runtime/test_qualification_authorization.py", "elevated"),
+        ("tests/unit/governance/test_bash_guard.py", "elevated"),
+        ("tests/unit/conftest.py", "operator"),
+        # Real security code is unchanged.
+        ("intergrax/runtime/policy/test_authorization.py", "operator"),
+        ("applications/demo/tests/test_authorization.py", "elevated"),
+    ],
+)
+def test_product_test_names_do_not_make_them_security_surfaces(path: str, tier: str) -> None:
+    repo_policy = am.load_policy((am.REPO / am.POLICY_REL).read_text(encoding="utf-8"))
+    assert am.path_tier(path, repo_policy) == tier
+
+
+def test_name_exemption_must_reference_a_never_glob() -> None:
+    text = (am.REPO / am.POLICY_REL).read_text(encoding="utf-8")
+    header = "  exempt_name_patterns:"
+    assert header in text
+    broken = text.replace(header, header + chr(10) + '    - "tests/unit/governance/"')
+    with pytest.raises(ValueError, match="exempt_name_patterns"):
+        am.load_policy(broken)
 
 
 def test_c2_head_must_equal_pushed_sha() -> None:
@@ -1817,6 +1882,11 @@ TEST_BASE = "import pytest\n\n\ndef test_a():\n    assert 1\n\n\ndef test_b():\n
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),  # test removed/renamed
         (GOV_TEST, TEST_BASE, TEST_BASE.replace("def test_b", "@pytest.mark.skip\ndef test_b"), True),
         (GOV_TEST, TEST_BASE, TEST_BASE + "\n\ndef test_d():\n    pytest.skip('x')\n", True),
+        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("assert 1", "assert 2"), False),
+        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("    assert 1\n", "    pass\n", 1), True),
+        ("tests/support/test_authority.py", TEST_BASE, TEST_BASE.replace("def test_b", "def helper_b"), True),
+        ("tests/support/test_authority.py", TEST_BASE, None, True),  # renamed away from the risk name
+        ("applications/demo/tenant_authority.py", "x = 1\n", None, True),
         ("scripts/qualification/g.py", "x = 1\n", "x = 2\n", False),
         ("scripts/qualification/g.py", "x = 1\n", None, True),
     ],

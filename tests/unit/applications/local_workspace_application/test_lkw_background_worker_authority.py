@@ -20,6 +20,7 @@ from intergrax.applications._shared.reference_production_lifecycle import (
 )
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.contracts.task_queue import TaskQueue
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 
 from local_workspace_application.background_ingest.contracts import LKW_BACKGROUND_INGEST_TASK_NAME
@@ -155,6 +156,7 @@ def test_authority_assembly_order_before_worker_start(
     worker = _blocking_worker_mock()
     worker.start = MagicMock(side_effect=lambda: events.append("start_worker"))
     original_deploy = ReferenceProductionLifecycleLauncher.deploy_and_activate
+    sweep_queue = MagicMock(spec=TaskQueue)
 
     def tracked_deploy(
         self: ReferenceProductionLifecycleLauncher,
@@ -212,9 +214,15 @@ def test_authority_assembly_order_before_worker_start(
             "local_workspace_application.host.background_worker_constructor.create_kafka_worker",
             side_effect=lambda **kwargs: _track("create_worker", lambda **_: worker, **kwargs),
         ),
+        patch(
+            "local_workspace_application.host.background_worker_factory.create_local_workspace_kafka_message_bus",
+            return_value=sweep_queue,
+        ) as create_sweep_queue,
     ):
         assert main() == 0
 
+    # The composed host opens its retention sweep queue for the worker's lifetime.
+    create_sweep_queue.assert_called_once()
     assert events == [
         "create_composition",
         "deploy_activate",

@@ -16,15 +16,8 @@ from pathlib import Path
 from typing import Protocol
 
 import pytest
-from pymongo.errors import PyMongoError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from governed_contractor_application.host.factory import create_governed_contractor_backend_app
-from governed_contractor_application.host.settings import GovernedContractorBackendSettings
-from governed_contractor_application.tests.governed_contractor_ac3_projection import (
-    build_governed_contractor_test_registry_projection,
-)
 from intergrax.applications._shared.diagnostic_read_wiring import (
     build_diagnostic_read_service,
     resolve_host_diagnostic_read_dependencies,
@@ -46,8 +39,17 @@ from intergrax.runtime.diagnostics.document_store_problem_persistence import (
 )
 from intergrax.runtime.diagnostics.problem_lifecycle import Problem, ProblemId
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from pymongo.errors import PyMongoError
+from testing_support.runtime.diagnostics.problem_persistence_test_support import (
+    document_store_problem_persistence_for_tests,
+)
 from tests.integration.runtime.diag_final_otel_support import attach_retry_violation_injector
-from testing_support.runtime.diagnostics.problem_persistence_test_support import document_store_problem_persistence_for_tests
+
+from governed_contractor_application.host.factory import create_governed_contractor_backend_app
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+from governed_contractor_application.tests.governed_contractor_ac3_projection import (
+    build_governed_contractor_test_registry_projection,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _COMPOSE_FILE = _REPO_ROOT / "infra" / "docker" / "mongodb" / "docker-compose.yml"
@@ -131,9 +133,7 @@ def proof_env(*, collection_name: str | None = None) -> dict[str, str]:
     env["INTERGRAX_MONGODB_URI"] = resolve_mongodb_uri()
     env["INTERGRAX_MONGODB_BOOTSTRAP_URI"] = resolve_mongodb_bootstrap_uri()
     env["INTERGRAX_MONGODB_DATABASE"] = _DEFAULT_DATABASE
-    env["INTERGRAX_MONGODB_COLLECTION"] = collection_name or (
-        f"{_COLLECTION_PREFIX}{uuid.uuid4().hex}"
-    )
+    env["INTERGRAX_MONGODB_COLLECTION"] = collection_name or (f"{_COLLECTION_PREFIX}{uuid.uuid4().hex}")
     pythonpath = [
         str(_REPO_ROOT),
         str(_REPO_ROOT / "agents"),
@@ -232,8 +232,7 @@ def _recreate_mongo_with_replica_set() -> None:
     up = _run_compose("up", "-d", "--force-recreate", timeout=180)
     if up.returncode != 0:
         raise RuntimeError(
-            "failed to recreate HARDEN-4F Mongo replica-set stack:\n"
-            f"stdout={up.stdout}\nstderr={up.stderr}",
+            f"failed to recreate HARDEN-4F Mongo replica-set stack:\nstdout={up.stdout}\nstderr={up.stderr}",
         )
 
 
@@ -315,13 +314,11 @@ def ensure_mongo_running() -> None:
                 )
             else:
                 raise RuntimeError(
-                    "failed to start HARDEN-4F Mongo stack:\n"
-                    f"stdout={up.stdout}\nstderr={up.stderr}",
+                    f"failed to start HARDEN-4F Mongo stack:\nstdout={up.stdout}\nstderr={up.stderr}",
                 )
         else:
             raise RuntimeError(
-                "failed to start HARDEN-4F Mongo stack:\n"
-                f"stdout={up.stdout}\nstderr={up.stderr}",
+                f"failed to start HARDEN-4F Mongo stack:\nstdout={up.stdout}\nstderr={up.stderr}",
             )
     wait_until_mongo_reachable()
     ensure_mongo_replica_set_initialized()
@@ -342,8 +339,7 @@ def stop_mongo_container() -> None:
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to stop Mongo container for HARDEN-4F:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to stop Mongo container for HARDEN-4F:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
     _stopped_container_id = container_id
 
@@ -362,8 +358,7 @@ def start_mongo_container() -> None:
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            "failed to start Mongo container for HARDEN-4F:\n"
-            f"stdout={completed.stdout}\nstderr={completed.stderr}",
+            f"failed to start Mongo container for HARDEN-4F:\nstdout={completed.stdout}\nstderr={completed.stderr}",
         )
     wait_until_mongo_reachable()
     ensure_mongo_replica_set_initialized()
@@ -373,7 +368,7 @@ def start_mongo_container() -> None:
 
 def _open_platform_document_store() -> ConditionalDocumentStore:
     bootstrap_application_integration_catalog()
-    store = create_mongodb_document_store()
+    store = create_mongodb_document_store().as_document_store()
     return assert_conditional_document_store(store)
 
 
@@ -425,7 +420,7 @@ def wait_until_mongo_unreachable(*, timeout_seconds: float = _REACHABILITY_TIMEO
 
 def create_proof_document_store() -> PartitionAtomicDocumentStore:
     bootstrap_application_integration_catalog()
-    store = create_mongodb_document_store()
+    store = create_mongodb_document_store().as_document_store()
     return assert_partition_atomic_document_store(store)
 
 
@@ -495,11 +490,7 @@ def assert_mongo_host_runtime_event_truth(
     store = composition.runtime.observability.runtime_event_store
     assert store is not None
     events = store.list_for_run(run_id, tenant_id=tenant_id)
-    terminal = [
-        event
-        for event in events
-        if event.event_type is RuntimeEventType.TASK_COMPLETED
-    ]
+    terminal = [event for event in events if event.event_type is RuntimeEventType.TASK_COMPLETED]
     assert terminal, "expected terminal TASK_COMPLETED RuntimeEvent"
     assert terminal[0].tenant_id == tenant_id
     assert terminal[0].task_id == task_id

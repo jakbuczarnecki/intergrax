@@ -556,14 +556,14 @@ def test_readme_routing(readme_text: str) -> None:
         "investor / strategic evaluator",
         "design partner / integrator",
         "primary daily-use conversational interface",
-        "daily-use flows remain under productization",
+        "daily-use flows were planned for productization and are not being developed further",
     ):
         assert phrase in normalized, f"README missing routing marker: {phrase!r}"
     assert "Local Knowledge Workspace" in readme_text
     assert "Intergrax helps teams build" in readme_text
     assert "\n## Try LKW\n" in readme_text
-    assert "(#try-lkw)" in readme_text, "Quick evaluation must route to Try LKW"
-    assert readme_text.index("\n## Quick evaluation\n") < readme_text.index("\n## Try LKW\n")
+    assert "(#try-lkw)" in readme_text, "Explore and evaluate must route to Try LKW"
+    assert readme_text.index("\n## Explore and evaluate\n") < readme_text.index("\n## Try LKW\n")
     assert "bounded dm ask path is live-verified" in normalized
     for phrase in (
         "earlier reference application",
@@ -969,18 +969,18 @@ def test_readme_install_sequence(readme_text: str) -> None:
     for chain in _FORBIDDEN_INSTALL_CHAINS:
         assert chain not in readme_text, f"README chains install commands: {chain!r}"
 
-    start = readme_text.index("\n## Quick evaluation\n")
+    start = readme_text.index("\n## Explore and evaluate\n")
     end = readme_text.index("\n## ", start + 1)
     section = readme_text[start:end]
     section_norm = " ".join(_normalize(section).split())
-    assert "1. read (no setup):" in section_norm
-    assert "2. run (written permission required):" in section_norm
-    assert section_norm.index("prior written permission from the licensor") < section_norm.index("2. run ("), (
-        "License condition must precede the Run step"
-    )
-    assert section.count("```bash") == 1, "Quick evaluation keeps one install block"
-    assert "uv sync\n" in section
-    assert "uv run python scripts/proof/run-intergrax-proof-suite.py" in section
+    # No qualified Quick Start exists: the README states it and offers no run command.
+    assert "there is no qualified quick start for intergrax today" in section_norm
+    assert section_norm.index("there is no qualified quick start") < section_norm.index(
+        "prior written permission from the licensor"
+    ), "The no-Quick-Start statement must lead the evaluation section"
+    assert "```" not in section, "The evaluation path is read-only; commands live in permission-gated docs"
+    assert "uv sync" not in readme_text
+    assert "run-intergrax-proof-suite" not in readme_text
     assert "applications/local_workspace_application/docs/product/QUICKSTART.md" in readme_text
     normalized = " ".join(_normalize(readme_text).split())
     for phrase in (
@@ -1000,7 +1000,7 @@ def test_evidence_limitations_bulleted(readme_text: str) -> None:
         assert limitation.lower() in lower, f"README missing limitation marker: {limitation!r}"
     assert "incomplete" in lower or "not complete" in lower
     maturity = readme_text[
-        readme_text.index("## The approach: controlled autonomy") : readme_text.index("## Where Intergrax stands today")
+        readme_text.index("## Where Intergrax stands today") : readme_text.index('<a id="explore-and-evaluate">')
     ]
     assert "| **Bounded proof** |" in maturity, "Maturity table must keep an explicit bounded-proof row"
     assert "| **Business hypothesis** |" in maturity, "Maturity table must keep unproven hypotheses visible"

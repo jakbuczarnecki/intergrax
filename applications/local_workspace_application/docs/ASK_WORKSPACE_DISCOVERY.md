@@ -84,7 +84,7 @@ No Slack fields. HTTP is the canonical surface for MVP-2. MCP remains untouched.
 | Managed search route | `POST /v1/local_workspace/workspaces/{workspace_id}/search` - `search_workspace` in `serving/workspace_routes.py` |
 | Request model | `WorkspaceSearchRequestV1` (`query`, `limit`) - `serving/workspace_schemas.py` |
 | Response model | `WorkspaceSearchResponseV1` → `list[WorkspaceSearchHitV1]` |
-| Tenant resolution | `resolve_tenant_id` - request context → `X-Tenant-Id` → body → else `400 tenant_id_required` |
+| Tenant resolution | `resolve_tenant_id` (`serving/tenant_authority.py`) - API key tenant, else strict host tenant; `X-Tenant-Id`/body may only agree (`400`), strict host with keys requires one (`401`); laboratory host uses the named tenant, else `400 tenant_id_required` |
 | Workspace auth | `ManagedWorkspaceService.get_workspace(tenant_id, workspace_id)`; missing → HTTP 404 |
 | Generic run route | `POST /v1/local_workspace/run` - `LocalWorkspaceRunService.run_task` in `serving/fastapi_router.py` |
 | Execution boundary | `LocalWorkspaceTaskExecutor.execute` → `UnifiedTaskRunner` → Nexus (`host/task_executor.py`) |

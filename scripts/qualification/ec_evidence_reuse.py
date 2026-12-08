@@ -101,6 +101,11 @@ def classify(
         code = reexecution["exit_code"]
         if not isinstance(code, int):
             return "REVALIDATION_REQUIRED", f"re-execution ended without an exit code: {code}"
+        recorded = reexecution.get("command_sha256")
+        if not recorded:
+            return "REVALIDATION_REQUIRED", f"exit code {code}, but the result records no command digest"
+        if recorded != command_sha256(probe.command):
+            return "REVALIDATION_REQUIRED", f"exit code {code}, but the result digest is of another command"
         if not preregistered:
             return "REVALIDATION_REQUIRED", f"exit code {code}, but the command differs from its preregistered hash"
         return "REEXECUTED", f"exit code {code} at the target revision"

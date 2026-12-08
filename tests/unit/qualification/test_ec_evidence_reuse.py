@@ -58,7 +58,28 @@ def test_timeout_is_not_a_reexecution() -> None:
 
 def test_reexecution_of_an_unpreregistered_command_requires_revalidation() -> None:
     probe = dataclasses.replace(_PROBE, command="uv run pytest tests/y.py")
-    assert _classify(probe, reexecution={"exit_code": 0}) == "REVALIDATION_REQUIRED"
+    result = {"exit_code": 0, "command_sha256": reuse.command_sha256(probe.command)}
+    assert _classify(probe, reexecution=result) == "REVALIDATION_REQUIRED"
+
+
+@pytest.mark.parametrize(
+    ("digest", "expected_reason"),
+    [
+        ({}, "records no command digest"),
+        ({"command_sha256": ""}, "records no command digest"),
+        ({"command_sha256": reuse.command_sha256("uv run pytest tests/y.py")}, "another command"),
+    ],
+)
+def test_result_without_a_matching_command_digest_requires_revalidation(
+    digest: dict[str, object], expected_reason: str
+) -> None:
+    disposition, reason = reuse.classify(_PROBE, changed=[], reexecution={"exit_code": 0, **digest}, environment=_ENV)
+    assert disposition == "REVALIDATION_REQUIRED"
+    assert expected_reason in reason
+
+
+def test_reuse_without_a_preregistered_digest_requires_revalidation() -> None:
+    assert _classify(dataclasses.replace(_PROBE, preregistered_sha256="")) == "REVALIDATION_REQUIRED"
 
 
 def test_uncomparable_revision_requires_revalidation() -> None:
@@ -67,7 +88,8 @@ def test_uncomparable_revision_requires_revalidation() -> None:
 
 
 def test_reexecution_is_reported_with_its_exit_code() -> None:
-    disposition, reason = reuse.classify(_PROBE, changed=["x"], reexecution={"exit_code": 1}, environment=_ENV)
+    result = {"exit_code": 1, "command_sha256": _PROBE.preregistered_sha256}
+    disposition, reason = reuse.classify(_PROBE, changed=["x"], reexecution=result, environment=_ENV)
     assert disposition == "REEXECUTED"
     assert "exit code 1" in reason
 

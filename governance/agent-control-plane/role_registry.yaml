@@ -17,10 +17,8 @@
 version: "1.0"
 default_role: orchestrator
 
-global_denied_commands:
-  - git push --force
-  - git reset --hard
-  - git checkout -b
+# Command permissions are not listed here: scope rules are in intergrax-core (Branch safety); enforcement is
+# .claude/settings.json (allow/ask/deny) and the runtime hooks in scripts/hooks/.
 
 roles:
   orchestrator:

@@ -634,6 +634,7 @@ def build_harness_host_runtime(
         orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
             resolved_registry,
             env=effective_environment,
+            tenant_id=resolved_tenant_id or None,
             governance_evidence_recorder=orchestration_governance_evidence_recorder,
             runtime_policy_bundle=runtime_policy_bundle,
             child_context_inheritance=profile_child_context_inheritance,
@@ -752,10 +753,12 @@ def build_harness_host_runtime(
             harness_execution_governance = build_strict_production_serving_host_task_execution_governance(
                 binding=strict_production_serving_execution_tenant_binding,
                 governance_evidence_recorder=orchestration_governance_evidence_recorder,
+                admitted_policy_bundle=runtime_policy_bundle,
             )
         else:
             harness_execution_governance = build_harness_host_task_execution_governance(
                 governance_evidence_recorder=orchestration_governance_evidence_recorder,
+                admitted_policy_bundle=runtime_policy_bundle,
             )
         execution = build_environment_host_task_execution(
             orchestration,

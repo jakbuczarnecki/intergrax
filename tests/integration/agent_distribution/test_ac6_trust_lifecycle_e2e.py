@@ -9,10 +9,12 @@ from datetime import timedelta
 import pytest
 from intergrax.agent_distribution.admin_models import (
     ActivateRuntimeRevisionRequest,
+    AgentUpgradeOutcome,
     BindAgentRequest,
     BuildApplicationRevisionRequest,
     InstallAgentRequest,
     SetAgentEnablementRequest,
+    UpgradeAgentRequest,
 )
 from intergrax.agent_distribution.ed25519_package_attestation_verifier import (
     Ed25519PackageAttestationVerifier,
@@ -354,7 +356,7 @@ def test_ac6_stale_qualification_blocks_new_runtime_revision_but_preserves_activ
 def _bootstrap_two_revision_stack() -> Ac6AdminStack:
     stack = build_ac6_admin_stack(evaluation_at=AC6_EVAL_FRESH)
     package_d1 = ac6_package_identity(AC6_DIGEST_D1)
-    package_d2 = ac6_package_identity(AC6_DIGEST_D2, version="2.0.0")
+    package_d2 = ac6_package_identity(AC6_DIGEST_D2, version="1.1.0")
     trust_d1 = ac6_require_trust_record(
         ac6_evaluate_trust(
             stack.coordinator,
@@ -408,16 +410,23 @@ def _bootstrap_two_revision_stack() -> Ac6AdminStack:
             qualification=ac6_qualification(package_d2),
         )
     )
-    stack.service.install_agent(
+    upgrade = stack.service.upgrade_agent(
         application_id=AC6_APP,
         application_environment_id=AC6_ENV,
-        request=_install_request(
-            installation_id="inst-ac6-d2",
-            digest=AC6_DIGEST_D2,
-            trust_record=trust_d2,
+        request=UpgradeAgentRequest(
+            **dict(
+                _install_request(
+                    installation_id="inst-ac6-d2",
+                    digest=AC6_DIGEST_D2,
+                    trust_record=trust_d2,
+                )
+            )
+            | {"package_identity": package_d2},
+            expected_active_installation_id="inst-ac6-d1",
         ),
         principal=principal,
     )
+    assert upgrade.outcome is AgentUpgradeOutcome.UPGRADED
     stack.service.build_application_revision(
         application_id=AC6_APP,
         application_environment_id=AC6_ENV,

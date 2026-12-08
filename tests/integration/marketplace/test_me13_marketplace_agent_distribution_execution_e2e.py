@@ -9,7 +9,6 @@ import importlib
 from pathlib import Path
 
 import pytest
-
 from intergrax.agent_distribution.admin_service import AgentPlatformAdminService
 from intergrax.agent_distribution.trust import (
     AgentPackageTrustDecision,
@@ -48,7 +47,11 @@ from testing_support.marketplace_agent_distribution_execution_composition import
     me13_lifecycle_proof_config,
 )
 
-pytestmark = [pytest.mark.integration, pytest.mark.gate]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.gate,
+    pytest.mark.usefixtures("loopback_otlp_collector"),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -118,9 +121,7 @@ def test_me13_marketplace_agent_distribution_execution_happy_path(
         application_id=config.application_id,
         application_environment_id=config.environment_id,
     )
-    entry = next(
-        item for item in roster.entries if item.logical_agent_id == config.logical_agent_id
-    )
+    entry = next(item for item in roster.entries if item.logical_agent_id == config.logical_agent_id)
     assert entry.distribution_package_id == config.distribution_package_id
     assert entry.package_digest == config.package_digest
 
@@ -151,9 +152,7 @@ def test_me13_exact_release_survives_catalog_version_drift(tmp_path: Path) -> No
         application_id=config.application_id,
         application_environment_id=config.environment_id,
     )
-    entry = next(
-        item for item in roster.entries if item.logical_agent_id == config.logical_agent_id
-    )
+    entry = next(item for item in roster.entries if item.logical_agent_id == config.logical_agent_id)
     assert entry.distribution_package_id == config.distribution_package_id
     assert entry.package_digest == config.package_digest
 
@@ -163,9 +162,7 @@ def test_me13_tenant_private_foreign_tenant_cannot_handoff(tmp_path: Path) -> No
     stack = MarketplaceAgentDistributionExecutionProofStack.build(
         tmp_path,
         lifecycle_config=config,
-        listing_records=(
-            _marketplace_listing_record(config, tenant_id="tenant-a-me13"),
-        ),
+        listing_records=(_marketplace_listing_record(config, tenant_id="tenant-a-me13"),),
     )
     with pytest.raises(MarketplaceHandoffSelectionError):
         stack.orchestrator.execute_explicit_selection_handoff(

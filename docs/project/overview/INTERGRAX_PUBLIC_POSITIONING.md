@@ -200,8 +200,8 @@ Product orientation:
 See the LKW workflow
 → LKW_PRODUCT_TOUR.md
 
-Run the primary product:
-Run the supported LKW path
+Earlier reference application (historical evidence):
+Read the documented LKW path
 → applications/local_workspace_application/docs/product/QUICKSTART.md
 
 Review LKW after the supported run:
@@ -319,7 +319,7 @@ The following must **not** be the first product action for normal readers:
 
 | Audience | Primary value they should understand | Primary next action | Primary destination |
 |----------|--------------------------------------|---------------------|---------------------|
-| Potential LKW user | A governed knowledge-workflow product path exists; LKW is the primary product; maturity is honest and bounded | See the LKW workflow | `LKW_PRODUCT_TOUR.md` |
+| Potential LKW user | A governed knowledge-workflow product path exists; LKW is the earlier reference application, not an active product direction; maturity is honest and bounded | See the LKW workflow | `LKW_PRODUCT_TOUR.md` |
 | AI engineer or developer | Intergrax is a serious foundation for governed AI applications; builder paths exist separately from product trial | Open the bounded builder route | `BUILDER_QUICKSTART.md` |
 | Architect or platform engineer | Governance, architecture, and proof boundaries at a high level without first-contact subsystem jargon | Review architecture and current proof boundaries | `ARCHITECTURE_OVERVIEW.md` |
 | CTO, product lead or technical buyer | Problem, value, maturity, and honest proof status for decision-making | Assess use-case fit and current evidence | `USE_CASES.md` |

@@ -48,6 +48,7 @@ from testing_support.runtime.diagnostics.problem_persistence_test_support import
     query_all_problems_for_tenant,
 )
 
+from local_workspace_application.host.artifact_retention import ArtifactRetentionSweepSchedule
 from local_workspace_application.host.background_worker_factory import (
     LocalWorkspaceBackgroundWorkerWiring,
 )
@@ -197,6 +198,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
         process_role=_PROCESS_ROLE,
     )
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock(side_effect=RuntimeError("startup failed"))
 
     with patch(
@@ -208,6 +210,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         with pytest.raises(RuntimeError, match="startup failed"):
@@ -223,6 +226,7 @@ async def test_worker_bootstrap_reuses_same_context_for_construction_and_startup
     assert len(failed_events) == 1
     assert failed_events[0].instance_id == bootstrap_context.instance_id
     assert failed_events[0].payload.get("phase") == HostedProcessBootstrapPhase.STARTUP.value
+    retention_schedule.close.assert_called_once_with()
 
 
 @pytest.mark.asyncio
@@ -285,6 +289,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
     )
     startup_error = RuntimeError("worker start failed")
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock(side_effect=startup_error)
 
     with patch(
@@ -296,6 +301,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         with pytest.raises(RuntimeError, match="worker start failed"):
@@ -310,6 +316,7 @@ async def test_worker_startup_failure_emits_application_failed_with_startup_phas
     failed_events = _failure_events(harness.published_events)
     assert len(failed_events) == 1
     assert failed_events[0].payload.get("phase") == HostedProcessBootstrapPhase.STARTUP.value
+    retention_schedule.close.assert_called_once_with()
     assert failed_events[0].payload.get("process_role") == _PROCESS_ROLE
 
 
@@ -429,6 +436,7 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
         process_role=_PROCESS_ROLE,
     )
     worker = MagicMock()
+    retention_schedule = MagicMock(spec=ArtifactRetentionSweepSchedule)
     worker.start = MagicMock()
 
     with patch(
@@ -440,6 +448,7 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
             kv_store=MagicMock(),
             idempotency_store=None,
             worker=worker,
+            retention_schedule=retention_schedule,
         ),
     ):
         await _run_guarded_worker_bootstrap(
@@ -452,6 +461,8 @@ async def test_successful_worker_bootstrap_emits_no_failure_event(
 
     assert _failure_events(harness.published_events) == []
     worker.start.assert_called_once()
+    retention_schedule.start.assert_called_once_with()
+    retention_schedule.close.assert_called_once_with()
 
 
 def test_worker_main_has_no_execution_identity_imports() -> None:

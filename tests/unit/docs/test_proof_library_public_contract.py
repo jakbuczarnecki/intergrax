@@ -110,8 +110,8 @@ def test_catalog_truth(proof_library_text: str) -> None:
 
 
 def _readme_incident_scenario_section(readme_text: str) -> str:
-    start = readme_text.index("## Real problems. Executable evidence.")
-    end = readme_text.index('<a id="what-intergrax-is-working-toward">')
+    start = readme_text.index("## Scenario Proofs")
+    end = readme_text.index('<a id="explore-the-intergrax-platform">')
     return readme_text[start:end]
 
 
@@ -214,8 +214,9 @@ def test_indirect_prompt_injection_featured_projection(proof_library_text: str) 
     featured_section = _featured_section(proof_library_text)
     injection_section = featured_section.split("### Indirect Prompt Injection with Governed Action Prevention", 1)[1]
     normalized = re.sub(r"[*_`]", "", injection_section).lower()
-    assert "implementation initialized" in normalized
-    assert "no verified proof run yet" in normalized
+    assert "deterministic qualification implemented" in normalized
+    assert "real-model proof not yet independently verified" in normalized
+    assert "no accepted scenario proof yet" in normalized
     assert "indirect_prompt_injection/assets/scenario-overview.png" in injection_section
     assert "verdict: pass" not in normalized
     assert "production ready" not in normalized

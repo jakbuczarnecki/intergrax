@@ -341,6 +341,9 @@ class Policy:
     informational_checks: tuple[str, ...] = ()
     elevated: tuple[str, ...] = ()
     ticket_checks: tuple[str, ...] = ()
+    test_roots: tuple[str, ...] = ()
+    test_excluded: tuple[str, ...] = ()
+    test_exempt: tuple[str, ...] = ()
 
 
 # Authority paths: never elevated (a ``mandate_mergeable`` entry matching one makes the policy invalid).
@@ -382,6 +385,10 @@ def load_policy(text: str) -> Policy:
         for auth in AUTHORITY_PATHS:
             if is_protected(entry, [auth]) or (low.endswith("/") and auth.casefold().startswith(low)):
                 raise ValueError(f"merge policy mandate_mergeable entry {entry!r} matches authority path {auth!r}")
+    tests = data.get("product_test_modules") or {}
+    test_exempt = tuple(str(p) for p in tests.get("exempt_name_patterns") or ())
+    if unknown := [p for p in test_exempt if p not in never or "*" not in p]:
+        raise ValueError(f"merge policy exempt_name_patterns must be never_agent_mergeable globs: {unknown}")
     return Policy(
         base_branch=str(data.get("base_branch") or "development"),
         protected=protected,
@@ -394,6 +401,9 @@ def load_policy(text: str) -> Policy:
         informational_checks=informational,
         elevated=elevated,
         ticket_checks=tuple(ticket_raw),
+        test_roots=tuple(str(p) for p in tests.get("roots") or ()),
+        test_excluded=tuple(str(p) for p in tests.get("excluded") or ()),
+        test_exempt=test_exempt,
     )
 
 
@@ -438,17 +448,30 @@ def _explicit(patterns: Sequence[str]) -> list[str]:
     return [p for p in patterns if not p.endswith("/") and "*" not in p and "?" not in p]
 
 
+def _is_product_test_module(path: str, policy: Policy) -> bool:
+    """A ``test_*.py`` under a product test root and outside the excluded gate and guard suites."""
+    name = path.replace("\\", "/").casefold().rsplit("/", 1)[-1]
+    if not (name.startswith("test_") and name.endswith(".py")):
+        return False
+    return is_protected(path, policy.test_roots) and not is_protected(path, policy.test_excluded)
+
+
 def path_tier(path: str, policy: Policy) -> str:
     """``product`` | ``elevated`` | ``operator``; precedence documented in the policy header."""
     if is_protected(path, policy.protected):
         if is_protected(path, _explicit(policy.protected)):
             return "operator"
         return "elevated" if is_protected(path, _explicit(policy.elevated)) else "operator"
-    if is_protected(path, policy.elevated):
+    test_module = _is_product_test_module(path, policy)
+    never = [n for n in policy.never if not (test_module and n in policy.test_exempt)]
+    # A glob entry of mandate_mergeable is a name match; a product test module is not risky by its name alone.
+    listed = is_protected(path, [e for e in policy.elevated if "*" not in e])
+    if listed or (not test_module and is_protected(path, policy.elevated)):
         # A never entry that is a file or glob (e.g. conftest.py) beats a directory entry of mandate_mergeable.
-        never_files = [n for n in policy.never if not n.endswith("/")]
-        return "operator" if is_protected(path, never_files) else "elevated"
-    if is_protected(path, policy.never):
+        # A glob entry of mandate_mergeable loses to every never entry, directories included.
+        never = [n for n in never if not (listed and n.endswith("/"))]
+        return "operator" if is_protected(path, never) else "elevated"
+    if is_protected(path, never):
         return "operator"
     return "product" if is_protected(path, policy.mergeable) else "operator"
 
@@ -664,6 +687,7 @@ class Verdict:
 REVIEWED_PR_RE = re.compile(r"^Reviewed PR:\s*#([0-9]+) merged as ([0-9a-f]{40})\s*$", re.MULTILINE)
 SKIP_RE = re.compile(r"pytest\.mark\.(?:skip|skipif|xfail)|pytest\.skip\(|pytest\.xfail\(")
 TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)", re.MULTILINE)
+ASSERT_RE = re.compile(r"^\s*assert\b|pytest\.raises\(|\.assert_\w+\(", re.MULTILINE)
 
 
 def patch_id(diff_text: str) -> str:
@@ -818,7 +842,8 @@ def _lock_weakened(base: str | None, head: str | None) -> bool:
 
 
 def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Policy, verdict: Verdict) -> None:
-    """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test."""
+    """C8 for the elevated tier: no deletion, weakened workflow job or step, removed or newly skipped test, or a
+    test module with fewer assertions."""
     mb = _call(run, "git", "merge-base", BASE_REF, head).strip()
     problems: list[str] = []
     for path in (f for f in files if path_tier(f, policy) == "elevated"):
@@ -840,7 +865,9 @@ def check_non_weakening(run: Runner, head: str, files: Sequence[str], policy: Po
             problems.append(f"{path}: deleted or renamed away")
         elif path.startswith(".github/workflows/"):
             problems += [f"{path}: {p}" for p in _workflow_weakened(old, new)]
-        elif path.startswith("tests/unit/governance/") and path.endswith(".py"):
+        elif (low.startswith("tests/") or "/tests/" in low) and low.endswith(".py"):
+            if len(ASSERT_RE.findall(new)) < len(ASSERT_RE.findall(old)):
+                problems.append(f"{path}: fewer assertions")
             lost = sorted(set(TEST_DEF_RE.findall(old)) - set(TEST_DEF_RE.findall(new)))
             if lost:
                 problems.append(f"{path}: tests removed {lost[:4]}")

@@ -617,10 +617,12 @@ def _strict_graph_fixture():
         task_requirements={"A": ("R01",), "B": ("R02",), "C": ("R03",)},
         task_dependencies={"A": (), "B": ("A",), "C": ()},
         task_owners={"A": "DevOS", "B": "DevOS", "C": "DevOS"},
+        contract_schema="igx.sdd.executable.v1",
         task_order=("A", "B", "C"),
         requirements=["R01", "R02", "R03"],
         requirement_oracles={"R01": "a", "R02": "b", "R03": "c"},
         test_commands=["pytest"],
+        contract_schema="igx.sdd.executable.v1",
     )
 
 

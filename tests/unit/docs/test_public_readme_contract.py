@@ -50,23 +50,22 @@ _STRATEGIC_README_VISUALS: tuple[StrategicReadmeVisual, ...] = (
         dark_path=README_STRATEGIC_ASSETS_DIR / "intergrax-ecosystem-hero-dark.png",
         fullsize_path="docs/project/assets/public/readme/fullsize/intergrax-ecosystem-hero.md",
         section_start_marker="## Where Intergrax stands today",
-        section_end_marker='<a id="start-here">',
-        requires_view_full_size_label=False,
+        section_end_marker='<a id="explore-and-evaluate">',
     ),
     StrategicReadmeVisual(
         logical_name="intergrax-why",
         light_path=README_STRATEGIC_ASSETS_DIR / "intergrax-why-light.png",
         dark_path=README_STRATEGIC_ASSETS_DIR / "intergrax-why-dark.png",
         fullsize_path="docs/project/assets/public/readme/fullsize/intergrax-why.md",
-        section_start_marker="## Why this matters",
-        section_end_marker="---",
+        section_start_marker="## Why Intergrax",
+        section_end_marker='<a id="the-approach">',
     ),
     StrategicReadmeVisual(
         logical_name="intergrax-three-entry-points",
         light_path=README_STRATEGIC_ASSETS_DIR / "intergrax-three-entry-points-light.png",
         dark_path=README_STRATEGIC_ASSETS_DIR / "intergrax-three-entry-points-dark.png",
         fullsize_path="docs/project/assets/public/readme/fullsize/intergrax-three-entry-points.md",
-        section_start_marker="## Explore Intergrax\n",
+        section_start_marker="**Choose your path**",
         section_end_marker="**[Explore Proof Library]",
     ),
     StrategicReadmeVisual(
@@ -74,7 +73,7 @@ _STRATEGIC_README_VISUALS: tuple[StrategicReadmeVisual, ...] = (
         light_path=README_STRATEGIC_ASSETS_DIR / "intergrax-scenarios-overview-light.png",
         dark_path=README_STRATEGIC_ASSETS_DIR / "intergrax-scenarios-overview-dark.png",
         fullsize_path="docs/project/assets/public/readme/fullsize/intergrax-scenarios-overview.md",
-        section_start_marker="## Real problems. Executable evidence.",
+        section_start_marker="## Scenario Proofs",
         section_end_marker="### Featured scenario in development",
     ),
     StrategicReadmeVisual(
@@ -177,40 +176,53 @@ LKW_DARK_PATH = (
     / "lkw-governed-evidence-gate-dark.png"
 )
 
+# Mission-first reading order (BV public documentation pass): mission -> business problems ->
+# differentiation -> maturity -> read-only evaluation -> Scenario Proofs -> architecture ->
+# reference application -> strategic evolution and North Star -> collaboration -> full licence.
 _SECTION_HEADINGS_ORDER = (
-    "## Quick evaluation",
-    "## Real problems. Executable evidence.",
-    "## What Intergrax is working toward",
-    "## The problem: AI that acts needs more than a good model",
-    "## The approach: controlled autonomy, proven scenario by scenario",
+    "## Mission and direction",
+    "## Business problems Intergrax is working on",
+    "## Why Intergrax",
     "## Where Intergrax stands today",
-    "## Choose your path",
-    "## Why this matters",
-    "## Explore Intergrax",
-    "## Local Knowledge Workspace (LKW)",
-    "## Try LKW",
+    "## Explore and evaluate",
+    "## Scenario Proofs",
     "## Explore the Intergrax Platform",
     "## One execution model across the platform",
     "## Decision quality before execution",
     "## AI execution should not be a black box",
     "## Responsibility model",
     "## Platform capabilities",
+    "## Local Knowledge Workspace (LKW)",
+    "## Try LKW",
+    "## Strategic evolution and North Star",
+    "## Bring a real enterprise AI challenge",
     "## License and collaboration",
+)
+
+# The first screen ends where the mission section starts; it stays text-first.
+_OPENING_END_MARKER = '<a id="what-intergrax-is-working-toward">'
+
+# Phrases that overstated the featured scenario's maturity before the BV pass.
+_FORBIDDEN_SCENARIO_MATURITY_CLAIMS = (
+    "implemented and executable",
+    "executable scenario",
+    "runnable proof",
+    "real problems. executable evidence.",
 )
 
 # Every picture on the landing page, in reading order (light fallback path).
 _README_PICTURE_ORDER = (
+    "docs/project/assets/public/readme/intergrax-why-light.png",
+    "docs/project/assets/public/readme/intergrax-ecosystem-hero-light.png",
+    "docs/project/assets/public/readme/intergrax-three-entry-points-light.png",
     "docs/project/assets/public/readme/intergrax-scenarios-overview-light.png",
     "docs/project/assets/public/readme/scenario-ai-incident-investigation-light.png",
     "docs/project/assets/public/scenario-factory/scenario-factory-hero-light.png",
-    "docs/project/assets/public/readme/intergrax-ecosystem-hero-light.png",
-    "docs/project/assets/public/readme/intergrax-why-light.png",
-    "docs/project/assets/public/readme/intergrax-three-entry-points-light.png",
-    "applications/local_workspace_application/docs/assets/lkw-governed-evidence-gate-light.png",
     "docs/project/assets/public/readme/intergrax-platform-map-light.png",
     "docs/project/architecture/assets/unified-execution-platform-core-light.svg",
     "docs/project/assets/public/readme/intergrax-decision-system-light.png",
     "docs/project/assets/public/readme/intergrax-governed-execution-light.png",
+    "applications/local_workspace_application/docs/assets/lkw-governed-evidence-gate-light.png",
     "docs/project/assets/public/autonomous-organization/autonomous-organization-hero-light.png",
 )
 _NORTH_STAR_FULLSIZE = "docs/project/assets/public/autonomous-organization/fullsize/autonomous-organization-hero.md"
@@ -250,6 +262,10 @@ _COMPATIBILITY_ANCHORS = (
     "the-problem",
     "the-approach",
     "where-intergrax-stands-today",
+    "explore-and-evaluate",
+    "strategic-evolution-and-north-star",
+    "north-star-autonomous-organization",
+    "bring-a-real-enterprise-ai-challenge",
 )
 
 _FORBIDDEN_SAVINGS_PHRASES = (
@@ -289,7 +305,7 @@ def readme_text() -> str:
 def test_canonical_positioning(readme_text: str) -> None:
     """First screen: governed foundation for AI that acts; policy, authority and evidence decide."""
     assert "Local Knowledge Workspace" in readme_text
-    opening = _norm(readme_text[: readme_text.index("## Quick evaluation")])
+    opening = _norm(readme_text[: readme_text.index(_OPENING_END_MARKER)])
     assert "beyond ai agents" in opening
     assert "governed foundation for ai that acts" in opening
     assert "policy, authority, and evidence" in opening
@@ -303,7 +319,7 @@ def test_canonical_positioning(readme_text: str) -> None:
 
 def test_opening_architecture_differentiator(readme_text: str) -> None:
     """Opening states the policy/evidence/admissibility differentiator; overclaims stay banned everywhere."""
-    opening = _norm(readme_text[: readme_text.index("## Quick evaluation")])
+    opening = _norm(readme_text[: readme_text.index(_OPENING_END_MARKER)])
     assert "polic" in opening
     assert "evidence" in opening
     assert "may proceed" in opening
@@ -323,7 +339,7 @@ def test_opening_architecture_differentiator(readme_text: str) -> None:
 
 def test_opening_positioning_against_agent_platforms(readme_text: str) -> None:
     """POS-1: positioning answers the skeptical question without feature-count or superiority framing."""
-    stands = _norm(_section_slice(readme_text, "## Where Intergrax stands today", '<a id="start-here">'))
+    stands = _norm(_section_slice(readme_text, "## Why Intergrax", '<a id="the-approach">'))
     assert "agent framework" in stands
     assert "not trying to win by having more agent-framework features" in stands
     assert "shared operating boundaries" in stands
@@ -345,17 +361,25 @@ def test_opening_positioning_against_agent_platforms(readme_text: str) -> None:
         assert phrase not in whole, f"Forbidden superiority claim: {phrase!r}"
 
 
-def test_quick_evaluation_first_screen(readme_text: str) -> None:
-    """Quick evaluation follows the licence notice on the first screen; its command stays permission-gated."""
+def test_mission_first_screen_without_unqualified_command(readme_text: str) -> None:
+    """First screen: mission, navigation and licence notice; no unqualified run command anywhere in the README."""
     lines = readme_text.splitlines()
-    heading_line = next(i for i, line in enumerate(lines, 1) if line.strip() == "## Quick evaluation")
-    command_line = next(i for i, line in enumerate(lines, 1) if line.strip().startswith("git clone "))
-    gate_line = next(i for i, line in enumerate(lines, 1) if "**Run (written permission required):**" in line)
+    heading_line = next(i for i, line in enumerate(lines, 1) if line.strip() == "## Mission and direction")
     notice_line = next(i for i, line in enumerate(lines, 1) if "NO GENERAL LICENSE GRANTED" in line)
-    assert heading_line <= 40, f"Quick evaluation heading displaced (line {heading_line}, max 40)"
-    assert notice_line < heading_line < gate_line < command_line
-    opening = readme_text[: readme_text.index("## Quick evaluation")]
-    assert "<picture>" not in opening, "First screen must stay text-first; visuals follow the evaluation path"
+    assert heading_line <= 40, f"Mission heading displaced (line {heading_line}, max 40)"
+    assert notice_line < heading_line
+    opening = readme_text[: readme_text.index(_OPENING_END_MARKER)]
+    assert "<picture>" not in opening, "First screen must stay text-first"
+    assert "Beyond AI agents. Toward governed autonomous organizations." in opening
+    for anchor in (
+        "(#the-problem)",
+        "(#explore-and-evaluate)",
+        "(#north-star-autonomous-organization)",
+        "(#license-and-collaboration)",
+    ):
+        assert anchor in opening, f"First-screen navigation lost: {anchor}"
+    for command in ("git clone ", "run-intergrax-proof-suite", "uv sync"):
+        assert command not in readme_text, f"Unqualified run command back in README: {command!r}"
 
 
 def test_section_order(readme_text: str) -> None:
@@ -371,39 +395,42 @@ def test_section_order(readme_text: str) -> None:
 
 def test_featured_incident_scenario_no_stale_logistics_framing(readme_text: str) -> None:
     """AI Incident Investigation scenario prose must not regress to logistics fixture wording."""
-    featured = _section_slice(
-        readme_text, "## Real problems. Executable evidence.", "### Planned product: Scenario Factory"
-    )
+    featured = _section_slice(readme_text, "## Scenario Proofs", "### Planned product: Scenario Factory")
     normalized = _norm(featured)
     for marker in _STALE_INCIDENT_SCENARIO_LOGISTICS_MARKERS:
         assert marker not in normalized, f"Stale logistics framing in incident scenario: {marker!r}"
     assert "ai incident investigation" in normalized
     assert "confident false diagnosis" in normalized
     assert "independent verification" in normalized
-    assert "root cause" in _norm(_section_slice(readme_text, "## Quick evaluation", "## Real problems."))
+    problems = _section_slice(readme_text, "## Business problems Intergrax is working on", "## Why Intergrax")
+    assert "root cause" in _norm(problems)
     assert "scenario-ai-incident-investigation-light.png" in featured
 
 
 def test_scenario_public_positioning(readme_text: str) -> None:
     """Scenario Proof Library is first-class, distinct from products, and statuses stay honest."""
-    assert readme_text.index("## Real problems. Executable evidence.") < readme_text.index('<a id="start-here">')
-    scenario_section = _section_slice(
-        readme_text, "## Real problems. Executable evidence.", '<a id="what-intergrax-is-working-toward">'
+    assert (
+        readme_text.index("## Business problems Intergrax is working on")
+        < readme_text.index('<a id="start-here">')
+        < readme_text.index("## Scenario Proofs")
     )
+    scenario_section = _section_slice(readme_text, "## Scenario Proofs", '<a id="explore-the-intergrax-platform">')
     normalized = _norm(scenario_section)
     assert "proof library" in normalized
     assert "full-1" in normalized
     assert "full-2" in normalized
-    assert "implemented and executable" in normalized
-    assert "public scenario proof not yet accepted or published" in normalized
+    assert "no verified execution" in normalized
+    assert "scenario proof is not yet accepted or published" in normalized
     assert "not a marketing demo" in normalized
     assert "planned - not yet implemented" in _claim_norm(scenario_section)
     assert "not a scenario proof" in normalized
     assert "not available today" in normalized
     whole = _norm(readme_text)
-    assert "not an accepted public scenario proof" in whole
-    assert "in development; no verified proof run yet" in whole
+    assert "not yet an accepted scenario proof" in whole
+    assert "real-model proof not independently verified" in whole
     assert "implementation initialized; not executable as a proof yet" in whole
+    for overclaim in _FORBIDDEN_SCENARIO_MATURITY_CLAIMS:
+        assert overclaim not in whole, f"Scenario maturity overclaim: {overclaim!r}"
     for stale in (
         "unresolved path pending",
         "pending full-2",
@@ -417,17 +444,17 @@ def test_scenario_public_positioning(readme_text: str) -> None:
         "enterprise_payment_uncertainty_recovery",
     ):
         assert f"platform_proofs/scenarios/{scenario}/README.md" in readme_text
-    route_section = _section_slice(readme_text, "## Choose your path", "## Why this matters")
+    route_section = _section_slice(readme_text, "**Choose your path**", "**[Explore Proof Library]")
     for route in (
         "docs/project/builders/BUILDER_QUICKSTART.md",
         "docs/project/architecture/ARCHITECTURE_OVERVIEW.md",
-        "(#quick-evaluation)",
+        "platform_proofs/scenarios/ai_incident_investigation/README.md",
         "docs/project/proofs/PROOF_LIBRARY.md",
         "docs/project/proofs/PROOFS.md",
         "docs/project/community/PARTNERS.md",
     ):
         assert route in route_section, f"Missing route: {route}"
-    assert readme_text.count("## Real problems. Executable evidence.") == 1
+    assert readme_text.count("## Scenario Proofs\n") == 1
 
 
 def test_scenario_visual_contract(readme_text: str) -> None:
@@ -469,7 +496,7 @@ def test_governed_evidence_first_contact_projection(readme_text: str) -> None:
 
 
 def test_lkw_routes_governed_evidence_proof(readme_text: str) -> None:
-    routes_section = _section_slice(readme_text, "### LKW routes", '<a id="explore-the-intergrax-platform">')
+    routes_section = _section_slice(readme_text, "### LKW routes", "\n---\n")
     assert "Governed Evidence Decision Proof" in routes_section
     assert "applications/local_workspace_application/docs/proof/GOVERNED_HYBRID_KNOWLEDGE_PROOF.md" in routes_section
     assert "applications/local_workspace_application/docs/product/LKW_PRODUCT_TOUR.md" in readme_text
@@ -490,7 +517,7 @@ def test_lkw_product_positioning(readme_text: str) -> None:
     assert "not an active direction" in lkw
     assert "accepted bounded proof paths" in lkw
     assert "backend product alpha / mvp" in lkw
-    status = _norm(_section_slice(readme_text, "## Where Intergrax stands today", '<a id="start-here">'))
+    status = _norm(_section_slice(readme_text, "## Where Intergrax stands today", '<a id="explore-and-evaluate">'))
     assert "earlier reference application" in status
     assert "backend product alpha / mvp" in status
     assert "not an active direction" in status
@@ -512,8 +539,8 @@ def test_try_lkw_compressed(readme_text: str) -> None:
         "run-lkw-product-quickstart-macos.sh",
     ):
         assert (scripts_dir / launcher).is_file(), f"Missing launcher: {launcher}"
-    quick_eval = _section_slice(readme_text, "## Quick evaluation", "\n---\n")
-    assert quick_eval.count("```") == 2, "Quick evaluation must contain exactly one command block"
+    explore = _section_slice(readme_text, "## Explore and evaluate", "\n---\n")
+    assert "```" not in explore, "The evaluation path is read-only; no command block in the README"
 
 
 def test_what_exists_today_removed(readme_text: str) -> None:
@@ -677,7 +704,7 @@ def _visual_readme_section(readme_text: str, visual: StrategicReadmeVisual) -> s
             visual.section_start_marker,
             visual.section_end_marker,
         )
-    return readme_text[: readme_text.index("## Choose your path")]
+    return readme_text[: readme_text.index(_OPENING_END_MARKER)]
 
 
 def _assert_readme_picture_contract(readme_text: str, visual: StrategicReadmeVisual) -> None:
@@ -886,7 +913,7 @@ def test_ecosystem_hero_contract(readme_text: str) -> None:
     assert ECOSYSTEM_HERO_DARK_PATH.is_file(), "Ecosystem hero dark PNG is missing"
     pair_violations = _validate_light_dark_pair(ECOSYSTEM_HERO_LIGHT_PATH, ECOSYSTEM_HERO_DARK_PATH)
     assert not pair_violations, f"Ecosystem hero light/dark pair: {pair_violations}"
-    stands = _section_slice(readme_text, "## Where Intergrax stands today", '<a id="start-here">')
+    stands = _section_slice(readme_text, "## Where Intergrax stands today", '<a id="explore-and-evaluate">')
     assert _ECOSYSTEM_HERO_LIGHT in stands
     assert "earlier product-portfolio framing" in stands
     assert stands.index("earlier product-portfolio framing") < stands.index(_ECOSYSTEM_HERO_LIGHT)
@@ -911,12 +938,12 @@ def test_platform_map_visual_contract(readme_text: str) -> None:
 
 
 def test_why_visual_contract(readme_text: str) -> None:
-    """The Why visual stays inside Why this matters with the Virtual Worker maturity boundary."""
+    """The Why visual stays inside Why Intergrax with the Virtual Worker maturity boundary."""
     assert WHY_LIGHT_PATH.is_file()
     assert WHY_DARK_PATH.is_file()
     pair_violations = _validate_light_dark_pair(WHY_LIGHT_PATH, WHY_DARK_PATH)
     assert not pair_violations, f"Why Intergrax light/dark pair: {pair_violations}"
-    why_section = _section_slice(readme_text, "## Why this matters", "\n---\n")
+    why_section = _section_slice(readme_text, "## Why Intergrax", "\n---\n")
     assert "docs/project/assets/public/readme/intergrax-why-light.png" in why_section
     assert "not implemented yet" in _norm(why_section)
     assert "product owns meaning, platform owns enforcement" in readme_text
@@ -924,14 +951,14 @@ def test_why_visual_contract(readme_text: str) -> None:
 
 def test_strategic_diagram_full_size_links(readme_text: str) -> None:
     """Strategic diagrams expose a theme-aware full-size link within their section."""
-    assert len(_STRATEGIC_FULL_SIZE_LINKS) == 7
+    assert len(_STRATEGIC_FULL_SIZE_LINKS) == 8
     for start_marker, end_marker, preview_ref, light_png_ref in _STRATEGIC_FULL_SIZE_LINKS:
         section = _section_slice(readme_text, start_marker, end_marker)
         _assert_full_size_link_after_picture(section, preview_ref)
         assert (REPO_ROOT / preview_ref).is_file(), f"Missing full-size preview: {preview_ref}"
         assert (REPO_ROOT / light_png_ref).is_file(), f"Missing full-size PNG: {light_png_ref}"
 
-    opening = readme_text[: readme_text.index("## Quick evaluation")]
+    opening = readme_text[: readme_text.index(_OPENING_END_MARKER)]
     assert _FULL_SIZE_LINK_LABEL not in opening, "Opening must not include a full-size diagram link"
 
     lkw_section = _section_slice(readme_text, "## Local Knowledge Workspace (LKW)", "## Try LKW")
@@ -1191,7 +1218,7 @@ def test_relative_links(readme_text: str) -> None:
 
 def test_quick_start_anchor(readme_text: str) -> None:
     """Compatibility anchors survive and every in-page link resolves to an anchor or heading slug."""
-    assert "## Quick evaluation" in readme_text
+    assert "## Explore and evaluate" in readme_text
     assert "applications/local_workspace_application/docs/product/QUICKSTART.md" in readme_text
     targets = _readme_anchor_targets(readme_text)
     for anchor in _COMPATIBILITY_ANCHORS:
@@ -1231,13 +1258,22 @@ def test_dxa04_banner_and_operating_layer_assets_remain_valid(readme_text: str) 
         assert owner in responsibility
 
 
-def test_quick_evaluation_results_are_not_presented_as_verified(readme_text: str) -> None:
-    section = _norm(_section_slice(readme_text, "## Quick evaluation", "\n---\n"))
+def test_explore_and_evaluate_is_read_only_and_honest(readme_text: str) -> None:
+    """No qualified Quick Start is claimed; historical runs are labelled; running stays permission-gated."""
+    raw_section = _section_slice(readme_text, "## Explore and evaluate", "\n---\n")
+    section = _norm(raw_section)
+    assert "there is no qualified quick start for intergrax today" in section
     assert "written permission" in section
-    assert "not an accepted public scenario proof" in section
-    assert "no run has been verified for publication" in section
-    assert "not results verified for publication" in section
-    assert "lkw_quickstart_result=pass" not in section
+    assert "historical evidence, not a qualified intergrax quick start" in section
+    assert "lkw_quickstart_result=pass" not in raw_section.lower()
+    for route in (
+        "docs/project/proofs/PROOF_LIBRARY.md",
+        "docs/project/proofs/PROOFS.md",
+        "#north-star-autonomous-organization",
+        "docs/project/architecture/ARCHITECTURE_OVERVIEW.md",
+        "#bring-a-real-enterprise-ai-challenge",
+    ):
+        assert route in raw_section, f"Read-only evaluation route missing: {route}"
 
 
 def test_dxa04_scenarios_overview_payload_stays_reduced() -> None:

@@ -10,7 +10,7 @@ import textwrap
 def render_me16_materialized_agent_module(*, function_name: str) -> str:
     return (
         textwrap.dedent(
-            f'''
+            f"""
             from intergrax.agents.authoring.runtime_tool_helpers import invoke_catalog_tool
             from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
             from intergrax.agents.reference_harness import default_reference_harness
@@ -100,6 +100,12 @@ def render_me16_materialized_agent_module(*, function_name: str) -> str:
                     if not isinstance(runtime_state, RuntimeState):
                         raise RuntimeError("runtime_state missing for skill resolution")
                     config = runtime_state.context.config
+                    from intergrax.prompts.registry.prompt_registry_resolver import (
+                        resolve_yaml_prompt_registry,
+                    )
+                    from testing_support.canonical_me15_reference_skill import (
+                        ME15_PROMPT_CATALOG_PATH,
+                    )
                     from intergrax.skills.skill_execution_recovery import (
                         resolve_skill_execution_recovery_required,
                     )
@@ -112,6 +118,7 @@ def render_me16_materialized_agent_module(*, function_name: str) -> str:
                         skill_execution_recovery_required=resolve_skill_execution_recovery_required(
                             config.skill_execution_recovery_required,
                         ),
+                        prompt_registry=resolve_yaml_prompt_registry(catalog_path=ME15_PROMPT_CATALOG_PATH),
                     )
                     if not pack.prompt_instruction_ids:
                         raise RuntimeError("bound skill pack lacks instruction markers")
@@ -137,7 +144,7 @@ def render_me16_materialized_agent_module(*, function_name: str) -> str:
             def {function_name}(ctx, binding):
                 del ctx, binding
                 return _MaterializedMe16MixedAgent()
-            '''
+            """
         ).strip()
         + "\n"
     )

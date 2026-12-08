@@ -2360,7 +2360,7 @@ name = "intergrax-dispute-sim-application"
 version = "0.1.0"
 source = { virtual = "applications/dispute_sim_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["vector-qdrant"] },
     { name = "intergrax-dispute-analyst-agent" },
     { name = "intergrax-dispute-intake-agent" },
     { name = "intergrax-dispute-scenario-agent" },
@@ -2369,7 +2369,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
     { name = "intergrax-dispute-analyst-agent", editable = "agents/dispute_analyst" },
     { name = "intergrax-dispute-intake-agent", editable = "agents/dispute_intake" },
     { name = "intergrax-dispute-scenario-agent", editable = "agents/dispute_scenario" },
@@ -2414,14 +2414,14 @@ name = "intergrax-governed-contractor-application"
 version = "0.1.0"
 source = { virtual = "applications/governed_contractor_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["vector-qdrant"] },
     { name = "intergrax-external-contractor-adapter-agent" },
     { name = "packaging" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
     { name = "intergrax-external-contractor-adapter-agent", editable = "agents/external_contractor_adapter" },
     { name = "packaging", specifier = ">=24,<26" },
 ]
@@ -2476,13 +2476,13 @@ name = "intergrax-legal-application"
 version = "0.1.0"
 source = { virtual = "applications/legal_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["vector-qdrant"] },
     { name = "intergrax-legal-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
     { name = "intergrax-legal-agent", editable = "agents/legal" },
 ]
 
@@ -2620,13 +2620,13 @@ name = "intergrax-research-application"
 version = "0.1.0"
 source = { virtual = "applications/research_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["vector-qdrant"] },
     { name = "intergrax-research-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
     { name = "intergrax-research-agent", editable = "agents/research" },
 ]
 

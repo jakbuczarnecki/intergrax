@@ -1005,10 +1005,11 @@ class UAEPExecutor:
     ) -> None:
         await self._emit(
             ctx,
-            RuntimeEventType.POLICY_DECISION,
+            RuntimeEventType.POLICY_ENFORCEMENT_AUDIT,
             ExecutionPhase.STEP_EXECUTION,
             {
-                "policy_action": resolution.policy_decision.action.value,
+                "phase": "uaep_step_governance",
+                "action": resolution.policy_decision.action.value,
                 "policy_rule_id": resolution.policy_decision.policy_rule_id,
                 "reason": resolution.policy_decision.reason,
             },
