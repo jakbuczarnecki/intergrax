@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import textwrap
+import threading
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -633,6 +635,18 @@ def _resolve_active_projection(harness: Phase5Harness):
     )
 
 
+def _admission_boundary_threads() -> set[threading.Thread]:
+    return {t for t in threading.enumerate() if t.name == "dependency-admission-boundary"}
+
+
+@pytest.fixture(autouse=True)
+def _no_leaked_admission_boundary_threads() -> Iterator[None]:
+    """A host runtime built by a test must be closed, or the pytest process never exits."""
+    before = _admission_boundary_threads()
+    yield
+    assert _admission_boundary_threads() - before == set()
+
+
 def _nexus_registry_agent_ids(harness: Phase5Harness) -> tuple[str, ...]:
     projection = _resolve_active_projection(harness)
     persistence = resolve_harness_host_profile_persistence_kwargs_from_composition(
@@ -658,7 +672,10 @@ def _nexus_registry_agent_ids(harness: Phase5Harness) -> tuple[str, ...]:
             export_durable_continuation_state(continuation_backing),
         ),
     )
-    return tuple(runtime.registry.list_agent_ids())
+    try:
+        return tuple(runtime.registry.list_agent_ids())
+    finally:
+        runtime.close()
 
 
 def _assert_store_universe(harness: Phase5Harness) -> None:
