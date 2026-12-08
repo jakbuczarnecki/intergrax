@@ -67,7 +67,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-178-A (intentional) review: registries re-pinned via --write-pin, 38954199 -> 0bb4244e.
     # T-IGX-012-A (intentional): publication/review/decision autonomy, 0bb4244e -> 7d57afd4.
     # EE final simplification (intentional): role_registry re-pinned, 7d57afd4 -> 308701f2.
-    "governance/TRUSTED_POLICY_PIN.yaml": "308701f25aea9c6a5eae2c57071361df01fde5ca",
+    # T-IGX-415-A (intentional): igx-implementer max_parallel 2 -> 6, 308701f2 -> 776d0a6d.
+    "governance/TRUSTED_POLICY_PIN.yaml": "776d0a6d9cb3a0dc58a4ac15a57d70cfd9991f20",
     # T-IGX-152-A (intentional): Cursor stop hook named (igx_sdd_cursor_stop.cmd, loop_limit 5), 133a218a -> f16eba1d.
     # T-IGX-176-A (intentional): ESCALATION:/WAITING:/PLAN COMPLETE pass; Cursor hook text, f16eba1d -> 6f701d0c.
     # T-IGX-177-A (intentional): blocked marker, owner binding, PLAN COMPLETE rule, 6f701d0c -> 307e3a52.
