@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from intergrax.applications._shared.fastapi_lifespan import LifespanFn
 from intergrax.contracts.root_execution_transport_detachment_supervision import (
@@ -15,6 +15,7 @@ from intergrax.contracts.root_execution_transport_detachment_supervision import 
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
     _DEFAULT_SHUTDOWN_DRAIN_S,
 )
+from intergrax.utils import attribute_access
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -49,10 +50,13 @@ def resolve_transport_detachment_supervision_from_request(
         request = _starlette_request_from_fastmcp()
     if request is None:
         return None
-    return getattr(
-        request.app.state,
-        "root_execution_transport_detachment_supervision",
-        None,
+    return cast(
+        "RootExecutionTransportDetachmentSupervisionPort | None",
+        attribute_access.optional(
+            request.app.state,
+            "root_execution_transport_detachment_supervision",
+            None,
+        ),
     )
 
 

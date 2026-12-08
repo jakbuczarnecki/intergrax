@@ -30,7 +30,11 @@ import inspect
 import json
 import re
 from collections.abc import Mapping
-from typing import Final
+from typing import Final, Protocol
+
+from pydantic import BaseModel
+
+from intergrax.utils.lazy_export import export_from_module
 
 HOSTING_PUBLIC_API_MANIFEST_SCHEMA_ID: Final[str] = "intergrax.hosting.public_api"
 
@@ -72,28 +76,27 @@ def _public_members(cls: type) -> dict[str, str]:
     return members
 
 
-def _model_contract(model: type) -> dict[str, object]:
+def _model_contract(model: type[BaseModel]) -> dict[str, object]:
     """Behavioural contract of a model: config, per-field constraints and validator names.
 
     Added in 1.0.1 (T-IGX-041-D, F-D4-07): flipping ``extra`` or widening a bound changes the
     fingerprint. This is a change of the fingerprint scheme, not of the symbol set.
     """
-    config = getattr(model, "model_config", {})
-    decorators = getattr(model, "__pydantic_decorators__", None)
+    config = model.model_config
+    decorators = model.__pydantic_decorators__
     validators: list[str] = []
-    if decorators is not None:
-        for group in (
-            "validators",
-            "field_validators",
-            "root_validators",
-            "model_validators",
-            "field_serializers",
-            "model_serializers",
-        ):
-            validators.extend(f"{group}:{name}" for name in getattr(decorators, group, {}))
+    for group, members in (
+        ("validators", decorators.validators),
+        ("field_validators", decorators.field_validators),
+        ("root_validators", decorators.root_validators),
+        ("model_validators", decorators.model_validators),
+        ("field_serializers", decorators.field_serializers),
+        ("model_serializers", decorators.model_serializers),
+    ):
+        validators.extend(f"{group}:{name}" for name in members)
     constraints = {
         name: [_stable(repr(item)) for item in field.metadata]
-        for name, field in sorted(model.model_fields.items())  # type: ignore[attr-defined]
+        for name, field in sorted(model.model_fields.items())
         if field.metadata
     }
     return {
@@ -116,18 +119,17 @@ def describe_public_symbol(obj: object) -> dict[str, object]:
             "bases": sorted(base.__name__ for base in obj.__bases__),
             "members": _public_members(obj),
         }
-        model_fields = getattr(obj, "model_fields", None)
-        if isinstance(model_fields, dict):
+        if issubclass(obj, BaseModel):
             description["kind"] = "model"
             description["fields"] = {
                 name: [_stable(str(field.annotation)), field.is_required()]
-                for name, field in sorted(model_fields.items())
+                for name, field in sorted(obj.model_fields.items())
             }
             description["contract"] = _model_contract(obj)
         elif dataclasses.is_dataclass(obj):
             description["kind"] = "dataclass"
             description["fields"] = {field.name: _stable(str(field.type)) for field in dataclasses.fields(obj)}
-        elif getattr(obj, "_is_protocol", False):
+        elif Protocol in obj.__bases__:
             description["kind"] = "protocol"
         return description
     if callable(obj):
@@ -144,7 +146,7 @@ def compute_public_api_fingerprints() -> dict[str, str]:
     """Fingerprint every symbol currently exported by ``intergrax.hosting``."""
     import intergrax.hosting as hosting
 
-    return {name: fingerprint_public_symbol(getattr(hosting, name)) for name in sorted(set(hosting.__all__))}
+    return {name: fingerprint_public_symbol(export_from_module(hosting, name)) for name in sorted(set(hosting.__all__))}
 
 
 def compute_surface_digest(fingerprints: Mapping[str, str]) -> str:

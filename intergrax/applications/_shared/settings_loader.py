@@ -117,6 +117,13 @@ def _resolve_mcp_mount_path_env(
     return resolve_mcp_mount_path_for_host(raw, enabled=True)
 
 
+def _env_host(cls: type[IntergraxApplicationSettingsBase]) -> type[ApplicationSettingsEnvHost]:
+    """Host env hooks of ``cls``; the mixin defaults apply to a DTO that declares none."""
+    if issubclass(cls, ApplicationSettingsEnvHost):
+        return cls
+    return ApplicationSettingsEnvHost
+
+
 def _load_platform_env(
     cls: type[IntergraxApplicationSettingsBase],
     env: EnvReader,
@@ -128,7 +135,7 @@ def _load_platform_env(
         environment = ApiEnvironment(env_raw)
     except ValueError as exc:
         raise ValueError(
-            f"{getattr(cls, 'env_prefix', 'APP_')}BACKEND_ENV must be one of "
+            f"{_env_host(cls).env_prefix}BACKEND_ENV must be one of "
             f"{[item.value for item in ApiEnvironment]}, got {env_raw!r}."
         ) from exc
 
@@ -184,12 +191,11 @@ def _load_platform_env(
 
 
 def load_application_settings_from_env(cls: type[SettingsT]) -> SettingsT:  # noqa: UP047
-    env = EnvReader(getattr(cls, "env_prefix", "APP_"))
+    env_host = _env_host(cls)
+    env = EnvReader(env_host.env_prefix)
     values: dict[str, object] = {}
     values.update(_load_platform_env(cls, env))
-    load_app_env = getattr(cls, "_load_app_env", None)
-    if load_app_env is not None:
-        values.update(load_app_env(env))
+    values.update(env_host._load_app_env(env))
     return cls(**values)  # type: ignore[arg-type]
 
 

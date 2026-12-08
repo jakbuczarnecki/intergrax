@@ -94,11 +94,7 @@ def _effective_tool_profile_after_authority(
     allowed_ids: frozenset[str],
     rejected_ids: frozenset[str],
 ) -> ToolProfile:
-    if (
-        upstream.register_all_catalog_bundles
-        and requested.register_all_catalog_bundles
-        and not rejected_ids
-    ):
+    if upstream.register_all_catalog_bundles and requested.register_all_catalog_bundles and not rejected_ids:
         return ToolProfile(register_all_catalog_bundles=True)
     if rejected_ids:
         return _tool_profile_from_allowed_ids(allowed_ids)
@@ -372,9 +368,7 @@ class ExecutionModeFieldResolver:
 
         requested = ExecutionMode(update.value)
         kind = (
-            ProfileResolutionDecisionKind.UNCHANGED
-            if requested == upstream
-            else ProfileResolutionDecisionKind.APPLIED
+            ProfileResolutionDecisionKind.UNCHANGED if requested == upstream else ProfileResolutionDecisionKind.APPLIED
         )
         return ProfileFieldResolveResult(
             profile=profile.model_copy(
@@ -395,15 +389,17 @@ class ExecutionModeFieldResolver:
 
 
 def _narrow_optional_limit(
-  upstream: int | None,
-  requested: int | None,
+    upstream: int | None,
+    requested: int | None,
 ) -> tuple[int | None, ProfileResolutionDecisionKind, str]:
     if requested is None:
         return upstream, ProfileResolutionDecisionKind.UNCHANGED, "no requested limit"
     if upstream is None:
         return requested, ProfileResolutionDecisionKind.APPLIED, "upstream had no limit"
     if requested <= upstream:
-        kind = ProfileResolutionDecisionKind.APPLIED if requested != upstream else ProfileResolutionDecisionKind.UNCHANGED
+        kind = (
+            ProfileResolutionDecisionKind.APPLIED if requested != upstream else ProfileResolutionDecisionKind.UNCHANGED
+        )
         return requested, kind, "budget narrowed within upstream authority"
     return upstream, ProfileResolutionDecisionKind.CLAMPED, "budget overlay cannot widen upstream allowed limit"
 
@@ -452,9 +448,11 @@ class CostProfileFieldResolver:
         requested = CostProfile.model_validate(update.value)
         decisions: list[ProfileResolutionDecision] = []
         effective_updates: dict[str, object] = {}
+        upstream_values = dict(upstream)
+        requested_values = dict(requested)
         for field_name in _COST_AUTHORITY_LIMIT_FIELDS:
-            upstream_limit = getattr(upstream, field_name)
-            requested_limit = getattr(requested, field_name)
+            upstream_limit = upstream_values[field_name]
+            requested_limit = requested_values[field_name]
             narrowed, kind, reason = _narrow_optional_limit(upstream_limit, requested_limit)
             effective_updates[field_name] = narrowed
             if requested_limit is not None:
@@ -470,7 +468,7 @@ class CostProfileFieldResolver:
                     ),
                 )
         non_limit_updates = {
-            field_name: getattr(requested, field_name)
+            field_name: requested_values[field_name]
             for field_name in type(requested).model_fields
             if field_name not in _COST_AUTHORITY_LIMIT_FIELDS
         }

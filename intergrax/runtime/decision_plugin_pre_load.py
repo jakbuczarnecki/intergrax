@@ -15,6 +15,7 @@ from intergrax.core.plugins.discovery import EntryPointSpec, iter_entry_point_sp
 from intergrax.core.plugins.selection_ref import (
     PlatformPluginSelectionRef,
     entry_point_spec_matches_selection_ref,
+    unresolved_entry_point_spec,
 )
 from intergrax.runtime.decision_plugin_manifest_binding import (
     ManifestCapabilityBindingDisposition,
@@ -54,7 +55,7 @@ def _requested_locator_not_found(
     group: str,
 ) -> PluginAdmissionRejection:
     return PluginAdmissionRejection(
-        spec=ref.unresolved_entry_point_spec(),
+        spec=unresolved_entry_point_spec(ref),
         reason_code=PluginAdmissionReasonCode.REQUESTED_PLUGIN_LOCATOR_NOT_FOUND,
         reason=(
             f"Requested Decision plugin {ref.plugin_id!r} was not discovered for "
@@ -118,11 +119,7 @@ def _resolve_requested_matches(
         if ref.entry_point_group != group:
             rejected.append(_requested_locator_not_found(ref, group=group))
             continue
-        matches = [
-            spec
-            for spec in discovered
-            if entry_point_spec_matches_selection_ref(spec, ref)
-        ]
+        matches = [spec for spec in discovered if entry_point_spec_matches_selection_ref(spec, ref)]
         if not matches:
             rejected.append(_requested_locator_not_found(ref, group=group))
             continue
@@ -156,9 +153,7 @@ def _admit_selected_spec(
             rejected.append(binding.rejection)
         return None, rejected, None
 
-    declared_plugin_id = (
-        binding.descriptor.plugin_id if binding.descriptor is not None else None
-    )
+    declared_plugin_id = binding.descriptor.plugin_id if binding.descriptor is not None else None
     if needs_manifest and declared_plugin_id is None:
         rejected.append(
             PluginAdmissionRejection(
@@ -326,11 +321,7 @@ def plan_decision_plugin_admission(
             )
             rejected.extend(admission_rejections)
             if revoke_prior is not None:
-                admitted_candidates = [
-                    item
-                    for item in admitted_candidates
-                    if item.spec.name != revoke_prior.name
-                ]
+                admitted_candidates = [item for item in admitted_candidates if item.spec.name != revoke_prior.name]
             if admitted is not None:
                 admitted_candidates.append(admitted)
     else:
@@ -344,11 +335,7 @@ def plan_decision_plugin_admission(
             )
             rejected.extend(admission_rejections)
             if revoke_prior is not None:
-                admitted_candidates = [
-                    item
-                    for item in admitted_candidates
-                    if item.spec.name != revoke_prior.name
-                ]
+                admitted_candidates = [item for item in admitted_candidates if item.spec.name != revoke_prior.name]
             if admitted is not None:
                 admitted_candidates.append(admitted)
 

@@ -44,6 +44,7 @@ from intergrax.runtime.execution.nexus_host_execution import build_host_task_exe
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.retry.retry_engine import RetryPolicy
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task
@@ -77,6 +78,7 @@ def build_worker_host_task_execution_from_registry(
     root_authority_admission: RootExecutionAuthorityAdmissionPort,
     retry_policy: HostOrchestrationRunRetrySpec | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    context_manager: ContextManager | None = None,
 ) -> HostTaskExecutionPort:
     """Materialize governed worker host execution without exposing Nexus to runtime/task."""
     resolved_factory = execution_budget_ledger_factory
@@ -90,6 +92,7 @@ def build_worker_host_task_execution_from_registry(
             "durable run_budget_persistence requires deadline_authority_resolver",
         )
     spec = HostOrchestrationLoopInitSpec(
+        context_manager=context_manager,
         checkpoint_store=checkpoint_store,
         run_budget=run_budget,
         execution_budget_ledger_factory=resolved_factory,

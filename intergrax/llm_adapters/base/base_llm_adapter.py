@@ -617,10 +617,14 @@ class BaseLLMAdapter(ABC):
             provider = self._provider_slug()
         except (AttributeError, TypeError, ValueError):
             provider = ""
+        try:
+            model = str(self.model or "")
+        except AttributeError:
+            model = ""
         return LLMCapabilityMismatchError(
             feature,
             provider=provider,
-            model=str(getattr(self, "model", "") or ""),
+            model=model,
             detail=detail,
         )
 

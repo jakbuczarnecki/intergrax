@@ -20,7 +20,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -72,6 +72,12 @@ __all__ = [
 
 MEMORY_RETENTION_SWEEP_TASK_NAME = "memory.retention_sweep.v1"
 DEFAULT_SWEEP_BATCH_LIMIT = 500
+
+
+@runtime_checkable
+class _TenantBoundIdentity(Protocol):
+    @property
+    def tenant_id(self) -> object: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,7 +366,9 @@ def register_memory_retention_sweep_task(
                 "memory_retention_sweep.invalid_payload",
                 "retention sweep payload is not valid",
             )
-        admitted_tenant = getattr(execution_identity, "tenant_id", tenant_id)
+        admitted_tenant = (
+            execution_identity.tenant_id if isinstance(execution_identity, _TenantBoundIdentity) else tenant_id
+        )
         if body.tenant_id != tenant_id or body.tenant_id != admitted_tenant:
             return ToolExecutionResult.fail(
                 "memory_retention_sweep.tenant_mismatch",

@@ -26,7 +26,7 @@ def test_semantic_reranker_basic() -> None:
         candidates=candidates(),
     )
 
-    assert isinstance(results, list)
+    assert isinstance(results, tuple)
 
     assert all(isinstance(r, RerankerResult) for r in results)
 
