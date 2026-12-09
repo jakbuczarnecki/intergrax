@@ -29,6 +29,7 @@ from intergrax.runtime.security.security_audit_trail import (
     EvidencePlaneSecurityAuditTrail,
     SecurityAuditTrail,
 )
+from intergrax.utils.attribute_access import optional as optional_attr
 
 pytestmark = [pytest.mark.unit]
 
@@ -53,7 +54,7 @@ def _append_three(trail: SecurityAuditTrail | EvidencePlaneSecurityAuditTrail) -
 
 
 def _report(trail: SecurityAuditTrail | EvidencePlaneSecurityAuditTrail) -> object:
-    verify = getattr(trail, "verify_chain", None)
+    verify = optional_attr(trail, "verify_chain", None)
     assert callable(verify), "the trail exposes no chain verification (EX-D6-01)"
     return verify(_TENANT)
 
@@ -78,8 +79,8 @@ def test_sup_07a_modified_entry_detected(tmp_path: Path) -> None:
     entries = memory._entries
     entries[1] = dataclasses.replace(entries[1], metadata={"index": 99})
     report = _report(memory)
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
+    assert optional_attr(report, "intact") is False
+    assert optional_attr(report, "first_broken_index") == 1
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -91,9 +92,9 @@ def test_sup_07a_modified_entry_detected(tmp_path: Path) -> None:
         conn.execute("UPDATE runtime_events SET event_json = ? WHERE id = ?", (json.dumps(data), row_id))
     conn.close()
     report = _report(_evidence_trail(db_path))
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
-    assert getattr(report, "reason") == "entry_digest_mismatch"
+    assert optional_attr(report, "intact") is False
+    assert optional_attr(report, "first_broken_index") == 1
+    assert optional_attr(report, "reason") == "entry_digest_mismatch"
 
 
 def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
@@ -101,8 +102,8 @@ def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
     _append_three(memory)
     del memory._entries[1]
     report = _report(memory)
-    assert getattr(report, "intact") is False
-    assert getattr(report, "first_broken_index") == 1
+    assert optional_attr(report, "intact") is False
+    assert optional_attr(report, "first_broken_index") == 1
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -112,16 +113,16 @@ def test_sup_07b_removed_interior_entry_detected(tmp_path: Path) -> None:
         conn.execute("DELETE FROM runtime_events WHERE id = ?", (row_id,))
     conn.close()
     report = _report(_evidence_trail(db_path))
-    assert getattr(report, "intact") is False
-    assert getattr(report, "reason") == "prev_digest_mismatch"
+    assert optional_attr(report, "intact") is False
+    assert optional_attr(report, "reason") == "prev_digest_mismatch"
 
 
 def test_sup_07c_clean_chain_verifies(tmp_path: Path) -> None:
     memory = SecurityAuditTrail()
     _append_three(memory)
     report = _report(memory)
-    assert getattr(report, "intact") is True
-    assert getattr(report, "verified_count") == 3
+    assert optional_attr(report, "intact") is True
+    assert optional_attr(report, "verified_count") == 3
 
     db_path = tmp_path / "evidence.db"
     durable = _evidence_trail(db_path)
@@ -129,15 +130,15 @@ def test_sup_07c_clean_chain_verifies(tmp_path: Path) -> None:
     first = _report(durable)
     restarted = _evidence_trail(db_path)
     second = _report(restarted)
-    assert getattr(first, "intact") is True and getattr(second, "intact") is True
-    assert getattr(first, "verified_count") == 3
-    assert getattr(first, "head_digest") == getattr(second, "head_digest") == restarted.head_digest(_TENANT)
+    assert optional_attr(first, "intact") is True and optional_attr(second, "intact") is True
+    assert optional_attr(first, "verified_count") == 3
+    assert optional_attr(first, "head_digest") == optional_attr(second, "head_digest") == restarted.head_digest(_TENANT)
     entries = restarted.list_entries(tenant_id=_TENANT)
     assert entries[0].prev_digest == trail_module.SECURITY_AUDIT_CHAIN_GENESIS
     assert [e.prev_digest for e in entries[1:]] == [e.entry_digest for e in entries[:-1]]
     # A restarted trail continues the stored chain.
     restarted.append(tenant_id=_TENANT, action="action-3", actor_id="operator-1", resource="resource-3")
-    assert getattr(_report(_evidence_trail(db_path)), "verified_count") == 4
+    assert optional_attr(_report(_evidence_trail(db_path)), "verified_count") == 4
 
 
 # --------------------------------------------------------------------- NT-RW-SUP-17 (F-D6-03)
@@ -152,7 +153,7 @@ def test_sup_17a_listing_reports_possible_truncation() -> None:
         trail.append(tenant_id=_TENANT, action="a", actor_id="u", resource=f"r-{index}")
     assert len(trail.list_entries(tenant_id=_TENANT)) == 999
     trail.append(tenant_id=_TENANT, action="a", actor_id="u", resource="r-999")
-    truncated = getattr(trail_module, "AuditTrailListingTruncated", None)
+    truncated = optional_attr(trail_module, "AuditTrailListingTruncated", None)
     assert truncated is not None, "a listing at the port limit must not silently return the oldest entries"
     with pytest.raises(truncated):
         trail.list_entries(tenant_id=_TENANT)
@@ -190,10 +191,10 @@ def test_sup_07e_stripped_digests_are_not_fully_chained() -> None:
     for index, entry in enumerate(entries):
         entries[index] = dataclasses.replace(entry, prev_digest="", entry_digest="")
     report = _report(memory)
-    assert getattr(report, "verified_count") == 0
-    assert getattr(report, "unchained_count") == 3
-    assert getattr(report, "fully_chained", True) is False
-    assert getattr(_report(_clean_trail()), "fully_chained", False) is True
+    assert optional_attr(report, "verified_count") == 0
+    assert optional_attr(report, "unchained_count") == 3
+    assert optional_attr(report, "fully_chained", True) is False
+    assert optional_attr(_report(_clean_trail()), "fully_chained", False) is True
 
 
 def _clean_trail() -> SecurityAuditTrail:
@@ -220,7 +221,7 @@ class _HeadReadListForTaskGuardPort:
         return self._inner.list_for_task(*args, **kwargs)  # type: ignore[arg-type]
 
     def __getattr__(self, name: str) -> object:
-        return getattr(self._inner, name)
+        return optional_attr(self._inner, name)
 
 
 class _PaginatingEvidencePort:
@@ -261,7 +262,7 @@ class _PaginatingEvidencePort:
         )
 
     def __getattr__(self, name: str) -> object:
-        return getattr(self._inner, name)
+        return optional_attr(self._inner, name)
 
 
 def _small_page_trail(db_path: Path, *, page_limit: int = 2) -> EvidencePlaneSecurityAuditTrail:
@@ -682,7 +683,7 @@ class _EvidencePortWithoutPositionedReads:
 
     def list_for_task(self, task_id: str, *, tenant_id: str, limit: int = 1000) -> list[object]:
         self.list_for_task_calls += 1
-        return [event for event in self._decoy_events if getattr(event, "task_id", None) == task_id][:limit]
+        return [event for event in self._decoy_events if optional_attr(event, "task_id", None) == task_id][:limit]
 
 
 def test_sup_07u_port_without_positioned_reads_fails_closed_with_decoy_task_data(tmp_path: Path) -> None:
