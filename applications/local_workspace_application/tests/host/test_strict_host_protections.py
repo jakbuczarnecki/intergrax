@@ -216,6 +216,36 @@ def test_strict_host_refuses_without_a_task_checkpoint_store(strict_configuratio
         pass
 
 
+def test_startup_failure_inside_the_app_factory_releases_the_registered_resources(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+    before = _admission_threads()
+
+    def _refuse(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("tenant authority refused")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(factory, "build_lkw_tenant_authority", _refuse)
+        with pytest.raises(RuntimeError, match="tenant authority refused"):
+            _boot()
+
+    assert _admission_threads() <= before
+    # The runtime built before the failure released its continuation single-writer file.
+    with TestClient(_boot()):
+        pass
+
+
+def test_tenant_authority_refuses_an_unbound_host_tenant_on_a_fail_closed_posture(
+    strict_configuration: Path,
+) -> None:
+    env = build_local_workspace_host_environment(LocalWorkspaceBackendSettings.from_env())
+
+    with pytest.raises(LocalWorkspaceHostRuntimeAuthorityError, match="host_tenant_binding_missing"):
+        factory.build_lkw_tenant_authority(env, host_tenant_id=None, api_key_configured=False)
+    assert factory.build_lkw_tenant_authority(env, host_tenant_id=_TENANT, api_key_configured=False)
+
+
 def _run_body(**overrides: object) -> dict[str, object]:
     return {"tenant_id": _TENANT, "message": "hello", "capability": "local.workspace.search", **overrides}
 

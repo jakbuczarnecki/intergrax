@@ -154,15 +154,21 @@ def merge_skill_policy_fragments(
     *,
     composition: ResolvedSkillComposition | None = None,
     host_tenant_scope: Sequence[str] | None = None,
+    fail_closed: bool = False,
 ) -> RuntimePolicyBundle:
     """SK-BRIDGE.2 — merge skill catalog policy fragments into the host bundle.
 
     ``host_tenant_scope`` is the host/bundle tenant scope; a skill fragment's ``allowed_tenants``
-    must stay inside it (D5).
+    must stay inside it (D5). On a fail-closed posture an absent scope is refused: the widening
+    check cannot run without it.
     """
     del composition
     if not pack.policy_fragment_ids:
         return bundle
+    if fail_closed and host_tenant_scope is None:
+        raise SkillBridgeCompositionError(
+            "skill policy fragments require a host tenant scope on a fail-closed posture",
+        )
 
     fragments = dict(bundle.domain_fragments)
     appended_rules: list[DeclarativePolicyRule] = []

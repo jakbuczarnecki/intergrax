@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.hosted_asgi_exit_status import raise_on_failed_hosted_run
 from intergrax.applications._shared.hosted_asgi_serving import run_hosted_asgi_application
 from intergrax.applications._shared.memory_builtin_qualification import (
     qualify_builtin_sqlite_memory_providers,
@@ -29,6 +30,9 @@ from intergrax.applications._shared.production_host_composition import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
     create_reference_production_process_composition,
+)
+from intergrax.applications._shared.reference_host_capability_composition import (
+    build_reference_host_application_composition,
 )
 from intergrax.applications._shared.reference_production_governance_wiring import (
     wire_governed_reference_production_launcher,
@@ -138,6 +142,10 @@ def run_reference_production() -> None:
         missing_file_policy="empty",
     )
     composition = create_reference_production_process_composition(
+        application_composition=build_reference_host_application_composition(
+            build_legal_environment_profile(settings),
+            application_id=build_legal_manifest(settings).app_id,
+        ),
         execution_continuation_state_store=continuation_store,
         memory_admission_evidence=_qualify_reference_memory_providers(),
     )
@@ -163,7 +171,7 @@ def run_reference_production() -> None:
     host = os.environ.get("LEGAL_BACKEND_HOST", "127.0.0.1")
     port = int(os.environ.get("LEGAL_BACKEND_PORT", "8000"))
     try:
-        run_hosted_asgi_application(
+        result = run_hosted_asgi_application(
             application_id="legal",
             app_factory=lambda: create_legal_process_app(process_composition=composition, settings=settings),
             bind_host=host,
@@ -171,6 +179,7 @@ def run_reference_production() -> None:
         )
     finally:
         continuation_store.close()
+    raise_on_failed_hosted_run(result)
 
 
 def run() -> None:

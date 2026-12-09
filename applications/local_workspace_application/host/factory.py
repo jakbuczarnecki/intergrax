@@ -97,7 +97,6 @@ from local_workspace_application.workspaces.repository import ManagedWorkspaceRe
 from local_workspace_application.workspaces.request_principal import build_request_principal_binding
 
 
-@releases_resources_on_startup_failure
 def build_lkw_tenant_authority(
     env: ApplicationEnvironmentProfile,
     *,
@@ -106,12 +105,15 @@ def build_lkw_tenant_authority(
 ) -> LkwTenantAuthority:
     """TEN-10: bind the host tenant on every fail-closed posture (PRODUCT or STRICT)."""
     fails_closed = wiring_fails_closed(env)
+    if fails_closed and not (host_tenant_id and host_tenant_id.strip()):
+        raise LocalWorkspaceHostRuntimeAuthorityError("local_workspace_host_tenant_binding_missing")
     return LkwTenantAuthority(
         host_bound_tenant_id=host_tenant_id if fails_closed else None,
         require_authenticated_principal=fails_closed and api_key_configured,
     )
 
 
+@releases_resources_on_startup_failure
 def create_local_workspace_backend_app(
     *,
     registry_projection: MaterializedRegistryProjection,

@@ -305,6 +305,16 @@ def test_d5_skill_tenants_wider_than_host_tenant_scope_fail() -> None:
         merge_skill_policy_fragments(bundle, _pack_for("frag.d5"), host_tenant_scope=("tenant-a",))
 
 
+def test_d5_fail_closed_posture_refuses_an_absent_host_tenant_scope() -> None:
+    bundle = _policy_bundle_with_fragment("frag.d5", {"allowed_tenants": ["tenant-a"]})
+    with pytest.raises(SkillBridgeCompositionError, match="host tenant scope"):
+        merge_skill_policy_fragments(bundle, _pack_for("frag.d5"), host_tenant_scope=None, fail_closed=True)
+    merged = merge_skill_policy_fragments(
+        bundle, _pack_for("frag.d5"), host_tenant_scope=("tenant-a",), fail_closed=True
+    )
+    assert "frag.d5" in merged.domain_fragments
+
+
 def test_d5_skill_tenants_within_host_tenant_scope_merge() -> None:
     bundle = _policy_bundle_with_fragment("frag.d5", {"allowed_tenants": ["tenant-a"]})
     merged = merge_skill_policy_fragments(bundle, _pack_for("frag.d5"), host_tenant_scope=("tenant-a", "tenant-b"))

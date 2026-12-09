@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from intergrax.agents.authoring.acp_runtime_session_ports import AcpRuntimeSessionHooks
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.agents.run_environment import EffectiveAgentRunEnvironment
 from intergrax.contracts.agent_run import AgentRunRequest
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
 
 
@@ -51,6 +51,7 @@ def build_nexus_acp_runtime_session_hooks() -> AcpRuntimeSessionHooks:
                 routing_context=acp_routing_context,
             ),
             production_mode=host.runtime_profile.execution_mode.value == "strict",
+            tool_access_fail_closed=host.runtime_profile.execution_mode.value == "strict",
             llm_routing_context=acp_routing_context,
         )
         apply_context_profile_to_runtime_config(
