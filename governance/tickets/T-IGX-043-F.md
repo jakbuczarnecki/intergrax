@@ -37,7 +37,9 @@ Every product path, `scripts/`, `.github/`, `docs/`, `governance/` other than th
 
 ## Lifecycle state
 
-`draft`
+quality_gate
+
+Reconciliation (independent review, M-002): the Operator's approval line in `## Approved` (recorded verbatim in `cd93cb047`) is authoritative. The checkpoint statements below that read "approval PENDING", "approval line remains Operator-only" or "lifecycle draft" are historical, written before that commit, and are superseded. The tests-only change is merged; no PASS is claimed by this note.
 
 ## Checkpoint — AF-W3-PT-FC3-F-01 (F-A2 pre-approval scratch measurement, 2026-11-28)
 
