@@ -68,6 +68,7 @@ from intergrax.applications._shared.reliability_wiring import wire_application_r
 from intergrax.applications._shared.security_runtime_bridge import (
     apply_security_profiles_from_environment,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
@@ -137,6 +138,7 @@ def materialize_runtime_config(
         enable_rag=ctx_profile.enable_rag,
         enable_websearch=ctx_profile.enable_websearch,
         production_mode=strict or env.execution_mode.value == "strict",
+        tool_access_fail_closed=wiring_fails_closed(env),
         tenant_id=request.tenant_id,
         workspace_id=request.workspace_id,
         trace_db_path=trace_path,
