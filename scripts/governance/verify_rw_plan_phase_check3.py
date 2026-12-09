@@ -263,30 +263,28 @@ _PLANNED_MARKERS = ("planned node name declared by this plan", "planned; not aut
 
 
 def _node_existence_errors(row: dict, repo_root: Path) -> list[str]:
-    """A bound node must exist at HEAD whenever its file does, whatever its state at the pin.
+    """A bound node must exist at HEAD unless it is explicitly planned and not yet authored.
 
-    Exempt: nodes explicitly marked planned in the mechanism, and nodes whose file is absent at both the pin
-    and HEAD (still to be authored). A node the pin saw as existing must keep its file.
+    A planned marker exempts a node only while its def is missing at HEAD; a marker on an existing node is stale.
+    A node without a marker must have its file and def at HEAD, whatever its state at the pin.
     """
     errors: list[str] = []
     frz = row.get("frz_id")
     for entry in row.get("negative_tests") or []:
         if not isinstance(entry, dict):
             continue
-        if any(marker in str(entry.get("mechanism", "")) for marker in _PLANNED_MARKERS):
-            continue
+        planned = any(marker in str(entry.get("mechanism", "")) for marker in _PLANNED_MARKERS)
         file_part, _, function = str(entry.get("node", "")).partition("::")
         path = repo_root / file_part
-        if not path.is_file():
-            if entry.get("file_state_at_pin") == "exists":
-                errors.append(f"{frz}: negative test node file does not exist: {file_part}")
-            continue
-        if not function:
-            continue
-        name = function.split("[", 1)[0].split("::")[-1]
-        source = path.read_text(encoding="utf-8", errors="replace")
-        if not re.search(rf"^\s*(?:async\s+)?def {re.escape(name)}\(", source, re.MULTILINE):
-            errors.append(f"{frz}: negative test node {entry.get('node')} does not exist (no def {name})")
+        exists = path.is_file()
+        if exists and function:
+            name = function.split("[", 1)[0].split("::")[-1]
+            source = path.read_text(encoding="utf-8", errors="replace")
+            exists = bool(re.search(rf"^\s*(?:async\s+)?def {re.escape(name)}\(", source, re.MULTILINE))
+        if planned and exists:
+            errors.append(f"{frz}: negative test node {entry.get('node')} is marked planned but exists at HEAD")
+        elif not planned and not exists:
+            errors.append(f"{frz}: negative test node {entry.get('node')} does not exist at HEAD")
     return errors
 
 
