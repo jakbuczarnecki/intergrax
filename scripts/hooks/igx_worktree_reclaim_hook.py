@@ -67,7 +67,8 @@ def main() -> int:
             return 0
         cwd = main_checkout(str(payload.get("cwd") or os.getcwd()))
         # Detached: the finishing process may still hold its directory for a moment; the worker waits briefly.
-        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        # Hidden console, not DETACHED_PROCESS: a console-less worker makes each git/gh child open a visible window.
+        flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
         subprocess.Popen(  # noqa: S603
             argv,
             cwd=cwd if Path(cwd).is_dir() else None,
