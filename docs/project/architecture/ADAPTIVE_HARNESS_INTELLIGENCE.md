@@ -62,7 +62,7 @@ AHI supplies a **governed control plane** that closes the loop from execution ev
 | **Skills / patterns** | `SkillSelectionEngine`, `ProcessPatternMiner` - proposals and stubs, not install |
 | **Policy learning** | `PolicyLearningEngine` - bounded proposals; human gate at apply when configured |
 | **Token optimization** | Recommendation helper on Token Optimization side; full AHI loop **partial** |
-| **ADAS** | Agent Design Search - **target** sub-capability (LAB configuration-only subset integrated, not accepted, not wired as production runtime) |
+| **ADAS** | Agent Design Search - **target/planned** sub-capability (docs/ADR only) |
 | **Maturity** | **A4 / I3 / P2 / E2** - see [Current maturity](#current-maturity) |
 | **Go deeper** | [Engineering canon](#engineering-canon) · [extended-depth satellite](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_extended_depth.md) · [plan](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
 
@@ -234,7 +234,7 @@ Current runtime authority by change class (as implemented - host wiring may furt
 | Evaluation feedback (`EvaluationFeedbackEngine`) | `observe_only` | No apply |
 | Cost anomaly bridge | `recommend` | Proposal source only |
 | Token optimization (TOKEN-AHI-1) | **Recommendation-only** | Token Optimization advisory helper - no autonomous compression/budget reduction |
-| ADAS (AHI-ADAS-10…90) | **Not shipped** | LAB configuration-only subset integrated, not accepted, not wired as production runtime; remaining target only |
+| ADAS (AHI-ADAS-10…90) | **Not shipped** | Target architecture only |
 
 **Production auto-apply is disabled by default.** `AdaptationExecutor.apply()` exists, but sub-engines default to `recommend` or `observe_only`. Unrestricted production auto-apply is **not** a current capability claim.
 
@@ -370,9 +370,9 @@ No autonomous production compression or budget reduction claim.
 
 ### ADAS (Agent Design Search)
 
-Per plan: **AHI-ADAS-00 Done** (docs/ADR); **AHI-ADAS-10…90**: LAB configuration-only subset integrated, not accepted, not wired as production runtime; remaining target only.
+Per plan: **AHI-ADAS-00 Done** (docs/ADR); **AHI-ADAS-10…90 Planned**.
 
-> Agent Design Search is a **proposed target AHI sub-capability**, not current shipped core (LAB configuration-only subset integrated, not accepted, not wired as production runtime). Do not treat ADAS as live runtime in flagship diagrams.
+> Agent Design Search is a **proposed target AHI sub-capability**, not current shipped core. Do not treat ADAS as live runtime in flagship diagrams.
 
 Detail: [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)
 
@@ -396,7 +396,7 @@ Detail: [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](sate
 | `ProcessPatternMiner` | Shipped - offline pattern proposals |
 | `PolicyLearningEngine` | Shipped - bounded proposals + approval gate at apply |
 | Token adaptive loop | **Partial** - advisory on Token Optimization side |
-| ADAS runtime | **Not shipped** - LAB configuration-only subset integrated, not accepted, not wired as production runtime; remaining target only |
+| ADAS runtime | **Not shipped** - documentation and ADR only |
 | Host production orchestration | **Host-qualified** - apply machinery exists; continuous closed-loop production evidence **not demonstrated** |
 
 ---
@@ -469,13 +469,13 @@ Historical **W-ADAPT 70/70 Done** marks implementation-campaign completion - **n
 
 ## Engineering canon
 
-**Status:** Canonical architecture (domain pair 1:1)
-**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
-**Plan (1:1):** [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md)
-**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
-**Audit layers:** L4 AHI
-**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
-**Last updated:** 2026-12-04 - W1-B05 documentation status reconciliation (no acceptance change). Previous: 2026-08-18 - DOC-3S design-system modernization; AdaptationExecutor reconciliation; A/I/P/E boundary
+**Status:** Canonical architecture (domain pair 1:1)  
+**Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)  
+**Plan (1:1):** [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md)  
+**Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)  
+**Audit layers:** L4 AHI  
+**Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)  
+**Last updated:** 2026-08-18 - DOC-3S design-system modernization; AdaptationExecutor reconciliation; A/I/P/E boundary
 
 ### L4 Frozen cross-domain index (AHI-MAINT-04)
 
@@ -755,7 +755,7 @@ Full module-level specification: extended-depth satellite §8–§9.
 
 ## ADAS - Agent Design Search (target sub-capability)
 
-**Status:** Documentation + ADR (**AHI-ADAS-00 Done**); LAB configuration-only subset integrated, not accepted, not wired as production runtime; remaining AHI-ADAS-10…90 scope target only.
+**Status:** Documentation + ADR (**AHI-ADAS-00 Done**); runtime phases **Planned** (AHI-ADAS-10…90).
 
 ADAS extends the profile adaptation lifecycle to **agent candidates** - scaffold → static gate → evaluation → archive → governed promotion. It is **inside AHI Tier-1**, not a separate harness layer.
 
@@ -765,7 +765,7 @@ ADAS extends the profile adaptation lifecycle to **agent candidates** - scaffold
 | Mutation | No direct production agent mutation |
 | Strategy | MAS is one replaceable `AgentDesignStrategy` |
 
-**Canonical detail:** [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)
+**Canonical detail:** [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md)  
 **ADR:** [ADR-ADAPT-002](../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md)
 
 ---
@@ -834,4 +834,4 @@ Accepted Protocol v2 audit layer [`ADAPTIVE_HARNESS_INTELLIGENCE`](../../audit_r
 - **Implementation plan task IDs:** [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md)
 - **ADR:** ADR-ADAPT-001 (AHI control plane), ADR-ADAPT-002 (ADAS placement)
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — cross-domain goal composition and qualification program (`INTELLIGENCE-X`). This domain (**Adaptive Harness Intelligence**) governs configuration adaptation under canonical contracts; it is distinct from Integrax Intelligence and does not own execution authority.
+**Integrax Intelligence (cross-domain capability, PROPOSED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — cross-domain goal composition and qualification program (`INTELLIGENCE-X`). This domain (**Adaptive Harness Intelligence**) governs configuration adaptation under canonical contracts; it is distinct from Integrax Intelligence and does not own execution authority.
