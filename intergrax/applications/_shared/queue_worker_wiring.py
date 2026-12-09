@@ -18,6 +18,7 @@ from intergrax.applications._shared.production_queue_resolver import (
     resolve_celery_queue_env_config,
     resolve_production_queue_backend,
 )
+from intergrax.applications._shared.queue_active_work import InFlightExecutionAdapter
 from intergrax.applications._shared.reliability_wiring import (
     assert_idempotency_store_satisfies_host_topology,
 )
@@ -56,6 +57,12 @@ class QueueWorkerWiring:
     celery_app: object | None = None
     worker_kind: str = "inline"
     active_work_sources: tuple[ActiveWorkSource, ...] = ()
+
+
+def _with_active_work_gate(adapter: ExecutionAdapter, **fields: object) -> QueueWorkerWiring:
+    """Wire ``adapter`` behind the in-flight gate and register the gate as the active-work source."""
+    gate = InFlightExecutionAdapter(adapter)
+    return QueueWorkerWiring(execution_adapter=gate, active_work_sources=(gate,), **fields)  # type: ignore[arg-type]
 
 
 def _assert_durable_task_store(document_store: DocumentStore) -> ConditionalDocumentStore:
@@ -136,7 +143,7 @@ def wire_optional_queue_execution(
             task_enricher=task_enricher,
         )
         adapter.bind_run_service(run_service)
-        return QueueWorkerWiring(execution_adapter=adapter)
+        return _with_active_work_gate(adapter)
 
     if backend in (ProductionQueueBackend.RABBITMQ, ProductionQueueBackend.KAFKA):
         raise UnsupportedQueueBackendError(
@@ -259,8 +266,8 @@ def wire_optional_queue_execution(
             run_service,
             wait_for_result=wait_for_result,
         )
-        return QueueWorkerWiring(
-            execution_adapter=adapter,
+        return _with_active_work_gate(
+            adapter,
             celery_app=worker_app,
             worker_kind="out_of_process_durable",
         )
@@ -314,8 +321,8 @@ def wire_optional_queue_execution(
         run_service,
         wait_for_result=wait_for_result,
     )
-    return QueueWorkerWiring(
-        execution_adapter=adapter,
+    return _with_active_work_gate(
+        adapter,
         celery_app=worker_app,
         worker_kind="eager_in_process_lab",
     )

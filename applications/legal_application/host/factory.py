@@ -49,6 +49,7 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
     build_factory_lifespans,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.background_tasks.active_work import ActiveWorkSource
 from intergrax.contracts.orchestration_capability_tokens import orchestration_capabilities_from_triggers
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
@@ -223,6 +224,7 @@ def create_legal_backend_app(
         document_store=queue_document_store,
     )
     queue_celery_app: object | None = None
+    queue_active_work_sources: tuple[ActiveWorkSource, ...] = ()
     if settings.include_queue_worker:
         queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
         queue_wiring = wire_optional_queue_execution(
@@ -246,6 +248,7 @@ def create_legal_backend_app(
         )
         run_service.bind_execution_adapter(queue_wiring.execution_adapter)
         queue_celery_app = queue_wiring.celery_app
+        queue_active_work_sources = queue_wiring.active_work_sources
 
     api_cfg = ApiConfig(
         environment=settings.environment,
@@ -367,4 +370,5 @@ def create_legal_backend_app(
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
     # The Celery worker/beat process runs this app; the retention sweep is on its beat schedule.
     app.state.queue_celery_app = queue_celery_app
+    app.state.queue_active_work_sources = queue_active_work_sources
     return app

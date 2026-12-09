@@ -6,6 +6,14 @@ from dataclasses import dataclass, replace
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.fastapi_core.config import ApiEnvironment
+from testing_support.host_fixture_wiring import (
+    install_diagnostic_cursor_secret,
+    install_host_llm_stub,
+    reference_host_document_store,
+    reference_host_platform_persistence_kwargs,
+)
 
 from dispute_sim_application.host.factory import create_dispute_sim_backend_app
 from dispute_sim_application.host.settings import DisputeSimBackendSettings
@@ -13,15 +21,6 @@ from dispute_sim_application.tests.dispute_sim_ac3_projection import (
     build_dispute_sim_host_test_manifest,
     build_dispute_sim_test_registry_projection,
 )
-from testing_support.host_fixture_wiring import (
-    install_diagnostic_cursor_secret,
-    install_host_llm_stub,
-    reference_host_document_store,
-    reference_host_platform_persistence_kwargs,
-)
-from intergrax.distributed.contracts.kv_store import DistributedKVStore
-from intergrax.fastapi_core.config import ApiEnvironment
-from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 pytestmark = pytest.mark.unit
 
@@ -169,3 +168,31 @@ def test_dispute_sim_backend_queue_worker_fails_closed_without_platform_storage(
             settings=settings,
             document_store=reference_host_document_store(),
         )
+
+
+def test_dispute_sim_host_exposes_queue_active_work_sources_on_app_state() -> None:
+    """WL-K1-A-07: the queue wiring sources reach app.state for the hosted shutdown controller.
+
+    Structural check: the full host build needs STRICT-only observability and notification bindings
+    that a unit environment does not provide (the sibling build tests share that precondition).
+    """
+    import ast
+    import inspect
+
+    import dispute_sim_application.host.factory as factory
+
+    tree = ast.parse(inspect.getsource(factory.create_dispute_sim_backend_app))
+    sources_from_wiring = any(
+        isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "queue_active_work_sources" for t in node.targets)
+        and isinstance(node.value, ast.Attribute)
+        and node.value.attr == "active_work_sources"
+        for node in ast.walk(tree)
+    )
+    published_on_state = any(
+        isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Attribute) and t.attr == "queue_active_work_sources" for t in node.targets)
+        for node in ast.walk(tree)
+    )
+    assert sources_from_wiring
+    assert published_on_state

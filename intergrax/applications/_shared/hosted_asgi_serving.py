@@ -19,6 +19,7 @@ from typing import Protocol, runtime_checkable
 import uvicorn
 from fastapi import FastAPI
 
+from intergrax.applications._shared.queue_active_work import DeferredAppActiveWorkController
 from intergrax.hosting import (
     HostedApplicationComponentHealth,
     HostedApplicationComponentState,
@@ -303,11 +304,23 @@ def run_hosted_asgi_application(
     server_factory: ServerFactory | None = None,
 ) -> HostedApplicationSupervisorResult:
     """Serve one FastAPI application through the platform foreground hosted runner."""
+    built: dict[str, FastAPI] = {}
+
+    def capturing_app_factory() -> FastAPI:
+        app = app_factory()
+        built["app"] = app
+        return app
+
     profile = build_hosted_asgi_profile(
         application_id=application_id,
-        app_factory=app_factory,
+        app_factory=capturing_app_factory,
         bind_host=bind_host,
         bind_port=bind_port,
         server_factory=server_factory,
     )
-    return run_hosted_application(profile)
+    # Queue active work registered on the built app (``app.state.queue_active_work_sources``) is
+    # stopped, drained and cancelled by the hosted shutdown executor (WL-K1-A-07).
+    return run_hosted_application(
+        profile,
+        active_work_controller_factory=lambda: DeferredAppActiveWorkController(lambda: built.get("app")),
+    )
