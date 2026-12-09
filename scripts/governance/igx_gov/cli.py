@@ -92,6 +92,12 @@ def cmd_review_run(args: argparse.Namespace) -> int:
     return review_run.main(args.merge_argv)
 
 
+def cmd_worktrees(args: argparse.Namespace) -> int:
+    from scripts.hooks import igx_worktree_lifecycle
+
+    return igx_worktree_lifecycle.main(args.merge_argv)
+
+
 def cmd_sync_adapters(_: argparse.Namespace) -> int:
     print("[INFO] sync-adapters: agent-env adapters + Cursor MATRIX + advisory Claude/Codex fragments")
     code = _run("scripts/governance/sync_agent_env.py")
@@ -148,8 +154,14 @@ def main(argv: list[str] | None = None) -> int:
         add_help=False,
     ).set_defaults(func=cmd_publish_run)
 
+    sub.add_parser(
+        "worktrees",
+        help="Worktree lifecycle: inventory (dry run), reclaim integrated worktrees, disk admission",
+        add_help=False,
+    ).set_defaults(func=cmd_worktrees)
+
     args, rest = parser.parse_known_args(argv)
-    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run"}:
+    if args.command in {"merge", "pr-ready", "review-record", "review-run", "publish-run", "worktrees"}:
         args.merge_argv = rest
     elif rest:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")

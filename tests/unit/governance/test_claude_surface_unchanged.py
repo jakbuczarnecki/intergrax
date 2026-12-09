@@ -137,7 +137,8 @@ CLAUDE_SURFACE_PINS = {
     # Activation fix (intentional): PostToolUse Write|Edit|MultiEdit runs autostart, b3941bc3 -> dcf96503.
     # Operator decision (intentional): routine git/gh/test allows, new denies and asks, dcf96503 -> 20f030a1.
     # Delegated publication (intentional): allow igx_gov publish-run.
-    ".claude/settings.json": "046f1d108d9e885030fd33b6189ed8b50f12d2d8",
+    # Worktree lifecycle (intentional): reclaim hooks and worktrees allow, 046f1d10 -> 55218ad8.
+    ".claude/settings.json": "55218ad8e5881ff7b0cae07d46a2175d95fae197",
 }
 
 
