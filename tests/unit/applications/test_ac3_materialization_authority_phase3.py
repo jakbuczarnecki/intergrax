@@ -55,6 +55,7 @@ from intergrax.applications._shared.registry_projection_authority_resolver impor
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.utils.attribute_access import optional as optional_attr
 from testing_support.agent_distribution.install_contract_authority_fixtures import (
     reference_install_contract_authority_records,
 )
@@ -332,7 +333,7 @@ def test_public_production_projection_api_has_no_caller_authority_params() -> No
         "build_production_registry_projection_for_revision",
     ):
         signature = inspect.signature(
-            getattr(
+            optional_attr(
                 __import__(
                     "intergrax.applications._shared.production_registry_projection_input_bundle",
                     fromlist=[name],

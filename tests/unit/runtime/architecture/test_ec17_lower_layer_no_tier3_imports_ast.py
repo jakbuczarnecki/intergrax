@@ -14,6 +14,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -52,7 +53,7 @@ def tier3_references(source: str) -> list[str]:
                 found.extend(f"from intergrax import {a.name}" for a in node.names if a.name == "applications")
         elif isinstance(node, ast.Call):
             func = node.func
-            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            name = func.attr if isinstance(func, ast.Attribute) else optional_attr(func, "id", None)
             if name in _DYNAMIC_CALLEES and node.args:
                 arg = node.args[0]
                 if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and _is_tier3(arg.value):

@@ -24,6 +24,7 @@ from intergrax.applications._shared.mcp_identity_mode import (
 from intergrax.applications._shared.mcp_nexus_server import build_nexus_mcp_server
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.utils.attribute_access import optional as optional_attr
 from starlette.requests import Request
 from tests.unit.applications.test_mcp_trust_a_principal_binding import (
     _completed,
@@ -333,7 +334,7 @@ async def test_every_facade_defaults_to_fail_closed_and_accepts_explicit_local_d
 
     module_name, symbol = builder_path.split(":")
     module = importlib.import_module(module_name.removeprefix("applications."))
-    build = getattr(module, symbol)
+    build = optional_attr(module, symbol)
 
     port = _host()
     closed = build(host_execution=port, registry=AgentRegistry(), route_prefix="/v1", fails_closed=False)

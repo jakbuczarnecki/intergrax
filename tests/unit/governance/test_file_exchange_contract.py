@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from intergrax.utils.attribute_access import optional as optional_attr
 from scripts.governance import check_file_exchange as fx
 from scripts.governance import file_exchange_contract as fxc
 
@@ -140,7 +141,7 @@ def test_contract_module_has_no_product_tier_imports():
     roots = {
         (node.module or "").split(".")[0] if isinstance(node, ast.ImportFrom) else alias.name.split(".")[0]
         for node in ast.walk(tree)
-        for alias in (getattr(node, "names", None) or [None])
+        for alias in (optional_attr(node, "names", None) or [None])
         if isinstance(node, (ast.Import, ast.ImportFrom))
     }
     assert not roots & {"intergrax", "agents", "applications"}

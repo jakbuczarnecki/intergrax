@@ -29,6 +29,7 @@ from intergrax.runtime.resilience.dependency_attempt_execution_boundary import (
     DependencyAttemptExecutionBoundary,
 )
 from intergrax.tools.registry.runtime import ToolRegistry
+from intergrax.utils.attribute_access import optional as optional_attr
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,
 )
@@ -143,7 +144,7 @@ def test_application_factory_failure_releases_the_admission_thread(
     before = _admission_threads()
 
     with pytest.raises(RuntimeError, match="startup refused"):
-        getattr(module, factory_name)()
+        optional_attr(module, factory_name)()
 
     assert _admission_threads() == before
 
