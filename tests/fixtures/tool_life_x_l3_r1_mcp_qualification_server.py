@@ -9,10 +9,15 @@ import socket
 import sys
 import time
 
-from fastmcp import FastMCP
-import uvicorn
-
 _MODE = os.environ.get("TOOL_LIFE_X_MCP_MODE", "ok")
+
+# The "unavailable" mode must exit before the import-heavy fastmcp/uvicorn load (8-21 s cold), so the
+# exit-code probe measures the exit path rather than dependency import time.
+if _MODE == "unavailable" and __name__ == "__main__":
+    sys.exit(2)
+
+import uvicorn  # noqa: E402
+from fastmcp import FastMCP  # noqa: E402
 
 mcp = FastMCP("tool-life-x-l3-r1")
 
