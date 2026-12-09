@@ -1,8 +1,8 @@
 # EC-18 / R18 disposition drafts and blockers (mandate M-003)
 
-Recorded 2026-12-09 on `development` `6107dc26f`. Checker: `scripts/qualification/ec_requirement_completeness.py`, unchanged. Not an independent audit; certifies nothing; no BLOCKS impact, owner or exception is decided here. Gaps before: 171 (51 `DISPOSITION_MISSING`, 119 `NOT_SETTLED`, 1 `STATUS_EXCEEDS_EVIDENCE`). Gaps after: 160 (41 `DISPOSITION_MISSING`, 119 `NOT_SETTLED`, 0 `STATUS_EXCEEDS_EVIDENCE`). Work-item (151) and criterion (25) results are unchanged.
+Recorded 2026-12-09 on `development` `6107dc26f`. Checker: `scripts/qualification/ec_requirement_completeness.py`, unchanged. Not an independent audit; certifies nothing; no BLOCKS impact, owner or exception is decided here. Gaps before: 171 (51 `DISPOSITION_MISSING`, 119 `NOT_SETTLED`, 1 `STATUS_EXCEEDS_EVIDENCE`). Gaps after: 161 (41 `DISPOSITION_MISSING`, 119 `NOT_SETTLED`, 1 `STATUS_EXCEEDS_EVIDENCE`). Work-item (151) and criterion (25) results are unchanged.
 
-## Drafted (11 gaps closed)
+## Drafted (10 gaps closed)
 
 Format and location are the ones the checker already reads: `eqo_closure/c/<id>/CLOSURE.md` (`**Finding:**`, `**Disposition:**`), under `docs/`. Each record cites `EC17_W2_CAMPAIGN_B_RECEIPT.md` (sha256 `7e2f5cb2b6454df2ac325d8968b6727a8caf9cbeb8b912501100e915ddb22955`, state `MET`, probe revision `3df4f2851`) and the specific test, gate or static probe named in that row; each finding appears once.
 
@@ -18,7 +18,8 @@ Format and location are the ones the checker already reads: `eqo_closure/c/<id>/
 | EQOA-A3-011 | ALREADY_CORRECTED_VERIFIED | static probe (no `hasattr` under `intergrax/rag`); not a test run |
 | EQOA-A4-007 | ALREADY_CORRECTED_VERIFIED | #1312; `EC24_BASELINE_RECEIPT.md` section A4-007 (sha256 `f8c024a6cda26edfa7e287e4eef010aa3d7cab602decf95d118d77ceb2a4c11e`); W2-10 21 passed |
 | EQOA-A4-020 | ALREADY_CORRECTED_VERIFIED | `test_rw_bnd05_provider_switch_gate.py`; W2-03 |
-| EQOA-A4-008 | NONE_JUSTIFICATION_REUSED (status unchanged) | evidence added to its `W4_186_ACCOUNTING.jsonl` row: `w4/W4-05_NONE_JUSTIFICATION.md` line 22 (sha256 `bdcc13e1c3591ea502119bba6ebceccd6840c277c3406e70f1ba77beaf24e972`), DEV-01 with 0 commits since `DOC_PIN`, `arch_freeze_impact=NONE` |
+
+Blocker note, EQOA-A4-008 (`STATUS_EXCEEDS_EVIDENCE`, not changed): the evidence exists but its destination, the `evidence_refs` of the `EQOA-A4-008` row in `eqo_closure/runs/ec_acceleration_03_4dc76c0e/W4_186_ACCOUNTING.jsonl`, is excluded by M-003. Destination and decision: Operator. Evidence to cite: `w4/W4-05_NONE_JUSTIFICATION.md` line 22 (sha256 `bdcc13e1c3591ea502119bba6ebceccd6840c277c3406e70f1ba77beaf24e972`), DEV-01 with 0 commits since `DOC_PIN`, `arch_freeze_impact=NONE`.
 
 ## Blockers: 41 `DISPOSITION_MISSING` not drafted
 
