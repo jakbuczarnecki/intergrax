@@ -627,6 +627,7 @@ def wire_application_environment(
             skill_composition.pack,
             composition=skill_composition,
             host_tenant_scope=(normalized_tenant_id,) if normalized_tenant_id is not None else None,
+            fail_closed=wiring_fails_closed(env),
         )
 
     # Canonical prebuilt registry from ApplicationToolWiring — single materialization

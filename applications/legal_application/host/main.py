@@ -15,6 +15,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
+from intergrax.applications._shared.hosted_asgi_exit_status import raise_on_failed_hosted_run
 from intergrax.applications._shared.hosted_asgi_serving import run_hosted_asgi_application
 from intergrax.applications._shared.memory_builtin_qualification import (
     qualify_builtin_sqlite_memory_providers,
@@ -163,7 +164,7 @@ def run_reference_production() -> None:
     host = os.environ.get("LEGAL_BACKEND_HOST", "127.0.0.1")
     port = int(os.environ.get("LEGAL_BACKEND_PORT", "8000"))
     try:
-        run_hosted_asgi_application(
+        result = run_hosted_asgi_application(
             application_id="legal",
             app_factory=lambda: create_legal_process_app(process_composition=composition, settings=settings),
             bind_host=host,
@@ -171,6 +172,7 @@ def run_reference_production() -> None:
         )
     finally:
         continuation_store.close()
+    raise_on_failed_hosted_run(result)
 
 
 def run() -> None:

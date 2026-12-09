@@ -97,7 +97,14 @@ class RuntimeToolGateway:
     ) -> ToolResponse:
         started = time.perf_counter()
         if request.tool_name not in _KNOWN_CAPABILITY_TOOLS:
-            if not ToolAccessPolicy.is_tool_allowed(request.tool_name, self._allowed_tools):
+            cfg = self._state.context.config
+            # PLG-07: the gateway honours the same fail-closed posture as ToolRuntime.invoke.
+            if not ToolAccessPolicy.is_tool_allowed(
+                request.tool_name,
+                self._allowed_tools,
+                fail_closed=cfg.tool_access_fail_closed,
+                declared_tool_ids=cfg.declared_tool_ids,
+            ):
                 return ToolResponse(
                     request_id=request.request_id,
                     status=ToolResponseStatus.DENIED,

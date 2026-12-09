@@ -113,8 +113,9 @@ class RevisionTrustAdmissionState(StrEnum):
     revocation state and admits unsigned packages, so on a lab composition nothing is revoked here.
 
     ``NOT_COMPOSED``: no capability runtime is composed. With
-    ``require_composed_trust_admission`` (set by ``ProductionLifecycleLauncher``) activation is
-    refused; otherwise (reference lifecycle only) the pipeline passes through without a trust check.
+    ``require_composed_trust_admission`` (set by ``ProductionLifecycleLauncher`` and, since W-09, by
+    ``ReferenceProductionLifecycleLauncher``) activation is refused; only a caller that leaves the flag
+    ``False`` passes through without a trust check.
     """
 
     CONTEXT_HOOK = "trust_admission_context_hook"

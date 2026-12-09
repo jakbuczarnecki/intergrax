@@ -24,6 +24,7 @@ from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.retention import ARTIFACT_RETENTION_SWEEP_TASK_NAME, SWEEP_EVIDENCE_KIND
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
+from testing_support.composed_trust_admission_stub import with_admitting_trust_admission
 
 from local_workspace_application.host import (
     background_worker_constructor,
@@ -214,6 +215,43 @@ def test_strict_host_refuses_without_a_task_checkpoint_store(strict_configuratio
     # The continuation single-writer file was released by the failed construction.
     with TestClient(_boot()):
         pass
+
+
+def test_startup_failure_inside_the_app_factory_releases_the_registered_resources(
+    strict_configuration: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert initialize_continuation_state(["api"]) == 0
+    before = _admission_threads()
+    # Activation is not under test (reference trust admission is the W-09 residual): admit it as other host tests do.
+    original_create = background_worker_main.create_reference_production_process_composition
+    monkeypatch.setattr(
+        background_worker_main,
+        "create_reference_production_process_composition",
+        lambda **kwargs: with_admitting_trust_admission(original_create(**kwargs)),
+    )
+
+    def _refuse(*_args: object, **_kwargs: object) -> object:
+        raise RuntimeError("tenant authority refused")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(factory, "build_lkw_tenant_authority", _refuse)
+        with pytest.raises(RuntimeError, match="tenant authority refused"):
+            _boot()
+
+    assert _admission_threads() <= before
+    # The runtime built before the failure released its continuation single-writer file.
+    with TestClient(_boot()):
+        pass
+
+
+def test_tenant_authority_refuses_an_unbound_host_tenant_on_a_fail_closed_posture(
+    strict_configuration: Path,
+) -> None:
+    env = build_local_workspace_host_environment(LocalWorkspaceBackendSettings.from_env())
+
+    with pytest.raises(LocalWorkspaceHostRuntimeAuthorityError, match="host_tenant_binding_missing"):
+        factory.build_lkw_tenant_authority(env, host_tenant_id=None, api_key_configured=False)
+    assert factory.build_lkw_tenant_authority(env, host_tenant_id=_TENANT, api_key_configured=False)
 
 
 def _run_body(**overrides: object) -> dict[str, object]:

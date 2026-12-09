@@ -147,6 +147,7 @@ class NexusExecutionBoundCatalogToolInvoker:
         config = RuntimeConfig(
             llm_adapter=cast(LLMAdapter, _CatalogDispatchLLMStub()),
             production_mode=self.production_mode,
+            tool_access_fail_closed=self.production_mode,
             enable_rag=False,
             enable_websearch=False,
             tool_invoker=self.tool_invoker,

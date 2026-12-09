@@ -111,6 +111,7 @@ class CatalogDeclarativeToolInvoker:
         config = RuntimeConfig(
             llm_adapter=_CatalogDispatchLLMStub(),
             production_mode=self.production_mode,
+            tool_access_fail_closed=self.production_mode,
             enable_rag=False,
             enable_websearch=False,
             tool_invoker=host_tool_invoker,
