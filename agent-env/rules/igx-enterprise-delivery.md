@@ -7,7 +7,7 @@ loading: explicit
 
 **Cursor runtime only.** Claude Code and delegated workers follow core Delivery: own branch, PR, `igx_gov merge`; never a push to `development`.
 
-Operator-approved delivery batches on the **main checkout** (`development`) follow **implement → test → commit → integrate → publish → verify** without delegating routine Git to the operator.
+Operator-approved delivery batches on the **main checkout** (`development`) follow **implement → test (once per package, `/igx-batch-verification`) → commit → integrate → publish → verify** without delegating routine Git to the operator.
 
 ## Execution surface
 

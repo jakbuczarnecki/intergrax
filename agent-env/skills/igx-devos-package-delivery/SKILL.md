@@ -32,7 +32,7 @@ Legacy approval (`Approved:` line, `Delegation:` record, `Plan digest:`, `plan_a
 
 - The ticket is the minimal traceability record, not a deliverable and not an authorization. Size a package to the largest safe, coherent functional outcome; never split one feature into several records to account for procedure.
 - Declare the package's write set in the record up front; extend it in the same record when the work needs it, inside the mandate paths.
-- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed.
+- Reuse existing mandates, records and evidence; do not regenerate them without a concrete reason. Re-run tests only when the candidate, the impact scope or the evidence contract changed (`/igx-batch-verification`).
 - One publication (one PR) per package when the contract allows. Never skip required tests or publication gates; independent review applies to ticket packages.
 
 ## Simplified DevOS delivery vs optional IGX-SDD
