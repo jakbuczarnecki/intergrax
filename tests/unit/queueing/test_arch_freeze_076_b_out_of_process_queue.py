@@ -292,3 +292,22 @@ def test_in_memory_ledger_refused_for_out_of_process_worker(tmp_path: Path) -> N
         assert refusal.value.reason is UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE
     finally:
         os.environ = old
+
+
+def test_in_memory_task_store_refused_for_out_of_process_worker(tmp_path: Path) -> None:
+    from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+
+    with pytest.raises(UnsupportedQueueBackendError) as refusal:
+        wire_optional_queue_execution(
+            enabled=True,
+            host_execution=MagicMock(),
+            registry=MagicMock(),
+            run_service=MagicMock(),
+            queue_backend=ProductionQueueBackend.CELERY,
+            kv_store=MagicMock(),
+            causal_evidence_persistence=MagicMock(),
+            document_store=InMemoryDocumentStore(),
+            idempotency_store=SQLiteIdempotencyStore(str(tmp_path / "idem.sqlite")),
+            production_mode=True,
+        )
+    assert refusal.value.reason is UnsupportedQueueBackendReason.TASK_STORE_NOT_DURABLE

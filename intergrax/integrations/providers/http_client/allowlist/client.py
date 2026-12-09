@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 from urllib.parse import urljoin, urlparse
 
 import httpx
-
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.http_client import HttpResponse
 from intergrax.integrations.providers.http_client.allowlist.bounded_read import (
     accumulate_response_bytes,
@@ -50,6 +50,7 @@ class AllowlistHttpClient:
         timeout_s: float = 30.0,
         max_response_bytes: int | None = None,
     ) -> HttpResponse:
+        assert_outbound_egress_permitted(url)
         self._assert_host_allowed(url)
         configured_timeout = timeout_s if timeout_s > 0 else self._default_timeout_s
         operation_deadline = operation_deadline_monotonic(configured_timeout)
@@ -106,16 +107,14 @@ class AllowlistHttpClient:
                         location = response.headers.get("Location")
                         if location is None:
                             raise PermissionError("redirect_location_missing")
-                        redirect_count, current_url, current_method, current_body, headers = (
-                            self._advance_redirect(
-                                redirect_count=redirect_count,
-                                from_url=current_url,
-                                location=location,
-                                status_code=response.status_code,
-                                method=current_method,
-                                body=current_body,
-                                headers=headers,
-                            )
+                        redirect_count, current_url, current_method, current_body, headers = self._advance_redirect(
+                            redirect_count=redirect_count,
+                            from_url=current_url,
+                            location=location,
+                            status_code=response.status_code,
+                            method=current_method,
+                            body=current_body,
+                            headers=headers,
                         )
                         continue
                     raw_body, truncated = accumulate_response_bytes(
@@ -142,16 +141,14 @@ class AllowlistHttpClient:
                 location = response.headers.get("Location")
                 if location is None:
                     raise PermissionError("redirect_location_missing")
-                redirect_count, current_url, current_method, current_body, headers = (
-                    self._advance_redirect(
-                        redirect_count=redirect_count,
-                        from_url=current_url,
-                        location=location,
-                        status_code=response.status_code,
-                        method=current_method,
-                        body=current_body,
-                        headers=headers,
-                    )
+                redirect_count, current_url, current_method, current_body, headers = self._advance_redirect(
+                    redirect_count=redirect_count,
+                    from_url=current_url,
+                    location=location,
+                    status_code=response.status_code,
+                    method=current_method,
+                    body=current_body,
+                    headers=headers,
                 )
                 continue
 
@@ -183,9 +180,7 @@ class AllowlistHttpClient:
         )
         next_method = method
         next_body = body
-        if status_code == 303 or (
-            status_code in {301, 302} and method not in frozenset({"GET", "HEAD"})
-        ):
+        if status_code == 303 or (status_code in {301, 302} and method not in frozenset({"GET", "HEAD"})):
             next_method = "GET"
             next_body = ""
         return redirect_count + 1, next_url, next_method, next_body, next_headers

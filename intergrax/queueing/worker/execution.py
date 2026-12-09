@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
+from intergrax.contracts.background_egress_guard import refuse_outbound_egress
 from intergrax.contracts.idempotency_store import (
     ClaimOutcome,
     IdempotencyStore,
@@ -51,13 +52,23 @@ def _invoke_logical_task_handler(
     execution_identity: BackgroundExecutionIdentity,
 ) -> ToolExecutionResult[BaseModel]:
     assert_background_task_external_effects_use_runtime_tool_invoker(handler)
-    return handler(
-        tenant_id=tenant_id,
-        run_id=run_id,
-        payload=payload,
-        idempotency_key=idempotency_key,
-        execution_identity=execution_identity,
-    )
+    if background_task_handler_declares_external_side_effects(handler):
+        return handler(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            execution_identity=execution_identity,
+        )
+    # The declaration is self-attestation; the platform's outbound HTTP seam enforces it.
+    with refuse_outbound_egress():
+        return handler(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            execution_identity=execution_identity,
+        )
 
 
 class RetryableHandlerError(RuntimeError):

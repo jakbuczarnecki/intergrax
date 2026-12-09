@@ -38,6 +38,7 @@ from intergrax.contracts.runtime_execution_admission import (
 )
 from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
@@ -211,8 +212,18 @@ def create_nexus_celery_worker_app(
     document_store_task_queue: DocumentStoreTaskQueue | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     context_manager: ContextManager | None = None,
+    skill_pinning_store: SkillExecutionPinningStore | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
+    if (
+        production_mode
+        and skill_pinning_store is not None
+        and getattr(skill_pinning_store, "is_durable", False) is not True
+    ):
+        raise ValueError(
+            "the worker's skill execution pinning store must survive process restart in production; "
+            "an in-memory pinning store is refused",
+        )
     if retry_policy is not None and lock_ttl_seconds is not None:
         max_retry_window = retry_policy.max_retry_window_seconds()
         if lock_ttl_seconds < max_retry_window:
@@ -255,6 +266,8 @@ def create_nexus_celery_worker_app(
 
     app = Celery(app_name, broker=broker_url, backend=backend_url)
     app.conf.task_always_eager = task_always_eager
+    # The worker's own durable pin store, kept on the app for skill-bound handlers it hosts.
+    app.intergrax_skill_pinning_store = skill_pinning_store
     app.conf.task_eager_propagates = task_always_eager
     if task_always_eager:
         app.conf.task_store_eager_result = True
