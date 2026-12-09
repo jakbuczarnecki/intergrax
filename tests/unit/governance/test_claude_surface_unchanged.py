@@ -82,7 +82,8 @@ CLAUDE_SURFACE_PINS = {
     # 730a3c09 -> e34dcfd3.
     # T-IGX-012-A (intentional): task-bounded autonomy, writing never starts a plan, no stop-event owner binding, e34dcfd3 -> 9effcb98.  # noqa: E501
     # T-IGX-012-A (intentional): Stop-hook paragraph for the new WAITING/escalation rules, 9effcb98 -> 03396047.  # noqa: E501
-    "agent-env/skills/igx-run-plan": "c69a7860a113d8a07fd139b7ca8840f736191d5e",
+    # Batch Verification (intentional): verify per package, not per edit, c69a7860 -> 6a0018d6.
+    "agent-env/skills/igx-run-plan": "6a0018d62ad737bf7eb4a0a8244bac97549e7871",
     # T-IGX-123-A (intentional): orchestrator pushes a committed sub-agent branch and opens its PR.
     # T-IGX-145-A (intentional): guarded merge via igx_gov merge, 3b119a41 -> dced25d8.
     # T-IGX-152-A (intentional): correction limit, publication labels, default deny, dced25d8 -> b50eed7f.
@@ -99,7 +100,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, 14ada513 -> ce223593.
     # EE final simplification (intentional): Ref only on ticket packages, ce223593 -> 052359fb.
     # Delegated publication (intentional): C5 refusal delegates the merge; readiness rule.
-    "agent-env/skills/igx-autonomy": "10c182da7be5afeaf81eebf02fc3a7a97fb4b72a",
+    # Batch Verification (intentional): parent does not re-run executor tests, 10c182da -> 3f2cb0d0.
+    "agent-env/skills/igx-autonomy": "3f2cb0d0569db602375a00c29d224bc1a7f7816d",
     # OD-SDD-MODEL-NEUTRAL-01: intentional shared model-selection rule and native role profile correction.
     # Operator decision 2026-12-04 (intentional): Test budget allows 10 concurrent pytest runs, 2c8d6830 -> 3c8479af.
     # T-IGX-123-A (intentional): push and PR after the gate, merge stays human, 3c8479af -> 2cb2d35a.
@@ -116,7 +118,8 @@ CLAUDE_SURFACE_PINS = {
     # T-IGX-402-A (intentional): ordinary changes need no ticket or review, d743e166 -> 9c21a11a.
     # EE final simplification (intentional): canonical Delivery section, L0 within budget, 9c21a11a -> c89ae14e.
     # Delegated publication (intentional): ask for an Operator merge only after the guard found it ready.
-    "agent-env/rules/intergrax-core.md": "0c60cd248980fffb89f7cceb619a04255a3ea7ff",
+    # Batch Verification (intentional): Test budget gains the Batch Verification line, 0c60cd24 -> 7b43054e.
+    "agent-env/rules/intergrax-core.md": "7b43054e051b6313a7caf6f0fb796c5afb9c1435",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
