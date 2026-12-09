@@ -40,7 +40,8 @@ No defect was found inside the allowed paths; no product code changed. All failu
 | F-AHE-05 | **Still open** (scoped exceptions only, other phases pending) | AHE_HISTORICAL_RECORDS.md; needs Operator |
 | F-AHE-08 | **Still open** (formal reconciliation NOT_CLOSED) | same; needs Operator |
 | Commit `96079e545` | **Still open**: message still carries `Co-authored-by: Cursor`; history is not rewritten | needs Operator |
-| AUD-01..08, AUD-10 | **Closed by evidence in code**: `test_w1_audit_witnesses.py` (28 tests, `test_aud01`..`test_aud10`) pass at this SHA. This is test evidence, not an audit disposition | PR #911 |
+| AUD-01..07, AUD-10 | **Closed by evidence in code**: `test_w1_audit_witnesses.py` has `test_aud01`..`test_aud07` and `test_aud10` (43 collected test items, several parametrized); all pass at this SHA. This is test evidence, not an audit disposition | PR #911 |
+| AUD-08 | **Still open, no witness**: no test under `tests/**/adaptive` names AUD-08; T-IGX-135-A lists it as fixed, but no executable witness was found. Needs the ADAS owner to cite a witness or add one | ADAS owner |
 | AUD-09 (CI / enterprise audit on one certification SHA) | **Still open**: no certification SHA; Regression gate red on this SHA (non-ADAS failures above) | needs owner of the failing jobs and Operator |
 | AUD-11 | **Still open** (history not rewritten) | needs Operator |
 | AUD-12 (PR #865, #879 merged before replay) | **Still open** (process noncompliance cannot be re-run) | needs Operator |
@@ -66,7 +67,7 @@ Not published. SPEC section 4 and the Definition of Done require a fresh-session
 
 | # | Decision | Options and consequence | Recommendation |
 |---|---|---|---|
-| D-1 | W1 acceptance (AHE-W1-01..05) | Accept: closes AHE-G1 evidence, unblocks W2-B02/B03 closure, but AUD-09/11/12, R-11 and the Execution failures stay open. Defer: W1 stays PENDING_QUALIFICATION, the W2+ implementation already on `development` stays unqualified | Defer until the Regression gate is green or each red job has an owner disposition; ADAS tests themselves pass |
+| D-1 | W1 acceptance (AHE-W1-01..05) | Accept: closes AHE-G1 evidence, unblocks W2-B02/B03 closure, but AUD-08/09/11/12, R-11 and the Execution failures stay open. Defer: W1 stays PENDING_QUALIFICATION, the W2+ implementation already on `development` stays unqualified | Defer until the Regression gate is green or each red job has an owner disposition; ADAS tests themselves pass |
 | D-2 | W2-B01 acceptance | Accept despite missing REPORT, CP02 and entry conditions: records a deviation, no evidence gap closed. Defer, or accept with a recorded disposition of the unmet entry conditions | Accept only with that explicit disposition after D-1; current-SHA replay passes |
 | D-3 | F-AHE-05 / F-AHE-08 | Reconcile or except the remaining phases (frees W1 closure), or record them as non-blocking. Leaving them open keeps closure impossible | Record a scoped exception: the paired-publication practice ended and no new publication depends on it |
 | D-4 | Commit `96079e545` (AUD-11) | Accept as historical noncompliance (no rewrite), or reject (blocks acceptance, history cannot be rewritten) | Accept as historical, with the trailer recorded as not repeated |

@@ -140,7 +140,6 @@ Two gaps named in earlier planning are closed at the observed SHA: evaluation re
 - CI/EQO residuals (IIAC, EVOL-X, NumPy consistency) remain explicit under `OD-DEVOS-DELIVERY-RESUME-01`.
 - Independent certification of the W1 and W2 exits (authority: the Operator, see header).
 - Independent qualification of W3, W4, W5 and W6.
-- Recorded independent review of T-IGX-300-A: recorded PASS @ `9181b7303` (current state: [W1_W2B01_CURRENT_STATE.md](../../qualification/ahe_w1/W1_W2B01_CURRENT_STATE.md)).
 - STATE-X closed-world gate: T-IGX-300-A reports `sqlite_experience_store.py` as an unclassified durable mechanism; not rechecked here.
 - Green regression gate and enterprise audit on a certification SHA.
 - Of the six test failures in the decision package §5, the three adaptive ones were repaired (PR #1108, T-IGX-280-A); the three execution budget ones have no recorded repair and were not rerun here.
