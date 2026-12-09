@@ -19,6 +19,7 @@ from intergrax.integrations.providers.change_approval.knowledge_read import (
     ChangeApprovalReadError,
     ChangeApprovalSnapshotV1,
 )
+from intergrax.utils.egress_http_clients import build_egress_async_client
 
 _MAX_RESPONSE_BYTES: Final[int] = 65_536
 
@@ -56,7 +57,7 @@ class HttpxChangeApprovalReadClient(ChangeApprovalReadClient):
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self._config = config
-        self._client = client or httpx.AsyncClient(
+        self._client = client or build_egress_async_client(
             base_url=config.base_url,
             timeout=httpx.Timeout(config.timeout_seconds),
             follow_redirects=False,

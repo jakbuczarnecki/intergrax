@@ -17,6 +17,7 @@ from intergrax.integrations.providers.http_client.allowlist.redirect_policy impo
     remaining_hop_timeout_s,
     strip_cross_authority_credentials,
 )
+from intergrax.utils.egress_http_clients import build_egress_client
 
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 _DEFAULT_MAX_REDIRECTS = 10
@@ -54,7 +55,7 @@ class AllowlistHttpClient:
         self._assert_host_allowed(url)
         configured_timeout = timeout_s if timeout_s > 0 else self._default_timeout_s
         operation_deadline = operation_deadline_monotonic(configured_timeout)
-        with httpx.Client(
+        with build_egress_client(
             follow_redirects=False,
             transport=self._transport,
         ) as client:

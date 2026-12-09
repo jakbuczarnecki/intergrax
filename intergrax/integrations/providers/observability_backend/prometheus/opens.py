@@ -10,36 +10,34 @@ All composition roots use ``bundle.create_prometheus_*`` or ``profile.resolve(OB
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.providers.observability_backend._http_contract import (
     ObservabilityHttpClient,
     ObservabilityHttpClientFactory,
     ObservabilityHttpxClientAdapter,
 )
-from intergrax.integrations.providers.observability_backend.prometheus.integration import (
-    PrometheusObservabilityIntegration,
-)
 from intergrax.integrations.providers.observability_backend.prometheus.client import PrometheusRestClient
 from intergrax.integrations.providers.observability_backend.prometheus.config import (
     DEFAULT_TIMEOUT_SECONDS,
     PrometheusIntegrationConfig,
 )
+from intergrax.integrations.providers.observability_backend.prometheus.integration import (
+    PrometheusObservabilityIntegration,
+)
 
 
 def _create_http_client(config: PrometheusIntegrationConfig) -> ObservabilityHttpClient:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     headers = {"Accept": "application/json"}
     if config.bearer_token:
         headers["Authorization"] = f"Bearer {config.bearer_token}"
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
     return ObservabilityHttpxClientAdapter(
-        httpx.Client(
-        base_url=config.api_base_url,
-        timeout=timeout,
-        headers=headers,
+        build_egress_client(
+            base_url=config.api_base_url,
+            timeout=timeout,
+            headers=headers,
         )
     )
 
@@ -59,8 +57,8 @@ def open_prometheus_rest_client(
 def open_prometheus_observability_backend(
     config: PrometheusIntegrationConfig,
     *,
-    implementation: Optional[ObservabilityBackend] = None,
-    client: Optional[PrometheusRestClient] = None,
+    implementation: ObservabilityBackend | None = None,
+    client: PrometheusRestClient | None = None,
     http_client: ObservabilityHttpClient | None = None,
     http_client_factory: ObservabilityHttpClientFactory[PrometheusIntegrationConfig] | None = None,
 ) -> ObservabilityBackend:

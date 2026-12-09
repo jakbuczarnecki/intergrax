@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
-from intergrax.integrations._shared.catalog_object_storage import CatalogObjectStorage
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.integrations._shared.p2.clients import (
     DynamoDBDocumentStore,
@@ -53,9 +53,9 @@ from intergrax.integrations.providers.object_storage.azure_blob.bundle import cr
 
 def _resolve[T](
     *,
-    implementation: Optional[T],
-    backend: Optional[Any],
-    backend_factory: Optional[Callable[[], Any]],
+    implementation: T | None,
+    backend: Any | None,
+    backend_factory: Callable[[], Any] | None,
     open_fn: Callable[[], Any],
     adapter_fn: Callable[[Any], T],
 ) -> T:
@@ -70,15 +70,20 @@ def _resolve[T](
 
 def create_gcs_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    gcs_bucket: Optional[Any] = None,
-    bucket_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    gcs_bucket: Any | None = None,
+    bucket_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
         return object_storage
     config = GcsIntegrationConfig.from_env(**config_overrides)
-    resolved_bucket = gcs_bucket if gcs_bucket is not None else (bucket_factory() if bucket_factory else open_gcs_bucket(config))
+    if gcs_bucket is not None:
+        resolved_bucket = gcs_bucket
+    elif bucket_factory is not None:
+        resolved_bucket = bucket_factory()
+    else:
+        resolved_bucket = open_gcs_bucket(config)
     return build_gcs_object_storage(config, resolved_bucket)
 
 
@@ -87,9 +92,9 @@ def create_gcs_object_storage(
 
 def create_dynamodb_document_store(
     *,
-    document_store: Optional[DocumentStore] = None,
-    table: Optional[Any] = None,
-    table_factory: Optional[Callable[[], Any]] = None,
+    document_store: DocumentStore | None = None,
+    table: Any | None = None,
+    table_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> DocumentStore:
     config = DynamoDBIntegrationConfig.from_env(**config_overrides)
@@ -107,8 +112,10 @@ def create_dynamodb_document_store(
         backend=table,
         backend_factory=table_factory,
         open_fn=_open,
-        adapter_fn=lambda x: x if isinstance(x, DynamoDBDocumentStore) else DynamoDBDocumentStore(
-            x, partition_attr=config.partition_attr, sort_attr=config.sort_attr
+        adapter_fn=lambda x: (
+            x
+            if isinstance(x, DynamoDBDocumentStore)
+            else DynamoDBDocumentStore(x, partition_attr=config.partition_attr, sort_attr=config.sort_attr)
         ),
     )
 
@@ -137,7 +144,7 @@ class _DynamoDBTableFacade:
         self._partition_attr = partition_attr
         self._sort_attr = sort_attr
 
-    def get_item(self, partition_key: str, row_key: str) -> Optional[dict[str, Any]]:
+    def get_item(self, partition_key: str, row_key: str) -> dict[str, Any] | None:
         response = self._table.get_item(
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
         )
@@ -157,15 +164,14 @@ class _DynamoDBTableFacade:
         partition_key: str,
         *,
         limit: int,
-        row_key_prefix: Optional[str],
+        row_key_prefix: str | None,
     ) -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Key
 
         kwargs: dict[str, Any] = {"Limit": limit}
         if row_key_prefix:
-            kwargs["KeyConditionExpression"] = Key(self._partition_attr).eq(partition_key) & Key(self._sort_attr).begins_with(
-                row_key_prefix
-            )
+            partition_condition = Key(self._partition_attr).eq(partition_key)
+            kwargs["KeyConditionExpression"] = partition_condition & Key(self._sort_attr).begins_with(row_key_prefix)
         else:
             kwargs["KeyConditionExpression"] = Key(self._partition_attr).eq(partition_key)
         response = self._table.query(**kwargs)
@@ -177,9 +183,9 @@ class _DynamoDBTableFacade:
 
 def create_sqs_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    message_bus: MessageBus | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     config = QueueIntegrationConfig.from_env("INTERGRAX_SQS", **config_overrides)
@@ -195,9 +201,9 @@ def create_sqs_message_bus(
 
 def create_service_bus_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    message_bus: MessageBus | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     config = QueueIntegrationConfig.from_env("INTERGRAX_SERVICE_BUS", **config_overrides)
@@ -213,9 +219,9 @@ def create_service_bus_message_bus(
 
 def create_pubsub_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    message_bus: MessageBus | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     config = QueueIntegrationConfig.from_env("INTERGRAX_PUBSUB", **config_overrides)
@@ -231,9 +237,9 @@ def create_pubsub_message_bus(
 
 def _create_cloud_message_bus(
     *,
-    message_bus: Optional[MessageBus],
-    client: Optional[Any],
-    client_factory: Optional[Callable[[], Any]],
+    message_bus: MessageBus | None,
+    client: Any | None,
+    client_factory: Callable[[], Any] | None,
     config: QueueIntegrationConfig,
     provider: str,
     open_fn: Callable[[], Any],
@@ -266,16 +272,14 @@ class _SqsFacade:
         response = self._client.send_message(
             QueueUrl=self._queue_url,
             MessageBody=body.decode() if isinstance(body, bytes) else str(body),
-            MessageAttributes={
-                key: {"DataType": "String", "StringValue": value} for key, value in attributes.items()
-            },
+            MessageAttributes={key: {"DataType": "String", "StringValue": value} for key, value in attributes.items()},
         )
         return str(response["MessageId"])
 
     def get_message_status(self, message_id: str) -> str:
         return "pending"
 
-    def get_message_result(self, message_id: str) -> Optional[bytes]:
+    def get_message_result(self, message_id: str) -> bytes | None:
         return None
 
 
@@ -307,7 +311,7 @@ class _ServiceBusFacade:
     def get_message_status(self, message_id: str) -> str:
         return "pending"
 
-    def get_message_result(self, message_id: str) -> Optional[bytes]:
+    def get_message_result(self, message_id: str) -> bytes | None:
         return None
 
 
@@ -333,7 +337,7 @@ class _PubSubFacade:
     def get_message_status(self, message_id: str) -> str:
         return "pending"
 
-    def get_message_result(self, message_id: str) -> Optional[bytes]:
+    def get_message_result(self, message_id: str) -> bytes | None:
         return None
 
 
@@ -342,9 +346,9 @@ class _PubSubFacade:
 
 def create_memcached_key_value_cache(
     *,
-    key_value_cache: Optional[KeyValueCache] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    key_value_cache: KeyValueCache | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> KeyValueCache:
     config = MemcachedIntegrationConfig.from_env(**config_overrides)
@@ -359,9 +363,9 @@ def create_memcached_key_value_cache(
 
 def create_elasticache_key_value_cache(
     *,
-    key_value_cache: Optional[KeyValueCache] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    key_value_cache: KeyValueCache | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> KeyValueCache:
     """ElastiCache Redis-compatible endpoint — same adapter as memcached-style duck client."""
@@ -381,17 +385,17 @@ def _open_memcached_client(config: MemcachedIntegrationConfig) -> Any:
     raw = Client((config.host, config.port))
 
     class _Facade:
-        def get(self, key: str) -> Optional[bytes]:
+        def get(self, key: str) -> bytes | None:
             value = raw.get(key)
             return value if isinstance(value, bytes) else None
 
-        def set(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> None:
+        def set(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
             raw.set(key, value, expire=ttl_seconds or 0)
 
         def delete(self, key: str) -> None:
             raw.delete(key)
 
-        def set_if_absent(self, key: str, value: bytes, *, ttl_seconds: Optional[int] = None) -> bool:
+        def set_if_absent(self, key: str, value: bytes, *, ttl_seconds: int | None = None) -> bool:
             return bool(raw.add(key, value, expire=ttl_seconds or 0))
 
     return _Facade()
@@ -402,9 +406,9 @@ def _open_memcached_client(config: MemcachedIntegrationConfig) -> Any:
 
 def create_oracle_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _create_sql_store(
@@ -420,9 +424,9 @@ def create_oracle_relational_store(
 
 def create_mssql_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _create_sql_store(
@@ -438,9 +442,9 @@ def create_mssql_relational_store(
 
 def create_azure_sql_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _create_sql_store(
@@ -456,9 +460,9 @@ def create_azure_sql_relational_store(
 
 def create_cloud_sql_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _create_sql_store(
@@ -474,9 +478,9 @@ def create_cloud_sql_relational_store(
 
 def _create_sql_store(
     *,
-    relational_store: Optional[RelationalStore],
-    connection: Optional[Any],
-    connection_factory: Optional[Callable[[], Any]],
+    relational_store: RelationalStore | None,
+    connection: Any | None,
+    connection_factory: Callable[[], Any] | None,
     prefix: str,
     factory_name: str,
     driver: str,
@@ -514,9 +518,9 @@ def _create_sql_store(
 
 def create_email_smtp_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    sender: Optional[Callable[..., None]] = None,
-    sender_factory: Optional[Callable[[], Callable[..., None]]] = None,
+    notification_channel: NotificationChannel | None = None,
+    sender: Callable[..., None] | None = None,
+    sender_factory: Callable[[], Callable[..., None]] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     config = SmtpIntegrationConfig.from_env(**config_overrides)
@@ -554,16 +558,16 @@ def create_email_smtp_notification_channel(
 
 def create_otel_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    exporter: Optional[Any] = None,
-    exporter_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    exporter: Any | None = None,
+    exporter_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
-    config = OtelIntegrationConfig.from_env(**config_overrides)
+    OtelIntegrationConfig.from_env(**config_overrides)
 
     def _open() -> Any:
         class _NoopExporter:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+            def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
                 return 0.0
 
             def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
@@ -585,9 +589,9 @@ def create_otel_observability_backend(
 
 def create_github_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     config = HttpIntegrationConfig.from_env("INTERGRAX_GITHUB", **config_overrides)
@@ -603,9 +607,9 @@ def create_github_issue_tracker(
 
 def create_linear_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     config = HttpIntegrationConfig.from_env("INTERGRAX_LINEAR", **config_overrides)
@@ -621,9 +625,9 @@ def create_linear_issue_tracker(
 
 def create_azure_devops_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     config = HttpIntegrationConfig.from_env("INTERGRAX_AZURE_DEVOPS", **config_overrides)
@@ -639,9 +643,9 @@ def create_azure_devops_issue_tracker(
 
 def _create_rest_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker],
-    client: Optional[Any],
-    client_factory: Optional[Callable[[], Any]],
+    issue_tracker: IssueTracker | None,
+    client: Any | None,
+    client_factory: Callable[[], Any] | None,
     config: HttpIntegrationConfig,
     provider: str,
     base_path: str,
@@ -690,9 +694,9 @@ def _open_http_issue_client(config: HttpIntegrationConfig, *, base_path: str) ->
 
 def create_notion_wiki_knowledge(
     *,
-    wiki_knowledge: Optional[WikiKnowledge] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    wiki_knowledge: WikiKnowledge | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> WikiKnowledge:
     config = HttpIntegrationConfig.from_env("INTERGRAX_NOTION", **config_overrides)
@@ -707,9 +711,9 @@ def create_notion_wiki_knowledge(
 
 def create_sharepoint_wiki_knowledge(
     *,
-    wiki_knowledge: Optional[WikiKnowledge] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    wiki_knowledge: WikiKnowledge | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> WikiKnowledge:
     config = HttpIntegrationConfig.from_env("INTERGRAX_SHAREPOINT", **config_overrides)
@@ -724,9 +728,9 @@ def create_sharepoint_wiki_knowledge(
 
 def _create_rest_wiki(
     *,
-    wiki_knowledge: Optional[WikiKnowledge],
-    client: Optional[Any],
-    client_factory: Optional[Callable[[], Any]],
+    wiki_knowledge: WikiKnowledge | None,
+    client: Any | None,
+    client_factory: Callable[[], Any] | None,
     config: HttpIntegrationConfig,
     base_path: str,
 ) -> WikiKnowledge:
@@ -764,9 +768,9 @@ def _open_http_wiki_client(config: HttpIntegrationConfig, *, base_path: str) -> 
 
 def create_google_workspace_collaboration_suite(
     *,
-    collaboration_suite: Optional[CollaborationSuite] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    collaboration_suite: CollaborationSuite | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CollaborationSuite:
     config = HttpIntegrationConfig.from_env("INTERGRAX_GOOGLE_WORKSPACE", **config_overrides)
@@ -807,9 +811,7 @@ def _open_google_workspace_client(config: HttpIntegrationConfig) -> Any:
             )
             response.raise_for_status()
 
-        def list_calendar_events(
-            self, user_id: str, *, start: str, end: str, limit: int
-        ) -> list[dict[str, Any]]:
+        def list_calendar_events(self, user_id: str, *, start: str, end: str, limit: int) -> list[dict[str, Any]]:
             response = http.get(
                 f"{base}/calendar/v3/calendars/{user_id}/events",
                 params={"timeMin": start, "timeMax": end, "maxResults": limit},
@@ -861,9 +863,9 @@ def _open_google_workspace_client(config: HttpIntegrationConfig) -> Any:
 
 def create_brave_search_provider(
     *,
-    search_provider: Optional[SearchProvider] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    search_provider: SearchProvider | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SearchProvider:
     config = HttpIntegrationConfig.from_env("INTERGRAX_BRAVE", **config_overrides)
@@ -886,9 +888,9 @@ def create_brave_search_provider(
 
 def create_serpapi_search_provider(
     *,
-    search_provider: Optional[SearchProvider] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    search_provider: SearchProvider | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SearchProvider:
     config = HttpIntegrationConfig.from_env("INTERGRAX_SERPAPI", **config_overrides)
@@ -938,9 +940,9 @@ def _open_serpapi_client(config: HttpIntegrationConfig) -> Any:
 
 def create_playwright_browser_automation(
     *,
-    browser_automation: Optional[BrowserAutomation] = None,
-    browser: Optional[Any] = None,
-    browser_factory: Optional[Callable[[], Any]] = None,
+    browser_automation: BrowserAutomation | None = None,
+    browser: Any | None = None,
+    browser_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> BrowserAutomation:
     config = PlaywrightIntegrationConfig.from_env(**config_overrides)
@@ -967,7 +969,9 @@ def create_playwright_browser_automation(
 
 def _open_httpx_client(config: HttpIntegrationConfig, *, default_url: str = "") -> Any:
     try:
-        import httpx
+        import httpx  # noqa: F401 - availability check for the clear error below
+
+        from intergrax.utils.egress_http_clients import build_egress_client
     except ImportError as exc:
         raise IntegrationConfigurationError("HTTP integrations require httpx") from exc
     base_url = config.base_url or default_url or config.site_url
@@ -976,7 +980,7 @@ def _open_httpx_client(config: HttpIntegrationConfig, *, default_url: str = "") 
         headers["Authorization"] = f"Bearer {config.api_key}"
     if config.token:
         headers["Authorization"] = f"token {config.token}"
-    return httpx.Client(base_url=base_url, headers=headers, timeout=config.timeout_seconds)
+    return build_egress_client(base_url=base_url, headers=headers, timeout=config.timeout_seconds)
 
 
 __all__ = [

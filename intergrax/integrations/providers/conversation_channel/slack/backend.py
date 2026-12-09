@@ -8,8 +8,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+from collections.abc import Callable, Mapping
 from enum import Enum
-from typing import Any, Callable, Mapping
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -22,8 +23,8 @@ from intergrax.integrations.contracts.base import (
 )
 from intergrax.integrations.contracts.conversation_channel import (
     ConversationAttachmentContent,
-    ConversationAttachmentFetchError,
     ConversationAttachmentFetcher,
+    ConversationAttachmentFetchError,
     ConversationAttachmentReference,
     ConversationChannelBackend,
     ConversationDeliveryReceipt,
@@ -53,6 +54,7 @@ from intergrax.integrations.providers.conversation_channel.slack.rendering impor
     render_chat_post_message_args,
 )
 from intergrax.utils import attribute_access
+from intergrax.utils.egress_http_clients import build_egress_async_client
 
 _LOG = logging.getLogger(__name__)
 _DEFAULT_MAX_IN_FLIGHT = 32
@@ -118,7 +120,7 @@ def _nonnegative_int(value: Any) -> int | None:
     return None
 
 
-class SlackConversationLifecycleState(str, Enum):
+class SlackConversationLifecycleState(str, Enum):  # noqa: UP042
     DISABLED = "disabled"
     STOPPED = "stopped"
     STARTING = "starting"
@@ -612,9 +614,7 @@ class SlackConversationChannelBackend:
             try:
                 self._ensure_clients()
             except Exception:
-                raise ConversationAttachmentFetchError(
-                    kind="attachment_fetch_unavailable"
-                ) from None
+                raise ConversationAttachmentFetchError(kind="attachment_fetch_unavailable") from None
         assert self._web_client is not None
 
         try:
@@ -624,9 +624,7 @@ class SlackConversationChannelBackend:
                 "slack conversation: files.info failed (%s)",
                 _redacted_error(exc),
             )
-            raise ConversationAttachmentFetchError(
-                kind="attachment_metadata_unavailable"
-            ) from None
+            raise ConversationAttachmentFetchError(kind="attachment_metadata_unavailable") from None
 
         data = _response_as_mapping(response)
         if data is None:
@@ -683,9 +681,7 @@ class SlackConversationChannelBackend:
         if declared_size is None:
             declared_size = attachment.size_bytes
             if declared_size is not None and (
-                not isinstance(declared_size, int)
-                or isinstance(declared_size, bool)
-                or declared_size < 0
+                not isinstance(declared_size, int) or isinstance(declared_size, bool) or declared_size < 0
             ):
                 declared_size = None
 
@@ -695,9 +691,7 @@ class SlackConversationChannelBackend:
         try:
             _, bot_token = self._config.require_runtime_tokens()
         except Exception:
-            raise ConversationAttachmentFetchError(
-                kind="attachment_fetch_unavailable"
-            ) from None
+            raise ConversationAttachmentFetchError(kind="attachment_fetch_unavailable") from None
 
         body = await self._download_private_file(
             url=download_url,
@@ -713,9 +707,7 @@ class SlackConversationChannelBackend:
                 body=body,
             )
         except Exception:
-            raise ConversationAttachmentFetchError(
-                kind="attachment_metadata_invalid"
-            ) from None
+            raise ConversationAttachmentFetchError(kind="attachment_metadata_invalid") from None
 
     async def _download_private_file(
         self,
@@ -727,36 +719,24 @@ class SlackConversationChannelBackend:
     ) -> bytes:
         headers = {"Authorization": f"Bearer {bot_token}"}
         try:
-            async with httpx.AsyncClient(
+            async with build_egress_async_client(
                 timeout=self._config.api_timeout_seconds,
                 transport=self._attachment_transport,
                 follow_redirects=False,
             ) as client:
                 async with client.stream("GET", url, headers=headers) as response:
                     if response.status_code in {301, 302, 303, 307, 308}:
-                        raise ConversationAttachmentFetchError(
-                            kind="attachment_download_failed"
-                        )
+                        raise ConversationAttachmentFetchError(kind="attachment_download_failed")
                     if response.status_code in {401, 403}:
-                        raise ConversationAttachmentFetchError(
-                            kind="attachment_access_denied"
-                        )
+                        raise ConversationAttachmentFetchError(kind="attachment_access_denied")
                     if response.status_code == 404:
-                        raise ConversationAttachmentFetchError(
-                            kind="attachment_metadata_unavailable"
-                        )
+                        raise ConversationAttachmentFetchError(kind="attachment_metadata_unavailable")
                     if response.status_code < 200 or response.status_code >= 300:
-                        raise ConversationAttachmentFetchError(
-                            kind="attachment_download_failed"
-                        )
+                        raise ConversationAttachmentFetchError(kind="attachment_download_failed")
 
-                    content_length = _nonnegative_int(
-                        response.headers.get("Content-Length")
-                    )
+                    content_length = _nonnegative_int(response.headers.get("Content-Length"))
                     if content_length is not None and content_length > max_bytes:
-                        raise ConversationAttachmentFetchError(
-                            kind="attachment_too_large"
-                        )
+                        raise ConversationAttachmentFetchError(kind="attachment_too_large")
 
                     chunks: list[bytes] = []
                     total = 0
@@ -765,9 +745,7 @@ class SlackConversationChannelBackend:
                             continue
                         total += len(chunk)
                         if total > max_bytes:
-                            raise ConversationAttachmentFetchError(
-                                kind="attachment_too_large"
-                            )
+                            raise ConversationAttachmentFetchError(kind="attachment_too_large")
                         chunks.append(chunk)
                     body = b"".join(chunks)
         except ConversationAttachmentFetchError:
@@ -777,21 +755,23 @@ class SlackConversationChannelBackend:
                 "slack conversation: attachment download failed (%s)",
                 _redacted_error(exc),
             )
-            raise ConversationAttachmentFetchError(
-                kind="attachment_download_failed"
-            ) from None
+            raise ConversationAttachmentFetchError(kind="attachment_download_failed") from None
 
         if declared_size is not None and declared_size != len(body):
             raise ConversationAttachmentFetchError(kind="attachment_size_mismatch")
         return body
 
     def health(self) -> HealthStatus:
+        transport_started = self._state in {
+            SlackConversationLifecycleState.READY,
+            SlackConversationLifecycleState.RECONNECTING,
+        }
         detail_parts = [
             f"lifecycle={self._state.value}",
             f"sdk_available={self._sdk_available}",
             f"config_valid={self._config_valid}",
             f"socket_constructed={self._socket_client is not None}",
-            f"transport_started={self._state in {SlackConversationLifecycleState.READY, SlackConversationLifecycleState.RECONNECTING}}",
+            f"transport_started={transport_started}",
         ]
         if self._last_transport_failure:
             detail_parts.append(f"last_failure={self._last_transport_failure}")

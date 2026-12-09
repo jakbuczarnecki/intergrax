@@ -169,6 +169,7 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
 from intergrax.runtime.task.task_trace import PersistingTaskTraceEmitter
+from intergrax.skills.execution_binding import SkillExecutionPinningStore
 
 
 def resolve_task_execution_capabilities(
@@ -498,6 +499,21 @@ class HostTaskExecution:
     _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
     _trace_store: RunTraceWriter | None = None
     _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
+
+    def with_skill_pinning_store(self, pinning_store: SkillExecutionPinningStore) -> HostTaskExecution:
+        """Return this execution bound to ``pinning_store`` for skill-bound runs.
+
+        A worker process resumes against the pins its own durable store holds, so the store the
+        worker composes replaces the one the host composed. Without skill wiring there is nothing
+        to pin and the execution is returned unchanged.
+        """
+        wiring = self._skill_host_wiring
+        if wiring is None:
+            return self
+        return replace(
+            self,
+            _skill_host_wiring=replace(wiring, skill_pinning_store=pinning_store),
+        )
 
     def _launcher_for_task(
         self,

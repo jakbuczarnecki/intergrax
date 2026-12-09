@@ -51,7 +51,7 @@ from intergrax.runtime.execution.application_environment_context_composition imp
 from intergrax.runtime.execution.decision_finalization_persistence import (
     DecisionFinalizationPersistence,
 )
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.execution.host_task import HostTaskExecution, HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import (
     NexusWorkerRuntime,
@@ -233,6 +233,10 @@ def create_nexus_celery_worker_app(
                 f"({max_retry_window})."
             )
 
+    if skill_pinning_store is not None and isinstance(host_execution, HostTaskExecution):
+        # The worker resumes skill-bound runs against its own durable pin store.
+        host_execution = host_execution.with_skill_pinning_store(skill_pinning_store)
+
     admission = wire_background_execution_admission_dependencies(kv_store=kv_store)
 
     worker_registry = build_nexus_task_execution_registry(
@@ -266,7 +270,7 @@ def create_nexus_celery_worker_app(
 
     app = Celery(app_name, broker=broker_url, backend=backend_url)
     app.conf.task_always_eager = task_always_eager
-    # The worker's own durable pin store, kept on the app for skill-bound handlers it hosts.
+    # The worker's own durable pin store (also bound into ``host_execution`` above).
     app.intergrax_skill_pinning_store = skill_pinning_store
     app.conf.task_eager_propagates = task_always_eager
     if task_always_eager:

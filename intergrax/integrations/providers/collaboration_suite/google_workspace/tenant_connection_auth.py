@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.google_workspace.integration import (
     GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
@@ -57,6 +58,7 @@ def _http_post_json(url: str, payload: Mapping[str, str], timeout: float = 30.0)
         method="POST",
         headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
     )
+    assert_outbound_egress_permitted(request.full_url)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read().decode("utf-8")
     parsed = json.loads(raw)
@@ -71,6 +73,7 @@ def _http_get_json(url: str, access_token: str, timeout: float = 30.0) -> dict[s
         method="GET",
         headers={"Accept": "application/json", "Authorization": f"Bearer {access_token}"},
     )
+    assert_outbound_egress_permitted(request.full_url)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read().decode("utf-8")
     parsed = json.loads(raw)
@@ -166,9 +169,7 @@ class GoogleWorkspaceTenantConnectionAuthProvider:
         expires_in = token_payload.get("expires_in")
         expires_at: str | None = None
         if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool):
-            expires_at = (
-                datetime.now(UTC) + timedelta(seconds=float(expires_in))
-            ).isoformat()
+            expires_at = (datetime.now(UTC) + timedelta(seconds=float(expires_in))).isoformat()
         bundle: dict[str, str] = {"access_token": access_token}
         if isinstance(refresh_token, str) and refresh_token:
             bundle["refresh_token"] = refresh_token

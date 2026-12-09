@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from intergrax.contracts.background_egress_guard import assert_outbound_egress_permitted
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.llm_guardrail import (
     GuardrailRiskLevel,
@@ -202,6 +203,7 @@ def http_guardrail_scan(
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     payload: dict[str, Any] = {"text": text, "mode": mode}
     try:
+        assert_outbound_egress_permitted(url)
         response = httpx.post(url, json=payload, headers=headers, timeout=10.0)
         response.raise_for_status()
         body = response.json()

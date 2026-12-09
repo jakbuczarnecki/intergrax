@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.providers.observability_backend._http_contract import (
     ObservabilityHttpClient,
@@ -14,21 +12,24 @@ from intergrax.integrations.providers.observability_backend._http_contract impor
     ObservabilityHttpxClientAdapter,
 )
 from intergrax.integrations.providers.observability_backend.langsmith.client import LangSmithRestClient
-from intergrax.integrations.providers.observability_backend.langsmith.config import DEFAULT_TIMEOUT_SECONDS, LangSmithIntegrationConfig
+from intergrax.integrations.providers.observability_backend.langsmith.config import (
+    DEFAULT_TIMEOUT_SECONDS,
+    LangSmithIntegrationConfig,
+)
 from intergrax.integrations.providers.observability_backend.langsmith.integration import (
     LangsmithObservabilityIntegration,
 )
 
 
 def _create_http_client(config: LangSmithIntegrationConfig) -> ObservabilityHttpClient:
-    import httpx
+    from intergrax.utils.egress_http_clients import build_egress_client
 
     timeout = float(config.timeout_seconds or DEFAULT_TIMEOUT_SECONDS)
     return ObservabilityHttpxClientAdapter(
-        httpx.Client(
-        base_url=config.base_url.rstrip("/"),
-        headers={"x-api-key": config.api_key, "Accept": "application/json"},
-        timeout=timeout,
+        build_egress_client(
+            base_url=config.base_url.rstrip("/"),
+            headers={"x-api-key": config.api_key, "Accept": "application/json"},
+            timeout=timeout,
         )
     )
 
@@ -48,8 +49,8 @@ def open_langsmith_rest_client(
 def open_langsmith_observability_backend(
     config: LangSmithIntegrationConfig,
     *,
-    implementation: Optional[ObservabilityBackend] = None,
-    client: Optional[LangSmithRestClient] = None,
+    implementation: ObservabilityBackend | None = None,
+    client: LangSmithRestClient | None = None,
     http_client: ObservabilityHttpClient | None = None,
     http_client_factory: ObservabilityHttpClientFactory[LangSmithIntegrationConfig] | None = None,
 ) -> ObservabilityBackend:

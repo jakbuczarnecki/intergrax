@@ -11,6 +11,7 @@ its loopback default.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
@@ -19,7 +20,10 @@ from typing import Protocol, runtime_checkable
 import uvicorn
 from fastapi import FastAPI
 
-from intergrax.applications._shared.queue_active_work import DeferredAppActiveWorkController
+from intergrax.applications._shared.queue_active_work import (
+    QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY,
+    DeferredAppActiveWorkController,
+)
 from intergrax.hosting import (
     HostedApplicationComponentHealth,
     HostedApplicationComponentState,
@@ -40,6 +44,10 @@ from intergrax.hosting.engine.ports import HostedApplicationRuntime
 from intergrax.hosting.errors import HostedApplicationRuntimeError
 
 _STARTUP_POLL_INTERVAL_SECONDS = 0.01
+_LOGGER = logging.getLogger(__name__)
+
+HOSTED_RESOURCE_RELEASERS_STATE_KEY = "hosted_resource_releasers"
+"""``app.state`` key of extra release callables a built app registers for its own resources."""
 
 
 @runtime_checkable
@@ -75,6 +83,37 @@ async def _serve_hosted_server(server: HostedServer) -> None:
         await server.serve()
     except SystemExit as exc:
         raise _HostedServerProcessExit("hosted server requested process exit") from exc
+
+
+def register_hosted_resource_releaser(app: FastAPI, releaser: Callable[[], None]) -> None:
+    """Register a callable the hosted runtime runs when this app instance is torn down.
+
+    Every restart attempt builds a new app, so clients an app opens (queue, ledger, stores) are
+    released when the attempt ends instead of leaking until process exit.
+    """
+    existing = tuple(getattr(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))
+    setattr(app.state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, (*existing, releaser))
+
+
+def release_hosted_app_resources(app: FastAPI) -> None:
+    """Release the resources one built app instance owns; never raises, runs each release once."""
+    state = app.state
+    if getattr(state, "_hosted_resources_released", False):
+        return
+    state._hosted_resources_released = True  # noqa: SLF001
+    releasers: list[Callable[[], object]] = list(
+        reversed(tuple(getattr(state, HOSTED_RESOURCE_RELEASERS_STATE_KEY, ()))),
+    )
+    # Queue sources own the queue adapter and worker clients of the attempt (``shutdown`` is idempotent).
+    for source in reversed(tuple(getattr(state, QUEUE_ACTIVE_WORK_SOURCES_STATE_KEY, ()))):
+        shutdown = getattr(source, "shutdown", None)
+        if callable(shutdown):
+            releasers.append(lambda shutdown=shutdown: shutdown(False))
+    for release in releasers:
+        try:
+            release()
+        except Exception:  # noqa: BLE001 - release is best effort and must not mask the attempt outcome
+            _LOGGER.warning("hosted application resource release failed", exc_info=True)
 
 
 class HostedAsgiBoundary:
@@ -167,6 +206,10 @@ class HostedAsgiRuntime:
         self._start_called = False
         self._started = False
 
+    async def _release_app(self, app: FastAPI | None) -> None:
+        if app is not None:
+            await asyncio.to_thread(release_hosted_app_resources, app)
+
     def _clear_references(self) -> None:
         self._app = None
         self._server = None
@@ -178,7 +221,11 @@ class HostedAsgiRuntime:
             raise HostedApplicationRuntimeError(f"{self._application_id} hosted runtime already started")
         self._start_called = True
         app = self._app_factory()
-        server = self._server_factory(app, self._bind_host, self._bind_port)
+        try:
+            server = self._server_factory(app, self._bind_host, self._bind_port)
+        except BaseException:
+            await self._release_app(app)
+            raise
         self._app = app
         self._server = server
         serve_task = asyncio.create_task(
@@ -191,6 +238,7 @@ class HostedAsgiRuntime:
             async with asyncio.timeout(timeout_seconds):
                 while not server.started:
                     if serve_task.done():
+                        await self._release_app(app)
                         self._raise_premature_startup_failure(serve_task)
                     await asyncio.sleep(_STARTUP_POLL_INTERVAL_SECONDS)
         except TimeoutError as exc:
@@ -198,6 +246,7 @@ class HostedAsgiRuntime:
             if not serve_task.done():
                 serve_task.cancel()
             await asyncio.gather(serve_task, return_exceptions=True)
+            await self._release_app(app)
             self._clear_references()
             raise HostedApplicationRuntimeError(f"{self._application_id} hosted server startup timed out") from exc
         self._started = True
@@ -237,6 +286,7 @@ class HostedAsgiRuntime:
             if self._serve_task is not None:
                 await self._serve_task
         finally:
+            await self._release_app(self._app)
             self._clear_references()
 
 

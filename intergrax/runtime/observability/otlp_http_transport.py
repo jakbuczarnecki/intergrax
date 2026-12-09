@@ -6,10 +6,12 @@
 from __future__ import annotations
 
 import json
+
 import httpx
 
 from intergrax.runtime.observability.otlp_exporter import OtlpObservabilityExporterConfig
 from intergrax.runtime.observability.otlp_json_payload import OtlpLogsJsonPayload
+from intergrax.utils.egress_http_clients import build_egress_async_client
 
 
 class OtlpHttpTransport:
@@ -30,7 +32,7 @@ class OtlpHttpTransport:
 
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         owns_client = self._client is None
-        client = self._client or httpx.AsyncClient(timeout=config.timeout_seconds)
+        client = self._client or build_egress_async_client(timeout=config.timeout_seconds)
         try:
             response = await client.post(
                 config.endpoint,
