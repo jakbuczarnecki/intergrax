@@ -1,7 +1,7 @@
 # T-IGX-971-A - AHE W1 and W2-B01 current-state qualification (P16)
 
 Mandate: governance/mandates/M-004.yaml
-Implementer session: agent-a23287f690c00ec00
+Implementer session: local_ce9fc5e5-e7fc-4dda-9880-59b5710401c1
 
 The work ran as a subagent of the coordinator session (worktree `agent-a23287f690c00ec00`).
 
