@@ -2279,7 +2279,7 @@ class AgentPlatformAdminService:
         application_environment_id: str,
         record: AgentInstallationRecord,
     ) -> None:
-        """Hide an occupied slot from applications that did not bind it (F-D1-05, G-12).
+        """Hide an occupied slot for applications that did not bind it (F-D1-05, G-12).
 
         A slot nobody has bound yet has no owner, so there is nothing to conceal.
         """
