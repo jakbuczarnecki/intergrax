@@ -913,6 +913,7 @@ class NexusLoop:
         lifecycle, trace_emitter = self._resolve_lifecycle(task)
         self._trace_emitter = trace_emitter
         self._begin_decision_exposure_session()
+        started_token = _RUN_STARTED_AT.set(time.time())
         try:
             return await self._handle_task_impl_with_exposure_session(
                 task,
@@ -921,6 +922,7 @@ class NexusLoop:
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
         finally:
+            _RUN_STARTED_AT.reset(started_token)
             self._clear_decision_exposure_session()
 
     async def _handle_task_impl_with_exposure_session(
@@ -931,7 +933,6 @@ class NexusLoop:
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> TaskResult:
-        _RUN_STARTED_AT.set(time.time())
         intake = await self._intake_runner.run(
             task,
             lifecycle=lifecycle,
