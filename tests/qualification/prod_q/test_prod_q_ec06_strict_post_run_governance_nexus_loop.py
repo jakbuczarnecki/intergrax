@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,6 +46,7 @@ class _TwoStepAgent(NexusBasicHitlTestAgent):
     """Completes without a human gate after executing exactly two UAEP steps."""
 
     def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        time.sleep(0.2)
         return [AgentStep(step_id=name, step_name=name, step_index=i) for i, name in enumerate(("draft", "check"))]
 
     def decide_after_step(
@@ -149,3 +151,38 @@ async def test_resumed_run_is_refused_by_the_strict_composition(tmp_path: Path) 
     result = await run_task(resume, run_id=run_id, attempt_id=checkpoint.runtime.attempt_id)
 
     _assert_refused(result, _RESUMED)
+
+
+@pytest.mark.asyncio
+async def test_run_record_carries_the_real_run_start(tmp_path: Path) -> None:
+    agent = _TwoStepAgent()
+    run_task, binding, _checkpoints = _strict_loop(tmp_path, agent, max_steps=2)
+    run_id: RunId = mint_run_id()
+    before = time.time()
+
+    await run_task(_task(agent), run_id=run_id)
+
+    record = binding.run_record_store.get(_TENANT, run_id)
+    assert before <= record.started_at
+    assert record.finished_at - record.started_at >= 0.15
+
+
+@pytest.mark.asyncio
+async def test_blocked_uaep_run_ends_in_failure_without_terminal_success_event(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    published: list[TaskState] = []
+    original = NexusLoop._publish_terminal_runtime_event
+
+    async def _record(self: NexusLoop, task: Task) -> None:
+        published.append(task.state)
+        return await original(self, task)
+
+    monkeypatch.setattr(NexusLoop, "_publish_terminal_runtime_event", _record)
+    agent = _TwoStepAgent()
+    run_task, _binding, _checkpoints = _strict_loop(tmp_path, agent, max_steps=1)
+
+    result = await run_task(_task(agent), run_id=mint_run_id())
+
+    _assert_refused(result, _BLOCKED)
+    assert published == [TaskState.FAILED]

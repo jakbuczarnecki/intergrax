@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -230,6 +231,10 @@ if TYPE_CHECKING:
 
 class ProductionContextCompositionError(RuntimeError):
     """A production_mode NexusLoop was composed without a context engine or an LLM adapter."""
+
+
+# Wall-clock start of the task being handled, scoped to its async context.
+_RUN_STARTED_AT: ContextVar[float | None] = ContextVar("nexus_run_started_at", default=None)
 
 
 class NexusLoop:
@@ -926,6 +931,7 @@ class NexusLoop:
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> TaskResult:
+        _RUN_STARTED_AT.set(time.time())
         intake = await self._intake_runner.run(
             task,
             lifecycle=lifecycle,
@@ -1123,7 +1129,7 @@ class NexusLoop:
             tenant_id=task.tenant_id,
             run_id=run_id,
             agent_id=task.agent_id or "",
-            started_at=time.time(),
+            started_at=_RUN_STARTED_AT.get() or time.time(),
             status=task.state.value,
             final_answer=answer,
             governance_evidence_recorder=self._governance_evidence_recorder,

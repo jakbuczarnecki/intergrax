@@ -125,10 +125,18 @@ def test_every_non_pass_is_a_failure(store, kwargs, override, expected) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("rule", ["max_total_tokens", "max_llm_call_delta", "min_tool_calls"])
-def test_rules_needing_replay_steps_are_rejected(store, rule) -> None:
+@pytest.mark.parametrize(
+    ("rule", "value"),
+    [
+        ("max_total_tokens", 1),
+        ("max_llm_call_delta", 1),
+        ("min_tool_calls", 1),
+        ("fail_on_answer_change", True),
+    ],
+)
+def test_rules_needing_replay_steps_are_rejected(store, rule, value) -> None:
     with pytest.raises(PostRunGovernanceBindingError, match=rule):
-        PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig(**{rule: 1}))
+        PostRunGovernanceBinding(_Service(store), store, ExecutionPolicyConfig(**{rule: value}))
 
 
 @pytest.mark.parametrize(("recorded_steps", "refused"), [(0, True), (2, False)])

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,6 +23,7 @@ from intergrax.runtime.replay.policy_config import ExecutionPolicyConfig
 
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.host.strict_post_run_governance_composition import (
+    STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW,
     StrictPostRunGovernancePaths,
     compose_strict_post_run_governance_binding,
 )
@@ -110,3 +112,69 @@ def test_missing_policy_bundle_raises(tmp_path: Path) -> None:
             replay_policy_config=ExecutionPolicyConfig(),
             history_policy_config=HistoryPolicyConfig(),
         )
+
+
+@pytest.mark.parametrize("field", ["llm_spike_ratio", "tool_drop_ratio", "step_spike_ratio"])
+def test_history_ratio_thresholds_are_rejected(tmp_path: Path, field: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        _compose(tmp_path, history_policy_config=HistoryPolicyConfig(**{field: 2.0}))
+
+
+def test_fail_on_answer_change_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="fail_on_answer_change"):
+        _compose(tmp_path, replay_policy_config=ExecutionPolicyConfig(fail_on_answer_change=True, block_on_breach=True))
+
+
+@pytest.mark.parametrize("field", ["max_total_tokens", "max_llm_call_delta", "min_tool_calls"])
+def test_unpersisted_count_thresholds_are_rejected(tmp_path: Path, field: str) -> None:
+    with pytest.raises(ValueError, match=field):
+        _compose(tmp_path, replay_policy_config=ExecutionPolicyConfig(block_on_breach=True, **{field: 1}))
+
+
+def test_threshold_without_block_on_breach_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="block_on_breach"):
+        _compose(tmp_path, replay_policy_config=ExecutionPolicyConfig(max_steps=3, block_on_breach=False))
+
+
+def test_no_thresholds_is_recorded_as_evidence(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("INFO"):
+        _compose(tmp_path, replay_policy_config=ExecutionPolicyConfig())
+    messages = [r.getMessage() for r in caplog.records if "strict post-run governance thresholds" in r.getMessage()]
+    assert messages == ["strict post-run governance thresholds: none configured"]
+
+
+def test_configured_threshold_is_recorded_as_evidence(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("INFO"):
+        _compose(tmp_path, replay_policy_config=ExecutionPolicyConfig(max_steps=3, block_on_breach=True))
+    messages = [r.getMessage() for r in caplog.records if "strict post-run governance thresholds" in r.getMessage()]
+    assert messages == ["strict post-run governance thresholds: max_steps"]
+
+
+def test_history_window_is_twenty(tmp_path: Path) -> None:
+    binding = _compose(tmp_path)
+    assert STRICT_POST_RUN_GOVERNANCE_HISTORY_WINDOW == 20
+    assert binding.governance_service.guard._history_window == 20  # type: ignore[attr-defined]
+
+
+def test_foreign_tenant_fails_at_run_record_write_before_metrics(tmp_path: Path) -> None:
+    binding = _compose(tmp_path)
+    metrics_store = binding.governance_service.guard._metrics_store  # type: ignore[attr-defined]
+    calls: list[str] = []
+    metrics_store.get_recent = lambda *a, **k: calls.append("get_recent")  # type: ignore[method-assign]
+    metrics_store.save = lambda *a, **k: calls.append("save")  # type: ignore[method-assign]
+
+    reason = binding.failure_reason(
+        tenant_id="tenant-b",
+        run_id="run-1",
+        agent_id="agent-1",
+        started_at=1.0,
+        status="completed",
+        final_answer="ok",
+    )
+
+    assert reason == "post-run governance: run record save failed: ReplayStoreTenantMismatchError"
+    assert calls == []
+    with sqlite3.connect(tmp_path / "runs.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM replay_run_records").fetchone() == (0,)
+    with sqlite3.connect(tmp_path / "metrics.db") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM execution_metrics").fetchone() == (0,)
